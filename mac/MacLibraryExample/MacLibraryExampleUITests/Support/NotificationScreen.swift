@@ -129,19 +129,23 @@ struct NotificationScreen {
     // MARK: Seconds window (U-14 (c))
 
     /// Waits until the clock's second is in [5, 30) before a +1 minute press.
+    /// The VM's wall clock may be stepped during the wait (timed set it back by 3.96 s in the 15 VM, 2026-11-29: N14b
+    /// `secondsWindow`), so the window is read again and, outside it, waited for once more (`SecondsWindow.waits`).
     func waitForSecondsWindow(now: () -> Date = Date.init) throws {
-        let second = Self.secondOfMinute(now())
-        let delay = SecondsWindow.delay(fromSecond: second)
-        guard delay <= SecondsWindow.deadline else {
-            throw SampleUITestError(.secondsWindow, "the computed wait \(delay)s is over the deadline")
+        for _ in 0..<SecondsWindow.waits {
+            let delay = SecondsWindow.delay(fromSecond: Self.secondOfMinute(now()))
+            guard delay <= SecondsWindow.deadline else {
+                throw SampleUITestError(.secondsWindow, "the computed wait \(delay)s is over the deadline")
+            }
+            if delay > 0 {
+                Thread.sleep(forTimeInterval: delay)
+            }
+            if SecondsWindow.contains(second: Self.secondOfMinute(now())) {
+                try sample.session.checkInterruption()
+                return
+            }
         }
-        if delay > 0 {
-            Thread.sleep(forTimeInterval: delay)
-        }
-        guard SecondsWindow.contains(second: Self.secondOfMinute(now())) else {
-            throw SampleUITestError(.secondsWindow, "the clock is not in the window after waiting")
-        }
-        try sample.session.checkInterruption()
+        throw SampleUITestError(.secondsWindow, "the clock is not in the window after waiting \(SecondsWindow.waits) times")
     }
 
     static func secondOfMinute(_ date: Date) -> Double {

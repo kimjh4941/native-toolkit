@@ -171,6 +171,8 @@ enum SecondsWindow {
     static let aimInside: Double = 0.5
     /// The longest wait (from second 29.0 to the next 5.5) is 36.5 s; the deadline is 40 s.
     static let deadline: TimeInterval = 40
+    /// How many times the window is waited for: once, and once more when the wall clock was stepped during the wait.
+    static let waits = 2
 
     /// How long to wait from `second` (0 ≤ second < 60, with fractions) until `aimInside` past the
     /// window's start.
