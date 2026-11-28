@@ -506,13 +506,63 @@ enum CenterLayoutRule {
             return .cannotTell
         }
         for index in 0..<(settled - 1) where verdicts[index] != .clear {
-            guard context.osMajor >= 26, stepTowards(groupsRead[settled], groupsRead[index], beforeClick: beforeClick,
-                                                     pressedRoot: pressedRoot, context: context) else {
+            let allowed = context.osMajor >= 26
+                ? stepTowards(groupsRead[settled], groupsRead[index], beforeClick: beforeClick, pressedRoot: pressedRoot, context: context)
+                : highlightLayerStep(groupsRead[index], beforeClick: beforeClick, pressedRoot: pressedRoot, context: context) ||
+                    containerHeightStep(groupsRead[index], beforeClick: beforeClick, pressedRoot: pressedRoot, context: context)
+            guard allowed else {
                 return .cannotTell
             }
         }
         return verdicts[settled]
     }
+
+    /// 15.8.3 (2026-11-29, N21 and N22 in the 15 VM once other apps' notifications were removed): right after a click on
+    /// the body of the sample's banner, one read shows the root as it was and, over it, a group without an identifier
+    /// at the root's frame with the highlight, under the same parent; the next reads settle without both. Only that
+    /// step is let through on 15, for a press of the body, once; the step must be clear without that one group.
+    private static func highlightLayerStep(_ step: [CenterGroup], beforeClick: [CenterGroup], pressedRoot: String,
+                                           context: CenterPressContext) -> Bool {
+        let roots = beforeClick.filter { $0.identifier == pressedRoot && !pressedRoot.isEmpty }
+        guard context.press == .body, roots.count == 1, let root = roots.first, step.contains(root),
+              let index = step.firstIndex(where: { $0.identifier.isEmpty && $0.parent == root.parent && $0.frame == highlighted(root.frame) }) else {
+            return false
+        }
+        var rest = step
+        rest.remove(at: index)
+        return afterClick(beforeClick: beforeClick, afterClick: rest, pressedRoot: pressedRoot, context: context) == .clear
+    }
+
+    /// 15.8.3 (2026-11-29, NC1 in the 15 VM once other apps' notifications were removed): after the root went, one read
+    /// showed the large group without an identifier (the center's container) 2 points taller than before, its origin
+    /// and width unchanged, before the center closed. Only that step is let through on 15, for a press of the body:
+    /// the root gone, no group with an identifier, every other group unchanged from before, and exactly one group of
+    /// before read at most `containerHeightSlack` taller or shorter, nothing else moved.
+    private static func containerHeightStep(_ step: [CenterGroup], beforeClick: [CenterGroup], pressedRoot: String,
+                                            context: CenterPressContext) -> Bool {
+        guard context.press == .body, !pressedRoot.isEmpty, beforeClick.filter({ $0.identifier == pressedRoot }).count == 1,
+              step.allSatisfy({ $0.identifier.isEmpty }) else {
+            return false
+        }
+        var unnamedBefore = beforeClick.filter { $0.identifier.isEmpty }
+        var resized: [CenterGroup] = []
+        for group in step {
+            if let index = unnamedBefore.firstIndex(of: group) {
+                unnamedBefore.remove(at: index)
+            } else {
+                resized.append(group)
+            }
+        }
+        guard resized.count == 1, let group = resized.first else {
+            return false
+        }
+        return unnamedBefore.contains {
+            $0.parent == group.parent && $0.frame.origin == group.frame.origin && $0.frame.width == group.frame.width &&
+                $0.frame.height != group.frame.height && abs($0.frame.height - group.frame.height) <= containerHeightSlack
+        }
+    }
+
+    static let containerHeightSlack: CGFloat = 2
 
     /// 26: whether `step` lies between the reads before the click and `settled` (an animation half way).
     private static func stepTowards(_ settled: [CenterGroup], _ step: [CenterGroup], beforeClick: [CenterGroup],

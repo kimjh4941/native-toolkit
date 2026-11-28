@@ -335,7 +335,7 @@ sys.stdout.buffer.write(plistlib.dumps(d))'
   return "${rc}"
 }
 
-# macOS 26 (2026-11-29 in the 26 VM): notifications of other apps left in Notification Center (Tips, Software Update)
+# macOS 15 and 26 (2026-11-29, found in the 26 VM): notifications of other apps left in Notification Center (Tips, Software Update)
 # stay in its list at the top right; with them there Notification Center put some of the sample's notifications only
 # into its list (9 of 20 without a banner; 0 of 20 once they were gone) and their list covered the panels' items
 # (D8, D10). The VM's own records of every app but the sample are removed before the run (VM only; the records are
@@ -355,7 +355,6 @@ vm_prepare() {
   # U-20: banners show while XCUITest records the screen.
   if [[ "$(vm_os_major)" -ge 26 ]]; then
     vm_nc_group dnd-off || { echo "NTK-VM prepare failed (dnd_prefs)"; exit 1; }
-    vm_nc_drop_other_apps
   else
   /usr/bin/python3 - <<'PY'
 import os, plistlib
@@ -368,6 +367,8 @@ plistlib.dump(d, open(p, "wb"), fmt=plistlib.FMT_BINARY)
 PY
   killall cfprefsd 2>/dev/null || true
   fi
+  # 15 and 26 (2026-11-29: the 15 VM held Tips and the decoy probe's notifications as well).
+  vm_nc_drop_other_apps
   vm_restart_notification_ui
   vm_stop_sample || true
   pkill -x Mail 2>/dev/null || true

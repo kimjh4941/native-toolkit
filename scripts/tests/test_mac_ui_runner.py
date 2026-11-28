@@ -646,7 +646,9 @@ class TwoVMs(unittest.TestCase):
         prepare = function_body(text, "vm_prepare")
         self.assertIn('  if [[ "$(vm_os_major)" -ge 26 ]]; then\n    vm_nc_group dnd-off || {', prepare)
         # 26: other apps' notifications are removed before the run, and the removal is checked (2026-11-29).
-        self.assertIn("    vm_nc_drop_other_apps\n", prepare)
+        # Both OSes (2026-11-29): after the branch, before Notification Center is started again.
+        self.assertIn("  fi\n  # 15 and 26 (2026-11-29: the 15 VM held Tips and the decoy probe's notifications as well).\n"
+                      "  vm_nc_drop_other_apps\n  vm_restart_notification_ui\n", prepare)
         drop = function_body(text, "vm_nc_drop_other_apps")
         self.assertIn("delete from record where app_id in (select app_id from app where identifier != '${SAMPLE_ID}');", drop)
         self.assertIn('[[ "${left}" == 0 ]] || {', drop)

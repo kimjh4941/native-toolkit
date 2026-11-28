@@ -654,6 +654,40 @@ final class SupportRuleTests: SampleUITestCase {
         XCTAssertEqual(settle(reads([half, came, done, done])), .arrived)         // came and went before settling
         let grown = [Self.g("T", 658, 42, 350, 260)]
         XCTAssertEqual(settle(reads([half, grown, grown])), .cannotTell)          // settled on a growth
+        // 15 (2026-11-29, N21, N22): one step with the highlight layer over the root, then settled without both.
+        let screen15 = Self.g("", 0, 0, 1024, 768), big15 = Self.g("", 272, 0, 752, 691), root15 = Self.g("R", 664, 40, 344, 73)
+        let layer = Self.g("", 658, 36, 350, 77)
+        let before15 = [screen15, big15, root15]
+        func settle15(_ step: [CenterGroup], press: CenterPressContext.Press = .body, os: Int = 15) -> CenterPressVerdict {
+            CenterLayoutRule.afterClickSettling(beforeClick: before15, reads: [CenterRead(step, at: 0), CenterRead([screen15, big15], at: 0.3),
+                                                                             CenterRead([screen15, big15], at: 0.6)],
+                                                deadline: 3, pressedRoot: "R", context: CenterPressContext(press: press, osMajor: os))
+        }
+        XCTAssertEqual(settle15([screen15, big15, layer, root15]), .clear)
+        XCTAssertEqual(settle15([screen15, big15, layer, root15], press: .options), .cannotTell)           // another press
+        XCTAssertEqual(settle15([screen15, big15, Self.g("", 658, 36, 350, 78), root15]), .cannotTell)    // 1 pt off
+        XCTAssertEqual(settle15([screen15, big15, layer, layer, root15]), .cannotTell)                    // two
+        XCTAssertEqual(settle15([screen15, big15, layer]), .cannotTell)                                    // the root not in the step
+        XCTAssertEqual(settle15([screen15, big15, layer, root15, Self.g("", 600, 400, 100, 50)]), .cannotTell) // and something else
+
+        // 15 (2026-11-29, NC1): the layer step, the container 2 pt taller once, then the center closed.
+        let big689 = Self.g("", 272, 0, 752, 689)
+        func settleNC1(_ steps: [[CenterGroup]], press: CenterPressContext.Press = .body, os: Int = 15) -> CenterPressVerdict {
+            let reads = (steps + [[], []]).enumerated().map { CenterRead($0.element, at: Double($0.offset) * 0.3) }
+            return CenterLayoutRule.afterClickSettling(beforeClick: [screen15, big689, root15], reads: reads, deadline: 3,
+                                                       pressedRoot: "R", context: CenterPressContext(press: press, osMajor: os))
+        }
+        let nc1Steps = [[screen15, big689, layer, root15], [screen15, big689], [screen15, big15]]
+        XCTAssertEqual(settleNC1(nc1Steps), .clear)
+        XCTAssertEqual(settleNC1(nc1Steps, press: .menuItem), .cannotTell)                                         // another press
+        XCTAssertEqual(settleNC1([[screen15, Self.g("", 272, 0, 752, 692)]]), .cannotTell)                         // 3 pt
+        XCTAssertEqual(settleNC1([[screen15, Self.g("", 272, 0, 750, 691)]]), .cannotTell)                         // the width
+        XCTAssertEqual(settleNC1([[screen15, Self.g("", 272, 2, 752, 689)]]), .cannotTell)                         // moved
+        XCTAssertEqual(settleNC1([[screen15, big15, root15]]), .cannotTell)                                        // the root still there
+        XCTAssertEqual(settleNC1([[screen15, big15, Self.g("S", 664, 40, 344, 73)]]), .arrived)                    // a notification
+        XCTAssertEqual(settleNC1([[screen15, big15, Self.g("", 664, 120, 344, 73)]]), .cannotTell)                 // and something else
+        XCTAssertEqual(settleNC1([[Self.g("", 0, 0, 1024, 770), Self.g("", 272, 0, 752, 691)]]), .cannotTell)      // two resized
+
         // A-1: a step that is not between before and settled is kept, though the reads settle clear.
         let s0 = [Self.g("R", 600, 40, 360, 80), Self.g("T", 600, 130, 360, 80)]
         XCTAssertEqual(settle(reads([s0 + [Self.g("", 600, 310, 360, 80)], s0, s0]), press: .options, from: s0), .cannotTell)
