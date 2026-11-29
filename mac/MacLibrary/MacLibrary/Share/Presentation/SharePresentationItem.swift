@@ -16,7 +16,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// a dialog of the library; once a service runs (a Mail window, for example), dialogs and panels
 /// open again (stage 1b review v1, Claude A-1). The share itself runs in `perform` (resolving the
 /// window and the anchor, then the picker); its result closes the box. A second share while the
-/// first one's service runs is refused by the presenter (``ShareError/alreadyInProgress``).
+/// first one's service runs is refused by the queue when it is accepted: the queue keeps the
+/// accepted share's box apart from the slot (``ShareError/alreadyInProgress``; stage 1b review v2).
 @MainActor
 final class SharePresentationItem: ModalPresentationItem {
     let requestBox: RequestBox
@@ -54,8 +55,9 @@ final class SharePresentationItem: ModalPresentationItem {
         }
     }
 
-    /// Sharing has no cancellation: the queue calls this for a share only when its request is
-    /// cancelled while it waits, and a share has no cancel entry (C-3 of the stage 1b review v1).
+    /// Sharing has no cancellation: the queue calls this only for the shown item whose box was
+    /// cancelled (a waiting item is removed without it), and a share has no cancel entry, so it is
+    /// not reached (stage 1b review v1 C-3, v2 Codex C-1).
     func endPresentation() {
         logger.debug("[endPresentation] nothing to end for a share")
     }

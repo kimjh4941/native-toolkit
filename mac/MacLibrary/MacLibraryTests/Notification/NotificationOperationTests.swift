@@ -139,7 +139,8 @@ struct NotificationOperationTests {
     }
 
     @Test func theAsyncFormsThrowTheSameError() async {
-        let manager = MacNotificationManager(repository: MockNotificationRepository(), hasAppBundle: { false })
+        let manager = MacNotificationManager(repository: MockNotificationRepository(), categoryCenter: FakeNotificationCategoryCenter(),
+                                             hasAppBundle: { false })
         do {
             try await manager.show(content: NotificationContent(id: "a", title: "T"))
             Issue.record("expected unavailableInProcess")
@@ -169,7 +170,7 @@ struct NotificationOperationTests {
 
     @Test func theNewPermissionRequestAnswersFalseForADenial() async throws {
         let repository = MockNotificationRepository()
-        let manager = MacNotificationManager(repository: repository)
+        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
         #expect(try await manager.requestPermission(options: [.alert], presenter: .applicationModal))
 
         repository.shouldFail = true
@@ -191,7 +192,7 @@ struct NotificationOperationTests {
         let repository = MockNotificationRepository()
         repository.shouldFail = true
         repository.stubError = .permissionDenied
-        let manager = MacNotificationManager(repository: repository)
+        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
         let calls = Calls()
         manager.requestPermission { result in
             if case .failure(let error) = result { calls.add(error.logName) }
@@ -205,7 +206,7 @@ struct NotificationOperationTests {
     func hasPermissionFollowsTheStatus(status: NotificationAuthorizationStatus, expected: Bool) async throws {
         let repository = MockNotificationRepository()
         repository.stubAuthorizationStatus = status
-        let manager = MacNotificationManager(repository: repository)
+        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
         #expect(try await manager.hasPermission() == expected)
         #expect(try await manager.getAuthorizationStatus() == status)
     }
@@ -214,7 +215,7 @@ struct NotificationOperationTests {
         let repository = MockNotificationRepository()
         repository.stubScheduled = [ScheduledNotification(identifier: "s", title: "T", body: nil, trigger: nil)]
         repository.stubDelivered = [ActiveNotification(identifier: "d", title: "T", body: nil, date: Date())]
-        let manager = MacNotificationManager(repository: repository)
+        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
 
         try await manager.show(content: NotificationContent(id: "a", title: "T"))
         try await manager.update(identifier: "a", content: NotificationContent(id: "a", title: "T"))
@@ -259,16 +260,21 @@ struct NotificationOperationTests {
 
     /// The stage 1b VM case: the test process is the `xctest` tool, which has a bundle identifier
     /// but no `.app` folder, and touching the center stopped it. With the manager's entry check
-    /// passed and no category center given, the default one fails without touching the center.
-    @Test func theDefaultCategoryCenterDoesNotStopAProcessWithoutAnAppBundle() async {
+    /// passed, the system's category center with its own check (the real one) fails without
+    /// touching the center.
+    @Test func theSystemsCategoryCenterDoesNotStopAProcessWithoutAnAppBundle() async {
         #expect(!NotificationProcess.hasAppBundle(), "the unit tests run in the xctest tool, not in an app")
-        let manager = MacNotificationManager(repository: MockNotificationRepository(), hasAppBundle: { true })
+        let reads = Reads()
+        let manager = MacNotificationManager(repository: MockNotificationRepository(),
+                                             categoryCenter: ProvidedNotificationCategoryCenter(provider: countedProvider(reads)),
+                                             hasAppBundle: { true })
         do {
             try await manager.registerCategory(NotificationCategory(id: "c", actions: []))
             Issue.record("expected unavailableInProcess")
         } catch {
             #expect(error.logName == "unavailableInProcess")
         }
+        #expect(reads.value == 0)
     }
 
     // MARK: SW-25 off the manager (stage 1b review v1, Codex A-2)
@@ -354,7 +360,12 @@ struct NotificationOperationTests {
             try await failing.registerCategory(NotificationCategory(id: "lib", actions: []))
             Issue.record("expected invalidCategory")
         } catch {
-            #expect(error.logName == "invalidCategory")
+            // Told apart from a check that failed before writing (v2, Claude B-2).
+            guard case .invalidCategory(let reason) = error else {
+                Issue.record("expected invalidCategory, got \(error.logName)")
+                return
+            }
+            #expect(reason == NotificationCategoryQueue.notReadBackReason)
         }
         #expect(deaf.reads == 1 + NotificationCategoryQueue.readBackAttempts)
     }
@@ -362,15 +373,18 @@ struct NotificationOperationTests {
     /// A replacement that keeps the identifier and the action identifiers but changes a title, an
     /// option or the kind of an action is not taken as applied when the old one is read back.
     @Test func theReadBackComparesEveryValue() {
-        func category(title: String = "A", foreground: Bool = false, textInput: Bool = false) -> UNNotificationCategory {
+        func category(id: String = "a", title: String = "A", foreground: Bool = false, textInput: Bool = false) -> UNNotificationCategory {
             NotificationCategoryQueue.makeUNCategory(from: NotificationCategory(
-                id: "c", actions: [NotificationAction(id: "a", title: title, isForeground: foreground, isTextInput: textInput)]))
+                id: "c", actions: [NotificationAction(id: id, title: title, isForeground: foreground, isTextInput: textInput)]))
         }
         let written = category()
         #expect(NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category()]))
         #expect(!NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category(title: "B")]))
         #expect(!NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category(foreground: true)]))
         #expect(!NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category(textInput: true)]))
+        // A separator inside a value does not make two categories equal (v2, Codex B-1).
+        #expect(!NotificationCategoryQueue.isReadBack(category(id: "a|b", title: "c"), identifier: "c",
+                                                      in: [category(id: "a", title: "b|c")]))
         #expect(NotificationCategoryQueue.isReadBack(nil, identifier: "c", in: []))
         #expect(!NotificationCategoryQueue.isReadBack(nil, identifier: "c", in: [written]))
     }

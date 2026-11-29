@@ -2,10 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-30",
-  "auditedBy": "Claude (stage 1b review v1 re-audit)",
+  "auditedBy": "Claude (stage 1b review v2 re-audit)",
   "auditedModel": "Claude",
   "review": null,
-  "treeHash": "9988f2d736193562c5125355883cc332388c964f24363b0250afe7d216ac6c0d",
+  "treeHash": "ae8d4e15d9430ed219c771c277c22efb661956c8027239e2f6e0daf1d7a46e15",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -118,7 +118,7 @@
     {
       "suite": "MacNotificationManagerTests",
       "file": "Notification/MacNotificationManagerTests.swift",
-      "reason": "MacNotificationManager(repository:categoryCenter:) over MockNotificationRepository only: no shared instance, no setup(), no NotificationRepositoryImpl; the category tests pass an in-memory FakeNotificationCategoryCenter (stage 1b C7: before, the default category center reached UNUserNotificationCenter.current() and stopped the xctest process in the VM), and any default category center checks the app bundle first, so UNUserNotificationCenter and the authorization are never reached; requestPermission and setBadgeCount go to the mock; openNotificationSettings (NSWorkspace) is not called; the handler setters only write a Mutex",
+      "reason": "MacNotificationManager(repository:categoryCenter:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter (required since the stage 1b review v2: a missing center is never filled with the system's): no shared instance, no setup(), no NotificationRepositoryImpl, so UNUserNotificationCenter and the authorization are never reached; requestPermission and setBadgeCount go to the mock; openNotificationSettings (NSWorkspace) is not called; the handler setters only write a Mutex",
       "allowed": []
     },
     {
@@ -268,7 +268,7 @@
     {
       "suite": "NotificationOperationTests",
       "file": "Notification/NotificationOperationTests.swift",
-      "reason": "MacNotificationManager(repository:categoryCenter:hasAppBundle:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, NotificationRepositoryImpl(centerProvider:) and ProvidedNotificationCategoryCenter(hasAppBundle: { false }, provider:) whose provider is only counted (the tests expect it never to be called: no app bundle, or a userInfo rejected before the center), and the default category center in the xctest process (not an .app, so it fails before taking the center); UNUserNotificationCenter.current() is not reached",
+      "reason": "MacNotificationManager(repository:categoryCenter:hasAppBundle:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, NotificationRepositoryImpl(centerProvider:hasAppBundle:) and ProvidedNotificationCategoryCenter whose provider is only counted (the tests expect it never to be called: no app bundle (injected, or the xctest process, which is not an .app), or a userInfo rejected before the center); UNUserNotificationCenter.current() is not reached",
       "allowed": [
         {
           "word": "UNUserNotificationCenter.current",

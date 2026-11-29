@@ -220,7 +220,10 @@ final class NotificationDelegateRouter: Sendable {
     /// the main queue let a later response that was queued first take the first place). When the
     /// library handles the response, the decision is then queued on the main queue, where the
     /// sink receives it and the system completion is called once. A forwarded response is noted
-    /// before the forwarding call.
+    /// before the forwarding call. The order of the decisions is the order of the lock regions;
+    /// the sink receives the responses in the order their main-queue blocks run, which can differ
+    /// for two responses arriving at once on two threads (each keeps its own flag; stage 1b
+    /// review v2, Claude C-2).
     func didReceive(
         _ response: NotificationDelegateResponse,
         previous: ForwardDidReceive?,

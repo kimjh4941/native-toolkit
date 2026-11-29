@@ -80,7 +80,9 @@ protocol ModalPresentationObservation: AnyObject {
 ///   (`CFRunLoopPerformBlock` and `CFRunLoopWakeUp`), never inside `enqueue` or inside the return of
 ///   the previous item's `runModal()`. While a modal of the host is open, a dialog opens nested on
 ///   top of it (the queue does not wait for the host).
-/// - A second share, while a share waits or is shown, is refused (``EnqueueResult/shareAlreadyInProgress``).
+/// - A second share, while a share was accepted and has not completed (it waits, its picker is
+///   shown, or its service runs after the picker gave the slot back), is refused when it is
+///   enqueued (``EnqueueResult/shareAlreadyInProgress``; stage 1b review v2, Codex A-1).
 /// - An item whose box is closed before it starts is dropped without starting.
 /// - ``cancel(_:)`` ends the UI of a cancelled item (SW-4): a waiting item is removed; a shown
 ///   modal item whose window is the innermost modal one is aborted; one with a modal of the host
@@ -92,7 +94,8 @@ final class ModalPresentationQueue {
     /// The result of ``enqueue(_:)``.
     enum EnqueueResult: Equatable {
         case accepted
-        /// The item is a share and another share waits or is shown; it was not queued.
+        /// The item is a share and another share was accepted and has not completed; it was not
+        /// queued.
         case shareAlreadyInProgress
     }
 
@@ -103,6 +106,9 @@ final class ModalPresentationQueue {
     private var current: (any ModalPresentationItem)?
     private var isStartScheduled = false
     private var frontWatch: (any ModalPresentationObservation)?
+    /// The box of the last share accepted: open until that share completed, also after its item
+    /// gave the slot back while its service runs (stage 1b review v2, Codex A-1).
+    private var acceptedShareBox: RequestBox?
 
     init(environment: any ModalPresentationEnvironment) {
         logger.debug("[init] environment: provided")
@@ -119,9 +125,12 @@ final class ModalPresentationQueue {
     /// start from the main run loop.
     func enqueue(_ item: any ModalPresentationItem) -> EnqueueResult {
         logger.debug("[enqueue] kind: \(item.kind.logName, privacy: .public), waiting: \(self.waiting.count, privacy: .public), presenting: \(self.current != nil, privacy: .public)")
-        if item.kind == .share, current?.kind == .share || waiting.contains(where: { $0.kind == .share }) {
-            logger.info("[enqueue] a share already waits or is shown")
-            return .shareAlreadyInProgress
+        if item.kind == .share {
+            if let accepted = acceptedShareBox, !accepted.isClosed {
+                logger.info("[enqueue] a share was accepted and has not completed")
+                return .shareAlreadyInProgress
+            }
+            acceptedShareBox = item.requestBox
         }
         waiting.append(item)
         scheduleStart()

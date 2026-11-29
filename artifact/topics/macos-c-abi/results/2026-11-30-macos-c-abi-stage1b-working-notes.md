@@ -552,3 +552,42 @@ Swift の設計書 17 章と、企画の DoD（`plans/2026-11-22-macos-c-abi-dod
 - 単体テストの全件（特に足した・直した試験: `NotificationOperationTests`、`MacNotificationManagerTests`、`NotificationDelegateRouterTests`、`ClipboardCancellableDetectionTests`、`ClipboardChangeHubTests`、`ModalPresentationQueueTests`、`ShareStageTests`、`LibraryLogAuditTests`）と `MacLibraryExampleTests`（ST-05）
 - UI テスト: Share（枠を返す形になった。S20 の Dialog と Share の順）、Dialog、Clipboard の DetectPatterns、通知の category（N20、読み直しの確かめ）
 - MM-9 の試作に「`Info.plist` を埋め込んだツール」の回（`.app` の確かめが効くか）
+
+## 11. 1b のレビュー v2（Claude: A 0・B 2・C 4、Codex: A 1（致命的）・B 2・C 2）の直し
+
+v1 の指摘はすべて直っていると両者が確かめた。全文は `scratchpad` の `review/stage1b-claude-v2.md`・`review/stage1b-codex-v2.md`。
+
+| 指摘 | 直したこと |
+|---|---|
+| Codex A-1（v1 で枠を早く返した副作用）: S1 の枠を返した後、D1 が開いている間に受けた S2 が後で別のピッカーを開きうる | `ModalPresentationQueue` が表示の枠とは別に「受け付けて完了していない Share の箱」（`acceptedShareBox`）を持ち、Share の `enqueue` はその箱が開いていれば受付の時点で `shareAlreadyInProgress`（呼ぶ側が `alreadyInProgress` で 1 回完了）。列の中・表示中の 2 つ目も同じ規則で断る。試験: S1 → ピッカーが閉じて枠を返す → D1 が始まる → S2 は受付で断られる → S1 の結果の後の S3 は受け付けて D1 の後に始まる（`ModalPresentationQueueTests`） |
+| Claude B-1: 枠を返した後、待っていた Dialog がサービスのアプリの中の UI の上に開くおそれ（未測定） | 設計書 20.4 に「測ってから決める」と書き、第 1 部 MP1-15 にも書いた。測りの手順は 11.1。壊すと分かれば、枠を完了まで持つ形に戻し、Claude v1 A-1 の弱点（結果の来ないサービスがあると Dialog・パネルも開かず完了が来ない）を第 1 部 0.1 の契約の外の行に書く（Codex A-1 の受付での拒否はどちらの形でも残す） |
+| Codex B-1: category の比較が `|` の連結で、区切りを含む値が衝突する | `CategorySignature`（category の id・options・intents と、action ごとの id・題・options・テキスト入力（ボタンの題・プレースホルダー）を別のフィールドに持つ `Equatable`）で比べる。試験に `(id: "a|b", title: "c")` と `(id: "a", title: "b|c")` が合わないことを足した |
+| Codex B-2・Claude C-4: DI の既定が本物の category center を選ぶ | テスト用の `init(repository:categoryCenter:hasAppBundle:)` の `categoryCenter` を必須にし、足りないときに本物で補う所を消した。テストはすべて偽の center か、数える provider の `ProvidedNotificationCategoryCenter` を渡す（xctest のプロセスの本当の確かめで provider が 0 回のままを確かめる） |
+| Claude B-2: 読み直しが合わないときは書き込み済みなのに、検査の失敗と同じ `invalidCategory` | 理由を `NotificationCategoryQueue.notReadBackReason`（`notReadBack: ...`。書き込みは済み、反映は分からない）にし、書く前の検査の失敗（id の長さ・空）と見分ける。試験で理由を確かめる。DocC は 11.2 の N20 の測りの後に書く |
+| Codex C-1 | `SharePresentationItem.endPresentation` のコメントを、queue が呼ぶのは表示中の要素の箱が取り消されたときだけ（列の中の要素は呼ばずに外す）に直した |
+| Codex C-2・Claude C-1 | 「Share は完了まで枠を持つ」「Share が終わってから Dialog」の残りを直した: Swift の設計書 SW-13 の例と 2 つ目の Share の文、6.3.3 の手順、3 章の移行の行、第 1 部 MP1-15、`MacShareManager` の DocC、`SharePresentationItem` のコメント（2 つ目は列が受付で断る） |
+| Claude C-2 | `NotificationDelegateRouter.didReceive` の DocC に、判定の順は lock の順で、sink に渡す順は main の block の順（2 つのスレッドで同時に届くと食い違いうるが、印はそれぞれ正しい）と書いた |
+| Claude C-3 | `NotificationRepositoryImpl` の bundle の無いときの失敗（完了のある 6 つ）を、通知センターの完了と同じく非同期（global のキュー）で返す。DocC にも書いた |
+
+### 11.1 VM で測ること: 枠を返した後の Dialog とサービスの UI（Claude B-1）
+
+- 環境: 26 の VM（と 15）。サンプルの Share の画面
+- 手順: (1) 新しい口の Share でピッカーを出し、アプリの中に作成の UI を出すサービス（Messages、Notes。出るなら Reminders・AirDrop も）を選ぶ。(2) サービスの UI が出た直後（0.5 秒と 2 秒の 2 通り）に、別のボタンから Dialog（`show(.alert)`）を頼む（S20 の変形。試作でもよい: 選んだ時点（`delegateFor`）の 0.1・0.5・2 秒後に `MacDialogManager.show` を呼ぶ）。(3) 見ること: Dialog が開く時点、サービスの UI が残るか・閉じるか・操作できるか（Dialog を閉じた後に続けられるか）、Share の完了（`completed` とサービスの名前）と Dialog の完了がそれぞれ 1 回か。ログ（ライブラリの debug）で `pickerClosed`、`didShareItems`・`didFailToShareItems` の時刻
+- 決め方: サービスの UI が壊れない（Dialog の後に続けられる）なら今の形で確定し、SW-13 に結果を書く。壊れる（閉じる・取り消しになる・操作できなくなる）なら、枠を完了まで持つ形に戻し、弱点を第 1 部 0.1 に書く
+
+### 11.2 VM で測ること: category の読み直しの値（Claude B-2）
+
+- 環境: 15 と 26 の VM。UI テストの N20 の回（か試作）
+- 手順: ライブラリの debug のログを出したまま、(1) ふつうの action だけの category、(2) テキスト入力の action（ボタンの題とプレースホルダーあり・プレースホルダーなし）を持つ category、(3) foreground の action を持つ category を、それぞれ `registerCategory` で登録し、同じ id で題・種類を変えて登録し直し、`removeCategory` で外す
+- 見ること: ログの `[write] applied: ... attempt: 1` が全部の回で 1 回目に出るか。2 回目以降か `notReadBack` で失敗するなら、`getNotificationCategories` が返した値（どのフィールドが違うか）を記録し、OS が値を整えるフィールドは比べる値から外す
+- そのあと: `registerCategory`・`removeCategory` の DocC と第 1 部 5.13 の通知の表に、`notReadBack` の失敗の意味（書き込みは済み、反映は分からない）を書く
+
+### 11.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0 |
+| swiftinterface | review v1 の後（`MacLibrary-after-1b-review-v1.swiftinterface`）と同じ（差 0。変えたのは internal だけ） |
+| ログの監査（Python の写し） | 101 ファイル、517 の値で違反 0 |
+| 監査表 | `MacNotificationManagerTests`・`NotificationOperationTests` の理由を直した。`treeHash` を取り直し（`ae8d4e15…`）、`review` は null。仮のレビューで 40 の suite が選ばれ問題 0 |
+| ランナー | 自己テストの落ちは列挙の fixture の 2 件だけ。Support は変えていない |

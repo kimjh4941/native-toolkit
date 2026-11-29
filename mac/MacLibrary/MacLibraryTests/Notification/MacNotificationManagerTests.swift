@@ -13,7 +13,7 @@ import Testing
 struct MacNotificationManagerTests {
 
     private func makeManager(shouldFail: Bool = false,
-                             categoryCenter: (any NotificationCategoryCenter)? = nil) -> MacNotificationManager {
+                             categoryCenter: any NotificationCategoryCenter = FakeNotificationCategoryCenter()) -> MacNotificationManager {
         let repo = MockNotificationRepository()
         repo.shouldFail = shouldFail
         return MacNotificationManager(repository: repo, categoryCenter: categoryCenter)

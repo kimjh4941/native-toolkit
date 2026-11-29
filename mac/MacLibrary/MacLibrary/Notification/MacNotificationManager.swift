@@ -118,10 +118,10 @@ public final class MacNotificationManager: NSObject, Sendable {
     /// Initializer for dependency injection (testing).
     ///
     /// - Parameters:
-    ///   - categoryCenter: Where the category queue reads and writes (by default the repository's
-    ///     own when it is a `NotificationRepositoryImpl`, otherwise the system's; tests pass a fake).
+    ///   - categoryCenter: Where the category queue reads and writes. Required: a missing one is
+    ///     never filled with the system's center (stage 1b review v2, Codex B-2, Claude C-4).
     ///   - hasAppBundle: Whether the process has an app bundle.
-    internal init(repository: NotificationRepository, categoryCenter: (any NotificationCategoryCenter)? = nil,
+    internal init(repository: NotificationRepository, categoryCenter: any NotificationCategoryCenter,
                   hasAppBundle: @escaping @Sendable () -> Bool = { true }) {
         logger.debug("[init] repository: provided")
         let sink = LibraryNotificationEventSink()
@@ -134,9 +134,7 @@ public final class MacNotificationManager: NSObject, Sendable {
         self.scheduleUseCases = NotificationScheduleUseCases(port: repository)
         self.queryUseCases = NotificationQueryUseCases(port: repository)
         self.badgeUseCases = NotificationBadgeUseCases(port: repository)
-        let center = categoryCenter ?? (repository as? NotificationRepositoryImpl)?.categoryCenter
-            ?? ProvidedNotificationCategoryCenter(provider: { .current() })
-        self.categoryQueue = NotificationCategoryQueue(center: center)
+        self.categoryQueue = NotificationCategoryQueue(center: categoryCenter)
         self.hasAppBundle = hasAppBundle
         super.init()
     }

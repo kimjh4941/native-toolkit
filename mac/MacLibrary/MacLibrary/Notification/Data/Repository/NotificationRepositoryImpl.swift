@@ -27,7 +27,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// the repository never touches the notification center (SW-25; in a process without an app
 /// bundle, `current()` stops the process). Every operation checks the app bundle right before it
 /// takes the center (``NotificationProcess``): without one, an operation with a completion fails
-/// with ``NotificationDomainError/unavailableInProcess`` and the others do nothing, also when the
+/// with ``NotificationDomainError/unavailableInProcess`` (asynchronously, on a background queue,
+/// as the center's own completions) and the others do nothing, also when the
 /// repository is used directly or through the deprecated use cases and permission helper (stage 1b
 /// review v1, Codex A-2).
 public final class NotificationRepositoryImpl: NotificationRepository {
@@ -79,7 +80,8 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     ) {
         logger.debug("[requestAuthorization] options: \(options.rawValue, privacy: .public)")
         guard let center = takeCenter("requestAuthorization") else {
-            completion(.failure(.unavailableInProcess))
+            // Asynchronous, as the center's own completions (stage 1b review v2, Claude C-3).
+            DispatchQueue.global().async { completion(.failure(.unavailableInProcess)) }
             return
         }
         center.requestAuthorization(options: options) { granted, error in
@@ -102,7 +104,8 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     ) {
         logger.debug("[getAuthorizationStatus]")
         guard let center = takeCenter("getAuthorizationStatus") else {
-            completion(.failure(.unavailableInProcess))
+            // Asynchronous, as the center's own completions (stage 1b review v2, Claude C-3).
+            DispatchQueue.global().async { completion(.failure(.unavailableInProcess)) }
             return
         }
         center.getNotificationSettings { settings in
@@ -132,7 +135,7 @@ public final class NotificationRepositoryImpl: NotificationRepository {
             completion(.failure(e))
         case .success(let request):
             guard let center = takeCenter("add") else {
-                completion(.failure(.unavailableInProcess))
+                DispatchQueue.global().async { completion(.failure(.unavailableInProcess)) }
                 return
             }
             center.add(request) { error in
@@ -175,7 +178,8 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     ) {
         logger.debug("[getScheduled]")
         guard let center = takeCenter("getScheduled") else {
-            completion(.failure(.unavailableInProcess))
+            // Asynchronous, as the center's own completions (stage 1b review v2, Claude C-3).
+            DispatchQueue.global().async { completion(.failure(.unavailableInProcess)) }
             return
         }
         center.getPendingNotificationRequests { requests in
@@ -190,7 +194,8 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     ) {
         logger.debug("[getDelivered]")
         guard let center = takeCenter("getDelivered") else {
-            completion(.failure(.unavailableInProcess))
+            // Asynchronous, as the center's own completions (stage 1b review v2, Claude C-3).
+            DispatchQueue.global().async { completion(.failure(.unavailableInProcess)) }
             return
         }
         center.getDeliveredNotifications { notifications in
@@ -223,7 +228,8 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     ) {
         logger.debug("[setBadgeCount] count: \(count, privacy: .public)")
         guard let center = takeCenter("setBadgeCount") else {
-            completion(.failure(.unavailableInProcess))
+            // Asynchronous, as the center's own completions (stage 1b review v2, Claude C-3).
+            DispatchQueue.global().async { completion(.failure(.unavailableInProcess)) }
             return
         }
         center.setBadgeCount(count) { error in

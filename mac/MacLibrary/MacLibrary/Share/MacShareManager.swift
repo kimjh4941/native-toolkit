@@ -22,8 +22,10 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// ## The picker and the library's dialogs (2.0.0)
 /// A picker request waits in the library's presentation queue with its dialogs and panels: it is
 /// shown after a dialog of the library closed, and a dialog requested while a picker is shown
-/// waits until the share ended. One share is in progress at a time: a second picker request,
-/// while one waits or is shown, completes once with ``ShareError/alreadyInProgress`` (when two
+/// waits until the picker closed (when a service was chosen, at that moment; the service then
+/// runs while dialogs open). One share is in progress at a time: a second picker request, while
+/// one waits, is shown or its service has not reported yet, completes once with
+/// ``ShareError/alreadyInProgress``, decided when the request is accepted (when two
 /// requests are made at the same time, which of the two completions comes first is not
 /// guaranteed). While a modal window of the app itself is open, a picker is not shown and the
 /// request fails with ``ShareError/noPresenter`` (``ShareError/noAnchorView`` for the 1.x entry

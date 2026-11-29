@@ -431,12 +431,22 @@ struct ModalPresentationQueueTests {
         #expect(events.all == ["start D"])
         #expect(!box.isClosed)
 
+        // Stage 1b review v2, Codex A-1: while the first share's service runs (its slot given
+        // back, the dialog shown), a second share is refused when it is accepted, not later.
+        #expect(queue.enqueue(item("S2", .share)) == .shareAlreadyInProgress)
+
         control.sendResult()
         while !box.isClosed, Date() < deadline { await Task.yield() }
         environment.runBlocks()
         #expect(box.isClosed)
         #expect(events.all == ["start D"], "the share's end started nothing more")
         dialog.end(with: "OK")
+        environment.runBlocks()
+
+        // Once the first share completed, a share is accepted again.
+        #expect(queue.enqueue(item("S3", .share)) == .accepted)
+        environment.runBlocks()
+        #expect(events.all == ["start D", "start S3"])
     }
 
     /// The reverse: a dialog requested while a share picker is shown waits for the share to end

@@ -172,8 +172,13 @@ final class NotificationCategoryQueue: Sendable {
             }
         }
         logger.error("[write] the change was not read back: \(change.logName, privacy: .public)")
-        throw .invalidCategory(reason: "The system did not apply the category change.")
+        throw .invalidCategory(reason: Self.notReadBackReason)
     }
+
+    /// The reason of the failure when the change was written but never read back: the category may
+    /// still be applied. It tells this failure from a check that failed before anything was
+    /// written (stage 1b review v2, Claude B-2).
+    static let notReadBackReason = "notReadBack: the change was written, but reading the categories back did not show it; it may still be applied"
 
     /// How many times a change is read back, and the pause between two reads.
     static let readBackAttempts = 3
@@ -192,17 +197,39 @@ final class NotificationCategoryQueue: Sendable {
         return readBack.contains { $0.identifier == identifier && signature(of: $0) == expected }
     }
 
-    /// Every value of a category the library sets, for comparison.
-    static func signature(of category: UNNotificationCategory) -> [String] {
-        var values = [category.identifier, "options:\(category.options.rawValue)",
-                      "intents:\(category.intentIdentifiers.joined(separator: ","))"]
-        for action in category.actions {
-            values.append("action:\(action.identifier)|\(action.title)|\(action.options.rawValue)")
-            if let text = action as? UNTextInputNotificationAction {
-                values.append("text:\(text.textInputButtonTitle)|\(text.textInputPlaceholder)")
-            }
+    /// Every value of a category the library sets, each in its own field (no joined strings, so
+    /// a separator inside a value cannot make two categories equal; stage 1b review v2, Codex B-1).
+    struct CategorySignature: Equatable {
+        struct Action: Equatable {
+            let identifier: String
+            let title: String
+            let options: UInt
+            /// The button title and the placeholder of a text input action; `nil` for a plain one.
+            let textInput: TextInput?
         }
-        return values
+
+        struct TextInput: Equatable {
+            let buttonTitle: String
+            let placeholder: String
+        }
+
+        let identifier: String
+        let options: UInt
+        let intentIdentifiers: [String]
+        let actions: [Action]
+    }
+
+    /// The values of `category` the library sets, for comparison.
+    static func signature(of category: UNNotificationCategory) -> CategorySignature {
+        let actions = category.actions.map { action -> CategorySignature.Action in
+            let text = (action as? UNTextInputNotificationAction).map {
+                CategorySignature.TextInput(buttonTitle: $0.textInputButtonTitle, placeholder: $0.textInputPlaceholder)
+            }
+            return CategorySignature.Action(identifier: action.identifier, title: action.title,
+                                            options: action.options.rawValue, textInput: text)
+        }
+        return CategorySignature(identifier: category.identifier, options: category.options.rawValue,
+                                 intentIdentifiers: category.intentIdentifiers, actions: actions)
     }
 
     /// The system category of a domain category (moved from the repository).
