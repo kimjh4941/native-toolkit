@@ -102,8 +102,8 @@ final class NotificationEventUITests: SampleUITestCase {
         let before = try showImmediate(token)
         try FinderFront(token).bringToFront(behind: sample)
         let root = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
-        try expectNoEventYet(before: "the body click")
-        try center.clickBody(root, sampleIs: .background)
+        try center.clickBody(root, sampleIs: .background,
+                             rightBeforeClick: { try self.requireNothingDelivered(before: "the body click") })
         try sample.waitForState(.runningForeground, timeout: SampleApp.elementTimeout, step: .notificationState)
         // XCUITest's state may be a stale foreground from before the press; AppKit must see it too.
         try SampleStateAtPress.waitForSampleInFront(timeout: SampleApp.elementTimeout, after: "the body click")
@@ -116,8 +116,8 @@ final class NotificationEventUITests: SampleUITestCase {
         let center = NotificationCenterUI(sample, token)
         let before = try showImmediate(token)
         let root = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
-        try expectNoEventYet(before: "the body click")
-        try center.clickBody(root, sampleIs: .foreground)
+        try center.clickBody(root, sampleIs: .foreground,
+                             rightBeforeClick: { try self.requireNothingDelivered(before: "the body click") })
         try assertEvent(kind: "action", actionId: ExpectedEvent.defaultAction, userText: "-", resultBefore: before)
     }
 
@@ -161,6 +161,43 @@ final class NotificationEventUITests: SampleUITestCase {
                         resultBefore: before)
     }
 
+    // MARK: - The delegate set before the library's (stage 1b C6, MM-7)
+
+    /// The sample sets its own delegate before `installDelegate()` (and shows that both the install
+    /// and the event handler succeeded). A notification the library made goes to the library only:
+    /// the delegate set before is neither asked to present it nor gets its response. A notification
+    /// posted without the library is forwarded to that delegate: it is asked to present it once and
+    /// gets its response once (`notification.hostEvent`), and the library makes no event of it. A
+    /// library that did not replace the delegate fails the first half (Codex C6 review v1 A-1).
+    @MainActor
+    func testN25_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore() throws {
+        let token = try requireToken()
+        let center = NotificationCenterUI(sample, token)
+        XCTAssertEqual(try sample.notificationSetup(), "installDelegate=installed events=added")
+        try screen.expectDelivered(librarySequence: 0, hostEvent: "-", hostPresented: "-", at: "the start")
+
+        // The control: the library's own notification.
+        let before = try showImmediate(token)
+        let libraryRoot = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
+        try center.clickBody(libraryRoot, sampleIs: .foreground,
+                             rightBeforeClick: { try self.requireNothingDelivered(before: "the body click of the library's notification") })
+        try assertEvent(kind: "action", actionId: ExpectedEvent.defaultAction, userText: "-", resultBefore: before)
+
+        // The host's notification.
+        let presented = "#1 notificationIds=\(SampleNotification.hostNotificationId)"
+        XCTAssertEqual(try screen.run(.showHostNotification, token, quiet: false), ok("[showHostNotification] success"))
+        let hostRoot = try center.waitForRoot(.host, timeout: SampleApp.elementTimeout)
+        try waitForHostValue("the presented notifications", presented) { try self.sample.hostPresented() }
+        try center.clickBody(hostRoot, sampleIs: .foreground, rightBeforeClick: {
+            try self.screen.expectDelivered(librarySequence: 1, hostEvent: "-", hostPresented: presented,
+                                            at: "right before the body click of the host's notification")
+        })
+        let expected = "#1 notificationId=\(SampleNotification.hostNotificationId) actionId=\(ExpectedEvent.defaultAction)"
+        try waitForHostValue("the responses", expected) { try self.sample.hostEvent() }
+        try screen.expectNoFurtherDelivery(librarySequence: 1, hostEvent: expected, hostPresented: presented)
+        XCTAssertEqual(try sample.lastEventLaunch(), "#1 isLaunchResponse=false", "the library's event changed")
+    }
+
     // MARK: - Helpers
 
     /// Presses ShowImmediate and returns the result number before it. The 2-second check for an
@@ -179,20 +216,45 @@ final class NotificationEventUITests: SampleUITestCase {
         XCTAssertEqual(try sample.lastEventLaunch(), "-", "an event arrived before \(press)")
     }
 
+    /// The same as `expectNoEventYet`, and nothing at the delegate set before either, throwing so that
+    /// nothing is pressed: for `clickBody`'s `rightBeforeClick`, after every wait of the press (Codex
+    /// C6 review v1 A-2).
+    private func requireNothingDelivered(before press: String) throws {
+        try screen.expectDelivered(librarySequence: 0, hostEvent: "-", hostPresented: "-", at: "right before \(press)")
+        let launch = try sample.lastEventLaunch()
+        guard launch == "-" else {
+            throw SampleUITestError(.lastEvent, "an event arrived before \(press): \(launch)")
+        }
+    }
+
+    /// Waits until a value of the sample's own delegate (`name` for the message) is `expected`; it must not pass it.
+    private func waitForHostValue(_ name: String, _ expected: String, read: () throws -> String) throws {
+        let deadline = Date().addingTimeInterval(SampleApp.elementTimeout)
+        while true {
+            let shown = try read()
+            if shown == expected { return }
+            guard shown == "-", Date() < deadline else {
+                throw SampleUITestError(.lastEvent, "\(name) is \(shown), waiting for \(expected)")
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+    }
+
     private func expected(kind: String, actionId: String, userText: String) -> ExpectedEvent {
         ExpectedEvent(sequence: 1, kind: kind, notificationId: .immediate, actionId: actionId, userText: userText)
     }
 
     /// The last event is the expected one and stays the only one for 2 seconds; the result line holds
     /// ShowImmediate's result and then the event's line (the screen shows each event), with nothing
-    /// after it for 2 seconds.
+    /// after it for 2 seconds. The delegate set before the library's gets nothing in those 2 seconds.
     private func assertEvent(kind: String, actionId: String, userText: String, resultBefore: Int) throws {
         try screen.waitForEvent(expected(kind: kind, actionId: actionId, userText: userText))
         // The sample was running before the response: not the launch response (SW-18).
         XCTAssertEqual(try sample.lastEventLaunch(), "#1 isLaunchResponse=false")
         let eventLine = kind == "textInput" ? "[textActionReceived] " : "[actionReceived] "
         try sample.waitForNextResult(.notification, after: resultBefore + 1, marker: eventLine)
-        try screen.expectNoFurtherEvent(sequence: 1)
+        // The library's notification never reaches the delegate set before (MM-7; Codex C6 review v1 A-1).
+        try screen.expectNoFurtherDelivery(librarySequence: 1, hostEvent: "-", hostPresented: "-")
         try sample.expectNoFurtherResult(.notification, sequence: resultBefore + 2)
     }
 }

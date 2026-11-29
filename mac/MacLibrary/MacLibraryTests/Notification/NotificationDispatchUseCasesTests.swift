@@ -10,7 +10,7 @@ import Testing
 struct NotificationDispatchUseCasesTests {
 
     private func makeUseCase(repo: MockNotificationRepository) -> NotificationDispatchUseCases {
-        NotificationDispatchUseCases(repository: repo)
+        NotificationDispatchUseCases(port: repo)
     }
 
     private func validContent(id: String = "test-id") -> NotificationContent {
@@ -68,7 +68,7 @@ struct NotificationDispatchUseCasesTests {
     @Test func showPropagatesRepositoryError() {
         let repo = MockNotificationRepository()
         repo.shouldFail = true
-        repo.stubError = .addFailed(underlying: NSError(domain: "t", code: 0))
+        repo.stubError = .addFailed(underlying: FailureDetail(domain: "t", code: 0))
         let useCase = makeUseCase(repo: repo)
         let errorCode = Captured<Int>()
         useCase.show(content: validContent(), trigger: .immediate) { r in

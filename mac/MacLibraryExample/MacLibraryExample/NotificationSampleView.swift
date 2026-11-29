@@ -26,6 +26,12 @@ enum NotificationSampleIdentifiers {
     static let launchCopy = "notification.launchCopy"
     /// Whether the last event is the launch response (`NotificationEventSnapshot.launchDisplayValue`).
     static let lastEventLaunch = "notification.lastEventLaunch"
+    /// The last response the sample's own delegate received (`HostNotificationLog.displayValue`).
+    static let hostEvent = "notification.hostEvent"
+    /// The notifications the sample's own delegate was asked to present (`HostNotificationLog.presentedValue`).
+    static let hostPresented = "notification.hostPresented"
+    /// How the library's delegate was set up (`NotificationSetupStatus.displayValue`).
+    static let setup = "notification.setup"
 
     static func section(_ name: Section) -> String { "notification.section.\(name.rawValue)" }
     static func button(_ name: ButtonName) -> String { "notification.button.\(name.rawValue)" }
@@ -46,6 +52,8 @@ enum NotificationSampleIdentifiers {
         case authorizationStatus = "AuthorizationStatus"
         case openNotificationSettings = "OpenNotificationSettings"
         case showImmediate = "ShowImmediate"
+        /// A notification posted without the library: the sample's own delegate receives it (MM-7).
+        case showHostNotification = "ShowHostNotification"
         case showTimeInterval = "ShowTimeInterval"
         case showCalendar = "ShowCalendar"
         case updateById = "UpdateById"
@@ -79,6 +87,10 @@ struct NotificationSampleView: View {
     /// Counts the results the screen has shown, so a test can tell a new one from a repeat.
     @State private var resultSequence = 0
     @StateObject private var eventModel = NotificationEventViewModel()
+    /// `HostNotificationLog.displayValue`, reloaded on each of its responses.
+    @State private var hostEvent = HostNotificationLog.shared.displayValue
+    /// `HostNotificationLog.presentedValue`, reloaded with `hostEvent`.
+    @State private var hostPresented = HostNotificationLog.shared.presentedValue
 
     var body: some View {
         VStack(spacing: 12) {
@@ -110,6 +122,31 @@ struct NotificationSampleView: View {
                 .padding(.horizontal)
                 .accessibilityIdentifier(ID.lastEventLaunch)
                 .accessibilityValue(eventModel.snapshot.launchDisplayValue)
+
+            Text(hostEvent)
+                .font(.caption)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .accessibilityIdentifier(ID.hostEvent)
+                .accessibilityValue(hostEvent)
+                .onReceive(NotificationCenter.default.publisher(for: HostNotificationLog.didRecord)) { _ in
+                    hostEvent = HostNotificationLog.shared.displayValue
+                    hostPresented = HostNotificationLog.shared.presentedValue
+                }
+
+            Text(hostPresented)
+                .font(.caption)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .accessibilityIdentifier(ID.hostPresented)
+                .accessibilityValue(hostPresented)
+
+            Text(NotificationSetupStatus.shared.displayValue)
+                .font(.caption)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .accessibilityIdentifier(ID.setup)
+                .accessibilityValue(NotificationSetupStatus.shared.displayValue)
 
             Text(SampleLaunchCopy.value)
                 .font(.caption)
@@ -187,6 +224,22 @@ struct NotificationSampleView: View {
                             }
                         }
                         .accessibilityIdentifier(ID.button(.showImmediate))
+
+                        Button("ShowHostNotification") {
+                            runWithPermission(operation: "showHostNotification") {
+                                logger.debug("[ShowHostNotification] posting without the library")
+                                SampleHostNotificationDelegate.postHostNotification { error in
+                                    DispatchQueue.main.async {
+                                        if let error {
+                                            updateResult(isSuccess: false, result: "[showHostNotification] error: \(error.localizedDescription)")
+                                        } else {
+                                            updateResult(isSuccess: true, result: "[showHostNotification] success")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier(ID.button(.showHostNotification))
 
                         Button("ShowTimeInterval(10s)") {
                             runWithPermission(operation: "showTimeInterval") {

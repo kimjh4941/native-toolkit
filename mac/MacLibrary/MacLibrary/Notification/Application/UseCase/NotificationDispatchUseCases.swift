@@ -5,14 +5,28 @@
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
 
+import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationDispatchUseCases")
+
 /// Use cases for dispatching (showing / updating) notifications immediately or with a trigger.
 public final class NotificationDispatchUseCases: Sendable {
 
-    private let TAG = "NotificationDispatchUseCases"
     private let repository: NotificationRepository
 
-    public init(repository: NotificationRepository) {
-        Log.d(TAG, "init")
+    /// Creates the use cases.
+    ///
+    /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
+    ///   after 2.x (Swift design SW-21).
+    @available(*, deprecated, message: "Use MacNotificationManager.")
+    public convenience init(repository: NotificationRepository) {
+        self.init(port: repository)
+    }
+
+    /// The library's initializer (``MacNotificationManager``).
+    init(port repository: NotificationRepository) {
+        logger.debug("init")
         self.repository = repository
     }
 
@@ -52,14 +66,14 @@ public final class NotificationDispatchUseCases: Sendable {
         trigger: NotificationTrigger,
         completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "show called with id: \(content.id), trigger: \(trigger)")
+        logger.debug("show called with id: \(content.id, privacy: .private), trigger: \(NotificationRepositoryImpl.triggerName(trigger), privacy: .public)")
         if let error = validateContent(content) {
-            Log.e(TAG, "show validation failed: \(error.errorMessage)")
+            logger.error("show validation failed: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
         if let error = validateTriggerForShow(trigger) {
-            Log.e(TAG, "show trigger invalid: \(error.errorMessage)")
+            logger.error("show trigger invalid: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
@@ -81,9 +95,9 @@ public final class NotificationDispatchUseCases: Sendable {
         trigger: NotificationTrigger,
         completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "update called with identifier: \(identifier), content.id: \(content.id), trigger: \(trigger)")
+        logger.debug("update called with identifier: \(identifier, privacy: .private), content.id: \(content.id, privacy: .private), trigger: \(NotificationRepositoryImpl.triggerName(trigger), privacy: .public)")
         if let error = validateContent(content) {
-            Log.e(TAG, "update validation failed: \(error.errorMessage)")
+            logger.error("update validation failed: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }

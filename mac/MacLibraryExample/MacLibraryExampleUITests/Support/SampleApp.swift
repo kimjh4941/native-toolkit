@@ -69,6 +69,7 @@ enum NotificationButton: String, CaseIterable {
     case authorizationStatus = "AuthorizationStatus"
     case openNotificationSettings = "OpenNotificationSettings"
     case showImmediate = "ShowImmediate"
+    case showHostNotification = "ShowHostNotification"
     case showTimeInterval = "ShowTimeInterval"
     case showCalendar = "ShowCalendar"
     case updateById = "UpdateById"
@@ -94,7 +95,7 @@ enum NotificationButton: String, CaseIterable {
     /// `badge` and `notification` (design 3.3).
     fileprivate var requiredCategory: DeviceCategory? {
         switch self {
-        case .requestPermission, .showImmediate, .showTimeInterval, .showCalendar, .updateById,
+        case .requestPermission, .showImmediate, .showHostNotification, .showTimeInterval, .showCalendar, .updateById,
              .scheduleTimeInterval, .scheduleCalendar:
             return .notification
         case .openNotificationSettings:
@@ -191,7 +192,8 @@ enum SampleInventory {
         case .dialog:
             return [screen.resultIdentifier, "dialog.resultHistory", "dialog.helpEvents"]
         case .notification:
-            return [screen.resultIdentifier, "notification.lastEvent", "notification.launchCopy", "notification.lastEventLaunch"]
+            return [screen.resultIdentifier, "notification.lastEvent", "notification.launchCopy", "notification.lastEventLaunch",
+                    "notification.hostEvent", "notification.hostPresented", "notification.setup"]
                 + ["permission", "show", "updateCancelRemove", "schedule", "query", "badge", "category"]
                     .map { "notification.section.\($0)" }
         case .share:
@@ -735,13 +737,11 @@ final class SampleApp {
 
     /// Watches for `seconds` that no paste confirmation appears (U-14 (a): 2 seconds). Read only.
     func expectNoPasteConfirmation(for seconds: TimeInterval) throws {
-        let deadline = Date().addingTimeInterval(seconds)
-        repeat {
+        try QuietWatch.check(until: Date().addingTimeInterval(seconds), every: 0.1) {
             guard pasteConfirmations.count == 0 else {
                 throw SampleUITestError(.pasteConfirmation, "a paste confirmation appeared")
             }
-            Thread.sleep(forTimeInterval: 0.1)
-        } while Date() < deadline
+        }
         try session.checkInterruption()
     }
 
@@ -808,14 +808,12 @@ final class SampleApp {
 
     /// No further result arrives for 2 seconds after the result `sequence` (U-3, U-14 (a)).
     func expectNoFurtherResult(_ screen: SampleScreen, sequence: Int) throws {
-        let deadline = Date().addingTimeInterval(Self.quietPeriod)
-        repeat {
+        try QuietWatch.check(until: Date().addingTimeInterval(Self.quietPeriod), every: 0.1) {
             let now = try result(screen)
             guard now.sequence == sequence else {
                 throw SampleUITestError(.extraResult, "\(screen.resultIdentifier) moved from #\(sequence) to #\(now.sequence): \(now.text)")
             }
-            Thread.sleep(forTimeInterval: 0.1)
-        } while Date() < deadline
+        }
         try session.checkInterruption()
     }
 
@@ -835,6 +833,31 @@ final class SampleApp {
     func lastEventLaunch() throws -> String {
         let element = try exactlyOne(app.staticTexts.matching(identifier: "notification.lastEventLaunch"),
                                      "notification.lastEventLaunch", step: .lastEvent)
+        return (element.value as? String) ?? ""
+    }
+
+    /// The value of `notification.hostEvent`: the last response the sample's own delegate received,
+    /// `#<n> notificationId=<id> actionId=<id>`, or `-` (stage 1b C6, MM-7). Read only.
+    func hostEvent() throws -> String {
+        let element = try exactlyOne(app.staticTexts.matching(identifier: "notification.hostEvent"),
+                                     "notification.hostEvent", step: .lastEvent)
+        return (element.value as? String) ?? ""
+    }
+
+    /// The value of `notification.hostPresented`: the notifications the sample's own delegate was
+    /// asked to present (`willPresent`), `#<n> notificationIds=<id>,<id>`, or `-` (Codex C6 review v1
+    /// A-1). Read only.
+    func hostPresented() throws -> String {
+        let element = try exactlyOne(app.staticTexts.matching(identifier: "notification.hostPresented"),
+                                     "notification.hostPresented", step: .lastEvent)
+        return (element.value as? String) ?? ""
+    }
+
+    /// The value of `notification.setup`: how the sample set up the library's delegate,
+    /// `installDelegate=<result> events=<added|failed:<error>>` (Codex C6 review v1 A-1). Read only.
+    func notificationSetup() throws -> String {
+        let element = try exactlyOne(app.staticTexts.matching(identifier: "notification.setup"),
+                                     "notification.setup", step: .lastEvent)
         return (element.value as? String) ?? ""
     }
 
@@ -1207,5 +1230,21 @@ struct SampleAlert {
     private func button(_ number: Int) throws -> XCUIElement {
         try exactlyOne(try exactlyOne(query, "alert", step: .alert).buttons.matching(identifier: SystemLabels.alertButtonIdentifier(number)),
                        SystemLabels.alertButtonIdentifier(number), step: .alert)
+    }
+}
+
+/// A watch that nothing comes for a while (U-14 (a)).
+enum QuietWatch {
+    /// Runs `check` every `interval` until `deadline`, and always once more after the deadline has
+    /// passed, so that the last check covers the whole period (Codex C6 review v1 A-3: a watch that
+    /// stopped at the deadline without reading again missed what came in its last interval).
+    static func check(until deadline: Date, every interval: TimeInterval, _ check: () throws -> Void) throws {
+        while true {
+            // Decided before the check, so the check that ends the watch reads after the deadline.
+            let ended = Date() >= deadline
+            try check()
+            if ended { return }
+            Thread.sleep(forTimeInterval: min(interval, max(0, deadline.timeIntervalSinceNow)))
+        }
     }
 }

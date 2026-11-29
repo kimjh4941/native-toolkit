@@ -14,17 +14,16 @@ import Foundation
 /// Every interpolation inside a log call must carry `privacy:`. A `.public` one must be a count,
 /// a flag, a case name (`logName`), a `ClipboardLog` description or a name on the short list
 /// below; a `.private` one must not be one of the values that are never logged (titles, messages,
-/// contents, paths, replies). The Notification feature still writes through the internal `Log`
-/// helper and joins the audit when it moves to `os.Logger` (C5, C6).
+/// contents, paths, replies). Notification joined at stage 1b C6.
 @Suite("Library log redaction")
 struct LibraryLogAuditTests {
 
     /// The roots audited, by their path under `mac/MacLibrary/MacLibrary`.
-    private static let roots = ["Clipboard", "Common", "Dialog", "Share"]
+    private static let roots = ["Clipboard", "Common", "Dialog", "Notification", "Share"]
 
-    /// The legacy helper, whose own body forwards whatever it is given (it is internal and goes
-    /// away once the last feature stops using it).
-    private static let skippedFiles: Set<String> = ["Log.swift"]
+    /// Files not audited (none since stage 1b C6, when the last feature left the internal `Log`
+    /// helper and it was removed).
+    private static let skippedFiles: Set<String> = []
 
     /// Names that describe shape rather than content, matched by equality on the last component.
     ///
@@ -38,13 +37,21 @@ struct LibraryLogAuditTests {
         "bytes", "timeout", "errorCode",
         "response", "style", "showsHelp", "suppressionChecked", "canChooseFiles", "canChooseDirectories",
         "allowsMultipleSelection", "requiringForeground", "wasPresented", "serviceName",
+        // Notification (stage 1b C6): flags, counts, the delegate's state and type names.
+        "present", "isMainThread", "isLaunchResponse", "mayBeLaunchResponse", "seen", "classifying", "settled",
+        "launchFinished", "finished", "previousName", "operation", "method", "capacity", "inFront", "excess",
+        "dropped", "keyPath", "status", "installResult",
     ]
 
     /// Whole expressions that are harmless although their last name alone is not.
     private static let harmlessExpressions: Set<String> = ["service.title", "detail.domain", "detail.code"]
 
     /// Suffixes that reduce any value to its shape.
-    private static let harmlessSuffixes = [" != nil", " == nil", ".isEmpty", ".rawValue", ".count", ".logName", ".isClosed"]
+    private static let harmlessSuffixes = [" != nil", " == nil", ".isEmpty", ".rawValue", ".count", ".logName", ".isClosed",
+                                           ".logSummary"]
+
+    /// Calls that return a type name, a case name or a flag (never a user's value).
+    private static let harmlessCalls = ["triggerName(", "typeName(", "type(of:", "NSStringFromSelector(", "isPresent(in:"]
 
     /// Values that are never logged, not even `.private` (mac.md "秘密の値を伏せる").
     private static let secretNames: Set<String> = [
@@ -143,7 +150,9 @@ struct LibraryLogAuditTests {
         if expression.hasPrefix("self.") { expression.removeFirst(5) }
         if expression.contains("ClipboardLog.") { return true }
         if let match = expression.wholeMatch(of: /String\(describing: (.*)\)/) { return isHarmless(String(match.1)) }
-        if let match = expression.wholeMatch(of: /(.*) \? "[^"]*" : "[^"]*"/) { return isHarmless(String(match.1)) }
+        // A choice between two literals logs one of the literals, whatever the condition reads.
+        if expression.wholeMatch(of: /.* \? "[^"]*" : "[^"]*"/) != nil { return true }
+        if harmlessCalls.contains(where: { expression.contains($0) }) { return true }
         if let left = expression.components(separatedBy: "??").first, left.count < expression.count {
             return isHarmless(left)
         }
@@ -188,10 +197,10 @@ struct LibraryLogAuditTests {
         for root in Self.roots {
             #expect(found.contains { $0.root == root }, "\(root) contributed no logged value")
         }
-        // Measured 74 files and 347 logged values at stage 1b C4; the floors sit just under that,
+        // Measured 100 files and 499 logged values at stage 1b C6; the floors sit just under that,
         // so a file or a batch of calls going missing is noticed.
-        #expect(Self.sources.count >= 70, "found \(Self.sources.count) source files")
-        #expect(found.count >= 330, "found \(found.count) logged values")
+        #expect(Self.sources.count >= 95, "found \(Self.sources.count) source files")
+        #expect(found.count >= 480, "found \(found.count) logged values")
     }
 
     /// The rules themselves, on values written for the test.

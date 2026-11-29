@@ -78,12 +78,10 @@ final class ShareUITests: SampleUITestCase {
     @MainActor
     func testS10_shareExcludingServicesHidesReadingList() throws {
         try assertCancelled(.shareExcludingServices) { picker in
-            let deadline = Date().addingTimeInterval(2)
-            repeat {
+            try QuietWatch.check(until: Date().addingTimeInterval(2), every: 0.2) {
                 XCTAssertEqual(try picker.serviceCount(named: SystemLabels.addToReadingList), 0,
                                "the excluded service is in the picker")
-                Thread.sleep(forTimeInterval: 0.2)
-            } while Date() < deadline
+            }
         }
     }
 
@@ -299,15 +297,13 @@ final class ShareUITests: SampleUITestCase {
     /// For 2 seconds: the result number stays `sequence`, `share.requestLog` stays `log` (when
     /// given), and no picker is shown.
     private func expectQuietWithoutPicker(_ picker: SharePicker, sequence: Int, log: String?) throws {
-        let deadline = Date().addingTimeInterval(2)
-        repeat {
+        try QuietWatch.check(until: Date().addingTimeInterval(2), every: 0.1) {
             XCTAssertEqual(try sample.resultSequence(.share), sequence, "a further result arrived")
             XCTAssertEqual(picker.count, 0, "a share picker appeared")
             if let log {
                 XCTAssertEqual(try sample.shareRequestLog(), log, "a further completion arrived")
             }
-            Thread.sleep(forTimeInterval: 0.1)
-        } while Date() < deadline
+        }
         try sample.session.checkInterruption()
     }
 

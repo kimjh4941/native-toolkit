@@ -19,7 +19,7 @@ final class MockNotificationRepository: NotificationRepository {
     struct State: Sendable {
         // MARK: - Stubs
         var shouldFail = false
-        var stubError: NotificationDomainError = .unknown(underlying: NSError(domain: "test", code: -1))
+        var stubError: NotificationDomainError = .addFailed(underlying: FailureDetail(domain: "test", code: -1))
         var stubAuthorizationStatus: NotificationAuthorizationStatus = .authorized
         var stubScheduled: [ScheduledNotification] = []
         var stubDelivered: [ActiveNotification] = []

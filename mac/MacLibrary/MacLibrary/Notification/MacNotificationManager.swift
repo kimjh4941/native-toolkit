@@ -11,6 +11,7 @@ import UserNotifications
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "MacNotificationManager")
 
+
 /// Facade for all macOS local notification operations.
 ///
 /// The library's `UNUserNotificationCenterDelegate` is an internal proxy that
@@ -49,17 +50,19 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// ```
 public final class MacNotificationManager: NSObject, Sendable {
 
-    private let TAG = "MacNotificationManager"
 
     /// Shared singleton instance.
     public static let shared = MacNotificationManager()
 
-    private let permissionHelper: NotificationPermissionHelper
+    private let repository: NotificationRepository
     private let dispatchUseCases: NotificationDispatchUseCases
     private let scheduleUseCases: NotificationScheduleUseCases
     private let queryUseCases: NotificationQueryUseCases
-    private let categoryUseCases: NotificationCategoryUseCases
     private let badgeUseCases: NotificationBadgeUseCases
+    /// Changes the categories one at a time (SW-22).
+    private let categoryQueue: NotificationCategoryQueue
+    /// Whether the process has an app bundle (8.5.4: `Bundle.main.bundleIdentifier` is not `nil`).
+    private let hasAppBundle: @Sendable () -> Bool
 
     /// Receives what the library's delegate handles: the event hub and the deprecated receivers.
     private let eventSink: LibraryNotificationEventSink
@@ -92,37 +95,49 @@ public final class MacNotificationManager: NSObject, Sendable {
 
     // MARK: - Init
 
+    /// Touches no notification center (SW-25): the repository reads it in each operation, after
+    /// the app-bundle check.
     private override init() {
-        Log.d("MacNotificationManager", "init")
+        logger.debug("[init]")
         let repo = NotificationRepositoryImpl()
         let sink = LibraryNotificationEventSink()
         let installer = NotificationDelegateInstaller(sink: sink)
         sink.bind(isDelegateInstalled: { installer.isInstalled })
         self.eventSink = sink
         self.delegateInstaller = installer
-        self.permissionHelper = NotificationPermissionHelper(repository: repo)
-        self.dispatchUseCases = NotificationDispatchUseCases(repository: repo)
-        self.scheduleUseCases = NotificationScheduleUseCases(repository: repo)
-        self.queryUseCases = NotificationQueryUseCases(repository: repo)
-        self.categoryUseCases = NotificationCategoryUseCases(repository: repo)
-        self.badgeUseCases = NotificationBadgeUseCases(repository: repo)
+        self.repository = repo
+        self.dispatchUseCases = NotificationDispatchUseCases(port: repo)
+        self.scheduleUseCases = NotificationScheduleUseCases(port: repo)
+        self.queryUseCases = NotificationQueryUseCases(port: repo)
+        self.badgeUseCases = NotificationBadgeUseCases(port: repo)
+        self.categoryQueue = NotificationCategoryQueue(center: repo.categoryCenter)
+        self.hasAppBundle = { Bundle.main.bundleIdentifier != nil }
         super.init()
     }
 
     /// Initializer for dependency injection (testing).
-    internal init(repository: NotificationRepository) {
-        Log.d("MacNotificationManager", "init(repository:)")
+    ///
+    /// - Parameters:
+    ///   - categoryCenter: Where the category queue reads and writes (by default the repository's
+    ///     own when it is a `NotificationRepositoryImpl`, otherwise the system's; tests pass a fake).
+    ///   - hasAppBundle: Whether the process has an app bundle.
+    internal init(repository: NotificationRepository, categoryCenter: (any NotificationCategoryCenter)? = nil,
+                  hasAppBundle: @escaping @Sendable () -> Bool = { true }) {
+        logger.debug("[init] repository: provided")
         let sink = LibraryNotificationEventSink()
         let installer = NotificationDelegateInstaller(sink: sink)
         sink.bind(isDelegateInstalled: { installer.isInstalled })
         self.eventSink = sink
         self.delegateInstaller = installer
-        self.permissionHelper = NotificationPermissionHelper(repository: repository)
-        self.dispatchUseCases = NotificationDispatchUseCases(repository: repository)
-        self.scheduleUseCases = NotificationScheduleUseCases(repository: repository)
-        self.queryUseCases = NotificationQueryUseCases(repository: repository)
-        self.categoryUseCases = NotificationCategoryUseCases(repository: repository)
-        self.badgeUseCases = NotificationBadgeUseCases(repository: repository)
+        self.repository = repository
+        self.dispatchUseCases = NotificationDispatchUseCases(port: repository)
+        self.scheduleUseCases = NotificationScheduleUseCases(port: repository)
+        self.queryUseCases = NotificationQueryUseCases(port: repository)
+        self.badgeUseCases = NotificationBadgeUseCases(port: repository)
+        let center = categoryCenter ?? (repository as? NotificationRepositoryImpl)?.categoryCenter
+            ?? ProvidedNotificationCategoryCenter(provider: { .current() })
+        self.categoryQueue = NotificationCategoryQueue(center: center)
+        self.hasAppBundle = hasAppBundle
         super.init()
     }
 
@@ -165,14 +180,14 @@ public final class MacNotificationManager: NSObject, Sendable {
     @MainActor
     public func installDelegate() -> NotificationInstallResult {
         logger.debug("[installDelegate]")
-        guard Bundle.main.bundleIdentifier != nil else {
+        guard hasAppBundle() else {
             logger.error("[installDelegate] the process has no app bundle; notifications are unavailable")
             return .unavailable
         }
-        let result = delegateInstaller.install(on: { UNUserNotificationCenter.current() },
-                                               launchFinished: NotificationDelegateInstaller.isFinishedLaunching())
-        logger.debug("[installDelegate] result: \(String(describing: result), privacy: .public)")
-        return result
+        let installResult = delegateInstaller.install(on: { UNUserNotificationCenter.current() },
+                                                      launchFinished: NotificationDelegateInstaller.isFinishedLaunching())
+        logger.debug("[installDelegate] result: \(String(describing: installResult), privacy: .public)")
+        return installResult
     }
 
     /// The handlers of the notification events (responses and settings requests).
@@ -201,34 +216,116 @@ public final class MacNotificationManager: NSObject, Sendable {
         return delegateInstaller.proxy.router.launchResponse.map { LibraryNotificationEventSink.event(of: $0, isLaunchResponse: true) }
     }
 
-    // MARK: - OS Guard
+    // MARK: - Entry checks (8.5.4)
 
-    @discardableResult
-    private func guardOS<T>(
-        _ completion: @escaping @MainActor @Sendable (Result<T, NotificationDomainError>) -> Void
-    ) -> Bool {
-        if #available(macOS 15.0, *) { return true }
-        Log.e(TAG, "unsupportedOS")
-        DispatchQueue.main.async {
-            completion(.failure(.unsupportedOS(minimum: Self.minimumOS)))
+    /// The checks of every operation that completes: the OS, then the app bundle (without one,
+    /// `UNUserNotificationCenter.current()` stops the process, so it is never reached). On a
+    /// failure the completion is queued on the main queue and `false` is returned.
+    private func checkEntry<T>(_ operation: StaticString,
+                               _ completion: @escaping @MainActor @Sendable (Result<T, NotificationDomainError>) -> Void) -> Bool {
+        logger.debug("[checkEntry] operation: \(operation, privacy: .public)")
+        let failure: NotificationDomainError?
+        if #unavailable(macOS 15.0) {
+            failure = .unsupportedOS(minimum: Self.minimumOS)
+        } else if !hasAppBundle() {
+            failure = .unavailableInProcess
+        } else {
+            failure = nil
         }
+        guard let failure else { return true }
+        logger.error("[checkEntry] operation: \(operation, privacy: .public), error: \(failure.logName, privacy: .public)")
+        DispatchQueue.main.async { completion(.failure(failure)) }
         return false
+    }
+
+    /// The check of an operation without a completion: it does nothing in a process without an
+    /// app bundle (logged).
+    private func checkEntry(_ operation: StaticString) -> Bool {
+        logger.debug("[checkEntry] operation: \(operation, privacy: .public)")
+        guard hasAppBundle() else {
+            logger.error("[checkEntry] operation: \(operation, privacy: .public): the process has no app bundle; nothing is done")
+            return false
+        }
+        return true
+    }
+
+    /// The `async` form of a callback operation.
+    private func awaitResult<T: Sendable>(
+        _ start: (@escaping @MainActor @Sendable (Result<T, NotificationDomainError>) -> Void) -> Void
+    ) async throws(NotificationDomainError) -> T {
+        let result = await withCheckedContinuation { (continuation: CheckedContinuation<Result<T, NotificationDomainError>, Never>) in
+            start { continuation.resume(returning: $0) }
+        }
+        return try result.get()
     }
 
     // MARK: - Permission
 
-    /// Requests notification authorization from the user.
+    /// Requests notification authorization from the user (the 1.x meaning: a denial is a failure).
     ///
     /// - Parameters:
     ///   - options: Desired authorization options. Defaults to alert, sound, and badge.
-    ///   - completion: Called on the main queue.
+    ///   - completion: Called on the main queue: `true`, or ``NotificationDomainError/permissionDenied``
+    ///     when the user denied.
     public func requestPermission(
         options: UNAuthorizationOptions = [.alert, .sound, .badge],
         completion: @escaping @MainActor @Sendable (Result<Bool, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "requestPermission called with options: \(options.rawValue)")
-        guard guardOS(completion) else { return }
-        permissionHelper.requestPermission(options: options, completion: completion)
+        logger.debug("[requestPermission] options: \(options.rawValue, privacy: .public)")
+        guard checkEntry("requestPermission", completion) else { return }
+        repository.requestAuthorization(options: options) { result in
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    /// Requests notification authorization (SW-26): a denial is an answer, not a failure.
+    ///
+    /// The request is always handed to the system, also when the user already decided, so that
+    /// options added later can be requested; the result is the system's answer. The system's
+    /// question appears in Notification Center, also while the app is in the background, so the
+    /// foreground is not needed. Only ``PresenterSelection/foreground`` checks it (and fails with
+    /// ``NotificationDomainError/notForeground``); the other values check nothing.
+    ///
+    /// - Parameters:
+    ///   - options: The authorization options to request.
+    ///   - presenter: ``PresenterSelection/foreground`` to require the foreground.
+    ///   - completion: Called once on the main queue: `true` (allowed), `false` (denied), or the
+    ///     error (``NotificationDomainError/permissionRequestFailed(underlying:)`` for a failure of
+    ///     the system, ``NotificationDomainError/unavailableInProcess`` without an app bundle).
+    public func requestPermission(
+        options: UNAuthorizationOptions, presenter: PresenterSelection,
+        completion: @escaping @MainActor @Sendable (Result<Bool, NotificationDomainError>) -> Void
+    ) {
+        logger.debug("[requestPermission] options: \(options.rawValue, privacy: .public), presenter: \(presenter.logName, privacy: .public)")
+        guard checkEntry("requestPermission", completion) else { return }
+        let repository = self.repository
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if case .foreground = presenter.kind,
+                   case .failed = PresenterResolver.resolve(presenter, for: .modal) {
+                    logger.error("[requestPermission] not in the foreground")
+                    completion(.failure(.notForeground))
+                    return
+                }
+                repository.requestAuthorization(options: options) { result in
+                    let answer: Result<Bool, NotificationDomainError>
+                    switch result {
+                    case .failure(.permissionDenied): answer = .success(false)
+                    default: answer = result
+                    }
+                    DispatchQueue.main.async { completion(answer) }
+                }
+            }
+        }
+    }
+
+    /// The `async` form of ``requestPermission(options:presenter:completion:)``.
+    ///
+    /// - Returns: `true` when allowed, `false` when denied.
+    public func requestPermission(options: UNAuthorizationOptions,
+                                  presenter: PresenterSelection) async throws(NotificationDomainError) -> Bool {
+        logger.debug("[requestPermission async] options: \(options.rawValue, privacy: .public), presenter: \(presenter.logName, privacy: .public)")
+        return try await awaitResult { requestPermission(options: options, presenter: presenter, completion: $0) }
     }
 
     /// Returns the current notification authorization status.
@@ -237,9 +334,34 @@ public final class MacNotificationManager: NSObject, Sendable {
     public func getAuthorizationStatus(
         completion: @escaping @MainActor @Sendable (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "getAuthorizationStatus called")
-        guard guardOS(completion) else { return }
-        permissionHelper.getAuthorizationStatus(completion: completion)
+        logger.debug("[getAuthorizationStatus]")
+        guard checkEntry("getAuthorizationStatus", completion) else { return }
+        repository.getAuthorizationStatus { result in
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    /// The `async` form of ``getAuthorizationStatus(completion:)``.
+    public func getAuthorizationStatus() async throws(NotificationDomainError) -> NotificationAuthorizationStatus {
+        logger.debug("[getAuthorizationStatus async]")
+        return try await awaitResult { getAuthorizationStatus(completion: $0) }
+    }
+
+    /// Whether the app may show notifications: the status is authorized or provisional
+    /// (8.5.8; macOS has no ephemeral status).
+    ///
+    /// - Parameter completion: Called on the main queue.
+    public func hasPermission(completion: @escaping @MainActor @Sendable (Result<Bool, NotificationDomainError>) -> Void) {
+        logger.debug("[hasPermission]")
+        getAuthorizationStatus { result in
+            completion(result.map { $0 == .authorized || $0 == .provisional })
+        }
+    }
+
+    /// The `async` form of ``hasPermission(completion:)``.
+    public func hasPermission() async throws(NotificationDomainError) -> Bool {
+        logger.debug("[hasPermission async]")
+        return try await awaitResult { hasPermission(completion: $0) }
     }
 
     /// Opens the system Notification Settings page.
@@ -248,14 +370,19 @@ public final class MacNotificationManager: NSObject, Sendable {
     public func openNotificationSettings(
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "openNotificationSettings called")
-        guard guardOS(completion) else { return }
-        permissionHelper.openNotificationSettings(completion: completion)
+        logger.debug("[openNotificationSettings]")
+        guard checkEntry("openNotificationSettings", completion) else { return }
+        DispatchQueue.main.async {
+            completion(NotificationSettingsOpener.open())
+        }
     }
 
     // MARK: - Show / Update
 
     /// Displays a notification immediately or at the specified trigger time.
+    ///
+    /// The userInfo must not use the key `com.jonghyunkim.nativetoolkit`, which the library adds to
+    /// its own notifications (``NotificationDomainError/invalidUserInfo``; since 2.0.0).
     ///
     /// - Parameters:
     ///   - content: Notification payload.
@@ -266,11 +393,17 @@ public final class MacNotificationManager: NSObject, Sendable {
         trigger: NotificationTrigger = .immediate,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "show called with id: \(content.id), trigger: \(trigger)")
-        guard guardOS(completion) else { return }
+        logger.debug("[show] id: \(content.id, privacy: .private), trigger: \(NotificationRepositoryImpl.triggerName(trigger), privacy: .public)")
+        guard checkEntry("show", completion) else { return }
         dispatchUseCases.show(content: content, trigger: trigger) { result in
             DispatchQueue.main.async { completion(result) }
         }
+    }
+
+    /// The `async` form of ``show(content:trigger:completion:)``.
+    public func show(content: NotificationContent, trigger: NotificationTrigger = .immediate) async throws(NotificationDomainError) {
+        logger.debug("[show async] id: \(content.id, privacy: .private)")
+        try await awaitResult { show(content: content, trigger: trigger, completion: $0) }
     }
 
     /// Updates an existing pending notification.
@@ -286,11 +419,18 @@ public final class MacNotificationManager: NSObject, Sendable {
         trigger: NotificationTrigger = .immediate,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "update called with identifier: \(identifier), content.id: \(content.id), trigger: \(trigger)")
-        guard guardOS(completion) else { return }
+        logger.debug("[update] identifier: \(identifier, privacy: .private), id: \(content.id, privacy: .private), trigger: \(NotificationRepositoryImpl.triggerName(trigger), privacy: .public)")
+        guard checkEntry("update", completion) else { return }
         dispatchUseCases.update(identifier: identifier, content: content, trigger: trigger) { result in
             DispatchQueue.main.async { completion(result) }
         }
+    }
+
+    /// The `async` form of ``update(identifier:content:trigger:completion:)``.
+    public func update(identifier: String, content: NotificationContent,
+                       trigger: NotificationTrigger = .immediate) async throws(NotificationDomainError) {
+        logger.debug("[update async] identifier: \(identifier, privacy: .private)")
+        try await awaitResult { update(identifier: identifier, content: content, trigger: trigger, completion: $0) }
     }
 
     // MARK: - Schedule
@@ -306,24 +446,33 @@ public final class MacNotificationManager: NSObject, Sendable {
         trigger: NotificationTrigger,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "schedule called with id: \(content.id), trigger: \(trigger)")
-        guard guardOS(completion) else { return }
+        logger.debug("[schedule] id: \(content.id, privacy: .private), trigger: \(NotificationRepositoryImpl.triggerName(trigger), privacy: .public)")
+        guard checkEntry("schedule", completion) else { return }
         scheduleUseCases.schedule(content: content, trigger: trigger) { result in
             DispatchQueue.main.async { completion(result) }
         }
     }
 
-    /// Cancels the pending notification with the given identifier.
+    /// The `async` form of ``schedule(content:trigger:completion:)``.
+    public func schedule(content: NotificationContent, trigger: NotificationTrigger) async throws(NotificationDomainError) {
+        logger.debug("[schedule async] id: \(content.id, privacy: .private)")
+        try await awaitResult { schedule(content: content, trigger: trigger, completion: $0) }
+    }
+
+    /// Cancels the pending notification with the given identifier. Does nothing in a process
+    /// without an app bundle.
     ///
     /// - Parameter identifier: The notification identifier to cancel.
     public func cancelScheduled(identifier: String) {
-        Log.d(TAG, "cancelScheduled called with identifier: \(identifier)")
+        logger.debug("[cancelScheduled] identifier: \(identifier, privacy: .private)")
+        guard checkEntry("cancelScheduled") else { return }
         scheduleUseCases.cancelScheduled(identifier: identifier)
     }
 
-    /// Cancels all pending notifications.
+    /// Cancels all pending notifications. Does nothing in a process without an app bundle.
     public func cancelAllScheduled() {
-        Log.d(TAG, "cancelAllScheduled called")
+        logger.debug("[cancelAllScheduled]")
+        guard checkEntry("cancelAllScheduled") else { return }
         scheduleUseCases.cancelAllScheduled()
     }
 
@@ -333,11 +482,17 @@ public final class MacNotificationManager: NSObject, Sendable {
     public func getScheduled(
         completion: @escaping @MainActor @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "getScheduled called")
-        guard guardOS(completion) else { return }
+        logger.debug("[getScheduled]")
+        guard checkEntry("getScheduled", completion) else { return }
         scheduleUseCases.getScheduled { result in
             DispatchQueue.main.async { completion(result) }
         }
+    }
+
+    /// The `async` form of ``getScheduled(completion:)``.
+    public func getScheduled() async throws(NotificationDomainError) -> [ScheduledNotification] {
+        logger.debug("[getScheduled async]")
+        return try await awaitResult { getScheduled(completion: $0) }
     }
 
     // MARK: - Delivered
@@ -348,57 +503,92 @@ public final class MacNotificationManager: NSObject, Sendable {
     public func getDelivered(
         completion: @escaping @MainActor @Sendable (Result<[ActiveNotification], NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "getDelivered called")
-        guard guardOS(completion) else { return }
+        logger.debug("[getDelivered]")
+        guard checkEntry("getDelivered", completion) else { return }
         queryUseCases.getDelivered { result in
             DispatchQueue.main.async { completion(result) }
         }
     }
 
-    /// Removes a delivered notification by identifier.
+    /// The `async` form of ``getDelivered(completion:)``.
+    public func getDelivered() async throws(NotificationDomainError) -> [ActiveNotification] {
+        logger.debug("[getDelivered async]")
+        return try await awaitResult { getDelivered(completion: $0) }
+    }
+
+    /// Removes a delivered notification by identifier. Does nothing in a process without an app
+    /// bundle.
     ///
     /// - Parameter identifier: The notification identifier.
     public func removeDelivered(identifier: String) {
-        Log.d(TAG, "removeDelivered called with identifier: \(identifier)")
+        logger.debug("[removeDelivered] identifier: \(identifier, privacy: .private)")
+        guard checkEntry("removeDelivered") else { return }
         queryUseCases.removeDelivered(identifier: identifier)
     }
 
-    /// Removes all delivered notifications.
+    /// Removes all delivered notifications. Does nothing in a process without an app bundle.
     public func removeAllDelivered() {
-        Log.d(TAG, "removeAllDelivered called")
+        logger.debug("[removeAllDelivered]")
+        guard checkEntry("removeAllDelivered") else { return }
         queryUseCases.removeAllDelivered()
     }
 
-    // MARK: - Category
+    // MARK: - Category (SW-22)
 
-    /// Registers a notification category (overwrites existing with the same id).
+    /// Registers a notification category, replacing a registered one with the same identifier.
+    ///
+    /// Since 2.0.0 the other categories stay (the host's and those registered before this run):
+    /// the library reads the current categories, changes only this one, writes them back and reads
+    /// them again; then the completion is called. Changes are applied in the order they were made.
     ///
     /// - Parameters:
-    ///   - category: The category to register.
-    ///   - completion: Called on the main queue.
+    ///   - category: The category to register (an identifier of 1 to 64 characters).
+    ///   - completion: Called on the main queue, after the change.
     public func registerCategory(
         _ category: NotificationCategory,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "registerCategory called with id: \(category.id)")
-        categoryUseCases.registerCategory(category) { result in
-            DispatchQueue.main.async { completion(result) }
+        logger.debug("[registerCategory] id: \(category.id, privacy: .private), actions: \(category.actions.count, privacy: .public)")
+        guard checkEntry("registerCategory", completion) else { return }
+        guard !category.id.isEmpty, category.id.count <= 64 else {
+            DispatchQueue.main.async { completion(.failure(.invalidCategory(reason: "id must be 1-64 characters"))) }
+            return
+        }
+        categoryQueue.enqueue(.register(category)) {
+            DispatchQueue.main.async { completion(.success(())) }
         }
     }
 
-    /// Removes a registered category by identifier.
+    /// The `async` form of ``registerCategory(_:completion:)``.
+    public func registerCategory(_ category: NotificationCategory) async throws(NotificationDomainError) {
+        logger.debug("[registerCategory async] id: \(category.id, privacy: .private)")
+        try await awaitResult { registerCategory(category, completion: $0) }
+    }
+
+    /// Removes a registered category by identifier; the other categories stay.
     ///
     /// - Parameters:
     ///   - identifier: The category identifier to remove.
-    ///   - completion: Called on the main queue.
+    ///   - completion: Called on the main queue, after the change.
     public func removeCategory(
         identifier: String,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "removeCategory called with identifier: \(identifier)")
-        categoryUseCases.removeCategory(identifier: identifier) { result in
-            DispatchQueue.main.async { completion(result) }
+        logger.debug("[removeCategory] identifier: \(identifier, privacy: .private)")
+        guard checkEntry("removeCategory", completion) else { return }
+        guard !identifier.isEmpty else {
+            DispatchQueue.main.async { completion(.failure(.invalidCategory(reason: "identifier must not be empty"))) }
+            return
         }
+        categoryQueue.enqueue(.remove(identifier: identifier)) {
+            DispatchQueue.main.async { completion(.success(())) }
+        }
+    }
+
+    /// The `async` form of ``removeCategory(identifier:completion:)``.
+    public func removeCategory(identifier: String) async throws(NotificationDomainError) {
+        logger.debug("[removeCategory async] identifier: \(identifier, privacy: .private)")
+        try await awaitResult { removeCategory(identifier: identifier, completion: $0) }
     }
 
     // MARK: - Action Handlers
@@ -409,7 +599,7 @@ public final class MacNotificationManager: NSObject, Sendable {
     /// - Important: Deprecated since 2.0.0: use ``events``.
     @available(*, deprecated, message: "Use events.add(_:) (NotificationEvent.response).")
     public func setActionReceivedHandler(_ handler: @escaping @MainActor @Sendable (String, String, String) -> Void) {
-        Log.d(TAG, "setActionReceivedHandler called")
+        logger.debug("setActionReceivedHandler called")
         onActionReceived = handler
     }
 
@@ -419,7 +609,7 @@ public final class MacNotificationManager: NSObject, Sendable {
     /// - Important: Deprecated since 2.0.0: use ``events``.
     @available(*, deprecated, message: "Use events.add(_:) (NotificationEvent.response with userText).")
     public func setTextInputActionReceivedHandler(_ handler: @escaping @MainActor @Sendable (String, String, String, String) -> Void) {
-        Log.d(TAG, "setTextInputActionReceivedHandler called")
+        logger.debug("setTextInputActionReceivedHandler called")
         onTextInputActionReceived = handler
     }
 
@@ -434,10 +624,16 @@ public final class MacNotificationManager: NSObject, Sendable {
         _ count: Int,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "setBadgeCount called with count: \(count)")
-        guard guardOS(completion) else { return }
+        logger.debug("[setBadgeCount] count: \(count, privacy: .public)")
+        guard checkEntry("setBadgeCount", completion) else { return }
         badgeUseCases.setBadgeCount(count) { result in
             DispatchQueue.main.async { completion(result) }
         }
+    }
+
+    /// The `async` form of ``setBadgeCount(_:completion:)``.
+    public func setBadgeCount(_ count: Int) async throws(NotificationDomainError) {
+        logger.debug("[setBadgeCount async] count: \(count, privacy: .public)")
+        try await awaitResult { setBadgeCount(count, completion: $0) }
     }
 }

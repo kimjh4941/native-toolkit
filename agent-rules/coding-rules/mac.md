@@ -13,7 +13,7 @@
 
 全メソッドの先頭1行目に、全パラメータを含むログを必ず入れる（秘密の値は下の「秘密の値を伏せる」の例外）。
 
-- `MacLibrary` は `os.Logger` を呼ぶ所で直に呼ぶ（2026-11-30、段階 1b。`artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-swift-api-design.md` の SW-24・8.7。iOS の `ios.md` の「ログ」と同じ形）。`Log`（`Log.d` / `Log.e`）は 1b の C1 で `internal` にした。1b の C2〜C6 で機能ごとに `os.Logger` に置き換え、新しく書くコードでは使わない
+- `MacLibrary` は `os.Logger` を呼ぶ所で直に呼ぶ（2026-11-30、段階 1b。`artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-swift-api-design.md` の SW-24・8.7。iOS の `ios.md` の「ログ」と同じ形）。1.x の `Log`（`Log.d` / `Log.e`）は 1b の C1 で `internal` にし、C2〜C6 で全機能を `os.Logger` に移したので C6 で消した
 - 通常ログ: `logger.debug("...")`。エラーログ: `logger.error("...")`。知らせ: `logger.info("...")`
 - subsystem は `com.jonghyunkim.nativetoolkit.MacLibrary`（0g。framework の bundle id）
 - サンプル（`MacLibraryExample`）も自分の `os.Logger`（subsystem はサンプルの bundle id `com.jonghyunkim.mac.nativetoolkit.example`）を使う
@@ -42,7 +42,7 @@ public func sample(identifier: String, title: String, password: String, count: I
 | エラー | 付随値を含まない case 名だけを `.public` で入れる（`error` 全体や `localizedDescription` を補間しない） |
 | 型の制約 | `OSLogInterpolation` は `CustomStringConvertible` を求めるので、列挙などは `String(describing:)` で包む。closure の中で property を補間するときは `self.` を書く |
 | Release | `#if DEBUG` で消さない（`.debug` は OS が保存しない） |
-| 確かめ | 秘密の値の名前が補間に入っていないかを、ログの監査のテスト `LibraryLogAuditTests`（`MacLibraryTests/Common/`。1b の C4 で 0f の `ClipboardLogAuditTests` を広げた。`os.Logger` に移った機能のソースを読み、補間ごとの `privacy:`、`.public` は件数・真偽値・case 名などだけ、`.private` は出さない値でないことを照らす。通知は C5・C6 で加える）で照らす |
+| 確かめ | 秘密の値の名前が補間に入っていないかを、ログの監査のテスト `LibraryLogAuditTests`（`MacLibraryTests/Common/`。1b の C4 で 0f の `ClipboardLogAuditTests` を広げた。`os.Logger` に移った機能のソースを読み、補間ごとの `privacy:`、`.public` は件数・真偽値・case 名などだけ、`.private` は出さない値でないことを照らす。C6 で通知も加え、すべての機能が対象）で照らす |
 
 ### 対象
 

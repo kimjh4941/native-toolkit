@@ -10,7 +10,7 @@ import Testing
 struct NotificationScheduleUseCasesTests {
 
     private func makeUseCase(repo: MockNotificationRepository) -> NotificationScheduleUseCases {
-        NotificationScheduleUseCases(repository: repo)
+        NotificationScheduleUseCases(port: repo)
     }
 
     private func validContent() -> NotificationContent {
@@ -74,7 +74,7 @@ struct NotificationScheduleUseCasesTests {
     @Test func getScheduledPropagatesQueryFailure() {
         let repo = MockNotificationRepository()
         repo.shouldFail = true
-        repo.stubError = .queryFailed(underlying: NSError(domain: "t", code: 0))
+        repo.stubError = .addFailed(underlying: FailureDetail(domain: "t", code: 0))
         let useCase = makeUseCase(repo: repo)
         let errorCode = Captured<Int>()
         useCase.getScheduled { r in

@@ -11,8 +11,8 @@ import Foundation
 /// `(isSuccess: Bool, errorCode: Int, errorMessage: String?)`. Success is represented as
 /// `errorCode == 0` and `errorMessage == nil`.
 ///
-/// Failures at the bridge boundary (JSON parsing, missing required arguments) use
-/// `BridgeError` (1301 / 1302) instead and are never represented here.
+/// Failures of the C interface's own arguments are reported by the C interface and are never
+/// represented here.
 ///
 /// - Note: Cancellation is deliberately narrow. `ClipboardError/cancelled` covers only the
 ///   detection APIs.

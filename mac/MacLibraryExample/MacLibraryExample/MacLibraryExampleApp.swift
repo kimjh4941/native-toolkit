@@ -8,6 +8,7 @@
 import SwiftUI
 import MacLibrary
 import os
+import UserNotifications
 
 private let logger = Logger(subsystem: "com.jonghyunkim.mac.nativetoolkit.example", category: "MacLibraryExampleApp")
 
@@ -21,8 +22,12 @@ struct MacLibraryExampleApp: App {
         // launching), so that a response that launched the app is classified as the launch
         // response; the event handler is added right after, and receives the events kept until
         // then. It writes to the app-wide store synchronously; the screen reads it from there.
+        // The sample's own delegate first: the library keeps it and forwards to it the
+        // notifications the library did not make (MM-7).
+        UNUserNotificationCenter.current().delegate = SampleHostNotificationDelegate.shared
         let installed = MacNotificationManager.shared.installDelegate()
         logger.debug("[init] installDelegate: \(String(describing: installed), privacy: .public)")
+        NotificationSetupStatus.shared.record(installResult: String(describing: installed))
         do {
             _ = try MacNotificationManager.shared.events.add { event in
                 guard case .response(let response) = event else {
@@ -39,8 +44,10 @@ struct MacLibraryExampleApp: App {
                     isLaunchResponse: response.isLaunchResponse
                 )
             }
+            NotificationSetupStatus.shared.record(eventsResult: "added")
         } catch {
             logger.error("[init] events.add failed: \(String(describing: error), privacy: .public)")
+            NotificationSetupStatus.shared.record(eventsResult: "failed:\(String(describing: error))")
         }
     }
 

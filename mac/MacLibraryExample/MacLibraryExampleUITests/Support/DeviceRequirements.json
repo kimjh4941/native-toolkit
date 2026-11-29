@@ -76,6 +76,7 @@
     "NotificationEventUITests/testN22_bodyClickInTheForeground": ["notification"],
     "NotificationEventUITests/testN23_openAction": ["notification"],
     "NotificationEventUITests/testN24_replyAction": ["notification"],
+    "NotificationEventUITests/testN25_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore": ["notification"],
     "NotificationColdStartUITests/testNC1_bodyClickLaunches": ["notification", "coldstart"],
     "NotificationColdStartUITests/testNC2_openActionLaunches": ["notification", "coldstart"],
     "NotificationColdStartUITests/testNC3_replyLaunches": ["notification", "coldstart"],

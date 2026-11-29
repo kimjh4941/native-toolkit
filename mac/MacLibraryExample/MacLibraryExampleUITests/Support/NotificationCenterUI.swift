@@ -236,12 +236,11 @@ struct NotificationCenterUI {
 
     /// No root with `anchor` until `deadline` (U-14 (a)).
     func expectNoRoot(_ anchor: BannerAnchor, until deadline: Date) throws {
-        repeat {
+        try QuietWatch.check(until: deadline, every: 0.2) {
             guard query(anchor).count == 0 else {
                 throw SampleUITestError(.notificationRoot, "a root of \(anchor.title) appeared")
             }
-            Thread.sleep(forTimeInterval: 0.2)
-        } while Date() < deadline
+        }
         try session.checkInterruption()
     }
 
@@ -265,14 +264,20 @@ struct NotificationCenterUI {
     // MARK: Body, hover, Options
 
     /// Clicks the root's body, one second after it appeared (U-14 (b)).
-    func clickBody(_ root: NotificationRoot, sampleIs expected: SampleStateAtPress) throws {
+    ///
+    /// - Parameter rightBeforeClick: Reads of the test (that nothing has been delivered yet), run after
+    ///   every wait of the press: after the one second, the root and the overlay check, and right
+    ///   before the last read of Notification Center and the click (Codex C6 review v1 A-2). It may
+    ///   only read; when it throws, nothing is pressed.
+    func clickBody(_ root: NotificationRoot, sampleIs expected: SampleStateAtPress,
+                   rightBeforeClick: (() throws -> Void)? = nil) throws {
         let wait = Self.settleAfterAppear - Date().timeIntervalSince(root.appearedAt)
         if wait > 0 {
             Thread.sleep(forTimeInterval: wait)
         }
         let element = try self.element(root)
         _ = try pressInCenter(element, root: root, press: .body, kind: { .banner(rootFrame: try self.element(root).frame) },
-                          sampleIs: expected, name: "body of \(root.anchor.title)")
+                              sampleIs: expected, name: "body of \(root.anchor.title)", rightBeforeClick: rightBeforeClick)
     }
 
     /// Moves the pointer onto the root (it shows `Options` only then).
@@ -296,13 +301,11 @@ struct NotificationCenterUI {
     /// category. U-14 (a)).
     func expectNoOptions(_ root: NotificationRoot, for seconds: TimeInterval, sampleIs expected: SampleStateAtPress) throws {
         try hover(root, sampleIs: expected)
-        let deadline = Date().addingTimeInterval(seconds)
-        repeat {
+        try QuietWatch.check(until: Date().addingTimeInterval(seconds), every: 0.2) {
             guard optionsQuery(in: try element(root)).count == 0 else {
                 throw SampleUITestError(.notificationAction, "the root of \(root.anchor.title) shows Options")
             }
-            Thread.sleep(forTimeInterval: 0.2)
-        } while Date() < deadline
+        }
         try session.checkInterruption()
     }
 
@@ -470,13 +473,11 @@ struct NotificationCenterUI {
 
     /// No permission prompt of the sample for `seconds` (N2, NP2. U-14 (a)). Reads only.
     func expectNoPermissionPrompt(for seconds: TimeInterval) throws {
-        let deadline = Date().addingTimeInterval(seconds)
-        repeat {
+        try QuietWatch.check(until: Date().addingTimeInterval(seconds), every: 0.2) {
             guard NotificationCenterRead.permissionPromptCount() == 0 else {
                 throw SampleUITestError(.permissionPrompt, "a permission prompt appeared")
             }
-            Thread.sleep(forTimeInterval: 0.2)
-        } while Date() < deadline
+        }
         try session.checkInterruption()
     }
 
@@ -577,9 +578,17 @@ struct NotificationCenterUI {
     private func pressInCenter(_ element: XCUIElement, root: NotificationRoot, press: CenterPressContext.Press,
                                kind: () throws -> NotificationPressKind,
                                sampleIs expected: SampleStateAtPress?, name: String,
-                               expecting banner: BannerAnchor? = nil) throws -> NotificationRoot? {
+                               expecting banner: BannerAnchor? = nil,
+                               rightBeforeClick: (() throws -> Void)? = nil) throws -> NotificationRoot? {
         let atCheck = try NotificationCenterRead.groups()
         try checkBeforePress(element, kind: kind, sampleIs: expected, name: name)
+        if let rightBeforeClick {
+            // After every wait of the press (Codex C6 review v1 A-2). The checks are then made again,
+            // without waiting: the sample's state and the overlay once more, and Notification Center is
+            // read and compared with the first read as before, so the time the reads took is covered.
+            try rightBeforeClick()
+            try checkBeforePress(element, kind: kind, sampleIs: expected, name: name, waits: false)
+        }
         let beforePress = try NotificationCenterRead.groups()
         guard CenterLayoutRule.beforeClick(atCheck: atCheck, beforeClick: beforePress) == .clear else {
             throw SampleUITestError(.overlay, "Notification Center changed between the check and \(name); nothing was pressed")
@@ -620,9 +629,10 @@ struct NotificationCenterUI {
         return broughtRoot
     }
 
-    /// `expected` nil: any sample state (the permission prompt).
+    /// `expected` nil: any sample state (the permission prompt). `waits` false: an overlay fails at
+    /// once instead of being waited out (the check made again after `rightBeforeClick`).
     private func checkBeforePress(_ element: XCUIElement, kind: () throws -> NotificationPressKind,
-                                  sampleIs expected: SampleStateAtPress?, name: String) throws {
+                                  sampleIs expected: SampleStateAtPress?, name: String, waits: Bool = true) throws {
         let start = Date()
         while true {
             if let expected {
@@ -643,7 +653,7 @@ struct NotificationCenterUI {
                                                           windows: try OverlayCheck.readWindows(),
                                                           displays: OverlayCheck.displays())
             if verdict == .clear { return }
-            guard Date().timeIntervalSince(start) < Self.overlayTimeout else {
+            guard waits, Date().timeIntervalSince(start) < Self.overlayTimeout else {
                 throw SampleUITestError(.overlay, "\(name) is not on Notification Center's window (\(verdict))")
             }
             Thread.sleep(forTimeInterval: 0.2)

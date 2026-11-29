@@ -192,14 +192,41 @@ struct NotificationScreen {
 
     /// The last event stays at `sequence` for 2 seconds (U-3, U-14 (a)).
     func expectNoFurtherEvent(sequence: Int) throws {
-        let deadline = Date().addingTimeInterval(SampleApp.quietPeriod)
-        repeat {
+        try QuietWatch.check(until: Date().addingTimeInterval(SampleApp.quietPeriod), every: 0.1) {
             let event = try sample.lastEvent()
             guard event.sequence == sequence else {
                 throw SampleUITestError(.lastEvent, "the last event moved from #\(sequence) to #\(event.sequence)")
             }
-            Thread.sleep(forTimeInterval: 0.1)
-        } while Date() < deadline
+        }
         try sample.session.checkInterruption()
+    }
+
+    /// What the library and the sample's own delegate received stays as it is for 2 seconds (MM-7;
+    /// Codex C6 review v1 A-3): the library's last event, the delegate's responses and the
+    /// notifications it was asked to present are read together in every round of the same watch,
+    /// the last round after the period ended.
+    func expectNoFurtherDelivery(librarySequence: Int, hostEvent: String, hostPresented: String) throws {
+        try QuietWatch.check(until: Date().addingTimeInterval(SampleApp.quietPeriod), every: 0.1) {
+            try expectDelivered(librarySequence: librarySequence, hostEvent: hostEvent, hostPresented: hostPresented,
+                                at: "the 2-second watch")
+        }
+        try sample.session.checkInterruption()
+    }
+
+    /// The library's last event is `librarySequence` and the sample's own delegate shows `hostEvent`
+    /// and `hostPresented`, read now. Read only.
+    func expectDelivered(librarySequence: Int, hostEvent: String, hostPresented: String, at moment: String) throws {
+        let event = try sample.lastEvent()
+        guard event.sequence == librarySequence else {
+            throw SampleUITestError(.lastEvent, "the library's last event is #\(event.sequence), not #\(librarySequence), at \(moment)")
+        }
+        let host = try sample.hostEvent()
+        guard host == hostEvent else {
+            throw SampleUITestError(.lastEvent, "the delegate set before has \(host), not \(hostEvent), at \(moment)")
+        }
+        let presented = try sample.hostPresented()
+        guard presented == hostPresented else {
+            throw SampleUITestError(.lastEvent, "the delegate set before was asked to present \(presented), not \(hostPresented), at \(moment)")
+        }
     }
 }

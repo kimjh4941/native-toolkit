@@ -90,13 +90,11 @@ struct SharePicker {
 
     /// Watches for `seconds` that no picker appears (U-14 (a): 2 seconds).
     func expectNotShown(for seconds: TimeInterval) throws {
-        let deadline = Date().addingTimeInterval(seconds)
-        repeat {
+        try QuietWatch.check(until: Date().addingTimeInterval(seconds), every: 0.1) {
             guard popovers.count == 0 else {
                 throw SampleUITestError(.picker, "a share picker appeared")
             }
-            Thread.sleep(forTimeInterval: 0.1)
-        } while Date() < deadline
+        }
         try sample.session.checkInterruption()
     }
 

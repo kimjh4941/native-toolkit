@@ -10,7 +10,7 @@ import Testing
 struct NotificationCategoryUseCasesTests {
 
     private func makeUseCase(repo: MockNotificationRepository) -> NotificationCategoryUseCases {
-        NotificationCategoryUseCases(repository: repo)
+        NotificationCategoryUseCases(port: repo)
     }
 
     private func validCategory(id: String = "cat-1") -> NotificationCategory {

@@ -184,17 +184,17 @@ FROZEN_METHODS = {
 # the closing root and the moving highlight, the probes' checks without a press, the panel column scrolled in).
 BASE_FILE = "Support/SampleUITestCase.swift"
 TRUSTED_FILES = {
-    "Support/NotificationCenterUI.swift": "aa7ea1cc734ad86d311b449c40866eed8026681bf182e2b6883ee47c960a5d6b",
+    "Support/NotificationCenterUI.swift": "2c2c1bf0eb92daeec5c90e6c9956942a3114b2d5c0d03fb4f99f5303b34b1854",
     "Support/NotificationCleanup.swift": "0b176bdde9c83566af5d3e653a0ad4f4e73312dd9f941036bf4205033eea0840",
-    "Support/NotificationRules.swift": "5fdf1eba85d1872c4bc972fcb289f1c67d70e8b12b65f7ce0b5a4362eff5265e",
-    "Support/NotificationScreen.swift": "1e9307422e30fd0b73d565e58331c0b1c450774228069ac51efa90989c62e086",
+    "Support/NotificationRules.swift": "8f118c9763694fbbf0977e04f8f5c1abd81aa5d6dec3a083c2181ca42f0a2c5c",
+    "Support/NotificationScreen.swift": "43ca9a48d67ea0b2668d6a1eed489beddc8c9a98fa622808ca00fcb697fc2a4b",
     "Support/OtherApps.swift": "165dfc696861f02159cc53a1fddeaacf156124a5929dd492936a524bd7bc56dc",
     "Support/Panels.swift": "04a858f6e6aae1ca4b5d4cc61bc09c2a340b7c358b686ae9f7db3d58161917e3",
     "Support/PrivacyPrompt.swift": "e552df65bbe391a0c4e5d6a003ef31c37d1847910168a300b2ea64384e01cf2c",
     "Support/RunnerPasteboard.swift": "7a4f14256a5808ebbcf0300aaa6370a1ac34d1fae8038b39bac20789fb336f27",
-    "Support/SampleApp.swift": "d3551351bba32fa7df8b8dae060f6eb41fbf4e07fba510fce89c72a8c843f44f",
+    "Support/SampleApp.swift": "fd9eda008b0223cacf000bd16f754576356b12f4a58eaa72ccd0d27e442c3113",
     "Support/SampleUITestCase.swift": "a1f2e883faf8c27bedace3b7a3163fb0bb5b3c398a5fb056fe868d799cb2fa19",
-    "Support/SharePicker.swift": "40668448bfc2e139a0974ca6b7632689427f996f6e217e781e1a7c9fad1a6aab",
+    "Support/SharePicker.swift": "2ef94af39439d39671b28464b0362408802877c747973fa8b18365c3f594eecf",
     "Support/StepCode.swift": "46f31c5136b38ca2e0fb5e7d38401c67d6de74cceddb2f77ccede70f40fac2f4",
     "Support/SystemLabels.swift": "0af3f74c50f33a7935c4b25c310e3d9f32de0907898ae7a92a3c8d27f719b707",
     "Support/UnexpectedInterruptionGuard.swift": "f1c9b99b3a5de5a420ca09f53b5a563a6c9ed16df2fe9a0d96b06827cd77cfad",

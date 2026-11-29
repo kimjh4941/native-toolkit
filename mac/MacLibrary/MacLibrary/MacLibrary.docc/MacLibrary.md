@@ -152,4 +152,7 @@ Add custom UI (e.g. accessory views) by extending `DialogOptions` / wrapping new
 - `ActiveNotification`
 - `ScheduledNotification`
 - `NotificationDomainError`
-- `BridgeError`
+- `NotificationEvent`
+- `NotificationResponseEvent`
+- `NotificationEventHub`
+- `NotificationInstallResult`

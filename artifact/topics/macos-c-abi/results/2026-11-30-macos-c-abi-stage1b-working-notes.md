@@ -307,3 +307,79 @@ A 1（致命的）・C 1。`SampleApp.swift` の変更と install の時期に�
 - C-1: `false` を見る範囲は N21〜N24（N20 はイベントが来ない試験）。記録の説明を直し、N20 の終わりで欄が `-` であることも見るようにした
 - 直しは UI テストの中だけなので Codex の確かめは回さない（親の指示）。`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`d3551351…`）に固定し直した
 
+- **C3 の木の 26 の全件**（`c97ed1f6` に `RequestBoxTests.swift` の直し（`92b37d6e` と同じ中身）だけを足した worktree、21:06〜21:46）: 581 件中 6 件が落ちた。0g の後の基準との差は changed=4、added=104、removed=1（`ShareErrorTests/unknownHasCode1499`。C3 で無くなった）。単体テストは `MacLibraryTests` 431 件すべて通った（直した `RequestBoxTests` を含む）
+
+| 落ちたテスト | 中身 |
+|---|---|
+| `MacLibraryExampleTests/ClipboardSampleTests/theSampleNeverLogsTheCallerSuppliedName` | サンプルの `Log.` の呼び出しを数える監査が、C1 でサンプルのログの出し方が変わって数えられない（C4 で直した件） |
+| `DialogUITests/testD19_aCancelledDialogCompletesAndCloses` | `NTK-STEP:alert alert did not appear in 5.0s` |
+| `DialogUITests/testD21_aDialogCancelledUnderTheAppsAlertClosesAfterIt` | `NTK-STEP:extraResult`: `ShowDialogUnderHostAlert - error: 1305, host open: false`（取り消しの時点でホストのアラートがモーダルの window でなかった） |
+| `ShareUITests/testS2_shareTextCopy`、`testS4_shareURLCopy` | Copy のサービスで `errorCode=1412`（`The sharing service ended without a result.`）。サービスが delegate を呼ばずに解放された（SW-12 の見張りが働いた）形。0g の基準では通っていた |
+| `ShareUITests/testS11_shareViaMailCompletes` | `NTK-STEP:resultTimeout`: Mail で 30 秒結果が来ない |
+
+## 6. C6 通知の操作（T8）
+
+### 6.1 変えたもの
+
+| 所 | 中身 | 設計 |
+|---|---|---|
+| `NotificationDomainError` | 付随値の `Error` を `FailureDetail` に（`permissionRequestFailed`・`addFailed`・`setBadgeFailed`・`openSettingsFailed`。ラベル `underlying:` は保った）。ライブラリの中で作る所が無い `notificationNotFound`・`removeFailed`・`queryFailed`・`unknown` を消した（`rg` で定義とテストのほかに 0 件）。`unavailableInProcess`（1007）・`notForeground`（1008）・`invalidUserInfo`（1105）を足した。ログ用の `logName` | 10.1、8.5.1 |
+| `BridgeError` | 消した（ブリッジだけが使っていた。1301・1302 は Dialog の番号と重なる）。`ClipboardErrorTests` の「ブリッジの番号と重ならない」を「Dialog の帯と重ならない」に替えた | SW-21 |
+| `Common/Log.swift` | 消した（C2〜C6 で全機能が `os.Logger` に移り、使う所が 0 件） | SW-21、SW-24 |
+| `NotificationRepositoryImpl` | 通知センターを取らない指定の `public init()`、内部の `init(centerProvider:)`（テスト）、既定の引数を外した deprecated の `convenience init(center:)`。`[weak self]` をやめた（static の logger）。印のキーを持つ userInfo を、通知センターに触れる前に `invalidUserInfo` で断る。system の失敗は `FailureDetail`。`setCategories` は 1.x の全体の置き換えのまま残し、manager は使わない | SW-25、8.5.1、8.5.3 |
+| `NotificationCategoryQueue`（新、internal） | iOS の FIFO を写した: 1 つずつ「今の一覧を読む → その category だけを変える → 書く → 読み直す」、完了は反映の後。通知センターは操作のときに provider から読む | SW-22 |
+| `MacNotificationManager` | 全部の口の入口で OS と app bundle（`Bundle.main.bundleIdentifier`）を確かめ、無ければ通知センターに触れずに `unavailableInProcess`（完了は main で 1 回。完了の無い口は何もしない）。`shared` の初期化も通知センターに触れない。`async throws(NotificationDomainError)` 版（show・update・schedule・getScheduled・getDelivered・getAuthorizationStatus・hasPermission・requestPermission・setBadgeCount・registerCategory・removeCategory）。`hasPermission`（authorized か provisional）。新しい `requestPermission(options:presenter:)`（拒否は `.success(false)`、system の失敗は `permissionRequestFailed`）。category は queue に。`openNotificationSettings` は manager の中で開く（helper を使わない）。ログは `os.Logger`（識別子は `.private`） | 8.5、SW-22、SW-25、SW-26 |
+| deprecated | `NotificationPermissionHelper`（型ごと）、5 つの public の UseCase の `init(repository:)`（manager は内部の `init(port:)` を使う。型ごと deprecated にすると manager の中で警告が出るため、作る口を deprecated にした）。`NotificationRepositoryImpl` は付録 A のとおり `init()` を残し、`init(center:)` だけ deprecated | SW-21、付録 A |
+| ログの監査 | `LibraryLogAuditTests` の根に Notification を足した（全機能）。通知の delegate の値（フラグ・型名・数・`logSummary`）を短い名の一覧と呼び出しの一覧に足し、2 つの文字列だけを選ぶ三項演算は条件にかかわらず害が無いとした。Python の写しで違反 0（100 ファイル、499 の値）。下限を 95・480 に | SW-24 |
+| サンプル（MM-7） | `SampleHostNotificationDelegate`（サンプル自身の delegate）を `installDelegate()` の前に center に入れる。新しいボタン `ShowHostNotification` は、ライブラリを通さずに `UNUserNotificationCenter` で印の無い通知を出す。その応答はサンプル自身の delegate が受け、`notification.hostEvent`（`#<n> notificationId=<id> actionId=<id>`）に出す | 13.2、MM-7 |
+| UI テスト | `testN25`: ホストの通知を出し、押す直前にライブラリのイベントもホストの記録も無いことを確かめ、本文を押すと `notification.hostEvent` が `#1 … actionId=<既定>` になり、ライブラリのイベントは 2 秒の間 0 のまま。信頼する部分: `Support/SampleApp.swift`（`NotificationButton.showHostNotification`（カテゴリ `notification`）、識別子の一覧に `notification.hostEvent`、読むだけの `hostEvent()`）、`Support/NotificationRules.swift`（`BannerAnchor.host`、`SampleNotification.hostNotificationId`）。`DeviceRequirements.json` に N25（`notification`）。ランナーの自己テストのボタンの数 51 → 52 | 13.2 |
+
+**決めたこと（設計に細かく書いていない所）**: (1) 新しい `requestPermission(options:presenter:)` は、`.foreground` を渡されたときだけ前面を確かめ（`PresenterResolver`、満たさなければ `notForeground` 1008）、ほかの値は確かめない（MP1-12 の「通知の権限の要求は前面を求めない」は既定と C の受け口の話で、`notForeground` を足す 10.1 と合わせた）。(2) 完了の無い口（cancel・remove）は、app bundle の無いプロセスでは何もせずログだけ。(3) 開けなかった設定の画面の `FailureDetail` は `NSWorkspace` / 0（system の失敗の値が無いため）。(4) UseCase の deprecated は型でなく作る口に付けた（上の表）。
+
+### 6.2 足したテスト
+
+`NotificationOperationTests` 10（app bundle の無いプロセスで 12 の口がすべて `unavailableInProcess`・`installDelegate` が `unavailable`・通知センターを 1 度も読まない、`async` 版も同じ、印のキーの拒否で通知センターを読まない、新しい権限の要求の拒否は `false`・失敗はそのまま、1.x の要求は拒否を失敗のまま、`hasPermission` の 4 つの状態（パラメータ）、`async` 版が callback と同じ、category はほかを残して 1 つずつ・同じ id は置き換え・外す、同時の 8 つがすべて反映、不正な category は書かない）、`NotificationDomainErrorTests` の 2 件（新しい番号、`FailureDetail`）、`ClipboardErrorTests` の 1 件の置き換え。UI テスト 1 件（N25）。消した: 消した case の試験 5 件（番号 4、メッセージ 1）。
+
+### 6.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0 |
+| swiftinterface | `MacLibrary-after-1b-c6.swiftinterface`、差は `2026-11-30-stage1b-c6.diff`。エラーの case、`BridgeError` の削除、`NotificationRepositoryImpl` の初期化、UseCase と helper の deprecated、`async` 版・`hasPermission`・新しい `requestPermission`。26.3 と 26.6 で型検査が通った |
+| 監査表 | `NotificationOperationTests` を `suites` に（数える provider の戻り値の `UNUserNotificationCenter.current` 1 か所を理由つきで許す。呼ばれないことを確かめる試験）。`NotificationDomainErrorTests` の理由を直した。`treeHash` を取り直し（`b1a9623e…`）、`review` は null。仮のレビューで 41 の suite が選ばれ問題 0 |
+| ランナー | `check-sources` は通った。自己テストは 4 件落ちる: 単体と UI の列挙の fixture（VM で取り直す）、信頼する部分のハッシュ（`SampleApp.swift`・`NotificationRules.swift`）と、それに伴う `test_breaking_the_trusted_part` |
+
+作業ツリーの、自分の作業でない未追跡の `results/probes/1b-*` の 3 つには触れていない。
+
+### 6.4 VM で確かめること（C6）
+
+- 単体テストの全件（特に `NotificationOperationTests`、広げた `LibraryLogAuditTests`、通知の UseCase の試験）
+- 通知の UI テストの全件と N25（MM-7: 前の delegate への転送）。サンプルが自分の delegate を先に入れるようになったので、N1〜N24・NC1〜NC3 が今と同じに通ること
+- MM-9（bundle の無いプロセス: コマンドラインのツールから `MacNotificationManager.shared` に触れ、`installDelegate()` と全部の口を順に呼んで落ちず、`unavailable`・`unavailableInProcess` になる）
+- category の登録と削除で、ホストや前の回の category が残ること（今の UI テストの N20 が新しい FIFO を通る）
+
+### 6.5 UI テストのレビュー v1（Codex、`review/c6-notification-codex-v1.md`、A 3）の直し
+
+| 指摘 | 直し |
+|---|---|
+| A-1 N25 は転送と前の delegate の直接受信を見分けられない | サンプル: 自分の delegate の `willPresent` を記録し `notification.hostPresented`（`#<n> notificationIds=<id>,…` か `-`）に出す。`App.init` の install の結果とイベントの登録の成否を `notification.setup`（`installDelegate=<結果> events=<added|failed:…>`）に出す。N25: はじめに `installDelegate=installed events=added` と、ライブラリ・ホストとも 0 を確かめる。対照としてライブラリの通知（ShowImmediate）の本文を押し、ライブラリのイベント #1 とホストの 0（応答も willPresent も）を確かめる（`assertEvent`）。そのあとホストの通知: willPresent が 1 回（ホストの ID だけ）、押した後に応答が #1、ライブラリは #1 のまま。`assertEvent`（N21〜N24 も通る）の 2 秒の見張りでも、ホストの応答と willPresent が `-` のままであることを見る |
+| A-2 「押す前は未着」の確かめの後に Support が待つ | `clickBody(_:sampleIs:rightBeforeClick:)` と `pressInCenter` に読むだけのフックを足した。1 秒の待ち・root・前面と overlay の検査の後に呼び、その後で前面と overlay の検査を**待たずに**もう一度（覆われていればその場で失敗）、Notification Center の読み直しと最初の読みとの比較は今までどおり押す直前に。フックが投げれば押さない。N21・N22・N25 の本文の押下はこのフックで確かめる（ライブラリの記録・起動の記録・ホストの 2 つ）。Options・返信の押下（N23・N24）は今までどおり押す前の確かめのまま（指摘は N25 だけ。同じ形にするなら `choose`・`reply` にもフックを通す） |
+| A-3 2 秒の見張りの終わりに読み直さない | Support に `QuietWatch.check(until:every:_:)`: 期限を過ぎてからもう 1 度必ず読む。`expectNoFurtherEvent`・`expectNoFurtherResult`・`expectNoPasteConfirmation`・`expectNoRoot`・`expectNoOptions`・`expectNoPermissionPrompt`・`SharePicker.expectNotShown` と、`ShareUITests` の 2 つの見張りをこれに替えた。新しい `NotificationScreen.expectNoFurtherDelivery(librarySequence:hostEvent:hostPresented:)` は、ライブラリの記録とホストの 2 つの記録を同じ回で読み、最後の回は期限の後 |
+
+信頼する部分の変化（Codex の確かめの後にハッシュの固定し直しが要る）: `Support/SampleApp.swift`（識別子の一覧に `notification.hostPresented`・`notification.setup`、読むだけの `hostPresented()`・`notificationSetup()`、`QuietWatch`、2 つの見張りの置き換え）、`Support/NotificationScreen.swift`（`expectNoFurtherEvent` の置き換え、`expectNoFurtherDelivery`・`expectDelivered`）、`Support/NotificationCenterUI.swift`（フック、`checkBeforePress` の `waits`、3 つの見張りの置き換え）、`Support/SharePicker.swift`（見張りの置き換え）。`NotificationRules.swift` は v1 のまま。
+
+確かめ: 例の scheme を 26.6・26.3、ふつう・whole-module で 4 回ビルドしてエラー 0・警告 0（ライブラリは変えていない）。`check-sources` は通る（はじめはテストの中の識別子の文字列 2 つで落ちたので、メッセージの名前を言葉に替えた）。ランナーの自己テストは 213 件中 4 件落ち、内訳は v1 の前と同じ（列挙の fixture 2、信頼する部分のハッシュ 2）。単体テストの監査の `treeHash` は変わらない（`b1a9623e…`）。
+
+### 6.6 Codex のレビューの終わりと、信頼する部分のハッシュの固定し直し
+
+- **v1**（`review/c6-notification-codex-v1.md`）: A 3（3 つとも致命的）、B 0、C 0。A-1 は N25 が転送と前の delegate の直接受信を見分けられないこと、A-2 は「押す前は未着」の確かめの後に Support が待つこと、A-3 は 2 秒の見張りが期限の後に読み直さないこと。直しは 6.5
+- **v2**（確かめ）: A 0、B 0、C 0
+- `scripts/mac_ui_runner.py` の `TRUSTED_FILES` で、今の Support の 5 ファイルのハッシュを固定し直した: `NotificationCenterUI.swift`・`NotificationRules.swift`（C6 の v1 の範囲）・`NotificationScreen.swift`・`SampleApp.swift`・`SharePicker.swift`。ランナーの自己テストは 213 件中 2 件だけ落ちる。2 件とも列挙の fixture（単体と UI）で、VM で取り直す
+
+### 26 で落ちた Share と Dialog の原因（2026-11-29 夜。HEAD `b4951897` の worktree で `--feature Share` と `--feature Dialog` を流し直し、VM の中だけでライブラリとサンプルの debug のログを残して読んだ。読んだ後に設定は戻した）
+
+- **S2・S4（Copy、1412）**: ピッカーで Copy を選ぶと、`delegateFor` で受けた service の object が `[watch]` の直後（同じ ms）に解放され、`ReleaseWatch` が箱を `dismissedBySystem` で閉じた。15 ms 後に `didShareItems`（Copy）が来たが、要求は終わっていて `a callback of an earlier request was dropped` で捨てられた。0g の実装は `didShareItems` を service の同一性を見ずに成功にしていた
+- **S11（Mail、30 秒で結果なし）**: `shareViaService`（名指しの Mail）で、1.5 秒後に `didShareItems`（Mail）が来たが、`serviceID`（実行した object の `ObjectIdentifier`）と合わず捨てられた。実行した object の解放の見張りは働かず（`dismissedBySystem` も来ず）、完了が無いまま 30 秒が過ぎた
+- **MM-6 の試作（`results/probes/1b-mm6-share-services/`）で確かめたこと**（26、名指しの Mail を 3 回）: `willShare`・`didShare` の delegate はどちらも、実行した object とは**別の object** で来る（`sameObject=false`。`willShare` の object とも別）。実行した object は 0.05〜0.25 秒で解放され、`didShare` はその後の 1.3 秒に来た。`sharingServices(forItems:)` の一覧（Mail・Messages・Notes・Freeform・Journal・Reminders、ファイルでは AirDrop も）に Copy は無く、名指しの Copy の名前も見つからなかった（ピッカーの中だけのサービス）
+- **D19**: ライブラリは正しく動いた（表示の 1.035 秒後の取り消しで 1305 が 1 回、アラートは閉じた）。サンプルが表示の 1 秒後に取り消すので、UI テストの `waitShown`（5 秒）がアラートを見る前に消えた
+- **D21**: 取り消し（13:01:57.805、箱は閉じた）の完了がサンプルに届いたのは 4.5 秒後（ホストのアラートが閉じた 02:02.306）。サンプルのホストのアラート（`runHostAlert`）は `poll` の `DispatchQueue.main.asyncAfter` の block の中から `runModal` に入る（出し方 A）ので、開いている間 main キューが止まり、main キューで返すライブラリの完了と `ModalPresentationQueue.cancel` が閉じるまで動けなかった

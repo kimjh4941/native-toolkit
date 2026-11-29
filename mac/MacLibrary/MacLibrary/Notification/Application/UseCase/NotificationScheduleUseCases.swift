@@ -5,14 +5,28 @@
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
 
+import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationScheduleUseCases")
+
 /// Use cases for managing pending (scheduled) notifications.
 public final class NotificationScheduleUseCases: Sendable {
 
-    private let TAG = "NotificationScheduleUseCases"
     private let repository: NotificationRepository
 
-    public init(repository: NotificationRepository) {
-        Log.d(TAG, "init")
+    /// Creates the use cases.
+    ///
+    /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
+    ///   after 2.x (Swift design SW-21).
+    @available(*, deprecated, message: "Use MacNotificationManager.")
+    public convenience init(repository: NotificationRepository) {
+        self.init(port: repository)
+    }
+
+    /// The library's initializer (``MacNotificationManager``).
+    init(port repository: NotificationRepository) {
+        logger.debug("init")
         self.repository = repository
     }
 
@@ -59,14 +73,14 @@ public final class NotificationScheduleUseCases: Sendable {
         trigger: NotificationTrigger,
         completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "schedule called with id: \(content.id), trigger: \(trigger)")
+        logger.debug("schedule called with id: \(content.id, privacy: .private), trigger: \(NotificationRepositoryImpl.triggerName(trigger), privacy: .public)")
         if let error = validateContent(content) {
-            Log.e(TAG, "schedule validation failed: \(error.errorMessage)")
+            logger.error("schedule validation failed: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
         if let error = validateTriggerForSchedule(trigger) {
-            Log.e(TAG, "schedule trigger invalid: \(error.errorMessage)")
+            logger.error("schedule trigger invalid: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
@@ -77,13 +91,13 @@ public final class NotificationScheduleUseCases: Sendable {
     ///
     /// - Parameter identifier: The notification identifier to cancel.
     public func cancelScheduled(identifier: String) {
-        Log.d(TAG, "cancelScheduled called with identifier: \(identifier)")
+        logger.debug("cancelScheduled called with identifier: \(identifier, privacy: .private)")
         repository.removePending(identifiers: [identifier])
     }
 
     /// Cancels all pending notifications.
     public func cancelAllScheduled() {
-        Log.d(TAG, "cancelAllScheduled called")
+        logger.debug("cancelAllScheduled called")
         repository.removeAllPending()
     }
 
@@ -93,7 +107,7 @@ public final class NotificationScheduleUseCases: Sendable {
     public func getScheduled(
         completion: @escaping @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "getScheduled called")
+        logger.debug("getScheduled called")
         repository.getScheduled(completion: completion)
     }
 }

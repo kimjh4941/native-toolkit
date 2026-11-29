@@ -38,6 +38,8 @@ struct BannerAnchor: Equatable {
     static let updated = BannerAnchor(title: "Updated Notification", body: "This content was updated")
     static let scheduled = BannerAnchor(title: "Scheduled Notification", body: "Scheduled in 10 seconds")
     static let scheduledCalendar = BannerAnchor(title: "Scheduled Calendar", body: "Scheduled by calendar")
+    /// Posted by the sample without the library (`ShowHostNotification`; MM-7).
+    static let host = BannerAnchor(title: "Host Notification", body: "Posted without the library")
 }
 
 /// The sample's notification identifiers and texts (`NotificationSampleView`).
@@ -49,6 +51,8 @@ enum SampleNotification {
     /// The titles of the category's actions.
     static let openTitle = "Open"
     static let replyTitle = "Reply"
+    /// The identifier of the notification `ShowHostNotification` posts without the library.
+    static let hostNotificationId = "mac-sample-host"
     static let registeredText = "[registerCategory] Registered. Send a notification and hover over the notification banner and click Options (▼) to see Open / Reply."
 }
 
