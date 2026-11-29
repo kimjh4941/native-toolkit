@@ -49,6 +49,26 @@ struct NotificationDelegateInstallerTests {
         }
     }
 
+    /// C ABI design part 2, MP2-22: the installer keeps its flag in the state it was given (the
+    /// library's own installer uses `NotificationInstallState.process`, which
+    /// `MacNotificationManager.isDelegateInstalled` reads); a state starts out not installed and
+    /// stays installed.
+    @Test func theInstalledFlagIsKeptInTheGivenState() {
+        let state = NotificationInstallState()
+        let installer = NotificationDelegateInstaller(sink: IgnoringSink(), notificationCenter: NotificationCenter(), state: state)
+        let other = NotificationInstallState()
+        let center = FakeNotificationCenter()
+        defer { stopObserving(center, installer) }
+        #expect(!state.isInstalled)
+
+        #expect(installer.install(on: center, launchFinished: false) == .installed)
+        #expect(state.isInstalled)
+        #expect(installer.isInstalled)
+        #expect(!other.isInstalled, "another state is not touched")
+        #expect(installer.install(on: center, launchFinished: false) == .alreadyInstalled)
+        #expect(state.isInstalled)
+    }
+
     @Test func installingAgainChangesNothing() {
         let (installer, _) = makeInstaller()
         let center = FakeNotificationCenter()

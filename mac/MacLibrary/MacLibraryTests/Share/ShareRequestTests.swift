@@ -121,6 +121,50 @@ struct ShareRequestTests {
         #expect(result.completed)
     }
 
+    // MARK: the named service (C ABI design part 2, MP2-20)
+
+    @Test func aNamedServiceGoesThroughTheQueueAndCompletes() async throws {
+        let manager = MacShareManager(repository: GatedRepository())
+        let result = try await manager.shareViaService(content: ShareContent(items: [.text("hi")]), serviceName: "svc",
+                                                       presenter: .keyOrMainWindow)
+        #expect(result.completed)
+        #expect(result.serviceName == "svc")
+    }
+
+    /// A named service follows the picker's acceptance rule: while another share was accepted and
+    /// has not completed, it completes once with alreadyInProgress at once; afterwards it runs.
+    @Test func aNamedServiceIsRefusedWhileAShareIsInProgress() async throws {
+        let repository = GatedRepository()
+        let manager = MacShareManager(repository: repository)
+        let picker = Results()
+        manager.share(content: ShareContent(items: [.text("hi")]), presenter: .keyOrMainWindow, anchor: .presenter) { picker.add($0) }
+        await waitUntil { repository.presented == 1 }
+
+        let named = Results()
+        manager.shareViaService(content: ShareContent(items: [.text("hi")]), serviceName: "svc",
+                                presenter: .keyOrMainWindow) { named.add($0) }
+        await waitUntil { !named.all.isEmpty }
+        #expect(named.all == ["alreadyInProgress"])
+        #expect(picker.all.isEmpty)
+
+        repository.release()
+        await waitUntil { !picker.all.isEmpty }
+        #expect(picker.all == ["success(true)"])
+        let again = try await manager.shareViaService(content: ShareContent(items: [.text("hi")]), serviceName: "svc",
+                                                      presenter: .keyOrMainWindow)
+        #expect(again.completed)
+    }
+
+    @Test func aNamedServiceWithoutItemsFailsOnce() async {
+        let manager = MacShareManager(repository: GatedRepository())
+        do {
+            _ = try await manager.shareViaService(content: ShareContent(items: []), serviceName: "svc", presenter: .keyOrMainWindow)
+            Issue.record("expected noValidItems")
+        } catch {
+            #expect(error.logName == "noValidItems")
+        }
+    }
+
     @Test func everyOutcomeHasItsShareError() {
         func name(_ outcome: RequestBoxOutcome) -> String { ShareItemResult.of(outcome).logName }
         #expect(name(.completed(ShareItemResult.success(ShareResult(completed: false, serviceName: nil)))) == "success(completed: false)")

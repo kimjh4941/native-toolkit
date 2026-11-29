@@ -21,6 +21,8 @@ struct MacShareManagerTests {
         }
     }
 
+    /// The deprecated 1.x named-service form, kept working until after 2.x.
+    @available(*, deprecated)
     private func awaitShareViaService(
         manager: MacShareManager,
         content: ShareContent,
@@ -80,6 +82,7 @@ struct MacShareManagerTests {
 
     // MARK: - share(content:serviceName:completion:) — direct
 
+    @available(*, deprecated)
     @Test func shareViaServiceCompletionSucceeds() async {
         let repo = MockShareRepository()
         repo.stubbedResult = ShareResult(completed: true, serviceName: "AirDrop")
@@ -96,6 +99,7 @@ struct MacShareManagerTests {
         #expect(errorMessage == nil)
     }
 
+    @available(*, deprecated)
     @Test func shareViaServiceCompletionReturnsFailureMessageOnError() async {
         let repo = MockShareRepository()
         repo.shouldFail = true
@@ -134,6 +138,7 @@ struct MacShareManagerTests {
         #expect(flags == [true])
     }
 
+    @available(*, deprecated)
     @Test func shareViaServiceCompletionRunsOnMainOnceWhenCalledFromBackground() async throws {
         let manager = MacShareManager(repository: MockShareRepository())
         let flags = try await MainThreadCallRecorder.run { recorder in

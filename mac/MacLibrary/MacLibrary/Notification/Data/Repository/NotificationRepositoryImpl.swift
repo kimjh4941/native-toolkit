@@ -283,6 +283,12 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     private static func makeUNTrigger(
         from trigger: NotificationTrigger
     ) -> Result<UNNotificationTrigger?, NotificationDomainError> {
+        // A trigger the system raises an exception for is never made (MP2-21): checked here, so
+        // that every path to `add` (the manager, the deprecated use cases, the repository) has it.
+        guard trigger.isValid else {
+            logger.error("[makeUNTrigger] trigger: \(triggerName(trigger), privacy: .public) is not valid")
+            return .failure(.invalidTrigger(reason: "timeInterval must be above 0, and at least 60 seconds when repeating"))
+        }
         switch trigger {
         case .immediate:
             return .success(nil)

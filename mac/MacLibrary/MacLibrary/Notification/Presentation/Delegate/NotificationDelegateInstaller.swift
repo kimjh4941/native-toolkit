@@ -18,8 +18,35 @@ protocol NotificationDelegateCenter: NSObject {
 
 extension UNUserNotificationCenter: NotificationDelegateCenter {}
 
+/// Whether a library delegate has ever been installed: monotonic, readable on any thread.
+///
+/// ``process`` is the state of the library's own installer (the one of
+/// `MacNotificationManager.shared`), which ``MacNotificationManager/isDelegateInstalled`` reads
+/// without touching `shared` (C ABI design part 2, MP2-22). A test installer has its own.
+///
+/// `Sendable` without `@unchecked`: the flag is an `Atomic`.
+final class NotificationInstallState: Sendable {
+    /// The state of the library's own installer in this process.
+    static let process = NotificationInstallState()
+
+    private let installed = Atomic<Bool>(false)
+
+    init() {
+        logger.debug("[NotificationInstallState.init]")
+    }
+
+    var isInstalled: Bool {
+        installed.load(ordering: .acquiring)
+    }
+
+    func markInstalled() {
+        logger.debug("[NotificationInstallState.markInstalled]")
+        installed.store(true, ordering: .releasing)
+    }
+}
+
 /// Installs the library's delegate proxy (Swift design 8.3.1; part 1, 1.4 and 5.12.6) and keeps
-/// the flag of whether it was ever installed in this process.
+/// the flag of whether it was ever installed in this process (its ``NotificationInstallState``).
 ///
 /// ## Threading
 /// ``install(on:launchFinished:)`` runs on the main actor. ``isInstalled`` can be read on any
@@ -30,16 +57,20 @@ extension UNUserNotificationCenter: NotificationDelegateCenter {}
 /// itself.
 final class NotificationDelegateInstaller: Sendable {
     let proxy: NotificationDelegateProxy
-    private let installed = Atomic<Bool>(false)
+    private let state: NotificationInstallState
     private let notificationCenter: NotificationCenter
 
     /// - Parameters:
     ///   - sink: Receives what the library handles.
     ///   - notificationCenter: Where `NSApplication.didBecomeActiveNotification` is observed.
-    init(sink: any NotificationDelegateEventSink, notificationCenter: NotificationCenter = .default) {
-        logger.debug("[init] sink: \(String(describing: type(of: sink)), privacy: .public), notificationCenter: \(notificationCenter === NotificationCenter.default ? "default" : "custom", privacy: .public)")
+    ///   - state: Where the installed flag is kept (``NotificationInstallState/process`` for the
+    ///     library's own installer).
+    init(sink: any NotificationDelegateEventSink, notificationCenter: NotificationCenter = .default,
+         state: NotificationInstallState = NotificationInstallState()) {
+        logger.debug("[init] sink: \(String(describing: type(of: sink)), privacy: .public), notificationCenter: \(notificationCenter === NotificationCenter.default ? "default" : "custom", privacy: .public), state: \(state === NotificationInstallState.process ? "process" : "own", privacy: .public)")
         self.proxy = NotificationDelegateProxy(router: NotificationDelegateRouter(sink: sink))
         self.notificationCenter = notificationCenter
+        self.state = state
     }
 
     /// Whether the app has finished launching (`NSRunningApplication.current.isFinishedLaunching`:
@@ -54,7 +85,7 @@ final class NotificationDelegateInstaller: Sendable {
 
     /// Whether the proxy has been installed in this process (it stays `true`).
     var isInstalled: Bool {
-        installed.load(ordering: .acquiring)
+        state.isInstalled
     }
 
     /// Sets the proxy as `center.delegate` before it returns (part 1, 5.12.6).
@@ -81,7 +112,7 @@ final class NotificationDelegateInstaller: Sendable {
             logger.debug("[install] already installed")
             return .alreadyInstalled
         }
-        let wasInstalled = installed.load(ordering: .acquiring)
+        let wasInstalled = state.isInstalled
         if wasInstalled {
             logger.info("[install] the delegate was replaced by \(NotificationDelegateProxy.typeName(current), privacy: .public); installing the proxy again in front of it")
         }
@@ -104,7 +135,7 @@ final class NotificationDelegateInstaller: Sendable {
         // 3. Publish the proxy, then the flag.
         target.delegate = proxy
         if !wasInstalled {
-            installed.store(true, ordering: .releasing)
+            state.markInstalled()
         }
         logger.debug("[install] installed, previous: \(previousName, privacy: .public)")
         return wasInstalled ? .reinstalled : .installed

@@ -66,6 +66,10 @@ public final class MacShareManager: NSObject, Sendable {
     /// presentation slot back while the service runs (stage 1b review v1, Claude A-1).
     private let presentPicker: @MainActor @Sendable (ShareContent, PresenterSelection, ShareAnchor,
                                                      @escaping @MainActor @Sendable () -> Void) async -> ShareItemResult
+    /// Performs one named service through the queue (MP2-20): checks the presenter, then the
+    /// service. The last argument is called when the service starts (the slot is given back).
+    private let performNamed: @MainActor @Sendable (ShareContent, String, PresenterSelection,
+                                                    @escaping @MainActor @Sendable () -> Void) async -> ShareItemResult
     /// The queue of the picker requests: the library's one queue, or the tests' own.
     private let queue: @MainActor @Sendable () -> ModalPresentationQueue
 
@@ -77,6 +81,10 @@ public final class MacShareManager: NSObject, Sendable {
         self.queryUseCase = ShareServiceQueryUseCase(repository: repo)
         self.presentPicker = { content, presenter, anchor, pickerClosed in
             await repo.presentPicker(content: content, presenter: presenter, anchor: anchor, pickerClosed: pickerClosed)
+        }
+        self.performNamed = { content, serviceName, presenter, serviceStarting in
+            await repo.performService(content: content, serviceName: serviceName, presenter: presenter,
+                                      serviceStarting: serviceStarting)
         }
         self.queue = { ModalPresentationQueue.shared }
         super.init()
@@ -93,6 +101,15 @@ public final class MacShareManager: NSObject, Sendable {
         self.presentPicker = { content, _, _, _ in
             do {
                 return .success(try await repository.presentPicker(content: content))
+            } catch {
+                return .failure(ShareError.from(error))
+            }
+        }
+        // No presenter is resolved in the tests; the slot is given back as the service starts.
+        self.performNamed = { content, serviceName, _, serviceStarting in
+            serviceStarting()
+            do {
+                return .success(try await repository.performService(content: content, serviceName: serviceName))
             } catch {
                 return .failure(ShareError.from(error))
             }
@@ -141,25 +158,67 @@ public final class MacShareManager: NSObject, Sendable {
         }.get()
     }
 
+    // MARK: - The 2.0.0 named-service entry points (MP2-20)
+
+    /// Performs a named sharing service as a share request.
+    ///
+    /// The request follows the picker's rules: it waits in the library's presentation queue,
+    /// `presenter` is checked before the service starts (``PresenterSelection/foreground`` fails
+    /// with ``ShareError/notForeground`` when the app is not in the foreground;
+    /// ``PresenterSelection/applicationModal`` is not accepted), and while another share was
+    /// accepted and has not completed it completes once with ``ShareError/alreadyInProgress``.
+    /// The service gives the presentation slot back as it starts, so dialogs are not held up while
+    /// it runs (see ``MacShareManager``).
+    ///
+    /// - Parameters:
+    ///   - content: The content to share. Its `excludedServiceTitles` are not used.
+    ///   - serviceName: Raw `NSSharingService.Name` value (e.g. "com.apple.share.Mail.compose").
+    ///   - presenter: How the window is chosen and checked.
+    ///   - completion: Called once on the main thread with the result or the error.
+    public func shareViaService(content: ShareContent, serviceName: String, presenter: PresenterSelection,
+                                completion: @escaping @MainActor @Sendable (Result<ShareResult, ShareError>) -> Void) {
+        logger.debug("[shareViaService] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public), presenter: \(presenter.logName, privacy: .public)")
+        let performNamed = performNamed
+        enqueue(content, completion: completion) { slotReleased in
+            await performNamed(content, serviceName, presenter, slotReleased)
+        }
+    }
+
+    /// The `async` form of ``shareViaService(content:serviceName:presenter:completion:)``.
+    public func shareViaService(content: ShareContent, serviceName: String,
+                                presenter: PresenterSelection) async throws(ShareError) -> ShareResult {
+        logger.debug("[shareViaService async] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public), presenter: \(presenter.logName, privacy: .public)")
+        return try await withCheckedContinuation { (continuation: CheckedContinuation<ShareItemResult, Never>) in
+            shareViaService(content: content, serviceName: serviceName, presenter: presenter) { continuation.resume(returning: $0) }
+        }.get()
+    }
+
     /// The one path of every picker request: checks the content and queues the request on main.
     private func request(_ content: ShareContent, presenter: PresenterSelection, anchor: ShareAnchor,
                          completion: @escaping @MainActor @Sendable (ShareItemResult) -> Void) {
         logger.debug("[request] items: \(content.items.count, privacy: .public)")
+        let presentPicker = presentPicker
+        enqueue(content, completion: completion) { pickerClosed in
+            await presentPicker(content, presenter, anchor, pickerClosed)
+        }
+    }
+
+    /// Checks the content and queues one share request (a picker or a named service) on main.
+    private func enqueue(_ content: ShareContent, completion: @escaping @MainActor @Sendable (ShareItemResult) -> Void,
+                         perform: @escaping @MainActor @Sendable (_ slotReleased: @escaping @MainActor @Sendable () -> Void) async -> ShareItemResult) {
+        logger.debug("[enqueue] items: \(content.items.count, privacy: .public)")
         let box = RequestBox()
         _ = box.attach { completion(ShareItemResult.of($0)) }
         guard !content.items.isEmpty else {
             box.close(.completed(ShareItemResult.failure(.noValidItems)))
             return
         }
-        let presentPicker = presentPicker
         let queue = queue
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                let item = SharePresentationItem(box: box) { pickerClosed in
-                    await presentPicker(content, presenter, anchor, pickerClosed)
-                }
+                let item = SharePresentationItem(box: box, perform: perform)
                 if queue().enqueue(item) == .shareAlreadyInProgress {
-                    logger.info("[request] another share waits or is shown")
+                    logger.info("[enqueue] another share was accepted and has not completed")
                     box.close(.completed(ShareItemResult.failure(.alreadyInProgress)))
                 }
             }
@@ -201,12 +260,19 @@ public final class MacShareManager: NSObject, Sendable {
 
     /// Performs a named sharing service directly (Bridge-facing callback form).
     ///
+    /// The service performs at once: it does not wait in the presentation queue, does not check
+    /// the foreground and is not refused while another share is in progress.
+    ///
+    /// - Important: Deprecated since 2.0.0: use
+    ///   ``shareViaService(content:serviceName:presenter:completion:)``, which follows the
+    ///   picker's rules (C ABI design part 2, MP2-20).
     /// - Note: `completion` is always invoked on the main thread (main actor). Its type is
     ///   `@MainActor @Sendable`: the closure may be created on any thread and runs on the main actor.
     /// - Parameters:
     ///   - content: The content to share.
     ///   - serviceName: Raw `NSSharingService.Name` value (e.g. "com.apple.share.Mail.compose").
     ///   - completion: `(isSuccess, completed, serviceName, errorMessage)`.
+    @available(*, deprecated, message: "Use shareViaService(content:serviceName:presenter:completion:).")
     public func share(
         content: ShareContent,
         serviceName: String,
@@ -245,14 +311,21 @@ public final class MacShareManager: NSObject, Sendable {
 
     /// Performs a named sharing service directly.
     ///
-    /// The service performs at once (it does not wait in the presentation queue). The call returns
-    /// when the service reports its result (see "When the service reports nothing").
+    /// The service performs at once: it does not wait in the presentation queue, does not check
+    /// the foreground and is not refused while another share is in progress (unless the same
+    /// presenter is busy). The call returns when the service reports its result (see "When the
+    /// service reports nothing").
+    ///
+    /// - Important: Deprecated since 2.0.0: use
+    ///   ``shareViaService(content:serviceName:presenter:completion:)``, which follows the
+    ///   picker's rules (C ABI design part 2, MP2-20).
     ///
     /// - Parameters:
     ///   - content: The content to share.
     ///   - serviceName: Raw `NSSharingService.Name` value.
     /// - Returns: The interaction result.
     /// - Throws: `ShareError` on failure before or during the service call.
+    @available(*, deprecated, message: "Use shareViaService(content:serviceName:presenter:) or its completion form.")
     @discardableResult
     public func shareViaService(content: ShareContent, serviceName: String) async throws -> ShareResult {
         logger.debug("[shareViaService:async] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")

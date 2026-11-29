@@ -366,23 +366,23 @@ struct ShareSampleView: View {
         }
     }
 
-    /// Performs a named sharing service directly (no picker UI). Does not depend on `mouseDown`
-    /// context, so this is a comparatively stable path to verify even without interactive UI.
+    /// Performs a named sharing service (no picker UI) through the 2.0.0 entry point: it waits in
+    /// the library's presentation queue and checks the key or main window like a picker (C ABI
+    /// design part 2, MP2-20). Does not depend on `mouseDown` context, so this is a comparatively
+    /// stable path to verify even without interactive UI.
     private func runDirect(label: String, content: ShareContent, serviceName: String) async {
         logger.debug("[runDirect] label: \(label, privacy: .public), serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         do {
-            let result = try await MacShareManager.shared.shareViaService(content: content, serviceName: serviceName)
+            let result = try await MacShareManager.shared.shareViaService(content: content, serviceName: serviceName,
+                                                                          presenter: .keyOrMainWindow)
             logger.debug("[runDirect][result] label: \(label, privacy: .public), completed: \(result.completed, privacy: .public), service: \(result.serviceName ?? "nil", privacy: .public)")
             let detail = result.completed
                 ? "[\(label)] completed=true, service=\(result.serviceName ?? "nil")"
                 : "[\(label)] completed=false (cancelled)"
             updateResult(isSuccess: true, result: detail)
-        } catch let error as ShareError {
-            logger.error("[runDirect][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
-            updateResult(isSuccess: false, result: "[\(label)] errorCode=\(error.errorCode), errorMessage=\(error.errorMessage)")
         } catch {
             logger.error("[runDirect][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
-            updateResult(isSuccess: false, result: "[\(label)] error=\(error.localizedDescription)")
+            updateResult(isSuccess: false, result: "[\(label)] errorCode=\(error.errorCode), errorMessage=\(error.errorMessage)")
         }
     }
 

@@ -59,6 +59,29 @@ final class ShareRepositoryImpl: ShareRepository {
         }
     }
 
+    /// Checks the presenter as a picker does (Swift design 6.3.1; C ABI design part 2, MP2-20),
+    /// converts the items and performs the named service. `serviceStarting` is called right
+    /// before the service starts, when the request gives the presentation slot back.
+    @MainActor
+    func performService(content: ShareContent, serviceName: String, presenter selection: PresenterSelection,
+                        serviceStarting: @escaping @MainActor @Sendable () -> Void) async -> Result<ShareResult, ShareError> {
+        logger.debug("[performService] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public), presenter: \(selection.logName, privacy: .public)")
+        if case .failure(let error) = ShareAnchorResolver.resolve(selection, .presenter) {
+            logger.error("[performService] not performed: \(error.logName, privacy: .public)")
+            return .failure(error)
+        }
+        do {
+            let items = try converter.convert(content.items)
+            serviceStarting()
+            return .success(try await presenter.performService(items: items,
+                                                               serviceName: serviceName,
+                                                               recipients: content.recipients,
+                                                               subject: content.subject))
+        } catch {
+            return .failure(ShareError.from(error))
+        }
+    }
+
     func performService(content: ShareContent, serviceName: String) async throws -> ShareResult {
         logger.debug("[performService] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         let items = try converter.convert(content.items)

@@ -327,6 +327,107 @@ struct NotificationOperationTests {
         }
     }
 
+    // MARK: C ABI design part 2, MP2-10
+
+    @MainActor
+    final class Completions {
+        private(set) var all: [String] = []
+        func add(_ text: String) { all.append(text) }
+    }
+
+    /// The removals take a completion: called once on the main thread after the repository's call
+    /// returned (the order of the calls, not the system's view).
+    @MainActor
+    @Test func theRemovalsCompleteOnceOnMainAfterTheCall() async {
+        let repository = MockNotificationRepository()
+        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
+        let completions = Completions()
+        func record(_ name: String, _ count: @escaping @MainActor () -> Int) -> @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void {
+            { result in
+                let calls = count()
+                if case .failure(let error) = result {
+                    completions.add("\(name) \(error.logName)")
+                } else {
+                    completions.add("\(name) success calls=\(calls) main=\(Thread.isMainThread)")
+                }
+            }
+        }
+        manager.cancelScheduled(identifier: "a", completion: record("cancelScheduled") { repository.removePendingCallCount })
+        manager.cancelAllScheduled(completion: record("cancelAllScheduled") { repository.removeAllPendingCallCount })
+        manager.removeDelivered(identifier: "b", completion: record("removeDelivered") { repository.removeDeliveredCallCount })
+        manager.removeAllDelivered(completion: record("removeAllDelivered") { repository.removeAllDeliveredCallCount })
+        #expect(completions.all.isEmpty, "the completions are asynchronous")
+        let deadline = Date().addingTimeInterval(5)
+        while completions.all.count < 4, Date() < deadline { await drainMainQueue() }
+        await drainMainQueue(times: 3)
+
+        #expect(completions.all == ["cancelScheduled success calls=1 main=true", "cancelAllScheduled success calls=1 main=true",
+                                    "removeDelivered success calls=1 main=true", "removeAllDelivered success calls=1 main=true"])
+        #expect(repository.removePendingIdentifiers == ["a"])
+        #expect(repository.removeDeliveredIdentifiers == ["b"])
+    }
+
+    /// Without an app bundle the removals with a completion do nothing and fail once.
+    @MainActor
+    @Test func theRemovalsWithoutAnAppBundleFailWithTheirCompletion() async {
+        let repository = MockNotificationRepository()
+        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter(),
+                                             hasAppBundle: { false })
+        let completions = Completions()
+        let record: @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void = { result in
+            if case .failure(let error) = result { completions.add(error.logName) } else { completions.add("success") }
+        }
+        manager.cancelScheduled(identifier: "a", completion: record)
+        manager.cancelAllScheduled(completion: record)
+        manager.removeDelivered(identifier: "a", completion: record)
+        manager.removeAllDelivered(completion: record)
+        let deadline = Date().addingTimeInterval(5)
+        while completions.all.count < 4, Date() < deadline { await drainMainQueue() }
+        await drainMainQueue(times: 3)
+
+        #expect(completions.all == Array(repeating: "unavailableInProcess", count: 4))
+        #expect(repository.removePendingCallCount + repository.removeAllPendingCallCount
+                + repository.removeDeliveredCallCount + repository.removeAllDeliveredCallCount == 0)
+    }
+
+    // MARK: C ABI design part 2, MP2-21
+
+    /// `isValid` is `false` only for the time intervals the system raises an exception for (the
+    /// iOS rule): not above 0 (NaN included), or below 60 when repeating.
+    @Test(arguments: [
+        (NotificationTrigger.immediate, true),
+        (.timeInterval(seconds: 1, repeats: false), true),
+        (.timeInterval(seconds: 0.5, repeats: false), true),
+        (.timeInterval(seconds: 0, repeats: false), false),
+        (.timeInterval(seconds: -1, repeats: false), false),
+        (.timeInterval(seconds: .nan, repeats: false), false),
+        (.timeInterval(seconds: .infinity, repeats: false), true),
+        (.timeInterval(seconds: 59.9, repeats: true), false),
+        (.timeInterval(seconds: 60, repeats: true), true),
+        (.calendar(dateComponents: DateComponents(), repeats: false), true),
+        (.calendar(dateComponents: DateComponents(month: 13), repeats: true), true),
+    ])
+    func isValidIsFalseOnlyForTheTriggersTheSystemRaisesFor(trigger: NotificationTrigger, expected: Bool) {
+        #expect(trigger.isValid == expected)
+    }
+
+    /// The repository refuses such a trigger before it takes the center, on every path to `add`.
+    @Test func theRepositoryRefusesAnInvalidTriggerBeforeTheCenter() async {
+        let reads = Reads()
+        let repository = NotificationRepositoryImpl(centerProvider: countedProvider(reads), hasAppBundle: { true })
+        let content = NotificationContent(id: "a", title: "T")
+        for trigger in [NotificationTrigger.timeInterval(seconds: .nan, repeats: false), .timeInterval(seconds: 59.9, repeats: true)] {
+            let result = await withCheckedContinuation { (continuation: CheckedContinuation<Result<Void, NotificationDomainError>, Never>) in
+                repository.add(content: content, trigger: trigger) { continuation.resume(returning: $0) }
+            }
+            guard case .failure(.invalidTrigger) = result else {
+                Issue.record("expected invalidTrigger for \(NotificationRepositoryImpl.triggerName(trigger))")
+                continue
+            }
+        }
+        #expect(reads.value == 0, "the notification center was read")
+    }
+
     // MARK: SW-22
 
     /// Registering keeps the host's categories and replaces one with the same identifier; removing

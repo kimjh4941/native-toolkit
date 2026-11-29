@@ -363,14 +363,16 @@ MP1-22。ASan と TSan は macOS で動く（iOS の 1a 入口 5.4 と同じ見�
 
 ## 8. 第 2 部に送るもの
 
-| もの | 理由 |
-|---|---|
-| Dialog の C の名前と種類（alert・confirm を Android / iOS に合わせるか、パネルの名前、アイコン・抑止・ヘルプの形）、`fileCount = -1` の扱い | 決定の文書 8.6 |
-| Share のサービスを名指しする口の名前 | 企画 3.3 |
-| 戻り値の無い通知の操作を `_async` にするか（iOS P2-6） | 決定の文書 8.6 |
-| エラーの表（macOS の名前を `scripts/c_abi_error_numbers.json` に足す） | |
-| Clipboard の監視の `add` / `remove` の形（SW-16） | |
-| `unity-native-plugin` に渡す対応表（macOS の EditMode と JSON のテストを実物で数えてから。知見 19） | |
+第 2 部（`designs/2026-11-29-macos-c-abi-c-abi-design-part2.md`。2026-11-30 に決定）がすべて受けた。
+
+| もの | 理由 | 第 2 部 |
+|---|---|---|
+| Dialog の C の名前と種類（alert・confirm を Android / iOS に合わせるか、パネルの名前、アイコン・抑止・ヘルプの形）、`fileCount = -1` の扱い | 決定の文書 8.6 | MP2-4・MP2-5、6.2（`fileCount = -1` は写さない） |
+| Share のサービスを名指しする口の名前 | 企画 3.3 | MP2-14・MP2-20 |
+| 戻り値の無い通知の操作を `_async` にするか（iOS P2-6） | 決定の文書 8.6 | MP2-10 |
+| エラーの表（macOS の名前を `scripts/c_abi_error_numbers.json` に足す） | | MP2-16、11 章 |
+| Clipboard の監視の `add` / `remove` の形（SW-16） | | MP2-8 |
+| `unity-native-plugin` に渡す対応表（macOS の EditMode と JSON のテストを実物で数えてから。知見 19） | | 16 章 |
 
 ## 9. 後に続く文書に任せる条件
 
