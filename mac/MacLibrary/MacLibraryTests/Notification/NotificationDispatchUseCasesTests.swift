@@ -22,10 +22,10 @@ struct NotificationDispatchUseCasesTests {
     @Test func showSuccessCallsAdd() async throws {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var result: Result<Void, NotificationDomainError>?
-        useCase.show(content: validContent(), trigger: .immediate) { result = $0 }
+        let result = Captured<Result<Void, NotificationDomainError>>()
+        useCase.show(content: validContent(), trigger: .immediate) { result.value = $0 }
         #expect(repo.addCallCount == 1)
-        if case .success = result! {} else { Issue.record("Expected success") }
+        if case .success = result.value! {} else { Issue.record("Expected success") }
     }
 
     // MARK: - show: invalid content
@@ -34,11 +34,11 @@ struct NotificationDispatchUseCasesTests {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
         let content = NotificationContent(id: "id", title: "")
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.show(content: content, trigger: .immediate) { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1101)
+        #expect(errorCode.value == 1101)
         #expect(repo.addCallCount == 0)
     }
 
@@ -46,21 +46,21 @@ struct NotificationDispatchUseCasesTests {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
         let content = NotificationContent(id: "invalid id!", title: "Title")
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.show(content: content, trigger: .immediate) { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1101)
+        #expect(errorCode.value == 1101)
     }
 
     @Test func showFailsOnTriggerBelowOneSecond() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.show(content: validContent(), trigger: .timeInterval(seconds: 0.5, repeats: false)) { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1102)
+        #expect(errorCode.value == 1102)
     }
 
     // MARK: - show: repository failure
@@ -70,11 +70,11 @@ struct NotificationDispatchUseCasesTests {
         repo.shouldFail = true
         repo.stubError = .addFailed(underlying: NSError(domain: "t", code: 0))
         let useCase = makeUseCase(repo: repo)
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.show(content: validContent(), trigger: .immediate) { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1201)
+        #expect(errorCode.value == 1201)
     }
 
     // MARK: - update: success
@@ -82,10 +82,10 @@ struct NotificationDispatchUseCasesTests {
     @Test func updateSuccessCallsAdd() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var result: Result<Void, NotificationDomainError>?
-        useCase.update(identifier: "test-id", content: validContent(), trigger: .immediate) { result = $0 }
+        let result = Captured<Result<Void, NotificationDomainError>>()
+        useCase.update(identifier: "test-id", content: validContent(), trigger: .immediate) { result.value = $0 }
         #expect(repo.addCallCount == 1)
-        if case .success = result! {} else { Issue.record("Expected success") }
+        if case .success = result.value! {} else { Issue.record("Expected success") }
     }
 
     // MARK: - update: invalid content
@@ -94,11 +94,11 @@ struct NotificationDispatchUseCasesTests {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
         let bad = NotificationContent(id: "id", title: "")
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.update(identifier: "id", content: bad, trigger: .immediate) { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1101)
+        #expect(errorCode.value == 1101)
         #expect(repo.addCallCount == 0)
     }
 }

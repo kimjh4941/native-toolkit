@@ -7,7 +7,7 @@
 import Foundation
 
 /// Specifies when a scheduled notification should fire.
-public enum NotificationTrigger {
+public enum NotificationTrigger: Sendable {
     /// Fire immediately (no trigger).
     case immediate
     /// Fire after `seconds` seconds. Must be >= 1. Set `repeats` to fire repeatedly.

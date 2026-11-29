@@ -6,15 +6,12 @@
 import AppKit
 
 /// Converts domain `ShareItem` values into AppKit share activation items.
-struct ShareItemConverter {
+struct ShareItemConverter: Sendable {
     private let TAG = "ShareItemConverter"
-    private let fileManager: FileManager
 
-    /// Creates a converter with a custom file manager (for testability).
-    /// - Parameter fileManager: The file manager used for file-existence checks. Defaults to `.default`.
-    init(fileManager: FileManager = .default) {
-        self.fileManager = fileManager
-    }
+    /// Creates a converter. File-existence checks use `FileManager.default`, which is safe to use
+    /// from any thread (a stored `FileManager` would keep the converter from being `Sendable`).
+    init() {}
 
     /// Converts domain items into AppKit activation items (`String` / `URL` / `NSImage`).
     /// - Parameter items: The domain items to convert.
@@ -37,7 +34,7 @@ struct ShareItemConverter {
             }
             return image
         case .file(let path):
-            guard fileManager.fileExists(atPath: path) else {
+            guard FileManager.default.fileExists(atPath: path) else {
                 throw ShareError.fileNotFound(path: path)
             }
             return URL(fileURLWithPath: path)

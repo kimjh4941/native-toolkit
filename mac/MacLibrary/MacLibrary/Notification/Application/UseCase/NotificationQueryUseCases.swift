@@ -6,7 +6,7 @@
 //
 
 /// Use cases for querying and removing delivered notifications.
-public final class NotificationQueryUseCases {
+public final class NotificationQueryUseCases: Sendable {
 
     private let TAG = "NotificationQueryUseCases"
     private let repository: NotificationRepository
@@ -22,7 +22,7 @@ public final class NotificationQueryUseCases {
     ///
     /// - Parameter completion: Called with the list of active notifications or a domain error.
     public func getDelivered(
-        completion: @escaping (Result<[ActiveNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ActiveNotification], NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getDelivered called")
         repository.getDelivered(completion: completion)

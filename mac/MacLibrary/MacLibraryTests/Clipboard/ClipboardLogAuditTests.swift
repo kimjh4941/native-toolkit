@@ -46,11 +46,10 @@ struct ClipboardLogAuditTests {
         while url.pathComponents.count > 1, url.lastPathComponent != "mac" {
             url.deleteLastPathComponent()
         }
-        // Both clipboard Swift trees. The plugin's façade logs the same values, and BT-25
-        // covers only the Objective-C layer, so its Swift side sat outside every audit
-        // (R-S3-M6).
-        let roots = [url.appending(path: "MacLibrary/MacLibrary/Clipboard"),
-                     url.appending(path: "UnityMacPlugin/UnityMacPlugin/Clipboard")]
+        // The library's clipboard Swift tree. Until stage 0e this also read the plugin's
+        // façade (R-S3-M6); the plugin is out of the build and the test baseline since 0e
+        // (D-22) and is removed in stage 3.
+        let roots = [url.appending(path: "MacLibrary/MacLibrary/Clipboard")]
         var result: [(String, String, [String])] = []
         for root in roots {
             let label = root.pathComponents.suffix(3).joined(separator: "/")

@@ -13,18 +13,18 @@ import UserNotifications
 ///
 /// - Note: `UNAuthorizationOptions` is retained here as it is a thin bitmask with no
 ///   domain-level equivalent, and is also part of the Manager's public API.
-public protocol NotificationRepository {
+public protocol NotificationRepository: Sendable {
     // MARK: - Permission
 
     /// Requests notification authorization with the specified options.
     func requestAuthorization(
         options: UNAuthorizationOptions,
-        completion: @escaping (Result<Bool, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Bool, NotificationDomainError>) -> Void
     )
 
     /// Returns the current notification authorization status as a domain value.
     func getAuthorizationStatus(
-        completion: @escaping (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
     )
 
     // MARK: - Add / Remove
@@ -33,7 +33,7 @@ public protocol NotificationRepository {
     func add(
         content: NotificationContent,
         trigger: NotificationTrigger,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     )
 
     /// Removes pending notification requests for the given identifiers.
@@ -52,12 +52,12 @@ public protocol NotificationRepository {
 
     /// Returns all pending (scheduled) notifications as domain values.
     func getScheduled(
-        completion: @escaping (Result<[ScheduledNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     )
 
     /// Returns all delivered notifications as domain values.
     func getDelivered(
-        completion: @escaping (Result<[ActiveNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ActiveNotification], NotificationDomainError>) -> Void
     )
 
     // MARK: - Category
@@ -70,6 +70,6 @@ public protocol NotificationRepository {
     /// Sets the application badge count.
     func setBadgeCount(
         _ count: Int,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     )
 }

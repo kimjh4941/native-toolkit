@@ -6,7 +6,7 @@
 //
 
 /// Use cases for managing the application badge count.
-public final class NotificationBadgeUseCases {
+public final class NotificationBadgeUseCases: Sendable {
 
     private let TAG = "NotificationBadgeUseCases"
     private let repository: NotificationRepository
@@ -23,7 +23,7 @@ public final class NotificationBadgeUseCases {
     ///   - completion: Called with `.success` or `.failure(NotificationDomainError)`.
     public func setBadgeCount(
         _ count: Int,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "setBadgeCount called with count: \(count)")
         repository.setBadgeCount(count, completion: completion)

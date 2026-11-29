@@ -46,7 +46,7 @@ import Foundation
 ///     print(isSuccess, completed, serviceName ?? "", errorMessage ?? "")
 /// }
 /// ```
-public final class MacShareManager: NSObject {
+public final class MacShareManager: NSObject, Sendable {
 
     private let TAG = "MacShareManager"
 
@@ -81,7 +81,8 @@ public final class MacShareManager: NSObject {
     /// Presents the sharing service picker for the given content.
     ///
     /// - Note: `completion` is always invoked on the main thread (main actor), regardless of
-    ///   the calling thread, matching the Unity Bridge's documented threading contract.
+    ///   the calling thread, matching the Unity Bridge's documented threading contract. Its type is
+    ///   `@MainActor @Sendable`: the closure may be created on any thread and runs on the main actor.
     /// - Note: Intended for the Unity Bridge (C callback interop). Swift callers should prefer
     ///   ``share(content:)-(ShareContent)`` (`async throws`) for typed error handling.
     /// - Parameters:
@@ -93,7 +94,7 @@ public final class MacShareManager: NSObject {
     ///     * `errorMessage`: set only when `isSuccess == false`.
     public func share(
         content: ShareContent,
-        completion: ((Bool, Bool, String?, String?) -> Void)? = nil
+        completion: (@MainActor @Sendable (Bool, Bool, String?, String?) -> Void)? = nil
     ) {
         Log.d(TAG, "[share] items: \(content.items.count)")
         Task { @MainActor in
@@ -109,7 +110,8 @@ public final class MacShareManager: NSObject {
 
     /// Performs a named sharing service directly (Bridge-facing callback form).
     ///
-    /// - Note: `completion` is always invoked on the main thread (main actor).
+    /// - Note: `completion` is always invoked on the main thread (main actor). Its type is
+    ///   `@MainActor @Sendable`: the closure may be created on any thread and runs on the main actor.
     /// - Parameters:
     ///   - content: The content to share.
     ///   - serviceName: Raw `NSSharingService.Name` value (e.g. "com.apple.share.Mail.compose").
@@ -117,7 +119,7 @@ public final class MacShareManager: NSObject {
     public func share(
         content: ShareContent,
         serviceName: String,
-        completion: ((Bool, Bool, String?, String?) -> Void)? = nil
+        completion: (@MainActor @Sendable (Bool, Bool, String?, String?) -> Void)? = nil
     ) {
         Log.d(TAG, "[share:service] serviceName: \(serviceName), items: \(content.items.count)")
         Task { @MainActor in

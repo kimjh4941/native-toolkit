@@ -6,7 +6,7 @@
 //
 
 /// Use cases for dispatching (showing / updating) notifications immediately or with a trigger.
-public final class NotificationDispatchUseCases {
+public final class NotificationDispatchUseCases: Sendable {
 
     private let TAG = "NotificationDispatchUseCases"
     private let repository: NotificationRepository
@@ -50,7 +50,7 @@ public final class NotificationDispatchUseCases {
     public func show(
         content: NotificationContent,
         trigger: NotificationTrigger,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "show called with id: \(content.id), trigger: \(trigger)")
         if let error = validateContent(content) {
@@ -79,7 +79,7 @@ public final class NotificationDispatchUseCases {
         identifier: String,
         content: NotificationContent,
         trigger: NotificationTrigger,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "update called with identifier: \(identifier), content.id: \(content.id), trigger: \(trigger)")
         if let error = validateContent(content) {

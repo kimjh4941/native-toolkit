@@ -4,13 +4,17 @@
 //
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
+import Synchronization
 
 /// Use cases for registering and removing notification categories and actions.
-public final class NotificationCategoryUseCases {
+public final class NotificationCategoryUseCases: Sendable {
 
     private let TAG = "NotificationCategoryUseCases"
     private let repository: NotificationRepository
-    private var registeredCategories: [NotificationCategory] = []
+    /// The categories registered through this instance. Guarded by a `Mutex` so the use case can be
+    /// `Sendable` and called from any thread; the read, the change and `setCategories` happen under
+    /// the lock, so two calls cannot write back a stale set.
+    private let registeredCategories = Mutex<[NotificationCategory]>([])
 
     public init(repository: NotificationRepository) {
         Log.d(TAG, "init")
@@ -26,7 +30,7 @@ public final class NotificationCategoryUseCases {
     ///   - completion: Called with `.success` or `.failure(NotificationDomainError)`.
     public func registerCategory(
         _ category: NotificationCategory,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "registerCategory called with id: \(category.id)")
         guard !category.id.isEmpty, category.id.count <= 64 else {
@@ -35,9 +39,11 @@ public final class NotificationCategoryUseCases {
             completion(.failure(error))
             return
         }
-        registeredCategories = registeredCategories.filter { $0.id != category.id }
-        registeredCategories.append(category)
-        repository.setCategories(registeredCategories)
+        registeredCategories.withLock { categories in
+            categories = categories.filter { $0.id != category.id }
+            categories.append(category)
+            repository.setCategories(categories)
+        }
         completion(.success(()))
     }
 
@@ -48,7 +54,7 @@ public final class NotificationCategoryUseCases {
     ///   - completion: Called with `.success` or `.failure(NotificationDomainError)`.
     public func removeCategory(
         identifier: String,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "removeCategory called with identifier: \(identifier)")
         guard !identifier.isEmpty else {
@@ -57,8 +63,10 @@ public final class NotificationCategoryUseCases {
             completion(.failure(error))
             return
         }
-        registeredCategories = registeredCategories.filter { $0.id != identifier }
-        repository.setCategories(registeredCategories)
+        registeredCategories.withLock { categories in
+            categories = categories.filter { $0.id != identifier }
+            repository.setCategories(categories)
+        }
         completion(.success(()))
     }
 }

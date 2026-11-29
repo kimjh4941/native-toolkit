@@ -7,7 +7,4 @@
    <FileRef
       location = "container:MacLibrary/MacLibrary.xcodeproj">
    </FileRef>
-   <FileRef
-      location = "group:UnityMacPlugin/UnityMacPlugin.xcodeproj">
-   </FileRef>
 </Workspace>

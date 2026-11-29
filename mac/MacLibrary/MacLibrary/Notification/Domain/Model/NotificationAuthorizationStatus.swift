@@ -6,7 +6,7 @@
 //
 
 /// The current notification authorization status granted by the user.
-public enum NotificationAuthorizationStatus {
+public enum NotificationAuthorizationStatus: Sendable {
     /// The user has not yet been asked for permission.
     case notDetermined
     /// The user has denied permission.

@@ -6,13 +6,18 @@
 import AppKit
 
 /// Contract for presenting the sharing service picker / performing a named service.
-protocol SharePickerPresenting {
+///
+/// The requirements are isolated to the main actor: AppKit's sharing types are main-actor only, and
+/// the activation items (`[Any]`) are handed over by the caller as a value it does not use afterwards
+/// (region-based isolation checks this at the call site).
+protocol SharePickerPresenting: Sendable {
     /// Presents the sharing service picker with the given items.
     /// - Parameters:
     ///   - items: Activation items (see `ShareItemConverter`).
     ///   - excludedServiceTitles: Service display titles to exclude (best-effort match).
     /// - Returns: The interaction result.
     /// - Throws: `ShareError` if presentation preconditions fail or the system reports an error.
+    @MainActor
     func presentPicker(items: [Any], excludedServiceTitles: [String]) async throws -> ShareResult
 
     /// Performs a single named sharing service directly.
@@ -23,10 +28,12 @@ protocol SharePickerPresenting {
     ///   - subject: Subject to set on the service (ignored if nil).
     /// - Returns: The interaction result.
     /// - Throws: `ShareError.serviceUnavailable` if the service is unknown or cannot perform.
+    @MainActor
     func performService(items: [Any], serviceName: String,
                         recipients: [String], subject: String?) async throws -> ShareResult
 
     /// Reports whether the named service can share the given items.
+    @MainActor
     func canPerform(items: [Any], serviceName: String) async -> Bool
 }
 
@@ -54,13 +61,15 @@ protocol SharePickerPresenting {
 /// callback/`async` result).
 ///
 /// ## Actor Isolation
-/// The class itself is not `@MainActor` (its delegate methods satisfy AppKit's non-isolated
-/// `NSSharingServicePickerDelegate`/`NSSharingServiceDelegate` requirements, which are
-/// synchronous and must not be actor-isolated). Instead, the three driving entry points
-/// (`presentPicker`/`performService`/`canPerform`) and the anchor resolution are individually
-/// marked `@MainActor`, since satisfying an `async` protocol requirement with an actor-isolated
-/// implementation is permitted. AppKit invokes the delegate callbacks on the main thread, so all
-/// access to `continuation`/`excludedServiceTitles` in practice happens on the main thread.
+/// The class is `@MainActor`, so `continuation` and `excludedServiceTitles` are only touched on the
+/// main actor, and the class is `Sendable`. `NSSharingServiceDelegate`'s methods are main-actor
+/// requirements in the SDK and are satisfied directly. `NSSharingServicePickerDelegate`'s methods are
+/// not annotated in the SDK, so they are `nonisolated` here and enter the main actor with
+/// `MainActor.assumeIsolated`, which checks at run time that AppKit called them on the main thread
+/// (AppKit calls the picker's delegate on the main thread; a call from another thread stops the
+/// process instead of racing on the state). The initializer is `nonisolated` so that the
+/// repository can create the presenter from any context.
+@MainActor
 final class SharePickerPresenter: NSObject, SharePickerPresenting,
                                   NSSharingServicePickerDelegate, NSSharingServiceDelegate {
 
@@ -69,9 +78,13 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
     private var continuation: CheckedContinuation<ShareResult, Error>?
     private var excludedServiceTitles: [String] = []
 
+    nonisolated override init() {
+        super.init()
+        Log.d(TAG, "[init]")
+    }
+
     // MARK: - SharePickerPresenting
 
-    @MainActor
     func presentPicker(items: [Any], excludedServiceTitles: [String]) async throws -> ShareResult {
         Log.d(TAG, "[presentPicker] items: \(items.count), excluded: \(excludedServiceTitles.count)")
         guard continuation == nil else {
@@ -92,7 +105,6 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         }
     }
 
-    @MainActor
     func performService(items: [Any], serviceName: String,
                         recipients: [String], subject: String?) async throws -> ShareResult {
         Log.d(TAG, "[performService] serviceName: \(serviceName), items: \(items.count)")
@@ -117,7 +129,6 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         }
     }
 
-    @MainActor
     func canPerform(items: [Any], serviceName: String) async -> Bool {
         Log.d(TAG, "[canPerform] serviceName: \(serviceName), items: \(items.count)")
         guard let service = NSSharingService(named: NSSharingService.Name(serviceName)) else {
@@ -136,7 +147,6 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
 
     // MARK: - Anchor resolution
 
-    @MainActor
     private func resolveAnchorView() -> NSView? {
         NSApp.keyWindow?.contentView ?? NSApp.mainWindow?.contentView
     }
@@ -145,7 +155,6 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
 
     /// Starts a synthetic in-flight operation, without any AppKit dependency, so tests can
     /// verify the busy-guard in `presentPicker`/`performService` deterministically.
-    @MainActor
     func beginInFlightForTesting() async throws -> ShareResult {
         try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
@@ -153,33 +162,35 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
     }
 
     /// Resolves whatever operation is currently in-flight (used to clean up after a test).
-    @MainActor
     func resumeInFlightForTesting(_ result: ShareResult) {
         resume(.success(result))
     }
 
     // MARK: - NSSharingServicePickerDelegate
 
-    func sharingServicePicker(_ picker: NSSharingServicePicker,
-                              sharingServicesForItems items: [Any],
-                              proposedSharingServices proposed: [NSSharingService]) -> [NSSharingService] {
+    nonisolated func sharingServicePicker(_ picker: NSSharingServicePicker,
+                                          sharingServicesForItems items: [Any],
+                                          proposedSharingServices proposed: [NSSharingService]) -> [NSSharingService] {
         Log.d(TAG, "[sharingServicesForItems] proposed: \(proposed.count)")
+        let excludedServiceTitles = MainActor.assumeIsolated { self.excludedServiceTitles }
         guard !excludedServiceTitles.isEmpty else { return proposed }
         // best-effort: NSSharingService exposes no raw name, only a (possibly localized) title.
         return proposed.filter { !excludedServiceTitles.contains($0.title) }
     }
 
-    func sharingServicePicker(_ picker: NSSharingServicePicker, didChoose service: NSSharingService?) {
+    nonisolated func sharingServicePicker(_ picker: NSSharingServicePicker, didChoose service: NSSharingService?) {
         Log.d(TAG, "[didChoose] service: \(service?.title ?? "nil")")
         guard service == nil else {
             // Completion is handled by NSSharingServiceDelegate (delegateFor supplies self).
             return
         }
-        resume(.success(ShareResult(completed: false, serviceName: nil)))   // cancelled
+        MainActor.assumeIsolated {
+            resume(.success(ShareResult(completed: false, serviceName: nil)))   // cancelled
+        }
     }
 
-    func sharingServicePicker(_ picker: NSSharingServicePicker,
-                              delegateFor service: NSSharingService) -> NSSharingServiceDelegate? {
+    nonisolated func sharingServicePicker(_ picker: NSSharingServicePicker,
+                                          delegateFor service: NSSharingService) -> NSSharingServiceDelegate? {
         Log.d(TAG, "[delegateFor] service: \(service.title)")
         return self
     }

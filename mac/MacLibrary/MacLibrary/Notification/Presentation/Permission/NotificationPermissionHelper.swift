@@ -9,8 +9,10 @@ import AppKit
 
 /// Helper that wraps permission-related notification operations.
 ///
-/// All completion callbacks are dispatched to the **main queue**.
-public final class NotificationPermissionHelper {
+/// All completion callbacks are dispatched to the **main queue**. Their type is
+/// `@MainActor @Sendable`: the closure may be created on any thread and runs on the main actor.
+/// The helper is `Sendable` and can be called from any thread.
+public final class NotificationPermissionHelper: Sendable {
 
     private let TAG = "NotificationPermissionHelper"
     private let repository: NotificationRepository
@@ -29,7 +31,7 @@ public final class NotificationPermissionHelper {
     ///   - completion: Called on the main queue with `true` if granted, or a domain error.
     public func requestPermission(
         options: UNAuthorizationOptions = [.alert, .sound, .badge],
-        completion: @escaping (Result<Bool, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Bool, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "requestPermission called with options: \(options.rawValue)")
         repository.requestAuthorization(options: options) { result in
@@ -43,7 +45,7 @@ public final class NotificationPermissionHelper {
     ///
     /// - Parameter completion: Called on the main queue with the domain status value.
     public func getAuthorizationStatus(
-        completion: @escaping (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getAuthorizationStatus called")
         repository.getAuthorizationStatus { result in
@@ -57,7 +59,7 @@ public final class NotificationPermissionHelper {
     ///
     /// - Parameter completion: Called on the main queue with `.success` or a domain error.
     public func openNotificationSettings(
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "openNotificationSettings called")
         DispatchQueue.main.async {

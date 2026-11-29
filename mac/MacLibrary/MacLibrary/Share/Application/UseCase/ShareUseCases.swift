@@ -6,7 +6,7 @@
 import Foundation
 
 /// Presents the sharing service picker for the given content.
-public struct SharePickerUseCase {
+public struct SharePickerUseCase: Sendable {
     private let TAG = "SharePickerUseCase"
     private let repository: ShareRepository
 
@@ -29,7 +29,7 @@ public struct SharePickerUseCase {
 }
 
 /// Performs a named sharing service directly.
-public struct ShareServiceUseCase {
+public struct ShareServiceUseCase: Sendable {
     private let TAG = "ShareServiceUseCase"
     private let repository: ShareRepository
 
@@ -57,7 +57,7 @@ public struct ShareServiceUseCase {
 }
 
 /// Queries whether a named service can share the content (for button enable/disable).
-public struct ShareServiceQueryUseCase {
+public struct ShareServiceQueryUseCase: Sendable {
     private let TAG = "ShareServiceQueryUseCase"
     private let repository: ShareRepository
 

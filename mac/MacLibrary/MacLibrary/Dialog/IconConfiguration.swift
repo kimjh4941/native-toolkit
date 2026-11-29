@@ -9,12 +9,12 @@ import AppKit
 /// Describes how to build an `NSImage` (icon) from JSON-friendly values such as SF Symbols,
 /// disk paths, or legacy AppKit template names. Use `createImage()` to convert this metadata
 /// into a fully configured image.
-public struct IconConfiguration {
+public struct IconConfiguration: Sendable {
     
     private let TAG = "IconConfiguration"
     
     /// Supported icon source categories.
-    public enum IconType: String {
+    public enum IconType: String, Sendable {
         case systemSymbol = "systemsymbol"
         case filePath = "filepath"
         case namedImage = "namedimage"
@@ -23,14 +23,14 @@ public struct IconConfiguration {
     }
     
     /// Rendering style applied to SF Symbols.
-    public enum RenderingMode: String {
+    public enum RenderingMode: String, Sendable {
         case monochrome
         case hierarchical
         case palette
         case multicolor
     }
     
-    public enum Weight: String {
+    public enum Weight: String, Sendable {
         case ultralight
         case thin
         case light
@@ -42,7 +42,7 @@ public struct IconConfiguration {
         case black
     }
     
-    public enum Scale: String {
+    public enum Scale: String, Sendable {
         case small
         case medium
         case large

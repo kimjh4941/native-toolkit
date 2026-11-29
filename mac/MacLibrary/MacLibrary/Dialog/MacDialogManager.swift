@@ -37,7 +37,7 @@ public enum DialogError: Error {
 ///   - title: Visible text shown on the button.
 ///   - isDefault: Marks the button as the default action (Return key) when `true`.
 ///   - keyEquivalent: Optional single-character shortcut. Defaults to Return for default buttons.
-public struct DialogButton {
+public struct DialogButton: Sendable {
     /// Visible title text.
     public let title: String
     /// Indicates that this button should act as the default (Return key binding if no custom key).
@@ -60,7 +60,7 @@ public struct DialogButton {
 /// optional suppression checkbox, and an icon/accessory view.
 ///
 /// - Important: The order of `buttons` determines `DialogResult.buttonIndex`.
-public struct DialogOptions {
+public struct DialogOptions: Sendable {
     /// The visual style of the alert (`informational`, `warning`, `critical`).
     public var alertStyle: NSAlert.Style
     /// Buttons displayed in the alert (in the provided order).
@@ -104,7 +104,7 @@ public struct DialogOptions {
 /// The `buttonIndex` maps directly to `DialogOptions.buttons`. When the help button is
 /// tapped, `helpButtonPressed` is flagged while the dialog remains visible until the
 /// user selects a regular button.
-public struct DialogResult {
+public struct DialogResult: Sendable {
     /// Index of the pressed button (0-based).
     public let buttonIndex: Int
     /// Title of the pressed button (convenience mirror of `buttons[index].title`).
@@ -139,7 +139,7 @@ public struct DialogResult {
 ///
 /// Combine flags to allow files, directories, single or multiple selection.
 /// `allowedContentTypes` should contain filename extensions (no leading dot).
-public struct OpenDialogOptions {
+public struct OpenDialogOptions: Sendable {
     /// Allow picking regular files.
     public var canChooseFiles: Bool
     /// Allow picking directories.
@@ -209,7 +209,7 @@ public struct OpenDialogOptions {
 /// Result from an open dialog (files and/or folders).
 ///
 /// - Note: When the user cancels the panel, `filePaths` is empty and `isCancelled == true`.
-public struct OpenDialogResult {
+public struct OpenDialogResult: Sendable {
     /// Absolute paths of selected items.
     public let filePaths: [String]
     /// Number of selected items.
@@ -244,7 +244,7 @@ public struct OpenDialogResult {
 ///
 /// A save dialog always returns at most one path. `fileCount` is provided for API
 /// symmetry with `OpenDialogResult`.
-public struct SaveDialogResult {
+public struct SaveDialogResult: Sendable {
     /// Absolute path chosen by the user (empty if cancelled).
     public let filePath: String
     /// File count (1 for success, 0 if cancelled).
@@ -277,16 +277,27 @@ public struct SaveDialogResult {
 
 /// Central manager providing convenience APIs to present alerts, open panels and save panels.
 ///
-/// - Thread Safety: All UI presentation is automatically marshalled onto the main thread.
+/// - Thread Safety: The `show*` methods can be called from any thread. All UI presentation is
+///   marshalled onto the main thread with `DispatchQueue.main.async`, where the alert or panel runs
+///   `runModal()` (application-modal; the main queue is not serviced until it closes).
+/// - Completion: Called on the main thread, once, asynchronously, on every path. A configuration
+///   error found before presentation (empty title, no buttons, more than one default button, an
+///   invalid icon) is also delivered on the main queue, never on the calling thread. The completion
+///   type is `@MainActor @Sendable`: the closure may be created on any thread and runs on the main
+///   actor. With `showsHelp`, the help button reports through the same completion before the
+///   dialog closes (see `DialogResult`).
 /// - Usage: Call the relevant `show*` method with a completion closure to receive a typed `Result`.
-public class MacDialogManager: NSObject {
+public final class MacDialogManager: NSObject, Sendable {
     /// Internal tag for logging.
     private let TAG = "MacDialogManager"
     
     /// Shared singleton instance.
     public static let shared = MacDialogManager()
         
-    private var helpButtonHandler: ((Result<DialogResult, DialogError>) -> Void)?
+    /// The completion of the alert that is open with a help button. Only touched on the main actor
+    /// (set where the alert is presented, read by `alertShowHelp(_:)`).
+    @MainActor
+    private var helpButtonHandler: (@MainActor @Sendable (Result<DialogResult, DialogError>) -> Void)?
     
     private override init() {
         Log.d(TAG, "init")
@@ -304,16 +315,21 @@ public class MacDialogManager: NSObject {
         title: String,
         message: String? = nil,
         options: DialogOptions,
-        completion: ((Result<DialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<DialogResult, DialogError>) -> Void)? = nil
     ) {
         Log.d(TAG, "showDialog called with title: \(title), message: \(String(describing: message)), options: \(options), completion: \(String(describing: completion))")
         guard !title.isEmpty else {
             Log.e(TAG, "Empty title provided")
-            completion?(.failure(.invalidConfiguration("Title cannot be null or empty.")))
+            DispatchQueue.main.async {
+                completion?(.failure(.invalidConfiguration("Title cannot be null or empty.")))
+            }
             return
         }
         
-        guard validateDialogOptions(options: options, completion: completion) else {
+        if let error = validateDialogOptions(options: options) {
+            DispatchQueue.main.async {
+                completion?(.failure(error))
+            }
             return
         }
         
@@ -348,13 +364,15 @@ public class MacDialogManager: NSObject {
         title: String,
         message: String? = nil,
         options: OpenDialogOptions = OpenDialogOptions(),
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
         Log.d(TAG, "showOpenDialog called with title: \(title), message: \(String(describing: message)), options: \(options), completion: \(String(describing: completion))")
         
         guard !title.isEmpty else {
             Log.e(TAG, "Empty title provided")
-            completion?(.failure(.invalidConfiguration("title cannot be empty")))
+            DispatchQueue.main.async {
+                completion?(.failure(.invalidConfiguration("title cannot be empty")))
+            }
             return
         }
 
@@ -385,7 +403,7 @@ public class MacDialogManager: NSObject {
         message: String? = nil,
         allowedContentTypes: [String]? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
         Log.d(TAG, "showFileDialog called with title: \(title), message: \(String(describing: message)), allowedContentTypes: \(String(describing: allowedContentTypes)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
         
@@ -413,7 +431,7 @@ public class MacDialogManager: NSObject {
         message: String? = nil,
         allowedContentTypes: [String]? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
         Log.d(TAG, "showMultiFileDialog called with title: \(title), message: \(String(describing: message)), allowedContentTypes: \(String(describing: allowedContentTypes)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
         
@@ -440,7 +458,7 @@ public class MacDialogManager: NSObject {
         title: String = "Select Folder",
         message: String? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
         Log.d(TAG, "showFolderDialog called with title: \(title), message: \(String(describing: message)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
         
@@ -466,7 +484,7 @@ public class MacDialogManager: NSObject {
         title: String = "Select Folders",
         message: String? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
         Log.d(TAG, "showMultiFolderDialog called with title: \(title), message: \(String(describing: message)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
         
@@ -500,7 +518,7 @@ public class MacDialogManager: NSObject {
         nameFieldStringValue: String? = nil,
         allowedContentTypes: [String]? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<SaveDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<SaveDialogResult, DialogError>) -> Void)? = nil
     ) {
         Log.d(TAG, "showSaveFileDialog called with title: \(title), message: \(String(describing: message)), nameFieldStringValue: \(String(describing: nameFieldStringValue)), allowedContentTypes: \(String(describing: allowedContentTypes)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
         
@@ -529,6 +547,7 @@ public class MacDialogManager: NSObject {
         }
     }
     
+    @MainActor
     private func executeSaveDialog(
         title: String,
         message: String? = nil,
@@ -600,6 +619,7 @@ public class MacDialogManager: NSObject {
         }
     }
     
+    @MainActor
     private func executeDialog(
         title: String,
         message: String? = nil,
@@ -699,6 +719,7 @@ public class MacDialogManager: NSObject {
         }
     }
     
+    @MainActor
     private func executeOpenDialog(
         title: String,
         message: String? = nil,
@@ -783,23 +804,19 @@ public class MacDialogManager: NSObject {
         }
     }
 
-    /// Validates `DialogOptions` before showing a dialog. Returns `false` and completes with an error on failure.
-    private func validateDialogOptions(
-        options: DialogOptions,
-        completion: ((Result<DialogResult, DialogError>) -> Void)? = nil
-    ) -> Bool {
+    /// Validates `DialogOptions` before showing a dialog. Returns the error to complete with, or `nil`.
+    private func validateDialogOptions(options: DialogOptions) -> DialogError? {
+        Log.d(TAG, "[validateDialogOptions] options: \(options)")
         guard !options.buttons.isEmpty else {
             Log.e(TAG, "No buttons provided for the dialog.")
-            completion?(.failure(.noButtons))
-            return false
+            return .noButtons
         }
         
         // Ensure only one default button is specified
         let defaultButtonCount = options.buttons.filter { $0.isDefault }.count
         guard defaultButtonCount <= 1 else {
             Log.e(TAG, "Multiple default buttons provided for the dialog.")
-            completion?(.failure(.invalidConfiguration("Multiple default buttons provided for the dialog.")))
-            return false
+            return .invalidConfiguration("Multiple default buttons provided for the dialog.")
         }
         
         // Validate icon configuration (if provided)
@@ -809,28 +826,32 @@ public class MacDialogManager: NSObject {
                 break
             case .failure(let error):
                 Log.e(TAG, error.localizedDescription)
-                completion?(.failure(error))
-                return false
+                return error
             }
         }
-        return true
+        return nil
     }
 }
 
 extension MacDialogManager: NSAlertDelegate {
+    // `alertShowHelp(_:)` is a main-actor requirement in the SDK (`NS_SWIFT_UI_ACTOR`), so AppKit
+    // calls it on the main thread. The witness stays nonisolated (its declaration is unchanged) and
+    // enters the main actor with `assumeIsolated`, which checks that at run time.
     public func alertShowHelp(_ alert: NSAlert) -> Bool {
         Log.d(TAG, "Help button pressed")
-        helpButtonHandler?(
-            .success(
-                DialogResult(
-                    buttonIndex: -1,
-                    buttonTitle: "",
-                    suppressionButtonState: alert.suppressionButton?.state == .on,
-                    helpButtonPressed: true,
-                    isSuccess: true
+        MainActor.assumeIsolated {
+            helpButtonHandler?(
+                .success(
+                    DialogResult(
+                        buttonIndex: -1,
+                        buttonTitle: "",
+                        suppressionButtonState: alert.suppressionButton?.state == .on,
+                        helpButtonPressed: true,
+                        isSuccess: true
+                    )
                 )
             )
-        )
+        }
         return true
     }
 }

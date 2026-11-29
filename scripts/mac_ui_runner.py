@@ -303,11 +303,11 @@ LEDGER_LINE = re.compile(r"^[0-9a-f]{32}\t\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\+
 MAC_OUTPUT_PREFIX = "mac/MacLibraryExample/build/"
 RUNNER_FILES = ("scripts/mac_ui_runner.py", "scripts/test_mac.sh", "scripts/mac_unit_audit.json")
 AUDIT_FILE = "scripts/mac_unit_audit.json"
-# The audit is bound to these parts of the tree (U-29): MacLibrary, MacLibraryTests, the project, and the Unity
-# plugin's Clipboard sources that ClipboardDocumentationTests and ClipboardLogAuditTests read (unit audit
-# review v1: Codex B-2).
+# The audit is bound to these parts of the tree (U-29): MacLibrary, MacLibraryTests, the project, the scheme
+# and the workspace. The Unity plugin's Clipboard sources were in it while ClipboardDocumentationTests and
+# ClipboardLogAuditTests read them (unit audit review v1: Codex B-2); since stage 0e (D-22) the plugin is out
+# of the build and those two suites read MacLibrary's sources only.
 AUDIT_TREE_PATHS = ("mac/MacLibrary/MacLibrary", "mac/MacLibrary/MacLibraryTests",
-                    "mac/UnityMacPlugin/UnityMacPlugin/Clipboard",
                     "mac/MacLibrary/MacLibrary.xcodeproj/project.pbxproj",
                     "mac/MacLibrary/MacLibrary.xcodeproj/xcshareddata/xcschemes",
                     "mac/MacWorkspace.xcworkspace/contents.xcworkspacedata")

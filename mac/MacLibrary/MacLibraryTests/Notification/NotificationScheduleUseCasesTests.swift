@@ -22,10 +22,10 @@ struct NotificationScheduleUseCasesTests {
     @Test func scheduleSuccessWithTimeInterval() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var result: Result<Void, NotificationDomainError>?
-        useCase.schedule(content: validContent(), trigger: .timeInterval(seconds: 60, repeats: false)) { result = $0 }
+        let result = Captured<Result<Void, NotificationDomainError>>()
+        useCase.schedule(content: validContent(), trigger: .timeInterval(seconds: 60, repeats: false)) { result.value = $0 }
         #expect(repo.addCallCount == 1)
-        if case .success = result! {} else { Issue.record("Expected success") }
+        if case .success = result.value! {} else { Issue.record("Expected success") }
     }
 
     // MARK: - schedule: rejects immediate trigger
@@ -33,11 +33,11 @@ struct NotificationScheduleUseCasesTests {
     @Test func scheduleRejectsImmediateTrigger() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.schedule(content: validContent(), trigger: .immediate) { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1102)
+        #expect(errorCode.value == 1102)
         #expect(repo.addCallCount == 0)
     }
 
@@ -63,12 +63,12 @@ struct NotificationScheduleUseCasesTests {
     @Test func getScheduledSuccessReturnsEmpty() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var notifications: [ScheduledNotification]?
+        let notifications = Captured<[ScheduledNotification]>()
         useCase.getScheduled { r in
-            if case .success(let list) = r { notifications = list }
+            if case .success(let list) = r { notifications.value = list }
         }
-        #expect(notifications != nil)
-        #expect(notifications?.isEmpty == true)
+        #expect(notifications.value != nil)
+        #expect(notifications.value?.isEmpty == true)
     }
 
     @Test func getScheduledPropagatesQueryFailure() {
@@ -76,10 +76,10 @@ struct NotificationScheduleUseCasesTests {
         repo.shouldFail = true
         repo.stubError = .queryFailed(underlying: NSError(domain: "t", code: 0))
         let useCase = makeUseCase(repo: repo)
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.getScheduled { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1203)
+        #expect(errorCode.value == 1203)
     }
 }

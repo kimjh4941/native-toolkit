@@ -4,6 +4,7 @@
 //
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
+import Synchronization
 import UserNotifications
 
 /// Facade for all macOS local notification operations.
@@ -16,7 +17,10 @@ import UserNotifications
 ///
 /// ## Thread Safety
 /// Public API can be called from any thread. All completion callbacks are dispatched to
-/// the **main queue**.
+/// the **main queue**, on every path (success and failure), and are called once, asynchronously.
+/// The completion and action handler types are `@MainActor @Sendable`: a closure may be created
+/// on any thread and runs on the main actor. The manager is `Sendable`; the two action handler
+/// properties are guarded by a lock and can be read and written from any thread.
 ///
 /// ## Usage
 /// ```swift
@@ -33,7 +37,7 @@ import UserNotifications
 ///     // runs on main queue
 /// }
 /// ```
-public final class MacNotificationManager: NSObject {
+public final class MacNotificationManager: NSObject, Sendable {
 
     private let TAG = "MacNotificationManager"
 
@@ -47,13 +51,27 @@ public final class MacNotificationManager: NSObject {
     private let categoryUseCases: NotificationCategoryUseCases
     private let badgeUseCases: NotificationBadgeUseCases
 
-    /// Called when a notification action is received (button tap).
-    /// Signature: `(notificationId: String, actionId: String, userInfoJson: String)`
-    public var onActionReceived: ((String, String, String) -> Void)?
+    private let actionHandlers = Mutex<ActionHandlers>(ActionHandlers())
 
-    /// Called when a text-input notification action is received.
+    /// The two action handlers, kept together under one lock.
+    private struct ActionHandlers: Sendable {
+        var onAction: (@MainActor @Sendable (String, String, String) -> Void)?
+        var onTextInputAction: (@MainActor @Sendable (String, String, String, String) -> Void)?
+    }
+
+    /// Called on the main queue when a notification action is received (button tap).
+    /// Signature: `(notificationId: String, actionId: String, userInfoJson: String)`
+    public var onActionReceived: (@MainActor @Sendable (String, String, String) -> Void)? {
+        get { actionHandlers.withLock { $0.onAction } }
+        set { actionHandlers.withLock { $0.onAction = newValue } }
+    }
+
+    /// Called on the main queue when a text-input notification action is received.
     /// Signature: `(notificationId: String, actionId: String, userText: String, userInfoJson: String)`
-    public var onTextInputActionReceived: ((String, String, String, String) -> Void)?
+    public var onTextInputActionReceived: (@MainActor @Sendable (String, String, String, String) -> Void)? {
+        get { actionHandlers.withLock { $0.onTextInputAction } }
+        set { actionHandlers.withLock { $0.onTextInputAction = newValue } }
+    }
 
     private static let minimumOS = "macOS 15.0"
 
@@ -97,7 +115,7 @@ public final class MacNotificationManager: NSObject {
 
     @discardableResult
     private func guardOS<T>(
-        _ completion: @escaping (Result<T, NotificationDomainError>) -> Void
+        _ completion: @escaping @MainActor @Sendable (Result<T, NotificationDomainError>) -> Void
     ) -> Bool {
         if #available(macOS 15.0, *) { return true }
         Log.e(TAG, "unsupportedOS")
@@ -116,7 +134,7 @@ public final class MacNotificationManager: NSObject {
     ///   - completion: Called on the main queue.
     public func requestPermission(
         options: UNAuthorizationOptions = [.alert, .sound, .badge],
-        completion: @escaping (Result<Bool, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Bool, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "requestPermission called with options: \(options.rawValue)")
         guard guardOS(completion) else { return }
@@ -127,7 +145,7 @@ public final class MacNotificationManager: NSObject {
     ///
     /// - Parameter completion: Called on the main queue.
     public func getAuthorizationStatus(
-        completion: @escaping (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getAuthorizationStatus called")
         guard guardOS(completion) else { return }
@@ -138,7 +156,7 @@ public final class MacNotificationManager: NSObject {
     ///
     /// - Parameter completion: Called on the main queue.
     public func openNotificationSettings(
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "openNotificationSettings called")
         guard guardOS(completion) else { return }
@@ -156,7 +174,7 @@ public final class MacNotificationManager: NSObject {
     public func show(
         content: NotificationContent,
         trigger: NotificationTrigger = .immediate,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "show called with id: \(content.id), trigger: \(trigger)")
         guard guardOS(completion) else { return }
@@ -176,7 +194,7 @@ public final class MacNotificationManager: NSObject {
         identifier: String,
         content: NotificationContent,
         trigger: NotificationTrigger = .immediate,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "update called with identifier: \(identifier), content.id: \(content.id), trigger: \(trigger)")
         guard guardOS(completion) else { return }
@@ -196,7 +214,7 @@ public final class MacNotificationManager: NSObject {
     public func schedule(
         content: NotificationContent,
         trigger: NotificationTrigger,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "schedule called with id: \(content.id), trigger: \(trigger)")
         guard guardOS(completion) else { return }
@@ -223,7 +241,7 @@ public final class MacNotificationManager: NSObject {
     ///
     /// - Parameter completion: Called on the main queue.
     public func getScheduled(
-        completion: @escaping (Result<[ScheduledNotification], NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getScheduled called")
         guard guardOS(completion) else { return }
@@ -238,7 +256,7 @@ public final class MacNotificationManager: NSObject {
     ///
     /// - Parameter completion: Called on the main queue.
     public func getDelivered(
-        completion: @escaping (Result<[ActiveNotification], NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<[ActiveNotification], NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getDelivered called")
         guard guardOS(completion) else { return }
@@ -270,7 +288,7 @@ public final class MacNotificationManager: NSObject {
     ///   - completion: Called on the main queue.
     public func registerCategory(
         _ category: NotificationCategory,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "registerCategory called with id: \(category.id)")
         categoryUseCases.registerCategory(category) { result in
@@ -285,7 +303,7 @@ public final class MacNotificationManager: NSObject {
     ///   - completion: Called on the main queue.
     public func removeCategory(
         identifier: String,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "removeCategory called with identifier: \(identifier)")
         categoryUseCases.removeCategory(identifier: identifier) { result in
@@ -298,7 +316,7 @@ public final class MacNotificationManager: NSObject {
     /// Sets the handler called when the user taps a notification action button.
     ///
     /// - Parameter handler: Receives `(notificationId, actionId, userInfoJson)` on the main queue.
-    public func setActionReceivedHandler(_ handler: @escaping (String, String, String) -> Void) {
+    public func setActionReceivedHandler(_ handler: @escaping @MainActor @Sendable (String, String, String) -> Void) {
         Log.d(TAG, "setActionReceivedHandler called")
         onActionReceived = handler
     }
@@ -306,7 +324,7 @@ public final class MacNotificationManager: NSObject {
     /// Sets the handler called when the user submits text in a text-input action.
     ///
     /// - Parameter handler: Receives `(notificationId, actionId, userText, userInfoJson)` on the main queue.
-    public func setTextInputActionReceivedHandler(_ handler: @escaping (String, String, String, String) -> Void) {
+    public func setTextInputActionReceivedHandler(_ handler: @escaping @MainActor @Sendable (String, String, String, String) -> Void) {
         Log.d(TAG, "setTextInputActionReceivedHandler called")
         onTextInputActionReceived = handler
     }
@@ -320,7 +338,7 @@ public final class MacNotificationManager: NSObject {
     ///   - completion: Called on the main queue.
     public func setBadgeCount(
         _ count: Int,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "setBadgeCount called with count: \(count)")
         guard guardOS(completion) else { return }

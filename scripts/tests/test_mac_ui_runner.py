@@ -1491,7 +1491,8 @@ class Audit(unittest.TestCase):
         self.assertTrue(all(a["reason"] for s in audit["suites"] for a in s["allowed"]))
         self.assertNotIn("SharePickerPresenterTests", [s["suite"] for s in audit["suites"]])
         self.assertNotIn("PasteboardResolverTests", [s["suite"] for s in audit["suites"]])
-        self.assertIn("mac/UnityMacPlugin/UnityMacPlugin/Clipboard", r.AUDIT_TREE_PATHS)  # Codex B-2
+        self.assertIn("mac/MacLibrary/MacLibrary", r.AUDIT_TREE_PATHS)  # Codex B-2: the sources the suites read
+        self.assertFalse([p for p in r.AUDIT_TREE_PATHS if p.startswith("mac/UnityMacPlugin")])  # D-22 (stage 0e)
         keys = r.parse_unit_enumeration(fixture("unit-enumeration.json"), ("MacLibraryTests",))
         self.assertEqual(r.audit_inventory_problems(audit, r.enumerated_suites(keys)), [])  # Codex B-1
         if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--git-dir"], capture_output=True).returncode != 0:
@@ -1951,7 +1952,7 @@ class Calls(unittest.TestCase):
         self.assertTrue(r.call_problems(self.ROOT_DIR, wrong, "test", self.NAMES))
         self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call(drop="-destination"), "test", self.NAMES))
         build = ["build-for-testing", "-workspace", self.ROOT_DIR + "/src/mac/MacWorkspace.xcworkspace", "-scheme",
-                 "UnityMacPlugin", "-derivedDataPath", self.ROOT_DIR + "/dd-ui"]
+                 "SomeOtherScheme", "-derivedDataPath", self.ROOT_DIR + "/dd-ui"]
         self.assertTrue(r.call_problems(self.ROOT_DIR, build, "build"))
 
     def test_symlinks_in_the_paths(self):

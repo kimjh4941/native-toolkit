@@ -15,21 +15,33 @@ import AppKit
 /// - Note: Requires macOS 15+. All completions are called on an unspecified internal queue.
 ///   `MacNotificationManager` is responsible for dispatching to the main queue before
 ///   surfacing results to callers.
+///
+/// ## Threading
+/// The class is `Sendable` and can be used from any thread. It does not store the notification
+/// center (`UNUserNotificationCenter` is not `Sendable` in the SDK); each operation reads
+/// `UNUserNotificationCenter.current()`.
 public final class NotificationRepositoryImpl: NotificationRepository {
 
     private let TAG = "NotificationRepositoryImpl"
-    private let center: UNUserNotificationCenter
 
+    /// The center for this process. `UNUserNotificationCenter.init` is unavailable, so `current()`
+    /// is the only center an app can obtain.
+    private var center: UNUserNotificationCenter { .current() }
+
+    /// Creates the repository.
+    ///
+    /// - Parameter center: Kept for source compatibility and ignored. `UNUserNotificationCenter.init`
+    ///   is unavailable, so the only value a caller can pass is `.current()`, which every operation
+    ///   reads itself.
     public init(center: UNUserNotificationCenter = .current()) {
         Log.d(TAG, "init")
-        self.center = center
     }
 
     // MARK: - Permission
 
     public func requestAuthorization(
         options: UNAuthorizationOptions,
-        completion: @escaping (Result<Bool, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Bool, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "requestAuthorization called with options: \(options.rawValue)")
         center.requestAuthorization(options: options) { [weak self] granted, error in
@@ -48,7 +60,7 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     }
 
     public func getAuthorizationStatus(
-        completion: @escaping (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getAuthorizationStatus called")
         center.getNotificationSettings { [weak self] settings in
@@ -64,7 +76,7 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     public func add(
         content: NotificationContent,
         trigger: NotificationTrigger,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "add called with id: \(content.id), trigger: \(trigger)")
         let requestResult = makeRequest(content: content, trigger: trigger)
@@ -108,7 +120,7 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     // MARK: - Query
 
     public func getScheduled(
-        completion: @escaping (Result<[ScheduledNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getScheduled called")
         center.getPendingNotificationRequests { [weak self] requests in
@@ -120,7 +132,7 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     }
 
     public func getDelivered(
-        completion: @escaping (Result<[ActiveNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ActiveNotification], NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getDelivered called")
         center.getDeliveredNotifications { [weak self] notifications in
@@ -143,7 +155,7 @@ public final class NotificationRepositoryImpl: NotificationRepository {
 
     public func setBadgeCount(
         _ count: Int,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "setBadgeCount called with count: \(count)")
         if #available(macOS 15.0, *) {

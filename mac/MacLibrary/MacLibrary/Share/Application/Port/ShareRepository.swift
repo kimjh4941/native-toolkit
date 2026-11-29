@@ -7,7 +7,7 @@ import Foundation
 
 /// Contract for presenting the macOS sharing UI / performing services.
 /// Implemented by `ShareRepositoryImpl` in the Data layer.
-public protocol ShareRepository {
+public protocol ShareRepository: Sendable {
     /// Presents the sharing service picker for the given content.
     /// - Parameter content: The content to share.
     /// - Returns: The interaction result.

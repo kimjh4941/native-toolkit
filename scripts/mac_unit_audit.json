@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the Unity plugin's Clipboard sources (read by two suites), the project, the scheme and the workspace. review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
-  "auditedAt": "2026-11-23",
-  "auditedBy": "Claude (stage 0d)",
+  "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
+  "auditedAt": "2026-11-29",
+  "auditedBy": "Claude (stage 0e; the stage 0d table re-read for the 0e changes)",
   "auditedModel": "Claude",
   "review": {
     "by": "Codex",
@@ -12,7 +12,7 @@
     "treeHash": "50c3fda00d98bfc548517118d37a034355940f7176a58db96b21bc1fdce99259",
     "tableDigest": "50d23b41254626b9db0bfb4d68e4591817d408458cad011b5ad164244b013cb6"
   },
-  "treeHash": "50c3fda00d98bfc548517118d37a034355940f7176a58db96b21bc1fdce99259",
+  "treeHash": "53fbaf54818c61db9cc7b9cf807dfa27c231cbc41ca589ba524fb217ed45a0f4",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -65,13 +65,13 @@
     {
       "suite": "ClipboardDocumentationTests",
       "file": "Clipboard/ClipboardDocumentationTests.swift",
-      "reason": "reads the Swift sources of MacLibrary/Clipboard and UnityMacPlugin/Clipboard through #filePath and checks their text (both trees are in treeHash)",
+      "reason": "reads the Swift sources of MacLibrary/Clipboard through #filePath and checks their text (the tree is in treeHash; the Unity plugin's sources are no longer read since stage 0e)",
       "allowed": []
     },
     {
       "suite": "ClipboardLogAuditTests",
       "file": "Clipboard/ClipboardLogAuditTests.swift",
-      "reason": "reads the Swift sources of MacLibrary/Clipboard and UnityMacPlugin/Clipboard through #filePath and checks their text (both trees are in treeHash)",
+      "reason": "reads the Swift sources of MacLibrary/Clipboard through #filePath and checks their text (the tree is in treeHash; the Unity plugin's sources are no longer read since stage 0e)",
       "allowed": []
     },
     {
@@ -236,6 +236,16 @@
       "suite": "SharePickerPresenterTests",
       "file": "Share/SharePickerPresenterTests.swift",
       "reason": "a 50 ms fixed wait guards a real Mail compose (U-29: VM only until fixed)"
+    },
+    {
+      "suite": "MacDialogManagerTests",
+      "file": "Dialog/MacDialogManagerTests.swift",
+      "reason": "calls MacDialogManager.shared, which presents an application-modal alert or panel if a configuration check ever passed (stage 0e; VM only)"
+    },
+    {
+      "suite": "MacNotificationManagerTests",
+      "file": "Notification/MacNotificationManagerTests.swift",
+      "reason": "drives MacNotificationManager through the mock repository only, but is new in stage 0e and not yet reviewed; VM only until the next review"
     }
   ]
 }

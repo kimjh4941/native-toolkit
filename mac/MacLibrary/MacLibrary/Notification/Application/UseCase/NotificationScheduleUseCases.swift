@@ -6,7 +6,7 @@
 //
 
 /// Use cases for managing pending (scheduled) notifications.
-public final class NotificationScheduleUseCases {
+public final class NotificationScheduleUseCases: Sendable {
 
     private let TAG = "NotificationScheduleUseCases"
     private let repository: NotificationRepository
@@ -57,7 +57,7 @@ public final class NotificationScheduleUseCases {
     public func schedule(
         content: NotificationContent,
         trigger: NotificationTrigger,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "schedule called with id: \(content.id), trigger: \(trigger)")
         if let error = validateContent(content) {
@@ -91,7 +91,7 @@ public final class NotificationScheduleUseCases {
     ///
     /// - Parameter completion: Called with the list of scheduled notifications or a domain error.
     public func getScheduled(
-        completion: @escaping (Result<[ScheduledNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     ) {
         Log.d(TAG, "getScheduled called")
         repository.getScheduled(completion: completion)
