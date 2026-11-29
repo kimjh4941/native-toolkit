@@ -7,13 +7,13 @@
 | 対象企画書 | `artifact/topics/macos-c-abi/plans/2026-11-22-macos-c-abi-plan.md`（以下「企画」）と `plans/2026-11-22-macos-c-abi-decisions.md`（以下「決定の文書」） |
 | 対象段階 | 段階 2（2a の機械照合、2b の実装、2c に渡す対応表）の前 |
 | 対象 OS | macOS 15.0 以降（D-15）。スライスは `macos-arm64_x86_64` の 1 つ（D-11） |
-| 作成日 | 2026-11-29（第 2 版。レビュー v1 を反映。17 章） |
-| 状態 | **下書き**。MP2-1〜MP2-24 は推奨案つきで、利用者の決めを待つ |
+| 作成日 | 2026-11-29（第 3 版、2026-11-30。レビュー v1・v2 を反映。17 章） |
+| 状態 | **決定（2026-11-30）**。MP2-1〜MP2-24 はすべて推奨のとおり（親の判断。v2 のレビューの後、v3 は回さない。`reviews/2026-11-30-macos-c-abi-c-abi-design-part2-review-v2.md`）。測ってから確かめるもの（MP2-10・MP2-13・MP2-16 の (4)・MP2-21・MP2-23 と Share の枠）は TM-1 の結果で見直す |
 | ブランチ | `feature/NTKIT-19` |
 | 前段階 | 第 1 部（`designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`。以下「第 1 部」。提案は MP1-n）、段階 1b（Swift の API の補完。Swift の設計書 `designs/2026-11-30-macos-c-abi-swift-api-design.md`。以下「Swift の設計書」。提案は SW-n。作業の記録は `results/2026-11-30-macos-c-abi-stage1b-working-notes.md`。以下「1b の記録」。レビューは `reviews/2026-11-29-macos-c-abi-stage1b-review.md`） |
 | 手本 | iOS の C ABI の設計書の第 2 部（`artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md`。以下「iOS 第 2 部」。提案は「iOS P2-n」）と、実物の `ios/IosLibraryCApi/`（ヘッダー、`IosLibraryCApi/Common/`、`IosLibraryCApi.exp`） |
 | 元にした文書 | 今のブリッジ（`mac/UnityMacPlugin/`。44 関数）、公開 API（`results/swiftinterface/MacLibrary-after-1b-review-v1.swiftinterface`）、`scripts/c_abi_error_numbers.json` |
-| レビュー | v1（Claude: A 3・B 7・C 6、Codex: A 8（致命的 7）・B 11・C 2。scratchpad の `review/part2-claude-v1.md`・`review/part2-codex-v1.md`）。指摘と直したことは 17 章 |
+| レビュー | v1（Claude: A 3・B 7・C 6、Codex: A 8（致命的 7）・B 11・C 2）と v2（Claude: A 1・B 2・C 5、Codex: A 2・B 3・C 1。親の判定で致命的 0）。全文は scratchpad の `review/part2-claude-v1.md`・`-v2.md`、`review/part2-codex-v1.md`・`-v2.md`。指摘と直したことは 17 章 |
 | 章立て | iOS 第 2 部と同じ番号にする（8.1 の操作、8.2 の関数の全体、10 章の振る舞いの集合、11 章のエラー、付録 A）。2a の機械照合が同じ見出しを読むため |
 
 - **`PLANNED_SYMBOLS_EXEMPT`**: この設計書は、まだ書かれていない C ABI の名前（`ntk_*`）と受け口、`MacLibrary` に足す口（7 章）を定める。名前が実装にあるかの照合は 2a の機械照合と 2b の DoD が受け持つ
@@ -21,7 +21,7 @@
 
 ## 0. この設計書で決めること
 
-ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `SW-n` は変えない（直す所は 7 章）。決めきれないものは推奨案つきで並べ、利用者に決めてもらう。
+ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `SW-n` は変えない（直す所は 7 章）。**2026-11-30 にすべて推奨のとおり決めた**（親の判断）。
 
 | ID | 決めること | 案と推奨 | 理由 |
 |---|---|---|---|
@@ -32,7 +32,7 @@ ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `
 | MP2-5 | ヘルプの形（SW-8） | **推奨: alert の要求ごとのイベントのコールバック `ntk_dialog_help_fn`**（引数。`NULL` ならヘルプのボタンを出さない）。alert の `runModal` の中で main で同期に呼ばれ、呼ばれている間 alert は待つ。中で `ntk_dialog_cancel(request_id)` を呼んでよく、その完了は後で届く。中で頼んだ Dialog は列で待つ。完了の後と取り消しの後は呼ばない。`user_data` は完了と同じ / B: イベントの受け手の登録（全 Dialog に共通） | Swift の `onHelp` は要求ごと。B は 1.x の「受け手が 1 つだけ」に戻る（企画 6 章） |
 | MP2-6 | 受け渡しの形（iOS P2-5） | **推奨: 通知の内容はビルダー、それ以外は `struct_size` 付きの構造体**。配列の要素も `struct_size` を持ち、同じ配列の要素は同じ大きさでなければ `INVALID_PARAMETER`。**0 で埋めた構造体と `NULL` は Swift の既定と 1.x の既定に合わせる**（名前を反転させる。iOS E-9） | iOS と同じ形にし、2a の照合と受け口の `StructReader` を写せる |
 | MP2-7 | Clipboard の内容と所有権の形 | **推奨: 項目の配列 × 表現の配列（型の文字列とバイト列）**。書き込みは `copy_async`（scope と選択肢）と `append_async`（所有権 `ntk_clipboard_ownership` = scope と期待する change count。`copy` の完了で受けた値）。`append` は選択肢を取らない（Swift の `append(_:ownership:)`）。**書き込みの選択肢の既定は端末の外へ出さない**（`not_local_only` が 0 なら local only。Swift の `ClipboardCopyOptions.default` と 1.x のブリッジと同じ） / B: iOS と同じ `kind` の形 | `ClipboardContent` は表現の辞書。所有権は、ほかのアプリが書いた後に足さない守り（`ownershipLost`）。受け口が今の change count を読んで所有権を作ると守りが働かない |
-| MP2-8 | Clipboard の監視の口（SW-16） | **推奨: hub の登録だけを出し、登録を `_async` にする**: `ntk_clipboard_add_change_listener_async(scope, interval, event_fn, done_fn, user_data, release, out_listener)`。受付で間隔の範囲と scope の形を確かめ、main で `ClipboardChangeHub.add` が投げたら（scope を読めない、など）`done_fn` に失敗を返し、イベントは来ず、`release` は完了の後に 1 回。成功なら `done_fn` に `NONE` を返し、以後イベント。解除は同期の `ntk_clipboard_listener_remove`。`interval` が 0 なら既定の 0.5 秒 / B: iOS と同じく開始・停止と受け手の登録を分ける | 同期の登録は main の失敗を返せない（Claude A-2）。iOS は開始を完了で返した（iOS P2-16）。hub は登録と開始が 1 つなので、登録を完了つきにすれば足りる |
+| MP2-8 | Clipboard の監視の口（SW-16） | **推奨: hub の登録だけを出し、登録を `_async` にする**: `ntk_clipboard_add_change_listener_async(scope, interval, event_fn, done_fn, user_data, release, out_listener)`。受付で間隔の範囲と scope の形を確かめ、main で `ClipboardChangeHub.add` が投げたら（scope を読めない、など）`done_fn` に失敗を返す。`done_fn` は受け付けた登録にちょうど 1 回、最初のイベントより前。`out_listener` は `ntk_clipboard_listener_remove` を呼ぶまで有効で、受け付けた登録には成否によらず解除を 1 回呼ぶ（6.1 の状態の表）。成功の `done_fn` では `release` せず、解除まで同じ `user_data` を保つ。`interval` が 0 なら既定の 0.5 秒 / B: iOS と同じく開始・停止と受け手の登録を分ける | 同期の登録は main の失敗を返せない（Claude v1 A-2）。iOS は開始を完了で返した（iOS P2-16）。hub は登録と開始が 1 つなので、登録を完了つきにすれば足りる。ハンドルを解除まで持つのは、失敗の後の後片付けの解除で解放済みの領域を読まないため（v2 の Codex B-2・Claude B-2） |
 | MP2-9 | `detectValues` と `detectMetadata` の結果の形（iOS P2-8） | **推奨: `detect_values` は 1.x のブリッジと同じ JSON**（6.1 の表。`patterns` を含む。値の無い欄は `null`）。`detect_metadata` は種類のビットと内容の型の文字列。`detect_patterns` はビットの組 | 1.x と同じ形なら `unity-native-plugin` の解き方を変えない。形を ABI として固定し、1.x の結果との欄ごとの比較でゴールデンを作る |
 | MP2-10 | 戻り値の無い Notification の操作（iOS P2-6） | **推奨: すべて完了を持つ `_async`**。**`MacNotificationManager` に完了を取る形を足す**（7 章の宣言。完了は system の同期の削除の呼び出しが戻った後に main で 1 回。約束するのは呼び出しの順で、OS の反映ではない） / B: 完了を持たない同期の関数 | 完了で順序を繋げる（iOS P2-6）。macOS での順序は TM-1 で 20 回測る |
 | MP2-11 | userInfo の C での形 | **推奨: 入力はキーと値の組を足すビルダーの関数（同じキーは後の値で置き換える）、出力は JSON のオブジェクト（値はすべて文字列）**。予約のキーはビルダーの関数の戻り値で `INVALID_PARAMETER` / B: 入力も JSON | `MacLibrary` の userInfo は `[String: String]`（SW-20） |
@@ -43,12 +43,12 @@ ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `
 | MP2-16 | エラーの番号（11 章） | **推奨: 11 章の表**。(1) Clipboard の `writeRejected`・`appendRejected` は新しい `WRITE_REJECTED`（30）、`ownershipLost` は `OWNERSHIP_LOST`（31）。(2) `detectionDenied` は `READ_NOT_ALLOWED`（10）。(3) Share の `presentationFailed` は `ACTIVITY_FAILED`（21）、`alreadyInProgress`・`noPresenter`・`noAnchorView` は `SHOW_FAILED`（19）。(4) `invalidCategory` の読み直しで見えない場合は `STORAGE_FAILED`（13）で、検査の失敗（`INVALID_PARAMETER`）と分ける。**「1 つの case に 1 つの番号」（Swift の設計書 10.2）の例外**として 7 章で基準に書き、見分けは公開の読み取り（MP2-23）で行う。TM-1 の N20 の測りの後に確定。(5) `permissionRequestFailed` は `AUTHORIZATION_FAILED`（20） | 番号は一度出すと変えられない |
 | MP2-17 | 起動のきっかけの通知の取得（SW-18、iOS P2-19） | **推奨: `ntk_notification_get_launch_response_async`**。install の前は**入口の戻り値**で `NOT_INITIALIZED`（MP2-22 の照会）。決まっていなければ完了で `NONE` と `NULL` | iOS と同じ |
 | MP2-18 | 前面でないときの番号 | **推奨: 機能ごとの `NOT_FOREGROUND`**（Dialog 8、Share 6）。Dialog の `noPresenter` は `SHOW_FAILED`（10） | 第 1 部 5.13.1 |
-| MP2-19 | Dialog の取り消しの届き方と `Common/` の写し（第 1 部 MP1-8 の例外、1b の D21） | **推奨: A**: Dialog の受け口は `MacDialogManager.show(_:presenter:requestBox:completion:)` を**呼び出し元のスレッドで**呼ぶ（この口は main を要らず、箱をその場で結ぶ）。`ntk_dialog_cancel` は `MacDialogManager.cancel(_:)` だけを呼び、完了は Swift の完了（取り消しは main の run loop の block）から受け口が要求を閉じる。このため `Common/Registry` に 2 つの選び方（受け付けを main に積まずに呼び出し元で始める、取り消しで自分の削除を積まずライブラリの完了を待つ）を足し、**iOS の `Common/` にも同じものを足す**（iOS は使わないので振る舞いは変わらない。写しは同じまま） / B: macOS の `Registry` だけを変え、写しの照合に理由つきの許しを足す | iOS の `Registry` の取り消しは main キューに削除を積むので、ホストが main キューの block の中でモーダルに入っていると、始まる前の Dialog の取り消しの完了と `release` が届かない（Codex A-4）。A なら写しは同じで、`callbackDepth` と唯一の `release` の仕組みはそのまま使う |
-| MP2-20 | 名指しの Share の道（Codex A-6） | **推奨: `MacShareManager` に `shareViaService(content:serviceName:presenter:completion:)` を足す**（7 章）。表示元を解き（`.foreground` で前面）、ピッカーと同じ受付の規則（受け付けて完了していない Share があれば `alreadyInProgress`）で列に入り、サービスを始めた時点で枠を返す。OP-43 はこの口を呼ぶ / B: 名指しの Share は前面を求めず列にも入らない、と例外として書く | 今の `shareViaService(content:serviceName:)` は表示元が無く列に入らないので、第 2 部の前面・受付の契約が通らない。前面の判定を C に写すのは避ける |
-| MP2-21 | 通知の trigger の落ちる入力（Codex A-8、iOS P2-26） | **推奨: 6.3 の表の規則を `MacLibrary` の公開の検査（`NotificationTrigger.isValid`）にし、Swift の口も同じ検査で `invalidTrigger` にする**（今の検査は `seconds < 1` だけで、NaN・無限大・繰り返しの 60 秒未満を通す）。C の入口は同じ検査を呼び、C だけの検査（知らないビット、構造体の範囲）を足す | system が例外で止まりうる入力を、Swift と C の両方で止める |
-| MP2-22 | install の照会（Codex A-5） | **推奨: `MacNotificationManager.isDelegateInstalled`（`nonisolated static`、このプロセスで一度でも入ったか）を足す**。C の通知の受け手の登録（OP-39・OP-40）と OP-38 は入口でこれを読み、まだなら `NOT_INITIALIZED` を戻り値で返す。Swift の口で入れた場合も C の install と同じ状態を読む | iOS の `IosNotificationManager.isDelegateInstalled` と同じ。受け口だけの印では Swift で入れたホストを拒む |
+| MP2-19 | Dialog の取り消しの届き方と `Common/` の写し（第 1 部 MP1-8 の例外、1b の D21） | **推奨: B**: macOS の `MacLibraryCApi/Common/Registry.swift` だけに、**印を付けた追加の block**として 2 つの明示の選び方（opt-in）を足す: (1) 受け付けを main に積まず呼び出し元で始める（`MacDialogManager.show(_:presenter:requestBox:completion:)` は main を要らず、箱をその場で結ぶ。**箱を結んでから要求の ID を公開する**）、(2) ライブラリの完了を待つ（`cancel` は `MacDialogManager.cancel(_:)` を呼ぶだけで、`Registry` の状態を変えない＝`cancelRequested` に進めず、削除も積まない）。この登録では完了と `release` は `complete` の `.active` の行だけを通り、取り消しの完了（`CANCELED`、run loop の block）もその行で届く。既定は今のまま（main で開始、`Registry` が削除を積む）で、既存の呼び出しは変わらない。2a の照合は、印の block を除いて iOS の `Registry.swift` と一致することを照らす / A: 同じ選び方を iOS の `Common/` にも足し、写しを全部同じに保つ（iOS は使わない） | **B を推奨する理由**: 決定の文書 D-1 は「iOS の出荷済みの土台に触らない」ことを写しの理由にし、OS ごとの理由つきの差を許している。A は 1.14.0 で出した `IosLibraryCApi` の `Registry`（全部の要求の寿命の心臓部）を変え、iOS の回帰（シミュレーターの全件・ASan・TSan、照合、配布物、版）を TB-0 に足すことになる。B は iOS に触らず、差は追加の block だけで照合できる。**状態を変えない理由**（v2 の Codex A-1）: iOS の `Registry.cancel` は完了のコールバックの最中でも `cancelRequested` に進め、そのとき `complete` の後の `tryRelease(expected: .active)`（コピー元 `Registry.swift` の 190 行）は失敗し、`release` は取り消しが積んだ削除（282 行の `enqueueRemoval`、212 行の `runRemoval`）が行う。削除を積まないなら状態も変えないことで、`release` は `complete` の 1 つの道に残り、完了中・完了と並ぶ・結ぶ前の取り消しのどれでも 1 回になる（`startIfActive`（155 行）はこの登録では使わない） |
+| MP2-20 | 名指しの Share の道（Codex A-6） | **推奨: `MacShareManager` に `shareViaService(content:serviceName:presenter:completion:)` と `async` 版を足す**（7 章）。表示元を解き（`.foreground` で前面）、ピッカーと同じ受付の規則（受け付けて完了していない Share があれば `alreadyInProgress`）で列に入り、サービスを始めた時点で枠を返す。OP-43 はこの口を呼ぶ。**今の `shareViaService(content:serviceName:) async throws` は deprecated にし**、DocC に「列に入らず前面も見ない」違いを書く（v2 の Claude C-5） / B: 名指しの Share は前面を求めず列にも入らない、と例外として書く | 今の `shareViaService(content:serviceName:)` は表示元が無く列に入らないので、第 2 部の前面・受付の契約が通らない。前面の判定を C に写すのは避ける |
+| MP2-21 | 通知の trigger の落ちる入力（Codex v1 A-8、iOS P2-26） | **推奨: iOS P2-26 を写す**: `MacLibrary` に公開の `NotificationTrigger.isValid` を足し、**偽になるのはプロセスが落ちる入力だけ**（NaN、繰り返しで 60 秒未満。macOS でも落ちることを TM-1 で確かめる）。`.calendar` はいつも真。Swift の schedule の検査はこの `isValid` と今の検査（`immediate`、1 秒未満）を使う。**今成功している Swift の呼び出しは失敗に変えない**（K-9）。落ちないが C の入力の形として誤りのもの（無限大、項目なしの calendar、範囲外の値、知らないビット、`schedule` の `IMMEDIATE`）は **C の入口だけ**で `INVALID_PARAMETER`（6.3 の表。Swift と C で結果が違う行がある） | system が例外で止まりうる入力は Swift と C の両方で止め、それ以外は Swift の利用者の今の振る舞いを変えない（v2 の Claude A-1。iOS の `isValid` も calendar を拒まない） |
+| MP2-22 | install の照会（Codex A-5） | **推奨: `MacNotificationManager.isDelegateInstalled`（`nonisolated static`、このプロセスで一度でも入ったか）を足す**。値は installer と共有する static の `Atomic`（単調）から読み、`MacNotificationManager.shared` の初期化を main 以外で起こさない（SW-25。v2 の Claude C-4）。C の通知の受け手の登録（OP-39・OP-40）と OP-38 は入口でこれを読み、まだなら `NOT_INITIALIZED` を戻り値で返す。Swift の口で入れた場合も C の install と同じ状態を読む | iOS の `IosNotificationManager.isDelegateInstalled` と同じ。受け口だけの印では Swift で入れたホストを拒む |
 | MP2-23 | `notReadBack` の見分け（Claude B-3） | **推奨: `NotificationDomainError` に公開の読み取り `isCategoryNotReadBack` を足す**（TM-1 の N20 の測りの後）。受け口は理由の文字列を比べない | 文字列の一致は `MacLibrary` の文言の変更で黙って崩れる |
-| MP2-24 | 受け手の登録の形（Claude B-2、Codex B-8） | **推奨: iOS と同じ不透明なポインター**（`ntk_clipboard_listener*`・`ntk_notification_listener*` と `void ntk_*_listener_remove(...)`）。エラーの型も iOS と同じ `int32_t` / B: `uint64_t` の番号 | 同じ名前の関数を OS で同じ型にし、`unity-native-plugin` の宣言を分けない。`Common/Registry` の listener の扱いをそのまま使える |
+| MP2-24 | 受け手の登録の形（Claude B-2、Codex B-8） | **推奨: iOS と同じ不透明なポインター**（`ntk_clipboard_listener*`・`ntk_notification_listener*` と `void ntk_*_listener_remove(...)`）。エラーの型も iOS と同じ `int32_t`。**解除は iOS と同じ契約: `NULL` だけ何もしない。解除の後の同じポインターの再利用と、種類の違う解除は契約の外**（コピー元 `Registry.removeListener` は渡されたアドレスを読むので、安全に何もしないことは約束できない。v2 の Codex A-2） / B: `uint64_t` の番号 | 同じ名前の関数を OS で同じ型にし、`unity-native-plugin` の解除の宣言を分けない。`Common/Registry` の listener の扱いをそのまま使える |
 
 ### 0.1 あとで直す一覧（この下書きの外）
 
@@ -126,20 +126,20 @@ ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `
 
 ### 5.1 受け口
 
-iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`（`@c @implementation` の関数。引数の検査、構造体の読み取り、Manager の呼び出し）と `<機能>Receiver.swift`（完了とイベントを C のコールバックに渡す）。`MacLibraryCApi/Common/` は `IosLibraryCApi/Common/` の写し（`StructReader`、`CApiString`、`CApiBytes`、`Handle`、`Registry`、`MainQueue`、`EntryError`、`VersionCheck`、`CApiLog`、`CommonEntry`）。写しを同じに保つため、macOS で要る選び方（MP2-19）は iOS の `Common/` にも足す（7 章）。
+iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`（`@c @implementation` の関数。引数の検査、構造体の読み取り、Manager の呼び出し）と `<機能>Receiver.swift`（完了とイベントを C のコールバックに渡す）。`MacLibraryCApi/Common/` は `IosLibraryCApi/Common/` の写し（`StructReader`、`CApiString`、`CApiBytes`、`Handle`、`Registry`、`MainQueue`、`EntryError`、`VersionCheck`、`CApiLog`、`CommonEntry`）。macOS で要る選び方（MP2-19）は、macOS の `Registry.swift` に印を付けた追加の block として持つ（iOS には触らない。D-1）。
 
 ### 5.2 操作の流れ
 
 1. 入口で引数を検査する（`NULL`、UTF-8、`struct_size`、範囲、6.x の表）。失敗は戻り値で返し、`release` を戻る前に呼ぶ（AP-19）
 2. 通知の関数は、bundle の確かめ（`NotificationProcess` と同じ判定）を入口で行い、無ければ `NOT_SUPPORTED`（MP1-7。6.3 の表の関数だけ）
-3. 受け付けたら `Registry` に登録し（取り消せる操作は `out_request_id` に書く）、main に積む（`DispatchQueue.main.async`。MP1-8）。**Dialog だけは、`MacDialogManager.show` を呼び出し元のスレッドで呼ぶ**（MP2-19）
+3. 受け付けたら `Registry` に登録し（取り消せる操作は `out_request_id` に書く）、main に積む（`DispatchQueue.main.async`。MP1-8）。**Dialog だけは、`MacDialogManager.show` を呼び出し元のスレッドで呼び、箱を結んでから `out_request_id` に書く**（MP2-19）
 4. main で Manager を呼ぶ。完了は Manager の完了から `Receiver` が C のコールバックを呼び、そのあと `release` を 1 回（`Registry` の `callbackDepth` と唯一の `tryRelease`）
 
 ### 5.3 取り消し
 
 | 操作 | 取り消し | 届き方 |
 |---|---|---|
-| Dialog（OP-17〜OP-19） | `ntk_dialog_cancel(request_id)` → `MacDialogManager.cancel(_:)` だけ（どのスレッドからでも。SW-4）。`Registry` は自分の削除を積まず、ライブラリの完了を待つ（MP2-19） | 完了は `CANCELED`（6）で 1 回、main の run loop の block で。始まる前（main キューの開始の block がホストのモーダルで止まっていても）、列の中、表示中のどれでも届く。UI は `MacLibrary` が閉じる |
+| Dialog（OP-17〜OP-19） | `ntk_dialog_cancel(request_id)` → `MacDialogManager.cancel(_:)` だけ（どのスレッドからでも。SW-4）。`Registry` は状態を変えず、削除も積まず、ライブラリの完了を待つ（MP2-19） | 完了は `CANCELED`（6）で 1 回、main の run loop の block で。始まる前（main キューの開始の block がホストのモーダルで止まっていても）、列の中、表示中のどれでも届く。UI は `MacLibrary` が閉じる |
 | Clipboard の検出（OP-09〜OP-11） | `ntk_clipboard_cancel_load(request_id)` → `MacClipboardManager.cancelLoad(_:)`（`nonisolated`。SW-15） | `CANCELED`（27）で 1 回（main キュー）。受付の直後の取り消しでは検出を始めない |
 | ほかの操作 | 無い | - |
 
@@ -175,8 +175,8 @@ iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`�
 | Swift のモジュール | 配らない（`SWIFT_INSTALL_MODULE=NO`、`SWIFT_INSTALL_OBJC_HEADER=NO`、`BUILD_LIBRARY_FOR_DISTRIBUTION=NO`） | MP1-21 |
 | rpath | `@executable_path/../Frameworks @loader_path/../Frameworks @loader_path/../../..` | MP1-4 |
 | 依存 | `@rpath/MacLibrary.framework/Versions/A/MacLibrary`、OS の framework、`/usr/lib/swift/*` だけ | 企画 7.3 |
-| `Common/` の写し | `IosLibraryCApi/Common/` と同じ内容（名前の置き換えを除く）。MP2-19 の選び方は両方に足す。違ってよいファイルが出れば 2a の照合の許しの表に理由つきで書く | D-1、第 1 部 5.5 |
-| `Common/` と新しい型の繋ぎ（Codex B-8） | エラーは iOS と同じ `int32_t`、受け手は iOS と同じ不透明なポインター（MP2-24）なので、`EntryError`・`Registry.accept` の戻り値と `Registry.removeListener` の型はそのまま使える。`NULL`・二重の解除・種類の違う解除は iOS と同じ扱い（何もしない） | iOS 第 2 部 5.1 |
+| `Common/` の写し | `IosLibraryCApi/Common/` と同じ内容（名前の置き換えを除く）。`Registry.swift` だけは MP2-19 の印を付けた追加の block を持ち、照合はその block を除いて一致を照らす（理由つきの許しの表の 1 行） | D-1、第 1 部 5.5 |
+| `Common/` と新しい型の繋ぎ（Codex B-8） | エラーは iOS と同じ `int32_t`、受け手は iOS と同じ不透明なポインター（MP2-24）なので、`EntryError`・`Registry.accept` の戻り値と `Registry.removeListener` の型はそのまま使える。解除は `NULL` だけ何もしない。解除の後の再利用と種類の違う解除は契約の外（iOS と同じ）。Clipboard の非同期の登録（MP2-8）は、受け口がハンドルの object を解除まで持ち、`EventLedger` への挿入と `done_fn` の完了を 6.1 の状態の表のとおりに繋ぐ（`EventLedger.add` は同期の登録の形なので、`done_fn` を持つ登録は受け口の Clipboard の `Receiver` に置く） | iOS 第 2 部 5.1 |
 | bundle id | `com.jonghyunkim.nativetoolkit.MacLibraryCApi` | D-12 |
 | 版 | `CFBundleShortVersionString` 2.0.0、`NTK_VERSION` 0x020000。`MacLibrary` と同じ版 | MP1-21 |
 | 組む Xcode | 26.6（3.1） | 決定の文書 8.3 |
@@ -208,7 +208,19 @@ iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`�
 | OP-07 `create_pasteboard_async` | `request` は必須 | 成功で `kind` と `name`（`ntk_string`、受け手が `_free`） |
 | OP-08 `remove_pasteboard_async` | `scope` は必須（一般は `CANNOT_REMOVE_GENERAL`） | - |
 | OP-12 `get_access_behavior_async` | `scope` は `NULL` 可 | 15.4 より前は `UNAVAILABLE` |
-| OP-15 `add_change_listener_async` | `interval` 0 は既定（0.5 秒）。負・NaN・60 を超える値は入口で `INVALID_PARAMETER` | 完了で開始の成否（MP2-8） |
+| OP-15 `add_change_listener_async` | `interval` 0 は既定（0.5 秒）。負・NaN・60 を超える値は入口で `INVALID_PARAMETER` | 完了で開始の成否（MP2-8。下の状態の表） |
+
+Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2・Claude B-2）:
+
+| 場面 | 戻り値と `out_listener` | `done_fn` | イベント | `release` | ハンドルの object |
+|---|---|---|---|---|---|
+| 入口で拒否 | エラー、`out_listener` は `NULL` | 呼ばない | 来ない | 戻る前に呼び出し元のスレッドで 1 回 | 作らない |
+| 開始の失敗（main で `add` が投げた） | `NONE`、ハンドル | 失敗の番号で 1 回 | 来ない | `done_fn` が戻った後に 1 回 | 解除まで受け口が持つ。失敗の後の解除は何も呼ばず object を手放すだけ |
+| 開始の成功 | `NONE`、ハンドル | `NONE` で 1 回（最初のイベントより前） | 解除まで | 解除の後、最後のコールバックが戻った後に 1 回（成功の `done_fn` では呼ばない） | 解除まで受け口が持つ |
+| 開始の前の解除（main で `add` が走る前） | `NONE`、ハンドル | `CANCELED`（27）で 1 回。hub に登録しない | 来ない | `done_fn` が戻った後に 1 回 | 解除で手放す |
+| `done_fn` の中の解除 | - | 呼ばれている 1 回だけ | 来ない | `done_fn` が戻った後に 1 回 | 解除で手放す |
+
+受け付けた登録（`out_listener` が `NULL` でない）には、成否によらず `ntk_clipboard_listener_remove` を 1 回呼ぶ（呼ばないと object が残る）。解除の後の同じポインターは使わない（MP2-24）。
 
 `detect_values` の JSON（ABI。1.x のブリッジと同じ。足すのはよいが変えない）:
 
@@ -234,7 +246,7 @@ iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`�
 | 型 | 中身 |
 |---|---|
 | `ntk_dialog_button` | `title`（必須）、`key_equivalent`（`NULL` は無し）、`is_default` |
-| `ntk_dialog_icon` | `kind`（`SYSTEM_SYMBOL` 1・`FILE_PATH` 2・`NAMED_IMAGE` 3・`APP_ICON` 4・`SYSTEM_IMAGE` 5）、`value`、`rendering_mode`（0 は既定・`MONOCHROME`・`HIERARCHICAL`・`PALETTE`・`MULTICOLOR`）、`colors`・`color_count`（`#RRGGBB` などの文字列。1.x の JSON と同じ書き方）、`point_size`（0 は既定）、`weight`（0 は既定・`ULTRALIGHT`〜`BLACK`）、`scale`（0 は既定・`SMALL`・`MEDIUM`・`LARGE`）。1.x のブリッジの `icon` の全項目（Codex A-3） |
+| `ntk_dialog_icon` | `kind`（`SYSTEM_SYMBOL` 1・`FILE_PATH` 2・`NAMED_IMAGE` 3・`APP_ICON` 4・`SYSTEM_IMAGE` 5）、`value`、`rendering_mode`（0 は既定・`MONOCHROME`・`HIERARCHICAL`・`PALETTE`・`MULTICOLOR`）、`colors`・`color_count`（`#RRGGBB` などの文字列。1.x の JSON と同じ書き方）、`point_size`（0 は既定）、`weight`（0 は既定・`ULTRALIGHT`〜`BLACK`）、`scale`（0 は既定・`SMALL`・`MEDIUM`・`LARGE`）。1.x のブリッジの `icon` の全項目（Codex A-3）。`icon` を渡して `kind` が 0（0 で埋めた構造体）なら `INVALID_PARAMETER`（v2 の Claude C-3） |
 | `ntk_dialog_alert_request` | `title`、`message`、`style`（`INFORMATIONAL` 0・`WARNING` 1・`CRITICAL` 2）、`buttons`・`button_count`（0 は入口で `INVALID_PARAMETER`。1.x は `noButtons`）、`icon`（`NULL` はアイコンなし）、`show_suppression`（0 は抑止の欄なし）、`suppression_title`（欄があるとき `NULL` はシステムの既定の題） |
 | `ntk_dialog_open_panel_request` | `title`、`message`、`choose`（`FILES` 0・`DIRECTORIES` 1）、`allows_multiple`、`allowed_types`・`allowed_type_count`（拡張子。`NULL` と 0 は絞らない）、`directory`（`NULL` は既定）。0 で埋めた要求は「ファイルを 1 つ」（MP2-4） |
 | `ntk_dialog_save_panel_request` | `title`、`message`、`name_field`、`allowed_types`・`allowed_type_count`、`directory` |
@@ -257,16 +269,19 @@ iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`�
 | 一覧のハンドル | `_count`、`_identifier_at`、`_title_at`、`_body_at`、`_date_millis_at`（配信済みだけ。予約は -1） |
 | 応答のハンドル | `_notification_id`、`_action_id`（本文は `com.apple.UNNotificationDefaultActionIdentifier`）、`_user_text`（テキスト入力だけ）、`_user_info_json`（印を除いた文字列の値）、`_is_launch` |
 
-trigger の検査（MP2-21。iOS P2-26 の写し。Swift の `NotificationTrigger.isValid` と C の入口の両方）:
+trigger の検査（MP2-21。iOS P2-26 の写し。v2 の Claude A-1・Codex B-3）:
 
-| 入力 | Swift（`invalidTrigger`） | C の入口（`INVALID_PARAMETER`） |
+| 入力 | Swift（`isValid` と schedule の検査） | C の入口（戻り値で `INVALID_PARAMETER`、完了は呼ばない） |
 |---|---|---|
-| `TIME_INTERVAL` の `seconds` が 0・負・NaN・無限大 | 断る | 断る |
-| `TIME_INTERVAL` の繰り返しで 60 秒未満（59.9 を含む） | 断る（system が例外で止まる） | 断る |
-| `TIME_INTERVAL` の繰り返しなしで 1 秒未満 | 断る（今と同じ） | 断る |
-| `CALENDAR` の `calendar_fields` が 0 | 断る | 断る |
-| `CALENDAR` の知らないビット、範囲外の値（月 1〜12、日 1〜31、時 0〜23、分・秒 0〜59、曜日 1〜7） | 範囲外は断る | 断る（知らないビットは C だけ） |
-| `schedule_async` の `IMMEDIATE` | 断る（今と同じ） | Swift の完了で `INVALID_PARAMETER` |
+| `TIME_INTERVAL` の `seconds` が NaN | 断る（`isValid` が偽。落ちる） | 断る |
+| `TIME_INTERVAL` の繰り返しで 60 秒未満（59.9 を含む） | 断る（`isValid` が偽。system が例外で止まる） | 断る |
+| `TIME_INTERVAL` の `seconds` が 0・負、繰り返しなしで 1 秒未満 | 断る（今の検査と同じ） | 断る |
+| `TIME_INTERVAL` の `seconds` が無限大 | 通す（落ちない。今と同じ） | 断る（C だけ） |
+| `CALENDAR` の `calendar_fields` が 0 | 通す（今と同じ） | 断る（C だけ） |
+| `CALENDAR` の知らないビット、範囲外の値（月 1〜12、日 1〜31、時 0〜23、分・秒 0〜59、曜日 1〜7） | 通す（今と同じ） | 断る（C だけ） |
+| `schedule` の `IMMEDIATE`（`NULL` と 0 で埋めた trigger を含む） | 断る（今の検査と同じ。完了で `invalidTrigger`） | 断る（C だけ入口で。AP-19） |
+
+「落ちる」の 2 行は iOS の測り（iOS P2-26）による。macOS でも落ちることを TM-1 で確かめ、落ちないと分かった行は C の入口だけに移す。
 
 bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関数（OP-21〜OP-41 と `ntk_notification_content_create`）は、bundle が無ければ戻り値で `NOT_SUPPORTED`。結果の読み取りと `_free`、ビルダーの `_create` のほかの setter（ハンドルが無ければ作れない）は通知センターに触れないので、bundle によらず契約どおり動く。
 
@@ -293,16 +308,16 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | もの | 変えること | 時期 |
 |---|---|---|
 | `MacNotificationManager` | MP2-10: `cancelScheduled(identifier:completion:)`・`cancelAllScheduled(completion:)`・`removeDelivered(identifier:completion:)`・`removeAllDelivered(completion:)`。`completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil`。system の同期の削除を呼んだ後、main で 1 回。bundle が無ければ `unavailableInProcess`。MP2-22: `nonisolated public static var isDelegateInstalled: Bool` | TB-0 |
-| `NotificationTrigger` と schedule の検査 | MP2-21: `public var isValid: Bool`（6.3 の表）。Swift の口も同じ検査で `invalidTrigger` | TB-0 |
+| `NotificationTrigger` と schedule の検査 | MP2-21: `public var isValid: Bool`（落ちる入力だけ偽。6.3 の表の Swift の列）。schedule の検査がこれを使う。今成功している呼び出しは変えない | TB-0 |
 | `NotificationDomainError` | MP2-23: `public var isCategoryNotReadBack: Bool`（TM-1 の後） | TB-0b |
-| `MacShareManager` | MP2-20: `shareViaService(content:serviceName:presenter:completion:)` と `async` 版 | TB-0 |
-| `IosLibraryCApi/Common/Registry.swift` と `MacLibraryCApi/Common/` | MP2-19 の 2 つの選び方（iOS は使わない） | TA-1 の前（TB-0） |
+| `MacShareManager` | MP2-20: `shareViaService(content:serviceName:presenter:completion:)` と `async` 版。今の `shareViaService(content:serviceName:)` は deprecated にし、DocC に違いを書く | TB-0 |
+| `MacLibraryCApi/Common/Registry.swift` | MP2-19 の B: 印を付けた追加の block（明示の選び方 2 つ。既定は今のまま）。iOS の `Common/` には触らない（D-1） | TB-2 |
 | Swift の設計書 | 付録 A に上の口。10.2 に MP2-16 の (4) の例外（1 つの case が理由で 2 つの番号に分かれる） | TB-0 |
 | 第 1 部 | 8 章の行を「第 2 部の MP2-n」に。1.1 と 8 章に Share の `CANCELED` が残っていれば直す | TB-0 |
 | `scripts/c_abi_error_numbers.json` | MP2-16 の (1) | TA-1 |
 | 0.1 の一覧 | ファイル名の日付 | 別の回 |
 
-`MacLibrary` を開け直すので、TB-0 は swiftinterface の差、単体テストの VM の全件、ログの監査、`mac_unit_audit.json` の `treeHash` の取り直しとそのレビューまでを含む（Claude C-6）。
+`MacLibrary` を開け直すので、TB-0 は swiftinterface の差、単体テストの VM の全件、ログの監査、`mac_unit_audit.json` の `treeHash` の取り直しとそのレビューまでを含む（Claude C-6）。MP2-19 を A にしていた場合は iOS の回帰（シミュレーターの `IosLibraryCApiTests` の全件・ASan・TSan、開始前の取り消し・再入の取り消し・`release`、`check_c_abi_contract_ios.py`、`check_ios_dist.py`、iOS の版をどこで出すか）を TB-0 の完了の条件に入れる必要があった。B に決めたので iOS は触らず、写しの照合（印の block を除く一致）だけを TA-1 で照らす。
 
 ## 8. API 設計
 
@@ -598,14 +613,15 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 |---|---|
 | 入口の検査 | 8.2 のすべての関数で、`NULL`（`callback` を含む）、厳密な UTF-8 の拒否、`struct_size`（小さい、上限、知らない部分の 0 と 0 以外、`reserved`）、配列の要素の `struct_size`、範囲（列挙とビット）、6.x の表の `NULL`・空・未指定。出力の引数に入口で `NULL` を書くこと。網羅は 2a で照らす |
 | 0 で埋めた構造体と `NULL`（MP2-6） | 写しの関数で Swift の値と比べる: 書き込みの選択肢が local only、開くパネルが「ファイルを 1 つ」、抑止の欄の有無と既定の題、アイコンの既定、trigger の `IMMEDIATE` |
-| 入口と完了の分け方（AP-19） | 件数 0（`EMPTY_ITEMS`・`EMPTY_PATTERNS`・`EMPTY_CONTENT`）、ボタン 0、6.3 の表の trigger が戻り値で返り、完了は呼ばれず、`release` が戻る前に 1 回。**プロセスが落ちない** |
+| 入口と完了の分け方（AP-19） | 件数 0（`EMPTY_ITEMS`・`EMPTY_PATTERNS`・`EMPTY_CONTENT`）、ボタン 0、6.3 の表の C の入口の列（`schedule_async` の `IMMEDIATE` を含む）が戻り値で返り、完了は呼ばれず、`release` が戻る前に 1 回。**プロセスが落ちない**。Swift の列だけで断る行（Swift の口で `invalidTrigger`）は Swift の単体テストで |
 | 写しの表 | 受け口の純粋な関数（Swift の case → C の名前）を `@testable import MacLibraryCApi` で、11 章の全行と比べる |
 | 完了 | 非同期の OP がちょうど 1 回、main で、main から呼んだときは戻った後。`release` がちょうど 1 回 |
 | main を待たない | main を止めた状態で `ntk_notification_install` のほかの全関数が待たずに戻る。受け付けたものは後で main で 1 回ずつ。通知センターと共有のサービスに届かないよう、受け口の中の口を偽物に差し替える |
-| Dialog の取り消し（MP2-19） | 始まる前（main キューの block を止め、ホストのモーダルを模して main の run loop だけを回す）・列の中・表示中のそれぞれで、`CANCELED` が 1 回、run loop の block で届き、`release` が 1 回。main キューの完了とのどちらの順でも `user_data` に二度触れない。止めていた開始の block が後で走っても表示しない |
+| Dialog の取り消し（MP2-19） | 始まる前（main キューの block を止め、ホストのモーダルを模して main の run loop だけを回す）・列の中・表示中のそれぞれで、`CANCELED` が 1 回、run loop の block で届き、`release` が 1 回。**完了のコールバックの中からの取り消し、完了と並ぶ別のスレッドからの取り消し、ID を受け取ってすぐの取り消し**でも、完了と `release` がちょうど 1 回ずつ（v2 の Codex A-1）。main キューの完了とのどちらの順でも `user_data` に二度触れない。止めていた開始の block が後で走っても表示しない |
 | Clipboard の取り消し | OP-14: `CANCELED` で 1 回、受付の直後の取り消しで検出を呼ばない。知らない ID と完了の後の ID は `NONE` |
 | 所有権（MP2-7） | `copy` の change count で `append` が通る。間にほかの書き込み（名前付きの貼り付け板）があれば `OWNERSHIP_LOST` |
-| Clipboard の受け手（MP2-8） | 消した名前付きの貼り付け板への登録が完了で `UNAVAILABLE` になり、イベントが来ず、`release` が完了の後に 1 回。登録の後の変化が両方の受け手に届く |
+| Clipboard の受け手（MP2-8） | 6.1 の状態の表の全行: 消した名前付きの貼り付け板への登録が `done_fn` で `UNAVAILABLE`、イベントが来ず、`release` が `done_fn` の後に 1 回、失敗の後の解除が何も呼ばない。成功の `done_fn` が最初のイベントより前で、成功の `done_fn` では `release` が来ない。開始の前の解除で `CANCELED`。`done_fn` の中の解除。登録の後の変化が両方の受け手に届く |
+| 受け手の解除（MP2-24） | `NULL` の解除が何もしない（解除の後の再利用と種類違いは契約の外なので試験しない） |
 | 通知の受け手（5.4、MP2-22） | install の前は `NOT_INITIALIZED`（Swift の口で入れた後は通る）。設定の要求の受け手を先に登録しても、後の応答の受け手が保っていた応答を受ける。全部を外して登録し直す。配っている最中の解除と登録（AP-21） |
 | bundle の無いプロセス | ホストの無いターゲットで、6.3 の bundle の表の関数が `NOT_SUPPORTED` を戻り値で返し、プロセスが落ちない。読み取りと `_free` は契約どおり動く |
 | Share の同時の 2 つ目 | 1 つ目が結果を待っている間（受け口の中の口を偽物にして）、ピッカーと名指しのサービスのどちらの 2 つ目も受付の時点で `SHOW_FAILED` |
@@ -627,14 +643,14 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 ### 12.3 機械照合（2a）
 
-- `scripts/check_c_abi_contract_mac.py` を `scripts/c_abi_contract_common.py` の上に作る（iOS と同じ形）。入力: 付録 A（5 つの C の block。各 block の前の見出し `### A.n` の `NativeToolkitC/<名前>.h` と組にする）、8.1、8.2、10 章、11 章、`mac/MacLibraryCApi/include/NativeToolkitC/*.h`
+- `scripts/check_c_abi_contract_mac.py` を `scripts/c_abi_contract_common.py` の上に作る（iOS と同じ形）。共通の読み取り（`section_8_2` は 4 列、`error_table_rows` は番号が先）はこの設計書の 8.2・11 章の形と違うので、TA-1 で明示の読み取りを足す（読めない行を無視して通さない）。入力: 付録 A（5 つの C の block。各 block の前の見出し `### A.n` の `NativeToolkitC/<名前>.h` と組にする）、8.1、8.2、10 章、11 章、`mac/MacLibraryCApi/include/NativeToolkitC/*.h`
 - 照らすもの:
   - 8.2 = ヘッダー = 付録 A の関数（合計 104）、宣言の一致（コメントを除く。列挙の定数は宣言の中にあるので消えない）
   - 10 章のどの行にも OP があり、8.1 のどの OP もどれかの行にある。区分の数。読み取りの名前が 8.2 にある
   - 11 章の値 = ヘッダーの列挙、`scripts/c_abi_error_numbers.json` = macOS・iOS・Android のヘッダー
   - `ClipboardError`・`ShareError`・`DialogError`・`NotificationDomainError` の全 case が 11 章の表にある（順は見ない）
   - 4 つの OS の `Common.h` の一致（コメントを除く）
-  - **`IosLibraryCApi/Common/` と `MacLibraryCApi/Common/` の写しの一致**（名前の置き換えのあとで同じ。違ってよいファイルは理由つきの許しの表）
+  - **`IosLibraryCApi/Common/` と `MacLibraryCApi/Common/` の写しの一致**（名前の置き換えのあとで同じ。`Registry.swift` は MP2-19 の印の block を除いて同じ。許しの表は理由つき）
   - 名前の規則（`ntk_<機能>_`、`_async`、`_free`、型と関数の名前が重ならない）、ASCII
   - 8.1 の「Swift の口」が swiftinterface にある（7 章の口は TB-0 の後の基準で）
   - 受け口の入口の属性が `@c @implementation`
@@ -667,12 +683,12 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | ID | 内容 | 見積 | 依存 | 完了の条件 |
 |---|---|---|---|---|
 | TM-1 | VM の測り: G2-1（権限なしの `add`）、G2-2（枠を返した後のサービスの UI）、G2-3（N20 の読み直し）、G2-4（削除の直後の予約を 20 回） | 1.0日 | - | 結果を作業の記録に書き、MP2-10・MP2-13・MP2-16 の (4)・MP2-23 と Share の枠を決め直した |
-| TB-0 | 7 章の `MacLibrary` の変更（MP2-10・MP2-20・MP2-21・MP2-22）と Swift のテスト、`Common/` の選び方（MP2-19）、文書の直し | 1.5日 | - | 足した口のテスト、swiftinterface の差、単体テストの VM の全件、ログの監査、`treeHash` の取り直しとレビュー |
+| TB-0 | 7 章の `MacLibrary` の変更（MP2-10・MP2-20・MP2-21・MP2-22）と Swift のテスト、文書の直し | 1.5日 | - | 足した口のテスト、swiftinterface の差、単体テストの VM の全件、ログの監査、`treeHash` の取り直しとレビュー |
 | TB-0b | MP2-23（TM-1 の後） | 0.5日 | TM-1、TB-0 | 同上 |
-| TA-1 | `check_c_abi_contract_mac.py`、番号の表、ほかの OS の照合を OS の数によらない形に | 1.0日 | TB-0 | 付録 A で通る（`--design-only`）。自己テストで壊すと落ちる。`Common/` の写しの照合 |
+| TA-1 | `check_c_abi_contract_mac.py`、番号の表、ほかの OS の照合を OS の数によらない形に。**第 2 部の 8.2（3 列。`_` で始まる省略の名前を前の完全な名前の接頭で広げる）と 11 章（Swift の case が先、`errorCode` が 2 列目）を明示に読む関数**と、その自己テスト（読めない行・数の合わない行で落ち、黙って飛ばさない）。`Registry.swift` の印の block を除く写しの照合 | 1.5日 | TB-0 | 付録 A で通る（`--design-only`）。自己テストで壊すと落ちる。`Common/` の写しの照合 |
 | TA-2 | `check_manual_c_examples_mac.py` | 0.5日 | TA-1 | 例が無いときは SKIP |
 | TB-1 | `MacLibraryCApi` の本番の形（5.6）、5 つの公開ヘッダー、`ntk_notification_install` | 1.0日 | TA-1 | `--design-only` なしで通る（未実装の関数は照合の `NOT_IMPLEMENTED_YET` の一覧に並べ、TB-8 で空にする）。ヘッダーだけのコンパイル |
-| TB-2 | `Common/` の写し、版の確かめ、テストのホスト・ホストの無いターゲット・UI テスト用のアプリ、`test_mac.sh` の区分 | 1.5日 | TB-1 | 第 1 部 5.7 の `release` と完了のテスト。`Common/` の照合が通る |
+| TB-2 | `Common/` の写し（`Registry.swift` の MP2-19 の block を含む）、版の確かめ、テストのホスト・ホストの無いターゲット・UI テスト用のアプリ、`test_mac.sh` の区分 | 1.5日 | TB-1 | 第 1 部 5.7 の `release` と完了のテスト。`Common/` の照合が通る |
 | TB-3 | Clipboard（OP-01〜OP-16） | 1.5日 | TB-2 | 12.1 の Clipboard・所有権・受け手・取り消しの行 |
 | TB-4 | Dialog（OP-17〜OP-20） | 1.0日 | TB-2 | 12.1 の Dialog の取り消しの行、12.2 の Dialog |
 | TB-5 | 通知のビルダー・trigger・category（OP-26〜OP-28・OP-35・OP-36 の入力） | 1.0日 | TB-2、TM-1 | 写しの関数まで。6.3 の trigger の表の全行 |
@@ -682,7 +698,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | TB-9 | dist、`check_mac_dist.py`、smoke | 1.5日 | TB-8 | 12.4、12.6 |
 | TC-1 | `unity-native-plugin` に渡す対応表と移行の手引き（16 章） | 0.5日 | TB-9 | 8.3 と 16 章を渡した |
 
-合計見積: 16.0 日（TM 1.0、TA 1.5、TB 13.0、TC 0.5）。TM-1 の結果で MP2-13 が iOS P2-10 の形になった場合の手戻り（受け口の事前の確かめ。0.5 日ほど）は含まない。
+合計見積: 16.0 日（TM 1.0、TA 2.0、TB 12.5、TC 0.5）。TM-1 の結果で MP2-13 が iOS P2-10 の形になった場合の手戻り（受け口の事前の確かめ。0.5 日ほど）は含まない。
 
 ## 14. リスクと緩和策
 
@@ -691,7 +707,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | TM-1 で、権限なしの `add` が黙って成功すると分かる | iOS P2-10 の形に決め直す（受け口の事前の確かめ）。Swift の口は変えない |
 | Share の枠の扱いが G2-2 で変わる | C の契約（完了 1 回、2 つ目は `SHOW_FAILED`）は変わらない。第 1 部 0.1 の弱点の行だけが変わる |
 | Dialog の取り消しの完了の順（run loop） | MP2-19 と 12.1 の Dialog の取り消しの行 |
-| `Common/` の写しが iOS とずれる | MP2-19 の選び方を両方に足し、2a で照らす（12.3） |
+| `Common/` の写しが iOS とずれる | 差は `Registry.swift` の印の block だけにし、それを除いた一致を 2a で照らす（MP2-19、12.3） |
 | ASan・TSan をこの Mac で流せない | VM で流す（MP1-22） |
 | capi を 26.3 で組めない | 26.3 は配布物の smoke と interface の読み込みだけ（3.1、12.5） |
 
@@ -715,7 +731,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 ## 16. `unity-native-plugin` に渡す範囲
 
-8.3 の対応表（ブリッジの 44 関数 → C の関数と振る舞いの差）、11 章の番号、付録 A のヘッダー、起動の終わりまでに main から `ntk_notification_install` を呼ぶ形（第 1 部 1.4、10 章）。受け手の登録は iOS と同じ不透明なポインターの形（MP2-24）なので、C# の宣言を OS で分けなくてよい。EditMode と JSON のテストの数は、`unity-native-plugin` の実物で数えてから申し送りに書く（第 1 部 8 章）。
+8.3 の対応表（ブリッジの 44 関数 → C の関数と振る舞いの差）、11 章の番号、付録 A のヘッダー、起動の終わりまでに main から `ntk_notification_install` を呼ぶ形（第 1 部 1.4、10 章）。受け手のハンドルと解除の型は iOS と同じ（MP2-24）。ただし OS で違う宣言があるので、C# は次を OS ごとに持つ（v2 の Claude C-1）: `ntk_clipboard_patterns_fn`・`ntk_clipboard_values_fn`（macOS は `request_id` を持つ）、Clipboard の受け手の登録（macOS は `ntk_clipboard_add_change_listener_async`、iOS は同期の `ntk_clipboard_add_change_listener` と監視の開始・停止）、Clipboard の内容と結果の型（macOS は表現の配列、iOS は `kind`）、Dialog と Share の要求と結果。EditMode と JSON のテストの数は、`unity-native-plugin` の実物で数えてから申し送りに書く（第 1 部 8 章）。
 
 ## 17. レビュー v1 の指摘と直したこと
 
@@ -724,7 +740,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Codex A-1 | A（致命的） | 書き込みの選択肢を `not_local_only` にし、`NULL` と 0 は local only（MP2-7、6.1、8.3、12.1） |
 | Codex A-2 ＝ Claude A-1 | A | `ntk_clipboard_ownership` を足し、`append_async` は所有権だけを取る。Swift の口を `append(_:ownership:completion:)` に（MP2-7、6.1、8.1、付録 A、12.1） |
 | Codex A-3 | A（致命的） | `ntk_dialog_icon` に 1.x の全項目、抑止の欄の有無と既定の題を分けた（6.2、付録 A） |
-| Codex A-4 | A（致命的） | MP2-19: Dialog は `show` を呼び出し元で呼び、取り消しは `cancel(_:)` だけでライブラリの完了を待つ。`Common/Registry` に選び方を足し、iOS にも同じものを足す（5.2、5.3、5.6、7 章、12.1） |
+| Codex A-4 | A（致命的） | MP2-19: Dialog は `show` を呼び出し元で呼び、取り消しは `cancel(_:)` だけでライブラリの完了を待つ。`Common/Registry` に選び方を足し、iOS にも同じものを足す（5.2、5.3、5.6、7 章、12.1）。v2 で B（macOS だけの印の block）に変えた（17.1） |
 | Codex A-5 ＝ Claude A-2 | A（致命的） | MP2-22（`isDelegateInstalled`）で通知の登録と OP-38 が入口で `NOT_INITIALIZED`。Clipboard の登録は `_async` にして開始の成否を完了で返す（MP2-8） |
 | Codex A-6 | A（致命的） | MP2-20: 名指しの Share に表示元と受付の規則を持つ Swift の口を足す（7 章、8.1、9 章） |
 | Codex A-7 | A | 型を `ntk_dialog_answer_kind`、読み取りを `ntk_dialog_result_answer_kind` に（8.2、付録 A）。2a で型と関数の名前の重なりを照らす |
@@ -752,6 +768,25 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Claude C-4 | C | 6.3 のバッジは 0 以上、負は `INVALID_PARAMETER` |
 | Claude C-5 | C | 6.1 と 11.3 に件数 0 の写し |
 | Claude C-6 | C | TB-0 の見積と完了の条件（7 章の末尾、13 章） |
+
+### 17.1 レビュー v2 の指摘と直したこと（2026-11-30）
+
+親の判定: どちらの A も致命的の定義（この Mac の私物を壊す・消す・漏らす・誤操作する、秘密が漏れる、基準を誤らせる）に当たらない。Codex が致命的とした A-1・A-2 は、未実装の設計の中でホストのアプリが止まる・落ちる道で、実際の誤りなのですべて直した。v3 のレビューは回さず、この版で決定とした。
+
+| 指摘 | 区分 | 直したこと |
+|---|---|---|
+| Codex A-1 | A | MP2-19: ライブラリの完了を待つ登録では、取り消しは `Registry` の状態を変えない（`cancelRequested` に進めず、削除も積まない）。完了と `release` は `complete` の `.active` の行の 1 つの道に残る（コピー元の 155・166・190・282 行を読んで決めた）。箱を結んでから ID を公開する。12.1 に完了中・並ぶ・ID を受け取ってすぐの取り消しの試験 |
+| Codex A-2 | A | MP2-24・5.6・付録 A のヘッダーの注: 解除は `NULL` だけ何もしない。解除の後の再利用と種類違いは契約の外（iOS と同じ） |
+| Claude A-1 | A | MP2-21・6.3: Swift の `isValid` は落ちる入力（NaN、繰り返しの 60 秒未満）だけ偽にし、今成功している Swift の呼び出しは変えない（K-9）。無限大・項目なしの calendar・範囲外・知らないビット・`schedule` の `IMMEDIATE` は C の入口だけ。iOS の `isValid` も calendar を拒まない（Codex の補足） |
+| Codex B-1 ＝ Claude B-1 | B | MP2-19 を B に変えた: macOS の `Registry.swift` だけに印を付けた追加の block（明示の選び方、既定は今のまま）。iOS には触らない（D-1）。A にした場合の iOS の回帰の段取りも 7 章に書いて比べた |
+| Codex B-2 ＝ Claude B-2 | B | 6.1 に Clipboard の受け手の登録の状態の表（入口で拒否・開始の失敗・成功・開始の前の解除・`done_fn` の中の解除ごとの `done_fn`・イベント・`release`・ハンドル）。ハンドルは解除まで有効で、成否によらず解除を 1 回。成功の `done_fn` では `release` しない。ヘッダーの注と 12.1 |
+| Codex B-3 ＝ Claude C-2 | B | `schedule` の `IMMEDIATE` は C の入口で戻り値（AP-19）。6.3 の表と 12.1 を揃えた |
+| Codex C-1 | C | 13 章の合計を行の和に合わせた（TA-1 を 1.5 日にし、TM 1.0・TA 2.0・TB 12.5・TC 0.5 で 16.0 日） |
+| Claude C-1 | C | 16 章: 解除の型は同じだが、OS で違う宣言の一覧を添えた |
+| Claude C-3 | C | 6.2: `icon` を渡して `kind` が 0 なら `INVALID_PARAMETER` |
+| Claude C-4 | C | MP2-22: installer と共有する static の `Atomic` から読み、`shared` の初期化を main 以外で起こさない |
+| Claude C-5 | C | MP2-20・7 章: 今の `shareViaService(content:serviceName:)` を deprecated にし、DocC に違いを書く |
+| 付録の補足（Codex の重点確認） | - | TA-1 に、8.2（3 列、省略の名前）と 11 章（Swift の case が先）を明示に読む作業と自己テスト。読めない行を無視して通さない（12.3 にも） |
 
 ## 付録 A. 公開ヘッダーの宣言
 
@@ -981,7 +1016,12 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_detect_metadata_async(const ntk_clipb
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_access_behavior_async(const ntk_clipboard_scope* scope, ntk_clipboard_access_behavior_fn callback, void* user_data, ntk_release_fn release);
 ntk_clipboard_error NTK_CALL ntk_clipboard_check_foreground_change_async(const ntk_clipboard_scope* scope, ntk_clipboard_bool_fn callback, void* user_data, ntk_release_fn release);
 ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);
+/* done is called once for an accepted registration, before the first event; release comes after done on a
+   failure, after the removal on a success. *out_listener stays valid until ntk_clipboard_listener_remove,
+   which must be called once for every non-NULL *out_listener. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_add_change_listener_async(const ntk_clipboard_scope* scope, double interval_seconds, ntk_clipboard_change_fn callback, ntk_clipboard_done_fn done, void* user_data, ntk_release_fn release, ntk_clipboard_listener** out_listener);
+/* NULL does nothing. Using a listener again after its removal, or removing a listener of another kind,
+   is outside the contract. */
 void                NTK_CALL ntk_clipboard_listener_remove(ntk_clipboard_listener* listener);
 
 int64_t        NTK_CALL ntk_clipboard_read_result_change_count(const ntk_clipboard_read_result* result);
@@ -1336,6 +1376,8 @@ ntk_notification_error NTK_CALL ntk_notification_set_badge_count_async(int32_t c
 ntk_notification_error NTK_CALL ntk_notification_get_launch_response_async(ntk_notification_launch_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_add_interaction_listener(ntk_notification_interaction_fn callback, void* user_data, ntk_release_fn release, ntk_notification_listener** out_listener);
 ntk_notification_error NTK_CALL ntk_notification_add_settings_request_listener(ntk_notification_settings_request_fn callback, void* user_data, ntk_release_fn release, ntk_notification_listener** out_listener);
+/* NULL does nothing. Using a listener again after its removal, or removing a listener of another kind,
+   is outside the contract. */
 void                   NTK_CALL ntk_notification_listener_remove(ntk_notification_listener* listener);
 
 ntk_notification_error NTK_CALL ntk_notification_content_create(const char* id, const char* title, ntk_notification_content** out_content);
