@@ -467,6 +467,8 @@ SW-22。`getNotificationCategories` で今の一覧を読み、変えて `setNot
 
 入れない（D-18）。1b の終わりに理由の申告が要る API を棚卸しし（`UserDefaults`、ファイルの時刻、起動からの時間、ディスクの空き、キーボード）、使っていれば D-18 を決め直す（DoD）。
 
+**1b の終わりの棚卸し（C7、2026-11-29）**: `MacLibrary` のソースと、組んだ framework（Release、arm64 と x86_64）の未定義の記号・Objective-C のクラスの参照・文字列のどれにも、5 つの種類の API は無かった（作業の記録 8.3）。D-18（入れない）のまま。
+
 ## 9. API の一覧と同期・非同期のレイヤー対応表
 
 | 口 | 呼べるスレッド | 返し方 | Manager | UseCase | Repository / Presenter | system |

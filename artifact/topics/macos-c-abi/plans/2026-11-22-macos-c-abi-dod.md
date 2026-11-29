@@ -33,7 +33,7 @@
 - [ ] 1.x（1.14.0 のサンプル）から 2.0.0 への更新のテストで、予約した通知・category・表示中の通知が壊れない（起動したコピーの道を記録している）
 - [ ] 同じ main の回に続けて出した 2 つ目の表示（Dialog・ファイルのパネル・Share）にも、完了がちょうど 1 回来る（iOS の SH-13 に当たる）。Dialog が開いている間のほかの機能の完了と取り消しが、D-8 で決めた契約のとおりに届く（1b の後に Swift の経路で、2b の後に C の入口で）
 - [ ] Xcode 26.6 で組んだ dist の `MacLibrary` の swiftinterface を、利用者の下限の Xcode 26.3 で読める（`import MacLibrary` で組める）
-- [ ] 理由の申告が要る API を使っていない（1b の終わりの棚卸し。使っていたら D-18 を決め直す）
+- [x] 理由の申告が要る API を使っていない（1b の終わりの棚卸し。使っていたら D-18 を決め直す）（2026-11-29。ソース・組んだ binary の記号・クラスの参照・文字列のどれにも 0 件。D-18 は決め直し不要。`designs/2026-11-30-macos-c-abi-swift-api-design.md` 8.8、`results/2026-11-30-macos-c-abi-stage1b-working-notes.md` §8）
 
 ## C ABI（段階 2）
 

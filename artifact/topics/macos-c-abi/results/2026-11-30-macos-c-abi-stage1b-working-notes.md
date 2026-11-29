@@ -430,3 +430,70 @@ A 1（致命的）・C 1。`SampleApp.swift` の変更と install の時期に�
 - Share の UI テストの全件（特に S2・S4（Copy）と S11（名指しの Mail）が通ること）と `ShareStageTests`
 - Dialog の UI テストの全件（特に D19 と D21。D21 は取り消しの完了がホストのアラートが開いている間に来る `host open: true`）と、`RequestBoxTests`・`MacDialogManagerRequestTests`・`ModalPresentationQueueTests`
 - 単体テストの全件（`ReleaseWatchTests` が無くなり、`ShareStageTests` が足された列挙の取り直し）
+
+## 8. C7 測りの記録と全体の実行（T9）、1b の終わりの棚卸し
+
+C7 でライブラリ・サンプル・テスト・Support は変えていない（C6b の `96c183fc` の木のまま。ビルド・interface・監査表の `treeHash`（`d2cc3387…`）はそのまま）。足したのは試作 1 つ（`results/probes/1b-c7-load-on-26.3/`）と記録だけ。MM-9 の試作は VM の側が `results/probes/1b-mm9-bundleless-notification/` で作っているので、こちらでは作らなかった（同じ時刻に作りかけたものは消した）。
+
+### 8.1 測り（MM-1〜MM-13）の記録
+
+| ID | 決めるもの | 状態 | 記録 |
+|---|---|---|---|
+| MM-1 | G-1・G-7（全画面・別の Space） | 試作あり、結果は未 | `results/probes/1b-mm1-spaces/`（`e3165c6a`）。複数の画面は VM で作れないので測らない |
+| MM-2〜MM-5 | SW-3・SW-4・SW-5・SW-13 | 済み（1b の前） | `results/2026-11-30-macos-c-abi-1a-before-1b-plan.md` の 7 章。設計書 20.3 |
+| MM-6 | SW-12 | 済み（26）。SW-12 を A' に決め直した | 7 章、「MM-6 の測り」、設計書 20.5 |
+| MM-7 | G-4（前の delegate への転送） | UI テスト N25 を作った（C6）。VM の結果は未 | 6 章 |
+| MM-8 | 8.3.2（`NSApp` の無い時期の install） | サンプルの `App.init` がこの形。NC1〜NC3 の VM の結果は未 | 5 章 |
+| MM-9 | 8.5.4（bundle の無いプロセス） | 単体テスト（`NotificationOperationTests`、偽の判定）は済み。本物のコマンドラインのツールは VM の側の試作で未 | 6 章、`results/probes/1b-mm9-bundleless-notification/` |
+| MM-10 | G-5（`didReceive` が install より前） | router の単体テスト（イベントは受け手が付くまで持つ）。本物の構成は未 | 5 章 |
+| MM-11 | SW-13（Dialog と Share の順） | 1b の前の 11a・11b は済み。混ざった順は S20・D18 で一部。VM の結果は未 | 3 章 |
+| MM-12 | SW-18 | 15 は済み（1b の前）。26 の残りは未 | 設計書 20.2 |
+| MM-13 | SW-26 | 済み（1b の前） | 設計書 20.3 |
+
+### 8.2 26.6 で組んだ `MacLibrary` を 26.3 で読む（T2、DoD）
+
+`results/probes/1b-c7-load-on-26.3/build.sh`: 26.6 で `MacLibrary.framework` を組み（Release、`BUILD_LIBRARY_FOR_DISTRIBUTION=YES`、15.0）、26.3（Swift 6.2.4）で (1) arm64 と x86_64 の swiftinterface を `-typecheck-module-from-interface` で確かめ、(2) 1b の公開の API（`RequestBox`・`PresenterSelection`・`FailureDetail`、`DialogRequest` の `show` と `async throws` 版と `cancel`、`ShareAnchor` の `share`、`ClipboardChangeHub`・`requestBox:` の `detect*`・`cancelLoad`、`installDelegate`・`events`・`launchResponse`・新しい `requestPermission`・`hasPermission`・`async` の通知の操作）に触る `consumer.swift` を組んで link した。**両方のアーキテクチャで通った**（この Mac。組むだけで何も起動しない）。
+
+- 気づいたこと: library evolution で組んだ framework では公開の enum が resilient なので、利用者が `switch` で全部の case を書いても `@unknown default` が要る（`NotificationEvent` で 26.3 がエラーにした）。移行ガイドに「2.0.0 の enum を `switch` するときは `@unknown default` を書く」と書く
+- 残り: DoD の行は「dist の `MacLibrary`」。dist の組み方（`scripts/` の dist の手順、署名あり）での確かめは 2b の dist のときに同じ `consumer.swift` で行う
+
+### 8.3 理由の申告が要る API の棚卸し（D-18、設計書 8.8、DoD）
+
+| 見た所 | 見たもの | 結果 |
+|---|---|---|
+| `mac/MacLibrary/MacLibrary/` のソース（Swift と `MacLibrary.h`） | `UserDefaults`、ファイルの時刻（`creationDate`・`modificationDate`・`attributesOfItem`・`getattrlist`・`stat` の仲間）、起動からの時間（`systemUptime`・`mach_absolute_time`・`clock_gettime`）、ディスクの空き（`volumeAvailableCapacity`・`attributesOfFileSystem`・`statfs`）、キーボード（`activeInputModes`） | 0 件。ファイルに触るのは `FileManager.fileExists(atPath:)`（Share の要素の確かめ）だけで、種類に当たらない。通知の日時は system がくれた `UNNotification.date` を読むだけ |
+| 組んだ framework（Release、arm64 と x86_64）の未定義の記号 | `stat`・`mach_absolute_time`・`sysctl`・`statfs`・`getattrlist`・`clock_gettime` など | 0 件 |
+| 同じ framework の Objective-C のクラスの参照と文字列（selector） | `NSUserDefaults`、`attributesOfItem`・`systemUptime`・`standardUserDefaults`・`fileModificationDate`・`volumeAvailableCapacity`・`activeInputModes` など | 0 件（参照するクラスは AppKit の UI・`NSPasteboard`・`NSSharingService`・`UN*`・`NSFileManager`・`NSWorkspace`・`NSRunningApplication` など） |
+
+結論: **使っていない**。D-18（プライバシーマニフェストを入れない）を決め直す必要は無い（設計書 8.8 に書いた）。C ABI（`MacLibraryCApi`）は段階 2 で同じ棚卸しをする。
+
+### 8.4 1b の DoD の自己点検
+
+Swift の設計書 17 章と、企画の DoD（`plans/2026-11-22-macos-c-abi-dod.md`）の 1b に当たる行。「VM 未」は、1b の最後の木（`96c183fc` 以降）の 15 と 26 の VM の全件の結果を待つもの。
+
+| DoD の行 | 状態 | 根拠 |
+|---|---|---|
+| SW-1〜SW-26 が決まり、実装が設計と一致する | 済み（自己点検） | 2026-11-30 に決定。実装中に決めたことは設計書 20.4、SW-12 は 20.5 で A' に決め直した（2026-11-29、親）。各コミットの swiftinterface の差が設計の付録 A と 20 章に合う（`results/swiftinterface/` の c1〜c6b） |
+| 1.2 のロジックがすべて `MacLibrary` にあり（5.1）、ブリッジのテストのうち移すロジックに当たるものを書き直して通している | 済み（VM 未） | 5.1 の表のとおり: `DialogAnswer`（C2）、ヘルプはイベント（C2）、`hasPermission()`（C6）、一覧は型のまま（C6）、`ShareError.invalidItem`（C3）。JSON・文字列化は C ABI（第 2 部）。移したロジックの試験は `MacLibraryTests`（Dialog の答えの直し、`hasPermission` の 4 つの状態、Share の要素の検査） |
+| 5.2 の項目がすべて直っているか、直さない理由が記録されている | 済み（VM 未） | Dialog が main を塞ぐ（SW-3、C1・C2）、ヘルプで 2 回（SW-8、C2）、ヘルプの受け手（要求ごと、C2）、4 つ目以降のボタン（SW-9、C2）、`abortModal`（SW-5、C2）、`[weak self]`（C6）、category（SW-22、C6）、delegate（SW-17、C5）、`isValidJSONObject`（C5 の `LibraryNotificationEventSink`）、bundle の無いプロセス（8.5.4、C6）、Share の基点・`alreadyInProgress`・`serviceName`（SW-10〜SW-14、C3・C6b）、ログ（SW-24、C1〜C6）、エラーの case（10 章、C1〜C6） |
+| Dialog が開いている間にほかの機能の完了が届き、取り消しが自分のモーダルだけを閉じ、同じ回の 2 つ目の完了がちょうど 1 回来る（15 と 26） | 実装済み・VM 未 | D18〜D21、S20、`ModalPresentationQueueTests`。26 の D21 は C6b で直した（取り消しの完了を run loop の block で） |
+| 通知の delegate が前の delegate に転送し、起動の終わりまでに入れる口でコールドスタートのクリックが届く（企画の DoD: ホストの通知が壊れない） | 実装済み・VM 未 | C5 の router・installer（単体テスト）、C6 の N25（MM-7）、NC1〜NC3 |
+| Dialog のヘルプで完了が 2 回来ない。Dialog のテストがある | 済み（VM 未） | SW-8（C2）。単体テストと D5・D19（ヘルプは完了しない） |
+| ログに秘密の値が出ない（`mac.md` に規則があり、テストで確かめる） | 済み | `agent-rules/coding-rules/mac.md` のログの規則（C1、C6 で `Log` を消した）。`LibraryLogAuditTests` が全機能（Common・Dialog・Share・Clipboard・Notification）の補間に `privacy:` があり、`.public` は害の無い値だけかを確かめる（Python の写しで 100 ファイル・505 の値・違反 0）。単体テストの全件は VM 未 |
+| bundle の無いプロセスで通知の関数が落ちずにエラーを返す | 単体は済み・VM 未 | `NotificationOperationTests`（判定を差し替え、12 の口が 1007、通知センターを 1 度も読まない）。本物のコマンドラインのツールは MM-9（VM の側の試作） |
+| 1.x（1.14.0 のサンプル）から 2.0.0 への更新のテスト | 1b の外 | UI テストの設計書の 2 章で「1b の後」（`scripts/test_mac_upgrade.sh`） |
+| 同じ main の回の 2 つ目の表示にも完了がちょうど 1 回（SH-13 に当たる）、Dialog の間の完了と取り消しが D-8 の契約のとおり（1b の後に Swift の経路で） | 実装済み・VM 未 | SW-13（列と `alreadyInProgress`）、D18・S20、`ModalPresentationQueueTests`。C の入口は 2b の後 |
+| エラー・警告 0（Xcode 26.6 と 26.3） | 済み | C1〜C6b の各コミットで 2 つの scheme × 2 つの Xcode × ふつうと whole-module の 8 回が 0 |
+| 15 と 26 の VM で全件が通り、0g の後の基準との差は理由が記録されている（企画の DoD: 0e〜0g と 1b の前後で UI テストの結果が変わらない） | VM 未 | 変えたテストと足したテストは各章に理由つき（D19、N25、`assertEvent` の見張り、`QuietWatch` など）。基準の取り直しは VM の側 |
+| 公開 API の差分（swiftinterface）を機能ごとに保存した | 済み | `results/swiftinterface/` に c1〜c6 と c6b（c6b は `ShareError.cancelledBySystem` の削除だけ）。C7 は差 0 |
+| 26.6 で組んだ `MacLibrary` の swiftinterface を 26.3 で読める | 済み（dist でない Release の組み方で。dist は 2b） | 8.2 |
+| 理由の申告が要る API の棚卸しをした / 使っていない | 済み | 8.3 |
+| 単体テストの監査を読み直し、別のモデルのレビューを通した | 読み直しは済み・レビューは未 | 各コミットで `scripts/mac_unit_audit.json` を読み直した（今は `treeHash` `d2cc3387…`、40 の suite、仮のレビューで問題 0）。`review` は null のまま。別のモデル（Codex）のレビューが要る |
+
+### 8.5 1b を閉じるのに残っていること
+
+- VM（15 と 26）: 単体テストと UI テストの全件（列挙の fixture の取り直しを含む）と、基準との差の理由。特に C6b の S2・S4・S11、D19・D21、C6 の N25、NC1〜NC3
+- VM の試作: MM-1（`1b-mm1-spaces`）、MM-9（`1b-mm9-bundleless-notification`）、MM-12 の 26 の残り。MM-10 の本物の構成を測るかどうか（router の単体テストで足りるとするなら、その判断を記録する）
+- 単体テストの監査表の別のモデルのレビュー（`review` を埋める）
+- 企画の DoD（`plans/2026-11-22-macos-c-abi-dod.md`）の `[x]` は、上の VM の結果が出てから付ける。今付けられる候補は「理由の申告が要る API を使っていない」（8.3）
+- 移行ガイドに足すこと: 2.0.0 の公開の enum を `switch` するときの `@unknown default`（8.2）

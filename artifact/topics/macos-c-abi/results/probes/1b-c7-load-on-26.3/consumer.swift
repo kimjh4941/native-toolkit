@@ -1,0 +1,69 @@
+// macos-c-abi 1b C7 (Swift design T2, DoD "Xcode 26.6 で組んだ MacLibrary の swiftinterface を 26.3 で読める"):
+// a consumer that touches the public API added in 1b. It is compiled and linked by Xcode 26.3 against a
+// MacLibrary.framework built by Xcode 26.6 (Release, BUILD_LIBRARY_FOR_DISTRIBUTION). It is never run:
+// it only has to build. See build.sh.
+import AppKit
+import MacLibrary
+import UserNotifications
+
+@MainActor
+func touchTheOneBApi(button: NSView) async {
+    // Common
+    let box = RequestBox()
+    _ = box.isClosed
+    let selections: [PresenterSelection] = [.applicationModal, .keyOrMainWindow, .foreground, .window({ nil })]
+    _ = selections
+    _ = FailureDetail(domain: "D", code: 1)
+
+    // Dialog
+    let request = DialogRequest.alert(title: "T", message: nil, style: .informational,
+                                      buttons: [DialogButton(title: "OK", isDefault: true)],
+                                      suppression: DialogSuppression(title: nil), icon: nil, onHelp: { })
+    MacDialogManager.shared.show(request, presenter: .foreground, requestBox: box) { result in
+        if case .failure(let error) = result { _ = error.errorCode }
+    }
+    MacDialogManager.shared.cancel(box)
+    do {
+        let answer = try await MacDialogManager.shared.show(.savePanel(title: "T", message: nil, nameFieldStringValue: nil,
+                                                                       allowedContentTypes: nil, directoryURL: nil))
+        if case .savePanel(let path) = answer { _ = path }
+    } catch {
+        let typed: DialogError = error
+        _ = typed.errorCode
+    }
+
+    // Share
+    MacShareManager.shared.share(content: ShareContent(items: [.text("x")]), presenter: .keyOrMainWindow,
+                                 anchor: .view({ [weak button] in button }, rect: nil)) { result in
+        if case .failure(let error) = result { _ = error.errorCode }
+    }
+
+    // Clipboard
+    let observation = try? MacClipboardManager.shared.changes.add { event in _ = event }
+    if let observation { MacClipboardManager.shared.changes.remove(observation) }
+    let loadBox = RequestBox()
+    _ = try? await MacClipboardManager.shared.detectMetadata(requestBox: loadBox)
+    MacClipboardManager.shared.cancelLoad(loadBox)
+
+    // Notification
+    let notifications = MacNotificationManager.shared
+    let installed: NotificationInstallResult = notifications.installDelegate()
+    _ = installed
+    let registration = try? notifications.events.add { event in
+        switch event {
+        case .response(let response): _ = response.isLaunchResponse
+        case .openSettings(let identifier): _ = identifier
+        @unknown default: break
+        }
+    }
+    if let registration { notifications.events.remove(registration) }
+    _ = try? notifications.launchResponse()
+    _ = try? await notifications.requestPermission(options: [.alert, .sound], presenter: .foreground)
+    _ = try? await notifications.hasPermission()
+    try? await notifications.show(content: NotificationContent(id: "a", title: "T"))
+    try? await notifications.registerCategory(NotificationCategory(id: "c", actions: []))
+    try? await notifications.setBadgeCount(0)
+    _ = try? await notifications.getScheduled()
+    let error = NotificationDomainError.unavailableInProcess
+    _ = error.errorCode
+}
