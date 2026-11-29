@@ -184,10 +184,10 @@ FROZEN_METHODS = {
 # the closing root and the moving highlight, the probes' checks without a press, the panel column scrolled in).
 BASE_FILE = "Support/SampleUITestCase.swift"
 TRUSTED_FILES = {
-    "Support/NotificationCenterUI.swift": "1482a725e6468c7f9969028e87656631335ba647893895f4140bc2846feb1bd9",
+    "Support/NotificationCenterUI.swift": "aa7ea1cc734ad86d311b449c40866eed8026681bf182e2b6883ee47c960a5d6b",
     "Support/NotificationCleanup.swift": "0b176bdde9c83566af5d3e653a0ad4f4e73312dd9f941036bf4205033eea0840",
-    "Support/NotificationRules.swift": "353b8d429cfb39e95f1060ac18c34985e1189d1485eb4d488f7869e794c64d60",
-    "Support/NotificationScreen.swift": "a9261276392c414a0198d7924f5e3f4ff202ec93d9c26b9dcd63c3c3e85126b5",
+    "Support/NotificationRules.swift": "5fdf1eba85d1872c4bc972fcb289f1c67d70e8b12b65f7ce0b5a4362eff5265e",
+    "Support/NotificationScreen.swift": "1e9307422e30fd0b73d565e58331c0b1c450774228069ac51efa90989c62e086",
     "Support/OtherApps.swift": "165dfc696861f02159cc53a1fddeaacf156124a5929dd492936a524bd7bc56dc",
     "Support/Panels.swift": "04a858f6e6aae1ca4b5d4cc61bc09c2a340b7c358b686ae9f7db3d58161917e3",
     "Support/PrivacyPrompt.swift": "e552df65bbe391a0c4e5d6a003ef31c37d1847910168a300b2ea64384e01cf2c",

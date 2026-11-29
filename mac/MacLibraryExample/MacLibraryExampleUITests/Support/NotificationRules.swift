@@ -170,14 +170,25 @@ enum SecondsWindow {
     /// N14b `secondsWindow`).
     static let aimInside: Double = 0.5
     /// The longest wait (from second 29.0 to the next 5.5) is 36.5 s; the deadline is 40 s.
-    static let deadline: TimeInterval = 40
+    static let deadline: TimeInterval = deadline(room: margin)
+    /// The room a wait leaves before the end of the window for what comes before the last +1 minute press: one press
+    /// (the scroll and the checks before the click), or two presses with the 2-second check between them (2026-11-29,
+    /// 26 VM: N9's second press came at 30.4 when the wait ended at 2x). Each press is checked (`buttons`).
+    static let onePressRoom: Double = 3
+    static let twoPressRoom: Double = 10
+
+    /// The deadline of a wait that leaves `room`: the longest wait (from `end - room` to the next `start + aimInside`)
+    /// and 3.5 s more (40 s for `margin`).
+    static func deadline(room: Double) -> TimeInterval {
+        60 - end + room + start + aimInside + 3.5
+    }
     /// How many times the window is waited for: once, and once more when the wall clock was stepped during the wait.
     static let waits = 2
 
     /// How long to wait from `second` (0 ≤ second < 60, with fractions) until `aimInside` past the
     /// window's start.
-    static func delay(fromSecond second: Double) -> TimeInterval {
-        if second >= start && second < end - margin { return 0 }
+    static func delay(fromSecond second: Double, room: Double = margin) -> TimeInterval {
+        if second >= start && second < end - room { return 0 }
         if second < start { return start + aimInside - second }
         return 60 - second + start + aimInside
     }
@@ -185,6 +196,9 @@ enum SecondsWindow {
     static func contains(second: Double) -> Bool {
         second >= start && second < end
     }
+
+    /// The +1 minute presses: each is checked to have been clicked inside the window.
+    static let buttons: Set<NotificationButton> = [.showCalendar, .scheduleCalendar]
 }
 
 // MARK: - Overlay before pressing Notification Center (design 5.0)
@@ -282,7 +296,9 @@ struct CenterRead: Equatable {
 }
 
 /// What was pressed and on which macOS (vm26 review v1 A-2): the exceptions seen on 26 apply only on 26 and only to the
-/// press they were seen with; 15 keeps the strict comparison.
+/// press they were seen with. 15 keeps the strict comparison of each read, with two steps before the reads settle let
+/// through for a press of the body only (`highlightLayerStep`, `containerHeightStep`); the settled read is compared as
+/// before (closing review v1, the 15 body-press review C-1).
 struct CenterPressContext: Equatable {
     enum Press: Hashable {
         case body, options, menuItem, promptOptions, promptAnswer
@@ -477,7 +493,9 @@ enum CenterLayoutRule {
     /// - A first read that is `clear` and is the only read is taken as it is.
     /// - Otherwise the reads must settle before `deadline`: the first two reads in a row that are the same groups
     ///   (identifier, frame and parent), the second taken before the deadline, are compared.
-    /// - Every read before that pair must be clear, or, on 26 only, a step of an animation towards the settled read:
+    /// - The one read that ends the reads at once must also be taken before `deadline` (closing review v1 B-1).
+    /// - Every read before that pair must be clear, or, on 15, one of the two steps of a press of the body, or, on 26, a
+    ///   step of an animation towards the settled read:
     ///   every named group inside the box of its frames before and settled (a list anywhere, a group without an
     ///   identifier only when unchanged from before or as the closing prompt). A read that was not is kept: the result
     ///   is `cannotTell` even when the reads settle clear.
@@ -500,7 +518,7 @@ enum CenterLayoutRule {
             return .arrived
         }
         if groupsRead.count == 1 {
-            return verdicts[0] == .clear ? .clear : .cannotTell
+            return verdicts[0] == .clear && reads[0].at <= deadline ? .clear : .cannotTell
         }
         guard let settled = groupsRead.indices.dropFirst().first(where: {
             sameGroups(groupsRead[$0 - 1], groupsRead[$0]) && reads[$0].at <= deadline
@@ -555,13 +573,13 @@ enum CenterLayoutRule {
                 resized.append(group)
             }
         }
-        guard resized.count == 1, let group = resized.first else {
+        // Exactly one group of before is left over, and it is the one read taller or shorter: no other group went
+        // (the 15 body-press review B-1).
+        guard resized.count == 1, let group = resized.first, unnamedBefore.count == 1, let old = unnamedBefore.first else {
             return false
         }
-        return unnamedBefore.contains {
-            $0.parent == group.parent && $0.frame.origin == group.frame.origin && $0.frame.width == group.frame.width &&
-                $0.frame.height != group.frame.height && abs($0.frame.height - group.frame.height) <= containerHeightSlack
-        }
+        return old.parent == group.parent && old.frame.origin == group.frame.origin && old.frame.width == group.frame.width &&
+            old.frame.height != group.frame.height && abs(old.frame.height - group.frame.height) <= containerHeightSlack
     }
 
     static let containerHeightSlack: CGFloat = 2
@@ -569,10 +587,17 @@ enum CenterLayoutRule {
     /// 26: whether `step` lies between the reads before the click and `settled` (an animation half way).
     private static func stepTowards(_ settled: [CenterGroup], _ step: [CenterGroup], beforeClick: [CenterGroup],
                                     pressedRoot: String, context: CenterPressContext) -> Bool {
+        // The closing root, as in `afterClick`: only when the root is gone from the step, and one such group only
+        // (closing review v1 A-1).
+        let rootInStep = !pressedRoot.isEmpty && step.contains { $0.identifier == pressedRoot }
+        var closingTaken = false
         for group in step {
             if group.identifier.isEmpty {
-                let unchanged = beforeClick.contains(group)
-                guard unchanged || closingRoot(group, beforeClick, pressedRoot, context) else { return false }
+                if beforeClick.contains(group) {
+                    continue
+                }
+                guard !rootInStep, !closingTaken, closingRoot(group, beforeClick, pressedRoot, context) else { return false }
+                closingTaken = true
                 continue
             }
             if listIdentifiers.contains(group.identifier) {

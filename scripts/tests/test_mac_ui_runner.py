@@ -2112,13 +2112,19 @@ class NotificationCenterPress(unittest.TestCase):
                                            "element.click()",
                                            "let context = CenterPressContext(press: press, osMajor: SampleUITestCase.osMajorVersion)",
                                            "let clicked = ProcessInfo.processInfo.systemUptime",
-                                           "var reads = [try NotificationCenterRead.read(expecting: banner, at: since())]",
+                                           "var reads = [try NotificationCenterRead.read(expecting: banner, at: since)]",
                                            "while !CenterLayoutRule.readsAreDone(beforeClick: beforePress, reads: reads, ",
-                                           "reads.append(try NotificationCenterRead.read(expecting: banner, at: since()))",
+                                           "reads.append(try NotificationCenterRead.read(expecting: banner, at: since))",
                                            "let verdict = CenterLayoutRule.afterClickSettling(beforeClick: beforePress, reads: reads, "
                                            "deadline: CenterLayoutRule.settleTimeout,",
                                            "switch verdict {")]
         self.assertEqual(order, sorted(order))
+        # The time of a read is taken once its snapshot is walked, never before it (closing review v1 B-1).
+        read = self.text[self.text.index("static func read(expecting banner: BannerAnchor?, at time: () -> TimeInterval)"):]
+        read = read[:read.index("static func openMenuFrames(")]
+        self.assertLess(read.index("root = try center.snapshot()"), read.index("visit(root, parent: nil)"))
+        self.assertLess(read.index("visit(root, parent: nil)"), read.index("at: time()"))
+        self.assertEqual(read.count("time()"), 1)
         # Each press names its kind; only the answer to the permission prompt is `.promptAnswer` (vm26 review v1 A-2).
         for call, press in (("try pressInCenter(element, root: root, press: .body,", 1),
                             ("try pressInCenter(options, root: root, press: .options,", 1),

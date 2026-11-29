@@ -54,13 +54,15 @@ enum NotificationCenterRead {
     /// Groups without an area are left out (nothing on the screen to take a click); a group without an area still
     /// passes its identifier down as the parent. `CenterLayoutRule` compares them (runner review v7: Codex B-1).
     static func groups() throws -> [CenterGroup] {
-        try read(expecting: nil, at: 0).groups
+        try read(expecting: nil, at: { 0 }).groups
     }
 
     /// One read after a click: the groups as `groups()` gives them and, from the same snapshot, the identifier of the
     /// one group whose whole label is `banner`'s (none, or two or more, is nil). The label is compared, never kept
     /// (settle review v1 B-1).
-    static func read(expecting banner: BannerAnchor?, at time: TimeInterval) throws -> CenterRead {
+    /// `time` is read once the snapshot is taken and walked, so a read that ended after a deadline is never counted
+    /// as inside it (closing review v1 B-1).
+    static func read(expecting banner: BannerAnchor?, at time: () -> TimeInterval) throws -> CenterRead {
         let root: XCUIElementSnapshot
         do {
             root = try center.snapshot()
@@ -86,7 +88,7 @@ enum NotificationCenterRead {
             }
         }
         visit(root, parent: nil)
-        return CenterRead(out, at: time, expectedBanner: bannerGroups.count == 1 ? bannerGroups[0] : nil)
+        return CenterRead(out, at: time(), expectedBanner: bannerGroups.count == 1 ? bannerGroups[0] : nil)
     }
 
     /// Frames of the menus of Notification Center that are open now (outside the menu bar, with a
@@ -588,12 +590,12 @@ struct NotificationCenterUI {
         let context = CenterPressContext(press: press, osMajor: SampleUITestCase.osMajorVersion)
         let clicked = ProcessInfo.processInfo.systemUptime
         func since() -> TimeInterval { ProcessInfo.processInfo.systemUptime - clicked }
-        var reads = [try NotificationCenterRead.read(expecting: banner, at: since())]
+        var reads = [try NotificationCenterRead.read(expecting: banner, at: since)]
         while !CenterLayoutRule.readsAreDone(beforeClick: beforePress, reads: reads, pressedRoot: root.groupIdentifier,
                                              context: context, expectingBanner: banner != nil),
               since() < CenterLayoutRule.settleTimeout {
             Thread.sleep(forTimeInterval: min(CenterLayoutRule.settleInterval, max(0, CenterLayoutRule.settleTimeout - since())))
-            reads.append(try NotificationCenterRead.read(expecting: banner, at: since()))
+            reads.append(try NotificationCenterRead.read(expecting: banner, at: since))
         }
         let verdict = CenterLayoutRule.afterClickSettling(beforeClick: beforePress, reads: reads, deadline: CenterLayoutRule.settleTimeout,
                                                           pressedRoot: root.groupIdentifier, context: context)

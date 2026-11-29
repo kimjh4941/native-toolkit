@@ -180,7 +180,7 @@ final class NotificationUITests: SampleUITestCase {
     func testN9_cancelAllClearsBothCalendarRequests() throws {
         executionTimeAllowance = 240
         let token = try requireToken()
-        try screen.waitForSecondsWindow()
+        try screen.waitForSecondsWindow(room: SecondsWindow.twoPressRoom)
         XCTAssertEqual(try screen.run(.showCalendar, token), ok("[showCalendar] success"))
         XCTAssertEqual(try screen.run(.scheduleCalendar, token), ok("[scheduleCalendar] success"))
         let both = try screen.pollList(.getScheduled) { $0.count == 2 }
@@ -292,7 +292,7 @@ final class NotificationUITests: SampleUITestCase {
     func testN16_cancelAllScheduled() throws {
         executionTimeAllowance = 240
         let token = try requireToken()
-        try screen.waitForSecondsWindow()
+        try screen.waitForSecondsWindow(room: SecondsWindow.twoPressRoom)
         XCTAssertEqual(try screen.run(.showCalendar, token), ok("[showCalendar] success"))
         XCTAssertEqual(try screen.run(.scheduleCalendar, token), ok("[scheduleCalendar] success"))
         let both = try screen.pollList(.getScheduled) { $0.count == 2 }

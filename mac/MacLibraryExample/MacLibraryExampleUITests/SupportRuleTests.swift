@@ -358,6 +358,12 @@ final class SupportRuleTests: SampleUITestCase {
         }
         XCTAssertFalse(SecondsWindow.contains(second: 30))
         XCTAssertFalse(SecondsWindow.contains(second: 4.99))
+        XCTAssertEqual(SecondsWindow.buttons, [.showCalendar, .scheduleCalendar])   // each +1 minute press is checked (window B)
+        XCTAssertEqual(SecondsWindow.deadline, 40)
+        for (second, room, delay) in [(19.9, 10.0, 0.0), (20, 10, 45.5), (26.9, 3, 0), (27, 3, 38.5), (4, 10, 1.5)] {
+            XCTAssertEqual(SecondsWindow.delay(fromSecond: second, room: room), delay, accuracy: 0.0001, "second \(second) room \(room)")
+            XCTAssertLessThanOrEqual(delay, SecondsWindow.deadline(room: room))
+        }
     }
 
     func testLaunchCopyIsTwelveHexDigits() {
@@ -530,6 +536,15 @@ final class SupportRuleTests: SampleUITestCase {
                                                     CenterRead(screenOnly, at: 0.6)],
             deadline: 3, pressedRoot: "R", context: CenterPressContext(press: .body, osMajor: 26))
         XCTAssertEqual(settledN21, .clear)
+        // Closing review v1 A-1: before the reads settle, the closing root is taken only when the root is gone, once.
+        func settle26(_ step: [CenterGroup]) -> CenterPressVerdict {
+            CenterLayoutRule.afterClickSettling(beforeClick: [banner], reads: [CenterRead(step, at: 0), CenterRead([], at: 0.3),
+                                                                             CenterRead([], at: 0.6)],
+                                                deadline: 3, pressedRoot: "R", context: CenterPressContext(press: .body, osMajor: 26))
+        }
+        XCTAssertEqual(settle26([lit]), .clear)
+        XCTAssertEqual(settle26([banner, lit]), .cannotTell)   // the root still there
+        XCTAssertEqual(settle26([lit, lit]), .cannotTell)      // two
 
         // NP1 (`Allow`): the highlight moved from the prompt (6 points off its left, 4 off its top) to the banner
         // right below it (6 more to the left, 4 more to the top); right and bottom edges unchanged.
@@ -646,6 +661,7 @@ final class SupportRuleTests: SampleUITestCase {
         XCTAssertEqual(settle(reads([half, done, done])), .clear)                 // a step of the collapse, then settled
         XCTAssertEqual(settle(reads([half, done, done]), os: 15), .cannotTell)    // 15 keeps every step (strict)
         XCTAssertEqual(settle(reads([done])), .clear)                             // one read, clear
+        XCTAssertEqual(settle([CenterRead(done, at: 3.2)]), .cannotTell)          // one read, after the deadline (closing B-1)
         XCTAssertEqual(settle(reads([half, half2, done])), .cannotTell)           // never two the same
         XCTAssertEqual(settle(reads([half, half, done])), .cannotTell)            // settled half way: compared as it is
         XCTAssertEqual(settle([]), .cannotTell)
@@ -687,6 +703,7 @@ final class SupportRuleTests: SampleUITestCase {
         XCTAssertEqual(settleNC1([[screen15, big15, Self.g("S", 664, 40, 344, 73)]]), .arrived)                    // a notification
         XCTAssertEqual(settleNC1([[screen15, big15, Self.g("", 664, 120, 344, 73)]]), .cannotTell)                 // and something else
         XCTAssertEqual(settleNC1([[Self.g("", 0, 0, 1024, 770), Self.g("", 272, 0, 752, 691)]]), .cannotTell)      // two resized
+        XCTAssertEqual(settleNC1([[big15]]), .cannotTell)                    // one resized and another gone (body15 B-1)
 
         // A-1: a step that is not between before and settled is kept, though the reads settle clear.
         let s0 = [Self.g("R", 600, 40, 360, 80), Self.g("T", 600, 130, 360, 80)]

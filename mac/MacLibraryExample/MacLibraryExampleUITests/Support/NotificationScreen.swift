@@ -34,7 +34,20 @@ struct NotificationScreen {
     @discardableResult
     func run(_ button: NotificationButton, _ token: NotificationToken, marker: String? = nil,
              quiet: Bool = true) throws -> String {
-        try run(marker: marker ?? button.resultMarker, quiet: quiet) { try sample.tap(button, token) }
+        let text = try run(marker: marker ?? button.resultMarker, quiet: quiet) { try sample.tap(button, token) }
+        if SecondsWindow.buttons.contains(button) {
+            try expectPressedInSecondsWindow()
+        }
+        return text
+    }
+
+    /// A +1 minute press must itself fall in the window, not only the wait before it: the steps between the wait and
+    /// the click (the result, scrolling, the checks before the press) take time (window review B, 2026-11-29).
+    private func expectPressedInSecondsWindow() throws {
+        let second = Self.secondOfMinute(try lastClickTime())
+        guard SecondsWindow.contains(second: second) else {
+            throw SampleUITestError(.secondsWindow, "the press was at second \(String(format: "%.1f", second)), outside the window")
+        }
     }
 
     @discardableResult
@@ -131,10 +144,11 @@ struct NotificationScreen {
     /// Waits until the clock's second is in [5, 30) before a +1 minute press.
     /// The VM's wall clock may be stepped during the wait (timed set it back by 3.96 s in the 15 VM, 2026-11-29: N14b
     /// `secondsWindow`), so the window is read again and, outside it, waited for once more (`SecondsWindow.waits`).
-    func waitForSecondsWindow(now: () -> Date = Date.init) throws {
+    /// `room`: the seconds left before the window's end for what comes up to the last +1 minute press.
+    func waitForSecondsWindow(room: Double = SecondsWindow.onePressRoom, now: () -> Date = Date.init) throws {
         for _ in 0..<SecondsWindow.waits {
-            let delay = SecondsWindow.delay(fromSecond: Self.secondOfMinute(now()))
-            guard delay <= SecondsWindow.deadline else {
+            let delay = SecondsWindow.delay(fromSecond: Self.secondOfMinute(now()), room: room)
+            guard delay <= SecondsWindow.deadline(room: room) else {
                 throw SampleUITestError(.secondsWindow, "the computed wait \(delay)s is over the deadline")
             }
             if delay > 0 {
