@@ -4,12 +4,14 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "GetAccessBehaviorUseCase")
 
 /// OP-12. Reports how the system currently treats pasteboard reads by this app.
 @MainActor
 public struct GetAccessBehaviorUseCase {
 
-    private let TAG = "GetAccessBehaviorUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -22,7 +24,7 @@ public struct GetAccessBehaviorUseCase {
     ///   does not exist. That is reported as a value rather than an error because not knowing
     ///   the behaviour is a normal state on those versions (M-2).
     public func callAsFunction(scope: PasteboardScope) throws -> ClipboardAccessBehavior {
-        Log.d(TAG, "[callAsFunction] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.accessBehavior(scope: scope)
     }
 }

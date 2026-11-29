@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "DetectValuesUseCase")
 
 /// OP-10. Reads the detected values themselves.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 public struct DetectValuesUseCase {
 
-    private let TAG = "DetectValuesUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -25,7 +27,7 @@ public struct DetectValuesUseCase {
     /// Reads the matched values. Rejects an empty pattern set.
     public func callAsFunction(_ patterns: Set<ClipboardDetectionPattern>,
                                scope: PasteboardScope) async throws -> ClipboardDetectedValues {
-        Log.d(TAG, "[callAsFunction] patterns: \(patterns.count), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         guard !patterns.isEmpty else { throw ClipboardError.emptyDetectionPatterns }
         return try await repository.detectValues(patterns, scope: scope)
     }

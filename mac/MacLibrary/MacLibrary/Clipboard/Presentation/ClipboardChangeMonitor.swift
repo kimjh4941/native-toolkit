@@ -5,6 +5,9 @@
 
 import AppKit
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardChangeMonitor")
 
 /// Polls a pasteboard's change count and reports when it moves.
 ///
@@ -16,7 +19,6 @@ import Foundation
 @MainActor
 final class ClipboardChangeMonitor {
 
-    private let TAG = "ClipboardChangeMonitor"
 
     private let readChangeCount: @MainActor (PasteboardScope) throws -> Int
     private let tracker: ClipboardChangeTracker
@@ -40,7 +42,7 @@ final class ClipboardChangeMonitor {
 
     init(readChangeCount: @escaping @MainActor (PasteboardScope) throws -> Int,
          tracker: ClipboardChangeTracker) {
-        Log.d("ClipboardChangeMonitor", "[init]")
+        logger.debug("[init]")
         self.readChangeCount = readChangeCount
         self.tracker = tracker
     }
@@ -68,7 +70,7 @@ final class ClipboardChangeMonitor {
     func start(scope: PasteboardScope,
                interval: TimeInterval,
                onEvent: @escaping @MainActor (ClipboardChangeEvent) -> Void) throws {
-        Log.d(TAG, "[start] scope: \(ClipboardLog.scope(scope)), interval: \(interval)")
+        logger.debug("[start] scope: \(ClipboardLog.scope(scope), privacy: .public), interval: \(interval, privacy: .public)")
         guard interval > 0, interval <= 60 else {
             throw ClipboardError.invalidConfiguration(
                 "Observation interval must be greater than 0 and at most 60 seconds.")
@@ -90,7 +92,7 @@ final class ClipboardChangeMonitor {
 
     /// Stops observation. Idempotent.
     func stop() {
-        Log.d(TAG, "[stop] observing: \(pollTask != nil)")
+        logger.debug("[stop] observing: \(self.pollTask != nil, privacy: .public)")
         pollTask?.cancel()
         pollTask = nil
         activeObservers.removeAll()
@@ -101,7 +103,7 @@ final class ClipboardChangeMonitor {
     }
 
     private func schedulePolling() {
-        Log.d(TAG, "[schedulePolling] interval: \(interval)")
+        logger.debug("[schedulePolling] interval: \(self.interval, privacy: .public)")
         let current = generation
         let interval = self.interval
         pollTask = Task { [weak self] in
@@ -115,11 +117,11 @@ final class ClipboardChangeMonitor {
 
     /// One comparison. Internal so a test can drive it without waiting for the interval.
     func tick(generation: UInt64) {
-        Log.d(TAG, "[tick] generation: \(generation)")
+        logger.debug("[tick] generation: \(generation, privacy: .public)")
         guard generation == self.generation else {
             // Scheduled by a previous subscription. Delivering it would hand the new
             // subscriber an event about a pasteboard they never asked for (M-5, IT-11).
-            Log.d(TAG, "[tick] discarding stale generation")
+            logger.debug("[tick] discarding stale generation")
             return
         }
         guard let scope, let onEvent else { return }
@@ -128,7 +130,7 @@ final class ClipboardChangeMonitor {
             count = try readChangeCount(scope)
         } catch {
             // The pasteboard disappeared. Stop rather than report an error on every tick.
-            Log.e(TAG, "[tick] scope unreadable, stopping: \(ClipboardLog.scope(scope))")
+            logger.error("[tick] scope unreadable, stopping: \(ClipboardLog.scope(scope), privacy: .public)")
             stop()
             return
         }
@@ -137,7 +139,7 @@ final class ClipboardChangeMonitor {
     }
 
     private func observeApplicationActivation() {
-        Log.d(TAG, "[observeApplicationActivation]")
+        logger.debug("[observeApplicationActivation]")
         let center = NotificationCenter.default
         activeObservers.add(center.addObserver(
             forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
@@ -152,13 +154,13 @@ final class ClipboardChangeMonitor {
     }
 
     private func suspendPolling() {
-        Log.d(TAG, "[suspendPolling]")
+        logger.debug("[suspendPolling]")
         pollTask?.cancel()
         pollTask = nil
     }
 
     private func resumePolling() {
-        Log.d(TAG, "[resumePolling] scope: \(scope.map(ClipboardLog.scope) ?? "nil")")
+        logger.debug("[resumePolling] scope: \(self.scope.map(ClipboardLog.scope) ?? "nil", privacy: .public)")
         guard scope != nil, pollTask == nil else { return }
         // Catch up on whatever happened while the app was inactive before resuming the timer.
         tick(generation: generation)

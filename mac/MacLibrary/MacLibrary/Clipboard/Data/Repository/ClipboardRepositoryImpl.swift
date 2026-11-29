@@ -5,6 +5,9 @@
 
 import AppKit
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardRepositoryImpl")
 
 /// `NSPasteboard` backed implementation of ``ClipboardRepository``.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 final class ClipboardRepositoryImpl {
 
-    private let TAG = "ClipboardRepositoryImpl"
 
     private let validator: ClipboardTypeIdentifierValidator
     /// Resolves handles to the AppKit objects the coordinator owns. Held weakly so the
@@ -35,7 +37,7 @@ final class ClipboardRepositoryImpl {
     /// through `clearContents()` would silently drop the caller's `localOnly` request and
     /// publish the contents to other devices (RK-05, §6.4).
     private func takeOwnership(_ pasteboard: NSPasteboard, localOnly: Bool) -> Int {
-        Log.d(TAG, "[takeOwnership] pasteboard: \(pasteboard.name.rawValue), localOnly: \(localOnly)")
+        logger.debug("[takeOwnership] pasteboard: \(pasteboard.name.rawValue, privacy: .public), localOnly: \(localOnly, privacy: .public)")
         let options: NSPasteboard.ContentsOptions = localOnly ? .currentHostOnly : []
         return pasteboard.prepareForNewContents(with: options)
     }
@@ -48,13 +50,13 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     // MARK: Pasteboard lifetime (T-05)
 
     func createPasteboard(_ request: PasteboardCreationRequest) throws -> PasteboardScope {
-        Log.d(TAG, "[createPasteboard] request: \(ClipboardLog.request(request))")
+        logger.debug("[createPasteboard] request: \(ClipboardLog.request(request), privacy: .public)")
         let (_, scope) = try PasteboardResolver.create(request)
         return scope
     }
 
     func removePasteboard(_ scope: PasteboardScope) throws {
-        Log.d(TAG, "[removePasteboard] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[removePasteboard] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         // The guard runs before the scope is resolved, so there is no path that reaches
         // releaseGlobally() on a standard pasteboard (RK-07).
         guard !PasteboardResolver.isStandard(scope) else {
@@ -69,8 +71,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     func write(_ content: ClipboardContent,
                options: ClipboardCopyOptions,
                scope: PasteboardScope) throws -> PasteboardOwnership {
-        Log.d(TAG, "[write] content: \(ClipboardLog.content(content)), "
-              + "localOnly: \(options.localOnly), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[write] content: \(ClipboardLog.content(content), privacy: .public), localOnly: \(options.localOnly, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         // Items are built before ownership is taken so that a malformed identifier leaves the
         // pasteboard untouched rather than emptied.
@@ -84,8 +85,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
 
     func append(_ content: ClipboardContent,
                 ownership: PasteboardOwnership) throws -> PasteboardOwnership {
-        Log.d(TAG, "[append] content: \(ClipboardLog.content(content)), "
-              + "scope: \(ClipboardLog.scope(ownership.scope)), expected: \(ownership.changeCount)")
+        logger.debug("[append] content: \(ClipboardLog.content(content), privacy: .public), scope: \(ClipboardLog.scope(ownership.scope), privacy: .public), expected: \(ownership.changeCount, privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(ownership.scope)
         // Appending only works while this app still owns the pasteboard. Another owner makes
         // writeObjects return false without changing anything, so the mismatch is reported
@@ -109,8 +109,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
                        types: [String],
                        options: ClipboardCopyOptions,
                        scope: PasteboardScope) throws -> PasteboardOwnership {
-        Log.d(TAG, "[writePromised] handle: \(handle.id), types: \(ClipboardLog.types(types)), "
-              + "scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[writePromised] handle: \(handle.id, privacy: .public), types: \(ClipboardLog.types(types), privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         guard !types.isEmpty else {
             throw ClipboardError.emptyRepresentations(itemIndex: 0)
         }
@@ -136,7 +135,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     // MARK: Reading (T-04)
 
     func read(scope: PasteboardScope) throws -> ClipboardReadResult {
-        Log.d(TAG, "[read] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[read] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         guard let items = pasteboard.pasteboardItems else {
             throw ClipboardError.pasteboardUnavailable(name: pasteboard.name.rawValue)
@@ -146,15 +145,14 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     }
 
     func readData(utType: String, scope: PasteboardScope) throws -> Data? {
-        Log.d(TAG, "[readData] utType: \(utType), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[readData] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         // A type that is not present is an ordinary outcome, not a failure (M-1).
         return pasteboard.data(forType: NSPasteboard.PasteboardType(utType))
     }
 
     func snapshot(matchingTypes: [String]?, scope: PasteboardScope) throws -> ClipboardSnapshot {
-        Log.d(TAG, "[snapshot] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil"), "
-              + "scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[snapshot] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil", privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         if let matchingTypes, matchingTypes.isEmpty {
             // An empty filter would silently match nothing, which reads as "the pasteboard is
             // empty" at the call site. Rejecting it keeps the two cases distinguishable.
@@ -182,14 +180,14 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     // MARK: Clearing and observing (T-04)
 
     func clear(scope: PasteboardScope) throws -> Int {
-        Log.d(TAG, "[clear] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[clear] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         // The only use of clearContents() in the whole type (§6.4).
         return pasteboard.clearContents()
     }
 
     func changeCount(scope: PasteboardScope) throws -> Int {
-        Log.d(TAG, "[changeCount] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[changeCount] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try PasteboardResolver.resolve(scope).changeCount
     }
 
@@ -204,7 +202,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
 
     func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>,
                         scope: PasteboardScope) async throws -> Set<ClipboardDetectionPattern> {
-        Log.d(TAG, "[detectPatterns] patterns: \(patterns.count), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectPatterns] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         guard #available(macOS 15.4, *) else {
             throw ClipboardError.detectionUnavailable(minimumOS: Self.detectionMinimumOS)
         }
@@ -218,7 +216,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
 
     func detectValues(_ patterns: Set<ClipboardDetectionPattern>,
                       scope: PasteboardScope) async throws -> ClipboardDetectedValues {
-        Log.d(TAG, "[detectValues] patterns: \(patterns.count), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectValues] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         guard #available(macOS 15.4, *) else {
             throw ClipboardError.detectionUnavailable(minimumOS: Self.detectionMinimumOS)
         }
@@ -231,7 +229,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     }
 
     func detectMetadata(scope: PasteboardScope) async throws -> ClipboardDetectedMetadata {
-        Log.d(TAG, "[detectMetadata] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectMetadata] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         guard #available(macOS 15.4, *) else {
             throw ClipboardError.detectionUnavailable(minimumOS: Self.detectionMinimumOS)
         }
@@ -244,7 +242,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     }
 
     func accessBehavior(scope: PasteboardScope) throws -> ClipboardAccessBehavior {
-        Log.d(TAG, "[accessBehavior] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[accessBehavior] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         // Resolved first: an unusable scope is an error even on versions that cannot report
         // the behaviour.
         let pasteboard = try PasteboardResolver.resolve(scope)
@@ -266,16 +264,25 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     /// A cancelled task keeps the standard `CancellationError` shape at the boundary but is
     /// reported as ``ClipboardError/cancelled`` here, because the detection operations are the
     /// only ones that use it (R5-M10).
-    private static func detectionError(from error: any Error) -> ClipboardError {
+    ///
+    /// A refusal comes as `NSCocoaErrorDomain` 67587: measured in stage 1a-11 (macOS 15 and 26)
+    /// for a denied `detectValues` prompt, and for `detectMetadata` without any prompt (where the
+    /// pasteboard had no metadata to report, or access was refused: the two cannot be told apart).
+    /// `NSUserCancelledError` is kept as a refusal too (stage 1b C4, Swift design 8.6).
+    static func detectionError(from error: any Error) -> ClipboardError {
         if error is CancellationError {
             return .cancelled
         }
         let nsError = error as NSError
         // The system reports a refused pasteboard read as an error rather than as an empty
         // result, so the caller can tell "denied" from "nothing matched" (RK-03).
-        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSUserCancelledError {
+        if nsError.domain == NSCocoaErrorDomain
+            && (nsError.code == detectionDeniedCode || nsError.code == NSUserCancelledError) {
             return .detectionDenied
         }
         return .detectionFailed(nsError.localizedDescription)
     }
+
+    /// The `NSCocoaErrorDomain` code of a refused detection (stage 1a-11).
+    static let detectionDeniedCode = 67587
 }

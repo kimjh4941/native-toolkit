@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ReadContentUseCase")
 
 /// OP-03. Reads every item and every representation.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 public struct ReadContentUseCase {
 
-    private let TAG = "ReadContentUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -24,7 +26,7 @@ public struct ReadContentUseCase {
 
     /// Reads every item and representation.
     public func callAsFunction(scope: PasteboardScope) throws -> ClipboardReadResult {
-        Log.d(TAG, "[callAsFunction] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.read(scope: scope)
     }
 }

@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardUseCases")
 
 /// Every clipboard use case, assembled once and handed to the manager.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 public struct ClipboardUseCases {
 
-    private let TAG = "ClipboardUseCases"
 
     // MARK: Content
 
@@ -65,7 +67,7 @@ public struct ClipboardUseCases {
                 registry: any ClipboardPromiseRegistry,
                 typeValidator: any ClipboardTypeIdentifierValidating,
                 limits: ClipboardLimits = .default) {
-        Log.d("ClipboardUseCases", "[init] limits: \(limits.maxTotalBytes)")
+        logger.debug("[init] limits: \(limits.maxTotalBytes, privacy: .public)")
         let validator = ClipboardContentValidator(limits: limits, typeValidator: typeValidator)
         let tracker = ClipboardChangeTracker()
 

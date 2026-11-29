@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "GetSnapshotUseCase")
 
 /// OP-05. Describes a pasteboard's types without reading any payload.
 ///
@@ -12,7 +15,6 @@ import Foundation
 @MainActor
 public struct GetSnapshotUseCase {
 
-    private let TAG = "GetSnapshotUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -26,8 +28,7 @@ public struct GetSnapshotUseCase {
     ///   be indistinguishable from an empty pasteboard at the call site.
     public func callAsFunction(matchingTypes: [String]?,
                                scope: PasteboardScope) throws -> ClipboardSnapshot {
-        Log.d(TAG, "[callAsFunction] matchingTypes: "
-              + "\(matchingTypes.map(ClipboardLog.types) ?? "nil"), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil", privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.snapshot(matchingTypes: matchingTypes, scope: scope)
     }
 }

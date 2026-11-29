@@ -5,6 +5,9 @@
 
 import AppKit
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "PasteboardResolver")
 
 /// Turns a ``PasteboardScope`` into the `NSPasteboard` it names.
 ///
@@ -14,7 +17,6 @@ import Foundation
 enum PasteboardResolver {
 
     // nonisolated so that `resolve` can log from any isolation domain.
-    private nonisolated static let TAG = "PasteboardResolver"
 
     /// Pasteboards owned by the system. Releasing any of these would break other apps, so the
     /// remove operation refuses them (RK-07).
@@ -37,7 +39,7 @@ enum PasteboardResolver {
     /// instance across a boundary avoids the crossing instead of asserting it is safe. The
     /// function touches no actor state; it only constructs or returns an `NSPasteboard`.
     nonisolated static func resolve(_ scope: PasteboardScope) throws -> NSPasteboard {
-        Log.d(TAG, "[resolve] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[resolve] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         switch scope {
         case .general:
             return .general
@@ -56,7 +58,7 @@ enum PasteboardResolver {
     ///
     /// - Throws: ``ClipboardError/invalidPasteboardName(_:)`` for an empty name.
     static func create(_ request: PasteboardCreationRequest) throws -> (NSPasteboard, PasteboardScope) {
-        Log.d(TAG, "[create] request: \(ClipboardLog.request(request))")
+        logger.debug("[create] request: \(ClipboardLog.request(request), privacy: .public)")
         switch request {
         case .named(let name):
             guard !name.isEmpty else {
@@ -76,7 +78,7 @@ enum PasteboardResolver {
     /// matches one of the standard names, which is possible because a caller can construct
     /// ``PasteboardScope/named(_:)`` with any string.
     static func isStandard(_ scope: PasteboardScope) -> Bool {
-        Log.d(TAG, "[isStandard] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[isStandard] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         switch scope {
         case .general:
             return true

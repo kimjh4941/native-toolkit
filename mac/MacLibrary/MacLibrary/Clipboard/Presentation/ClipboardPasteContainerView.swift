@@ -6,6 +6,12 @@
 import AppKit
 import Foundation
 import Synchronization
+import os
+
+private let clipboardPasteContainerViewLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardPasteContainerView")
+private let pasteCancellationLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "PasteCancellation")
+private let pasteLifetimeGateLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "PasteLifetimeGate")
+private let pasteViewLifetimeLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "PasteViewLifetime")
 
 /// Hosts a paste button and cancels its loader when it goes away.
 ///
@@ -34,7 +40,6 @@ import Synchronization
 @MainActor
 final class ClipboardPasteContainerView: NSView {
 
-    private let TAG = "ClipboardPasteContainerView"
 
     /// Closes the gate and cancels the loader when the view goes away. Only released, never read.
     private let lifetime: PasteViewLifetime
@@ -45,7 +50,7 @@ final class ClipboardPasteContainerView: NSView {
          content: NSView,
          gate: PasteLifetimeGate = PasteLifetimeGate(),
          onCancel: @escaping @MainActor (ClipboardPasteHandle) -> Void) {
-        Log.d("ClipboardPasteContainerView", "[init] handle: \(handle.id)")
+        clipboardPasteContainerViewLogger.debug("[init] handle: \(handle.id, privacy: .public)")
         self.lifetime = PasteViewLifetime(
             gate: gate, cancellation: PasteCancellation(handle: handle, onCancel: onCancel))
         super.init(frame: .zero)
@@ -83,13 +88,13 @@ final class PasteCancellation {
     private let onCancel: @MainActor (ClipboardPasteHandle) -> Void
 
     init(handle: ClipboardPasteHandle, onCancel: @escaping @MainActor (ClipboardPasteHandle) -> Void) {
-        Log.d("PasteCancellation", "[init] handle: \(handle.id)")
+        pasteCancellationLogger.debug("[init] handle: \(handle.id, privacy: .public)")
         self.handle = handle
         self.onCancel = onCancel
     }
 
     isolated deinit {
-        Log.d("PasteCancellation", "[deinit] handle: \(handle.id)")
+        pasteCancellationLogger.debug("[deinit] handle: \(self.handle.id, privacy: .public)")
         onCancel(handle)
     }
 }
@@ -104,7 +109,7 @@ final class PasteLifetimeGate: Sendable {
     private let closed = Atomic<Bool>(false)
 
     init() {
-        Log.d("PasteLifetimeGate", "[init]")
+        pasteLifetimeGateLogger.debug("[init]")
     }
 
     /// `true` until the owning view goes away.
@@ -114,7 +119,7 @@ final class PasteLifetimeGate: Sendable {
 
     /// Closes the gate. Idempotent.
     func close() {
-        Log.d("PasteLifetimeGate", "[close]")
+        pasteLifetimeGateLogger.debug("[close]")
         closed.store(true, ordering: .releasing)
     }
 }
@@ -130,7 +135,7 @@ final class PasteViewLifetime: Sendable {
     private let cancellation: PasteCancellation
 
     init(gate: PasteLifetimeGate, cancellation: PasteCancellation) {
-        Log.d("PasteViewLifetime", "[init]")
+        pasteViewLifetimeLogger.debug("[init]")
         self.gate = gate
         self.cancellation = cancellation
     }

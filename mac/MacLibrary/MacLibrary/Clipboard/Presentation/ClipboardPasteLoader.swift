@@ -5,6 +5,9 @@
 
 import Foundation
 import UniformTypeIdentifiers
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardPasteLoader")
 
 /// Loads the items behind a paste button into domain values.
 ///
@@ -27,7 +30,6 @@ import UniformTypeIdentifiers
 @MainActor
 final class ClipboardPasteLoader {
 
-    private let TAG = "ClipboardPasteLoader"
 
     /// What a provider can be asked for. `NSItemProvider` is not `Sendable`, so the loader is
     /// written against this instead: the AppKit type is adapted at the call site and the logic
@@ -71,8 +73,7 @@ final class ClipboardPasteLoader {
          validator: any ClipboardTypeIdentifierValidating,
          gate: PasteLifetimeGate = PasteLifetimeGate(),
          onPaste: @escaping @MainActor (ClipboardPasteResult) -> Void) throws {
-        Log.d("ClipboardPasteLoader", "[init] acceptedTypes: \(ClipboardLog.types(acceptedTypes)), "
-              + "timeout: \(timeout)")
+        logger.debug("[init] acceptedTypes: \(ClipboardLog.types(acceptedTypes), privacy: .public), timeout: \(timeout, privacy: .public)")
         guard !acceptedTypes.isEmpty else {
             throw ClipboardError.invalidTypeIdentifier("")
         }
@@ -91,7 +92,7 @@ final class ClipboardPasteLoader {
 
     /// Loads every source and delivers one result for this press.
     func load(from sources: [any Source]) {
-        Log.d(TAG, "[load] sources: \(sources.count)")
+        logger.debug("[load] sources: \(sources.count, privacy: .public)")
         guard !isCancelled, gate.isOpen else { return }
 
         // Supersede whatever the previous press was doing.
@@ -126,7 +127,7 @@ final class ClipboardPasteLoader {
 
     /// Cancels the current press and refuses any further one. Idempotent.
     func cancel() {
-        Log.d(TAG, "[cancel] generation: \(generation)")
+        logger.debug("[cancel] generation: \(self.generation, privacy: .public)")
         isCancelled = true
         stopInFlightWork()
     }
@@ -146,7 +147,7 @@ final class ClipboardPasteLoader {
     private func record(index: Int,
                         outcome: Result<ClipboardItemData, ClipboardError>,
                         generation current: UInt64) {
-        Log.d(TAG, "[record] index: \(index), generation: \(current)")
+        logger.debug("[record] index: \(index, privacy: .public), generation: \(current, privacy: .public)")
         guard current == generation, deliveredGeneration != current else {
             // A superseded press, or one that has already reported.
             return
@@ -163,7 +164,7 @@ final class ClipboardPasteLoader {
     }
 
     private func settleByDeadline(generation current: UInt64, seconds: Int) {
-        Log.d(TAG, "[settleByDeadline] generation: \(current), pending: \(pending.count)")
+        logger.debug("[settleByDeadline] generation: \(current, privacy: .public), pending: \(self.pending.count, privacy: .public)")
         guard current == generation, deliveredGeneration != current else { return }
         // Whatever has not answered is recorded as timed out, so every input index appears in
         // exactly one of the two arrays. The provider tasks are not awaited: one of them may
@@ -177,8 +178,7 @@ final class ClipboardPasteLoader {
     }
 
     private func deliver(generation current: UInt64) {
-        Log.d(TAG, "[deliver] generation: \(current), items: \(items.count), "
-              + "failures: \(failures.count)")
+        logger.debug("[deliver] generation: \(current, privacy: .public), items: \(self.items.count, privacy: .public), failures: \(self.failures.count, privacy: .public)")
         // The gate is checked as well as `isCancelled`: the view may be gone while its
         // cancellation is still on its way to the main actor (0f review v1, Codex A-1).
         guard !isCancelled, gate.isOpen, current == generation, deliveredGeneration != current else { return }
@@ -192,7 +192,7 @@ final class ClipboardPasteLoader {
         // lock could deadlock. What remains is the moment between this check and the call: a
         // view released off the main thread at that very moment can still see this one result.
         guard gate.isOpen else {
-            Log.d(TAG, "[deliver] the view is gone; dropping generation: \(current)")
+            logger.debug("[deliver] the view is gone; dropping generation: \(current, privacy: .public)")
             return
         }
         onPaste(result)

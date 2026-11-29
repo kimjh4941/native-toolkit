@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "DetectPatternsUseCase")
 
 /// OP-09. Reports which of the requested patterns the pasteboard contains.
 ///
@@ -12,7 +15,6 @@ import Foundation
 @MainActor
 public struct DetectPatternsUseCase {
 
-    private let TAG = "DetectPatternsUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -25,7 +27,7 @@ public struct DetectPatternsUseCase {
     ///   ``ClipboardError/detectionUnavailable(minimumOS:)`` below macOS 15.4.
     public func callAsFunction(_ patterns: Set<ClipboardDetectionPattern>,
                                scope: PasteboardScope) async throws -> Set<ClipboardDetectionPattern> {
-        Log.d(TAG, "[callAsFunction] patterns: \(patterns.count), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         // An empty request would always answer "nothing found", which reads as a negative
         // result rather than as a caller mistake.
         guard !patterns.isEmpty else { throw ClipboardError.emptyDetectionPatterns }

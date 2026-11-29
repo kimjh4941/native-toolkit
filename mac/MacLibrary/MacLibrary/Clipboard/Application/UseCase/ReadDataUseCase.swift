@@ -4,12 +4,14 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ReadDataUseCase")
 
 /// OP-04. Reads the bytes for one uniform type identifier.
 @MainActor
 public struct ReadDataUseCase {
 
-    private let TAG = "ReadDataUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -21,7 +23,7 @@ public struct ReadDataUseCase {
     /// - Returns: `nil` when the pasteboard carries no such type. A missing type is an ordinary
     ///   outcome, not a failure (M-1).
     public func callAsFunction(utType: String, scope: PasteboardScope) throws -> Data? {
-        Log.d(TAG, "[callAsFunction] utType: \(utType), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.readData(utType: utType, scope: scope)
     }
 }

@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "CreatePasteboardUseCase")
 
 /// OP-07. Creates or fetches a pasteboard.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 public struct CreatePasteboardUseCase {
 
-    private let TAG = "CreatePasteboardUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -25,7 +27,7 @@ public struct CreatePasteboardUseCase {
     /// - Returns: The scope naming the pasteboard. For a unique request the name is chosen by
     ///   the system, so the returned scope is the only way to address it later.
     public func callAsFunction(_ request: PasteboardCreationRequest) throws -> PasteboardScope {
-        Log.d(TAG, "[callAsFunction] request: \(ClipboardLog.request(request))")
+        logger.debug("[callAsFunction] request: \(ClipboardLog.request(request), privacy: .public)")
         return try repository.createPasteboard(request)
     }
 }

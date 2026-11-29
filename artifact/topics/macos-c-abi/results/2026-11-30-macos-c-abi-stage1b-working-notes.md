@@ -218,3 +218,44 @@ A 4（どれも致命的）。Support の押す前の確かめと S20 の流れ�
 ### 3.7 Codex の確かめの終わりと、信頼する部分のハッシュの固定し直し
 
 C3 の UI テストと Support の変更は、Codex のレビュー v1（A 4）、確かめ v2（A 2）、確かめ v3（A 0・B 0・C 0）を通った（`review/c3-share-codex-v1.md`〜`v3.md`。押す前の確かめと VM の境界に穴が無いことも v1〜v3 で確かめられた）。親の指示で、`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift`（`736a1bea…`）と `Support/SharePicker.swift`（`40668448…`）を `hashes` の今の値に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 と S18〜S20 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。
+
+## C1・C2 の VM（2026-11-29 夜。途中）
+
+- **19:40 の 26 の全件の回**: 作業ツリーを渡した回（`[vm] handed over 220 files of mac/`、19:40 ごろ）で、C2 の途中の変更が混ざっている見込みのため、C1 の確かめに使わない。単体テストの段で止めたので、ランナーが記録する `mac/` の木のハッシュは出ていない（回のフォルダーも残っていない）
+- **C1（`5f4e33b0` の `git archive`）の単体テスト、26 の VM**: `MacLibrary` のスキームを `xcodebuild test` で流したところ、約 1 分で 414 件の結果が出た後、**`RequestBoxTests/concurrentClosesLeaveExactlyOneWinner` で 47 分止まった**（`sample` で、4 つのスレッドが `RequestBoxTests.swift:139` の `while arrived.load(...) < threads {}` を回り続け、テストの本体は 137 行の `DispatchQueue.concurrentPerform` の中）。VM の CPU は 4 つ（15・26 とも `hw.ncpu=4`）で、`concurrentPerform(iterations: 8)` が 4 つのスレッドでしか回らないと、8 つが揃うのを待つ回り待ちが終わらない。テストの書き方の不備で、ライブラリの不具合ではない（HEAD `c97ed1f6` でも同じ書き方）。回は止めた
+
+## 4. C4 Clipboard（T6）
+
+### 4.1 変えたもの
+
+| 所 | 中身 | 設計 |
+|---|---|---|
+| `ClipboardRepositoryImpl.detectionError(from:)` | `NSCocoaErrorDomain` 67587（1a-11 で測った拒否の値。`detectValues` の拒否と、確認なしの `detectMetadata`）を `detectionDenied` に写す。`NSUserCancelledError` も拒否のまま。テストのために internal の static にした | 8.6、1a-11 |
+| `MacClipboardManager` の `requestBox:` の口 | `detectPatterns`・`detectValues`・`detectMetadata` の `async throws` 版と callback 版、`nonisolated cancelLoad(_:)`（付録 A のとおり）。箱が最初に閉じた 1 回で完了し、取り消しの後の system の答えは捨てる。取り消しの後に始まる前なら system を呼ばない。使用中の箱は今の case の `invalidConfiguration`（`ClipboardError` は 10.1 で「今のまま」なので、`invalidRequest` を足さなかった） | SW-15、8.6 |
+| `Clipboard/Presentation/ClipboardChangeHub.swift`（public） | `ClipboardChangeHub`（`add`・`remove`）と `ClipboardObservation`。scope ごとに 1 つの監視、間隔は登録の最小、最後の登録で止める、受け手は登録の順。`MacClipboardManager.changes` で取る。今の `startObserving` は hub の 1 つの枠（呼ぶたびにその枠だけを替え、新しい登録が失敗したら前の枠はそのまま）、`stopObserving` はその枠だけを外す | SW-16 |
+| DocC（`MacClipboardManager` の「保証しないこと」） | `detectMetadata` が確認なしに拒否と同じ値を返すこと、通常の読み出しの拒否は空と見分けられないこと、確認の間も main は止まらず `requestBox:` の口と `cancelLoad` で待つのをやめられること | 8.6、第 1 部 5.15 |
+| Clipboard のログ（29 ファイル、117 か所） | `Log.d` / `Log.e` を、ファイルの `os.Logger`（category は型名。1 つのファイルに型が複数あれば型ごと）に置き換えた。補間はすべて `privacy: .public` で、中身は今の `ClipboardLog` の形・長さ・hash（本文・名前は出さない）。`ClipboardLog` は伏せ方の helper として残した（機械で置き換え、閉じ括弧の中で property を読む 8 か所に `self.` を足した） | SW-24、8.7 |
+| ログの監査 | `ClipboardLogAuditTests` を `Common/LibraryLogAuditTests.swift`（suite も `LibraryLogAuditTests`）に移して広げた。Clipboard・Common・Dialog・Share の `os.Logger` と `Log` の呼び出しを読み、補間ごとに `privacy:` があること、`.public` は件数・真偽値・`logName`・`ClipboardLog`・短い名の一覧だけ、`.private` は出さない値（タイトル・本文・内容・パス・返信など）でないことを照らす。規則そのものの試験と、根ごとに値が見つかることと下限（74 ファイル・347 の値に対し 70・330）も見る。通知は C5・C6 で加える。同じ規則を Python で書いて今のソースに当て、違反 0 を確かめた（テストは流していない） | SW-24、8.7 |
+| `agent-rules/coding-rules/mac.md` | 「確かめ」の行を `LibraryLogAuditTests` に | - |
+| `MacLibraryExampleTests/ClipboardSampleTests.swift`（VM で落ちた `theSampleNeverLogsTheCallerSuppliedName` の直し） | ログの呼び出しを数える所（`logCalls`）が `Log.` だけを探していたので、C1 の後のサンプルの形（`logger.debug(...)`、`viewModelLogger.error(...)`）も呼び出しとして拾うようにした。呼び出しの文から名前と名前を運ぶ値が無いことを照らす目的と、Clipboard の画面から 5 つ以上を求める下限はそのまま（今は 11） | 親の指示 |
+
+**サンプルと UI テスト**: C4 では変えていない（Clipboard の UI テストは確認の画面に頼るものが多く、新しい口の場面は設計書 13.2 の見込みに無い）。Support は変えていない。
+
+### 4.2 足したテスト
+
+`ClipboardCancellableDetectionTests` 7（取り消さなければ答えが 1 回、待っている間の取り消しはすぐ `cancelled` で後の答えは捨てる、別のスレッドからの取り消し、始まる前の取り消しは system を呼ばない、使用中の箱は 2 つ目だけが失敗、失敗はそのまま、67587 と `NSUserCancelledError` は拒否でほかは失敗）、`ClipboardChangeHubTests` 5（間隔は最小で最後に止まる、登録の順に受け外したら止まる、配っている間に外した登録は呼ばない、間違った間隔と読めない scope は何も登録しない、`startObserving` は 1 つの枠で `stopObserving` はそれだけを外す）、`LibraryLogAuditTests` 4（`ClipboardLogAuditTests` の 3 件を移し、規則の試験 1 件を足した）。`MockClipboardRepository` に、検出を待たせる門と呼んだ数を足した。
+
+### 4.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0。途中で作業ツリーの `RequestBoxTests.swift` に別の作業の未コミットの変更があり（`DispatchGroup.wait` が非同期の文脈で組めなかった）、そのファイルだけ HEAD の版にした写しで組んだ。その後その変更は作業ツリーから無くなった |
+| swiftinterface | `MacLibrary-after-1b-c4.swiftinterface`、差は `2026-11-30-stage1b-c4.diff`。`changes`、`requestBox:` の 6 つの口、`cancelLoad`、`ClipboardChangeHub`、`ClipboardObservation` だけで、付録 A のとおり。26.3 と 26.6 で型検査が通った |
+| 監査表 | `ClipboardLogAuditTests` を外し、`LibraryLogAuditTests`・`ClipboardCancellableDetectionTests`・`ClipboardChangeHubTests` を `suites` に（後のものは scope の値 `.general` 23 か所を理由つきで許す）。`MockClipboardRepository` の語は変わらない。`treeHash` を取り直し（`9a4b659d…`）、`review` は null。仮のレビューで 34 の suite が選ばれ問題 0 |
+| ランナーの自己テスト | 2 件落ちる: 列挙の fixture（UI の D18〜D21・S18〜S20）と、`Audit.test_the_repository_table_is_bound_to_the_tree`（単体テストの列挙の fixture `xcresult-unit-tests.json` に `ClipboardLogAuditTests` が残っている）。どちらも VM で列挙を取り直せば直る |
+
+### 4.4 VM で確かめること（C4）
+
+- 単体テストの全件。特に `LibraryLogAuditTests`（Python で照らした規則が Swift でも違反 0 か）、`ClipboardCancellableDetectionTests`、`ClipboardChangeHubTests`、サンプルの `ClipboardSampleTests/theSampleNeverLogsTheCallerSuppliedName`
+- 基準との差: `ClipboardLogAuditTests` の 3 件が `LibraryLogAuditTests` に名を変えた（増減の理由）
+- 1a-11 の場面で、`detectValues` の拒否が `detectionDenied`（1514）になること（以前は `detectionFailed`）。Clipboard の UI テストの全件

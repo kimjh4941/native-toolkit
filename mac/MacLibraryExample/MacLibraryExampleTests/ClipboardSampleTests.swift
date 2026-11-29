@@ -372,17 +372,25 @@ struct ClipboardSampleTests {
         return uses
     }
 
-    /// Every `Log.` call, gathered across the lines it is written over.
+    /// The start of a log call: the logger's name (or `Log`) and the call.
+    static var logCallStart: Regex<(Substring, Substring)> {
+        /(?:^|[^A-Za-z_])((?:Log\.[deiw]|[A-Za-z]*[lL]ogger\.(?:debug|info|error|warning|notice|log|fault))\()/
+    }
+
+    /// Every log call, gathered across the lines it is written over.
     ///
     /// A per-line filter misses a call whose value sits on a continuation line, which is the
     /// shape the defect would take.
+    ///
+    /// Since stage 1b C1 the sample writes through its own `os.Logger` (`logger.debug(...)`,
+    /// `viewModelLogger.error(...)`); the 1.x `Log.d(...)` form is still recognised.
     static func logCalls(in text: String) -> [String] {
         var calls: [String] = []
         var current: String?
         var depth = 0
         for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
-            if current == nil, let start = line.range(of: "Log.") {
-                current = String(line[start.lowerBound...])
+            if current == nil, let match = line.firstMatch(of: logCallStart) {
+                current = String(line[match.output.1.startIndex...])
                 depth = 0
             } else if current != nil {
                 current! += " " + line.trimmingCharacters(in: .whitespaces)

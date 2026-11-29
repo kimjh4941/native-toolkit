@@ -5,6 +5,9 @@
 
 import AppKit
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "MacClipboardManager")
 
 /// Callback for an operation that produces a value.
 ///
@@ -57,11 +60,19 @@ public typealias ClipboardVoidCallback =
 /// - **Metadata detection can fail where you would expect an empty answer.**
 ///   ``detectMetadata(scope:)`` reports a failure for a pasteboard the system cannot
 ///   describe, which includes plain text. "Nothing to report" and "could not report" are not
-///   distinguishable.
+///   distinguishable: measured on macOS 15 and 26, it reports ``ClipboardError/detectionDenied``
+///   without asking the user, the same value as a refusal.
+/// - **A refused read is not an error.** When the user refuses the system's question,
+///   ``detectValues(_:scope:)`` and ``detectPatterns(_:scope:)`` throw
+///   ``ClipboardError/detectionDenied``, but ``read(scope:)``, ``readData(utType:scope:)`` and
+///   ``snapshot(matchingTypes:scope:)`` find no value, which cannot be told apart from an empty
+///   pasteboard.
+/// - **The question does not block the app.** While the system's question is open the main
+///   thread keeps running and other completions arrive; a detection completes when the user
+///   answered. Use the `requestBox:` forms and ``cancelLoad(_:)`` to stop waiting.
 @MainActor
 public final class MacClipboardManager {
 
-    private let TAG = "MacClipboardManager"
 
     /// Shared instance using the real pasteboard.
     public static let shared = MacClipboardManager()
@@ -82,7 +93,10 @@ public final class MacClipboardManager {
     /// layer's concrete types, and a hard coded one cannot be replaced by a test (R11-M5).
     private let typeValidator: any ClipboardTypeIdentifierValidating
     private let useCases: ClipboardUseCases
-    private let monitor: ClipboardChangeMonitor
+    /// The receivers of pasteboard changes (SW-16).
+    private let hub: ClipboardChangeHub
+    /// The hub registration of ``startObserving(scope:interval:onEvent:)``: each start replaces it.
+    private var startObservingSlot: ClipboardObservation?
 
     /// Builds the default object graph.
     ///
@@ -108,7 +122,7 @@ public final class MacClipboardManager {
     init(coordinator: ClipboardSystemCoordinator,
          useCases: ClipboardUseCases,
          typeValidator: any ClipboardTypeIdentifierValidating) {
-        Log.d("MacClipboardManager", "[init]")
+        logger.debug("[init]")
         self.coordinator = coordinator
         self.useCases = useCases
         self.typeValidator = typeValidator
@@ -116,10 +130,17 @@ public final class MacClipboardManager {
         // check is not reported again by the poller.
         // Through the use case, never the repository: `common.md` forbids a manager reaching
         // the data layer directly, because logic added on that path is unreachable by tests.
-        self.monitor = ClipboardChangeMonitor(
-            readChangeCount: { [useCases] scope in try useCases.changeCount(scope: scope) },
-            tracker: useCases.changeTracker)
+        self.hub = ClipboardChangeHub(makeMonitor: { [useCases] in
+            ClipboardChangeMonitor(
+                readChangeCount: { [useCases] scope in try useCases.changeCount(scope: scope) },
+                tracker: useCases.changeTracker)
+        })
     }
+
+    /// The receivers of pasteboard changes: register as many as needed, each with its scope and
+    /// interval (SW-16). ``startObserving(scope:interval:onEvent:)`` manages one registration of
+    /// it.
+    public var changes: ClipboardChangeHub { hub }
 
     // MARK: - Error conversion
 
@@ -190,8 +211,7 @@ public final class MacClipboardManager {
     public func copy(_ content: ClipboardContent,
                      options: ClipboardCopyOptions = .default,
                      scope: PasteboardScope = .general) async throws -> PasteboardOwnership {
-        Log.d(TAG, "[copy] content: \(ClipboardLog.content(content)), "
-              + "localOnly: \(options.localOnly), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[copy] content: \(ClipboardLog.content(content), privacy: .public), localOnly: \(options.localOnly, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.copy(content, options: options, scope: scope)
     }
 
@@ -205,8 +225,7 @@ public final class MacClipboardManager {
                      options: ClipboardCopyOptions = .default,
                      scope: PasteboardScope = .general,
                      completion: ClipboardCallbackResult<PasteboardOwnership>?) {
-        Log.d(TAG, "[copy:completion] content: \(ClipboardLog.content(content)), "
-              + "localOnly: \(options.localOnly), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[copy:completion] content: \(ClipboardLog.content(content), privacy: .public), localOnly: \(options.localOnly, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         complete(completion) { try useCases.copy(content, options: options, scope: scope) }
     }
 
@@ -220,8 +239,7 @@ public final class MacClipboardManager {
     @discardableResult
     public func append(_ content: ClipboardContent,
                        ownership: PasteboardOwnership) async throws -> PasteboardOwnership {
-        Log.d(TAG, "[append] content: \(ClipboardLog.content(content)), "
-              + "scope: \(ClipboardLog.scope(ownership.scope))")
+        logger.debug("[append] content: \(ClipboardLog.content(content), privacy: .public), scope: \(ClipboardLog.scope(ownership.scope), privacy: .public)")
         return try useCases.append(content, ownership: ownership)
     }
 
@@ -234,8 +252,7 @@ public final class MacClipboardManager {
     public func append(_ content: ClipboardContent,
                        ownership: PasteboardOwnership,
                        completion: ClipboardCallbackResult<PasteboardOwnership>?) {
-        Log.d(TAG, "[append:completion] content: \(ClipboardLog.content(content)), "
-              + "scope: \(ClipboardLog.scope(ownership.scope))")
+        logger.debug("[append:completion] content: \(ClipboardLog.content(content), privacy: .public), scope: \(ClipboardLog.scope(ownership.scope), privacy: .public)")
         complete(completion) { try useCases.append(content, ownership: ownership) }
     }
 
@@ -248,7 +265,7 @@ public final class MacClipboardManager {
     ///   as plain text (RK-24). Do not assume a read mirrors a write.
     @discardableResult
     public func read(scope: PasteboardScope = .general) async throws -> ClipboardReadResult {
-        Log.d(TAG, "[read] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[read] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.read(scope: scope)
     }
 
@@ -260,7 +277,7 @@ public final class MacClipboardManager {
     /// `nil` performs the operation without reporting the result.
     public func read(scope: PasteboardScope = .general,
                      completion: ClipboardCallbackResult<ClipboardReadResult>?) {
-        Log.d(TAG, "[read:completion] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[read:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         complete(completion) { try useCases.read(scope: scope) }
     }
 
@@ -273,7 +290,7 @@ public final class MacClipboardManager {
     @discardableResult
     public func readData(utType: String,
                          scope: PasteboardScope = .general) async throws -> Data? {
-        Log.d(TAG, "[readData] utType: \(utType), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[readData] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.readData(utType: utType, scope: scope)
     }
 
@@ -286,7 +303,7 @@ public final class MacClipboardManager {
     public func readData(utType: String,
                          scope: PasteboardScope = .general,
                          completion: ClipboardCallbackResult<Data>?) {
-        Log.d(TAG, "[readData:completion] utType: \(utType), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[readData:completion] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         completeOptional(completion) { try useCases.readData(utType: utType, scope: scope) }
     }
 
@@ -299,8 +316,7 @@ public final class MacClipboardManager {
     @discardableResult
     public func snapshot(matchingTypes: [String]? = nil,
                          scope: PasteboardScope = .general) async throws -> ClipboardSnapshot {
-        Log.d(TAG, "[snapshot] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil"), "
-              + "scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[snapshot] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil", privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.snapshot(matchingTypes: matchingTypes, scope: scope)
     }
 
@@ -313,9 +329,7 @@ public final class MacClipboardManager {
     public func snapshot(matchingTypes: [String]? = nil,
                          scope: PasteboardScope = .general,
                          completion: ClipboardCallbackResult<ClipboardSnapshot>?) {
-        Log.d(TAG, "[snapshot:completion] "
-              + "matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil"), "
-              + "scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[snapshot:completion] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil", privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         complete(completion) { try useCases.snapshot(matchingTypes: matchingTypes, scope: scope) }
     }
 
@@ -328,7 +342,7 @@ public final class MacClipboardManager {
     ///   It is **not** a count of the items that were removed.
     @discardableResult
     public func clear(scope: PasteboardScope = .general) async throws -> Int {
-        Log.d(TAG, "[clear] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[clear] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.clear(scope: scope)
     }
 
@@ -340,7 +354,7 @@ public final class MacClipboardManager {
     /// `nil` performs the operation without reporting the result.
     public func clear(scope: PasteboardScope = .general,
                       completion: ClipboardCallbackResult<Int>?) {
-        Log.d(TAG, "[clear:completion] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[clear:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         complete(completion) { try useCases.clear(scope: scope) }
     }
 
@@ -353,7 +367,7 @@ public final class MacClipboardManager {
     ///   on a named one (RK-06).
     @discardableResult
     public func createPasteboard(_ request: PasteboardCreationRequest) async throws -> PasteboardScope {
-        Log.d(TAG, "[createPasteboard] request: \(ClipboardLog.request(request))")
+        logger.debug("[createPasteboard] request: \(ClipboardLog.request(request), privacy: .public)")
         return try useCases.createPasteboard(request)
     }
 
@@ -365,7 +379,7 @@ public final class MacClipboardManager {
     /// `nil` performs the operation without reporting the result.
     public func createPasteboard(_ request: PasteboardCreationRequest,
                                  completion: ClipboardCallbackResult<PasteboardScope>?) {
-        Log.d(TAG, "[createPasteboard:completion] request: \(ClipboardLog.request(request))")
+        logger.debug("[createPasteboard:completion] request: \(ClipboardLog.request(request), privacy: .public)")
         complete(completion) { try useCases.createPasteboard(request) }
     }
 
@@ -379,7 +393,7 @@ public final class MacClipboardManager {
     /// - Note: No `@discardableResult`, unlike the operations above: this returns `Void`, and
     ///   the attribute would produce a warning there.
     public func removePasteboard(_ scope: PasteboardScope) async throws {
-        Log.d(TAG, "[removePasteboard] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[removePasteboard] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         try useCases.removePasteboard(scope)
     }
 
@@ -391,7 +405,7 @@ public final class MacClipboardManager {
     /// `nil` performs the operation without reporting the result.
     public func removePasteboard(_ scope: PasteboardScope,
                                  completion: ClipboardVoidCallback?) {
-        Log.d(TAG, "[removePasteboard:completion] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[removePasteboard:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         completeVoid(completion) { try useCases.removePasteboard(scope) }
     }
 
@@ -401,7 +415,7 @@ public final class MacClipboardManager {
     @discardableResult
     public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>,
                                scope: PasteboardScope = .general) async throws -> Set<ClipboardDetectionPattern> {
-        Log.d(TAG, "[detectPatterns] patterns: \(patterns.count), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectPatterns] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try await useCases.detectPatterns(patterns, scope: scope)
     }
 
@@ -414,8 +428,7 @@ public final class MacClipboardManager {
     public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>,
                                scope: PasteboardScope = .general,
                                completion: ClipboardCallbackResult<Set<ClipboardDetectionPattern>>?) {
-        Log.d(TAG, "[detectPatterns:completion] patterns: \(patterns.count), "
-              + "scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectPatterns:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         Task { @MainActor in
             await complete(completion) { try await useCases.detectPatterns(patterns, scope: scope) }
         }
@@ -430,7 +443,7 @@ public final class MacClipboardManager {
     @discardableResult
     public func detectValues(_ patterns: Set<ClipboardDetectionPattern>,
                              scope: PasteboardScope = .general) async throws -> ClipboardDetectedValues {
-        Log.d(TAG, "[detectValues] patterns: \(patterns.count), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectValues] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try await useCases.detectValues(patterns, scope: scope)
     }
 
@@ -443,8 +456,7 @@ public final class MacClipboardManager {
     public func detectValues(_ patterns: Set<ClipboardDetectionPattern>,
                              scope: PasteboardScope = .general,
                              completion: ClipboardCallbackResult<ClipboardDetectedValues>?) {
-        Log.d(TAG, "[detectValues:completion] patterns: \(patterns.count), "
-              + "scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectValues:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         Task { @MainActor in
             await complete(completion) { try await useCases.detectValues(patterns, scope: scope) }
         }
@@ -455,7 +467,7 @@ public final class MacClipboardManager {
     /// Reads the limited metadata the system exposes without the contents.
     @discardableResult
     public func detectMetadata(scope: PasteboardScope = .general) async throws -> ClipboardDetectedMetadata {
-        Log.d(TAG, "[detectMetadata] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectMetadata] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try await useCases.detectMetadata(scope: scope)
     }
 
@@ -467,10 +479,122 @@ public final class MacClipboardManager {
     /// `nil` performs the operation without reporting the result.
     public func detectMetadata(scope: PasteboardScope = .general,
                                completion: ClipboardCallbackResult<ClipboardDetectedMetadata>?) {
-        Log.d(TAG, "[detectMetadata:completion] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[detectMetadata:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         Task { @MainActor in
             await complete(completion) { try await useCases.detectMetadata(scope: scope) }
         }
+    }
+
+    // MARK: - Cancellable detection (SW-15)
+
+    /// ``detectPatterns(_:scope:)`` that can be cancelled with ``cancelLoad(_:)``.
+    ///
+    /// - Parameter requestBox: The box to cancel the request with. A box belongs to one request:
+    ///   one already used fails with ``ClipboardError/invalidConfiguration(_:)``.
+    /// - Throws: ``ClipboardError/cancelled`` when cancelled before the system answered (the
+    ///   system's answer is then dropped), or what ``detectPatterns(_:scope:)`` throws.
+    public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
+                               requestBox: RequestBox) async throws -> Set<ClipboardDetectionPattern> {
+        logger.debug("[detectPatterns:box] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        return try await awaitCancellable(requestBox) { [useCases] in try await useCases.detectPatterns(patterns, scope: scope) }
+    }
+
+    /// Callback form of ``detectPatterns(_:scope:requestBox:)``. `completion` runs exactly once on
+    /// the main actor: the result, the failure, or ``ClipboardError/cancelled``.
+    public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
+                               requestBox: RequestBox,
+                               completion: ClipboardCallbackResult<Set<ClipboardDetectionPattern>>?) {
+        logger.debug("[detectPatterns:box:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        startCancellable(requestBox, work: { [useCases] in try await useCases.detectPatterns(patterns, scope: scope) },
+                         deliver: { completion?($0.success, $0.value, $0.code, $0.message) })
+    }
+
+    /// ``detectValues(_:scope:)`` that can be cancelled with ``cancelLoad(_:)``.
+    ///
+    /// - Important: This reads the contents, and the system may ask the user first. While the
+    ///   question is open the main thread keeps running and other completions arrive; this one
+    ///   comes when the user answered, or at once with ``ClipboardError/cancelled`` after
+    ///   ``cancelLoad(_:)``. A refusal is ``ClipboardError/detectionDenied``.
+    /// - Parameter requestBox: The box to cancel the request with. A box belongs to one request:
+    ///   one already used fails with ``ClipboardError/invalidConfiguration(_:)``.
+    public func detectValues(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
+                             requestBox: RequestBox) async throws -> ClipboardDetectedValues {
+        logger.debug("[detectValues:box] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        return try await awaitCancellable(requestBox) { [useCases] in try await useCases.detectValues(patterns, scope: scope) }
+    }
+
+    /// Callback form of ``detectValues(_:scope:requestBox:)``. `completion` runs exactly once on
+    /// the main actor: the result, the failure, or ``ClipboardError/cancelled``.
+    public func detectValues(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
+                             requestBox: RequestBox,
+                             completion: ClipboardCallbackResult<ClipboardDetectedValues>?) {
+        logger.debug("[detectValues:box:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        startCancellable(requestBox, work: { [useCases] in try await useCases.detectValues(patterns, scope: scope) },
+                         deliver: { completion?($0.success, $0.value, $0.code, $0.message) })
+    }
+
+    /// ``detectMetadata(scope:)`` that can be cancelled with ``cancelLoad(_:)``.
+    ///
+    /// - Parameter requestBox: The box to cancel the request with. A box belongs to one request:
+    ///   one already used fails with ``ClipboardError/invalidConfiguration(_:)``.
+    public func detectMetadata(scope: PasteboardScope = .general,
+                               requestBox: RequestBox) async throws -> ClipboardDetectedMetadata {
+        logger.debug("[detectMetadata:box] scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        return try await awaitCancellable(requestBox) { [useCases] in try await useCases.detectMetadata(scope: scope) }
+    }
+
+    /// Callback form of ``detectMetadata(scope:requestBox:)``. `completion` runs exactly once on
+    /// the main actor: the result, the failure, or ``ClipboardError/cancelled``.
+    public func detectMetadata(scope: PasteboardScope = .general, requestBox: RequestBox,
+                               completion: ClipboardCallbackResult<ClipboardDetectedMetadata>?) {
+        logger.debug("[detectMetadata:box:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        startCancellable(requestBox, work: { [useCases] in try await useCases.detectMetadata(scope: scope) },
+                         deliver: { completion?($0.success, $0.value, $0.code, $0.message) })
+    }
+
+    /// Cancels the detection of `requestBox`: its completion comes at once with
+    /// ``ClipboardError/cancelled`` (also when the detection has not started yet), and the
+    /// system's answer is dropped when it comes. Nothing happens when it already completed.
+    /// Any thread.
+    nonisolated public func cancelLoad(_ requestBox: RequestBox) {
+        logger.debug("[cancelLoad] isClosed: \(requestBox.isClosed, privacy: .public)")
+        requestBox.close(.canceled)
+    }
+
+    /// One cancellable detection: the box decides the one completion (the answer, the failure,
+    /// or the cancellation, whichever closes it first).
+    private func startCancellable<T: Sendable>(_ box: RequestBox,
+                                               work: @escaping @MainActor () async throws -> T,
+                                               deliver: @escaping @MainActor @Sendable (CancellableOutcome<T>) -> Void) {
+        logger.debug("[startCancellable] isClosed: \(box.isClosed, privacy: .public)")
+        guard box.attach({ deliver(CancellableOutcome<T>($0)) }) else {
+            let error = ClipboardError.invalidConfiguration("The request box is already used by another request.")
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { deliver(CancellableOutcome<T>(error)) }
+            }
+            return
+        }
+        guard !box.isClosed else { return }
+        Task { @MainActor in
+            do {
+                let value = try await work()
+                box.close(.completed(Result<T, ClipboardError>.success(value)))
+            } catch {
+                box.close(.completed(Result<T, ClipboardError>.failure(Self.clipboardError(error))))
+            }
+        }
+    }
+
+    private func awaitCancellable<T: Sendable>(_ box: RequestBox,
+                                               work: @escaping @MainActor () async throws -> T) async throws -> T {
+        let outcome = await withCheckedContinuation { (continuation: CheckedContinuation<CancellableOutcome<T>, Never>) in
+            startCancellable(box, work: work) { continuation.resume(returning: $0) }
+        }
+        return try outcome.result.get()
+    }
+
+    nonisolated private static func clipboardError(_ error: any Error) -> ClipboardError {
+        (error as? ClipboardError) ?? .unknown(String(describing: type(of: error)))
     }
 
     // MARK: - OP-12 accessBehavior
@@ -482,7 +606,7 @@ public final class MacClipboardManager {
     ///
     /// - Returns: ``ClipboardAccessBehavior/unavailable`` below macOS 15.4.
     public func accessBehavior(scope: PasteboardScope = .general) throws -> ClipboardAccessBehavior {
-        Log.d(TAG, "[accessBehavior] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[accessBehavior] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.accessBehavior(scope: scope)
     }
 
@@ -494,6 +618,10 @@ public final class MacClipboardManager {
     /// observation with the new configuration rather than failing, so a caller never ends up
     /// silently observing an old scope (M-5).
     ///
+    /// Since 2.0.0 this is one registration of ``changes``: each call replaces only that
+    /// registration, and ``stopObserving()`` removes only it. Registrations added to ``changes``
+    /// keep receiving (using both, the same change arrives twice).
+    ///
     /// - Important: Polling is suspended while the app is inactive and catches up on
     ///   reactivation, so a change made by another app is reported when this app returns to
     ///   the foreground rather than as it happens (RK-11).
@@ -503,16 +631,24 @@ public final class MacClipboardManager {
     public func startObserving(scope: PasteboardScope = .general,
                                interval: TimeInterval = MacClipboardManager.defaultObservationInterval,
                                onEvent: @escaping @MainActor (ClipboardChangeEvent) -> Void) throws {
-        Log.d(TAG, "[startObserving] scope: \(ClipboardLog.scope(scope)), interval: \(interval)")
-        try monitor.start(scope: scope, interval: interval, onEvent: onEvent)
+        logger.debug("[startObserving] scope: \(ClipboardLog.scope(scope), privacy: .public), interval: \(interval, privacy: .public)")
+        let registration = try hub.add(scope: scope, interval: interval) { event in onEvent(event) }
+        if let previous = startObservingSlot {
+            hub.remove(previous)
+        }
+        startObservingSlot = registration
     }
 
     // MARK: - OP-14 stopObserving
 
-    /// Stops reporting pasteboard changes. Idempotent and non throwing.
+    /// Stops reporting pasteboard changes to ``startObserving(scope:interval:onEvent:)``.
+    /// Idempotent and non throwing. The registrations of ``changes`` keep receiving.
     public func stopObserving() {
-        Log.d(TAG, "[stopObserving]")
-        monitor.stop()
+        logger.debug("[stopObserving]")
+        if let previous = startObservingSlot {
+            hub.remove(previous)
+            startObservingSlot = nil
+        }
     }
 
     // MARK: - OP-15 checkForegroundChange
@@ -527,7 +663,7 @@ public final class MacClipboardManager {
     /// - Returns: `true` on the first call for a scope, because the caller has not seen that
     ///   pasteboard before.
     public func checkForegroundChange(scope: PasteboardScope = .general) throws -> Bool {
-        Log.d(TAG, "[checkForegroundChange] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[checkForegroundChange] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.checkForegroundChange(scope: scope)
     }
 
@@ -554,8 +690,7 @@ public final class MacClipboardManager {
                                 timeout: TimeInterval = 15,
                                 onPaste: @escaping @MainActor (ClipboardPasteResult) -> Void)
     throws -> NSView {
-        Log.d(TAG, "[makePasteButton] acceptedTypes: \(ClipboardLog.types(acceptedTypes)), "
-              + "timeout: \(timeout)")
+        logger.debug("[makePasteButton] acceptedTypes: \(ClipboardLog.types(acceptedTypes), privacy: .public), timeout: \(timeout, privacy: .public)")
         return try PasteButtonFactory.makePasteButton(
             acceptedTypes: acceptedTypes,
             timeout: timeout,
@@ -565,4 +700,26 @@ public final class MacClipboardManager {
             onPaste: onPaste)
     }
 
+}
+
+/// The one result of a cancellable detection, in the shapes of both forms.
+struct CancellableOutcome<T: Sendable>: Sendable {
+    let result: Result<T, ClipboardError>
+
+    init(_ outcome: RequestBoxOutcome) {
+        switch outcome {
+        case .completed(let value as Result<T, ClipboardError>): result = value
+        case .canceled: result = .failure(.cancelled)
+        default: result = .failure(.cancelled)
+        }
+    }
+
+    init(_ error: ClipboardError) {
+        result = .failure(error)
+    }
+
+    var success: Bool { if case .success = result { return true } else { return false } }
+    var value: T? { try? result.get() }
+    var code: Int { if case .failure(let error) = result { return error.errorCode } else { return 0 } }
+    var message: String? { if case .failure(let error) = result { return error.errorMessage } else { return nil } }
 }

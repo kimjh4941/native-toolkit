@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "CopyContentUseCase")
 
 /// OP-01. Validates content, then takes ownership of the pasteboard and writes it.
 ///
@@ -14,7 +17,6 @@ import Foundation
 @MainActor
 public struct CopyContentUseCase {
 
-    private let TAG = "CopyContentUseCase"
 
     private let repository: any ClipboardRepository
     private let registry: any ClipboardPromiseRegistry
@@ -33,8 +35,7 @@ public struct CopyContentUseCase {
     public func callAsFunction(_ content: ClipboardContent,
                                options: ClipboardCopyOptions,
                                scope: PasteboardScope) throws -> PasteboardOwnership {
-        Log.d(TAG, "[callAsFunction] content: \(ClipboardLog.content(content)), "
-              + "localOnly: \(options.localOnly), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] content: \(ClipboardLog.content(content), privacy: .public), localOnly: \(options.localOnly, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         try validator.validate(content)
         guard validator.shouldUseLazyProvision(content), let item = content.items.first else {
             return try repository.write(content, options: options, scope: scope)
@@ -46,7 +47,7 @@ public struct CopyContentUseCase {
     private func writeLazily(_ item: ClipboardItemData,
                              options: ClipboardCopyOptions,
                              scope: PasteboardScope) throws -> PasteboardOwnership {
-        Log.d(TAG, "[writeLazily] reps: \(item.representations.count)")
+        logger.debug("[writeLazily] reps: \(item.representations.count, privacy: .public)")
         // Captured by value so the closure is Sendable and the bytes outlive this call.
         let representations = item.representations
         let types = representations.keys.sorted()

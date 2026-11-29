@@ -5,6 +5,9 @@
 
 import AppKit
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardSystemCoordinator")
 
 /// The single owner of every system object the clipboard feature registers.
 ///
@@ -16,20 +19,19 @@ import Foundation
 @MainActor
 final class ClipboardSystemCoordinator {
 
-    private let TAG = "ClipboardSystemCoordinator"
 
     private var lazyProviders: [PasteboardPromiseHandle: LazyProviderRegistration] = [:]
     private var pasteLoaders: [ClipboardPasteHandle: ClipboardPasteLoader] = [:]
 
     init() {
-        Log.d("ClipboardSystemCoordinator", "[init]")
+        logger.debug("[init]")
     }
 
     // MARK: - Paste loaders
 
     /// Takes ownership of a paste loader for as long as its view exists.
     func registerPasteLoader(_ loader: ClipboardPasteLoader) -> ClipboardPasteHandle {
-        Log.d(TAG, "[registerPasteLoader]")
+        logger.debug("[registerPasteLoader]")
         let handle = ClipboardPasteHandle()
         pasteLoaders[handle] = loader
         return handle
@@ -44,7 +46,7 @@ final class ClipboardSystemCoordinator {
     /// view's `PasteLifetimeGate` is closed first (but for the moment of its last check before
     /// `onPaste`; see `ClipboardPasteContainerView`).
     func cancelPaste(_ handle: ClipboardPasteHandle) {
-        Log.d(TAG, "[cancelPaste] handle: \(handle.id)")
+        logger.debug("[cancelPaste] handle: \(handle.id, privacy: .public)")
         guard let loader = pasteLoaders[handle] else { return }
         loader.cancel()
         pasteLoaders[handle] = nil
@@ -75,7 +77,7 @@ extension ClipboardSystemCoordinator: ClipboardPromiseRegistry {
 
     func registerLazyProvider(types: [String],
                               provide: @escaping @Sendable (String) -> Data?) -> PasteboardPromiseHandle {
-        Log.d(TAG, "[registerLazyProvider] types: \(ClipboardLog.types(types))")
+        logger.debug("[registerLazyProvider] types: \(ClipboardLog.types(types), privacy: .public)")
         let handle = PasteboardPromiseHandle()
         let provider = LazyDataProvider(provide: provide, onFinished: { [weak self] in
             // The callback is nonisolated, so releasing hops back to the main actor.
@@ -86,7 +88,7 @@ extension ClipboardSystemCoordinator: ClipboardPromiseRegistry {
     }
 
     func releaseLazyProvider(_ handle: PasteboardPromiseHandle) {
-        Log.d(TAG, "[releaseLazyProvider] handle: \(handle.id)")
+        logger.debug("[releaseLazyProvider] handle: \(handle.id, privacy: .public)")
         lazyProviders[handle] = nil
     }
 }
@@ -96,7 +98,7 @@ extension ClipboardSystemCoordinator: ClipboardPromiseRegistry {
 extension ClipboardSystemCoordinator: PromiseObjectLookup {
 
     func lazyProvider(for handle: PasteboardPromiseHandle) -> (any NSPasteboardItemDataProvider)? {
-        Log.d(TAG, "[lazyProvider] handle: \(handle.id)")
+        logger.debug("[lazyProvider] handle: \(handle.id, privacy: .public)")
         return lazyProviders[handle]?.provider
     }
 }

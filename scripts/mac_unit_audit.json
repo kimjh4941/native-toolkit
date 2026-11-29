@@ -2,10 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-30",
-  "auditedBy": "Claude (stage 1b C3 re-audit)",
+  "auditedBy": "Claude (stage 1b C4 re-audit)",
   "auditedModel": "Claude",
   "review": null,
-  "treeHash": "1f3077a34692e3b6200fea55fa3662f6b5947ac9c9b1a74fbd29292f6b02871b",
+  "treeHash": "9a4b659d4f524621ac36d798cba0867193b78d075aa7b9b9699a293565c782a8",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -59,12 +59,6 @@
       "suite": "ClipboardDocumentationTests",
       "file": "Clipboard/ClipboardDocumentationTests.swift",
       "reason": "reads the Swift sources of MacLibrary/Clipboard through #filePath and checks their text (the tree is in treeHash; the Unity plugin's sources are no longer read since stage 0e)",
-      "allowed": []
-    },
-    {
-      "suite": "ClipboardLogAuditTests",
-      "file": "Clipboard/ClipboardLogAuditTests.swift",
-      "reason": "reads the Swift sources of MacLibrary/Clipboard through #filePath and checks their text (the tree is in treeHash; since stage 0e the only root, named exactly by auditHasSubjects)",
       "allowed": []
     },
     {
@@ -216,6 +210,30 @@
       "file": "Share/ShareRequestTests.swift",
       "reason": "MacShareManager(repository:) over a repository stand-in in the file (its presentPicker waits on a continuation the test resumes; no ShareRepositoryImpl, SharePickerPresenter or window); the requests wait in the manager's own ModalPresentationQueue on the main run loop; nothing is shown",
       "allowed": []
+    },
+    {
+      "suite": "LibraryLogAuditTests",
+      "file": "Common/LibraryLogAuditTests.swift",
+      "reason": "reads the library's Swift sources (Clipboard, Common, Dialog, Share) as text and checks the log calls' interpolations, and calls ClipboardLog's pure description helpers; replaces ClipboardLogAuditTests (stage 1b C4)",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardCancellableDetectionTests",
+      "file": "Clipboard/Manager/ClipboardCancellableDetectionTests.swift",
+      "reason": "MacClipboardManager(coordinator:useCases:typeValidator:) over MockClipboardRepository (its detections wait on a gate the test opens); the refusal mapping is a static function on NSError values; no pasteboard is touched",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardChangeHubTests",
+      "file": "Clipboard/Presentation/ClipboardChangeHubTests.swift",
+      "reason": "ClipboardChangeHub over monitors that read a change count from a closure (no pasteboard), plus a MacClipboardManager over MockClipboardRepository; the monitors' polling tasks and NSApplication activation observers are stopped when the registrations are removed",
+      "allowed": [
+        {
+          "word": ".general",
+          "count": 23,
+          "reason": "a scope value given to the hub, whose monitors read a change count from a closure, or to MacClipboardManager over MockClipboardRepository; never resolved to a pasteboard"
+        }
+      ]
     }
   ],
   "helpers": [

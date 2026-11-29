@@ -5,6 +5,9 @@
 
 import Foundation
 import UniformTypeIdentifiers
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardTypeIdentifierValidator")
 
 /// Validates uniform type identifiers against `UTType`.
 ///
@@ -13,7 +16,6 @@ import UniformTypeIdentifiers
 @MainActor
 final class ClipboardTypeIdentifierValidator: ClipboardTypeIdentifierValidating {
 
-    private let TAG = "ClipboardTypeIdentifierValidator"
 
     init() {}
 
@@ -30,7 +32,7 @@ final class ClipboardTypeIdentifierValidator: ClipboardTypeIdentifierValidating 
     /// `ClipboardTypeIdentifierValidatorTests` pins every probed case so a change in a future
     /// macOS fails a test rather than production.
     func isValid(_ identifier: String) -> Bool {
-        Log.d(TAG, "[isValid] identifier: \(identifier)")
+        logger.debug("[isValid] identifier: \(identifier, privacy: .public)")
         let segments = identifier.split(separator: ".", omittingEmptySubsequences: false)
         // A single segment is rejected: "abc" fails, "a.b" is accepted.
         guard segments.count >= 2 else { return false }
@@ -51,7 +53,7 @@ final class ClipboardTypeIdentifierValidator: ClipboardTypeIdentifierValidating 
     /// also selects `public.utf8-plain-text`. An identifier that does not resolve conforms to
     /// nothing, and therefore never matches.
     func conforms(_ identifier: String, to other: String) -> Bool {
-        Log.d(TAG, "[conforms] identifier: \(identifier), other: \(other)")
+        logger.debug("[conforms] identifier: \(identifier, privacy: .public), other: \(other, privacy: .public)")
         // A type always conforms to itself. The equality check comes first because an app's own
         // undeclared identifier has no `UTType`, and without this a filter naming that exact
         // type would never match the item it was written as.
@@ -66,7 +68,7 @@ final class ClipboardTypeIdentifierValidator: ClipboardTypeIdentifierValidating 
     /// ``ClipboardError/emptyTypeFilter`` before reaching this point; the behaviour here keeps
     /// the function total rather than duplicating that check.
     func conforms(_ identifier: String, toAnyOf others: [String]) -> Bool {
-        Log.d(TAG, "[conforms] identifier: \(identifier), others: \(ClipboardLog.types(others))")
+        logger.debug("[conforms] identifier: \(identifier, privacy: .public), others: \(ClipboardLog.types(others), privacy: .public)")
         return others.contains { conforms(identifier, to: $0) }
     }
 }

@@ -4,12 +4,14 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClearClipboardUseCase")
 
 /// OP-06. Empties a pasteboard.
 @MainActor
 public struct ClearClipboardUseCase {
 
-    private let TAG = "ClearClipboardUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -20,7 +22,7 @@ public struct ClearClipboardUseCase {
 
     /// - Returns: The change count after clearing.
     public func callAsFunction(scope: PasteboardScope) throws -> Int {
-        Log.d(TAG, "[callAsFunction] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.clear(scope: scope)
     }
 }

@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardChangeTracker")
 
 /// Remembers the last change count seen for each scope.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 public final class ClipboardChangeTracker {
 
-    private let TAG = "ClipboardChangeTracker"
 
     private var lastSeen: [PasteboardScope: Int] = [:]
 
@@ -26,7 +28,7 @@ public final class ClipboardChangeTracker {
     /// pasteboard before, so its contents are new to them.
     @discardableResult
     public func hasChanged(scope: PasteboardScope, changeCount: Int) -> Bool {
-        Log.d(TAG, "[hasChanged] scope: \(ClipboardLog.scope(scope)), changeCount: \(changeCount)")
+        logger.debug("[hasChanged] scope: \(ClipboardLog.scope(scope), privacy: .public), changeCount: \(changeCount, privacy: .public)")
         let previous = lastSeen[scope]
         lastSeen[scope] = changeCount
         return previous != changeCount
@@ -34,13 +36,13 @@ public final class ClipboardChangeTracker {
 
     /// Forgets a scope, so the next observation counts as a change again.
     public func reset(scope: PasteboardScope) {
-        Log.d(TAG, "[reset] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[reset] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         lastSeen[scope] = nil
     }
 
     /// Forgets every scope.
     public func resetAll() {
-        Log.d(TAG, "[resetAll]")
+        logger.debug("[resetAll]")
         lastSeen.removeAll()
     }
 }
