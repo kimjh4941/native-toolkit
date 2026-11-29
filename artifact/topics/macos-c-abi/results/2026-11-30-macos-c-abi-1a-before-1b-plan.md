@@ -206,3 +206,8 @@ VM の入れ替え（止めて起こし、資格を確かめる）を足して�
 
 - 試作の直し（リポジトリの `results/probes/1b-pre/` の中。コミットは親）: `common/log.swift` と `mm12-launch-state/main.swift`（引数の無い起き直しと、投稿の 2 秒後に終わる）、`1a11-clipboard-privacy/uitest/Clip1a11Tests.swift`（ボタンの title も見る）。26 の MM-13 の消し方は VM の中の一時の script で、リポジトリには入れていない（`ncreset.sh` を 26 に合わせるかは親の判断）
 - 両方の VM の作業用のフォルダー、試作の `.app`、試作の通知の設定・`defaults`・container、試作の落ちた記録は消した
+
+### 7.10 `ncreset.sh` を 26 に合わせた（2026-11-29 夜）
+
+- `results/probes/0a-uitest-spike/scripts/ncreset.sh`: 26 以上では usernoted の group container の設定から外す（`defaults export` → `apps` から外す → `defaults import` → usernoted と NotificationCenter を起こし直す。0d のランナーの 26 の戻し方と同じ形）。15 は前と同じ `com.apple.ncprefs` を書く。VM の外では動かない（`kern.hv_vmm_present` を見る）
+- 確かめ: 26 と 15 の VM で 1 回ずつ、MM-13 の許可のテストで許可を与えた後に `ncreset.sh` で戻し（26: apps 63 → 62、15: 60 → 59）、続く拒否のテストで問い合わせがまた出て、拒否が届いた（`UNErrorDomain` 1、状態 `denied`）
