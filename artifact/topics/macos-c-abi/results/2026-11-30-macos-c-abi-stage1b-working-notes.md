@@ -591,3 +591,8 @@ v1 の指摘はすべて直っていると両者が確かめた。全文は `scr
 | ログの監査（Python の写し） | 101 ファイル、517 の値で違反 0 |
 | 監査表 | `MacNotificationManagerTests`・`NotificationOperationTests` の理由を直した。`treeHash` を取り直し（`ae8d4e15…`）、`review` は null。仮のレビューで 40 の suite が選ばれ問題 0 |
 | ランナー | 自己テストの落ちは列挙の fixture の 2 件だけ。Support は変えていない |
+
+### 11.4 Codex v3（A 0・B 0・C 1）と、1b のレビューを閉じたこと
+
+- C-1（列の共通の契約と SW-13 に「Share は完了まで枠を持つ」「2 つ目は presenter が断る」が残る）: `ModalPresentationKind` と `ModalPresentationItem.start` の説明を「ピッカーが閉じるか Share が完了するかの早い方で枠を返し、Share が完了するまで列が 2 つ目を断る」に、SW-13 を「2 つ目は列が受付の時点で断る」「Dialog はピッカーが閉じるまで待つ」に直した（コメントと設計書だけ。`MacLibrary` の 4 回のビルドはエラー 0・警告 0、監査表の `treeHash` を `70b7ca5d…` に取り直し、`review` は null）
+- 1b のレビューは v3 で致命的 0 になり閉じた。まとめは `reviews/2026-11-29-macos-c-abi-stage1b-review.md`。測ってから決める 2 件（11.1・11.2）は VM の結果待ち

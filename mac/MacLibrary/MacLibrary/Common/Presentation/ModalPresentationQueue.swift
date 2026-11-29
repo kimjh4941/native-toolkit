@@ -10,7 +10,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 private let environmentLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "AppKitModalPresentationEnvironment")
 
 /// The two kinds of items of the queue (SW-13): a dialog or panel holds the slot until its
-/// `runModal()` returns; a share picker holds it until the share completes.
+/// `runModal()` returns; a share picker holds it until its picker closes or the share completes,
+/// whichever comes first (the queue then refuses a second share until the share completed).
 enum ModalPresentationKind: Sendable {
     case modal
     case share
@@ -36,9 +37,9 @@ protocol ModalPresentationItem: AnyObject {
     /// Starts the presentation. The queue calls it once, from a block of the main run loop
     /// (never inside ``ModalPresentationQueue/enqueue(_:)``), and only while the box is open.
     ///
-    /// `finished` must be called exactly once, when the item gives the slot back: a `.modal`
-    /// item right after its `runModal()` returned (so normally before `start` returns), a
-    /// `.share` item when the share completed. Calls after the first are ignored.
+    /// `finished` is called when the item gives the slot back: a `.modal` item right after its
+    /// `runModal()` returned (so normally before `start` returns), a `.share` item when its picker
+    /// closed or the share completed, whichever comes first. Calls after the first are ignored.
     func start(finished: @escaping @MainActor () -> Void)
 
     /// The window of the item's modal session while it runs (the alert's or the panel's window);
