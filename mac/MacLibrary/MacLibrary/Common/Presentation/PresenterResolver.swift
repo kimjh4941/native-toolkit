@@ -91,7 +91,7 @@ protocol PresenterEnvironment: AnyObject {
 ///
 /// | Value | Window | When none is found |
 /// |---|---|---|
-/// | `applicationModal` | Not looked for | Never fails |
+/// | `applicationModal` | Not looked for | Never fails for a dialog; `noPresenter` for sharing |
 /// | `keyOrMainWindow` | The key window, otherwise the main window, when usable | `noPresenter` |
 /// | `foreground` | The same window, with the app active and the window visible, not minimized, on the active Space | `notForeground` |
 /// | `window(_:)` | The closure's window, when usable (called once) | `noPresenter` |
@@ -113,7 +113,11 @@ enum PresenterResolver {
 
     private static func resolveWithoutLog(_ selection: PresenterSelection, for use: PresenterUse,
                                           environment: any PresenterEnvironment) -> PresenterResolution {
-        if case .applicationModal = selection.kind { return .applicationModal }
+        if case .applicationModal = selection.kind {
+            // A share picker needs a window to anchor on; another window is never chosen silently
+            // (decided 2026-11-30, Swift design 6.3.1).
+            return use == .share ? .failed(.noPresenter) : .applicationModal
+        }
         if case .foreground = selection.kind, !environment.isApplicationActive {
             return .failed(.notForeground)
         }

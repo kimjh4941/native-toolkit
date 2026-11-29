@@ -1,259 +1,75 @@
 //
-//  IconConfiguration.swift
+//  IconConfiguration+AppKit.swift
 //  MacLibrary
 //
-//  Created by Kim Jong Hyun on 2025/10/13.
-//
-import AppKit
 
-/// Describes how to build an `NSImage` (icon) from JSON-friendly values such as SF Symbols,
-/// disk paths, or legacy AppKit template names. Use `createImage()` to convert this metadata
-/// into a fully configured image.
-public struct IconConfiguration: Sendable {
-    
-    private let TAG = "IconConfiguration"
-    
-    /// Supported icon source categories.
-    public enum IconType: String, Sendable {
-        case systemSymbol = "systemsymbol"
-        case filePath = "filepath"
-        case namedImage = "namedimage"
-        case appIcon = "appicon"
-        case systemImage = "systemimage"
-    }
-    
-    /// Rendering style applied to SF Symbols.
-    public enum RenderingMode: String, Sendable {
-        case monochrome
-        case hierarchical
-        case palette
-        case multicolor
-    }
-    
-    public enum Weight: String, Sendable {
-        case ultralight
-        case thin
-        case light
-        case regular
-        case medium
-        case semibold
-        case bold
-        case heavy
-        case black
-    }
-    
-    public enum Scale: String, Sendable {
-        case small
-        case medium
-        case large
-    }
-    
-    /// How the icon should be generated (SF Symbol, file path, etc.).
-    public var type: IconType
-    /// The raw value associated with the type (symbol name, filesystem path, asset name).
-    public var value: String?
-    /// Rendering mode applied when `type == .systemSymbol`.
-    public var renderingMode: RenderingMode?
-    /// Palette or hierarchical colors expressed as system names or HEX strings.
-    public var colors: [String]
-    /// Optional SF Symbol point size override.
-    public var size: CGFloat?
-    /// Optional SF Symbol weight string (e.g. "bold").
-    public var weight: Weight?
-    /// Optional SF Symbol scale string (e.g. "large").
-    public var scale: Scale?
-    
-    public init(
-        type: IconType = .systemSymbol,
-        value: String? = nil,
-        renderingMode: RenderingMode? = nil,
-        colors: [String] = [],
-        size: CGFloat? = nil,
-        weight: Weight? = nil,
-        scale: Scale? = nil
-    ) {
-        self.type = type
-        self.value = value
-        self.renderingMode = renderingMode
-        self.colors = colors
-        self.size = size
-        self.weight = weight
-        self.scale = scale
-    }
-    
-    public var description: String {
-        return "IconConfiguration(type: \(type), value: \(String(describing: value)), renderingMode: \(String(describing: renderingMode)), colors: \(colors), size: \(String(describing: size)), weight: \(String(describing: weight)), scale: \(String(describing: scale)))"
-    }
-}
+import AppKit
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "IconConfiguration")
 
 extension IconConfiguration {
-    
-    /// Builds an `IconConfiguration` from a JSON dictionary emitted by Unity/Objective-C.
-    /// Missing or invalid fields return `nil` to signal parsing failure.
-    /// - Parameter json: Dictionary containing `type`, optional `value`, and style metadata.
-    public static func from(json: [String: Any]) -> IconConfiguration? {
-        Log.d("IconConfiguration", "from json: \(json)")
-        guard let typeString = json["type"] as? String,
-              let type = IconType(rawValue: typeString.lowercased()) else {
-            return nil
-        }
-        
-        let value = json["value"] as? String
-        
-        // rendering mode
-        let renderingMode: RenderingMode?
-        if let modeString = json["mode"] as? String {
-            renderingMode = RenderingMode(rawValue: modeString.lowercased())
-        } else {
-            renderingMode = nil
-        }
-        
-        // colors
-        let colors = json["colors"] as? [String] ?? []
 
-        // size
-        let size: CGFloat?
-        if let sizeValue = json["size"] as? NSNumber {
-            size = CGFloat(sizeValue.doubleValue)
-        } else {
-            size = nil
-        }
-        
-        // weight
-        let weight: Weight?
-        if let weightString = json["weight"] as? String {
-            weight = Weight(rawValue: weightString.lowercased())
-        } else {
-            weight = nil
-        }
-        
-        // scale
-        let scale: Scale?
-        if let scaleString = json["scale"] as? String {
-            scale = Scale(rawValue: scaleString.lowercased())
-        } else {
-            scale = nil
-        }
-        
-        return IconConfiguration(
-            type: type,
-            value: value,
-            renderingMode: renderingMode,
-            colors: colors,
-            size: size,
-            weight: weight,
-            scale: scale
-        )
-    }
-    
-    /// Validates the icon configuration for correctness.
-    /// - Returns: `.success(())` when valid, otherwise `.failure(DialogError)`.
-    public func validateIconConfiguration() -> Result<Void, DialogError> {
-        switch type {
-        case .systemSymbol:
-            guard let value, !value.isEmpty else {
-                Log.e(TAG, "IconConfiguration of type systemSymbol requires a non-empty value.")
-                return .failure(.invalidConfiguration("IconConfiguration of type SystemSymbol requires a non-empty value."))
-            }
-            guard renderingMode != nil else {
-                Log.e(TAG, "IconConfiguration of type systemSymbol requires a rendering mode.")
-                return .failure(.invalidConfiguration("IconConfiguration of type SystemSymbol requires a rendering mode."))
-            }
-            if renderingMode == .palette {
-                let count = colors.count
-                guard count >= 1 else {
-                    Log.e(TAG, "IconConfiguration of type systemSymbol with palette mode requires at least one color.")
-                    return .failure(.invalidConfiguration("IconConfiguration of type SystemSymbol with Palette mode requires at least one color."))
-                }
-                guard count <= 3 else {
-                    Log.e(TAG, "IconConfiguration of type systemSymbol with palette mode requires at most three colors.")
-                    return .failure(.invalidConfiguration("IconConfiguration of type SystemSymbol with Palette mode requires at most three colors."))
-                }
-            }
-            return .success(())
-        case .filePath:
-            guard let value, !value.isEmpty else {
-                Log.e(TAG, "IconConfiguration of type filePath requires a non-empty value.")
-                return .failure(.invalidConfiguration("IconConfiguration of type FilePath requires a non-empty value."))
-            }
-            return .success(())
-        case .namedImage:
-            guard let value, !value.isEmpty else {
-                Log.e(TAG, "IconConfiguration of type namedImage requires a non-empty value.")
-                return .failure(.invalidConfiguration("IconConfiguration of type NamedImage requires a non-empty value."))
-            }
-            return .success(())
-        case .appIcon:
-            return .success(())
-        case .systemImage:
-            guard let value, !value.isEmpty else {
-                Log.e(TAG, "IconConfiguration of type systemImage requires a non-empty value.")
-                return .failure(.invalidConfiguration("IconConfiguration of type SystemImage requires a non-empty value."))
-            }
-            return .success(())
-        }
-    }
-    
     /// Creates an `NSImage` according to the configuration.
     /// - Returns: `.success(image)` when generation succeeds, otherwise `.failure(DialogError)`.
     public func createImage() -> Result<NSImage, DialogError> {
-        Log.d(TAG, "createImage")
+        logger.debug("createImage")
         switch type {
         case .systemSymbol:
             guard let value = value else {
-                Log.e(TAG, "Value is required for systemSymbol type")
+                logger.error("Value is required for systemSymbol type")
                 return .failure(.invalidConfiguration("Value is required for systemSymbol type"))
             }
             guard let image = NSImage(systemSymbolName: value, accessibilityDescription: nil) else {
-                Log.e(TAG, "Failed to create system symbol image: \(value)")
+                logger.error("Failed to create system symbol image: \(String(describing: value), privacy: .private)")
                 return .failure(.invalidConfiguration("Failed to create system symbol image: \(value)"))
             }
-            Log.d(TAG, "Successfully created system symbol image: \(value)")
+            logger.debug("Successfully created system symbol image: \(String(describing: value), privacy: .private)")
             return .success(applyConfiguration(to: image))
         case .filePath:
             guard let value = value else {
-                Log.e(TAG, "Value is required for filePath type")
+                logger.error("Value is required for filePath type")
                 return .failure(.invalidConfiguration("Value is required for filePath type"))
             }
             let expandedPath = NSString(string: value).expandingTildeInPath
             guard let image = NSImage(contentsOfFile: expandedPath) else {
-                Log.e(TAG, "Failed to create image from file path: \(expandedPath)")
+                logger.error("Failed to create image from file path: \(String(describing: expandedPath), privacy: .private)")
                 return .failure(.invalidConfiguration("Failed to create image from file path: \(expandedPath)"))
             }
-            Log.d(TAG, "Successfully created image from file path: \(expandedPath)")
+            logger.debug("Successfully created image from file path: \(String(describing: expandedPath), privacy: .private)")
             return .success(image)
         case .namedImage:
             guard let value = value else {
-                Log.e(TAG, "Value is required for namedImage type")
+                logger.error("Value is required for namedImage type")
                 return .failure(.invalidConfiguration("Value is required for namedImage type"))
             }
             guard let image = NSImage(named: value) else {
-                Log.e(TAG, "Failed to create named image: \(value)")
+                logger.error("Failed to create named image: \(String(describing: value), privacy: .private)")
                 return .failure(.invalidConfiguration("Failed to create named image: \(value)"))
             }
-            Log.d(TAG, "Successfully created named image: \(value)")
+            logger.debug("Successfully created named image: \(String(describing: value), privacy: .private)")
             return .success(image)
         case .appIcon:
             guard let image = NSImage(named: NSImage.applicationIconName) else {
-                Log.e(TAG, "Failed to create application icon image")
+                logger.error("Failed to create application icon image")
                 return .failure(.invalidConfiguration("Failed to create application icon image"))
             }
-            Log.d(TAG, "Successfully created application icon image")
+            logger.debug("Successfully created application icon image")
             return .success(image)
         case .systemImage:
             guard let value = value else {
-                Log.e(TAG, "Value is required for systemImage type")
+                logger.error("Value is required for systemImage type")
                 return .failure(.invalidConfiguration("Value is required for systemImage type"))
             }
             guard let systemImageName = systemImageName(for: value) else {
-                Log.e(TAG, "Invalid system image name: \(value)")
+                logger.error("Invalid system image name: \(String(describing: value), privacy: .private)")
                 return .failure(.invalidConfiguration("Invalid system image name: \(value)"))
             }
             guard let image = NSImage(named: systemImageName) else {
-                Log.e(TAG, "Failed to create system image: \(value)")
+                logger.error("Failed to create system image: \(String(describing: value), privacy: .private)")
                 return .failure(.invalidConfiguration("Failed to create system image: \(value)"))
             }
-            Log.d(TAG, "Successfully created system image: \(value)")
+            logger.debug("Successfully created system image: \(String(describing: value), privacy: .private)")
             return .success(image)
         }
     }
@@ -262,25 +78,25 @@ extension IconConfiguration {
     /// - Parameter image: Base image produced from `NSImage(systemSymbolName:)`.
     /// - Returns: A configured image with template rendering disabled.
     private func applyConfiguration(to image: NSImage) -> NSImage {
-        Log.d(TAG, "applyConfiguration")
+        logger.debug("applyConfiguration")
         var config = NSImage.SymbolConfiguration()
         
         // Apply size and weight overrides if provided.
         if let size = size, let weightValue = parseWeight() {
             config = config.applying(.init(pointSize: size, weight: weightValue))
-            Log.d("IconConfiguration", "Applying size: \(size), weight: \(weightValue)")
+            logger.debug("Applying size: \(String(describing: size), privacy: .private), weight: \(String(describing: weightValue), privacy: .private)")
         } else if let size = size {
             config = config.applying(.init(pointSize: size, weight: .regular))
-            Log.d("IconConfiguration", "Applying size: \(size), weight: regular(default)")
+            logger.debug("Applying size: \(String(describing: size), privacy: .private), weight: regular(default)")
         } else if let weightValue = parseWeight() {
             config = config.applying(.init(pointSize: 16, weight: weightValue))
-            Log.d("IconConfiguration", "Applying size: 16(default), weight: \(weightValue)")
+            logger.debug("Applying size: 16(default), weight: \(String(describing: weightValue), privacy: .private)")
         }
         
         // Apply the preferred scale if configured.
         if let scaleValue = parseScale() {
             config = config.applying(.init(scale: scaleValue))
-            Log.d("IconConfiguration", "Applying scale: \(scaleValue)")
+            logger.debug("Applying scale: \(String(describing: scaleValue), privacy: .private)")
         }
         
         let parsedColors = parseColors()
@@ -289,23 +105,23 @@ extension IconConfiguration {
             switch renderingMode {
             case .monochrome:
                 config = config.applying(.preferringMonochrome())
-                Log.d("IconConfiguration", "Applying monochrome rendering mode")
+                logger.debug("Applying monochrome rendering mode")
             case .hierarchical:
                 if !colors.isEmpty, let firstColor = parsedColors.first {
                     config = config.applying(.init(hierarchicalColor: firstColor))
-                    Log.d("IconConfiguration", "Applying hierarchical rendering mode with color: \(firstColor)")
+                    logger.debug("Applying hierarchical rendering mode with color: \(String(describing: firstColor), privacy: .private)")
                 } else {
                     config = config.applying(.preferringHierarchical())
-                    Log.d("IconConfiguration", "Applying hierarchical rendering mode with default color")
+                    logger.debug("Applying hierarchical rendering mode with default color")
                 }
             case .palette:
                 if !colors.isEmpty {
                     config = config.applying(.init(paletteColors: parsedColors))
-                    Log.d("IconConfiguration", "Applying palette rendering mode with colors: \(parsedColors)")
+                    logger.debug("Applying palette rendering mode with colors: \(String(describing: parsedColors), privacy: .private)")
                 }
             case .multicolor:
                 config = config.applying(.preferringMulticolor())
-                Log.d("IconConfiguration", "Applying multicolor rendering mode")
+                logger.debug("Applying multicolor rendering mode")
             }
         }
         image.isTemplate = false
@@ -318,57 +134,57 @@ extension IconConfiguration {
         return colors.compactMap { colorString in
             switch colorString.lowercased() {
             case "systemred":
-                Log.d("IconConfiguration", "Parsed color: systemRed")
+                logger.debug("Parsed color: systemRed")
                 return .systemRed
             case "systemblue":
-                Log.d("IconConfiguration", "Parsed color: systemBlue")
+                logger.debug("Parsed color: systemBlue")
                 return .systemBlue
             case "systemgreen":
-                Log.d("IconConfiguration", "Parsed color: systemGreen")
+                logger.debug("Parsed color: systemGreen")
                 return .systemGreen
             case "systemyellow":
-                Log.d("IconConfiguration", "Parsed color: systemYellow")
+                logger.debug("Parsed color: systemYellow")
                 return .systemYellow
             case "systemorange":
-                Log.d("IconConfiguration", "Parsed color: systemOrange")
+                logger.debug("Parsed color: systemOrange")
                 return .systemOrange
             case "systempink":
-                Log.d("IconConfiguration", "Parsed color: systemPink")
+                logger.debug("Parsed color: systemPink")
                 return .systemPink
             case "systempurple":
-                Log.d("IconConfiguration", "Parsed color: systemPurple")
+                logger.debug("Parsed color: systemPurple")
                 return .systemPurple
             case "systemteal":
-                Log.d("IconConfiguration", "Parsed color: systemTeal")
+                logger.debug("Parsed color: systemTeal")
                 return .systemTeal
             case "systemindigo":
-                Log.d("IconConfiguration", "Parsed color: systemIndigo")
+                logger.debug("Parsed color: systemIndigo")
                 return .systemIndigo
             case "systembrown":
-                Log.d("IconConfiguration", "Parsed color: systemBrown")
+                logger.debug("Parsed color: systemBrown")
                 return .systemBrown
             case "systemgray":
-                Log.d("IconConfiguration", "Parsed color: systemGray")
+                logger.debug("Parsed color: systemGray")
                 return .systemGray
             case "white":
-                Log.d("IconConfiguration", "Parsed color: white")
+                logger.debug("Parsed color: white")
                 return .white
             case "black":
-                Log.d("IconConfiguration", "Parsed color: black")
+                logger.debug("Parsed color: black")
                 return .black
             case "labelcolor":
-                Log.d("IconConfiguration", "Parsed color: labelColor")
+                logger.debug("Parsed color: labelColor")
                 return .labelColor
             case "secondarylabelcolor":
-                Log.d("IconConfiguration", "Parsed color: secondaryLabelColor")
+                logger.debug("Parsed color: secondaryLabelColor")
                 return .secondaryLabelColor
             default:
                 // HEX color support (#RRGGBB)
                 if colorString.hasPrefix("#") {
-                    Log.d("IconConfiguration", "Parsed HEX color: \(colorString)")
+                    logger.debug("Parsed HEX color: \(String(describing: colorString), privacy: .private)")
                     return NSColor(hexString: colorString)
                 }
-                Log.d("IconConfiguration", "Unknown color: \(colorString)")
+                logger.debug("Unknown color: \(String(describing: colorString), privacy: .private)")
                 return nil
             }
         }
@@ -380,34 +196,34 @@ extension IconConfiguration {
         
         switch weight.rawValue {
         case "ultralight":
-            Log.d("IconConfiguration", "Parsed weight: ultralight")
+            logger.debug("Parsed weight: ultralight")
             return .ultraLight
         case "thin":
-            Log.d("IconConfiguration", "Parsed weight: thin")
+            logger.debug("Parsed weight: thin")
             return .thin
         case "light":
-            Log.d("IconConfiguration", "Parsed weight: light")
+            logger.debug("Parsed weight: light")
             return .light
         case "regular":
-            Log.d("IconConfiguration", "Parsed weight: regular")
+            logger.debug("Parsed weight: regular")
             return .regular
         case "medium":
-            Log.d("IconConfiguration", "Parsed weight: medium")
+            logger.debug("Parsed weight: medium")
             return .medium
         case "semibold":
-            Log.d("IconConfiguration", "Parsed weight: semibold")
+            logger.debug("Parsed weight: semibold")
             return .semibold
         case "bold":
-            Log.d("IconConfiguration", "Parsed weight: bold")
+            logger.debug("Parsed weight: bold")
             return .bold
         case "heavy":
-            Log.d("IconConfiguration", "Parsed weight: heavy")
+            logger.debug("Parsed weight: heavy")
             return .heavy
         case "black":
-            Log.d("IconConfiguration", "Parsed weight: black")
+            logger.debug("Parsed weight: black")
             return .black
         default:
-            Log.d("IconConfiguration", "Unknown weight: \(weight)")
+            logger.debug("Unknown weight: \(String(describing: weight), privacy: .private)")
             return nil
         }
     }
@@ -418,16 +234,16 @@ extension IconConfiguration {
         
         switch scale.rawValue {
         case "small":
-            Log.d("IconConfiguration", "Parsed scale: small")
+            logger.debug("Parsed scale: small")
             return .small
         case "medium":
-            Log.d("IconConfiguration", "Parsed scale: medium")
+            logger.debug("Parsed scale: medium")
             return .medium
         case "large":
-            Log.d("IconConfiguration", "Parsed scale: large")
+            logger.debug("Parsed scale: large")
             return .large
         default:
-            Log.d("IconConfiguration", "Unknown scale: \(scale)")
+            logger.debug("Unknown scale: \(String(describing: scale), privacy: .private)")
             return nil
         }
     }
@@ -578,7 +394,7 @@ extension IconConfiguration {
         case "touchbarplayheadtemplatename": return NSImage.touchBarPlayheadTemplateName
 
         default:
-            Log.d("IconConfiguration", "Unknown system image name: \(value)")
+            logger.debug("Unknown system image name: \(String(describing: value), privacy: .private)")
             return nil
         }
     }

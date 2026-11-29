@@ -72,12 +72,19 @@ struct PresenterResolverTests {
         environment.isApplicationActive = false
         environment.modalWindow = environment.window(isPanel: true)
 
-        for use in [PresenterUse.modal, .share] {
-            guard case .applicationModal = resolve(.applicationModal, use, environment) else {
-                Issue.record("applicationModal resolved to something else for \(use.logName)")
-                continue
-            }
+        guard case .applicationModal = resolve(.applicationModal, .modal, environment) else {
+            Issue.record("applicationModal resolved to something else for a dialog")
+            return
         }
+    }
+
+    /// A share picker needs a window: sharing with applicationModal fails before anything is
+    /// shown, also when a usable window exists (it is not chosen silently; 6.3.1, 2026-11-30).
+    @Test func applicationModalIsNoPresenterForSharing() {
+        let environment = FakeEnvironment()
+        environment.keyWindow = environment.window()
+
+        #expect(failure(resolve(.applicationModal, .share, environment)) == .noPresenter)
     }
 
     // MARK: keyOrMainWindow

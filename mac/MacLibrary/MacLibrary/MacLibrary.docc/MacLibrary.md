@@ -12,7 +12,7 @@ A lightweight utility library providing unified macOS dialog presentation (alert
 - Strongly typed option & result value types
 - Unified error reporting via `DialogError`
 
-All UI presentation is marshalled onto the main thread internally; your call sites may invoke the API from background threads. Each async style API uses a `Result<..., DialogError>` completion closure (bridged to Objective‑C / Unity via dictionary + `NSError`).
+All UI presentation is marshalled onto the main thread internally; your call sites may invoke the API from background threads. While a dialog is open, work queued on the main queue keeps running (since 2.0.0). Each async style API uses a `Result<..., DialogError>` completion closure (bridged to Objective‑C / Unity via dictionary + `NSError`).
 
 ### Core Principles
 
@@ -83,6 +83,19 @@ MacDialogManager.shared.showSaveFileDialog(
 ### Manager
 
 - `MacDialogManager`
+
+### Requests (2.0.0)
+
+One entry point for every dialog, with a request box to cancel it and a presenter to check the
+foreground. Dialogs, panels and share pickers of the library wait in one queue and are shown one at
+a time; while one is open, the main queue keeps running.
+
+- `DialogRequest`
+- `DialogAnswer`
+- `DialogStyle`
+- `DialogSuppression`
+- `MacDialogManager/show(_:presenter:requestBox:completion:)`
+- `MacDialogManager/cancel(_:)`
 
 ### Alerts
 

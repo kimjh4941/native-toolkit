@@ -2,8 +2,8 @@
 //  DialogUITests.swift
 //  MacLibraryExampleUITests
 //
-//  D1〜D17 of the UI test design (5.2): the alert and the five panels of `DialogSampleView`. The
-//  result line is read as `#<n> <text>`; each operation must add exactly one result, compared in
+//  D1〜D17 of the UI test design (5.2): the alert and the five panels of `DialogSampleView`; D18〜D21
+//  for the 2.0.0 API (stage 1b C2). The result line is read as `#<n> <text>`; each operation must add exactly one result, compared in
 //  full (paths of the fixture as `<fixture>`), and no further result may arrive for 2 seconds (U-1,
 //  U-3). The panels move to the runner's fixture before anything is chosen (U-11).
 //
@@ -18,7 +18,6 @@ final class DialogUITests: SampleUITestCase {
     private static let ok = "ShowDialog - result: DialogResult(buttonIndex: 0, buttonTitle: \"OK\", suppressionButtonState: false, helpButtonPressed: false, isSuccess: true)"
     private static let cancel = "ShowDialog - result: DialogResult(buttonIndex: 1, buttonTitle: \"Cancel\", suppressionButtonState: false, helpButtonPressed: false, isSuccess: true)"
     private static let delete = "ShowDialog - result: DialogResult(buttonIndex: 2, buttonTitle: \"Delete\", suppressionButtonState: false, helpButtonPressed: false, isSuccess: true)"
-    private static let help = "ShowDialog - result: DialogResult(buttonIndex: -1, buttonTitle: \"\", suppressionButtonState: false, helpButtonPressed: true, isSuccess: true)"
 
     private static func cancelledOpen(_ button: DialogButton) -> String {
         "\(button.rawValue) - result: OpenDialogResult(filePaths: [], fileCount: 0, directoryURL: \"\", isCancelled: true, isSuccess: true)"
@@ -83,25 +82,24 @@ final class DialogUITests: SampleUITestCase {
         try alert.waitGone()
     }
 
-    /// Today the help button completes once and `OK` completes again (U-28). Both results are read
-    /// from `dialog.resultHistory`, numbered and in order; 1b replaces this with DH1.
+    /// DH1 (stage 1b C2, SW-8; replaces the 1.x expectation of U-28): the help button does not
+    /// complete the request. It is reported through `DialogOptions.onHelp` (`dialog.helpEvents`)
+    /// while the alert stays open, and `OK` then completes once.
     @MainActor
     func testD5_showDialogHelpThenOK() throws {
         let before = try sample.resultSequence(.dialog)
         XCTAssertEqual(before, 0)
+        XCTAssertEqual(try sample.dialogHelpEvents(), "Help pressed: 0")
         try sample.tap(.showDialog)
         let alert = sample.alert()
         try alert.waitShown()
         try alert.pressHelp()
-        try sample.waitForNextResult(.dialog, after: before, marker: DialogButton.showDialog.resultMarker)
+        try waitForHelpEvents("Help pressed: 1")
         XCTAssertEqual(alert.count, 1, "the help button closed the alert")
+        try sample.expectNoFurtherResult(.dialog, sequence: before)
         try alert.press(1)
-        try sample.waitForNextResult(.dialog, after: before + 1, marker: DialogButton.showDialog.resultMarker)
-        try sample.expectNoFurtherResult(.dialog, sequence: before + 2)
-
-        let expected = "#\(before + 2) \(ResultLine.expected(success: true, Self.ok))"
-            + " / #\(before + 1) \(ResultLine.expected(success: true, Self.help))"
-        XCTAssertEqual(try sample.dialogResultHistory(), expected)
+        try expectResult(after: before, .showDialog, Self.ok)
+        XCTAssertEqual(try sample.dialogHelpEvents(), "Help pressed: 1")
         try alert.waitGone()
     }
 
@@ -288,12 +286,128 @@ final class DialogUITests: SampleUITestCase {
     @MainActor
     func testD17_eachPanelCancelCompletesOnce() throws {
         let panels = try Panels(sample, try panelsToken())
-        for button in DialogButton.allCases where button != .showDialog {
+        for button in DialogButton.panelButtons {
             try cancelPanel(button, panels)
         }
     }
 
+    // MARK: - The 2.0.0 API (stage 1b C2; Swift design 13.2, SW-3, SW-4)
+
+    /// Two alerts requested in one action: the second opens only after the first closed, and
+    /// each completes once, in order.
+    @MainActor
+    func testD18_queuedDialogsOpenOneAfterTheOther() throws {
+        let before = try sample.resultSequence(.dialog)
+        try sample.tap(.showQueuedDialogs)
+        let alert = sample.alert()
+        try alert.waitShown()
+        XCTAssertEqual(alert.count, 1, "the second alert opened before the first closed")
+        try alert.press(1)
+        try sample.waitForNextResult(.dialog, after: before, marker: DialogButton.showQueuedDialogs.resultMarker)
+        XCTAssertEqual(try sample.dialogResultHistory().components(separatedBy: " / ").first,
+                       "#\(before + 1) \(ResultLine.expected(success: true, "ShowQueuedDialogs - first: button 0"))")
+        try alert.waitShown()
+        XCTAssertEqual(alert.count, 1)
+        try alert.press(1)
+        try expectResult(after: before + 1, .showQueuedDialogs, "ShowQueuedDialogs - second: button 0")
+        try alert.waitGone()
+    }
+
+    /// Cancelled through its request box 1 second later: the completion is `cancelled` (1305),
+    /// once, and the alert closes on its own. Watched right after the cancellation and again after
+    /// the alert closed, so a second completion from the alert's own end is seen too.
+    @MainActor
+    func testD19_aCancelledDialogCompletesAndCloses() throws {
+        let before = try sample.resultSequence(.dialog)
+        try sample.tap(.showDialogThenCancel)
+        let alert = sample.alert()
+        try alert.waitShown()
+        try expectResult(after: before, .showDialogThenCancel, "ShowDialogThenCancel - error: 1305", success: false)
+        try alert.waitGone()
+        XCTAssertEqual(try sample.resultSequence(.dialog), before + 1, "a completion arrived when the alert closed")
+        try sample.expectNoFurtherResult(.dialog, sequence: before + 1)
+    }
+
+    /// While the alert is open, work queued on the main queue runs (A'). The sample reports the
+    /// tick as a success only when it saw this alert as the modal window at that moment; a tick
+    /// before the alert showed, or after it completed, is a failure. Then `OK` completes once.
+    @MainActor
+    func testD20_theMainQueueRunsWhileADialogIsOpen() throws {
+        let before = try sample.resultSequence(.dialog)
+        try sample.tap(.showDialogWithTick)
+        let alert = sample.alert()
+        try alert.waitShown()
+        let tick = try sample.waitForNextResult(.dialog, after: before, marker: DialogButton.showDialogWithTick.resultMarker)
+        XCTAssertEqual(tick, ResultLine.expected(success: true, "ShowDialogWithTick - tick: during the dialog"))
+        XCTAssertEqual(alert.count, 1, "the alert closed before the main queue ran")
+        try alert.press(1)
+        try expectResult(after: before + 1, .showDialogWithTick, "ShowDialogWithTick - button 0")
+        try alert.waitGone()
+    }
+
+    /// SW-4 (c): the app's own alert opens above the library's, and the library's request is
+    /// cancelled. The completion comes once, while the app's alert is still the modal window;
+    /// both alerts stay (the cancellation does not close the app's alert) until the app's own
+    /// timer closes it 5 seconds after opening it (the sample reports "host closed" only for that
+    /// close); then the library's alert closes too. The three results are read from the numbered
+    /// history once the last one arrived, so a short-lived one is not missed.
+    @MainActor
+    func testD21_aDialogCancelledUnderTheAppsAlertClosesAfterIt() throws {
+        let before = try sample.resultSequence(.dialog)
+        try sample.tap(.showDialogUnderHostAlert)
+        let alert = sample.alert()
+        try waitForAlertCount(2)
+        try expectResult(after: before, .showDialogUnderHostAlert,
+                         "ShowDialogUnderHostAlert - error: 1305, host open: true", success: false)
+        // expectResult waited 2 quiet seconds: the app's alert is still open, over the library's.
+        XCTAssertEqual(alert.count, 2, "an alert closed under the cancellation")
+        try waitForResultSequence(before + 3)
+        let expected = [
+            (before + 3, true, "ShowDialogUnderHostAlert - ours closed"),
+            (before + 2, true, "ShowDialogUnderHostAlert - host closed"),
+            (before + 1, false, "ShowDialogUnderHostAlert - error: 1305, host open: true"),
+        ].map { "#\($0.0) \(ResultLine.expected(success: $0.1, $0.2))" }.joined(separator: " / ")
+        XCTAssertEqual(try sample.dialogResultHistory(), expected)
+        try alert.waitGone()
+        XCTAssertEqual(try sample.resultSequence(.dialog), before + 3)
+        try sample.expectNoFurtherResult(.dialog, sequence: before + 3)
+    }
+
     // MARK: - Helpers
+
+    /// Waits up to 15 seconds for the result number to reach `sequence` (it may not pass it).
+    private func waitForResultSequence(_ sequence: Int) throws {
+        let deadline = Date().addingTimeInterval(15)
+        var now = try sample.resultSequence(.dialog)
+        while now < sequence, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+            now = try sample.resultSequence(.dialog)
+        }
+        XCTAssertEqual(now, sequence, "result number")
+        try sample.session.checkInterruption()
+    }
+
+    /// Waits up to 10 seconds for `count` alerts of the sample to be shown.
+    private func waitForAlertCount(_ count: Int) throws {
+        let alert = sample.alert()
+        let deadline = Date().addingTimeInterval(10)
+        while alert.count != count, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        XCTAssertEqual(alert.count, count, "alerts shown")
+        try sample.session.checkInterruption()
+    }
+
+    /// Waits up to 5 seconds for `dialog.helpEvents` to read `expected`.
+    private func waitForHelpEvents(_ expected: String) throws {
+        let deadline = Date().addingTimeInterval(5)
+        var value = try sample.dialogHelpEvents()
+        while value != expected, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+            value = try sample.dialogHelpEvents()
+        }
+        XCTAssertEqual(value, expected)
+    }
 
     private func runAlert(pressing number: Int, expecting expected: String) throws {
         let before = try sample.resultSequence(.dialog)
@@ -318,15 +432,15 @@ final class DialogUITests: SampleUITestCase {
 
     /// The next result after `before` is `body` in full, and nothing further arrives for 2 seconds.
     private func expectResult(after before: Int, _ button: DialogButton, _ body: String,
-                              _ fixture: PanelFixture? = nil) throws {
-        try expectResult(after: before, button, oneOf: [body], fixture)
+                              _ fixture: PanelFixture? = nil, success: Bool = true) throws {
+        try expectResult(after: before, button, oneOf: [body], fixture, success: success)
     }
 
     private func expectResult(after before: Int, _ button: DialogButton, oneOf bodies: [String],
-                              _ fixture: PanelFixture? = nil) throws {
+                              _ fixture: PanelFixture? = nil, success: Bool = true) throws {
         let text = try sample.waitForNextResult(.dialog, after: before, marker: button.resultMarker)
         let shown = fixture?.normalized(text) ?? text
-        let expected = bodies.map { ResultLine.expected(success: true, $0) }
+        let expected = bodies.map { ResultLine.expected(success: success, $0) }
         XCTAssertTrue(expected.contains(shown), "result: \(shown)\nexpected one of: \(expected)")
         try sample.expectNoFurtherResult(.dialog, sequence: before + 1)
     }

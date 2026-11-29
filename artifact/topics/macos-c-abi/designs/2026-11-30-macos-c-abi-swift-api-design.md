@@ -218,6 +218,7 @@ iOS の設計書と同じ形のものは、写す元の節を書いて中身を�
 | `Common/Domain/PresenterSelection.swift` | public | SW-1 |
 | `Common/Domain/RequestBox.swift` | public | SW-2（iOS の写し） |
 | `Common/Domain/FailureDetail.swift` | public | iOS S-P7 の写し |
+| `Common/Presentation/PresenterSelection+AppKit.swift` | public | `PresenterSelection.window(_:)`（Domain から AppKit を外すため。iOS の `+UIKit` と同じ置き方。C1 で足した） |
 | `Common/Presentation/PresenterResolver.swift` | internal | `PresenterSelection` を main で window に解く。前面の判定（第 1 部 5.13） |
 | `Common/Presentation/ModalPresentationQueue.swift` | internal | SW-3・SW-4 の列と取り消し |
 | `Common/Presentation/ReleaseWatch.swift` | internal | iOS の写し（UIKit を使わない） |
@@ -243,7 +244,7 @@ macOS で足す規則:
 
 | 値 | 使う所 | window の解き方 | 解けないとき |
 |---|---|---|---|
-| `.applicationModal` | Dialog とパネルの既定（今の 7 つの口はいつもこれ） | 解かない（親の window を持たない app-modal） | 失敗しない（今と同じ） |
+| `.applicationModal` | Dialog とパネルの既定（今の 7 つの口はいつもこれ） | Dialog とパネルは解かない（親の window を持たない app-modal）。**Share は受けない**（ピッカーは基点の window が要るので、黙って別の window を選ばない。2026-11-30、親が推奨案で決めた） | Dialog とパネルは失敗しない（今と同じ）。Share は表示の前に `noPresenter`（C は Share の `SHOW_FAILED` 19） |
 | `.keyOrMainWindow` | Share の既定 | `NSApp.keyWindow`（ライブラリのモーダルの window とパネルでなく、`contentView` がある）→ 無ければ `NSApp.mainWindow`（同じ条件） | `noPresenter` |
 | `.foreground` | C ABI の受け口が渡す（Dialog・パネル・Share） | 第 1 部 MP1-11: `NSApp.isActive` が真で、上と同じ順に選んだ window が `isVisible`・最小化されていない・`isOnActiveSpace` | アプリが active でなければ `notForeground`。active だが条件を満たす window が無ければ `notForeground` |
 | `.window(_:)` | Swift の利用者 | closure を main で 1 回呼ぶ。返した window が `nil`、ライブラリのモーダルの window、`contentView` の無い window なら解けない | `noPresenter` |
@@ -817,3 +818,9 @@ public final class NotificationRepositoryImpl: NotificationRepository {
 | MM-13 | 後ろでも問い合わせが出て、許可・拒否が届く | SW-26 を確定し、G-6 を解いた |
 | 1a-11 | 確認は `detectValues`・`string` だけ。拒否は `NSCocoaErrorDomain` 67587 と `nil`。`detectMetadata` は確認なしに 67587。保留の間も main は止まらない | 8.6 に拒否の写し方（67587 → `detectionDenied`、今の実装の直し）、通常の読み出しの拒否は空と見分けられないこと、保留の間の振る舞いを書いた |
 | 1a-5 | コマンドラインのツールは `bundleIdentifier` が `nil` で、`UNUserNotificationCenter.current()` で止まる | 8.5.4 の見分け方を `bundleIdentifier` に決めた |
+
+### 20.4 実装中に決めたこと（1b）
+
+| 日 | 決めたこと | 反映 |
+|---|---|---|
+| 2026-11-30（C1 の後、親が推奨案で決めた） | Share に `.applicationModal` を渡したときは、表示の前に `noPresenter`（C は Share の `SHOW_FAILED` 19）で完了する。ピッカーは基点の window が要るので、黙って別の window を選ばない | 6.3.1 の表、`PresenterSelection` と `PresenterResolver` の DocC と実装（C2） |

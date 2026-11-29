@@ -1707,7 +1707,7 @@ class Coverage(unittest.TestCase):
         buttons = r.expected_buttons({n: (SAMPLE_DIR / f).read_text() for n, f in (
             ("dialog", "DialogSampleView.swift"), ("notification", "NotificationSampleView.swift"),
             ("share", "ShareSampleView.swift"))})
-        self.assertEqual(len(buttons), 43)
+        self.assertEqual(len(buttons), 47)  # + 4 Dialog buttons of the 2.0.0 API (stage 1b C2)
         self.assertIn("notification.button.SetBadgeCount1", buttons)
 
     def write(self, d, name, value):

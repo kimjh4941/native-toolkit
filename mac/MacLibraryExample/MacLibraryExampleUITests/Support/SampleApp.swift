@@ -40,12 +40,21 @@ enum DialogButton: String, CaseIterable {
     case showFolderDialog = "ShowFolderDialog"
     case showMultiFolderDialog = "ShowMultiFolderDialog"
     case showSaveFileDialog = "ShowSaveFileDialog"
+    // The 2.0.0 API (stage 1b C2): alerts only.
+    case showQueuedDialogs = "ShowQueuedDialogs"
+    case showDialogThenCancel = "ShowDialogThenCancel"
+    case showDialogWithTick = "ShowDialogWithTick"
+    case showDialogUnderHostAlert = "ShowDialogUnderHostAlert"
 
     var identifier: String { SampleScreen.dialog.buttonPrefix + rawValue }
 
-    /// The panels need `panels` (design 3.3); the alert needs nothing.
+    /// The five buttons that open a panel.
+    static let panelButtons: [DialogButton] = [.showFileDialog, .showMultiFileDialog, .showFolderDialog,
+                                               .showMultiFolderDialog, .showSaveFileDialog]
+
+    /// The panels need `panels` (design 3.3); the alerts need nothing.
     fileprivate var requiredCategory: DeviceCategory? {
-        self == .showDialog ? nil : .panels
+        Self.panelButtons.contains(self) ? .panels : nil
     }
 
     /// The start of the result line's text after `Result: ` (`ShowDialog - result: ...`).
@@ -169,7 +178,7 @@ enum SampleInventory {
     static func expectedNonButtons(_ screen: SampleScreen) -> [String] {
         switch screen {
         case .dialog:
-            return [screen.resultIdentifier, "dialog.resultHistory"]
+            return [screen.resultIdentifier, "dialog.resultHistory", "dialog.helpEvents"]
         case .notification:
             return [screen.resultIdentifier, "notification.lastEvent", "notification.launchCopy"]
                 + ["permission", "show", "updateCancelRemove", "schedule", "query", "badge", "category"]
@@ -825,6 +834,13 @@ final class SampleApp {
     func dialogResultHistory() throws -> String {
         let element = try exactlyOne(app.staticTexts.matching(identifier: "dialog.resultHistory"),
                                      "dialog.resultHistory", step: .resultShape)
+        return (element.value as? String) ?? ""
+    }
+
+    /// The value of `dialog.helpEvents` (`Help pressed: <n>`; D5).
+    func dialogHelpEvents() throws -> String {
+        let element = try exactlyOne(app.staticTexts.matching(identifier: "dialog.helpEvents"),
+                                     "dialog.helpEvents", step: .resultShape)
         return (element.value as? String) ?? ""
     }
 

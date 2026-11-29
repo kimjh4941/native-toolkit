@@ -69,3 +69,81 @@
 
 - 15 と 26 の VM で `MacLibrary` の scheme の単体テストを全部流し、0g の後の基準と比べる。差は足した 50 件（`MacLibraryTests/Common/` の 5 つの suite）だけで、全部通ること。特に、`ModalPresentationQueueTests/theRealEnvironmentRunsTheBlockLaterOnTheMainRunLoop`（テストのプロセスで main の run loop がブロックを走らせること）、`ReleaseWatchTests/freedOnABackgroundThreadDeliversOnMainOnce` と `RequestBoxTests` のスレッドのテスト（Swift 6 の実行時の隔離の検査で止まらないこと）
 - サンプルはログの出し方だけを変えたので、UI テストの結果は 0g の後の基準と同じ見込み。全件を流すかは親が決める（流すなら差が 0 であること）
+
+## 2. C2 Dialog（T4）
+
+### 2.1 C1 の後に決まったこと（親、推奨案）
+
+Share に `.applicationModal` を渡したときは、表示の前に `noPresenter`（C は Share の `SHOW_FAILED` 19）。`PresenterResolver` は `PresenterUse.share` の `.applicationModal` を `noPresenter` にし、`PresenterSelection` の DocC と設計書 6.3.1 の表に書いた（設計書 20.4 に記録。6.1 の表に `PresenterSelection+AppKit.swift` も足した）。テスト 1 件を足した（`PresenterResolverTests/applicationModalIsNoPresenterForSharing`）。
+
+### 2.2 変えたもの
+
+| 所 | 中身 | 設計 |
+|---|---|---|
+| `Dialog/Domain/`（AppKit を import しない） | `DialogError`（1301〜1308 の `errorCode`。`executionFailed` は `FailureDetail?`、`noPresenter`・`notForeground`・`cancelled`・`cancelledBySystem`・`invalidRequest` を足した。`invalidConfiguration` は文字列の値を保った（10.1 は値を変えると書いていない））、`DialogRequest`・`DialogAnswer`・`DialogStyle`・`DialogSuppression`（付録 A のとおり）、今の公開の型（`DialogButton`・`DialogResult`・`OpenDialogOptions`・`OpenDialogResult`・`SaveDialogResult`）を今の `MacDialogManager.swift` から移した（形は同じ）。`IconConfiguration` の値と検査を Domain に、画像を作る部分を `Presentation/IconConfiguration+AppKit.swift` に分けた | 8.1.1、10.1、付録 A |
+| `DialogResult.helpButtonPressed` | deprecated にし、いつも `false`（`public let … = false`。init の引数は残して使わない）。stored のままなので、サンプルの結果の行の文字列（`DialogResult(… helpButtonPressed: false …)`）は変わらない | SW-8 |
+| `IconConfiguration.from(json:)` | deprecated | SW-21 |
+| `Dialog/Application/ShowDialogUseCase.swift` | 表示の前の検査（タイトル・ボタン・既定のボタン・アイコン）。保存のパネルも空のタイトルを断る（3.3） | 8.1.1、8.1.4 |
+| `Dialog/Presentation/` | `DialogOptions`（AppKit の値を持つので Presentation。`onHelp` を足した）、`AlertPresenter`（要求ごとの `AlertHelpDelegate`。`NSObject` で main actor に隔離せず、`isolated deinit` なし）、`OpenPanelPresenter`・`SavePanelPresenter`、`DialogResponseMapper`（8.1.5 の表。ボタンの番号を丸めない）、`DialogPresentationItem`（`ModalPresentationQueue` の要素。表示元を解き、`runModal` の戻りを箱に入れる。箱が閉じていれば結果は捨てられる） | 8.1、SW-3〜SW-9 |
+| `MacDialogManager.swift` | `show(_:presenter:requestBox:completion:)`、`async throws(DialogError)` 版、`nonisolated cancel(_:)`。今の 7 つの口は同じ芯の上で `.applicationModal`（SW-7）。`NSAlertDelegate` の準拠と `helpButtonHandler` を外した。ログは `os.Logger` で、タイトル・本文・パスを出さない | SW-2〜SW-9、SW-24 |
+| `MacLibrary.docc/MacLibrary.md` | 新しい口の節と、開いている間も main キューが走ること | 3.3 |
+| サンプル `DialogSampleView.swift` | ShowDialog の `onHelp` で `dialog.helpEvents`（`Help pressed: <n>`）を数える。新しい口の 3 つのボタン: `ShowQueuedDialogs`（2 つを続けて要求）、`ShowDialogThenCancel`（1 秒後に別のスレッドから `cancel`）、`ShowDialogWithTick`（0.5 秒後の main キューの仕事が開いている間に結果を出す） | 13.2 |
+| UI テスト | `testD5` を DH1 に変えた（ヘルプは `dialog.helpEvents` が 1 になり結果は増えず、`OK` で結果が 1 回）。`testD18`〜`testD20` を足した（続けて 2 つが順に開く、取り消しで 1305 が 1 回来て閉じる、開いている間に main キューが走る）。`testD17` はパネルの 5 つのボタンだけを回す（`DialogButton.panelButtons`）。識別子の一覧に `dialog.helpEvents` と 3 つのボタンを足した。`DeviceRequirements.json` に 3 件を足した（カテゴリなし） | 13.2、13.3 |
+| `scripts/tests/test_mac_ui_runner.py` | サンプルのボタンの数の期待値 43 → 46 | - |
+
+**変えた今のテストの期待値と理由（DoD）**: `testD5` はヘルプで完了が来なくなった（SW-8）ので DH1 に。`testD17` は新しいボタンがパネルでないため。D1〜D4・D6・D16 の結果の行は同じ。
+
+### 2.3 足したテスト
+
+単体テスト 32 件: `DialogResponseMapperTests` 7（8.1.5 の全行と MM-4 の値）、`DialogPresentationItemTests` 8（window の無いアプリで `.applicationModal` が出る、`foreground`・`keyOrMainWindow` は作らずに失敗、閉じた箱は作らない、`cancelledBySystem` と知らない値、取り消しの後に戻ったボタンは捨てられ完了は 1 回、列を通した (b) の取り消しと次の要求、`endPresentation` はモーダルの外で何もしない、箱の閉じ方ごとのエラー）、`ShowDialogUseCaseTests` 8（検査、番号、`DialogOptions` の変換、`helpButtonPressed` がいつも偽、help delegate を main 以外で作って手放す）、`MacDialogManagerRequestTests` 5（使用中の箱は `invalidRequest`、検査の失敗は非同期に 1 回、`async` 版が投げる、要求の前の取り消しは 1 回で列に入らない、1.x の保存のパネルの空のタイトル）、`AlertHelpDelegateTests` 3（`NSAlert` を作るので `notListed`）、`PresenterResolverTests` +1。UI テスト 3 件（D18〜D20）と D5 の書き換え。
+
+13.1 の「今の 7 つの口が `.applicationModal` を使うこと」は、口のコードが `presenter: .applicationModal` を直に渡す形で、単体テストでは見ていない（表示まで進むため）。UI テストの D1〜D17 が window を探さずに出ることで見る。
+
+### 2.4 確かめたこと（この Mac ではビルドだけ）
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、Xcode 26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0 |
+| swiftinterface | `MacLibrary-after-1b-c2.swiftinterface`、差は `2026-11-30-stage1b-c2.diff`。設計どおり: `DialogError` の case と `errorCode`、`DialogRequest`・`DialogAnswer`・`DialogStyle`・`DialogSuppression`、`show` 2 つと `cancel`、`DialogOptions.onHelp`、`helpButtonPressed` と `from(json:)` の deprecated、`MacDialogManager` の `NSAlertDelegate` の準拠が消えた。ほかは型の置き場が変わっただけ（宣言は同じ）。26.3 と 26.6 で型検査が通った |
+| 監査表（U-29） | 足した 5 つの suite を読み、4 つを `suites`、`AlertHelpDelegateTests`（`NSAlert` を作る）を `notListed` に。照らす語は 0 件。今の `MacDialogManagerTests` は早い失敗だけで、新しい実装でも列に入らない（理由の文のまま）。`treeHash` を取り直し（`7b036ee3…`）、`review` は null。仮のレビューで 31 の suite が選ばれ問題 0 |
+| ランナーの自己テスト | 213 件のうち 2 件が落ちる。どちらも C2 で UI テストを足したことによるもので、ここでは直さない: (1) `Enumeration.test_the_real_enumeration_matches_the_declarations`: `fixtures/enumeration.json` は VM の実際の列挙で、D18〜D20 が無い（VM で列挙を取り直す）。(2) `SourceRules.test_the_real_folder_passes`: 信頼する部分の `Support/SampleApp.swift` を変えた（`DialogButton` の 3 つ、`panelButtons`、識別子の一覧、`dialogHelpEvents()`）ので、固定したハッシュと違う。ランナーの決まりで、別のモデルのレビューの後に `hashes` で取り直す |
+| `check-sources` | 通った |
+
+### 2.5 VM で確かめること（C2）
+
+- 単体テスト: 足した 32 件（`AlertHelpDelegateTests` を含む）と今の全件が 15・26 で通ること
+- UI テスト: Dialog の D1〜D20 と識別子の一覧（I1a）を 15・26 で。特に D5（DH1）、D18〜D20（A' の続けて 2 つ・取り消し・開いている間の main キュー）、D7〜D17 のパネルが A' の入り方でも今と同じに出ること。その前に、SampleApp.swift のレビューとハッシュの固定、列挙の取り直しが要る
+- MM-1（全画面・別の Space・複数の画面）: A' のアラートとパネルが今と同じに出ること。`.foreground` は別の Space だけに window があれば `notForeground`（6.3.1）。MM-2〜MM-4 は 1b の前に済んだ
+
+### 2.6 UI テストのレビュー v1（Codex、`scratchpad` の `review/c2-support-codex-v1.md`）の直し
+
+A 2（どちらも致命的）、B 1。Support の変更（押す前の確かめ）には穴が無いとされた。
+
+| 指摘 | 直したこと | 偽の実装で落ちる理由 |
+|---|---|---|
+| A-1（D20 は表示の前の tick でも通る） | サンプルの tick を、要求の時点から 0.5 秒の固定の仕事から、main キューで 0.1 秒ごとに「`NSApp.modalWindow` の `contentView` にこのアラートの題（`NSTextField`）があるか」を見る仕事に変えた。見えたときだけ成功（`tick: during the dialog`）。完了の後に走った確かめは失敗（`tick: not during the dialog`）、10 秒見えなければ失敗。D20 は成功の全文を求める | main を塞ぐ実装では、開いている間は確かめが走らず、結果が出ないまま `waitForNextResult` が時間切れになる（`OK` はその後でしか押さない）。閉じた後に走れば失敗の文になる。表示の前に走った確かめは何も出さずに続けるので、表示の前の tick で通ることはない |
+| A-2（D19 は閉じた時の遅い 2 回目の完了を見逃す） | `waitGone()` の後に、番号が `before + 1` のままであることと、2 秒の間増えないことを足した（取り消しの直後の 2 秒の見張りは残した） | 閉じるときに 2 回目の完了を出す実装は、閉じた後の番号が `before + 2` になるか、その後の 2 秒で増える |
+| B-1（SW-4 (c) を見ていない） | D21 とサンプルの `ShowDialogUnderHostAlert` を足した。ライブラリのアラートがモーダルの window になったら、サンプル（ホスト）が自分の `NSAlert` を上に開き、0.5 秒後に別のスレッドからライブラリの要求を取り消し、自分のアラートを開いてから 5 秒後に `stopModal` で閉じる。完了の文に「その時点でホストのアラートがモーダルの window か」を入れ、ホストが閉じたら `host closed`、ライブラリのアラートが消えたら `ours closed`（5 秒で消えなければ失敗）を出す。D21 は、アラートが 2 つ見えること、`error: 1305, host open: true` が 1 回で、その後 2 秒増えず 2 つとも残ること、`host closed`、`ours closed`、すべて消えた後に番号が `before + 3` で 2 秒増えないことを見る | ホストのアラートを閉じてしまう実装（一番内側を `abortModal`）は、`host closed` が取り消しの直後に来るので 2 秒の見張りで落ちる。自分を閉じない実装は `ours still open` で落ちる。取り消しの完了がホストの後になる実装は `host open: false` で落ちる。完了が 2 回の実装は番号で落ちる |
+
+- 偽の実装を当てて確かめること: UI テストと `SupportRuleTests` は UI テストの bundle の中で、この Mac では流さない決まりなので、当てていない。上の表の理由は、サンプルとテストのコードを読んだ上での静的な推論。VM で確かめるなら、ライブラリの `ModalPresentationQueue.performOnMainRunLoop` を `DispatchQueue.main.async` に戻した木（main を塞ぐ）で D20 が、`cancel` の (c) を `abortModal` にした木で D21 が落ちることを見るのがよい（親が決める）
+- 変えたファイル: `DialogSampleView.swift`（tick の確かめ、`ShowDialogUnderHostAlert`、`SampleDialogState`）、`DialogUITests.swift`（D19・D20・D21、`waitForAlertCount`）、信頼する部分の `Support/SampleApp.swift`（`DialogButton.showDialogUnderHostAlert` の 1 行）、`DeviceRequirements.json`（D21）、`scripts/tests/test_mac_ui_runner.py`（ボタンの数 46 → 47）
+- 確かめ: サンプルの scheme を 26.6 と 26.3、ふつうと whole-module で組んで 4 回ともエラー 0・警告 0。`check-sources` は通った。ランナーの自己テストは 2.4 と同じ 2 件だけが落ちる（列挙の fixture と、信頼する部分のハッシュ）。ライブラリの木は変えていないので、監査表の `treeHash` はそのまま
+
+### 2.7 UI テストの確かめ v2（Codex、`review/c2-support-codex-v2.md`）の直し
+
+D19・D20 と `SampleApp.swift` の 1 行は問題なし。D21 に A 1（致命的）・B 1。
+
+| 指摘 | 直したこと |
+|---|---|
+| A-1（ホストが予定外に閉じても通る） | ホストを閉じるタイマーは、`NSApp.modalWindow` がホストの window と同じときだけ「閉じ始めた」印（`SampleDialogState.hostCloseStarted`）を立ててから `stopModal` する（違えば閉じずにログだけ）。`host.runModal()` が戻ったときに印が無ければ `host closed unexpectedly`（失敗）を出し、`host closed` は出さない。取り消しがホストを閉じる実装は、いつ閉じても印が無いので落ちる |
+| B-1（上書きされる結果の欄で中間の `host closed` を読み逃す） | 2 件目以降を最新の欄で 1 件ずつ待つのをやめ、番号が `before + 3` になるまで待ってから、番号つきの履歴（`dialog.resultHistory`、3 件を保つ）の全文で 3 件の中身と順（取り消し → `host closed` → `ours closed`）を確かめる。固定の待ちは延ばしていない |
+
+サンプルの scheme を 26.6 と 26.3、ふつうと whole-module で組んで 4 回ともエラー 0・警告 0。`check-sources` は通った。ランナーの自己テストは前と同じ 2 件だけが落ちる。
+
+### 2.8 UI テストの確かめ v3（Codex、`review/c2-support-codex-v3.md`）の直し
+
+A 1（致命的）: D21 は、取り消しが自分のアラートだけを先に消す実装を見逃す（`ours closed` はホストが戻った後に初めて記録されるので、履歴の順は消えた順の証拠にならない）。直し: サンプルは、自分のアラートを初めてモーダルの window として見たときにその window を持っておき（`SampleDialogState.oursWindow`）、ホストを閉じるタイマーが「閉じ始めた」印を立てる直前に、その window がまだ見えていて（`isVisible`）自分の題を持っていることを確かめる。そうでなければ `oursClosedEarly` を立て、ホストが戻った後に `ours closed early`（失敗）を出して `host closed` も `ours closed` も出さない。D21 の履歴の全文の照合で落ちる。サンプルの scheme を 26.6 と 26.3、ふつうと whole-module で組んで 4 回ともエラー 0・警告 0。`check-sources` は通った。
+
+### 2.9 信頼する部分のハッシュの固定し直し
+
+`Support/SampleApp.swift` の C2 の変更（`DialogButton` の 4 つと `panelButtons`、識別子の一覧の `dialog.helpEvents`、`dialogHelpEvents()`）は、Codex のレビュー v1〜v3（`review/c2-support-codex-v1.md`〜`v3.md`。押す前の確かめに穴が無いこと）を通った。親の指示で、`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`6f518341…`）に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。

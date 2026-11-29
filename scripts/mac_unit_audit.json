@@ -2,10 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-30",
-  "auditedBy": "Claude (stage 1b C1 re-audit)",
+  "auditedBy": "Claude (stage 1b C2 re-audit)",
   "auditedModel": "Claude",
   "review": null,
-  "treeHash": "1a591faa22aae24f7f1d3e5a04001c9bf78e37ca353c1d0d64dd49442b070dde",
+  "treeHash": "7b036ee3970e48d7de3815b54ba4f89e2fafda607b0b888159b4b48f0f16a054",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -186,6 +186,30 @@
       "file": "Common/ModalPresentationQueueTests.swift",
       "reason": "drives ModalPresentationQueue with a fake environment and fake items (no alert, panel or picker is created); one test runs a block through the real environment, which is CFRunLoopPerformBlock and CFRunLoopWakeUp on the main run loop only, and shows nothing",
       "allowed": []
+    },
+    {
+      "suite": "DialogResponseMapperTests",
+      "file": "Dialog/DialogResponseMapperTests.swift",
+      "reason": "maps runModal return values with DialogResponseMapper; only the NSApplication.ModalResponse constants of AppKit are read, nothing is created or shown",
+      "allowed": []
+    },
+    {
+      "suite": "DialogPresentationItemTests",
+      "file": "Dialog/DialogPresentationItemTests.swift",
+      "reason": "drives DialogPresentationItem with fake sessions (plain objects, run returns at once), a fake presenter environment, a fake abortModal and a ModalPresentationQueue on a fake run loop; no alert, panel or window is created",
+      "allowed": []
+    },
+    {
+      "suite": "ShowDialogUseCaseTests",
+      "file": "Dialog/ShowDialogUseCaseTests.swift",
+      "reason": "checks ShowDialogUseCase (pure), converts DialogOptions (NSAlert.Style constants only) and creates and frees AlertHelpDelegate (an NSObject) on a background thread; no NSAlert is created",
+      "allowed": []
+    },
+    {
+      "suite": "MacDialogManagerRequestTests",
+      "file": "Dialog/MacDialogManagerRequestTests.swift",
+      "reason": "MacDialogManager.shared on the paths that end before anything is queued: a used box (invalidRequest), failed checks (also the save panel's empty title and the async form) and a cancellation before the request (the box is closed when the main-queue block reaches it, so nothing is queued); reads ModalPresentationQueue.shared's counters only",
+      "allowed": []
     }
   ],
   "helpers": [
@@ -271,6 +295,11 @@
       "suite": "SharePickerPresenterTests",
       "file": "Share/SharePickerPresenterTests.swift",
       "reason": "a 50 ms fixed wait guards a real Mail compose (U-29: VM only until fixed)"
+    },
+    {
+      "suite": "AlertHelpDelegateTests",
+      "file": "Dialog/AlertHelpDelegateTests.swift",
+      "reason": "creates NSAlert objects (never shown) to call the help delegate; a real AppKit object, so it runs in the VM (Swift design 13.1)"
     }
   ]
 }
