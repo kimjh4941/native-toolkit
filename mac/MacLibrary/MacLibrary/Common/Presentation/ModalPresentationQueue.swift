@@ -223,12 +223,7 @@ final class AppKitModalPresentationEnvironment: ModalPresentationEnvironment {
 
     func performOnMainRunLoop(_ body: @escaping @MainActor () -> Void) {
         environmentLogger.debug("[performOnMainRunLoop] body: provided")
-        let mainRunLoop = CFRunLoopGetMain()
-        CFRunLoopPerformBlock(mainRunLoop, CFRunLoopMode.commonModes.rawValue) {
-            // The main run loop runs its blocks on the main thread.
-            MainActor.assumeIsolated { body() }
-        }
-        CFRunLoopWakeUp(mainRunLoop)
+        MainRunLoop.perform(body)
     }
 
     func observeBeforeWaiting(_ handler: @escaping @MainActor () -> Bool) -> any ModalPresentationObservation {

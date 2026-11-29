@@ -41,8 +41,6 @@ public enum ShareError: Error {
     /// No window to anchor the picker on: none found, a modal window of the app is open, or
     /// ``PresenterSelection/applicationModal`` was given (2.0.0, the new entry points).
     case noPresenter
-    /// The sharing service went away without reporting a result (2.0.0).
-    case cancelledBySystem
 
     /// Numeric error code used in the C Bridge return contract (diagnostics / future use).
     public var errorCode: Int {
@@ -58,7 +56,6 @@ public enum ShareError: Error {
         case .invalidItem:          return 1409
         case .notForeground:        return 1410
         case .noPresenter:          return 1411
-        case .cancelledBySystem:    return 1412
         }
     }
 
@@ -87,8 +84,6 @@ public enum ShareError: Error {
             return "The app is not in the foreground."
         case .noPresenter:
             return "No window to anchor the sharing picker."
-        case .cancelledBySystem:
-            return "The sharing service ended without a result."
         }
     }
 
@@ -106,7 +101,6 @@ public enum ShareError: Error {
         case .invalidItem: return "invalidItem"
         case .notForeground: return "notForeground"
         case .noPresenter: return "noPresenter"
-        case .cancelledBySystem: return "cancelledBySystem"
         }
     }
 }

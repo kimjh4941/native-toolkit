@@ -383,3 +383,50 @@ A 1（致命的）・C 1。`SampleApp.swift` の変更と install の時期に�
 - **MM-6 の試作（`results/probes/1b-mm6-share-services/`）で確かめたこと**（26、名指しの Mail を 3 回）: `willShare`・`didShare` の delegate はどちらも、実行した object とは**別の object** で来る（`sameObject=false`。`willShare` の object とも別）。実行した object は 0.05〜0.25 秒で解放され、`didShare` はその後の 1.3 秒に来た。`sharingServices(forItems:)` の一覧（Mail・Messages・Notes・Freeform・Journal・Reminders、ファイルでは AirDrop も）に Copy は無く、名指しの Copy の名前も見つからなかった（ピッカーの中だけのサービス）
 - **D19**: ライブラリは正しく動いた（表示の 1.035 秒後の取り消しで 1305 が 1 回、アラートは閉じた）。サンプルが表示の 1 秒後に取り消すので、UI テストの `waitShown`（5 秒）がアラートを見る前に消えた
 - **D21**: 取り消し（13:01:57.805、箱は閉じた）の完了がサンプルに届いたのは 4.5 秒後（ホストのアラートが閉じた 02:02.306）。サンプルのホストのアラート（`runHostAlert`）は `poll` の `DispatchQueue.main.asyncAfter` の block の中から `runModal` に入る（出し方 A）ので、開いている間 main キューが止まり、main キューで返すライブラリの完了と `ModalPresentationQueue.cancel` が閉じるまで動けなかった
+
+### MM-6 の測り（2026-11-29 夜、26 の VM、試作 `results/probes/1b-mm6-share-services/`）
+
+- 環境: `ntk-macos-26`（26.6.2）。VM に私物のアカウントは無い。サービスの UI では何も選んでいない
+- **出るサービス**（`sharingServices(forItems:)`）: 文字では Mail・Messages・Notes・Freeform・Journal・Reminders、ファイル（URL）では AirDrop と同じ 6 つ。**Copy は一覧に無く**、名指しの名前（`com.apple.share.Copy`・`com.apple.share.CopyToPasteboard`・`com.apple.share.System.copy`）でも作れなかった（ピッカーの中だけのサービス）。`com.apple.share.Notes.post` も作れなかった
+- **名指しの Mail（`com.apple.share.Mail.compose`、文字、3 回とも同じ）**: `willShare` はすぐ（0.001 秒）、`didShare` は 1.29〜1.32 秒後に来た（Mail の作成の window が開いた時点。送ってはいない）。どちらの delegate も、**実行した object とは別の object** で来た（`sameObject=false`。`didShare` の object は `willShare` の object とも別）。**実行した object は 0.05〜0.25 秒で解放され、`didShare` より前だった**。`willShare` の object も最初の確かめ（50 ms ごと）の前に解放されていた
+- **S2・S4 の読み（同じ夜の 26 の `--feature Share`、ライブラリの debug のログ）**: ピッカーで Copy を選ぶと、`delegateFor` の object が見張りを付けた直後（同じ ms）に解放され、`didShareItems`（Copy）は 15 ms 後に別の object で来た
+- **SW-12 への読み**: 26 では、サービスの object の解放は「結果なしに終わった」合図にならない（結果の前に解放される）。delegate の object の同一性で要求を結べない（毎回別の object）。この測りでは「delegate を呼ばないサービス」は見つかっていない（Mail と Copy は `didShare` を呼んだ）。ほかのサービス（Messages・Notes・Freeform・Journal・Reminders・AirDrop）と、利用者が取り消したときの `didFailToShare` は、UI の操作が要るので測っていない
+
+## 7. C6b VM で分かった 1b の不具合の直し（Share・D19・D21）
+
+### 7.1 変えたもの
+
+| 所 | 中身 | 設計 |
+|---|---|---|
+| `SharePickerPresenter` | サービスの結果（`didShareItems`・`didFailToShareItems`）を object の同一性でなく、今の要求の段階で受ける: `performing` の間なら、どの object で来てもその要求の結果。`choosing` の間と要求が無いときは捨てる。ピッカーの `didChoose`・`delegateFor` は今の要求のピッカーのものだけ。**サービスの解放の見張りをやめた**（解放は合図にしない）。名指しのサービスは結果まで持つ（照らし合わせには使わない） | Swift の設計書 20.5（案 A'） |
+| `ReleaseWatch`（とそのテスト） | 消した（使う所が無くなった） | 6.3.4、20.5 |
+| `ShareError.cancelledBySystem`（1412） | 消した（SW-12 の A'。作る合図が無い）。`ShareItemResult.of` の、Share では起きない箱の閉じ方の写し先は `presentationFailed(FailureDetail(domain: "MacLibrary.Share", code: 0))`（`ShareItemResult.unexpectedOutcome`。presenter の `finish` の既定も同じ） | 20.5 |
+| DocC | `MacShareManager` の「When the service reports nothing」と `shareViaService` を、結果を待つ（時間で切らない）、結果は object でなく段階で受ける、に。弱点（契約の外）として、結果を報告しないサービス（以後の Share は `alreadyInProgress`）と、前のサービスの 2 度目の報告が次の Share の結果と見分けられないことを書いた。`RequestBoxOutcome.dismissedBySystem` からサービスを外した | 20.5 |
+| `MainRunLoop`（新、internal） | main の run loop の block（`CFRunLoopPerformBlock` の common modes と `CFRunLoopWakeUp`）に積む 1 つの所。`AppKitModalPresentationEnvironment.performOnMainRunLoop` もこれを使う | 20.4 |
+| `RequestBox.attach(cancellationOnMainRunLoop:_:)` | `true` なら `canceled` の完了を main の run loop の block で返す（ほかの結果は main キューのまま）。Dialog だけが `true` を渡す（Clipboard の取り消しは今のまま） | 20.4、6.3.2 |
+| `MacDialogManager.cancel(_:)` | 列の取り消し（`ModalPresentationQueue.cancel`）も main の run loop の block で。DocC に、ホストが main キューの block の中からモーダルに入っていても完了と UI の終わりが届くと書いた | 20.4、SW-4、第 1 部 MP1-14 |
+| サンプル（D19） | `ShowDialogThenCancel` は固定の 1 秒をやめ、アラートのヘルプのボタン（`onHelp`）で、後ろのキューから取り消す。メッセージを「Press help to cancel it.」に | 20.4、12 章 |
+| UI テスト D19 | アラートを見た後、結果がまだ無いことを確かめ、ヘルプを押してから 1305 を待つ。Support は変えていない（`pressHelp` は前からある） | |
+| 設計書 | Swift の設計書: 基本情報の状態、2.1、SW-4・SW-12・SW-13 の行、3 章の移行の行、5 章のファイル表、6.3.2・6.3.3・6.3.4、8.2 の表、9 章の表、10.1、11 章、12 章、13.1、14 章の MM-6、18 章、20.4 に 2 行、20.5（新、SW-12 の決め直しの案 A'・A''・B・C と推奨）。第 1 部: MP1-14（完了の積み先）、MP1-19 と 5.13.1 の Share の行（案と推奨） | |
+
+**決めたこと（2026-11-29、親）**: SW-12 は推奨のとおり **A'**。理由は、iOS の知見 4（時間の見張りは本当の結果を上書きする）と、案 C の「遅い結果が次の要求に化ける」を避けること。結果を報告しないサービスは契約の外とし、そのとき以後の Share が `alreadyInProgress` になることと、前のサービスの 2 度目の報告を見分けられないことを弱点として、DocC、移行ガイドの元（Swift の設計書 3.3）、第 1 部 0.1 の契約の外の行に書いた。SW-12 の行は「決定（A'、2026-11-29）」、第 1 部 MP1-19 も A' に。第 1 部 5.13.1 の Share の表から `CANCELED_BY_SYSTEM`（20）の写しを消し、結果が来ないときの行（完了は来ない、以後は `SHOW_FAILED` 19）を足した。0.1 のホストのモーダルの行に、Dialog の取り消しは開いている間にも届くこと（D21 の直し）を足した。
+
+### 7.2 足したテスト
+
+`ShareServiceWatchTests` を `ShareStageTests` に替えた（段階の 6 件。基点と解放の 2 件はそのまま。A' に決まった後、`ShareErrorTests` の 2.0.0 の番号の試験を 1409〜1411 に、`ShareRequestTests` の写しの試験を `presentationFailed`（ライブラリの domain）にした）: 別の object の結果で `performing` の要求が終わる、`delegateFor` の object の解放では終わらない、`choosing` の間の結果は捨てる、古い要求のピッカーの delegate と要求の無いときの結果は捨てる、サービスの失敗（利用者の取り消しは `completed: false`、ほかは domain と code だけ）、結果の後の 2 度目の報告は捨てる。`RequestBoxTests` に 1 件: main キューの block の中で入れ子の run loop を回している間に、`cancellationOnMainRunLoop` の取り消し（後ろのスレッドからと main から）が届き、`close` の中では呼ばれず、ほかの結果は main キューに残る。`MacDialogManagerRequestTests` の取り消しの試験は、完了を待つ形に（run loop の block で来るため）。消した: `ReleaseWatchTests` 6 件、`ShareServiceWatchTests` の解放と古いサービスの 2 件。
+
+### 7.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0 |
+| swiftinterface | `MacLibrary-after-1b-c6b.swiftinterface`。C6 との差は `ShareError.cancelledBySystem` の削除の 1 行だけ（`2026-11-30-stage1b-c6b.diff`）。26.3・26.6 で型検査が通った |
+| ログの監査（Python の写し） | 100 ファイル、505 の値で違反 0（`attach` のログは 2 つの文字列の選びにした） |
+| 監査表 | `ReleaseWatchTests` を外し、`ShareServiceWatchTests` を `ShareStageTests` に（`notListed` のまま）、`RequestBoxTests`・`MacDialogManagerRequestTests` の理由を直した。`treeHash` を取り直し（`d2cc3387…`）、`review` は null。仮のレビューで 40 の suite が選ばれ問題 0 |
+| ランナー | `check-sources` は通る。自己テストは 213 件中 2 件だけ落ちる（列挙の fixture 2。VM で取り直す）。Support は変えていないので信頼する部分のハッシュはそのまま |
+
+### 7.4 VM で確かめること（C6b）
+
+- Share の UI テストの全件（特に S2・S4（Copy）と S11（名指しの Mail）が通ること）と `ShareStageTests`
+- Dialog の UI テストの全件（特に D19 と D21。D21 は取り消しの完了がホストのアラートが開いている間に来る `host open: true`）と、`RequestBoxTests`・`MacDialogManagerRequestTests`・`ModalPresentationQueueTests`
+- 単体テストの全件（`ReleaseWatchTests` が無くなり、`ShareStageTests` が足された列挙の取り直し）

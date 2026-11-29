@@ -124,9 +124,16 @@ struct ShareRequestTests {
     @Test func everyOutcomeHasItsShareError() {
         func name(_ outcome: RequestBoxOutcome) -> String { ShareItemResult.of(outcome).logName }
         #expect(name(.completed(ShareItemResult.success(ShareResult(completed: false, serviceName: nil)))) == "success(completed: false)")
-        #expect(name(.completed("not a share result")) == "cancelledBySystem")
+        #expect(name(.completed("not a share result")) == "presentationFailed")
         #expect(name(.notForeground) == "notForeground")
         #expect(name(.noPresenter) == "noPresenter")
-        #expect(name(.dismissedBySystem) == "cancelledBySystem")
+        #expect(name(.dismissedBySystem) == "presentationFailed")
+        #expect(name(.canceled) == "presentationFailed")
+        // The library's own domain, not a system error (SW-12 A').
+        guard case .failure(.presentationFailed(let detail)) = ShareItemResult.of(.dismissedBySystem) else {
+            Issue.record("expected presentationFailed")
+            return
+        }
+        #expect(detail == FailureDetail(domain: "MacLibrary.Share", code: 0))
     }
 }

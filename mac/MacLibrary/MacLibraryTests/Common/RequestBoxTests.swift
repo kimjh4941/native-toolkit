@@ -66,6 +66,49 @@ struct RequestBoxTests {
         #expect(recorder.all.allSatisfy { $0.isMainThread })
     }
 
+    /// D21 (stage 1b C6b): with `cancellationOnMainRunLoop`, a cancellation reaches the main thread
+    /// while a block of the main queue runs a nested run loop (as the host's `runModal()` from
+    /// `DispatchQueue.main.async` does), from a background thread or the main thread; it is not
+    /// run inside `close`. Another outcome still goes through the main queue (after that block).
+    @MainActor
+    @Test func aCancellationReachesMainWhileAMainQueueBlockRunsANestedRunLoop() async {
+        let fromBackground = RequestBox()
+        let fromMain = RequestBox()
+        let other = RequestBox()
+        let backgroundRecorder = OutcomeRecorder()
+        let mainRecorder = OutcomeRecorder()
+        let otherRecorder = OutcomeRecorder()
+        #expect(fromBackground.attach(cancellationOnMainRunLoop: true) { backgroundRecorder.record($0) })
+        #expect(fromMain.attach(cancellationOnMainRunLoop: true) { mainRecorder.record($0) })
+        #expect(other.attach(cancellationOnMainRunLoop: true) { otherRecorder.record($0) })
+
+        let seen = await withCheckedContinuation { (continuation: CheckedContinuation<(Bool, Bool, Bool, Bool), Never>) in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    DispatchQueue.global().async { fromBackground.close(.canceled) }
+                    fromMain.close(.canceled)
+                    let notInsideClose = mainRecorder.all.isEmpty
+                    other.close(.completed("answer"))
+                    let deadline = Date().addingTimeInterval(5)
+                    while backgroundRecorder.all.isEmpty || mainRecorder.all.isEmpty, Date() < deadline {
+                        _ = CFRunLoopRunInMode(.defaultMode, 0.05, true)
+                    }
+                    continuation.resume(returning: (notInsideClose, !backgroundRecorder.all.isEmpty,
+                                                    !mainRecorder.all.isEmpty, otherRecorder.all.isEmpty))
+                }
+            }
+        }
+        #expect(seen.0, "the cancellation ran inside close")
+        #expect(seen.1, "the cancellation from a background thread waited for the main queue block")
+        #expect(seen.2, "the cancellation from the main thread waited for the main queue block")
+        #expect(seen.3, "another outcome left the main queue")
+        await drainMainQueue(times: 2)
+        #expect(backgroundRecorder.names == ["canceled"])
+        #expect(mainRecorder.names == ["canceled"])
+        #expect(otherRecorder.names == ["completed(answer)"])
+        #expect((backgroundRecorder.all + mainRecorder.all + otherRecorder.all).allSatisfy { $0.isMainThread })
+    }
+
     @MainActor
     @Test func aSecondAttachIsRefusedAndNeverCalled() async {
         let box = RequestBox()

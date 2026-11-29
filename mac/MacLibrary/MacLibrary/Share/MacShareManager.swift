@@ -30,9 +30,17 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// points).
 ///
 /// ## When the service reports nothing
-/// When the service that performs the share goes away without reporting a result, the share
-/// completes with ``ShareError/cancelledBySystem`` (before 2.0.0 no completion came). A service
-/// that neither reports a result nor goes away is outside the contract.
+/// The share completes when the user closes the picker or when the service reports its result.
+/// The release of the service object is not a sign that the share ended (on macOS 26 the system
+/// reports through another object and releases the one that performs before its result), so the
+/// share waits for the result without a timer. The result is taken by the stage of the share in
+/// progress (a service has taken the items), not by the service object.
+///
+/// Outside the contract (known weak points):
+/// - A service that never reports a result: the share stays in progress, and later shares fail
+///   with ``ShareError/alreadyInProgress``. None was found on macOS 26 (Mail and Copy were checked).
+/// - A service that reports a second time after its result, while a later share's service is
+///   performing: the second report cannot be told apart from the later share's result.
 ///
 /// ## Example
 /// ```swift
@@ -228,8 +236,8 @@ public final class MacShareManager: NSObject, Sendable {
 
     /// Performs a named sharing service directly.
     ///
-    /// The service performs at once (it does not wait in the presentation queue). When it goes away
-    /// without reporting a result, the call throws ``ShareError/cancelledBySystem``.
+    /// The service performs at once (it does not wait in the presentation queue). The call returns
+    /// when the service reports its result (see "When the service reports nothing").
     ///
     /// - Parameters:
     ///   - content: The content to share.

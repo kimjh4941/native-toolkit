@@ -74,6 +74,11 @@ struct MacDialogManagerRequestTests {
         let results = Results()
 
         MacDialogManager.shared.show(alert(buttons: [ok]), requestBox: box) { results.add($0) }
+        // The cancellation is delivered from a block of the main run loop (C6b, D21).
+        let deadline = Date().addingTimeInterval(5)
+        while results.all.isEmpty, Date() < deadline {
+            await drainMainQueue()
+        }
         await drainMainQueue(times: 3)
 
         #expect(results.all == ["cancelled"])

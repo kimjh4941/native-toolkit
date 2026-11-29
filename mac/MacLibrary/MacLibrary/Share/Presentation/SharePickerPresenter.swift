@@ -43,15 +43,21 @@ protocol SharePickerPresenting: Sendable {
 /// This is the single class that implements `NSSharingServicePickerDelegate` and
 /// `NSSharingServiceDelegate` (per common.md's single-owner rule for system delegates).
 ///
-/// ## Requests and stages (SW-12)
+/// ## Requests and stages (SW-12, decided again in stage 1b C6b after MM-6)
 /// Each share is one request with its own number and stage: `choosing` (the picker is shown),
 /// `performing` (a service took the items: the picker's `delegateFor`, or a named service from the
 /// start) and then finished. The request ends exactly once, through its own `RequestBox`: the
-/// user closing the picker (`didChoose(nil)`), the service's result, or the release of the service
-/// that performs it before any result (a ``ReleaseWatch`` on the service, which the presenter
-/// holds weakly; then `ShareError.cancelledBySystem`). The picker going away after a choice does
-/// not end the request. Callbacks of a picker or a service that does not belong to the current
-/// request are dropped. No timer is involved.
+/// user closing the picker (`didChoose(nil)` while `choosing`) or a service's result while
+/// `performing`.
+///
+/// A service's result is taken by the stage of the current request, not by the identity of the
+/// service object: on macOS 26 the system calls the service delegate with another object than the
+/// one that performs (and than the one `delegateFor` gave), and the performing object is released
+/// before the result comes (MM-6). So the release of a service object is not a sign that the
+/// share ended, and the presenter does not watch it. A result while no request is `performing`
+/// (none, or the current one still `choosing`) is dropped, and so is a picker's callback of an
+/// earlier request. No timer is involved; a service that never reports a result is outside the
+/// contract (none was found in MM-6).
 ///
 /// ## Continuation Safety
 /// A single `continuation` slot is shared by both `presentPicker` and `performService`, so each
@@ -82,10 +88,11 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         let box: RequestBox
         /// Kept while the picker is shown (the request ends at the result, not at its release).
         var picker: NSSharingServicePicker?
-        /// The picker and the service of the request, by identity only: the service is not held,
-        /// so that its release can be seen.
+        /// The picker of the request, by identity only (its callbacks name it).
         var pickerID: ObjectIdentifier?
-        var serviceID: ObjectIdentifier?
+        /// The service that performs a named service, kept until the result: the system may call
+        /// the delegate with another object (MM-6), so nothing is matched against it.
+        var service: NSSharingService?
     }
 
     private var continuation: CheckedContinuation<ShareResult, Error>?
@@ -156,33 +163,11 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
     private func begin(stage: Stage, picker: NSSharingServicePicker?, service: NSSharingService?) {
         let id = nextRequestID
         nextRequestID += 1
-        logger.debug("[begin] request: \(id, privacy: .public), stage: \(stage.rawValue, privacy: .public)")
+        logger.debug("[begin] request: \(id, privacy: .public), stage: \(stage.rawValue, privacy: .public), picker: \(picker != nil, privacy: .public), service: \(service != nil, privacy: .public)")
         let box = RequestBox()
         _ = box.attach { [weak self] outcome in self?.finish(id, outcome) }
         request = Request(id: id, stage: stage, box: box, picker: picker,
-                          pickerID: picker.map(ObjectIdentifier.init), serviceID: nil)
-        if let service, let box = performing(ObjectIdentifier(service)) {
-            Self.watch(service, box: box)
-        }
-    }
-
-    /// The current request is performed by the service `serviceID`. Returns the box its release
-    /// watch closes.
-    private func performing(_ serviceID: ObjectIdentifier) -> RequestBox? {
-        guard var current = request else { return nil }
-        logger.debug("[performing] request: \(current.id, privacy: .public)")
-        current.stage = .performing
-        current.serviceID = serviceID
-        request = current
-        return current.box
-    }
-
-    /// The release of `service` before a result ends the request (SW-12). Any thread.
-    nonisolated private static func watch(_ service: NSSharingService, box: RequestBox) {
-        logger.debug("[watch]")
-        let watch = ReleaseWatch(box: box)
-        watch.markPresented()
-        watch.attach(to: service)
+                          pickerID: picker.map(ObjectIdentifier.init), service: service)
     }
 
     /// The request's box closed (on the main queue): resume its continuation once.
@@ -194,15 +179,16 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         case .completed(let value as Result<ShareResult, ShareError>):
             resume(value.mapError { $0 as Error })
         default:
-            // The service went away without a result (the release watch), or nothing else closed it.
-            resume(.failure(ShareError.cancelledBySystem))
+            // Only the presenter closes the box, always with a share result; kept for the type.
+            resume(ShareItemResult.unexpectedOutcome.mapError { $0 as Error })
         }
     }
 
-    /// Ends the current request with `result` when `belongs` is true for it.
-    private func complete(_ result: Result<ShareResult, ShareError>, if belongs: (Request) -> Bool) {
-        guard let current = request, belongs(current) else {
-            logger.info("[complete] a callback of an earlier request was dropped")
+    /// Ends the current request with `result` when it is in `stage`.
+    private func complete(_ result: Result<ShareResult, ShareError>, inStage stage: Stage, from method: String) {
+        logger.debug("[complete] stage: \(stage.rawValue, privacy: .public), method: \(method, privacy: .public)")
+        guard let current = request, current.stage == stage else {
+            logger.info("[complete] \(method, privacy: .public) came while no request is \(stage.rawValue, privacy: .public); dropped")
             return
         }
         current.box.close(.completed(result))
@@ -231,15 +217,23 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         resume(.success(result))
     }
 
-    /// Starts a request performed by the service `makeService` returns (a stand-in that is never
-    /// performed), as a named service does, and returns its result. The presenter does not keep the
-    /// service: when the caller does not either, it is released at once.
-    func performForTesting(service makeService: () -> NSSharingService) async throws -> ShareResult {
-        try await withCheckedThrowingContinuation { continuation in
+    /// Starts a request performed by `service` (a stand-in that is never performed), as a named
+    /// service does, and returns its result.
+    func performForTesting(service: NSSharingService) async throws -> ShareResult {
+        logger.debug("[performForTesting]")
+        return try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
-            autoreleasepool {
-                begin(stage: .performing, picker: nil, service: makeService())
-            }
+            begin(stage: .performing, picker: nil, service: service)
+        }
+    }
+
+    /// Starts a request whose picker is `picker` (never shown), as ``presentPicker(items:excludedServiceTitles:target:)``
+    /// does, and returns its result.
+    func chooseForTesting(picker: NSSharingServicePicker) async throws -> ShareResult {
+        logger.debug("[chooseForTesting]")
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            begin(stage: .choosing, picker: picker, service: nil)
         }
     }
 
@@ -267,7 +261,11 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         let pickerID = ObjectIdentifier(picker)
         MainActor.assumeIsolated {
             // Closed without a choice: not an error.
-            complete(.success(ShareResult(completed: false, serviceName: nil))) { $0.pickerID == pickerID && $0.stage == .choosing }
+            guard request?.pickerID == pickerID else {
+                logger.info("[didChoose] the picker of an earlier request")
+                return
+            }
+            complete(.success(ShareResult(completed: false, serviceName: nil)), inStage: .choosing, from: "didChoose")
         }
     }
 
@@ -275,35 +273,33 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
                                           delegateFor service: NSSharingService) -> NSSharingServiceDelegate? {
         logger.debug("[delegateFor]")
         let pickerID = ObjectIdentifier(picker)
-        let serviceID = ObjectIdentifier(service)
-        let box: RequestBox? = MainActor.assumeIsolated {
-            guard let current = request, current.pickerID == pickerID, current.stage == .choosing else {
+        MainActor.assumeIsolated {
+            guard var current = request, current.pickerID == pickerID, current.stage == .choosing else {
                 logger.info("[delegateFor] the picker of an earlier request")
-                return nil
+                return
             }
-            return performing(serviceID)
+            logger.debug("[delegateFor] request: \(current.id, privacy: .public) is performing")
+            current.stage = .performing
+            request = current
         }
-        if let box { Self.watch(service, box: box) }
         return self
     }
 
     // MARK: - NSSharingServiceDelegate
 
     func sharingService(_ service: NSSharingService, didShareItems items: [Any]) {
-        logger.debug("[didShareItems] service: \(service.title, privacy: .public)")
-        let serviceID = ObjectIdentifier(service)
-        complete(.success(ShareResult(completed: true, serviceName: service.title))) { $0.serviceID == serviceID }
+        logger.debug("[didShareItems] service: \(service.title, privacy: .public), items: \(items.count, privacy: .public)")
+        complete(.success(ShareResult(completed: true, serviceName: service.title)), inStage: .performing, from: "didShareItems")
     }
 
     func sharingService(_ service: NSSharingService, didFailToShareItems items: [Any], error: Error) {
         let detail = FailureDetail(systemError: error)
         logger.error("[didFailToShareItems] service: \(service.title, privacy: .public), error: \(detail.domain, privacy: .public) \(detail.code, privacy: .public)")
-        let serviceID = ObjectIdentifier(service)
         if detail.domain == NSCocoaErrorDomain && detail.code == NSUserCancelledError {
             // The user cancelled the service: not an error.
-            complete(.success(ShareResult(completed: false, serviceName: service.title))) { $0.serviceID == serviceID }
+            complete(.success(ShareResult(completed: false, serviceName: service.title)), inStage: .performing, from: "didFailToShareItems")
         } else {
-            complete(.failure(.presentationFailed(detail))) { $0.serviceID == serviceID }
+            complete(.failure(.presentationFailed(detail)), inStage: .performing, from: "didFailToShareItems")
         }
     }
 }

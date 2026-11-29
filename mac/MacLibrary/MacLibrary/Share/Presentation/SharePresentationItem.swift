@@ -11,7 +11,7 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// One share picker request in ``ModalPresentationQueue`` (SW-13; Swift design 6.3.3).
 ///
 /// It holds the presentation slot from its start until the share completed (chosen, closed,
-/// failed, or the service went away), so a dialog requested meanwhile waits, and a share is never
+/// or failed), so a dialog requested meanwhile waits, and a share is never
 /// anchored on a dialog of the library. The share itself runs in `perform` (resolving the window
 /// and the anchor, then the picker); its result closes the box.
 @MainActor
@@ -55,14 +55,19 @@ final class SharePresentationItem: ModalPresentationItem {
 typealias ShareItemResult = Result<ShareResult, ShareError>
 
 extension ShareItemResult {
+    /// The failure for a way a share's box never closes (a share has no cancellation and no
+    /// release watch, and only the share closes its box, with a share result; SW-12 A'): the
+    /// library's own domain, not a system error.
+    static let unexpectedOutcome = ShareItemResult.failure(.presentationFailed(FailureDetail(domain: "MacLibrary.Share", code: 0)))
+
     /// The request's result for each way its box can close.
     static func of(_ outcome: RequestBoxOutcome) -> ShareItemResult {
         switch outcome {
         case .completed(let value):
-            return (value as? ShareItemResult) ?? .failure(.cancelledBySystem)
+            return (value as? ShareItemResult) ?? unexpectedOutcome
         case .notForeground: return .failure(.notForeground)
         case .noPresenter: return .failure(.noPresenter)
-        case .canceled, .presentationFailed, .dismissedBySystem: return .failure(.cancelledBySystem)
+        case .canceled, .presentationFailed, .dismissedBySystem: return unexpectedOutcome
         }
     }
 

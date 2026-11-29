@@ -83,8 +83,11 @@ public final class MacDialogManager: NSObject, Sendable {
 
     /// Cancels the request of `requestBox`.
     ///
-    /// The completion is called at once (on the main queue) with ``DialogError/cancelled``, also
-    /// before the request started; after that, the request's help handler is not called. The UI
+    /// The completion is called at once with ``DialogError/cancelled``, also before the request
+    /// started; after that, the request's help handler is not called. The completion and the end
+    /// of the UI go to the main thread through a block of the main run loop (not the main queue),
+    /// so they arrive also while the app runs its own modal session from inside a block of the
+    /// main queue (for example an `NSAlert` opened in `DispatchQueue.main.async`). The UI
     /// closes on its own: a waiting request never shows; an open dialog closes at once, or, while a
     /// modal session of the app is above it, as soon as that session closes. Nothing happens when
     /// the request has already completed.
@@ -93,9 +96,8 @@ public final class MacDialogManager: NSObject, Sendable {
     nonisolated public func cancel(_ requestBox: RequestBox) {
         logger.debug("[cancel] isClosed: \(requestBox.isClosed, privacy: .public)")
         guard requestBox.close(.canceled) else { return }
-        DispatchQueue.main.async {
-            MainActor.assumeIsolated { ModalPresentationQueue.shared.cancel(requestBox) }
-        }
+        // A block of the main run loop, like the completion (stage 1b C6b, D21).
+        MainRunLoop.perform { ModalPresentationQueue.shared.cancel(requestBox) }
     }
 
     /// The one path of every request: ties the box, checks the request, and queues it on main.
@@ -106,7 +108,7 @@ public final class MacDialogManager: NSObject, Sendable {
                          accessoryView: NSView?, showsHelp: Bool? = nil,
                          completion: @escaping @MainActor @Sendable (Result<DialogAnswer, DialogError>) -> Void) {
         logger.debug("[present] kind: \(request.logName, privacy: .public), presenter: \(presenter.logName, privacy: .public), accessoryView: \(accessoryView != nil, privacy: .public), showsHelp: \(String(describing: showsHelp), privacy: .public)")
-        guard box.attach({ completion(DialogItemResult.of($0)) }) else {
+        guard box.attach(cancellationOnMainRunLoop: true, { completion(DialogItemResult.of($0)) }) else {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { completion(.failure(.invalidRequest)) }
             }

@@ -42,10 +42,11 @@ struct ShareErrorTests {
         #expect(ShareError.alreadyInProgress.errorCode == 1408)
     }
 
-    /// The cases added in 2.0.0 (1b C3; `unknown` (1499) was removed: nothing made it).
-    @Test func theCasesOf2HaveCodes1409To1412() {
-        let errors: [ShareError] = [.invalidItem, .notForeground, .noPresenter, .cancelledBySystem]
-        #expect(errors.map(\.errorCode) == [1409, 1410, 1411, 1412])
+    /// The cases added in 2.0.0 (1b C3; `unknown` (1499) was removed: nothing made it, and
+    /// `cancelledBySystem` (1412) in C6b: nothing tells that a service ended without a result, SW-12 A').
+    @Test func theCasesOf2HaveCodes1409To1411() {
+        let errors: [ShareError] = [.invalidItem, .notForeground, .noPresenter]
+        #expect(errors.map(\.errorCode) == [1409, 1410, 1411])
     }
 
     /// A system failure is described by its domain and code only (no localized description).

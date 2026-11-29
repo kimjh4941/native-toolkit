@@ -69,13 +69,25 @@ public final class RequestBox: Sendable {
     /// closes. It is never called inside this call, also when the box is already closed (then it
     /// is queued at once with the outcome the box was closed with).
     ///
+    /// - Parameters:
+    ///   - cancellationOnMainRunLoop: `true` queues a ``RequestBoxOutcome/canceled`` outcome on a
+    ///     block of the main run loop (``MainRunLoop``) instead of the main queue, so that the
+    ///     completion of a cancellation reaches the app also while the app runs its own modal
+    ///     session from inside a block of the main queue (Dialog; stage 1b C6b, D21). Every other
+    ///     outcome goes through the main queue.
+    ///   - onClose: Runs once on the main thread.
     /// - Returns: `false` when the box was already attached to a request; `onClose` is then
     ///   dropped and never called, and the caller fails its request as invalid.
-    func attach(_ onClose: @escaping @MainActor @Sendable (RequestBoxOutcome) -> Void) -> Bool {
-        logger.debug("[attach] onClose: provided")
+    func attach(cancellationOnMainRunLoop: Bool = false,
+                _ onClose: @escaping @MainActor @Sendable (RequestBoxOutcome) -> Void) -> Bool {
+        logger.debug("[attach] cancellation: \(cancellationOnMainRunLoop ? "mainRunLoop" : "mainQueue", privacy: .public), onClose: provided")
         // Nonisolated on purpose: whoever closes the box (any thread) calls this, and it only
-        // queues on the main queue (FIFO), where the main-actor part runs.
+        // queues on the main queue (FIFO) or the main run loop, where the main-actor part runs.
         let deliver: @Sendable (RequestBoxOutcome) -> Void = { outcome in
+            if cancellationOnMainRunLoop, case .canceled = outcome {
+                MainRunLoop.perform { onClose(outcome) }
+                return
+            }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { onClose(outcome) }
             }
@@ -95,7 +107,7 @@ public final class RequestBox: Sendable {
             return false
         case .closed(let outcome):
             logger.debug("[attach] already closed, queueing outcome: \(outcome.logName, privacy: .public)")
-            // Outside the lock: the closure only queues on the main queue.
+            // Outside the lock: the closure only queues on the main thread.
             deliver(outcome)
             return true
         case .open:
@@ -120,7 +132,7 @@ public final class RequestBox: Sendable {
         if !closed {
             logger.debug("[close] already closed, dropped outcome: \(outcome.logName, privacy: .public)")
         }
-        // Outside the lock: the closure only queues on the main queue.
+        // Outside the lock: the closure only queues on the main thread.
         onClose?(outcome)
         return closed
     }
@@ -143,7 +155,7 @@ enum RequestBoxOutcome: Sendable {
     /// The presentation did not happen.
     case presentationFailed
     /// The presented UI ended without the library or the user closing it (the host's
-    /// `abortModal` / `stopModal`, or a sharing service that went away).
+    /// `abortModal` / `stopModal`).
     case dismissedBySystem
 
     /// The case name, without the operation's result (which can hold user values).

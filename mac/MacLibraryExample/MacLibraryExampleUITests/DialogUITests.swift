@@ -313,8 +313,9 @@ final class DialogUITests: SampleUITestCase {
         try alert.waitGone()
     }
 
-    /// Cancelled through its request box 1 second later: the completion is `cancelled` (1305),
-    /// once, and the alert closes on its own. Watched right after the cancellation and again after
+    /// Cancelled through its request box after the test saw the alert (the sample cancels when the
+    /// alert's help button is pressed; stage 1b C6b): the completion is `cancelled` (1305), once,
+    /// and the alert closes on its own. Watched right after the cancellation and again after
     /// the alert closed, so a second completion from the alert's own end is seen too.
     @MainActor
     func testD19_aCancelledDialogCompletesAndCloses() throws {
@@ -322,6 +323,9 @@ final class DialogUITests: SampleUITestCase {
         try sample.tap(.showDialogThenCancel)
         let alert = sample.alert()
         try alert.waitShown()
+        // The alert is seen before anything cancels it: the sample cancels when help is pressed.
+        XCTAssertEqual(try sample.resultSequence(.dialog), before, "a completion arrived before the cancellation")
+        try alert.pressHelp()
         try expectResult(after: before, .showDialogThenCancel, "ShowDialogThenCancel - error: 1305", success: false)
         try alert.waitGone()
         XCTAssertEqual(try sample.resultSequence(.dialog), before + 1, "a completion arrived when the alert closed")

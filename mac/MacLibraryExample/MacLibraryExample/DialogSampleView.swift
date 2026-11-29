@@ -312,18 +312,25 @@ struct DialogSampleView: View {
         }
     }
 
-    /// The alert is cancelled from a background queue 1 second later: the completion is
-    /// `cancelled` (1305) and the alert closes.
+    /// The alert's help button cancels the request from a background queue: the completion is
+    /// `cancelled` (1305) and the alert closes. The cancellation starts only when someone presses
+    /// help, so a test sees the alert first (no fixed delay; stage 1b C6b, D19).
     private func showDialogThenCancel() {
         logger.debug("[ShowDialogThenCancel] called")
         let box = RequestBox()
-        MacDialogManager.shared.show(Self.alert("This dialog closes itself"), requestBox: box) { result in
+        let request = DialogRequest.alert(title: "This dialog closes itself",
+                                          message: "Press help to cancel it.", style: .informational,
+                                          buttons: [DialogButton(title: "OK", isDefault: true)], suppression: nil, icon: nil,
+                                          onHelp: {
+                                              logger.debug("[ShowDialogThenCancel] help pressed: cancelling")
+                                              DispatchQueue.global().async {
+                                                  MacDialogManager.shared.cancel(box)
+                                              }
+                                          })
+        MacDialogManager.shared.show(request, requestBox: box) { result in
             let (isSuccess, text) = Self.describe(result)
             logger.debug("[ShowDialogThenCancel] \(text, privacy: .public)")
             updateResult(isSuccess: isSuccess, result: "ShowDialogThenCancel - \(text)")
-        }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1) {
-            MacDialogManager.shared.cancel(box)
         }
     }
 
