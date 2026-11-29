@@ -396,6 +396,49 @@ struct ModalPresentationQueueTests {
         #expect(events.all == ["start D", "start S1"])
     }
 
+    @MainActor
+    final class PickerControl {
+        var close: (@MainActor @Sendable () -> Void)?
+        private var waiter: CheckedContinuation<Void, Never>?
+        func waitForResult() async { await withCheckedContinuation { waiter = $0 } }
+        func sendResult() { waiter?.resume(); waiter = nil }
+    }
+
+    /// Stage 1b review v1, Claude A-1: a share holds the slot only while its picker is shown. Once
+    /// a service took the items (the picker closed), a dialog that waited starts although the
+    /// service still runs; the share's result comes later, once, and gives nothing back twice.
+    @Test func aDialogStartsWhenTheSharesPickerClosed() async {
+        let queue = ModalPresentationQueue(environment: environment)
+        let box = RequestBox()
+        let control = PickerControl()
+        let share = SharePresentationItem(box: box) { pickerClosed in
+            control.close = pickerClosed
+            await control.waitForResult()
+            return .success(ShareResult(completed: true, serviceName: "Mail"))
+        }
+        _ = queue.enqueue(share)
+        environment.runBlocks()
+        let deadline = Date().addingTimeInterval(5)
+        while control.close == nil, Date() < deadline { await Task.yield() }
+
+        let dialog = item("D")
+        #expect(queue.enqueue(dialog) == .accepted)
+        environment.runBlocks()
+        #expect(events.all.isEmpty, "the dialog started while the picker was shown")
+
+        control.close?()
+        environment.runBlocks()
+        #expect(events.all == ["start D"])
+        #expect(!box.isClosed)
+
+        control.sendResult()
+        while !box.isClosed, Date() < deadline { await Task.yield() }
+        environment.runBlocks()
+        #expect(box.isClosed)
+        #expect(events.all == ["start D"], "the share's end started nothing more")
+        dialog.end(with: "OK")
+    }
+
     /// The reverse: a dialog requested while a share picker is shown waits for the share to end
     /// (MM-11a: an alert would close the picker as `didChoose(nil)`).
     @Test func aDialogWaitsForTheShownShare() {

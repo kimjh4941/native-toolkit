@@ -119,6 +119,25 @@ struct ClipboardCancellableDetectionTests {
         #expect(repository.detectionCallCount == 0)
     }
 
+    /// Stage 1b review v1, Codex A-3: accepted and then cancelled in the same main-actor turn,
+    /// before the task that runs the detection started. The detection is never called and the
+    /// cancellation completes once.
+    @Test("a cancellation right after the call never starts the detection")
+    func cancelRightAfterTheCall() async {
+        let (manager, repository) = makeManager()
+        let box = RequestBox()
+        let calls = Calls()
+
+        manager.detectPatterns([.probableWebURL], requestBox: box) { isSuccess, _, code, _ in calls.add(isSuccess, code) }
+        manager.cancelLoad(box)
+        await waitUntil { !calls.all.isEmpty }
+        await drainMainQueue(times: 3)
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        await drainMainQueue(times: 3)
+        #expect(calls.all == ["error \(ClipboardError.cancelled.errorCode)"])
+        #expect(repository.detectionCallCount == 0)
+    }
+
     @Test("a box already used fails the second request only")
     func reusedBox() async {
         let (manager, repository) = makeManager()

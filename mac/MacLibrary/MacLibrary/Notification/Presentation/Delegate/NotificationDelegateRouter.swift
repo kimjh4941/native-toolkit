@@ -124,7 +124,7 @@ final class NotificationDelegateRouter: Sendable {
         /// The launch response, once decided.
         var launchResponse: NotificationDelegateResponse?
 
-        /// Notes `response` in the order the responses arrived (main queue, FIFO).
+        /// Notes `response` in the order the responses reached `didReceive` (in its lock region).
         ///
         /// - Returns: Whether `response` is the launch response.
         mutating func noteResponse(_ response: NotificationDelegateResponse, mayBeLaunchResponse: Bool) -> Bool {
@@ -214,10 +214,13 @@ final class NotificationDelegateRouter: Sendable {
 
     /// `userNotificationCenter(_:didReceive:withCompletionHandler:)`.
     ///
-    /// When the library handles the response, it is queued on the main queue; inside that block
-    /// it is noted for the launch response, the sink receives it, and then the system completion
-    /// is called once. A forwarded response is noted on the main queue too, in the order the
-    /// responses arrived.
+    /// Whether the response is the first one of the process, whether it came before the app was
+    /// active, and so whether it is the launch response, are decided here, in one lock region,
+    /// in the order the responses reach this method (stage 1b review v1, Codex B-2: deciding on
+    /// the main queue let a later response that was queued first take the first place). When the
+    /// library handles the response, the decision is then queued on the main queue, where the
+    /// sink receives it and the system completion is called once. A forwarded response is noted
+    /// before the forwarding call.
     func didReceive(
         _ response: NotificationDelegateResponse,
         previous: ForwardDidReceive?,
@@ -232,7 +235,7 @@ final class NotificationDelegateRouter: Sendable {
             case .forward:
                 defer { end(key) }
                 logger.debug("[didReceive] forwarded to the previous delegate")
-                // Queued before the forwarding call, so that it is noted before anything that
+                // Noted before the forwarding call, so that it is noted before anything that
                 // comes back during that call. A forwarded response is never the launch response
                 // (the host handles it), but it uses up the first place.
                 noteForwarded(response)
@@ -240,12 +243,16 @@ final class NotificationDelegateRouter: Sendable {
                 return
             case .cycle:
                 logger.info("[didReceive] came back while being forwarded; handled as unclaimed")
-                handle(response, mayBeLaunchResponse: false, once)
+                let isLaunchResponse = state.withLock { $0.noteResponse(response, mayBeLaunchResponse: false) }
+                handle(response, isLaunchResponse: isLaunchResponse, once)
                 return
             }
         }
-        let arrivedBeforeActive = state.withLock { !$0.hasBeenActive }
-        handle(response, mayBeLaunchResponse: arrivedBeforeActive, once)
+        let isLaunchResponse = state.withLock { state -> Bool in
+            let arrivedBeforeActive = !state.hasBeenActive
+            return state.noteResponse(response, mayBeLaunchResponse: arrivedBeforeActive)
+        }
+        handle(response, isLaunchResponse: isLaunchResponse, once)
     }
 
     /// `userNotificationCenter(_:openSettingsFor:)`.
@@ -285,15 +292,16 @@ final class NotificationDelegateRouter: Sendable {
         _ = state.withLock { $0.forwarding.remove(key) }
     }
 
-    private func handle(_ response: NotificationDelegateResponse, mayBeLaunchResponse: Bool, _ once: CompletionOnce<Void>) {
-        logger.debug("[handle] mayBeLaunchResponse: \(mayBeLaunchResponse, privacy: .public)")
+    /// Delivers a handled response, already classified, on the main queue.
+    private func handle(_ response: NotificationDelegateResponse, isLaunchResponse: Bool, _ once: CompletionOnce<Void>) {
+        logger.debug("[handle] isLaunchResponse: \(isLaunchResponse, privacy: .public)")
+        if isLaunchResponse {
+            logger.info("[handle] the response is the launch response")
+        }
+        let sink = self.sink
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                let isLaunchResponse = self.state.withLock { $0.noteResponse(response, mayBeLaunchResponse: mayBeLaunchResponse) }
-                if isLaunchResponse {
-                    logger.info("[handle] the response is the launch response")
-                }
-                self.sink.deliver(response: response, isLaunchResponse: isLaunchResponse)
+                sink.deliver(response: response, isLaunchResponse: isLaunchResponse)
             }
             once.call(())
         }
@@ -301,9 +309,7 @@ final class NotificationDelegateRouter: Sendable {
 
     private func noteForwarded(_ response: NotificationDelegateResponse) {
         logger.debug("[noteForwarded]")
-        DispatchQueue.main.async {
-            _ = self.state.withLock { $0.noteResponse(response, mayBeLaunchResponse: false) }
-        }
+        _ = state.withLock { $0.noteResponse(response, mayBeLaunchResponse: false) }
     }
 }
 

@@ -90,6 +90,29 @@ final class ClipboardChangeMonitor {
         schedulePolling()
     }
 
+    /// Changes the interval of the running observation and keeps its last seen change count, so a
+    /// change not delivered yet is delivered by the next tick. `start` would read the count now
+    /// and take it as seen, losing that change for the receivers already registered (stage 1b
+    /// review v1, Codex A-4). A tick already scheduled is dropped; polling stays suspended while
+    /// the app is inactive. Nothing happens when not observing.
+    ///
+    /// - Throws: ``ClipboardError/invalidConfiguration(_:)`` for an interval outside
+    ///   `0 < interval <= 60`.
+    func reschedule(interval: TimeInterval) throws {
+        logger.debug("[reschedule] interval: \(interval, privacy: .public), observing: \(self.scope != nil, privacy: .public)")
+        guard interval > 0, interval <= 60 else {
+            throw ClipboardError.invalidConfiguration(
+                "Observation interval must be greater than 0 and at most 60 seconds.")
+        }
+        guard scope != nil else { return }
+        let wasPolling = pollTask != nil
+        pollTask?.cancel()
+        pollTask = nil
+        generation &+= 1
+        self.interval = interval
+        if wasPolling { schedulePolling() }
+    }
+
     /// Stops observation. Idempotent.
     func stop() {
         logger.debug("[stop] observing: \(self.pollTask != nil, privacy: .public)")

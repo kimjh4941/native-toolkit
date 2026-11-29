@@ -290,7 +290,7 @@ public final class MacClipboardManager {
     @discardableResult
     public func readData(utType: String,
                          scope: PasteboardScope = .general) async throws -> Data? {
-        logger.debug("[readData] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        logger.debug("[readData] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.readData(utType: utType, scope: scope)
     }
 
@@ -303,7 +303,7 @@ public final class MacClipboardManager {
     public func readData(utType: String,
                          scope: PasteboardScope = .general,
                          completion: ClipboardCallbackResult<Data>?) {
-        logger.debug("[readData:completion] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        logger.debug("[readData:completion] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         completeOptional(completion) { try useCases.readData(utType: utType, scope: scope) }
     }
 
@@ -576,6 +576,13 @@ public final class MacClipboardManager {
         }
         guard !box.isClosed else { return }
         Task { @MainActor in
+            // Checked again when the task runs: a cancellation right after the call (in the same
+            // main-actor turn, before the task started) must not start the detection (stage 1b
+            // review v1, Codex A-3). Its completion comes from the box.
+            guard !box.isClosed else {
+                logger.debug("[startCancellable] cancelled before the work started")
+                return
+            }
             do {
                 let value = try await work()
                 box.close(.completed(Result<T, ClipboardError>.success(value)))

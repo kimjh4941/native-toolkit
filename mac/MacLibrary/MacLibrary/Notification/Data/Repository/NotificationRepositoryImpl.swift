@@ -25,25 +25,43 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// The class is `Sendable` and can be used from any thread. It does not store the notification
 /// center: each operation reads it (`UNUserNotificationCenter.current()`) when it runs, so creating
 /// the repository never touches the notification center (SW-25; in a process without an app
-/// bundle, `current()` stops the process).
+/// bundle, `current()` stops the process). Every operation checks the app bundle right before it
+/// takes the center (``NotificationProcess``): without one, an operation with a completion fails
+/// with ``NotificationDomainError/unavailableInProcess`` and the others do nothing, also when the
+/// repository is used directly or through the deprecated use cases and permission helper (stage 1b
+/// review v1, Codex A-2).
 public final class NotificationRepositoryImpl: NotificationRepository {
 
     /// Returns the center for this process (`UNUserNotificationCenter.current()`; tests pass
     /// their own to see that it is not read).
     private let centerProvider: @Sendable () -> UNUserNotificationCenter
+    /// Whether the process may touch the center (``NotificationProcess/hasAppBundle()``; tests pass
+    /// their own).
+    private let hasAppBundle: @Sendable () -> Bool
 
-    private var center: UNUserNotificationCenter { centerProvider() }
+    /// The center, or `nil` without an app bundle (the center is then not taken).
+    private func takeCenter(_ operation: String) -> UNUserNotificationCenter? {
+        guard hasAppBundle() else {
+            logger.error("[takeCenter] operation: \(operation, privacy: .public): the process has no app bundle; the center is not touched")
+            return nil
+        }
+        return centerProvider()
+    }
 
     /// Creates the repository without touching the notification center.
     public init() {
         logger.debug("[init]")
         self.centerProvider = { .current() }
+        self.hasAppBundle = { NotificationProcess.hasAppBundle() }
     }
 
-    /// Creates the repository with the function that returns the center (tests).
-    init(centerProvider: @escaping @Sendable () -> UNUserNotificationCenter) {
-        logger.debug("[init] centerProvider: provided")
+    /// Creates the repository with the function that returns the center and the app-bundle check
+    /// (tests).
+    init(centerProvider: @escaping @Sendable () -> UNUserNotificationCenter,
+         hasAppBundle: @escaping @Sendable () -> Bool = { NotificationProcess.hasAppBundle() }) {
+        logger.debug("[init] centerProvider: provided, hasAppBundle: provided")
         self.centerProvider = centerProvider
+        self.hasAppBundle = hasAppBundle
     }
 
     /// Creates the repository. `center` is not used: every operation reads the center itself.
@@ -60,6 +78,10 @@ public final class NotificationRepositoryImpl: NotificationRepository {
         completion: @escaping @Sendable (Result<Bool, NotificationDomainError>) -> Void
     ) {
         logger.debug("[requestAuthorization] options: \(options.rawValue, privacy: .public)")
+        guard let center = takeCenter("requestAuthorization") else {
+            completion(.failure(.unavailableInProcess))
+            return
+        }
         center.requestAuthorization(options: options) { granted, error in
             if let error {
                 let detail = FailureDetail(systemError: error)
@@ -79,6 +101,10 @@ public final class NotificationRepositoryImpl: NotificationRepository {
         completion: @escaping @Sendable (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
     ) {
         logger.debug("[getAuthorizationStatus]")
+        guard let center = takeCenter("getAuthorizationStatus") else {
+            completion(.failure(.unavailableInProcess))
+            return
+        }
         center.getNotificationSettings { settings in
             let status = Self.mapAuthorizationStatus(settings.authorizationStatus)
             logger.debug("[getAuthorizationStatus] status: \(String(describing: status), privacy: .public)")
@@ -105,6 +131,10 @@ public final class NotificationRepositoryImpl: NotificationRepository {
         case .failure(let e):
             completion(.failure(e))
         case .success(let request):
+            guard let center = takeCenter("add") else {
+                completion(.failure(.unavailableInProcess))
+                return
+            }
             center.add(request) { error in
                 if let error {
                     let detail = FailureDetail(systemError: error)
@@ -120,22 +150,22 @@ public final class NotificationRepositoryImpl: NotificationRepository {
 
     public func removePending(identifiers: [String]) {
         logger.debug("[removePending] identifiers: \(identifiers.count, privacy: .public)")
-        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        takeCenter("removePending")?.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
     public func removeAllPending() {
         logger.debug("[removeAllPending]")
-        center.removeAllPendingNotificationRequests()
+        takeCenter("removeAllPending")?.removeAllPendingNotificationRequests()
     }
 
     public func removeDelivered(identifiers: [String]) {
         logger.debug("[removeDelivered] identifiers: \(identifiers.count, privacy: .public)")
-        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        takeCenter("removeDelivered")?.removeDeliveredNotifications(withIdentifiers: identifiers)
     }
 
     public func removeAllDelivered() {
         logger.debug("[removeAllDelivered]")
-        center.removeAllDeliveredNotifications()
+        takeCenter("removeAllDelivered")?.removeAllDeliveredNotifications()
     }
 
     // MARK: - Query
@@ -144,6 +174,10 @@ public final class NotificationRepositoryImpl: NotificationRepository {
         completion: @escaping @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     ) {
         logger.debug("[getScheduled]")
+        guard let center = takeCenter("getScheduled") else {
+            completion(.failure(.unavailableInProcess))
+            return
+        }
         center.getPendingNotificationRequests { requests in
             let scheduled = requests.map { Self.mapScheduledNotification($0) }
             logger.debug("[getScheduled] count: \(scheduled.count, privacy: .public)")
@@ -155,6 +189,10 @@ public final class NotificationRepositoryImpl: NotificationRepository {
         completion: @escaping @Sendable (Result<[ActiveNotification], NotificationDomainError>) -> Void
     ) {
         logger.debug("[getDelivered]")
+        guard let center = takeCenter("getDelivered") else {
+            completion(.failure(.unavailableInProcess))
+            return
+        }
         center.getDeliveredNotifications { notifications in
             let active = notifications.map { Self.mapActiveNotification($0) }
             logger.debug("[getDelivered] count: \(active.count, privacy: .public)")
@@ -169,12 +207,12 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     public func setCategories(_ categories: [NotificationCategory]) {
         logger.debug("[setCategories] count: \(categories.count, privacy: .public)")
         let unCategories = Set(categories.map { NotificationCategoryQueue.makeUNCategory(from: $0) })
-        center.setNotificationCategories(unCategories)
+        takeCenter("setCategories")?.setNotificationCategories(unCategories)
     }
 
     /// The categories of the center, for ``NotificationCategoryQueue``.
     var categoryCenter: any NotificationCategoryCenter {
-        ProvidedNotificationCategoryCenter(provider: centerProvider)
+        ProvidedNotificationCategoryCenter(hasAppBundle: hasAppBundle, provider: centerProvider)
     }
 
     // MARK: - Badge
@@ -184,6 +222,10 @@ public final class NotificationRepositoryImpl: NotificationRepository {
         completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
         logger.debug("[setBadgeCount] count: \(count, privacy: .public)")
+        guard let center = takeCenter("setBadgeCount") else {
+            completion(.failure(.unavailableInProcess))
+            return
+        }
         center.setBadgeCount(count) { error in
             if let error {
                 let detail = FailureDetail(systemError: error)

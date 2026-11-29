@@ -31,15 +31,16 @@ final class ShareRepositoryImpl: ShareRepository {
     /// The 1.x behavior: the key or main window, and `noAnchorView` when there is none.
     func presentPicker(content: ShareContent) async throws -> ShareResult {
         logger.debug("[presentPicker] items: \(content.items.count, privacy: .public), excluded: \(content.excludedServiceTitles.count, privacy: .public)")
-        let result = await presentPicker(content: content, presenter: .keyOrMainWindow, anchor: .presenter)
+        let result = await presentPicker(content: content, presenter: .keyOrMainWindow, anchor: .presenter, pickerClosed: {})
         return try result.mapError(ShareError.legacy).get()
     }
 
     /// Resolves the presenter and the anchor (Swift design 6.3.1, SW-10), converts the items and
-    /// presents the picker.
+    /// presents the picker. `pickerClosed` is called once when a service took the items.
     @MainActor
     func presentPicker(content: ShareContent, presenter selection: PresenterSelection,
-                       anchor: ShareAnchor) async -> Result<ShareResult, ShareError> {
+                       anchor: ShareAnchor,
+                       pickerClosed: @escaping @MainActor @Sendable () -> Void) async -> Result<ShareResult, ShareError> {
         logger.debug("[presentPicker] items: \(content.items.count, privacy: .public), presenter: \(selection.logName, privacy: .public), anchor: \(anchor.logName, privacy: .public)")
         let target: ShareAnchorTarget
         switch ShareAnchorResolver.resolve(selection, anchor) {
@@ -52,7 +53,7 @@ final class ShareRepositoryImpl: ShareRepository {
             let items = try converter.convert(content.items)
             return .success(try await presenter.presentPicker(items: items,
                                                               excludedServiceTitles: content.excludedServiceTitles,
-                                                              target: target))
+                                                              target: target, pickerClosed: pickerClosed))
         } catch {
             return .failure(ShareError.from(error))
         }

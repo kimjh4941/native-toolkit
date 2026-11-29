@@ -60,6 +60,37 @@ struct ShareStageTests {
         #expect(try await task.value.completed)
     }
 
+    @MainActor
+    final class Count {
+        private(set) var value = 0
+        func add() { value += 1 }
+    }
+
+    /// Stage 1b review v1, Claude A-1: the presenter reports once that the picker closed when a
+    /// service takes the items, and not when the picker closes without a choice.
+    @Test func thePickerClosedIsReportedOnceWhenAServiceTakesTheItems() async throws {
+        let presenter = SharePickerPresenter()
+        let closed = Count()
+        let picker = NSSharingServicePicker(items: ["x"])
+        let task = Task { @MainActor in try await presenter.chooseForTesting(picker: picker, pickerClosed: { closed.add() }) }
+        await waitUntil { presenter.stageForTesting == .choosing }
+        #expect(closed.value == 0)
+        _ = presenter.sharingServicePicker(picker, delegateFor: service())
+        _ = presenter.sharingServicePicker(picker, delegateFor: service())
+        #expect(closed.value == 1)
+        presenter.sharingService(service(), didShareItems: [])
+        _ = try await task.value
+        #expect(closed.value == 1)
+
+        let without = Count()
+        let other = NSSharingServicePicker(items: ["y"])
+        let second = Task { @MainActor in try await presenter.chooseForTesting(picker: other, pickerClosed: { without.add() }) }
+        await waitUntil { presenter.stageForTesting == .choosing }
+        presenter.sharingServicePicker(other, didChoose: nil)
+        #expect(try await second.value.completed == false)
+        #expect(without.value == 0)
+    }
+
     /// A service's result while the picker is still shown (no service took the items) is dropped;
     /// closing the picker then ends the request without a choice.
     @Test func aResultWhileChoosingIsDropped() async throws {

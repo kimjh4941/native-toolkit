@@ -37,7 +37,7 @@ final class ClipboardRepositoryImpl {
     /// through `clearContents()` would silently drop the caller's `localOnly` request and
     /// publish the contents to other devices (RK-05, §6.4).
     private func takeOwnership(_ pasteboard: NSPasteboard, localOnly: Bool) -> Int {
-        logger.debug("[takeOwnership] pasteboard: \(pasteboard.name.rawValue, privacy: .public), localOnly: \(localOnly, privacy: .public)")
+        logger.debug("[takeOwnership] pasteboard: \(ClipboardLog.pasteboardName(pasteboard.name.rawValue), privacy: .public), localOnly: \(localOnly, privacy: .public)")
         let options: NSPasteboard.ContentsOptions = localOnly ? .currentHostOnly : []
         return pasteboard.prepareForNewContents(with: options)
     }
@@ -145,7 +145,7 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     }
 
     func readData(utType: String, scope: PasteboardScope) throws -> Data? {
-        logger.debug("[readData] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        logger.debug("[readData] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         // A type that is not present is an ordinary outcome, not a failure (M-1).
         return pasteboard.data(forType: NSPasteboard.PasteboardType(utType))

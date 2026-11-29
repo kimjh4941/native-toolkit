@@ -40,11 +40,11 @@ final class LazyDataProvider: NSObject, NSPasteboardItemDataProvider, @unchecked
     func pasteboard(_ pasteboard: NSPasteboard?,
                     item: NSPasteboardItem,
                     provideDataForType type: NSPasteboard.PasteboardType) {
-        logger.debug("[provideDataForType] type: \(type.rawValue, privacy: .public)")
+        logger.debug("[provideDataForType] type: \(type.rawValue, privacy: .private)")
         guard let data = provide(type.rawValue) else {
             // Declining is legitimate: the reader asked for a type this item cannot produce.
             // Setting nothing leaves the type absent rather than empty.
-            logger.error("[provideDataForType] no data for type: \(type.rawValue, privacy: .public)")
+            logger.error("[provideDataForType] no data for type: \(type.rawValue, privacy: .private)")
             return
         }
         item.setData(data, forType: type)

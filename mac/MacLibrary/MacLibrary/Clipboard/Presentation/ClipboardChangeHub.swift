@@ -73,7 +73,8 @@ public final class ClipboardChangeHub {
         }
         if var current = monitors[scope] {
             if interval < current.interval {
-                try start(current.monitor, scope: scope, interval: interval)
+                // Keeps the count the scope's receivers have seen (stage 1b review v1, Codex A-4).
+                try current.monitor.reschedule(interval: interval)
                 current.interval = interval
                 monitors[scope] = current
             }
@@ -104,11 +105,12 @@ public final class ClipboardChangeHub {
         }
         if shortest != current.interval {
             do {
-                try start(current.monitor, scope: scope, interval: shortest)
+                // Keeps the count the scope's receivers have seen (stage 1b review v1, Codex A-4).
+                try current.monitor.reschedule(interval: shortest)
                 monitors[scope] = ScopeMonitor(monitor: current.monitor, interval: shortest)
             } catch {
-                // The scope went away; its monitor stopped, as a tick that cannot read it does.
-                logger.error("[remove] the scope cannot be read, its monitor stopped: \(ClipboardLog.scope(scope), privacy: .public)")
+                // Not reached: every registered interval was checked when it was added.
+                logger.error("[remove] the interval was refused, its monitor stopped: \(ClipboardLog.scope(scope), privacy: .public)")
                 current.monitor.stop()
                 monitors[scope] = nil
             }

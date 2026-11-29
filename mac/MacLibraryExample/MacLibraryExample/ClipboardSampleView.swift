@@ -36,6 +36,9 @@ struct ClipboardSampleView: View {
     @State private var reachedCodes: Set<Int> = []
     @State private var pasteButton: NSView?
     @State private var pasteButtonError: String?
+    /// The box of the DetectPatterns request in progress, cancelled when the view goes away
+    /// (`cancelLoad`, 2.0.0).
+    @State private var pendingDetection: RequestBox?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -420,11 +423,16 @@ struct ClipboardSampleView: View {
                         reportFailure(label: "detectPatternsArrange", error: error)
                         return
                     }
+                    // With a box, so that leaving the screen cancels a detection still waiting (for
+                    // example on the paste confirmation); the result is the same otherwise.
+                    let box = RequestBox()
+                    pendingDetection = box
                     await run(label: "detectPatterns") {
                         let found = try await MacClipboardManager.shared.detectPatterns(
-                            ClipboardSampleFixtures.detectionPatterns, scope: scope)
+                            ClipboardSampleFixtures.detectionPatterns, scope: scope, requestBox: box)
                         return "found=[\(found.map(\.rawValue).sorted().joined(separator: ", "))]"
                     }
+                    if pendingDetection === box { pendingDetection = nil }
                 }
             }
             sampleButton("DetectValues") { inputs in
@@ -692,6 +700,11 @@ struct ClipboardSampleView: View {
         // The manager is shared, so observation outlives this view unless it is stopped here.
         MacClipboardManager.shared.stopObserving()
         isObserving = false
+        // A detection still waiting ends now (its completion reports the cancellation).
+        if let box = pendingDetection {
+            MacClipboardManager.shared.cancelLoad(box)
+            pendingDetection = nil
+        }
     }
 
     // MARK: - Runners

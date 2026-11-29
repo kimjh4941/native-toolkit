@@ -10,20 +10,24 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 
 /// One share picker request in ``ModalPresentationQueue`` (SW-13; Swift design 6.3.3).
 ///
-/// It holds the presentation slot from its start until the share completed (chosen, closed,
-/// or failed), so a dialog requested meanwhile waits, and a share is never
-/// anchored on a dialog of the library. The share itself runs in `perform` (resolving the window
-/// and the anchor, then the picker); its result closes the box.
+/// It holds the presentation slot while its picker is shown: from its start until the picker
+/// closed (a service took the items) or the share completed (closed without a choice, or failed),
+/// whichever comes first. So a dialog requested meanwhile waits, and a share is never anchored on
+/// a dialog of the library; once a service runs (a Mail window, for example), dialogs and panels
+/// open again (stage 1b review v1, Claude A-1). The share itself runs in `perform` (resolving the
+/// window and the anchor, then the picker); its result closes the box. A second share while the
+/// first one's service runs is refused by the presenter (``ShareError/alreadyInProgress``).
 @MainActor
 final class SharePresentationItem: ModalPresentationItem {
     let requestBox: RequestBox
     let kind: ModalPresentationKind = .share
     let modalSessionWindow: AnyObject? = nil
 
-    private let perform: @MainActor () async -> ShareItemResult
+    private let perform: @MainActor (_ pickerClosed: @escaping @MainActor @Sendable () -> Void) async -> ShareItemResult
     private var task: Task<Void, Never>?
 
-    init(box: RequestBox, perform: @escaping @MainActor () async -> ShareItemResult) {
+    init(box: RequestBox,
+         perform: @escaping @MainActor (_ pickerClosed: @escaping @MainActor @Sendable () -> Void) async -> ShareItemResult) {
         logger.debug("[init]")
         self.requestBox = box
         self.perform = perform
@@ -37,15 +41,21 @@ final class SharePresentationItem: ModalPresentationItem {
         }
         let box = requestBox
         let perform = perform
+        // The queue ignores a second call of `finished`, so the slot is given back once: when the
+        // picker closed, or at the end.
         task = Task { @MainActor in
-            let result = await perform()
+            let result = await perform {
+                logger.debug("[start] the picker closed; the slot is given back while the service runs")
+                finished()
+            }
             logger.debug("[start] share ended: \(result.logName, privacy: .public)")
             box.close(.completed(result))
             finished()
         }
     }
 
-    /// Sharing has no cancellation (the queue never calls this for a share).
+    /// Sharing has no cancellation: the queue calls this for a share only when its request is
+    /// cancelled while it waits, and a share has no cancel entry (C-3 of the stage 1b review v1).
     func endPresentation() {
         logger.debug("[endPresentation] nothing to end for a share")
     }

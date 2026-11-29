@@ -35,7 +35,9 @@ struct NotificationQueryUseCasesTests {
         useCase.getDelivered { r in
             if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode.value == 1203)
+        // The repository's own failure comes through unchanged (`queryFailed` (1203) was removed in
+        // C6: nothing made it; the stub fails with addFailed).
+        #expect(errorCode.value == 1201)
     }
 
     // MARK: - removeDelivered

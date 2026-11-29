@@ -29,12 +29,12 @@ enum PasteButtonFactory {
         let provider: NSItemProvider
 
         func conforms(to identifier: String) async -> Bool {
-            itemProviderSourceLogger.debug("[conforms] identifier: \(identifier, privacy: .public)")
+            itemProviderSourceLogger.debug("[conforms] identifier: \(identifier, privacy: .private)")
             return provider.hasItemConformingToTypeIdentifier(identifier)
         }
 
         func loadData(for identifier: String) async throws -> Data {
-            itemProviderSourceLogger.debug("[loadData] identifier: \(identifier, privacy: .public)")
+            itemProviderSourceLogger.debug("[loadData] identifier: \(identifier, privacy: .private)")
             // The returned Progress is kept and cancelled, and the continuation is resumed
             // exactly once through a gate. Without this a provider that never calls back would
             // leave the task alive for the life of the process, and cancelling the load would

@@ -497,3 +497,58 @@ Swift の設計書 17 章と、企画の DoD（`plans/2026-11-22-macos-c-abi-dod
 - 単体テストの監査表の別のモデルのレビュー（`review` を埋める）
 - 企画の DoD（`plans/2026-11-22-macos-c-abi-dod.md`）の `[x]` は、上の VM の結果が出てから付ける。今付けられる候補は「理由の申告が要る API を使っていない」（8.3）
 - 移行ガイドに足すこと: 2.0.0 の公開の enum を `switch` するときの `@unknown default`（8.2）
+
+## C6b の VM（2026-11-29 夜、HEAD `96c183fc` の worktree。途中）
+
+- **26 の全件の単体テストで落ちたもの**（UI テストの段はまだ実行中）:
+  - `MacNotificationManagerTests/registerCategoryCompletesOnMainOnce(id:)`・`removeCategoryCompletesOnMainOnce()`: xctest のプロセスが `abort()` で落ちた（`EXC_CRASH SIGABRT`）。落ちた所は `MacNotificationManager.init(repository:categoryCenter:hasAppBundle:)` の既定の category center（`ProvidedNotificationCategoryCenter.categories()`）が呼ぶ `UNUserNotificationCenter.current()` の `NSAssertionHandler`（`NotificationCategoryQueue.apply` → `drain` → `enqueue` の中）。bundle の無いテストのプロセスで本物の center に触れた
+  - `NotificationQueryUseCasesTests/getDeliveredPropagatesQueryFailure`・`NotificationScheduleUseCasesTests/getScheduledPropagatesQueryFailure`: errorCode が 1203 を期待して 1201
+  - `MacLibraryExampleTests/ClipboardSampleTests/sampleExercisesEveryPublicOperation`（ST-05）: サンプルが `MacClipboardManager.cancelLoad` を呼んでいない
+- **26 の全件の UI テスト**（同じ回）: Dialog（D1〜D21、DH1）と識別子の一覧は 25 件すべて通った（**D19・D20・D21 が通った**。D21 は取り消しの完了が `host open: true` で届いた）。見張りの N4 が `notificationRoot` で落ち、残りの UI テストは走らなかった（`NTK-STOP:watch`）。N4 の時刻（13:59:20）に NotificationCenter の `canDisplayWhileCenterIsClosed: false` があり、0d の 34 章のバナーを出さない OS の揺れ。Share と通知は `--feature` で流し直す
+- 基準との差のうち removed の 11 件は、C4〜C6 で名前の変わった・消えたテスト（`ClipboardLogAuditTests` の 3 件 → `LibraryLogAuditTests`、`NotificationDomainErrorTests` の 5 件、`ClipboardErrorTests/noBridgeCollision`、`ShareErrorTests/unknownHasCode1499`）と、落ちた `registerCategoryCompletesOnMainOnce`
+
+## 9. C6b の VM の単体テストの 3 種の直し（2026-11-29 夜。`0b13353d` の後の作業ツリー）
+
+| 落ちたもの | 原因 | 直し |
+|---|---|---|
+| `MacNotificationManagerTests` の category の 2 件（xctest が `abort()`） | テストの初期化（`init(repository:categoryCenter:hasAppBundle:)`）は `hasAppBundle` の既定が真で、category の center を渡さないと本物の通知センター（`ProvidedNotificationCategoryCenter`）を選んだ。さらに本番の確かめ（`bundleIdentifier != nil`）は `xctest`（`com.apple.dt.xctest.tool` を持つが `.app` でない）を通すので、テストの外でも、`Info.plist` を埋め込んだコマンドラインのツールで同じことが起きうる（ライブラリの不具合） | (1) `NotificationProcess.hasAppBundle()`（新、internal）: bundle id があり、main bundle が `.app`。Manager の入口はこれを使う。(2) `ProvidedNotificationCategoryCenter` も通知センターを取る直前に確かめ、無ければ `unavailableInProcess` を投げる（`NotificationCategoryCenter` の 2 つのメソッドは `throws(NotificationDomainError)` に、queue の完了は `Result` に）。(3) 2 つのテストは偽の center を渡す。足したテスト: 注入した「bundle 無し」の center で登録・削除が 1007 で provider が 0 回、既定の center が xctest のプロセスで落ちずに 1007 |
+| `getDeliveredPropagatesQueryFailure`・`getScheduledPropagatesQueryFailure`（1203 を期待して 1201） | C6 で `queryFailed`（1203）を消し（設計 10.1 のとおり。作る所が無い）、stub を `addFailed` にしたが、期待の番号を直し忘れた。use case は repository の失敗をそのまま渡す（設計どおり） | 期待を 1201（stub の `addFailed`）に。テストの名前は列挙を変えないので保った |
+| `ClipboardSampleTests/sampleExercisesEveryPublicOperation`（ST-05） | サンプルが C4 の `cancelLoad` を呼んでいない | `ClipboardSampleView` の DetectPatterns を `requestBox:` の形にし、画面を離れるとき（`teardown`）にまだ待っている検出を `cancelLoad` で取り消す。ボタンも結果の文言も変えていない（Support は変えていない）。ST-05 の照らしを Python で写して、呼んでいない公開の操作が 0 と確かめた |
+
+## 10. 1b のレビュー v1（Claude: A 1（致命的 0）・B 2・C 3、Codex: A 6（致命的 6）・B 4）の直し
+
+指摘の全文は `scratchpad` の `review/stage1b-claude-v1.md`・`review/stage1b-codex-v1.md`。
+
+| 指摘 | 直したこと |
+|---|---|
+| Codex A-1 名前付き pasteboard の名前が `.public` のログに出る | `takeOwnership` は `ClipboardLog.pasteboardName`（general だけそのまま、ほかは scope と同じ短い hash）で出す。監査は `.rawValue` を一律に許さず、決めた式（`options.rawValue`・`stage.rawValue`・`key.method.rawValue`）だけにした。試験: `pasteboard.name.rawValue`・`type.rawValue` が拒まれる、`pasteboardName` が名前を含まない、`takeOwnership` のログが hash を通る |
+| Codex A-2 公開の helper が bundle の確かめを通らない | `NotificationPermissionHelper` の 3 つの入口で確かめる（無ければ main で 1 回 1007）。`NotificationRepositoryImpl` は通知センターを取る直前に毎回確かめる（完了のある 6 つは 1007、ほかは何もしない）ので、直に使っても deprecated の use case を通しても触れない。棚卸しは設計 8.5.4 に書いた（Manager、helper の 3 つ、use case の 5 つ、repository の 11 の操作）。試験: helper（自分の確かめと repository の確かめの両方）、use case 4 つ、void の 3 つで 1007・center を 1 度も読まない |
+| Codex A-3 受付の直後の `cancelLoad` で検出が後から始まる | task の始めにも箱を確かめ、閉じていれば検出を始めない。試験: 同じ main actor の回で受付 → `cancelLoad`、検出の呼び出し 0・取り消しの完了 1 |
+| Codex A-4 間隔の変更で既存の登録の未配送の変化を捨てる | `ClipboardChangeMonitor.reschedule(interval:)`（新、internal）: 見た数を保ったまま間隔だけを替える（予定の tick は捨て、非アクティブの間は止めたまま）。hub の追加・削除はこれを使う。試験: 数が 2 になった後に速い登録を足しても、外しても、次の tick で両方・残りが取りこぼさずに受ける |
+| Codex A-5・A-6 | 9 章 |
+| Codex B-1 category の確かめが一部の値だけで、未反映でも成功 | 確かめはライブラリが設定する全部の値（category の id・options・intents、action の id・題・options、テキスト入力の文言）で比べ、合うまで 3 回（間に 50 ms）読み直し、合わなければ `invalidCategory`（理由つき）で失敗。試験: 1 回遅れる center は成功、書き込みを無視する center は失敗（読み 4 回）、同じ action id で題・foreground・種類を変えたものは合わない。**決め**: 新しい case を足さず（公開 API を変えない）、今の `invalidCategory` に理由を付けた |
+| Codex B-2 起動のきっかけの判定が main への配送まで遅れる | `didReceive` の中の 1 つの lock 区間で「最初か・アクティブの前か・起動のきっかけか」を決め、決まった印を main に送る。転送する応答も転送の前に同期に記録する。試験: 別のスレッドで届いた最初の応答は main が回る前に起動のきっかけに決まる、転送した応答も届いた時点で最初の場所を使う |
+| Codex B-3 Dialog のアイコンのパスを `.private` でログに出す | 長さだけに。監査は名前に path・url・title・message・text・body を含む値を `.private` でも拒む（`expandedPath` を含む） |
+| Codex B-4 UTI を `.public` でログに出す | UTI と型の名前（`utType`・`identifier`・`other`・`type.rawValue`）は `.private`。`ClipboardLog.types` は件数だけ、`ClipboardLog.url` のファイルと `path` も名前を出さない（長さだけ）。監査の名前の一覧から `identifier`・`utType`・`other`・`value` を外した。`mac.md` の確かめの行に締めた規則を書いた |
+| Claude A-1 Share は performing の間も表示の枠を持つ | Share はピッカーが閉じた時点（`delegateFor`）で枠を返す（`pickerClosed` を presenter → repository → `SharePresentationItem` に通した。queue は 2 度目の `finished` を無視する）。結果は列の外で待つ。2 つ目の Share は presenter が `alreadyInProgress` で断る。試験: 枠を返した後に待っていた Dialog が始まり、Share の結果は後で 1 回、何も 2 度始まらない。presenter はサービスが受けたときだけ 1 回知らせ、選ばずに閉じたときは知らせない。設計 SW-13・6.3.3・20.5、DocC、第 1 部 0.1 の弱点の行を直した（Dialog とパネルは止まらない） |
+| Claude B-1 Dialog の取り消しの完了だけ run loop で届き FIFO でない | 第 1 部 MP1-8（例外として）・MP1-14・5.7 に、main キューの完了との順を約束しない、ホストのモーダルの中で届きうる、と書き、2b の確かめの項目（どちらの順でも `release` が 1 回）を足した。`MacDialogManager` の DocC にも書いた |
+| Claude B-2 bundle の判定が `bundleIdentifier` だけ | 9 章の (1)（`.app` も見る）。設計 8.5.4・第 1 部 0.1 に書いた |
+| Claude C-1 | `MacDialogManager` の DocC: ヘルプの handler は alert のモーダルの中で main で同期に呼ばれ、中で頼んだ Dialog はこの alert が閉じるまで待つ |
+| Claude C-2 | `SharePickerPresenter` のコメントに、結果の来ないサービスは以後の Share だけを止め、Dialog・パネルは止めないと書いた |
+| Claude C-3 | `SharePresentationItem.endPresentation` のコメントに、Share には取り消しの口が無く、queue が呼ぶのは列の中で取り消されたときだけと書いた |
+
+### 10.1 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0 |
+| swiftinterface | `MacLibrary-after-1b-review-v1.swiftinterface`。C6b との差は `NotificationPermissionHelper` に `@_hasMissingDesignatedInitializers` が付いた 1 行だけ（internal の指定の初期化子を足したため。`final` なので利用者に影響は無い）。`2026-11-30-stage1b-review-v1.diff`。26.3・26.6 で型検査が通った |
+| ログの監査（Python の写しを Swift の規則に合わせて直した） | 101 ファイル、517 の値で違反 0 |
+| 監査表 | `ClipboardChangeHubTests` の `.general` を 23 → 26（足した試験の scope の値）、`MacNotificationManagerTests`・`NotificationOperationTests`・`LibraryLogAuditTests`・`ModalPresentationQueueTests` の理由を直した。`treeHash` を取り直し（`9988f2d7…`）、`review` は null。仮のレビューで 40 の suite が選ばれ問題 0 |
+| ランナー | `check-sources` は通る。自己テストの落ちは列挙の fixture の 2 件だけ。Support は変えていない |
+
+### 10.2 VM で確かめること
+
+- 単体テストの全件（特に足した・直した試験: `NotificationOperationTests`、`MacNotificationManagerTests`、`NotificationDelegateRouterTests`、`ClipboardCancellableDetectionTests`、`ClipboardChangeHubTests`、`ModalPresentationQueueTests`、`ShareStageTests`、`LibraryLogAuditTests`）と `MacLibraryExampleTests`（ST-05）
+- UI テスト: Share（枠を返す形になった。S20 の Dialog と Share の順）、Dialog、Clipboard の DetectPatterns、通知の category（N20、読み直しの確かめ）
+- MM-9 の試作に「`Info.plist` を埋め込んだツール」の回（`.app` の確かめが効くか）

@@ -23,7 +23,7 @@ public struct ReadDataUseCase {
     /// - Returns: `nil` when the pasteboard carries no such type. A missing type is an ordinary
     ///   outcome, not a failure (M-1).
     public func callAsFunction(utType: String, scope: PasteboardScope) throws -> Data? {
-        logger.debug("[callAsFunction] utType: \(utType, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        logger.debug("[callAsFunction] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.readData(utType: utType, scope: scope)
     }
 }

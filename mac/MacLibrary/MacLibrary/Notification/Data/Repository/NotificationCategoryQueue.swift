@@ -12,24 +12,43 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 private let centerLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ProvidedNotificationCategoryCenter")
 
 /// Where the queue reads and writes the categories: the notification center, or a stand-in in
-/// tests.
+/// tests. Both fail with ``NotificationDomainError/unavailableInProcess`` where the center may not
+/// be touched.
 protocol NotificationCategoryCenter: Sendable {
-    func categories() async -> Set<UNNotificationCategory>
-    func setCategories(_ categories: Set<UNNotificationCategory>)
+    func categories() async throws(NotificationDomainError) -> Set<UNNotificationCategory>
+    func setCategories(_ categories: Set<UNNotificationCategory>) throws(NotificationDomainError)
 }
 
-/// The notification center returned by a provider, read only when an operation runs (SW-25).
+/// The notification center returned by a provider, read only when an operation runs and only in a
+/// process with an app bundle (SW-25; stage 1b C7: the check is made here too, right before the
+/// center is taken, so that no path reaches the center without it).
 struct ProvidedNotificationCategoryCenter: NotificationCategoryCenter {
+    let hasAppBundle: @Sendable () -> Bool
     let provider: @Sendable () -> UNUserNotificationCenter
 
-    func categories() async -> Set<UNNotificationCategory> {
-        centerLogger.debug("[categories]")
-        return await provider().notificationCategories()
+    init(hasAppBundle: @escaping @Sendable () -> Bool = { NotificationProcess.hasAppBundle() },
+         provider: @escaping @Sendable () -> UNUserNotificationCenter) {
+        centerLogger.debug("[init] hasAppBundle: provided, provider: provided")
+        self.hasAppBundle = hasAppBundle
+        self.provider = provider
     }
 
-    func setCategories(_ categories: Set<UNNotificationCategory>) {
+    func categories() async throws(NotificationDomainError) -> Set<UNNotificationCategory> {
+        centerLogger.debug("[categories]")
+        return try await center().notificationCategories()
+    }
+
+    func setCategories(_ categories: Set<UNNotificationCategory>) throws(NotificationDomainError) {
         centerLogger.debug("[setCategories] count: \(categories.count, privacy: .public)")
-        provider().setNotificationCategories(categories)
+        try center().setNotificationCategories(categories)
+    }
+
+    private func center() throws(NotificationDomainError) -> UNUserNotificationCenter {
+        guard hasAppBundle() else {
+            centerLogger.error("[center] the process has no app bundle; the center is not touched")
+            throw .unavailableInProcess
+        }
+        return provider()
     }
 }
 
@@ -57,7 +76,7 @@ final class NotificationCategoryQueue: Sendable {
 
     private struct Request: Sendable {
         let change: NotificationCategoryChange
-        let completion: @Sendable () -> Void
+        let completion: @Sendable (Result<Void, NotificationDomainError>) -> Void
     }
 
     private struct State {
@@ -73,9 +92,10 @@ final class NotificationCategoryQueue: Sendable {
         self.center = center
     }
 
-    /// Queues `change`; `completion` runs once it was written and read back (on a task, not the
-    /// main thread).
-    func enqueue(_ change: NotificationCategoryChange, completion: @escaping @Sendable () -> Void) {
+    /// Queues `change`; `completion` runs once it was written and read back, or with the center's
+    /// failure (on a task, not the main thread).
+    func enqueue(_ change: NotificationCategoryChange,
+                 completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void) {
         logger.debug("[enqueue] change: \(change.logName, privacy: .public)")
         let request = Request(change: change, completion: completion)
         let startsDrain = state.withLock { state -> Bool in
@@ -91,8 +111,8 @@ final class NotificationCategoryQueue: Sendable {
     private func drain() async {
         logger.debug("[drain]")
         while let request = takeNext() {
-            await apply(request.change)
-            request.completion()
+            let result = await apply(request.change)
+            request.completion(result)
         }
     }
 
@@ -106,9 +126,20 @@ final class NotificationCategoryQueue: Sendable {
         }
     }
 
-    private func apply(_ change: NotificationCategoryChange) async {
+    private func apply(_ change: NotificationCategoryChange) async -> Result<Void, NotificationDomainError> {
         logger.debug("[apply] change: \(change.logName, privacy: .public)")
-        var categories = await center.categories()
+        do throws(NotificationDomainError) {
+            try await write(change)
+            return .success(())
+        } catch {
+            logger.error("[apply] failed: \(error.logName, privacy: .public)")
+            return .failure(error)
+        }
+    }
+
+    private func write(_ change: NotificationCategoryChange) async throws(NotificationDomainError) {
+        logger.debug("[write] change: \(change.logName, privacy: .public)")
+        var categories = try await center.categories()
         let identifier: String
         let written: UNNotificationCategory?
         switch change {
@@ -125,25 +156,53 @@ final class NotificationCategoryQueue: Sendable {
             written = nil
             categories = categories.filter { $0.identifier != identifier }
         }
-        center.setCategories(categories)
-        let readBack = await center.categories()
-        if Self.isReadBack(written, identifier: identifier, in: readBack) {
-            logger.debug("[apply] applied: \(change.logName, privacy: .public)")
-        } else {
-            // The completion still follows the write-back.
-            logger.error("[apply] the change is not read back yet: \(change.logName, privacy: .public)")
+        try center.setCategories(categories)
+        // Read back until the change shows, a few times (the center may answer with the set it
+        // had a moment before). A change that never shows is not reported as applied (stage 1b
+        // review v1, Codex B-1).
+        for attempt in 1...Self.readBackAttempts {
+            let readBack = try await center.categories()
+            if Self.isReadBack(written, identifier: identifier, in: readBack) {
+                logger.debug("[write] applied: \(change.logName, privacy: .public), attempt: \(attempt, privacy: .public)")
+                return
+            }
+            logger.info("[write] not read back yet: \(change.logName, privacy: .public), attempt: \(attempt, privacy: .public)")
+            if attempt < Self.readBackAttempts {
+                try? await Task.sleep(nanoseconds: Self.readBackPause)
+            }
         }
+        logger.error("[write] the change was not read back: \(change.logName, privacy: .public)")
+        throw .invalidCategory(reason: "The system did not apply the category change.")
     }
 
+    /// How many times a change is read back, and the pause between two reads.
+    static let readBackAttempts = 3
+    static let readBackPause: UInt64 = 50_000_000
+
+    /// Whether `readBack` shows the change applied. A registration (`written`): a category with
+    /// `identifier` that equals `written` in every value the library sets (``signature(of:)``),
+    /// so a replacement that keeps the identifier and the action identifiers but changes a title,
+    /// an option or the kind of an action is told apart. A removal: no category with `identifier`.
     static func isReadBack(_ written: UNNotificationCategory?, identifier: String, in readBack: Set<UNNotificationCategory>) -> Bool {
         logger.debug("[isReadBack] written: \(written != nil, privacy: .public), readBack: \(readBack.count, privacy: .public)")
         guard let written else {
             return !readBack.contains { $0.identifier == identifier }
         }
-        let actionIdentifiers = written.actions.map(\.identifier)
-        return readBack.contains { read in
-            read.identifier == identifier && read.actions.map(\.identifier) == actionIdentifiers
+        let expected = signature(of: written)
+        return readBack.contains { $0.identifier == identifier && signature(of: $0) == expected }
+    }
+
+    /// Every value of a category the library sets, for comparison.
+    static func signature(of category: UNNotificationCategory) -> [String] {
+        var values = [category.identifier, "options:\(category.options.rawValue)",
+                      "intents:\(category.intentIdentifiers.joined(separator: ","))"]
+        for action in category.actions {
+            values.append("action:\(action.identifier)|\(action.title)|\(action.options.rawValue)")
+            if let text = action as? UNTextInputNotificationAction {
+                values.append("text:\(text.textInputButtonTitle)|\(text.textInputPlaceholder)")
+            }
         }
+        return values
     }
 
     /// The system category of a domain category (moved from the repository).

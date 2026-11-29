@@ -61,7 +61,7 @@ public final class MacNotificationManager: NSObject, Sendable {
     private let badgeUseCases: NotificationBadgeUseCases
     /// Changes the categories one at a time (SW-22).
     private let categoryQueue: NotificationCategoryQueue
-    /// Whether the process has an app bundle (8.5.4: `Bundle.main.bundleIdentifier` is not `nil`).
+    /// Whether the process has an app bundle (8.5.4: `NotificationProcess.hasAppBundle()`, an identifier and an `.app` folder).
     private let hasAppBundle: @Sendable () -> Bool
 
     /// Receives what the library's delegate handles: the event hub and the deprecated receivers.
@@ -111,7 +111,7 @@ public final class MacNotificationManager: NSObject, Sendable {
         self.queryUseCases = NotificationQueryUseCases(port: repo)
         self.badgeUseCases = NotificationBadgeUseCases(port: repo)
         self.categoryQueue = NotificationCategoryQueue(center: repo.categoryCenter)
-        self.hasAppBundle = { Bundle.main.bundleIdentifier != nil }
+        self.hasAppBundle = { NotificationProcess.hasAppBundle() }
         super.init()
     }
 
@@ -554,8 +554,8 @@ public final class MacNotificationManager: NSObject, Sendable {
             DispatchQueue.main.async { completion(.failure(.invalidCategory(reason: "id must be 1-64 characters"))) }
             return
         }
-        categoryQueue.enqueue(.register(category)) {
-            DispatchQueue.main.async { completion(.success(())) }
+        categoryQueue.enqueue(.register(category)) { result in
+            DispatchQueue.main.async { completion(result) }
         }
     }
 
@@ -580,8 +580,8 @@ public final class MacNotificationManager: NSObject, Sendable {
             DispatchQueue.main.async { completion(.failure(.invalidCategory(reason: "identifier must not be empty"))) }
             return
         }
-        categoryQueue.enqueue(.remove(identifier: identifier)) {
-            DispatchQueue.main.async { completion(.success(())) }
+        categoryQueue.enqueue(.remove(identifier: identifier)) { result in
+            DispatchQueue.main.async { completion(result) }
         }
     }
 

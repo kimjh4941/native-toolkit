@@ -12,10 +12,11 @@ import Testing
 /// notification center. `openNotificationSettings` is not covered (it opens System Settings).
 struct MacNotificationManagerTests {
 
-    private func makeManager(shouldFail: Bool = false) -> MacNotificationManager {
+    private func makeManager(shouldFail: Bool = false,
+                             categoryCenter: (any NotificationCategoryCenter)? = nil) -> MacNotificationManager {
         let repo = MockNotificationRepository()
         repo.shouldFail = shouldFail
-        return MacNotificationManager(repository: repo)
+        return MacNotificationManager(repository: repo, categoryCenter: categoryCenter)
     }
 
     private let content = NotificationContent(id: "test-id", title: "Hello")
@@ -97,7 +98,8 @@ struct MacNotificationManagerTests {
 
     @Test(arguments: ["cat-1", ""])
     func registerCategoryCompletesOnMainOnce(id: String) async throws {
-        let manager = makeManager()
+        // The categories go to an in-memory center (C7: the default reached the real center).
+        let manager = makeManager(categoryCenter: FakeNotificationCategoryCenter())
         let category = NotificationCategory(id: id, actions: [])
         let flags = try await MainThreadCallRecorder.run { recorder in
             manager.registerCategory(category) { _ in recorder.record() }
@@ -106,7 +108,7 @@ struct MacNotificationManagerTests {
     }
 
     @Test func removeCategoryCompletesOnMainOnce() async throws {
-        let manager = makeManager()
+        let manager = makeManager(categoryCenter: FakeNotificationCategoryCenter())
         let flags = try await MainThreadCallRecorder.run { recorder in
             manager.removeCategory(identifier: "cat-1") { _ in recorder.record() }
         }

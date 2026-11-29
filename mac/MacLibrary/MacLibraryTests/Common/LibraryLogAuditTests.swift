@@ -27,28 +27,36 @@ struct LibraryLogAuditTests {
 
     /// Names that describe shape rather than content, matched by equality on the last component.
     ///
-    /// The list is a judgement, deliberately short: a number, a flag, an opaque identity or a
-    /// setting says nothing about what the user or the pasteboard holds. Uniform type identifiers
-    /// are public vocabulary (`utType`), and a sharing service's name is the system's.
+    /// The list is a judgement, deliberately short: a number, a flag, an opaque identity made by
+    /// the library (`id`) or a setting says nothing about what the user or the pasteboard holds. A
+    /// sharing service's name is the system's. Uniform type identifiers are a user's values
+    /// (mac.md), so `utType`, `identifier` and `other` are not here (stage 1b review v1, Codex B-4).
     private static let harmlessNames: Set<String> = [
         "count", "changeCount", "maxTotalBytes", "warnBytesPerRepresentation",
         "maxBytesPerRepresentation", "localOnly", "interval", "intervalSeconds", "generation",
-        "current", "index", "id", "identifier", "other", "utType", "value",
+        "current", "index", "id",
         "bytes", "timeout", "errorCode",
         "response", "style", "showsHelp", "suppressionChecked", "canChooseFiles", "canChooseDirectories",
         "allowsMultipleSelection", "requiringForeground", "wasPresented", "serviceName",
         // Notification (stage 1b C6): flags, counts, the delegate's state and type names.
         "present", "isMainThread", "isLaunchResponse", "mayBeLaunchResponse", "seen", "classifying", "settled",
         "launchFinished", "finished", "previousName", "operation", "method", "capacity", "inFront", "excess",
-        "dropped", "keyPath", "status", "installResult",
+        "dropped", "keyPath", "status", "installResult", "attempt",
     ]
 
-    /// Whole expressions that are harmless although their last name alone is not.
-    private static let harmlessExpressions: Set<String> = ["service.title", "detail.domain", "detail.code"]
+    /// Whole expressions that are harmless although their last name alone is not: the raw values of
+    /// the library's own enums and of an option set (`.rawValue` in general is not: a pasteboard's
+    /// or a type's raw value is the caller's string; stage 1b review v1, Codex A-1).
+    private static let harmlessExpressions: Set<String> = ["service.title", "detail.domain", "detail.code",
+                                                           "options.rawValue", "stage.rawValue", "key.method.rawValue"]
 
     /// Suffixes that reduce any value to its shape.
-    private static let harmlessSuffixes = [" != nil", " == nil", ".isEmpty", ".rawValue", ".count", ".logName", ".isClosed",
+    private static let harmlessSuffixes = [" != nil", " == nil", ".isEmpty", ".count", ".logName", ".isClosed",
                                            ".logSummary"]
+
+    /// Parts of a name that mark a path, a URL or a document's text: such a value is never logged,
+    /// not even `.private`, whatever it is called (stage 1b review v1, Codex B-3: `expandedPath`).
+    private static let secretNameParts = ["path", "url", "title", "message", "text", "body"]
 
     /// Calls that return a type name, a case name or a flag (never a user's value).
     private static let harmlessCalls = ["triggerName(", "typeName(", "type(of:", "NSStringFromSelector(", "isPresent(in:"]
@@ -175,7 +183,10 @@ struct LibraryLogAuditTests {
         }
         let expression = String(match.1)
         if match.2 == "private" {
-            return secretNames.contains(lastName(expression)) ? "a value that is never logged" : nil
+            let name = lastName(expression)
+            let lowered = name.lowercased()
+            let secret = secretNames.contains(name) || secretNameParts.contains { lowered.contains($0) }
+            return secret ? "a value that is never logged" : nil
         }
         return isHarmless(expression) ? nil : "public but not a count, a flag or a case name"
     }
@@ -197,7 +208,7 @@ struct LibraryLogAuditTests {
         for root in Self.roots {
             #expect(found.contains { $0.root == root }, "\(root) contributed no logged value")
         }
-        // Measured 100 files and 499 logged values at stage 1b C6; the floors sit just under that,
+        // Measured 101 files and 517 logged values after the stage 1b review v1; the floors sit under that,
         // so a file or a batch of calls going missing is noticed.
         #expect(Self.sources.count >= 95, "found \(Self.sources.count) source files")
         #expect(found.count >= 480, "found \(found.count) logged values")
@@ -215,6 +226,38 @@ struct LibraryLogAuditTests {
         #expect(Self.problem("error.logName, privacy: .public") == nil)
         #expect(Self.problem("onHelp != nil ? \"provided\" : \"nil\", privacy: .public") == nil)
         #expect(Self.problem("ClipboardLog.scope(scope), privacy: .public") == nil)
+        // Stage 1b review v1: a raw value, a UTI and a path under any name.
+        #expect(Self.problem("pasteboard.name.rawValue, privacy: .public") != nil)
+        #expect(Self.problem("type.rawValue, privacy: .public") != nil)
+        #expect(Self.problem("utType, privacy: .public") != nil)
+        #expect(Self.problem("identifier, privacy: .public") != nil)
+        #expect(Self.problem("utType, privacy: .private") == nil)
+        #expect(Self.problem("String(describing: expandedPath), privacy: .private") != nil)
+        #expect(Self.problem("fileURL, privacy: .private") != nil)
+        #expect(Self.problem("expandedPath.count, privacy: .public") == nil)
+        #expect(Self.problem("stage.rawValue, privacy: .public") == nil)
+    }
+
+    /// Codex review v1 A-1, B-4: a pasteboard's name is hashed like a scope's, and identifiers and
+    /// file names are reduced to counts and lengths.
+    @Test("pasteboard names, type identifiers and file names never reach the log")
+    func namesAreReduced() {
+        let name = "nt-secret-document-name"
+        #expect(!ClipboardLog.pasteboardName(name).contains(name))
+        #expect(ClipboardLog.scope(.named(name)).contains(ClipboardLog.pasteboardName(name)
+            .replacingOccurrences(of: "pasteboard(named:", with: "").replacingOccurrences(of: ")", with: "")))
+        #expect(ClipboardLog.types(["com.example.secret", "public.text"]) == "types(count:2)")
+        #expect(ClipboardLog.url(URL(filePath: "/tmp/nt-secret-document-name.txt")) == "url(file)")
+        #expect(ClipboardLog.path("/tmp/nt-secret-document-name.txt") == "path(len:32)")
+    }
+
+    /// The write path of a named pasteboard (`takeOwnership`) logs the name through the hash.
+    @Test("the ownership of a named pasteboard logs the hashed name")
+    func ownershipLogsTheHash() throws {
+        let file = try #require(Self.sources.first { $0.name == "ClipboardRepositoryImpl.swift" })
+        let lines = file.lines.filter { $0.contains("[takeOwnership]") && $0.contains("logger.") }
+        #expect(lines.count == 1)
+        #expect(lines.allSatisfy { $0.contains("ClipboardLog.pasteboardName(") && !$0.contains("rawValue, privacy") })
     }
 
     @Test("a creation request never logs its name")

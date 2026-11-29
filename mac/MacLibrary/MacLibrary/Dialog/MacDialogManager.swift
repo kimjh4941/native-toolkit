@@ -24,7 +24,12 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 ///   failure found before presentation (empty title, no buttons, more than one default button,
 ///   an invalid icon), a cancellation, or the app ending the modal session.
 /// - Help button: Pressing it calls the request's help handler (`onHelp`), not the completion; the
-///   alert stays open.
+///   alert stays open. The handler runs on the main thread inside the alert's modal session, and
+///   the alert waits for it: return quickly. A dialog requested from the handler waits in the
+///   queue until this alert closes.
+/// - Cancellation: the completion of ``cancel(_:)`` comes from a block of the main run loop, not
+///   the main queue, so it is not ordered with completions the main queue delivers, and it can run
+///   inside a modal session of the app.
 /// - Closing: Close a dialog with ``cancel(_:)``, `NSApp.abortModal()` or `NSApp.stopModal()`.
 ///   Closing its window (`close()`) does not end `runModal()`: the dialog stays modal and no
 ///   completion comes.

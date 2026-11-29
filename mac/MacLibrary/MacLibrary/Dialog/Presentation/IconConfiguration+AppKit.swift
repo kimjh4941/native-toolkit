@@ -33,10 +33,10 @@ extension IconConfiguration {
             }
             let expandedPath = NSString(string: value).expandingTildeInPath
             guard let image = NSImage(contentsOfFile: expandedPath) else {
-                logger.error("Failed to create image from file path: \(String(describing: expandedPath), privacy: .private)")
+                logger.error("Failed to create image from file path: pathLength: \(expandedPath.count, privacy: .public)")
                 return .failure(.invalidConfiguration("Failed to create image from file path: \(expandedPath)"))
             }
-            logger.debug("Successfully created image from file path: \(String(describing: expandedPath), privacy: .private)")
+            logger.debug("Successfully created image from file path: pathLength: \(expandedPath.count, privacy: .public)")
             return .success(image)
         case .namedImage:
             guard let value = value else {

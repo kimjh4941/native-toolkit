@@ -3,6 +3,7 @@
 //  MacLibrary
 //
 
+import AppKit
 import Foundation
 
 /// Redaction helpers for clipboard logging.
@@ -24,21 +25,29 @@ enum ClipboardLog {
         return "data(bytes:\(value.count))"
     }
 
-    /// Describes a URL by scheme and host only. Path and query are never logged.
+    /// Describes a URL by scheme and host only. Path and query are never logged, and a file URL
+    /// keeps nothing of its path (a file name can name a document; stage 1b review v1).
     static func url(_ value: URL?) -> String {
         guard let value else { return "url(nil)" }
         let scheme = value.scheme ?? "?"
         if value.isFileURL {
-            // File paths can be sensitive; keep only the last component.
-            return "url(file:\(value.lastPathComponent))"
+            return "url(file)"
         }
         return "url(\(scheme)://\(value.host() ?? "?"))"
     }
 
-    /// Describes a file system path by its last component only.
+    /// Describes a file system path by its length only (mac.md: paths are never logged).
     static func path(_ value: String?) -> String {
         guard let value else { return "path(nil)" }
-        return "path(\((value as NSString).lastPathComponent))"
+        return "path(len:\(value.count))"
+    }
+
+    /// Describes a pasteboard by its name: the general one verbatim, any other as the same short
+    /// hash a scope uses (a name is chosen by the caller and can name a document; stage 1b review
+    /// v1, Codex A-1).
+    static func pasteboardName(_ value: String) -> String {
+        if value == NSPasteboard.Name.general.rawValue { return "pasteboard(general)" }
+        return "pasteboard(named:\(shortHash(value)))"
     }
 
     /// Describes a pasteboard scope. Named pasteboards are reduced to a short hash so that
@@ -60,9 +69,10 @@ enum ClipboardLog {
         return "content(items:\(value.items.count), reps:\(reps), bytes:\(value.totalBytes))"
     }
 
-    /// Uniform type identifiers are not sensitive and are logged verbatim.
+    /// Describes uniform type identifiers by their count only: an identifier can be the app's
+    /// own (mac.md: UTIs are a user's values, `.private`; stage 1b review v1, Codex B-4).
     static func types(_ value: [String]) -> String {
-        "types(\(value.joined(separator: ",")))"
+        "types(count:\(value.count))"
     }
 
     /// Describes a JSON payload by length only.

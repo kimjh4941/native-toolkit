@@ -32,7 +32,7 @@ final class ClipboardTypeIdentifierValidator: ClipboardTypeIdentifierValidating 
     /// `ClipboardTypeIdentifierValidatorTests` pins every probed case so a change in a future
     /// macOS fails a test rather than production.
     func isValid(_ identifier: String) -> Bool {
-        logger.debug("[isValid] identifier: \(identifier, privacy: .public)")
+        logger.debug("[isValid] identifier: \(identifier, privacy: .private)")
         let segments = identifier.split(separator: ".", omittingEmptySubsequences: false)
         // A single segment is rejected: "abc" fails, "a.b" is accepted.
         guard segments.count >= 2 else { return false }
@@ -53,7 +53,7 @@ final class ClipboardTypeIdentifierValidator: ClipboardTypeIdentifierValidating 
     /// also selects `public.utf8-plain-text`. An identifier that does not resolve conforms to
     /// nothing, and therefore never matches.
     func conforms(_ identifier: String, to other: String) -> Bool {
-        logger.debug("[conforms] identifier: \(identifier, privacy: .public), other: \(other, privacy: .public)")
+        logger.debug("[conforms] identifier: \(identifier, privacy: .private), other: \(other, privacy: .private)")
         // A type always conforms to itself. The equality check comes first because an app's own
         // undeclared identifier has no `UTType`, and without this a filter naming that exact
         // type would never match the item it was written as.
@@ -68,7 +68,7 @@ final class ClipboardTypeIdentifierValidator: ClipboardTypeIdentifierValidating 
     /// ``ClipboardError/emptyTypeFilter`` before reaching this point; the behaviour here keeps
     /// the function total rather than duplicating that check.
     func conforms(_ identifier: String, toAnyOf others: [String]) -> Bool {
-        logger.debug("[conforms] identifier: \(identifier, privacy: .public), others: \(ClipboardLog.types(others), privacy: .public)")
+        logger.debug("[conforms] identifier: \(identifier, privacy: .private), others: \(ClipboardLog.types(others), privacy: .public)")
         return others.contains { conforms(identifier, to: $0) }
     }
 }

@@ -362,6 +362,42 @@ struct NotificationDelegateRouterLaunchTests {
         #expect(router.launchResponse == nil)
     }
 
+    /// Stage 1b review v1, Codex B-2: the first place is taken when a response reaches
+    /// `didReceive` (in its lock region), not when its main-queue block runs. Two responses from
+    /// two threads: the one that reached `didReceive` first is the launch response, already
+    /// before any main-queue block ran, whatever order the blocks run in.
+    @Test func theFirstPlaceIsTakenWhenTheResponseArrives() async {
+        let sink = RecordingSink()
+        let router = NotificationDelegateRouter.forTests(sink)
+
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async {
+                router.didReceive(TestNotificationKind.library.response(identifier: "first"), previous: nil, completion: {})
+                continuation.resume()
+            }
+        }
+        #expect(router.launchResponse?.notification.identifier == "first", "decided before the main queue ran")
+        #expect(router.isLaunchResponseSettled)
+        router.didReceive(TestNotificationKind.library.response(identifier: "second"), previous: nil, completion: {})
+        #expect(router.launchResponse?.notification.identifier == "first")
+        await settle()
+
+        #expect(sink.responses.map { $0.identifier } == ["first", "second"])
+        #expect(sink.responses.map { $0.isLaunchResponse } == [true, false])
+    }
+
+    /// A forwarded response takes the first place as soon as it reaches `didReceive`.
+    @Test func aForwardedResponseTakesTheFirstPlaceAtOnce() async {
+        let sink = RecordingSink()
+        let router = NotificationDelegateRouter.forTests(sink)
+        router.didReceive(TestNotificationKind.host.response(identifier: "host"), previous: FakePrevious(.sync).didReceive, completion: {})
+        #expect(router.isLaunchResponseSettled, "noted before the main queue ran")
+        router.didReceive(TestNotificationKind.library.response(identifier: "lib"), previous: nil, completion: {})
+        #expect(router.launchResponse == nil)
+        await settle()
+        #expect(sink.responses.map { $0.isLaunchResponse } == [false])
+    }
+
     @Test func onlyTheFirstOfTwoResponsesIsTheLaunchResponse() async {
         let sink = RecordingSink()
         let router = NotificationDelegateRouter.forTests(sink)

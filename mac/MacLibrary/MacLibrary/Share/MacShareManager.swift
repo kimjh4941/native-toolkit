@@ -38,7 +38,9 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 ///
 /// Outside the contract (known weak points):
 /// - A service that never reports a result: the share stays in progress, and later shares fail
-///   with ``ShareError/alreadyInProgress``. None was found on macOS 26 (Mail and Copy were checked).
+///   with ``ShareError/alreadyInProgress``. Dialogs and panels are not held up: a share gives the
+///   presentation slot back when its picker closes. None was found on macOS 26 (Mail and Copy were
+///   checked).
 /// - A service that reports a second time after its result, while a later share's service is
 ///   performing: the second report cannot be told apart from the later share's result.
 ///
@@ -57,8 +59,11 @@ public final class MacShareManager: NSObject, Sendable {
     private let repository: ShareRepository
     private let serviceUseCase: ShareServiceUseCase
     private let queryUseCase: ShareServiceQueryUseCase
-    /// Presents one picker: resolves the window and the anchor, then shows it.
-    private let presentPicker: @MainActor @Sendable (ShareContent, PresenterSelection, ShareAnchor) async -> ShareItemResult
+    /// Presents one picker: resolves the window and the anchor, then shows it. The last argument
+    /// is called when the picker closed (a service took the items): the request then gives the
+    /// presentation slot back while the service runs (stage 1b review v1, Claude A-1).
+    private let presentPicker: @MainActor @Sendable (ShareContent, PresenterSelection, ShareAnchor,
+                                                     @escaping @MainActor @Sendable () -> Void) async -> ShareItemResult
     /// The queue of the picker requests: the library's one queue, or the tests' own.
     private let queue: @MainActor @Sendable () -> ModalPresentationQueue
 
@@ -68,8 +73,8 @@ public final class MacShareManager: NSObject, Sendable {
         self.repository = repo
         self.serviceUseCase = ShareServiceUseCase(repository: repo)
         self.queryUseCase = ShareServiceQueryUseCase(repository: repo)
-        self.presentPicker = { content, presenter, anchor in
-            await repo.presentPicker(content: content, presenter: presenter, anchor: anchor)
+        self.presentPicker = { content, presenter, anchor, pickerClosed in
+            await repo.presentPicker(content: content, presenter: presenter, anchor: anchor, pickerClosed: pickerClosed)
         }
         self.queue = { ModalPresentationQueue.shared }
         super.init()
@@ -83,7 +88,7 @@ public final class MacShareManager: NSObject, Sendable {
         self.repository = repository
         self.serviceUseCase = ShareServiceUseCase(repository: repository)
         self.queryUseCase = ShareServiceQueryUseCase(repository: repository)
-        self.presentPicker = { content, _, _ in
+        self.presentPicker = { content, _, _, _ in
             do {
                 return .success(try await repository.presentPicker(content: content))
             } catch {
@@ -148,7 +153,9 @@ public final class MacShareManager: NSObject, Sendable {
         let queue = queue
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                let item = SharePresentationItem(box: box) { await presentPicker(content, presenter, anchor) }
+                let item = SharePresentationItem(box: box) { pickerClosed in
+                    await presentPicker(content, presenter, anchor, pickerClosed)
+                }
                 if queue().enqueue(item) == .shareAlreadyInProgress {
                     logger.info("[request] another share waits or is shown")
                     box.close(.completed(ShareItemResult.failure(.alreadyInProgress)))

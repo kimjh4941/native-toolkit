@@ -66,7 +66,7 @@ public struct ClipboardContentValidator {
                     // A warning only. Every pasteboard write is synchronous IPC on the main
                     // actor, so the caller should know it is getting expensive, but a large
                     // payload is not by itself an error.
-                    logger.error("[validate] representation over warn threshold: \(identifier, privacy: .public), bytes: \(bytes, privacy: .public), warn: \(limits.warnBytesPerRepresentation, privacy: .public)")
+                    logger.error("[validate] representation over warn threshold: \(identifier, privacy: .private), bytes: \(bytes, privacy: .public), warn: \(limits.warnBytesPerRepresentation, privacy: .public)")
                 }
             }
         }

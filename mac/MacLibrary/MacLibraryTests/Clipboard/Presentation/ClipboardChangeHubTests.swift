@@ -34,6 +34,40 @@ struct ClipboardChangeHubTests {
         })
     }
 
+    @MainActor
+    final class Counter {
+        var value = 1
+        var monitors: [ClipboardChangeMonitor] = []
+    }
+
+    /// Stage 1b review v1, Codex A-4: adding a faster registration or removing it changes the
+    /// interval without taking a change not delivered yet as seen. The test drives the ticks.
+    @Test("changing the interval does not lose a change the registrations have not received")
+    func intervalChangesKeepUndeliveredChanges() throws {
+        let counter = Counter()
+        let hub = ClipboardChangeHub(makeMonitor: {
+            let monitor = ClipboardChangeMonitor(readChangeCount: { _ in counter.value }, tracker: ClipboardChangeTracker())
+            counter.monitors.append(monitor)
+            return monitor
+        })
+        let received = Received()
+        _ = try hub.add(scope: .general, interval: 2) { received.add("slow", $0) }
+        let monitor = try #require(counter.monitors.first)
+
+        counter.value = 2
+        let fast = try hub.add(scope: .general, interval: 0.5) { received.add("fast", $0) }
+        #expect(counter.monitors.count == 1, "a scope has one monitor")
+        monitor.tick(generation: monitor.generationForTests)
+        #expect(received.all == ["slow:2", "fast:2"])
+
+        counter.value = 3
+        hub.remove(fast)
+        #expect(hub.interval(for: .general) == 2)
+        monitor.tick(generation: monitor.generationForTests)
+        #expect(received.all == ["slow:2", "fast:2", "slow:3"])
+        monitor.stop()
+    }
+
     @Test("a scope is polled at the shortest interval of its registrations, and stops with the last")
     func intervalsFollowTheRegistrations() throws {
         let hub = makeHub()

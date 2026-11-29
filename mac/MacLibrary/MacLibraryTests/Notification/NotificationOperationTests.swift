@@ -15,7 +15,15 @@ import UserNotifications
 final class FakeNotificationCategoryCenter: NotificationCategoryCenter, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: Set<UNNotificationCategory>
+    private var previous: Set<UNNotificationCategory> = []
+    private var staleLeft = 0
     private(set) var writes = 0
+    private(set) var reads = 0
+    /// How many reads after each write still answer the set from before it (a center that is
+    /// late; stage 1b review v1, Codex B-1).
+    var staleReadsAfterWrite = 0
+    /// A center that never applies a write.
+    var ignoresWrites = false
 
     init(_ categories: Set<UNNotificationCategory> = []) {
         stored = categories
@@ -25,13 +33,23 @@ final class FakeNotificationCategoryCenter: NotificationCategoryCenter, @uncheck
 
     func categories() async -> Set<UNNotificationCategory> {
         await Task.yield()
-        return lock.withLock { stored }
+        return lock.withLock {
+            reads += 1
+            if staleLeft > 0 {
+                staleLeft -= 1
+                return previous
+            }
+            return stored
+        }
     }
 
     func setCategories(_ categories: Set<UNNotificationCategory>) {
         lock.withLock {
-            stored = categories
             writes += 1
+            guard !ignoresWrites else { return }
+            previous = stored
+            stored = categories
+            staleLeft = staleReadsAfterWrite
         }
     }
 }
@@ -55,12 +73,17 @@ struct NotificationOperationTests {
         var value: Int { count.withLock { $0 } }
     }
 
-    /// A repository whose center provider must never be called.
-    private func untouchedRepository(_ reads: Reads) -> NotificationRepositoryImpl {
-        NotificationRepositoryImpl(centerProvider: {
+    /// A center provider that must never be called: it counts its calls.
+    private func countedProvider(_ reads: Reads) -> @Sendable () -> UNUserNotificationCenter {
+        {
             reads.add()
             return UNUserNotificationCenter.current()
-        })
+        }
+    }
+
+    /// A repository whose center provider must never be called.
+    private func untouchedRepository(_ reads: Reads) -> NotificationRepositoryImpl {
+        NotificationRepositoryImpl(centerProvider: countedProvider(reads))
     }
 
     private func waitUntil(_ condition: @MainActor () -> Bool) async {
@@ -209,6 +232,95 @@ struct NotificationOperationTests {
         }
     }
 
+    // MARK: SW-25 at the category center (stage 1b C7)
+
+    /// The category center checks the app bundle right before it takes the center: without one,
+    /// registering and removing fail with unavailableInProcess and the provider is never called,
+    /// also when the manager's own entry check passed.
+    @Test func theCategoryCenterDoesNotTouchTheCenterWithoutAnAppBundle() async {
+        let reads = Reads()
+        let center = ProvidedNotificationCategoryCenter(hasAppBundle: { false }, provider: countedProvider(reads))
+        let manager = MacNotificationManager(repository: MockNotificationRepository(), categoryCenter: center,
+                                             hasAppBundle: { true })
+        for change in ["register", "remove"] {
+            do {
+                if change == "register" {
+                    try await manager.registerCategory(NotificationCategory(id: "c", actions: []))
+                } else {
+                    try await manager.removeCategory(identifier: "c")
+                }
+                Issue.record("\(change): expected unavailableInProcess")
+            } catch {
+                #expect(error.logName == "unavailableInProcess", "\(change)")
+            }
+        }
+        #expect(reads.value == 0, "the notification center was read")
+    }
+
+    /// The stage 1b VM case: the test process is the `xctest` tool, which has a bundle identifier
+    /// but no `.app` folder, and touching the center stopped it. With the manager's entry check
+    /// passed and no category center given, the default one fails without touching the center.
+    @Test func theDefaultCategoryCenterDoesNotStopAProcessWithoutAnAppBundle() async {
+        #expect(!NotificationProcess.hasAppBundle(), "the unit tests run in the xctest tool, not in an app")
+        let manager = MacNotificationManager(repository: MockNotificationRepository(), hasAppBundle: { true })
+        do {
+            try await manager.registerCategory(NotificationCategory(id: "c", actions: []))
+            Issue.record("expected unavailableInProcess")
+        } catch {
+            #expect(error.logName == "unavailableInProcess")
+        }
+    }
+
+    // MARK: SW-25 off the manager (stage 1b review v1, Codex A-2)
+
+    /// Every public way to the center that does not go through the manager checks the app bundle:
+    /// the deprecated permission helper at its entries, and the repository (also under the
+    /// deprecated use cases) right before it takes the center. Without a bundle each completes
+    /// with unavailableInProcess, the void operations do nothing, and the center is never read.
+    @available(*, deprecated)
+    @Test func theHelperTheRepositoryAndTheUseCasesDoNotTouchTheCenterWithoutAnAppBundle() async {
+        let reads = Reads()
+        let open = NotificationRepositoryImpl(centerProvider: countedProvider(reads), hasAppBundle: { true })
+        let closed = NotificationRepositoryImpl(centerProvider: countedProvider(reads), hasAppBundle: { false })
+
+        // The helper's own check, over a repository that would take the center.
+        let helper = NotificationPermissionHelper(repository: open, hasAppBundle: { false })
+        var names: [String] = []
+        names.append(await Self.outcome { helper.requestPermission(completion: $0) })
+        names.append(await Self.outcome { helper.getAuthorizationStatus(completion: $0) })
+        names.append(await Self.outcome { helper.openNotificationSettings(completion: $0) })
+
+        // The repository's check, through the helper's public initializer and the use cases.
+        let publicHelper = NotificationPermissionHelper(repository: closed)
+        names.append(await Self.outcome { publicHelper.requestPermission(completion: $0) })
+        let content = NotificationContent(id: "a", title: "T")
+        names.append(await Self.outcome { done in NotificationDispatchUseCases(repository: closed).show(content: content, trigger: .immediate) { result in Task { @MainActor in done(result) } } })
+        names.append(await Self.outcome { done in NotificationQueryUseCases(repository: closed).getDelivered { result in Task { @MainActor in done(result) } } })
+        names.append(await Self.outcome { done in NotificationScheduleUseCases(repository: closed).getScheduled { result in Task { @MainActor in done(result) } } })
+        names.append(await Self.outcome { done in NotificationBadgeUseCases(repository: closed).setBadgeCount(1) { result in Task { @MainActor in done(result) } } })
+        closed.removeAllPending()
+        closed.removeDelivered(identifiers: ["a"])
+        closed.setCategories([])
+
+        #expect(names == Array(repeating: "unavailableInProcess", count: 8), "\(names)")
+        #expect(reads.value == 0, "the notification center was read")
+    }
+
+    /// The case name a completion-style call ends with (`success` for a success).
+    @MainActor
+    private static func outcome<T: Sendable>(
+        _ call: (@escaping @MainActor @Sendable (Result<T, NotificationDomainError>) -> Void) -> Void
+    ) async -> String {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            call { result in
+                switch result {
+                case .success: continuation.resume(returning: "success")
+                case .failure(let error): continuation.resume(returning: error.logName)
+                }
+            }
+        }
+    }
+
     // MARK: SW-22
 
     /// Registering keeps the host's categories and replaces one with the same identifier; removing
@@ -224,6 +336,43 @@ struct NotificationOperationTests {
         #expect(center.identifiers == ["host", "lib"])
         try await manager.removeCategory(identifier: "lib")
         #expect(center.identifiers == ["host"])
+    }
+
+    /// Stage 1b review v1, Codex B-1: a center that answers late is read again until the change
+    /// shows; one that never applies it fails the change instead of reporting it applied.
+    @Test func aChangeIsReadBackBeforeItCompletes() async throws {
+        let late = FakeNotificationCategoryCenter()
+        late.staleReadsAfterWrite = 1
+        let manager = MacNotificationManager(repository: MockNotificationRepository(), categoryCenter: late)
+        try await manager.registerCategory(NotificationCategory(id: "lib", actions: []))
+        #expect(late.identifiers == ["lib"])
+
+        let deaf = FakeNotificationCategoryCenter()
+        deaf.ignoresWrites = true
+        let failing = MacNotificationManager(repository: MockNotificationRepository(), categoryCenter: deaf)
+        do {
+            try await failing.registerCategory(NotificationCategory(id: "lib", actions: []))
+            Issue.record("expected invalidCategory")
+        } catch {
+            #expect(error.logName == "invalidCategory")
+        }
+        #expect(deaf.reads == 1 + NotificationCategoryQueue.readBackAttempts)
+    }
+
+    /// A replacement that keeps the identifier and the action identifiers but changes a title, an
+    /// option or the kind of an action is not taken as applied when the old one is read back.
+    @Test func theReadBackComparesEveryValue() {
+        func category(title: String = "A", foreground: Bool = false, textInput: Bool = false) -> UNNotificationCategory {
+            NotificationCategoryQueue.makeUNCategory(from: NotificationCategory(
+                id: "c", actions: [NotificationAction(id: "a", title: title, isForeground: foreground, isTextInput: textInput)]))
+        }
+        let written = category()
+        #expect(NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category()]))
+        #expect(!NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category(title: "B")]))
+        #expect(!NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category(foreground: true)]))
+        #expect(!NotificationCategoryQueue.isReadBack(written, identifier: "c", in: [category(textInput: true)]))
+        #expect(NotificationCategoryQueue.isReadBack(nil, identifier: "c", in: []))
+        #expect(!NotificationCategoryQueue.isReadBack(nil, identifier: "c", in: [written]))
     }
 
     /// Changes made at once are applied in order, none undoing another (iOS lesson 5).

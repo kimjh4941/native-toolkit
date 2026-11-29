@@ -23,8 +23,11 @@ protocol SharePickerPresenting: Sendable {
     /// Presents the sharing service picker with the given items, attached to `target`.
     /// - Returns: The interaction result.
     /// - Throws: `ShareError` if a share is in progress or the system reports an error.
+    /// `pickerClosed` is called once when a service took the items (the picker closed); not when
+    /// the picker closed without a choice (the result follows at once).
     @MainActor
-    func presentPicker(items: [Any], excludedServiceTitles: [String], target: ShareAnchorTarget) async throws -> ShareResult
+    func presentPicker(items: [Any], excludedServiceTitles: [String], target: ShareAnchorTarget,
+                       pickerClosed: @escaping @MainActor @Sendable () -> Void) async throws -> ShareResult
 
     /// Performs a single named sharing service directly.
     /// - Throws: `ShareError.serviceUnavailable` if the service is unknown or cannot perform.
@@ -57,7 +60,10 @@ protocol SharePickerPresenting: Sendable {
 /// share ended, and the presenter does not watch it. A result while no request is `performing`
 /// (none, or the current one still `choosing`) is dropped, and so is a picker's callback of an
 /// earlier request. No timer is involved; a service that never reports a result is outside the
-/// contract (none was found in MM-6).
+/// contract (none was found in MM-6): the request stays, and later shares fail with
+/// `alreadyInProgress`. Dialogs and panels are not held up by it: `pickerClosed` lets
+/// ``SharePresentationItem`` give the presentation slot back when a service takes the items
+/// (stage 1b review v1, Claude A-1, C-2).
 ///
 /// ## Continuation Safety
 /// A single `continuation` slot is shared by both `presentPicker` and `performService`, so each
@@ -93,6 +99,9 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         /// The service that performs a named service, kept until the result: the system may call
         /// the delegate with another object (MM-6), so nothing is matched against it.
         var service: NSSharingService?
+        /// Called once when a service took the items (``SharePresentationItem`` gives the
+        /// presentation slot back then); `nil` once called.
+        var pickerClosed: (@MainActor @Sendable () -> Void)?
     }
 
     private var continuation: CheckedContinuation<ShareResult, Error>?
@@ -107,7 +116,8 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
 
     // MARK: - SharePickerPresenting
 
-    func presentPicker(items: [Any], excludedServiceTitles: [String], target: ShareAnchorTarget) async throws -> ShareResult {
+    func presentPicker(items: [Any], excludedServiceTitles: [String], target: ShareAnchorTarget,
+                       pickerClosed: @escaping @MainActor @Sendable () -> Void) async throws -> ShareResult {
         logger.debug("[presentPicker] items: \(items.count, privacy: .public), excluded: \(excludedServiceTitles.count, privacy: .public)")
         guard continuation == nil else {
             logger.error("[presentPicker] a share operation is already in progress")
@@ -118,7 +128,7 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
             self.continuation = continuation
             let picker = NSSharingServicePicker(items: items)
             picker.delegate = self
-            begin(stage: .choosing, picker: picker, service: nil)
+            begin(stage: .choosing, picker: picker, service: nil, pickerClosed: pickerClosed)
             picker.show(relativeTo: target.rect, of: target.view, preferredEdge: .minY)
         }
     }
@@ -160,14 +170,15 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
     // MARK: - Requests
 
     /// Starts the request of the current continuation.
-    private func begin(stage: Stage, picker: NSSharingServicePicker?, service: NSSharingService?) {
+    private func begin(stage: Stage, picker: NSSharingServicePicker?, service: NSSharingService?,
+                       pickerClosed: (@MainActor @Sendable () -> Void)? = nil) {
         let id = nextRequestID
         nextRequestID += 1
         logger.debug("[begin] request: \(id, privacy: .public), stage: \(stage.rawValue, privacy: .public), picker: \(picker != nil, privacy: .public), service: \(service != nil, privacy: .public)")
         let box = RequestBox()
         _ = box.attach { [weak self] outcome in self?.finish(id, outcome) }
         request = Request(id: id, stage: stage, box: box, picker: picker,
-                          pickerID: picker.map(ObjectIdentifier.init), service: service)
+                          pickerID: picker.map(ObjectIdentifier.init), service: service, pickerClosed: pickerClosed)
     }
 
     /// The request's box closed (on the main queue): resume its continuation once.
@@ -229,11 +240,12 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
 
     /// Starts a request whose picker is `picker` (never shown), as ``presentPicker(items:excludedServiceTitles:target:)``
     /// does, and returns its result.
-    func chooseForTesting(picker: NSSharingServicePicker) async throws -> ShareResult {
-        logger.debug("[chooseForTesting]")
+    func chooseForTesting(picker: NSSharingServicePicker,
+                          pickerClosed: (@MainActor @Sendable () -> Void)? = nil) async throws -> ShareResult {
+        logger.debug("[chooseForTesting] pickerClosed: \(pickerClosed != nil, privacy: .public)")
         return try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
-            begin(stage: .choosing, picker: picker, service: nil)
+            begin(stage: .choosing, picker: picker, service: nil, pickerClosed: pickerClosed)
         }
     }
 
@@ -279,8 +291,12 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
                 return
             }
             logger.debug("[delegateFor] request: \(current.id, privacy: .public) is performing")
+            let pickerClosed = current.pickerClosed
             current.stage = .performing
+            current.pickerClosed = nil
             request = current
+            // The picker has closed: the presentation slot is given back while the service runs.
+            pickerClosed?()
         }
         return self
     }

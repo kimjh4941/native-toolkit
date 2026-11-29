@@ -42,7 +42,7 @@ public func sample(identifier: String, title: String, password: String, count: I
 | エラー | 付随値を含まない case 名だけを `.public` で入れる（`error` 全体や `localizedDescription` を補間しない） |
 | 型の制約 | `OSLogInterpolation` は `CustomStringConvertible` を求めるので、列挙などは `String(describing:)` で包む。closure の中で property を補間するときは `self.` を書く |
 | Release | `#if DEBUG` で消さない（`.debug` は OS が保存しない） |
-| 確かめ | 秘密の値の名前が補間に入っていないかを、ログの監査のテスト `LibraryLogAuditTests`（`MacLibraryTests/Common/`。1b の C4 で 0f の `ClipboardLogAuditTests` を広げた。`os.Logger` に移った機能のソースを読み、補間ごとの `privacy:`、`.public` は件数・真偽値・case 名などだけ、`.private` は出さない値でないことを照らす。C6 で通知も加え、すべての機能が対象）で照らす |
+| 確かめ | 秘密の値の名前が補間に入っていないかを、ログの監査のテスト `LibraryLogAuditTests`（`MacLibraryTests/Common/`。1b の C4 で 0f の `ClipboardLogAuditTests` を広げた。`os.Logger` に移った機能のソースを読み、補間ごとの `privacy:`、`.public` は件数・真偽値・case 名などだけ、`.private` は出さない値でないことを照らす。C6 で通知も加え、すべての機能が対象。1b のレビュー v1 で、`.rawValue` は決めた式だけを許し、名前に path・url・title・message・text・body を含む値は `.private` でも出さない、UTI は `.private` か件数だけ、に締めた）で照らす |
 
 ### 対象
 
