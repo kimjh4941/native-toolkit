@@ -25,8 +25,11 @@ import os.log
 /// - Note: The subsystem is `com.jonghyunkim.nativetoolkit.MacLibrary` (the framework's bundle id)
 ///   and the category `NativeToolkit`. Before 2.0.0 the subsystem was `com.unity.native.toolkit`.
 ///   Filter with, for example, `log stream --predicate 'subsystem == "com.jonghyunkim.nativetoolkit.MacLibrary"'`.
-@objcMembers
-public class Log: NSObject {
+///
+/// - Important: Internal since 2.0.0 (stage 1b C1, Swift design SW-21). The library moves to
+///   `os.Logger` with a `privacy:` on every interpolation (SW-24) feature by feature; new code does
+///   not use this type.
+enum Log {
     private static let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NativeToolkit")
 
     /// Internal formatter & dispatcher to the unified logging backend.
@@ -48,11 +51,11 @@ public class Log: NSObject {
     }
 
     /// Logs a debug level message (development / verbose diagnostics).
-    public static func d(_ tag: String, _ message: String) { out("DEBUG", tag, message) }
+    static func d(_ tag: String, _ message: String) { out("DEBUG", tag, message) }
     /// Logs an informational message (normal operational events).
-    public static func i(_ tag: String, _ message: String) { out("INFO", tag, message) }
+    static func i(_ tag: String, _ message: String) { out("INFO", tag, message) }
     /// Logs a warning indicating a recoverable / non‑fatal issue.
-    public static func w(_ tag: String, _ message: String) { out("WARNING", tag, message) }
+    static func w(_ tag: String, _ message: String) { out("WARNING", tag, message) }
     /// Logs an error indicating a failure that likely impacted functionality.
-    public static func e(_ tag: String, _ message: String) { out("ERROR", tag, message) }
+    static func e(_ tag: String, _ message: String) { out("ERROR", tag, message) }
 }

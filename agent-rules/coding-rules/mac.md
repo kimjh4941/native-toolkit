@@ -9,41 +9,46 @@
 
 ---
 
-## ログ（Log.d / Log.e）
+## ログ（`os.Logger`）
 
-全メソッドの先頭1行目に、全パラメータを含むログを必ず入れる。
+全メソッドの先頭1行目に、全パラメータを含むログを必ず入れる（秘密の値は下の「秘密の値を伏せる」の例外）。
 
-- 通常ログ: `Log.d`
-- エラーログ: `Log.e`
+- `MacLibrary` は `os.Logger` を呼ぶ所で直に呼ぶ（2026-11-30、段階 1b。`artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-swift-api-design.md` の SW-24・8.7。iOS の `ios.md` の「ログ」と同じ形）。`Log`（`Log.d` / `Log.e`）は 1b の C1 で `internal` にした。1b の C2〜C6 で機能ごとに `os.Logger` に置き換え、新しく書くコードでは使わない
+- 通常ログ: `logger.debug("...")`。エラーログ: `logger.error("...")`。知らせ: `logger.info("...")`
+- subsystem は `com.jonghyunkim.nativetoolkit.MacLibrary`（0g。framework の bundle id）
+- サンプル（`MacLibraryExample`）も自分の `os.Logger`（subsystem はサンプルの bundle id `com.jonghyunkim.mac.nativetoolkit.example`）を使う
+- Objective-C の Bridge（`UnityMacPlugin`）は D-22 でビルドから外し、段階 3 で消す（ソースは参照のために残す）。`Log` が `internal` で `@objc` でないので、Objective-C の `[Log d:...]` の形は使えない。この節を Bridge には当てない
 
 ### Swift フォーマット
 
 ```swift
-private let TAG = "FullClassName"
+import os
 
-public func sample(param1: String, param2: Int) {
-    Log.d(TAG, "[sample] param1: \(param1), param2: \(param2)")
+// The file's logger: subsystem is the library's, category is the type name.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "FullClassName")
+
+public func sample(identifier: String, title: String, password: String, count: Int) {
+    logger.debug("[sample] identifier: \(identifier, privacy: .public), title: \(title, privacy: .private), passwordLength: \(password.utf8.count, privacy: .public), count: \(count, privacy: .public)")
     // existing logic...
 }
 ```
 
-### Objective-C フォーマット
-
-```objective-c
-static NSString *const TAG = @"FullClassName";
-
-void sample(const char* value) {
-    [Log d:TAG :[NSString stringWithFormat:@"[sample] value: %s", value]];
-    // existing logic...
-}
-```
+| 項目 | 規則 |
+|---|---|
+| logger の持ち方 | ファイルの `private let logger`。generic の型・`@MainActor` の型・`nonisolated` の関数・`deinit` からも使える。1 つのファイルに型が複数あれば、型ごとに名前を分ける（`queueLogger` など） |
+| category | 型名の文字列 |
+| privacy | 補間ごとに必ず付ける。関数名・識別子（ライブラリが作った id）・件数・長さ・列挙・真偽値・エラーの case・`FailureDetail` は `.public`。そのほかの利用者の値（通知の identifier、category の名前、UTI など）は `.private` |
+| 秘密の値 | 下の「秘密の値を伏せる」の値は、`.private` でも補間に入れない。長さ・有無・件数だけを `.public` で入れる |
+| エラー | 付随値を含まない case 名だけを `.public` で入れる（`error` 全体や `localizedDescription` を補間しない） |
+| 型の制約 | `OSLogInterpolation` は `CustomStringConvertible` を求めるので、列挙などは `String(describing:)` で包む。closure の中で property を補間するときは `self.` を書く |
+| Release | `#if DEBUG` で消さない（`.debug` は OS が保存しない） |
+| 確かめ | 秘密の値の名前が補間に入っていないかを、ログの監査のテスト（0f の `ClipboardLogAuditTests` の数え方。1b で全機能のソースに広げる）で照らす |
 
 ### 対象
 
 - `public` / `internal` Swift 関数
 - `override` Swift 関数
 - `@objc` 公開関数
-- Objective-C の公開関数（Bridge C API 含む）
 - 通知機能コード内のローカル関数
 
 ### 除外
@@ -52,6 +57,18 @@ void sample(const char* value) {
 - private utility extension 関数
 - 純粋 UI ユーティリティ
 - 既にログがある箇所（重複追加しない）
+
+### 秘密の値を伏せる（例外）
+
+全パラメータを出す規則の例外として、秘密になりうる値はログに出さない（2026-11-30。Swift の設計書の SW-24・8.7。iOS の `ios.md` と同じ考え）。
+
+| 項目 | 規則 |
+|---|---|
+| 出さない値 | パスワード、Dialog のタイトル・本文・入力欄の値・選んだパスと保存のパス、通知の内容（`title`、`subtitle`、`body`、userInfo の値。キーは出す）と返信（`userText`）、Share の内容（テキスト、URL、件名、題、ファイルの名前。件数だけ）、クリップボードの本文、system の `localizedDescription` |
+| 書き方 | 長さ・有無・件数・種類だけを出す。今の公開の型の `description` は変えず、ログの所で伏せる。エラーの値が URL やパスを持つときは、case の名前だけを出す |
+| 出してよい値 | 関数名、長さ、件数、ライブラリが作った id、種類、列挙、真偽値、エラーの case |
+| 先頭のログ | 残す。伏せる値を持つ引数は長さか有無だけを出す |
+| OS の違い | Android（`android.md`）は通知のタイトルとメッセージを出してよい値とするが、macOS は iOS と同じく通知の内容をすべて伏せる |
 
 ---
 

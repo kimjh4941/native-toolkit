@@ -1,18 +1,11 @@
 {
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
-  "auditedAt": "2026-11-29",
-  "auditedBy": "Claude (stage 0g re-audit)",
+  "auditedAt": "2026-11-30",
+  "auditedBy": "Claude (stage 1b C1 re-audit)",
   "auditedModel": "Claude",
-  "review": {
-    "by": "Codex",
-    "model": "GPT-6",
-    "file": "artifact/topics/macos-c-abi/reviews/2026-11-29-macos-c-abi-unit-audit-review-v5.md",
-    "date": "2026-11-29",
-    "treeHash": "c733f65351706f709e7fa8080046be636c4899eefc327ad4af02775fab369275",
-    "tableDigest": "17e1b082b5838a52cbb0138ce9a9920892faec1c1c7fa9cfb5f681f356990227"
-  },
-  "treeHash": "c733f65351706f709e7fa8080046be636c4899eefc327ad4af02775fab369275",
+  "review": null,
+  "treeHash": "1a591faa22aae24f7f1d3e5a04001c9bf78e37ca353c1d0d64dd49442b070dde",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -162,6 +155,36 @@
       "suite": "MacDialogManagerTests",
       "file": "Dialog/MacDialogManagerTests.swift",
       "reason": "MacDialogManager.shared with configuration errors only (empty title, no buttons, two default buttons, an icon that fails validation, open panel with an empty title): showDialog and showOpenDialog return before the block that presents, so no NSAlert, NSOpenPanel or NSSavePanel is created and nothing reaches the screen (the failure itself is queued on the main queue); the icon is only validated, no image is built; the shared init only logs",
+      "allowed": []
+    },
+    {
+      "suite": "FailureDetailTests",
+      "file": "Common/FailureDetailTests.swift",
+      "reason": "builds FailureDetail values from NSError and Swift errors and compares them; touches no system service",
+      "allowed": []
+    },
+    {
+      "suite": "RequestBoxTests",
+      "file": "Common/RequestBoxTests.swift",
+      "reason": "closes RequestBox values from the main thread and background threads (Thread, concurrentPerform) and waits on the main queue; touches no system service",
+      "allowed": []
+    },
+    {
+      "suite": "ReleaseWatchTests",
+      "file": "Common/ReleaseWatchTests.swift",
+      "reason": "attaches ReleaseWatch to plain NSObject values as associated objects and frees them (also on a background thread); no AppKit object, no system service",
+      "allowed": []
+    },
+    {
+      "suite": "PresenterResolverTests",
+      "file": "Common/PresenterResolverTests.swift",
+      "reason": "resolves PresenterSelection against a fake environment whose windows are plain NSObject values; the AppKit environment (NSApp) is never used",
+      "allowed": []
+    },
+    {
+      "suite": "ModalPresentationQueueTests",
+      "file": "Common/ModalPresentationQueueTests.swift",
+      "reason": "drives ModalPresentationQueue with a fake environment and fake items (no alert, panel or picker is created); one test runs a block through the real environment, which is CFRunLoopPerformBlock and CFRunLoopWakeUp on the main run loop only, and shows nothing",
       "allowed": []
     }
   ],

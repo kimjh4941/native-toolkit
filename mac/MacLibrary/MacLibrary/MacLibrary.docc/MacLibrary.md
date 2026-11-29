@@ -11,7 +11,6 @@ A lightweight utility library providing unified macOS dialog presentation (alert
 - `NSSavePanel` based save dialogs
 - Strongly typed option & result value types
 - Unified error reporting via `DialogError`
-- A minimal `Log` helper built on Apple’s Unified Logging (`os.Logger`)
 
 All UI presentation is marshalled onto the main thread internally; your call sites may invoke the API from background threads. Each async style API uses a `Result<..., DialogError>` completion closure (bridged to Objective‑C / Unity via dictionary + `NSError`).
 
@@ -108,9 +107,11 @@ MacDialogManager.shared.showSaveFileDialog(
 - `SaveDialogResult`
 - `MacDialogManager/showSaveFileDialog(title:message:nameFieldStringValue:allowedContentTypes:directoryURL:completion:)`
 
-### Logging
+### Requests and Presentation
 
-- `Log`
+- `PresenterSelection`
+- `RequestBox`
+- `FailureDetail`
 
 ### Design Notes
 
@@ -121,7 +122,7 @@ MacDialogManager.shared.showSaveFileDialog(
 
 ### Privacy & Security
 
-Do not log sensitive data via `Log`. All messages use `.public` privacy.
+The library logs with `os.Logger` under the subsystem `com.jonghyunkim.nativetoolkit.MacLibrary`. The logging helper `Log` is internal since 2.0.0.
 
 ### Extensibility
 

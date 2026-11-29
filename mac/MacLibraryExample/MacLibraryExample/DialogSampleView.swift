@@ -7,6 +7,9 @@
 
 import SwiftUI
 import MacLibrary
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.mac.nativetoolkit.example", category: "DialogSampleView")
 
 /// Single source of truth for the accessibility identifiers exposed by `DialogSampleView`.
 ///
@@ -37,7 +40,6 @@ struct DialogSampleView: View {
     /// How many results `dialog.resultHistory` keeps.
     private static let historyLimit = 3
 
-    private let TAG = "DialogSampleView"
     @State private var resultText = "Result will be displayed here"
     /// Counts the results the screen has shown, so a test can tell a new one from a repeat.
     @State private var resultSequence = 0
@@ -69,7 +71,7 @@ struct DialogSampleView: View {
                     .accessibilityValue(historyText)
 
                 Button(action: {
-                    Log.d(TAG, "[ShowDialog] called")
+                    logger.debug("[ShowDialog] called")
                     let buttons = [
                         DialogButton(title: "OK", isDefault: true),
                         DialogButton(title: "Cancel", keyEquivalent: "\u{1b}"),
@@ -101,10 +103,10 @@ struct DialogSampleView: View {
                     ) { result in
                         switch result {
                         case .success(let dialogResult):
-                            Log.d(TAG, "[ShowDialog] success: \(dialogResult)")
+                            logger.debug("[ShowDialog] success: \(String(describing: dialogResult), privacy: .private)")
                             updateResult(isSuccess: true, result: "ShowDialog - result: \(dialogResult)")
                         case .failure(let error):
-                            Log.e(TAG, "[ShowDialog] error: \(error)")
+                            logger.error("[ShowDialog] error: \(String(describing: error), privacy: .public)")
                             updateResult(isSuccess: false, result: "ShowDialog - error: \(error.localizedDescription)")
                         }
                     }
@@ -115,7 +117,7 @@ struct DialogSampleView: View {
                 .accessibilityIdentifier(ID.button(.showDialog))
 
                 Button(action: {
-                    Log.d(TAG, "[ShowFileDialog] called")
+                    logger.debug("[ShowFileDialog] called")
                     MacDialogManager.shared.showFileDialog(
                         title: "Select a file",
                         message: "Please select a file to open.",
@@ -124,10 +126,10 @@ struct DialogSampleView: View {
                     ) { result in
                         switch result {
                         case .success(let openResult):
-                            Log.d(TAG, "[ShowFileDialog] success: \(openResult)")
+                            logger.debug("[ShowFileDialog] success: \(String(describing: openResult), privacy: .private)")
                             updateResult(isSuccess: true, result: "ShowFileDialog - result: \(openResult)")
                         case .failure(let error):
-                            Log.e(TAG, "[ShowFileDialog] error: \(error)")
+                            logger.error("[ShowFileDialog] error: \(String(describing: error), privacy: .public)")
                             updateResult(isSuccess: false, result: "ShowFileDialog - error: \(error.localizedDescription)")
                         }
                     }
@@ -138,7 +140,7 @@ struct DialogSampleView: View {
                 .accessibilityIdentifier(ID.button(.showFileDialog))
 
                 Button(action: {
-                    Log.d(TAG, "[ShowMultiFileDialog] called")
+                    logger.debug("[ShowMultiFileDialog] called")
                     MacDialogManager.shared.showMultiFileDialog(
                         title: "Select files",
                         message: "Please select files to open.",
@@ -147,10 +149,10 @@ struct DialogSampleView: View {
                     ) { result in
                         switch result {
                         case .success(let openResult):
-                            Log.d(TAG, "[ShowMultiFileDialog] success: \(openResult)")
+                            logger.debug("[ShowMultiFileDialog] success: \(String(describing: openResult), privacy: .private)")
                             updateResult(isSuccess: true, result: "ShowMultiFileDialog - result: \(openResult)")
                         case .failure(let error):
-                            Log.e(TAG, "[ShowMultiFileDialog] error: \(error)")
+                            logger.error("[ShowMultiFileDialog] error: \(String(describing: error), privacy: .public)")
                             updateResult(isSuccess: false, result: "ShowMultiFileDialog - error: \(error.localizedDescription)")
                         }
                     }
@@ -161,7 +163,7 @@ struct DialogSampleView: View {
                 .accessibilityIdentifier(ID.button(.showMultiFileDialog))
 
                 Button(action: {
-                    Log.d(TAG, "[ShowFolderDialog] called")
+                    logger.debug("[ShowFolderDialog] called")
                     MacDialogManager.shared.showFolderDialog(
                         title: "Select a folder",
                         message: "Please select a folder to open.",
@@ -169,10 +171,10 @@ struct DialogSampleView: View {
                     ) { result in
                         switch result {
                         case .success(let openResult):
-                            Log.d(TAG, "[ShowFolderDialog] success: \(openResult)")
+                            logger.debug("[ShowFolderDialog] success: \(String(describing: openResult), privacy: .private)")
                             updateResult(isSuccess: true, result: "ShowFolderDialog - result: \(openResult)")
                         case .failure(let error):
-                            Log.e(TAG, "[ShowFolderDialog] error: \(error)")
+                            logger.error("[ShowFolderDialog] error: \(String(describing: error), privacy: .public)")
                             updateResult(isSuccess: false, result: "ShowFolderDialog - error: \(error.localizedDescription)")
                         }
                     }
@@ -183,7 +185,7 @@ struct DialogSampleView: View {
                 .accessibilityIdentifier(ID.button(.showFolderDialog))
 
                 Button(action: {
-                    Log.d(TAG, "[ShowMultiFolderDialog] called")
+                    logger.debug("[ShowMultiFolderDialog] called")
                     MacDialogManager.shared.showMultiFolderDialog(
                         title: "Select folders",
                         message: "Please select folders to open.",
@@ -191,10 +193,10 @@ struct DialogSampleView: View {
                     ) { result in
                         switch result {
                         case .success(let openResult):
-                            Log.d(TAG, "[ShowMultiFolderDialog] success: \(openResult)")
+                            logger.debug("[ShowMultiFolderDialog] success: \(String(describing: openResult), privacy: .private)")
                             updateResult(isSuccess: true, result: "ShowMultiFolderDialog - result: \(openResult)")
                         case .failure(let error):
-                            Log.e(TAG, "[ShowMultiFolderDialog] error: \(error)")
+                            logger.error("[ShowMultiFolderDialog] error: \(String(describing: error), privacy: .public)")
                             updateResult(isSuccess: false, result: "ShowMultiFolderDialog - error: \(error.localizedDescription)")
                         }
                     }
@@ -205,7 +207,7 @@ struct DialogSampleView: View {
                 .accessibilityIdentifier(ID.button(.showMultiFolderDialog))
 
                 Button(action: {
-                    Log.d(TAG, "[ShowSaveFileDialog] called")
+                    logger.debug("[ShowSaveFileDialog] called")
                     MacDialogManager.shared.showSaveFileDialog(
                         title: "Save File",
                         message: "Choose a destination",
@@ -215,10 +217,10 @@ struct DialogSampleView: View {
                     ) { result in
                         switch result {
                         case .success(let saveResult):
-                            Log.d(TAG, "[ShowSaveFileDialog] success: \(saveResult)")
+                            logger.debug("[ShowSaveFileDialog] success: \(String(describing: saveResult), privacy: .private)")
                             updateResult(isSuccess: true, result: "ShowSaveFileDialog - result: \(saveResult)")
                         case .failure(let error):
-                            Log.e(TAG, "[ShowSaveFileDialog] error: \(error)")
+                            logger.error("[ShowSaveFileDialog] error: \(String(describing: error), privacy: .public)")
                             updateResult(isSuccess: false, result: "ShowSaveFileDialog - error: \(error.localizedDescription)")
                         }
                     }

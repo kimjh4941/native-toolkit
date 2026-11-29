@@ -8,6 +8,9 @@
 import SwiftUI
 import AppKit
 import MacLibrary
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.mac.nativetoolkit.example", category: "ShareSampleView")
 
 /// Single source of truth for the accessibility identifiers exposed by `ShareSampleView`.
 ///
@@ -51,7 +54,6 @@ struct ShareSampleView: View {
 
     private typealias ID = ShareSampleIdentifiers
 
-    private let TAG = "ShareSampleView"
 
     private let mailServiceName = "com.apple.share.Mail.compose"
     private let invalidServiceName = "invalid.service"
@@ -300,19 +302,19 @@ struct ShareSampleView: View {
     /// `mouseDown` context is preserved (see implementation result v2). Stable display must be
     /// confirmed manually on real hardware.
     private func runShare(label: String, content: ShareContent) async {
-        Log.d(TAG, "[runShare] label: \(label), items: \(content.items.count)")
+        logger.debug("[runShare] label: \(label, privacy: .public), items: \(content.items.count, privacy: .public)")
         do {
             let result = try await MacShareManager.shared.share(content: content)
-            Log.d(TAG, "[runShare][result] label: \(label), completed: \(result.completed), service: \(result.serviceName ?? "nil")")
+            logger.debug("[runShare][result] label: \(label, privacy: .public), completed: \(result.completed, privacy: .public), service: \(result.serviceName ?? "nil", privacy: .public)")
             let detail = result.completed
                 ? "[\(label)] completed=true, service=\(result.serviceName ?? "nil")"
                 : "[\(label)] completed=false (cancelled)"
             updateResult(isSuccess: true, result: detail)
         } catch let error as ShareError {
-            Log.e(TAG, "[runShare][error] label: \(label), error: \(error)")
+            logger.error("[runShare][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
             updateResult(isSuccess: false, result: "[\(label)] errorCode=\(error.errorCode), errorMessage=\(error.errorMessage)")
         } catch {
-            Log.e(TAG, "[runShare][error] label: \(label), error: \(error)")
+            logger.error("[runShare][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
             updateResult(isSuccess: false, result: "[\(label)] error=\(error.localizedDescription)")
         }
     }
@@ -320,34 +322,34 @@ struct ShareSampleView: View {
     /// Performs a named sharing service directly (no picker UI). Does not depend on `mouseDown`
     /// context, so this is a comparatively stable path to verify even without interactive UI.
     private func runDirect(label: String, content: ShareContent, serviceName: String) async {
-        Log.d(TAG, "[runDirect] label: \(label), serviceName: \(serviceName), items: \(content.items.count)")
+        logger.debug("[runDirect] label: \(label, privacy: .public), serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         do {
             let result = try await MacShareManager.shared.shareViaService(content: content, serviceName: serviceName)
-            Log.d(TAG, "[runDirect][result] label: \(label), completed: \(result.completed), service: \(result.serviceName ?? "nil")")
+            logger.debug("[runDirect][result] label: \(label, privacy: .public), completed: \(result.completed, privacy: .public), service: \(result.serviceName ?? "nil", privacy: .public)")
             let detail = result.completed
                 ? "[\(label)] completed=true, service=\(result.serviceName ?? "nil")"
                 : "[\(label)] completed=false (cancelled)"
             updateResult(isSuccess: true, result: detail)
         } catch let error as ShareError {
-            Log.e(TAG, "[runDirect][error] label: \(label), error: \(error)")
+            logger.error("[runDirect][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
             updateResult(isSuccess: false, result: "[\(label)] errorCode=\(error.errorCode), errorMessage=\(error.errorMessage)")
         } catch {
-            Log.e(TAG, "[runDirect][error] label: \(label), error: \(error)")
+            logger.error("[runDirect][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
             updateResult(isSuccess: false, result: "[\(label)] error=\(error.localizedDescription)")
         }
     }
 
     private func runCanPerform(label: String, content: ShareContent, serviceName: String) async {
-        Log.d(TAG, "[runCanPerform] label: \(label), serviceName: \(serviceName)")
+        logger.debug("[runCanPerform] label: \(label, privacy: .public), serviceName: \(serviceName, privacy: .public)")
         do {
             let canPerform = try await MacShareManager.shared.canPerform(content: content, serviceName: serviceName)
-            Log.d(TAG, "[runCanPerform][result] label: \(label), canPerform: \(canPerform)")
+            logger.debug("[runCanPerform][result] label: \(label, privacy: .public), canPerform: \(canPerform, privacy: .public)")
             updateResult(isSuccess: true, result: "[\(label)] canPerform=\(canPerform)")
         } catch let error as ShareError {
-            Log.e(TAG, "[runCanPerform][error] label: \(label), error: \(error)")
+            logger.error("[runCanPerform][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
             updateResult(isSuccess: false, result: "[\(label)] errorCode=\(error.errorCode), errorMessage=\(error.errorMessage)")
         } catch {
-            Log.e(TAG, "[runCanPerform][error] label: \(label), error: \(error)")
+            logger.error("[runCanPerform][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
             updateResult(isSuccess: false, result: "[\(label)] error=\(error.localizedDescription)")
         }
     }
@@ -358,7 +360,7 @@ struct ShareSampleView: View {
     /// `.imageFile(path:)` requires a file path (not an asset catalog reference).
     private func prepareSampleImagePath() -> String? {
         guard let image = NSImage(named: "test-image") else {
-            Log.e(TAG, "[prepareSampleImagePath] test-image asset not found")
+            logger.error("[prepareSampleImagePath] test-image asset not found")
             return nil
         }
         let destURL = FileManager.default.temporaryDirectory
@@ -373,7 +375,7 @@ struct ShareSampleView: View {
     /// `.imageFile` items can be shared at once (there is only one source asset).
     private func prepareSampleImagePaths(count: Int) -> [String]? {
         guard let image = NSImage(named: "test-image") else {
-            Log.e(TAG, "[prepareSampleImagePaths] test-image asset not found")
+            logger.error("[prepareSampleImagePaths] test-image asset not found")
             return nil
         }
         var paths: [String] = []
@@ -393,14 +395,14 @@ struct ShareSampleView: View {
               let bitmap = NSBitmapImageRep(data: tiffData),
               let pngData = bitmap.representation(using: .png, properties: [:])
         else {
-            Log.e(TAG, "[writePNG] failed to render test-image as PNG")
+            logger.error("[writePNG] failed to render test-image as PNG")
             return false
         }
         do {
             try pngData.write(to: url)
             return true
         } catch {
-            Log.e(TAG, "[writePNG] failed to write file: \(error)")
+            logger.error("[writePNG] failed to write file: \(String(describing: error), privacy: .public)")
             return false
         }
     }
@@ -411,7 +413,7 @@ struct ShareSampleView: View {
             try "Shared from MacLibraryExample.".write(to: url, atomically: true, encoding: .utf8)
             return url
         } catch {
-            Log.e(TAG, "[prepareSampleFileURL] failed: \(error)")
+            logger.error("[prepareSampleFileURL] failed: \(String(describing: error), privacy: .public)")
             return nil
         }
     }
@@ -427,7 +429,7 @@ struct ShareSampleView: View {
                 try "Shared from MacLibraryExample (\(index)).".write(to: url, atomically: true, encoding: .utf8)
                 urls.append(url)
             } catch {
-                Log.e(TAG, "[prepareSampleFileURLs] failed: \(error)")
+                logger.error("[prepareSampleFileURLs] failed: \(String(describing: error), privacy: .public)")
                 return nil
             }
         }
@@ -437,7 +439,7 @@ struct ShareSampleView: View {
     // MARK: - Result display
 
     private func updateResult(isSuccess: Bool, result: String?) {
-        Log.d(TAG, "[updateResult] isSuccess: \(isSuccess), result: \(result ?? "nil")")
+        logger.debug("[updateResult] isSuccess: \(isSuccess, privacy: .public), result: \(result ?? "nil", privacy: .private)")
         DispatchQueue.main.async {
             if isSuccess {
                 resultText = "✅ \nResult: \(result ?? "nil")"
