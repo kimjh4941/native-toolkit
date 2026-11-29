@@ -9,7 +9,7 @@
 - [x] この企画（plan・decisions・dod）のレビューで区分 A が 0 になっている（2026-11-22。Claude と Codex の 2 者で 3 回。`reviews/2026-11-22-macos-c-abi-plan-review-v1〜v3.md`）
 - [x] D-1〜D-24 を決める（2026-11-22。D-21 のほかは推奨のとおり、D-21 は利用者の案（15 は VM の 15.8.3、26 はこの Mac））
 - [x] 条件付きの決定（D-4・D-6・D-7・D-8・D-24）を、1a-前（決定の文書の 8.2）の結果で 0e の前に確定している（2026-11-23。推奨のとおり、D-8 は A'。作業の記録の 6.1）
-- [ ] 0e・0f の後に 1a-6 の測り（出し方 A のまま）を流し直し、Dialog の間のほかの完了と取り消しの振る舞いが 0e の前と変わっていない
+- [x] 0e・0f の後に 1a-6 の測り（出し方 A のまま）を流し直し、Dialog の間のほかの完了と取り消しの振る舞いが 0e の前と変わっていない（2026-11-29。`7bcbd341`・`a2c52944`・`1a38052b` を 15・26 の VM で各 2 回。表示前の失敗だけが 0e で意図して変わった。`results/2026-11-29-macos-c-abi-1a6-remeasure-plan.md` 6 章、`results/2026-11-29-macos-c-abi-stage0f-working-notes.md` 10 章）
 - [x] `agent-rules/device-testing.md` に macOS の節（D-23）があり、0a の前に書いた（2026-11-22）
 
 ## テストをそろえる（段階 0）
@@ -18,7 +18,7 @@
 - [ ] Clipboard / Dialog / Notification / Share のすべてにサンプルの UI テストがあり、通知のクリックからのコールドスタートを含む（段階 0c。UI テストの設計書の 95 件。コールドスタートは NC1〜NC3。26 で保留したテスト（`MAC_DEFERRED_TESTS`）は、26 の VM の U-30 の適格性の段の結果で解くか、理由つきで 26 の VM の基準の `excluded` に記録している。2026-11-28 の D-21 の見直しで、この Mac の保留から 26 の VM の保留に移した）
 - [x] `scripts/test_mac.sh` があり、私物に触れるテストを区分で選び（宣言の正しさを照らし）、この Mac では UI テストを選ばない（選ぶ指定を拒む。単体テストは毎回の許可を求める）。今のコードの結果を D-21 の環境（2026-11-28 の見直しの後: 15 の VM と 26 の VM）で、VM ごとの基準として記録している（段階 0d。15 の VM の基準と 26 の VM の基準）（2026-11-29。15 の VM は `92b48486` の前の `ab0bb969` で 448/448、26 の VM は `92b48486` で 451/451（N24・NC3 は `macDeferred` で除いた）。`results/2026-11-23-macos-c-abi-stage0d-working-notes.md` の 33・34 章）
 - [x] `UnityMacPluginTests` の 75 件を 0e の前に一度流し、結果を `results/` に保存している（D-22）（2026-11-29。26 の VM で `7bcbd341` の木から 75/75。`results/2026-11-29-macos-c-abi-unity-mac-plugin-tests-before-0e.md`）
-- [ ] `MacLibrary` とサンプルが Swift 6 の言語モードと strict concurrency complete で、警告が 0（段階 0e・0f。UI テストのターゲットは D-14 の例外）。公開 API の差分を `results/swiftinterface/` に記録している
+- [x] `MacLibrary` とサンプルが Swift 6 の言語モードと strict concurrency complete で、警告が 0（段階 0e・0f。UI テストのターゲットは D-14 の例外）。公開 API の差分を `results/swiftinterface/` に記録している（2026-11-29。Xcode 26.6・26.3 でエラー・警告 0。`results/swiftinterface/` に 0e の前・後・0f の後。`results/2026-11-29-macos-c-abi-stage0e-working-notes.md`、`...-stage0f-working-notes.md`）
 - [ ] 0e〜0g と 1b の前後で、サンプルの UI テストの結果が変わらない（変えたテストは理由を記録している）
 
 ## Swift の API（段階 1）

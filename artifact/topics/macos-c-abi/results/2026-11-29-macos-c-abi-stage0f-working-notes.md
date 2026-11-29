@@ -189,3 +189,20 @@ Codex の v2 は、loader がゲートを「開」と読んでから `onPaste` �
 - 15 と 26 の違いは時刻のほかに無い。どのコミットも 2 回とも同じ並び（0e の後と 0f の後は、時刻を除いた行が一致）
 - **判定**: 0e・0f は、Dialog の間のほかの完了と取り消しの振る舞いを変えていない（M1〜M4・M6 は 0e の前と同じ。M5 は 0e の意図した変化のまま、0f で変わっていない）。DoD の「0e・0f の後に 1a-6 の測りを流し直し…」の行を満たす
 - 0e の前からの振る舞いとして記録したもの: `abortModal` で閉じたアラートの完了が「最初のボタンの成功」として返る（取り消しと見分けられない。1b の取り消しの契約で扱う）
+
+## 11. VM の比べ（2026-11-29 夕方。基準は取り直していない）
+
+全件を 15 と 26 の VM で 1 回ずつ流し、0d の基準（15: `scripts/test_mac.baseline.vm-15.8.3.json`、26: `scripts/test_mac.baseline.vm26-26.6.2.json`）と比べた（`--where vm` / `--where vm26`、`--baseline` なし）。
+
+| VM | 流した木 | 件数 | 落ちた | changed | added | removed |
+|---|---|---|---|---|---|---|
+| 15（15.8.3、Xcode 26.3） | `66cc31c8`（貼り付けの容れ物の 1 つ目の直し） | 475 | 3 | 2 | 27 | 0 |
+| 26（26.6.2、Xcode 26.6） | `2618f29b`（2 つ目の直し `0d480f98` を含む） | 478 | 0 | 0 | 27 | 0 |
+
+- **15 の 3 件**:
+  - `MacLibraryTests/PasteButtonLifetimeTests/resultQueuedBeforeDeferredCancellationIsDropped`（足したテスト、added のまま落ちた）。2 つ目の直し（`0d480f98`。ゲートの確かめを `onPaste` の直前に移し、テストを決定的にした）の前の木だった。直しの後の `2618f29b` の `mac/` を 15 の VM に写し、`MacLibrary` のスキームの単体テストだけを別に流した: 335 件すべて通った（Xcode 26.3）
+  - `NotificationEventUITests/testN21_bodyClickInTheBackground` と `testN24_replyAction`（どちらも `notificationRoot`: Immediate Notification の根が 10 秒で出ない）。その時刻に NotificationCenter の `canDisplayWhileCenterIsClosed: false` が 2 回あった（05:04:08 と 05:05:48。VM の時刻）。0d の 34 章で記録した、バナーを出さない OS の揺れで、0f の直しによるものではない。`2618f29b` で `--feature Notification` を別に 1 回流し、64 件すべてが通った（N21・N24 を含む）
+- **26**: 478 件すべてが通り、changed=0。単体テスト 335 件（足した 5 件を含む）と `MacLibraryExampleTests` 20 件も通った
+- **added の 27**: 0e で足した 20 個、0e の監査の直しの後の `MacDialogManagerTests` の 2 個（`showDialogInvalidIcon…`）、0f で足した 5 個（`PasteButtonLifetimeTests` の 4 個: `cancellationReleasedOffMainRunsOnMainOnce`、`cancellationReleasedOnMainRunsInPlace`、`lifetimeReleasedOnMainClosesAndCancelsInPlace`、`resultQueuedBeforeDeferredCancellationIsDropped`、`SharePickerPresenterTests` の `creatingAndReleasingOffMainDoesNotStop`）。`SharePickerPresenter` と貼り付けの容れ物を main 以外で手放すテストは、2 台とも止まらずに通った（15 の 1 件は上のとおり直しの前の木）
+- **UI テスト**: 2 台とも、Dialog（D5 のヘルプ、パネル）、Share、Clipboard の貼り付けのボタン、Notification のアクションを含む全件が、上の OS の揺れの 2 件のほかは通り、changed=0。Swift 6 の実行時の検査で止まったものは無い
+- 26 の VM の `~/ntk/runs` に残っていた止めた回のフォルダーは、この回の前に無くなっていたことを確かめた（`~/ntk/runs` と `~/ntk/failed` は空）
