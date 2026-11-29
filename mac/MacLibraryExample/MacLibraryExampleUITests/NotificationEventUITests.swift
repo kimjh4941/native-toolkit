@@ -90,6 +90,7 @@ final class NotificationEventUITests: SampleUITestCase {
         try sample.activate()
         XCTAssertEqual(try screen.run(.registerCategory), ok(SampleNotification.registeredText))
         XCTAssertEqual(try sample.lastEvent().sequence, 0, "an event arrived")
+        XCTAssertEqual(try sample.lastEventLaunch(), "-", "an event arrived")
     }
 
     // MARK: - Body
@@ -101,6 +102,7 @@ final class NotificationEventUITests: SampleUITestCase {
         let before = try showImmediate(token)
         try FinderFront(token).bringToFront(behind: sample)
         let root = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
+        try expectNoEventYet(before: "the body click")
         try center.clickBody(root, sampleIs: .background)
         try sample.waitForState(.runningForeground, timeout: SampleApp.elementTimeout, step: .notificationState)
         // XCUITest's state may be a stale foreground from before the press; AppKit must see it too.
@@ -114,6 +116,7 @@ final class NotificationEventUITests: SampleUITestCase {
         let center = NotificationCenterUI(sample, token)
         let before = try showImmediate(token)
         let root = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
+        try expectNoEventYet(before: "the body click")
         try center.clickBody(root, sampleIs: .foreground)
         try assertEvent(kind: "action", actionId: ExpectedEvent.defaultAction, userText: "-", resultBefore: before)
     }
@@ -129,6 +132,7 @@ final class NotificationEventUITests: SampleUITestCase {
         try FinderFront(token).bringToFront(behind: sample)
         let root = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
         try center.openOptions(root, sampleIs: .background)
+        try expectNoEventYet(before: "Open")
         try center.choose(SampleNotification.openTitle, of: root, sampleIs: .background)
         try sample.waitForState(.runningForeground, timeout: SampleApp.elementTimeout, step: .notificationState)
         // XCUITest's state may be a stale foreground from before the press; AppKit must see it too.
@@ -147,6 +151,7 @@ final class NotificationEventUITests: SampleUITestCase {
         let root = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
         try center.openOptions(root, sampleIs: .background)
         try center.choose(SampleNotification.replyTitle, of: root, sampleIs: .background)
+        try expectNoEventYet(before: "sending the reply")
         try center.reply("hello reply", in: root)
         try screen.waitForEvent(expected(kind: "textInput", actionId: SampleNotification.replyAction,
                                          userText: "hello reply"))
@@ -167,6 +172,13 @@ final class NotificationEventUITests: SampleUITestCase {
         return before
     }
 
+    /// Right before the press that makes the response: no event has arrived yet (the shown
+    /// notification alone must not deliver one), so the event read after the press is its own.
+    private func expectNoEventYet(before press: String) throws {
+        XCTAssertEqual(try sample.lastEvent().sequence, 0, "an event arrived before \(press)")
+        XCTAssertEqual(try sample.lastEventLaunch(), "-", "an event arrived before \(press)")
+    }
+
     private func expected(kind: String, actionId: String, userText: String) -> ExpectedEvent {
         ExpectedEvent(sequence: 1, kind: kind, notificationId: .immediate, actionId: actionId, userText: userText)
     }
@@ -176,6 +188,8 @@ final class NotificationEventUITests: SampleUITestCase {
     /// after it for 2 seconds.
     private func assertEvent(kind: String, actionId: String, userText: String, resultBefore: Int) throws {
         try screen.waitForEvent(expected(kind: kind, actionId: actionId, userText: userText))
+        // The sample was running before the response: not the launch response (SW-18).
+        XCTAssertEqual(try sample.lastEventLaunch(), "#1 isLaunchResponse=false")
         let eventLine = kind == "textInput" ? "[textActionReceived] " : "[actionReceived] "
         try sample.waitForNextResult(.notification, after: resultBefore + 1, marker: eventLine)
         try screen.expectNoFurtherEvent(sequence: 1)

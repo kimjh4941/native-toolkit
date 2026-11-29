@@ -24,6 +24,8 @@ enum NotificationSampleIdentifiers {
     static let lastEvent = "notification.lastEvent"
     /// Which copy of the sample is running (`SampleLaunchCopy`).
     static let launchCopy = "notification.launchCopy"
+    /// Whether the last event is the launch response (`NotificationEventSnapshot.launchDisplayValue`).
+    static let lastEventLaunch = "notification.lastEventLaunch"
 
     static func section(_ name: Section) -> String { "notification.section.\(name.rawValue)" }
     static func button(_ name: ButtonName) -> String { "notification.button.\(name.rawValue)" }
@@ -101,6 +103,13 @@ struct NotificationSampleView: View {
                 .padding(.horizontal)
                 .accessibilityIdentifier(ID.lastEvent)
                 .accessibilityValue(eventModel.snapshot.displayValue)
+
+            Text(eventModel.snapshot.launchDisplayValue)
+                .font(.caption)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .accessibilityIdentifier(ID.lastEventLaunch)
+                .accessibilityValue(eventModel.snapshot.launchDisplayValue)
 
             Text(SampleLaunchCopy.value)
                 .font(.caption)

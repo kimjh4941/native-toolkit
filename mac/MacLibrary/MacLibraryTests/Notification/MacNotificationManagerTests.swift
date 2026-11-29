@@ -122,7 +122,9 @@ struct MacNotificationManagerTests {
         #expect(flags == [true])
     }
 
-    /// The action handler properties can be written on one thread and read on another.
+    /// The action handler properties can be written on one thread and read on another
+    /// (deprecated since 2.0.0; still kept working).
+    @available(*, deprecated)
     @Test func actionHandlersCanBeSetFromAnotherThread() async {
         let manager = makeManager()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in

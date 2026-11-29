@@ -123,6 +123,9 @@ final class NotificationColdStartUITests: SampleUITestCase {
                                               notificationId: .exact(SampleNotification.notificationId),
                                               actionId: actionId, userText: userText))
         XCTAssertEqual(try sample.launchCopy(), copy, "the woken sample is another copy")
+        // SW-18: the sample installs the library's delegate in App.init, so the response that
+        // launched it is the launch response (also for the reply, a background action).
+        XCTAssertEqual(try sample.lastEventLaunch(), "#1 isLaunchResponse=true")
         try screen.expectNoFurtherEvent(sequence: 1)
     }
 

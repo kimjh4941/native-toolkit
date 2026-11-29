@@ -259,3 +259,51 @@ C3 の UI テストと Support の変更は、Codex のレビュー v1（A 4）�
 - 単体テストの全件。特に `LibraryLogAuditTests`（Python で照らした規則が Swift でも違反 0 か）、`ClipboardCancellableDetectionTests`、`ClipboardChangeHubTests`、サンプルの `ClipboardSampleTests/theSampleNeverLogsTheCallerSuppliedName`
 - 基準との差: `ClipboardLogAuditTests` の 3 件が `LibraryLogAuditTests` に名を変えた（増減の理由）
 - 1a-11 の場面で、`detectValues` の拒否が `detectionDenied`（1514）になること（以前は `detectionFailed`）。Clipboard の UI テストの全件
+
+## 5. C5 通知の delegate とイベント（T7）
+
+### 5.1 変えたもの
+
+| 所 | 中身 | 設計 |
+|---|---|---|
+| `Notification/Presentation/Delegate/`（internal） | iOS の `NotificationDelegateRouter`・`NotificationDelegateProxy`・`NotificationDelegateInstaller`・`CompletionOnce` を写した。UIKit の所の置き換え: `UIApplication.didBecomeActiveNotification` → `NSApplication.didBecomeActiveNotification`、`applicationState` と前面の絞り込み（iOS の H2-1）は写さない（macOS は後ろのアクションでも起動する。SW-18）。起動のきっかけは、初めて入れた時点の `NSRunningApplication.current.isFinishedLaunching` が偽ならプロセスの最初の応答（転送したものも 1 番目を使う）で、最初の `didBecomeActive` より前に来て、ライブラリが扱い、循環でないもの。真なら分類しない（配送は続ける）。入れ直しは分類を変えない。willPresent のライブラリの表示の選択肢は 1.x と同じ `[.list, .banner, .sound, .badge]`。userInfo は `[String: String]` にし、文字列でない値と印を外す（数だけをログに） | SW-17、SW-18、SW-20、8.3 |
+| `Notification/Presentation/Events/`（hub は public） | `NotificationEventHub`（`add` は `throws(NotificationDomainError)`、`remove`。受け手が 0 の間は 32 件を保ち、最初の `add` の中で渡す）、`NotificationEventRegistration`、ライブラリの受け口 `LibraryNotificationEventSink`（hub と deprecated の受け手に配る。deprecated の受け手の JSON は文字列の値だけで、印を含まない） | SW-19、付録 A |
+| `Notification/Domain/Model/` | `NotificationEvent`・`NotificationResponseEvent`（付録 A のとおり、`categoryIdentifier` は無い）・`NotificationInstallResult`（public）、`NotificationMarker`（internal。キー `com.jonghyunkim.nativetoolkit`、値 `"1"`） | 8.3.3、付録 A |
+| `NotificationDomainError` | `delegateNotInstalled`（1006）を足した（hub の `add` と `launchResponse()` が要る。ほかの case の変更は C6） | 10.1 |
+| `NotificationRepositoryImpl` | 表示・予約・更新の要求に印を付ける。利用者の userInfo に印のキーがあるときの拒否（`invalidUserInfo`）は C6（iOS と同じ分け方） | 8.3.3 |
+| `MacNotificationManager` | `installDelegate()`（`@MainActor`。bundle id の無いプロセスでは通知センターに触れず `unavailable`）、`events`、`launchResponse()`。`setup()` は deprecated で `installDelegate()` を呼ぶ（main 以外からは main キューで）。`onActionReceived`・`onTextInputActionReceived` と 2 つの setter は deprecated（hub と別に今の形で呼ぶ）。manager の `UNUserNotificationCenterDelegate` への準拠を外した。DocC に、起動のきっかけを分類するのは `main` か `applicationWillFinishLaunching` までに入れたときだけ、と書いた | SW-17〜SW-19、3.3 |
+| サンプル | `MacLibraryExampleApp.init` で `setup()` と deprecated の受け手をやめ、`installDelegate()` と `events.add` にした（受け手は今と同じ `NotificationEventLog.record`。結果の行と `notification.lastEvent` の形は同じ）。新しい欄 `notification.lastEventLaunch`（`#<n> isLaunchResponse=<true|false>`、最初の前は `-`） | 13.2 |
+| UI テスト | NC1〜NC3（コールドスタート）で `#1 isLaunchResponse=true`、N21〜N24 の共通の確かめ（`assertEvent`）で `#1 isLaunchResponse=false` を見る（N20 はイベントが来ないことを見る試験で、欄は `-`）。信頼する部分の `Support/SampleApp.swift`: 識別子の一覧に `notification.lastEventLaunch`、読むだけの `lastEventLaunch()` | 13.2 |
+| `MacNotificationManagerTests` | deprecated の受け手のテスト 1 件に `@available(*, deprecated)` を付けた（警告 0 のため。中身は同じ） | - |
+
+**決めたこと（設計に細かく書いていない所）**: (1) `installDelegate()` に `@discardableResult` を付けなかった（付録 A のとおり。サンプルは結果をログに出す）。(2) iOS の dismiss の除外（`UNNotificationDismissActionIdentifier` は起動のきっかけにしない）も写さず、すべての応答を同じに扱った（SW-18 の「iOS の絞り込みは写さない」）。(3) ログで通知の identifier とアクションの identifier は `.private` か長さだけ（mac.md の「利用者の値」）。
+
+### 5.2 足したテスト
+
+`Notification/Delegate/` に 37 件（パラメータつきの試験は 3 本）: 1a の表（3 つのメソッド × 前の delegate の 7 つの振る舞い × 5 種類の通知。iOS の写し）、循環の防止（iOS の写しから前面のものを除いた）、起動のきっかけ（mac 用に書き直した: 起動の前の初回の install、起動の後の install は分類しない、後ろのアクションも数える、転送された 1 番目、2 つ目は違う、など）、installer（初回・既に・入れ直し・起動の後・`didBecomeActive` の観測・何も実装しない前の delegate・印と userInfo）、受け口（hub と deprecated の受け手、返信、設定の要求）、hub（入れる前は投げる、保った分を最初の受け手に、順と外し、32 件）。`DelegateTestSupport.swift` は iOS の写し（UIKit と前面を外した）。
+
+### 5.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0 |
+| swiftinterface | `MacLibrary-after-1b-c5.swiftinterface`、差は `2026-11-30-stage1b-c5.diff`。`delegateNotInstalled`、`NotificationEvent`・`NotificationResponseEvent`・`NotificationInstallResult`・`NotificationEventRegistration`・`NotificationEventHub`、`installDelegate`・`events`・`launchResponse`、deprecated の 5 つ、manager の delegate の準拠が消えた。付録 A のとおり。26.3 と 26.6 で型検査が通った |
+| 監査表 | 新しい 6 つの suite を `suites` に（どれも代わりの物だけで、system の通知センターを呼ばない）。照らす語は 0 件。`treeHash` を取り直し（`3216f476…`）、`review` は null。仮のレビューで 40 の suite が選ばれ問題 0 |
+| ランナー | `check-sources` は通った。自己テストは 3 件落ちる: 単体と UI の列挙の fixture（VM で取り直す）と、信頼する部分の `SampleApp.swift` のハッシュ（Codex のレビューの後に固定し直す） |
+
+作業ツリーにあった、自分の作業でない未追跡のフォルダー（`artifact/topics/macos-c-abi/results/probes/1b-c4-detect-denied/`、`1b-mm1-spaces/`、`1b-mm6-share-services/`）には触れていない。
+
+### 5.4 VM で確かめること（C5）
+
+- 単体テストの全件（特に `Notification/Delegate/` の 37 件）
+- UI テストの通知の全件。サンプルが `installDelegate()` と hub に移ったので、N1〜N24・NC1〜NC3 が今と同じに通り、NC1〜NC3 で `isLaunchResponse=true`、N21〜N24 で `false`、N20 で `-` になること
+- MM-7（前の delegate への転送。サンプルに前の delegate を持たせる形は C5 では作っていない。要るなら C6 か C7 で足す）、MM-8（`main` の中で入れる。サンプルの `App.init` は `NSApp` の無い時期で、この形に当たる）、MM-10（`didReceive` が `installDelegate()` より前に来る構成）、MM-12 の残り（`didFinishLaunching` の後に入れたとき最初のクリックが起動のきっかけにならない、入れ直しで分類が変わらない、後ろにいるプロセスの最初の応答）
+
+### 5.5 UI テストのレビュー（Codex、`review/c5-notification-codex-v1.md`）の直しとハッシュの固定し直し
+
+A 1（致命的）・C 1。`SampleApp.swift` の変更と install の時期には問題なしとされた。
+
+- A-1（表示のときに応答を誤って届ける実装でも N21〜N24 が通る）: 本文のクリック（N21・N22）、Open（N23）、返信の送信（N24）を押す直前に、イベントの番号が 0 で `notification.lastEventLaunch` が `-` であることを確かめる（`expectNoEventYet`）。押した後に読む #1 は、その押下で来たものになる
+- C-1: `false` を見る範囲は N21〜N24（N20 はイベントが来ない試験）。記録の説明を直し、N20 の終わりで欄が `-` であることも見るようにした
+- 直しは UI テストの中だけなので Codex の確かめは回さない（親の指示）。`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`d3551351…`）に固定し直した
+

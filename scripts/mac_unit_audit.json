@@ -2,10 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-30",
-  "auditedBy": "Claude (stage 1b C4 re-audit)",
+  "auditedBy": "Claude (stage 1b C5 re-audit)",
   "auditedModel": "Claude",
   "review": null,
-  "treeHash": "9a4b659d4f524621ac36d798cba0867193b78d075aa7b9b9699a293565c782a8",
+  "treeHash": "3216f476013a2bfe728295b4abd59b283d1899e6098b1343e5889b0d3eb833d9",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -234,6 +234,42 @@
           "reason": "a scope value given to the hub, whose monitors read a change count from a closure, or to MacClipboardManager over MockClipboardRepository; never resolved to a pasteboard"
         }
       ]
+    },
+    {
+      "suite": "NotificationDelegateRouterTableTests",
+      "file": "Notification/Delegate/NotificationDelegateRouterTests.swift",
+      "reason": "the router's table of the three delegate methods x the previous delegate's behaviour x the kind of notification, with plain values and closures; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDelegateRouterCycleTests",
+      "file": "Notification/Delegate/NotificationDelegateRouterTests.swift",
+      "reason": "cycle prevention with closures that call the router again; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDelegateRouterLaunchTests",
+      "file": "Notification/Delegate/NotificationDelegateRouterTests.swift",
+      "reason": "the launch-response classification (SW-18) with plain values; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDelegateInstallerTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "installs the proxy on a FakeNotificationCenter and posts didBecomeActive on a private NotificationCenter; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "LibraryNotificationEventSinkTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "the library's sink handing plain response values to its hub and to closures standing for the deprecated receivers; nothing of the system is used",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationEventHubTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "the event hub with plain events; nothing of the system is used",
+      "allowed": []
     }
   ],
   "helpers": [

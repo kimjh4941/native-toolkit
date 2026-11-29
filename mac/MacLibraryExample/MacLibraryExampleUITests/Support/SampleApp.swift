@@ -191,7 +191,7 @@ enum SampleInventory {
         case .dialog:
             return [screen.resultIdentifier, "dialog.resultHistory", "dialog.helpEvents"]
         case .notification:
-            return [screen.resultIdentifier, "notification.lastEvent", "notification.launchCopy"]
+            return [screen.resultIdentifier, "notification.lastEvent", "notification.launchCopy", "notification.lastEventLaunch"]
                 + ["permission", "show", "updateCancelRemove", "schedule", "query", "badge", "category"]
                     .map { "notification.section.\($0)" }
         case .share:
@@ -828,6 +828,14 @@ final class SampleApp {
             throw SampleUITestError(.lastEvent, "notification.lastEvent is not #<n> kind=...: \(value)")
         }
         return event
+    }
+
+    /// The value of `notification.lastEventLaunch`: `#<n> isLaunchResponse=<true|false>`, or `-`
+    /// before the first event (stage 1b C5, SW-18). Read only.
+    func lastEventLaunch() throws -> String {
+        let element = try exactlyOne(app.staticTexts.matching(identifier: "notification.lastEventLaunch"),
+                                     "notification.lastEventLaunch", step: .lastEvent)
+        return (element.value as? String) ?? ""
     }
 
     /// The value of `notification.launchCopy` (`copy=<12 hex digits>`. U-21).

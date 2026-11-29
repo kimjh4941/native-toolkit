@@ -37,6 +37,9 @@ struct NotificationEventSnapshot: Equatable {
     let userText: String?
     /// The user info as the library handed it over (a JSON object).
     let userInfoJson: String?
+    /// Whether the library classified the event as the response that launched the app
+    /// (`NotificationResponseEvent.isLaunchResponse`). `nil` before the first event.
+    let isLaunchResponse: Bool?
 
     static let initial = NotificationEventSnapshot(
         sequence: 0,
@@ -44,8 +47,16 @@ struct NotificationEventSnapshot: Equatable {
         notificationId: nil,
         actionId: nil,
         userText: nil,
-        userInfoJson: nil
+        userInfoJson: nil,
+        isLaunchResponse: nil
     )
+
+    /// The value of `notification.lastEventLaunch`: `#<n> isLaunchResponse=<true|false>`, or `-`
+    /// before the first event.
+    var launchDisplayValue: String {
+        guard let isLaunchResponse else { return "-" }
+        return "#\(sequence) isLaunchResponse=\(isLaunchResponse)"
+    }
 
     /// The value of `notification.lastEvent`:
     /// `#<n> kind=<kind> notificationId=<id> actionId=<id> userText=<text|-> userInfo=<key:value,...|-|?>`.
@@ -74,8 +85,8 @@ struct NotificationEventSnapshot: Equatable {
 
 /// App-wide store of the last notification event.
 ///
-/// The receivers are set once, in `MacLibraryExampleApp.init` before `setup()`, and call
-/// `record(...)`, which writes synchronously on the calling thread under a lock. Only the
+/// The library's event handler is added once, in `MacLibraryExampleApp.init` right after
+/// `installDelegate()`, and calls `record(...)`, which writes synchronously on the calling thread under a lock. Only the
 /// "reload" signal is sent to the main thread; it carries no value, and the screen always reads
 /// the current value from this store, so an event that arrived before the screen existed (a
 /// launch from a notification) is shown when the screen is opened. Nothing is persisted: every
@@ -97,7 +108,8 @@ final class NotificationEventLog: @unchecked Sendable {
         notificationId: String,
         actionId: String,
         userText: String?,
-        userInfoJson: String
+        userInfoJson: String,
+        isLaunchResponse: Bool
     ) {
         // The reply text is the user's input: only its length is logged here.
         logger.debug("[record] kind: \(kind.rawValue, privacy: .public), notificationId: \(notificationId, privacy: .public), actionId: \(actionId, privacy: .public), userTextLength: \(userText?.utf8.count ?? 0, privacy: .public), userInfoJsonLength: \(userInfoJson.utf8.count, privacy: .public)")
@@ -108,7 +120,8 @@ final class NotificationEventLog: @unchecked Sendable {
             notificationId: notificationId,
             actionId: actionId,
             userText: userText,
-            userInfoJson: userInfoJson
+            userInfoJson: userInfoJson,
+            isLaunchResponse: isLaunchResponse
         )
         lock.unlock()
         DispatchQueue.main.async {

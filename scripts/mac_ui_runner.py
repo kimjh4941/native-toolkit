@@ -192,7 +192,7 @@ TRUSTED_FILES = {
     "Support/Panels.swift": "04a858f6e6aae1ca4b5d4cc61bc09c2a340b7c358b686ae9f7db3d58161917e3",
     "Support/PrivacyPrompt.swift": "e552df65bbe391a0c4e5d6a003ef31c37d1847910168a300b2ea64384e01cf2c",
     "Support/RunnerPasteboard.swift": "7a4f14256a5808ebbcf0300aaa6370a1ac34d1fae8038b39bac20789fb336f27",
-    "Support/SampleApp.swift": "736a1bea4e745cea2a813ad6fb095c1e838f7ddae02729aae83a9758dda75851",
+    "Support/SampleApp.swift": "d3551351bba32fa7df8b8dae060f6eb41fbf4e07fba510fce89c72a8c843f44f",
     "Support/SampleUITestCase.swift": "a1f2e883faf8c27bedace3b7a3163fb0bb5b3c398a5fb056fe868d799cb2fa19",
     "Support/SharePicker.swift": "40668448bfc2e139a0974ca6b7632689427f996f6e217e781e1a7c9fad1a6aab",
     "Support/StepCode.swift": "46f31c5136b38ca2e0fb5e7d38401c67d6de74cceddb2f77ccede70f40fac2f4",

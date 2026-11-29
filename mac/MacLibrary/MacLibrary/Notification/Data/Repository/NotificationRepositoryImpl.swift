@@ -193,7 +193,8 @@ public final class NotificationRepositoryImpl: NotificationRepository {
             if let subtitle = content.subtitle { unContent.subtitle = subtitle }
             if let categoryIdentifier = content.categoryIdentifier { unContent.categoryIdentifier = categoryIdentifier }
             if let badge = content.badge { unContent.badge = NSNumber(value: badge) }
-            if let userInfo = content.userInfo { unContent.userInfo = userInfo }
+            // The library's marker on every request it adds (Swift design 8.3.3).
+            unContent.userInfo = NotificationMarker.attaching(to: content.userInfo)
             let request = UNNotificationRequest(
                 identifier: content.id,
                 content: unContent,

@@ -38,6 +38,9 @@ public enum NotificationDomainError: Error {
     case openSettingsFailed(underlying: Error)
     /// An unknown error occurred.
     case unknown(underlying: Error)
+    /// The library's notification delegate has not been installed in this process
+    /// (``MacNotificationManager/installDelegate()``): no event can arrive.
+    case delegateNotInstalled
 
     /// Numeric error code used in the C Bridge return contract.
     public var errorCode: Int {
@@ -54,6 +57,7 @@ public enum NotificationDomainError: Error {
         case .queryFailed:             return 1203
         case .setBadgeFailed:          return 1204
         case .openSettingsFailed:      return 1205
+        case .delegateNotInstalled:    return 1006
         case .unknown:                 return 1999
         }
     }
@@ -85,6 +89,8 @@ public enum NotificationDomainError: Error {
             return "Failed to set badge count."
         case .openSettingsFailed:
             return "Failed to open notification settings."
+        case .delegateNotInstalled:
+            return "The library's notification delegate is not installed; call installDelegate() first."
         case .unknown:
             return "Unknown notification error."
         }
