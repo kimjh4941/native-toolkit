@@ -4,10 +4,12 @@
 //
 
 import AppKit
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ShareItemConverter")
 
 /// Converts domain `ShareItem` values into AppKit share activation items.
 struct ShareItemConverter: Sendable {
-    private let TAG = "ShareItemConverter"
 
     /// Creates a converter. File-existence checks use `FileManager.default`, which is safe to use
     /// from any thread (a stored `FileManager` would keep the converter from being `Sendable`).
@@ -18,7 +20,7 @@ struct ShareItemConverter: Sendable {
     /// - Returns: Converted activation items, preserving input order.
     /// - Throws: `ShareError` on invalid URL, missing file, or unreadable image.
     func convert(_ items: [ShareItem]) throws -> [Any] {
-        Log.d(TAG, "[convert] items: \(items.count)")
+        logger.debug("[convert] items: \(items.count, privacy: .public)")
         return try items.map { try convert($0) }
     }
 

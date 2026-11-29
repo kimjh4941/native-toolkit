@@ -47,8 +47,9 @@ final class ReleaseWatch: Sendable {
         onRelease?()
     }
 
-    /// Makes `object` the owner of this watch. Call it once per request.
-    @MainActor
+    /// Makes `object` the owner of this watch. Call it once per request. Any thread (it only sets
+    /// an associated object; a sharing service's delegate callback reaches it outside the main
+    /// actor's static isolation).
     func attach(to object: AnyObject) {
         logger.debug("[attach]")
         objc_setAssociatedObject(object, ReleaseWatchKey.address, self, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)

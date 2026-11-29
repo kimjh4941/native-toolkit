@@ -3,7 +3,10 @@
 //  MacLibrary
 //
 
-import Foundation
+import AppKit
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "MacShareManager")
 
 /// # MacShareManager
 ///
@@ -12,79 +15,150 @@ import Foundation
 ///
 /// ## Overview
 /// * Provides a singleton (`shared`) for global access.
-/// * Wraps `SharePickerUseCase` / `ShareServiceUseCase` / `ShareServiceQueryUseCase` and converts
-///   errors to a Unity-friendly callback tuple.
-/// * User cancellation is not an error: `completed == false` with `isSuccess == true`.
+/// * User cancellation is not an error: `completed == false` (the callback forms also report
+///   `isSuccess == true`).
+/// * Every method can be called from any thread; completions run on the main thread, once.
 ///
-/// ## mouseDown Requirement
-/// `share(content:completion:)` (picker mode) must be invoked from a user-initiated action
-/// (e.g. a button click), since `NSSharingServicePicker.show(...)` requires a `mouseDown`
-/// event context. See `SharePickerPresenter` for details.
+/// ## The picker and the library's dialogs (2.0.0)
+/// A picker request waits in the library's presentation queue with its dialogs and panels: it is
+/// shown after a dialog of the library closed, and a dialog requested while a picker is shown
+/// waits until the share ended. One share is in progress at a time: a second picker request,
+/// while one waits or is shown, completes once with ``ShareError/alreadyInProgress`` (when two
+/// requests are made at the same time, which of the two completions comes first is not
+/// guaranteed). While a modal window of the app itself is open, a picker is not shown and the
+/// request fails with ``ShareError/noPresenter`` (``ShareError/noAnchorView`` for the 1.x entry
+/// points).
 ///
-/// - Important: `share(content:completion:)` and `share(content:serviceName:completion:)` hop
-///   through `Task { @MainActor in ... }` before reaching AppKit. Swift does not guarantee this
-///   hop executes synchronously within the *same* call stack as the caller, even when the
-///   caller is already on the main thread inside a real mouseDown-triggered action handler.
-///   This means the picker-mode call path (`share(content:completion:)`) may not reliably
-///   satisfy `NSSharingServicePicker.show(...)`'s mouseDown-context requirement, and this has
-///   **not been empirically verified against a real user click** (no interactive UI automation
-///   was available during implementation/review). Prefer `shareViaService(content:serviceName:)`
-///   / `share(content:serviceName:completion:)` (direct service execution, e.g. `.composeEmail`)
-///   as the verified-safe path when reliability matters; treat picker mode as best-effort until
-///   manually confirmed on real hardware with a genuine click. See design doc §12 "設計上の分岐".
-///
-/// - Note: The native `async throws` overload `share(content:) async throws` does not add its
-///   own `Task {}` hop; if a caller already awaits it directly from a synchronous mouseDown
-///   handler via structured concurrency (not a detached `Task {}`), it is closer to (but still
-///   not guaranteed identical to) the original call stack than the callback overload above.
+/// ## When the service reports nothing
+/// When the service that performs the share goes away without reporting a result, the share
+/// completes with ``ShareError/cancelledBySystem`` (before 2.0.0 no completion came). A service
+/// that neither reports a result nor goes away is outside the contract.
 ///
 /// ## Example
 /// ```swift
-/// MacShareManager.shared.share(
-///     content: ShareContent(items: [.text("Hello")])
-/// ) { isSuccess, completed, serviceName, errorMessage in
-///     print(isSuccess, completed, serviceName ?? "", errorMessage ?? "")
+/// MacShareManager.shared.share(content: ShareContent(items: [.text("Hello")]),
+///                              anchor: .view({ [weak button] in button }, rect: nil)) { result in
+///     print(result)
 /// }
 /// ```
 public final class MacShareManager: NSObject, Sendable {
-
-    private let TAG = "MacShareManager"
 
     /// Shared singleton instance.
     public static let shared = MacShareManager()
 
     private let repository: ShareRepository
-    private let pickerUseCase: SharePickerUseCase
     private let serviceUseCase: ShareServiceUseCase
     private let queryUseCase: ShareServiceQueryUseCase
+    /// Presents one picker: resolves the window and the anchor, then shows it.
+    private let presentPicker: @MainActor @Sendable (ShareContent, PresenterSelection, ShareAnchor) async -> ShareItemResult
+    /// The queue of the picker requests: the library's one queue, or the tests' own.
+    private let queue: @MainActor @Sendable () -> ModalPresentationQueue
 
     private override init() {
-        Log.d(TAG, "[init]")
+        logger.debug("[init]")
         let repo = ShareRepositoryImpl()
         self.repository = repo
-        self.pickerUseCase = SharePickerUseCase(repository: repo)
         self.serviceUseCase = ShareServiceUseCase(repository: repo)
         self.queryUseCase = ShareServiceQueryUseCase(repository: repo)
+        self.presentPicker = { content, presenter, anchor in
+            await repo.presentPicker(content: content, presenter: presenter, anchor: anchor)
+        }
+        self.queue = { ModalPresentationQueue.shared }
         super.init()
     }
 
-    /// Internal initializer for tests to inject a repository.
+    /// Internal initializer for tests to inject a repository. The picker requests go through the
+    /// repository's ``ShareRepository/presentPicker(content:)`` (no window is resolved) and wait in
+    /// a queue of their own.
     init(repository: ShareRepository) {
-        Log.d(TAG, "[init:test]")
+        logger.debug("[init:test]")
         self.repository = repository
-        self.pickerUseCase = SharePickerUseCase(repository: repository)
         self.serviceUseCase = ShareServiceUseCase(repository: repository)
         self.queryUseCase = ShareServiceQueryUseCase(repository: repository)
+        self.presentPicker = { content, _, _ in
+            do {
+                return .success(try await repository.presentPicker(content: content))
+            } catch {
+                return .failure(ShareError.from(error))
+            }
+        }
+        let ownQueue = OwnQueue()
+        self.queue = { ownQueue.queue }
         super.init()
     }
+
+    // MARK: - The 2.0.0 picker entry points
+
+    /// Presents the sharing service picker.
+    ///
+    /// The request waits in the library's presentation queue (see ``MacShareManager``). Then
+    /// `presenter` chooses the window (``PresenterSelection/keyOrMainWindow`` by default;
+    /// ``PresenterSelection/applicationModal`` is not accepted and fails with
+    /// ``ShareError/noPresenter``), and `anchor` the view the picker is attached to.
+    ///
+    /// - Parameters:
+    ///   - content: The content to share. Its `recipients` and `subject` are not used by the picker.
+    ///   - presenter: How the window is chosen and checked.
+    ///   - anchor: Where the picker appears.
+    ///   - completion: Called once on the main thread: the result (`completed == false` when the
+    ///     user closed the picker or cancelled the service), or the error.
+    public func share(content: ShareContent, presenter: PresenterSelection = .keyOrMainWindow,
+                      anchor: ShareAnchor = .presenter,
+                      completion: @escaping @MainActor @Sendable (Result<ShareResult, ShareError>) -> Void) {
+        logger.debug("[share] items: \(content.items.count, privacy: .public), presenter: \(presenter.logName, privacy: .public), anchor: \(anchor.logName, privacy: .public)")
+        request(content, presenter: presenter, anchor: anchor, completion: completion)
+    }
+
+    /// Presents the sharing service picker and returns the result. See
+    /// ``share(content:presenter:anchor:completion:)``.
+    ///
+    /// - Parameters:
+    ///   - content: The content to share.
+    ///   - presenter: How the window is chosen and checked.
+    ///   - anchor: Where the picker appears.
+    /// - Returns: The interaction result (`completed == false` when the user cancelled).
+    /// - Throws: ``ShareError``.
+    public func share(content: ShareContent, presenter: PresenterSelection = .keyOrMainWindow,
+                      anchor: ShareAnchor = .presenter) async throws(ShareError) -> ShareResult {
+        logger.debug("[share async] items: \(content.items.count, privacy: .public), presenter: \(presenter.logName, privacy: .public), anchor: \(anchor.logName, privacy: .public)")
+        return try await withCheckedContinuation { (continuation: CheckedContinuation<ShareItemResult, Never>) in
+            request(content, presenter: presenter, anchor: anchor) { continuation.resume(returning: $0) }
+        }.get()
+    }
+
+    /// The one path of every picker request: checks the content and queues the request on main.
+    private func request(_ content: ShareContent, presenter: PresenterSelection, anchor: ShareAnchor,
+                         completion: @escaping @MainActor @Sendable (ShareItemResult) -> Void) {
+        logger.debug("[request] items: \(content.items.count, privacy: .public)")
+        let box = RequestBox()
+        _ = box.attach { completion(ShareItemResult.of($0)) }
+        guard !content.items.isEmpty else {
+            box.close(.completed(ShareItemResult.failure(.noValidItems)))
+            return
+        }
+        let presentPicker = presentPicker
+        let queue = queue
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                let item = SharePresentationItem(box: box) { await presentPicker(content, presenter, anchor) }
+                if queue().enqueue(item) == .shareAlreadyInProgress {
+                    logger.info("[request] another share waits or is shown")
+                    box.close(.completed(ShareItemResult.failure(.alreadyInProgress)))
+                }
+            }
+        }
+    }
+
+    // MARK: - The 1.x entry points
 
     /// Presents the sharing service picker for the given content.
     ///
+    /// The same request as ``share(content:presenter:anchor:completion:)`` with the key or main
+    /// window's content view as the anchor; no window is reported as ``ShareError/noAnchorView``.
+    ///
     /// - Note: `completion` is always invoked on the main thread (main actor), regardless of
-    ///   the calling thread, matching the Unity Bridge's documented threading contract. Its type is
-    ///   `@MainActor @Sendable`: the closure may be created on any thread and runs on the main actor.
-    /// - Note: Intended for the Unity Bridge (C callback interop). Swift callers should prefer
-    ///   ``share(content:)-(ShareContent)`` (`async throws`) for typed error handling.
+    ///   the calling thread. Its type is `@MainActor @Sendable`: the closure may be created on any
+    ///   thread and runs on the main actor.
     /// - Parameters:
     ///   - content: The content to share.
     ///   - completion: `(isSuccess, completed, serviceName, errorMessage)`.
@@ -96,14 +170,14 @@ public final class MacShareManager: NSObject, Sendable {
         content: ShareContent,
         completion: (@MainActor @Sendable (Bool, Bool, String?, String?) -> Void)? = nil
     ) {
-        Log.d(TAG, "[share] items: \(content.items.count)")
-        Task { @MainActor in
-            do {
-                let result = try await pickerUseCase.execute(content: content)
+        logger.debug("[share 1.x] items: \(content.items.count, privacy: .public), completion: \(completion != nil, privacy: .public)")
+        request(content, presenter: .keyOrMainWindow, anchor: .presenter) { result in
+            switch result.mapError(ShareError.legacy) {
+            case .success(let result):
                 completion?(true, result.completed, result.serviceName, nil)
-            } catch {
-                Log.e(TAG, "[share] error: \(error)")
-                completion?(false, false, nil, MacShareManager.message(for: error))
+            case .failure(let error):
+                logger.error("[share 1.x] error: \(error.logName, privacy: .public)")
+                completion?(false, false, nil, error.errorMessage)
             }
         }
     }
@@ -121,36 +195,42 @@ public final class MacShareManager: NSObject, Sendable {
         serviceName: String,
         completion: (@MainActor @Sendable (Bool, Bool, String?, String?) -> Void)? = nil
     ) {
-        Log.d(TAG, "[share:service] serviceName: \(serviceName), items: \(content.items.count)")
+        logger.debug("[share:service] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         Task { @MainActor in
             do {
                 let result = try await serviceUseCase.execute(content: content, serviceName: serviceName)
                 completion?(true, result.completed, result.serviceName, nil)
             } catch {
-                Log.e(TAG, "[share:service] error: \(error)")
-                completion?(false, false, nil, MacShareManager.message(for: error))
+                let shareError = ShareError.from(error)
+                logger.error("[share:service] error: \(shareError.logName, privacy: .public)")
+                completion?(false, false, nil, shareError.errorMessage)
             }
         }
     }
 
     /// Presents the sharing service picker for the given content.
     ///
-    /// - Note: Preferred entry point for native Swift callers (e.g. sample app). Surfaces typed
-    ///   `ShareError` on failure instead of a string message. The Unity Bridge uses the
-    ///   callback-based ``share(content:completion:)`` overload instead.
+    /// The same request as ``share(content:presenter:anchor:completion:)`` with the key or main
+    /// window's content view as the anchor; no window is reported as ``ShareError/noAnchorView``.
+    ///
     /// - Parameter content: The content to share.
     /// - Returns: The interaction result. `result.completed == false` means the user cancelled
     ///   (not an error).
     /// - Throws: `ShareError` on failure before or during presentation.
     @discardableResult
     public func share(content: ShareContent) async throws -> ShareResult {
-        Log.d(TAG, "[share:async] items: \(content.items.count)")
-        return try await pickerUseCase.execute(content: content)
+        logger.debug("[share:async 1.x] items: \(content.items.count, privacy: .public)")
+        let result = await withCheckedContinuation { (continuation: CheckedContinuation<ShareItemResult, Never>) in
+            request(content, presenter: .keyOrMainWindow, anchor: .presenter) { continuation.resume(returning: $0) }
+        }
+        return try result.mapError(ShareError.legacy).get()
     }
 
     /// Performs a named sharing service directly.
     ///
-    /// - Note: Preferred entry point for native Swift callers.
+    /// The service performs at once (it does not wait in the presentation queue). When it goes away
+    /// without reporting a result, the call throws ``ShareError/cancelledBySystem``.
+    ///
     /// - Parameters:
     ///   - content: The content to share.
     ///   - serviceName: Raw `NSSharingService.Name` value.
@@ -158,7 +238,7 @@ public final class MacShareManager: NSObject, Sendable {
     /// - Throws: `ShareError` on failure before or during the service call.
     @discardableResult
     public func shareViaService(content: ShareContent, serviceName: String) async throws -> ShareResult {
-        Log.d(TAG, "[shareViaService:async] serviceName: \(serviceName)")
+        logger.debug("[shareViaService:async] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         return try await serviceUseCase.execute(content: content, serviceName: serviceName)
     }
 
@@ -169,11 +249,15 @@ public final class MacShareManager: NSObject, Sendable {
     /// - Returns: `true` if the service exists and can share the content.
     /// - Throws: `ShareError` on conversion failure.
     public func canPerform(content: ShareContent, serviceName: String) async throws -> Bool {
-        Log.d(TAG, "[canPerform] serviceName: \(serviceName)")
+        logger.debug("[canPerform] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         return try await queryUseCase.canPerform(content: content, serviceName: serviceName)
     }
+}
 
-    private static func message(for error: Error) -> String {
-        (error as? ShareError)?.errorMessage ?? error.localizedDescription
-    }
+/// The tests' own presentation queue, made on the main actor the first time it is used.
+@MainActor
+private final class OwnQueue: Sendable {
+    nonisolated init() {}
+
+    lazy var queue = ModalPresentationQueue(environment: AppKitModalPresentationEnvironment())
 }

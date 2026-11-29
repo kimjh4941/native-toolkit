@@ -2,6 +2,7 @@
 //  SharePickerPresenterTests.swift
 //  MacLibraryTests
 //
+import AppKit
 import Foundation
 import Testing
 @testable import MacLibrary
@@ -21,7 +22,9 @@ struct SharePickerPresenterTests {
         try await Task.sleep(nanoseconds: 50_000_000)
 
         do {
-            _ = try await presenter.presentPicker(items: ["x"], excludedServiceTitles: [])
+            // The busy-guard throws before the anchor is used (the view is never shown).
+            let target = await MainActor.run { ShareAnchorTarget(view: NSView(), rect: .zero) }
+            _ = try await presenter.presentPicker(items: ["x"], excludedServiceTitles: [], target: target)
             Issue.record("Expected presentPicker to throw .alreadyInProgress")
         } catch let error as ShareError {
             #expect(error.errorCode == ShareError.alreadyInProgress.errorCode)

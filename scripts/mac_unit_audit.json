@@ -2,10 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-30",
-  "auditedBy": "Claude (stage 1b C2 re-audit)",
+  "auditedBy": "Claude (stage 1b C3 re-audit)",
   "auditedModel": "Claude",
   "review": null,
-  "treeHash": "7b036ee3970e48d7de3815b54ba4f89e2fafda607b0b888159b4b48f0f16a054",
+  "treeHash": "1f3077a34692e3b6200fea55fa3662f6b5947ac9c9b1a74fbd29292f6b02871b",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -130,13 +130,13 @@
     {
       "suite": "MacShareManagerTests",
       "file": "Share/MacShareManagerTests.swift",
-      "reason": "the manager over MockShareRepository (MacShareManager(repository:) builds no ShareRepositoryImpl or SharePickerPresenter); the stage 0e cases start from a global queue and record the thread through MainThreadCallRecorder",
+      "reason": "the manager over MockShareRepository (MacShareManager(repository:) builds no ShareRepositoryImpl or SharePickerPresenter); since stage 1b C3 the picker requests wait in the manager's own ModalPresentationQueue (a CFRunLoopPerformBlock on the main run loop, nothing shown) and reach the mock; the stage 0e cases start from a global queue and record the thread through MainThreadCallRecorder",
       "allowed": []
     },
     {
       "suite": "ShareErrorTests",
       "file": "Share/ShareErrorTests.swift",
-      "reason": "pure error values",
+      "reason": "pure error values (FailureDetail since stage 1b C3; the legacy mapping is a pure function)",
       "allowed": []
     },
     {
@@ -209,6 +209,12 @@
       "suite": "MacDialogManagerRequestTests",
       "file": "Dialog/MacDialogManagerRequestTests.swift",
       "reason": "MacDialogManager.shared on the paths that end before anything is queued: a used box (invalidRequest), failed checks (also the save panel's empty title and the async form) and a cancellation before the request (the box is closed when the main-queue block reaches it, so nothing is queued); reads ModalPresentationQueue.shared's counters only",
+      "allowed": []
+    },
+    {
+      "suite": "ShareRequestTests",
+      "file": "Share/ShareRequestTests.swift",
+      "reason": "MacShareManager(repository:) over a repository stand-in in the file (its presentPicker waits on a continuation the test resumes; no ShareRepositoryImpl, SharePickerPresenter or window); the requests wait in the manager's own ModalPresentationQueue on the main run loop; nothing is shown",
       "allowed": []
     }
   ],
@@ -300,6 +306,11 @@
       "suite": "AlertHelpDelegateTests",
       "file": "Dialog/AlertHelpDelegateTests.swift",
       "reason": "creates NSAlert objects (never shown) to call the help delegate; a real AppKit object, so it runs in the VM (Swift design 13.1)"
+    },
+    {
+      "suite": "ShareServiceWatchTests",
+      "file": "Share/ShareServiceWatchTests.swift",
+      "reason": "creates real NSSharingService objects (with a handler, never performed) and NSView objects, and a SharePickerPresenter; nothing is shown, but they are AppKit objects, so it runs in the VM (Swift design 13.1)"
     }
   ]
 }

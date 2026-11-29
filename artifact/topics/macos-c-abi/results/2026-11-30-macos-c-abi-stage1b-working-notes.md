@@ -147,3 +147,74 @@ A 1（致命的）: D21 は、取り消しが自分のアラートだけを先�
 ### 2.9 信頼する部分のハッシュの固定し直し
 
 `Support/SampleApp.swift` の C2 の変更（`DialogButton` の 4 つと `panelButtons`、識別子の一覧の `dialog.helpEvents`、`dialogHelpEvents()`）は、Codex のレビュー v1〜v3（`review/c2-support-codex-v1.md`〜`v3.md`。押す前の確かめに穴が無いこと）を通った。親の指示で、`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`6f518341…`）に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。
+
+## 3. C3 Share（T5）
+
+### 3.1 変えたもの
+
+| 所 | 中身 | 設計 |
+|---|---|---|
+| `ShareError` | `presentationFailed(Error)` → `presentationFailed(FailureDetail)`。`unknown(Error)`（1499）を消した（ライブラリの中で作る所が無く、使っていたのは `ShareErrorTests` だけ）。`invalidItem`（1409。C の受け口が読めない要素に使う）、`notForeground`（1410）、`noPresenter`（1411）、`cancelledBySystem`（1412）を足した。`errorMessage` は system の `localizedDescription` を含めず domain と code だけ。ログ用の `logName` | 10.1、SW-12 |
+| `Share/Presentation/ShareAnchor.swift`（public） | `.presenter`・`.view(_:rect:)`（付録 A のとおり） | SW-10 |
+| `Share/Presentation/ShareAnchorResolver.swift` | 表示元と基点を解く。`.presenter` は `PresenterResolver`（`.share`）で選んだ window の `contentView`。`.view` は view の window を確かめる（`.foreground` なら前面の条件も）。`.applicationModal` はどちらの基点でも `noPresenter`（20.4）。view が `nil` なら `noAnchorView`（今の case。「基点の view が無い」の意味） | 6.3.1、SW-10 |
+| `PresenterResolver.resolve(window:requiringForeground:for:)` | 呼ぶ側が渡した window を 6.3.1 の条件で確かめる（基点の view の window 用） | 6.3.1 |
+| `SharePickerPresenter` | 要求ごとの番号と段階（`choosing` → `performing`）と要求ごとの `RequestBox`。`delegateFor` で `performing` にし、サービスに `ReleaseWatch` を付ける（サービスは弱く、番号（`ObjectIdentifier`）だけを持つ）。サービスが結果なしに解放されたら `cancelledBySystem`。選んだ後のピッカーの解放では終えない。今の要求に属さないピッカーとサービスの delegate は捨てる。名指しのサービスは初めから `performing`。`didFailToShare` の system の失敗は `FailureDetail` に。nonisolated の delegate の中では AppKit の object を main actor の closure に捕まえない（番号だけを渡し、見張りは nonisolated で付ける） | SW-12、8.2、6.2 |
+| `ReleaseWatch.attach(to:)` | `@MainActor` を外した（関連オブジェクトを付けるだけ。ピッカーの delegate は nonisolated から呼ぶ） | 6.3.4 |
+| `Share/Presentation/SharePresentationItem.swift` | `ModalPresentationQueue` の `.share` の要素。始まりから共有の完了まで枠を持つ（その間の Dialog は待つ） | SW-13 |
+| `MacShareManager` | `share(content:presenter:anchor:completion:)` と `async throws(ShareError)` 版。今のピッカーの口（`share(content:completion:)`、`share(content:) async throws`）も同じ列を通し、`.keyOrMainWindow`・`.presenter` で、`noPresenter` は今と同じ `noAnchorView` に戻す（`ShareError.legacy`）。2 つ目は `alreadyInProgress` で 1 回。名指しのサービスの口は列に入れない（今のまま。基点を持たない）。テスト用の `init(repository:)` は自分の列を持ち、ピッカーは repository の `presentPicker(content:)` を呼ぶ。ログは `os.Logger`（content は件数だけ） | SW-11、SW-13、SW-24 |
+| `ShareRepositoryImpl` | 内部の `presentPicker(content:presenter:anchor:)`（基点を解いてから変換と表示）。公開の `presentPicker(content:)` はその 1.x の形。Data の層は AppKit を import しなくなった | 8.2 |
+| `ShareUseCases`・`ShareItemConverter` | ログを `os.Logger` に | SW-24 |
+| サンプル `ShareSampleView.swift` | 新しい節 `share.section.api2` と 3 つのボタン: `ShareAnchoredToView`（`.view` と矩形）、`ShareTwiceAtOnce`（2 つを同時に。2 つの完了がそろってから数で 1 つの結果を出す。順に頼らない）、`ShareAfterDialog`（ライブラリのアラートとピッカーを同時に要求） | 13.2 |
+| UI テスト | `testS18`〜`testS20`（`.view` の基点、同時の 2 つでピッカーは 1 つで結果は「取り消し 1・1408 が 1」、アラートの間はピッカーが出ずに `OK` の後に出る）。`DeviceRequirements.json` に 3 件（`sharepicker`）。信頼する部分の `Support/SampleApp.swift`: `ShareButton` に 3 つの case と、識別子の一覧の Share の節に `api2` | 13.2 |
+| `scripts/tests/test_mac_ui_runner.py` | サンプルのボタンの数 47 → 50 | - |
+
+### 3.2 足したテスト
+
+単体テスト: `ShareRequestTests` 5（同時の 2 つの完了がそれぞれ 1 回で順は見ない（MM-5）・ピッカーは 1 つ、終わった後の次は受ける、空の content は表示せず 1 回、1.x の `async` も列を通る、箱の閉じ方ごとのエラー）、`ShareServiceWatchTests` 6（サービスが結果なしに解放されると `cancelledBySystem`、結果の後の解放は何も変えない、利用者の取り消しと system の失敗、前の要求のサービスの遅い callback は捨てる、基点の失敗の写し、main 以外で手放す。本物の `NSSharingService` と `NSView` を作るので `notListed`）、`ShareErrorTests` +4（新しい番号、`presentationFailed` の文、ログの名前、1.x の写し）−1（`unknown`）。UI テスト 3 件（S18〜S20）。
+
+### 3.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、26.6 と 26.3、ふつうと whole-module | 8 回ともエラー 0、警告 0 |
+| swiftinterface | `MacLibrary-after-1b-c3.swiftinterface`、差は `2026-11-30-stage1b-c3.diff`。`ShareError` の case の変更、`ShareAnchor`、`share` の 2 つの口だけで、付録 A と 10.1 のとおり。26.3 と 26.6 で型検査が通った |
+| 監査表 | `ShareRequestTests` を `suites` に、`ShareServiceWatchTests` を `notListed` に。`MacShareManagerTests` と `ShareErrorTests` の理由を今の中身に合わせて直した（列を通るが mock だけ、`FailureDetail`）。`treeHash` を取り直し（`1f3077a3…`）、`review` は null。仮のレビューで 32 の suite が選ばれ問題 0 |
+| ランナー | `check-sources` は通った。自己テストは 2 件落ちる: 列挙の fixture（S18〜S20 が無い。VM で取り直す）と、信頼する部分の `SampleApp.swift` のハッシュ（別のモデルのレビューの後に固定し直す） |
+
+### 3.4 VM で確かめること（C3）
+
+- 単体テストの全件（特に `ShareServiceWatchTests`: 本物のサービスの object の解放で `cancelledBySystem` が 1 回来ること、`ShareRequestTests` の同時の 2 つ）
+- UI テストの Share の S1〜S20 と I1c。今のピッカーの口が列を通る形（run loop のブロックの後の `Task`）でも、S1〜S17 が今と同じに通ること（mouseDown の外から `show` しても出ること）
+- MM-6（delegate を呼ばないサービスがあるか。選んだ後のピッカーの解放、正常な結果の直後の解放、古い要求の遅い delegate、名指しのサービス、結果も解放も来ない経路）。結果で SW-12 の保証の範囲を書く
+- MM-11（Dialog の間の Share、Share の間の Dialog、混ざった順）は S20 と D18 の形で一部を見る
+
+### 3.5 UI テストのレビュー v1（Codex、`review/c3-share-codex-v1.md`）の直し
+
+A 4（どれも致命的）。Support の押す前の確かめと S20 の流れには穴が無いとされた。固定の待ちは延ばしていない。
+
+| 指摘 | 直したこと |
+|---|---|
+| A-1（S18 は基点を捨てる実装でも通る） | サンプルの 2.0.0 の節に、左右に離れた 2 つの基点の view（`share.anchor.left`・`share.anchor.right`。`NSView` を accessibility の要素にして識別子を付けた）を置き、`ShareAnchoredToView`・`ShareAnchoredToRightView` はそれぞれの view の右半分を矩形にして共有する。S18（`testS18_shareAnchoredToViewFollowsTheAnchor` に改名）は、Support の読むだけの口（`SampleApp.anchorFrame(_:)`、`SharePicker.frame()`）で、ピッカーの中心が矩形の中心に、view の左半分の中心やもう 1 つの基点より近いこと、基点の上か下に 30 pt 以内で接すること、矩形の中心の x がピッカーの幅の内にあることを、2 つの基点で確かめ、2 つのピッカーの中心が基点の左右の順についてくることを見る。既定の `.presenter`（window の content view）や view の全体（矩形を捨てる）、別の view では落ちる |
+| A-2（S19 は要求ごとの回数を失う） | サンプルは、すべての完了を到着の番号と要求の番号つきで `share.requestLog`（`c<n> r<request> <result>` を ` / ` でつなぐ。3 件目以降も残る）に書き、結果の欄にも 1 件ずつ出す。S19 は、Escape の後に完了の番号が 1, 2 のちょうど 2 件、要求 1 と 2 がそれぞれ 1 回、結果の組が取り消し 1・1408 が 1 であることと、その後 2 秒、結果の番号（`before + 2`）と記録が変わらないことを見る。到着の順には頼らない |
+| A-3（表示の間の早すぎる完了を受け入れる） | ピッカーが見えたら 1 秒の間と Escape の直前に「まだ完了していない」ことを確かめる（S18・S20: 結果の番号が変わらない。S19: 記録は 1408 の 1 件まで）。S20 は `OK` の後の結果からピッカーが開いている間も |
+| A-4（S19 の遅い 2 つ目のピッカー） | 表示の間の 1 秒はピッカーの数がいつも 1、完了の後の 2 秒の静かな区間ではピッカーが 0 で、結果と記録も変わらないことを同じ区間で見る（S18〜S20 の共通の helper） |
+
+- Support の変更（信頼する部分。Codex の確かめの後にハッシュを固定し直す）: `SampleApp.swift` に `ShareButton.shareAnchoredToRightView`、識別子の一覧の Share に `share.anchor.left`・`share.anchor.right`・`share.requestLog`、読むだけの `anchorFrame(_:)`（基点の識別子は Support の `ShareAnchorView` に置いた。テストのファイルに識別子の文字列を書かない決まり）と `shareRequestLog()`。`SharePicker.swift` に読むだけの `frame()`
+- そのほか: `DeviceRequirements.json` の S18 の名前、ランナーの自己テストのボタンの数 50 → 51
+- 位置の比べ方は、画面の端でピッカーがずれても成り立つよう「どちらに近いか」と「接しているか」で見る。VM の画面で 2 つの基点の距離がピッカーの幅より小さいと 2 つ目の比べ（もう 1 つの基点より近い）は弱くなるが、左右の順は残る
+- 確かめ: サンプルの scheme を 26.6 と 26.3、ふつうと whole-module で組んで 4 回ともエラー 0・警告 0。`check-sources` は通った（はじめはテストのファイルに基点の識別子の文字列を書いて落ちたので、Support の `ShareAnchorView` に移した）。ランナーの自己テストは 3 件落ちる: 列挙の fixture、信頼する部分のハッシュ（`SampleApp.swift` と `SharePicker.swift`）、それに伴う `test_breaking_the_trusted_part`（壊した写しで `SampleApp.swift` だけが変わったと見る試験が、固定の外れた `SharePicker.swift` も数える）。後の 2 件はハッシュを固定し直せば通る
+
+### 3.6 UI テストの確かめ v2（Codex、`review/c3-share-codex-v2.md`）の直し
+
+前回の A-2・A-4 は直り、A-1・A-3 に残りがあるとされた（A 2、どちらも致命的）。Support の口と VM の境界は問題なし。
+
+| 指摘 | 直したこと |
+|---|---|
+| A-1（S18 の「上か下」は基点に重なる位置も通す） | 共通の `expectNextTo` にした。ピッカーの中央が基点の中央より下なら下、上なら上に接しているとし、その辺との距離が -6 pt（矢印が辺に少し重なる分）以上 30 pt 以下であることを見る。基点を覆う配置は距離が大きく負になって落ちる。矩形の中心の x がピッカーの幅の内にあることも同じ helper で見る |
+| A-2（S19 は 1408 を返した要求が表示されていない方か分からない） | サンプルは要求 1 を左の基点、要求 2 を右の基点に付けて要求する。S19 はピッカーの位置（どちらの基点に近いか）で表示された要求を決め、その基点に接していることを `expectNextTo` で確かめる。開いている間は表示された要求の完了を禁じ、ほかの要求の 1408 だけを許す。Escape の後は、表示された要求が取り消し 1 回、ほかの要求が 1408 の 1 回であることを照らす。受け付けの順と完了の届く順には頼らない |
+
+変えたのは `ShareSampleView.swift`（`ShareTwiceAtOnce` の基点）と `ShareUITests.swift` だけで、Support は変えていない。
+
+### 3.7 Codex の確かめの終わりと、信頼する部分のハッシュの固定し直し
+
+C3 の UI テストと Support の変更は、Codex のレビュー v1（A 4）、確かめ v2（A 2）、確かめ v3（A 0・B 0・C 0）を通った（`review/c3-share-codex-v1.md`〜`v3.md`。押す前の確かめと VM の境界に穴が無いことも v1〜v3 で確かめられた）。親の指示で、`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift`（`736a1bea…`）と `Support/SharePicker.swift`（`40668448…`）を `hashes` の今の値に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 と S18〜S20 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。

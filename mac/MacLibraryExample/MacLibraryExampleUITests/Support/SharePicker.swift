@@ -39,6 +39,11 @@ struct SharePicker {
     /// Number of pickers now (no wait).
     var count: Int { popovers.count }
 
+    /// The frame on screen of the one picker (read only; S18).
+    func frame() throws -> CGRect {
+        try exactlyOne(popovers, "share picker", step: .picker).frame
+    }
+
     /// Number of service buttons in the picker (names are not read).
     func serviceCount() throws -> Int {
         try exactlyOne(popovers, "share picker", step: .picker).buttons.count

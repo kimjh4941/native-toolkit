@@ -34,7 +34,7 @@ struct ShareErrorTests {
     }
 
     @Test func presentationFailedHasCode1407() {
-        let error = ShareError.presentationFailed(NSError(domain: "t", code: 0))
+        let error = ShareError.presentationFailed(FailureDetail(domain: "t", code: 0))
         #expect(error.errorCode == 1407)
     }
 
@@ -42,9 +42,29 @@ struct ShareErrorTests {
         #expect(ShareError.alreadyInProgress.errorCode == 1408)
     }
 
-    @Test func unknownHasCode1499() {
-        let error = ShareError.unknown(NSError(domain: "t", code: 0))
-        #expect(error.errorCode == 1499)
+    /// The cases added in 2.0.0 (1b C3; `unknown` (1499) was removed: nothing made it).
+    @Test func theCasesOf2HaveCodes1409To1412() {
+        let errors: [ShareError] = [.invalidItem, .notForeground, .noPresenter, .cancelledBySystem]
+        #expect(errors.map(\.errorCode) == [1409, 1410, 1411, 1412])
+    }
+
+    /// A system failure is described by its domain and code only (no localized description).
+    @Test func presentationFailedDescribesTheDomainAndCodeOnly() {
+        #expect(ShareError.presentationFailed(FailureDetail(domain: "D", code: 7)).errorMessage == "Failed to share: D 7.")
+    }
+
+    /// The log names carry no URL, path or service name.
+    @Test func theLogNamesHoldNoValues() {
+        let errors: [ShareError] = [.invalidURL("https://secret.example"), .imageLoadFailed(path: "/secret"),
+                                    .fileNotFound(path: "/secret"), .serviceUnavailable(name: "secret")]
+        #expect(!errors.contains { $0.logName.contains("secret") })
+    }
+
+    /// The 1.x entry points report a missing window as noAnchorView, as before 2.0.0.
+    @Test func theLegacyMappingKeepsNoAnchorView() {
+        #expect(ShareError.legacy(.noPresenter).errorCode == ShareError.noAnchorView.errorCode)
+        #expect(ShareError.legacy(.notForeground).errorCode == ShareError.notForeground.errorCode)
+        #expect(ShareError.legacy(.alreadyInProgress).errorCode == ShareError.alreadyInProgress.errorCode)
     }
 
     // MARK: - Error Messages

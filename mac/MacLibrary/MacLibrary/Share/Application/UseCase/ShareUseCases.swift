@@ -4,10 +4,14 @@
 //
 
 import Foundation
+import os
+
+private let pickerLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "SharePickerUseCase")
+private let serviceLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ShareServiceUseCase")
+private let queryLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ShareServiceQueryUseCase")
 
 /// Presents the sharing service picker for the given content.
 public struct SharePickerUseCase: Sendable {
-    private let TAG = "SharePickerUseCase"
     private let repository: ShareRepository
 
     public init(repository: ShareRepository) {
@@ -20,7 +24,7 @@ public struct SharePickerUseCase: Sendable {
     /// - Throws: `ShareError.noValidItems` if `content.items` is empty; otherwise
     ///   whatever `ShareError` the repository throws.
     public func execute(content: ShareContent) async throws -> ShareResult {
-        Log.d(TAG, "[execute] items: \(content.items.count)")
+        pickerLogger.debug("[execute] items: \(content.items.count, privacy: .public)")
         guard !content.items.isEmpty else {
             throw ShareError.noValidItems
         }
@@ -30,7 +34,6 @@ public struct SharePickerUseCase: Sendable {
 
 /// Performs a named sharing service directly.
 public struct ShareServiceUseCase: Sendable {
-    private let TAG = "ShareServiceUseCase"
     private let repository: ShareRepository
 
     public init(repository: ShareRepository) {
@@ -45,7 +48,7 @@ public struct ShareServiceUseCase: Sendable {
     /// - Throws: `ShareError.noValidItems` (empty items) / `.serviceUnavailable` (empty name),
     ///   otherwise whatever `ShareError` the repository throws.
     public func execute(content: ShareContent, serviceName: String) async throws -> ShareResult {
-        Log.d(TAG, "[execute] serviceName: \(serviceName), items: \(content.items.count)")
+        serviceLogger.debug("[execute] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         guard !content.items.isEmpty else {
             throw ShareError.noValidItems
         }
@@ -58,7 +61,6 @@ public struct ShareServiceUseCase: Sendable {
 
 /// Queries whether a named service can share the content (for button enable/disable).
 public struct ShareServiceQueryUseCase: Sendable {
-    private let TAG = "ShareServiceQueryUseCase"
     private let repository: ShareRepository
 
     public init(repository: ShareRepository) {
@@ -72,7 +74,7 @@ public struct ShareServiceQueryUseCase: Sendable {
     /// - Returns: `true` if the service can share the content; `false` if items is empty.
     /// - Throws: Whatever `ShareError` the repository throws.
     public func canPerform(content: ShareContent, serviceName: String) async throws -> Bool {
-        Log.d(TAG, "[canPerform] serviceName: \(serviceName), items: \(content.items.count)")
+        queryLogger.debug("[canPerform] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public)")
         guard !content.items.isEmpty else { return false }
         return try await repository.canPerformService(content: content, serviceName: serviceName)
     }

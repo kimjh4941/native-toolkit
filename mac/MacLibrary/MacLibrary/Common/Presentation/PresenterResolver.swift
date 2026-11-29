@@ -142,6 +142,23 @@ enum PresenterResolver {
         }
     }
 
+    /// Checks a window given by the caller instead of chosen by a selection (the window of a share's
+    /// anchor view; Swift design 6.3.1): the same conditions as ``PresenterSelection/window(_:)``,
+    /// and those of ``PresenterSelection/foreground`` when `requiringForeground`.
+    static func resolve(window: AnyObject?, requiringForeground: Bool, for use: PresenterUse,
+                        environment: any PresenterEnvironment = AppKitPresenterEnvironment.shared) -> PresenterResolution {
+        logger.debug("[resolve window] provided: \(window != nil, privacy: .public), requiringForeground: \(requiringForeground, privacy: .public), use: \(use.logName, privacy: .public)")
+        if requiringForeground, !environment.isApplicationActive { return .failed(.notForeground) }
+        if use == .share, environment.modalWindow != nil { return .failed(.noPresenter) }
+        guard let window, let facts = environment.facts(of: window), isUsable(window, facts, environment) else {
+            return .failed(.noPresenter)
+        }
+        if requiringForeground, !(facts.isVisible && !facts.isMiniaturized && facts.isOnActiveSpace) {
+            return .failed(.notForeground)
+        }
+        return .window(window)
+    }
+
     private static func keyOrMainWindow(_ environment: any PresenterEnvironment) -> (object: AnyObject, facts: PresenterWindowFacts)? {
         for candidate in [environment.keyWindow, environment.mainWindow] {
             guard let object = candidate, let facts = environment.facts(of: object) else { continue }

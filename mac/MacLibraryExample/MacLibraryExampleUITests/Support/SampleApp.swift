@@ -142,6 +142,11 @@ enum ShareButton: String, CaseIterable {
     case shareMissingFile = "ShareMissingFile"
     case shareMissingImage = "ShareMissingImage"
     case shareUnknownService = "ShareUnknownService"
+    // The 2.0.0 API (stage 1b C3): pickers, like the buttons above.
+    case shareAnchoredToView = "ShareAnchoredToView"
+    case shareAnchoredToRightView = "ShareAnchoredToRightView"
+    case shareTwiceAtOnce = "ShareTwiceAtOnce"
+    case shareAfterDialog = "ShareAfterDialog"
 
     var identifier: String { SampleScreen.share.buttonPrefix + rawValue }
 
@@ -160,6 +165,12 @@ enum ShareButton: String, CaseIterable {
             return .sharepicker
         }
     }
+}
+
+/// The two anchor views of the Share screen's 2.0.0 API section (`ShareSampleIdentifiers`; S18).
+enum ShareAnchorView: String {
+    case left = "share.anchor.left"
+    case right = "share.anchor.right"
 }
 
 /// The identifier inventory of each screen (design 4.1), for I1a〜I1d.
@@ -184,8 +195,8 @@ enum SampleInventory {
                 + ["permission", "show", "updateCancelRemove", "schedule", "query", "badge", "category"]
                     .map { "notification.section.\($0)" }
         case .share:
-            return [screen.resultIdentifier]
-                + ["pickerBasic", "pickerMultiple", "pickerFilter", "directService", "error"].map { "share.section.\($0)" }
+            return [screen.resultIdentifier, ShareAnchorView.left.rawValue, ShareAnchorView.right.rawValue, "share.requestLog"]
+                + ["pickerBasic", "pickerMultiple", "pickerFilter", "directService", "error", "api2"].map { "share.section.\($0)" }
         case .clipboard:
             return [screen.resultIdentifier, "clipboard.scopePicker", "clipboard.activeScope",
                     "clipboard.resultSequence", "clipboard.observeStatus", "clipboard.reachedCodes",
@@ -834,6 +845,19 @@ final class SampleApp {
     func dialogResultHistory() throws -> String {
         let element = try exactlyOne(app.staticTexts.matching(identifier: "dialog.resultHistory"),
                                      "dialog.resultHistory", step: .resultShape)
+        return (element.value as? String) ?? ""
+    }
+
+    /// The frame on screen of one of the Share screen's anchor views (read only; S18).
+    func anchorFrame(_ anchor: ShareAnchorView) throws -> CGRect {
+        try exactlyOne(app.descendants(matching: .any).matching(identifier: anchor.rawValue), anchor.rawValue,
+                       step: .resultShape).frame
+    }
+
+    /// The value of `share.requestLog` (S19): `-`, or `c<n> r<request> <result>` joined by ` / `.
+    func shareRequestLog() throws -> String {
+        let element = try exactlyOne(app.staticTexts.matching(identifier: "share.requestLog"),
+                                     "share.requestLog", step: .resultShape)
         return (element.value as? String) ?? ""
     }
 
