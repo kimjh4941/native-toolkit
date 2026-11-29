@@ -8,7 +8,7 @@
 | 対象段階 | 段階 1a の後、1b の前に第 1 部（この版。スレッド・寿命・入口の層・エラーの規則・文字列・通知の delegate・前面・Dialog の状態機械・貼り付け板のプライバシー・メモリ）。段階 2b の前に第 2 部（関数の一覧、企画 6 章の振る舞いの集合との対応表、エラーの表、付録 A のヘッダー） |
 | 対象 OS | macOS 15.0 以降（D-15）。スライスは `macos-arm64_x86_64` の 1 つ（D-11） |
 | 作成日 | 2026-11-30（下書き） |
-| 状態 | **決定（2026-11-30、利用者。MP1-1〜MP1-22 はすべて推奨のとおり）**。条件付きのもの（測ってから確定する）: MP1-3（1a-1）、MP1-4（1a-3）、MP1-7 の確かめ方（1a-5）、MP1-16（1a-4）、MP1-17 の表（1a-11）、MP1-12（MM-13）、MP1-15（MM-5・MM-11）。MP1-5 の起動の判定は MM-12 の結果で保証の範囲を絞って確定した（1.4）。レビューは v1（`reviews/2026-11-30-macos-c-abi-design-review-v1.md`）と v2（`...-review-v2.md`。致命的 0 で閉じた）。指摘と直したことは 12 章 |
+| 状態 | **決定（2026-11-30、利用者。MP1-1〜MP1-22 はすべて推奨のとおり）**。条件付きだったもの（MP1-3・MP1-4・MP1-7・MP1-16・MP1-17・MP1-12・MP1-15・MP1-5）は、1b の前の測り（`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md` の 7 章）ですべて確定した（12.3）。レビューは v1（`reviews/2026-11-30-macos-c-abi-design-review-v1.md`）と v2（`...-review-v2.md`。致命的 0 で閉じた）。指摘と直したことは 12 章 |
 | ブランチ | `feature/NTKIT-19`（HEAD `4fb27ae3`） |
 | 手本 | iOS の C ABI の設計書の第 1 部（`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-c-abi-design.md`。以下「iOS 第 1 部」。提案は「iOS P1-n」）と第 2 部（`...-c-abi-design-part2.md`）、SH-13 のメモ（`2026-11-21-ios-c-abi-share-same-turn-design.md`） |
 | 元にした記録 | 0a と 1a-前の作業の記録（`results/2026-11-22-macos-c-abi-stage0a-working-notes.md`。以下「0a の記録」）、1a-9 の申し送り（`results/2026-11-23-macos-c-abi-unity-handoff-1a9.md`）と雛形（`results/probes/1a9-unity-handoff/`）、1a-6 の測り直し（`results/2026-11-29-macos-c-abi-1a6-remeasure-plan.md`）、調査 b（iOS からの引き継ぎ。`results/2026-11-22-macos-c-abi-survey-b-ios-carryover.md`） |
@@ -38,7 +38,9 @@ iOS 第 1 部 0.1 と同じく、**ホストと利用者が契約を守る場合
 | ライブラリから受けた通知を、ライブラリへ転送し直す（iOS と同じ文言） | 最初の転送の呼び出しの中で同期に戻ってきたものだけ止める | 5.12 |
 | 自分のモーダル（`runModal`）を、**`DispatchQueue.main.async` のブロックの中から**始め、その間にライブラリの完了を待つ | ホストのモーダルが開いている間、ライブラリの完了・イベント・`release` は閉じるまで遅れる（1a-6 の A。ライブラリは main キューに積むので、ホストが main キューを塞げば届かない）。失われはしない | 1.3、5.6 |
 | main の run loop を、common modes に入らない独自のモードだけで長く回す | ライブラリの Dialog とパネルが始まらない（MP1-13）。完了は main キューで届く | 5.13.2 |
-| ライブラリの Dialog が開いている間に、その window を閉じる・`abortModal` / `stopModal` を呼ぶ | Dialog の表の `CANCELED_BY_SYSTEM`（7）で完了する（MP1-14） | 5.13.2 |
+| ライブラリの Dialog が開いている間に `abortModal` / `stopModal` を呼ぶ | Dialog の表の `CANCELED_BY_SYSTEM`（7）で完了する（MP1-14） | 5.13.2 |
+| ライブラリの Dialog が開いている間に、その window を `close()` で閉じる | `runModal()` は終わらず（MM-4）、Dialog はモーダルのまま残り、完了は来ない。ホストは `abortModal` / `stopModal` か `ntk_dialog_cancel` で閉じる | 5.13.2 |
+| ホストのモーダルが開いている間に Share を始める | ピッカーを出さずに Share の `SHOW_FAILED`（19）で完了する（MM-11b。Swift の設計書 6.3.1） | 5.13.3 |
 | 貼り付けのボタンの view を main 以外で手放す | ライブラリの中では止まらない。手放すのと同時に届けている最中の 1 回が届きうる（0f の作業の記録 4.5） | Swift の設計書 3.4 |
 | bundle を持つ `.app` の外（コマンドラインのツール、デーモン）で通知の関数を呼ぶ | 落ちずに `NOT_SUPPORTED` を返す（MP1-7）。ほかの機能は確かめない（決定の文書 8.4） | 1.4 |
 
@@ -134,21 +136,21 @@ ntk_notification_error_t ntk_notification_install(void);
 |---|---|---|---|---|
 | MP1-1 | 入口の層のファイルの形 | A: **iOS P1-1 を写す（`<機能>Entry.swift` と `<機能>Receiver.swift`、`public` は入口だけ）** / B: 入口に検査を書く | **A**（写す） | 2a の照合（D-1）が iOS と同じ形を前提にする |
 | MP1-2 | 受け口から `MacLibrary` への届き方 | A: **iOS P1-2 を写す（`import MacLibrary` の公開の API だけ）** | **A**（写す） | Swift の利用者に要る口と同じ（企画 4 章） |
-| MP1-3 | 公開ヘッダーの置き場（D-10、1a-1） | A: **`Headers/NativeToolkitC/*.h`（版付きの構成の `Versions/A/Headers/NativeToolkitC/`）に置き、ビルドの段で最上位の `Headers` のリンクを作る（iOS と同じ include の形 `#include <MacLibraryCApi/NativeToolkitC/Common.h>`・`@import MacLibraryCApi;`）。1a-1 で、module map と利用者の `#include` が成り立つことを確かめてから確定** / B: `Headers/` の直下に置き、module map とインクルードの形を変える | **A**（1a-1 で確かめる） | 利用者の include の書き方を iOS と同じにでき、`Common.h` の `__has_include` の形（iOS DF-7）をそのまま写せる。版付きの構成で最上位のリンクが作られないのは、`create-xcframework` の前の archive の段の問題（企画 0 章）で、ビルドの段で作れば足りる見込み |
-| MP1-4 | rpath（D-11、1a-3） | A: **capi の `LD_RUNPATH_SEARCH_PATHS` に `@loader_path/../../..` を足す（`Contents/Frameworks` 以外、たとえば `Contents/PlugIns` に置いても兄弟の `MacLibrary` を解ける）。1a-3 で両方の置き場から読めることを確かめる** / B: 足さない | **A**（1a-3 で確かめる） | 試作では足すと `Contents/PlugIns` から読めた（決定の文書 D-11）。足しても `Contents/Frameworks` の解き方は変わらない |
+| MP1-3 | 公開ヘッダーの置き場（D-10、1a-1） | A: **`Headers/NativeToolkitC/*.h`（版付きの構成の `Versions/A/Headers/NativeToolkitC/`）に置き、ビルドの段で最上位の `Headers` のリンクを作る（iOS と同じ include の形 `#include <MacLibraryCApi/NativeToolkitC/Common.h>`・`@import MacLibraryCApi;`）。1a-1 で、module map と利用者の `#include` が成り立つことを確かめてから確定** / B: `Headers/` の直下に置き、module map とインクルードの形を変える | **A**（1a-1 で確かめた。12.3） | 利用者の include の書き方を iOS と同じにでき、`Common.h` の `__has_include` の形（iOS DF-7）をそのまま写せる。版付きの構成で最上位のリンクが作られないのは、`create-xcframework` の前の archive の段の問題（企画 0 章）で、ビルドの段で作れば足りる見込み |
+| MP1-4 | rpath（D-11、1a-3） | A: **capi の `LD_RUNPATH_SEARCH_PATHS` に `@loader_path/../../..` を足す（`Contents/Frameworks` 以外、たとえば `Contents/PlugIns` に置いても兄弟の `MacLibrary` を解ける）。1a-3 で両方の置き場から読めることを確かめた** / B: 足さない | **A**（1a-3 で確かめた。12.3） | 試作では足すと `Contents/PlugIns` から読めた（決定の文書 D-11）。足しても `Contents/Frameworks` の解き方は変わらない |
 | MP1-5 | `NSApp` が無い時期の `ntk_notification_install`（決定の文書 8.6） | A: **受け付ける。delegate を入れ、起動の判定の受け手は `NotificationCenter.default` に登録する（`NSApp` を見ない）。起動の判定は Swift の設計書 SW-18 のとおり、install の時点の `NSRunningApplication.current.isFinishedLaunching`（偽なら判定する、真なら分類は「無し」）と、その後に受けた `didBecomeActive` で決める。起動のきっかけの分類を保証するのは `willFinishLaunching` まで（`main` を含む）に呼んだときだけ（1.4。MM-12 で確定）** / B: `NSApp` が無ければ `NOT_INITIALIZED` | **A** | 1a-9 の M-5 の形 2 で、`NSApp` が無い時期に入れても後で `PlayerApplication` になり、正常に動いた。B は Unity の `Main.cpp` で `main` から直に呼ぶ形を拒む。MM-12 で `isFinishedLaunching` は `main` と `willFinishLaunching` の中で偽、`didFinishLaunching` の中で真だった |
 | MP1-6 | `NOT_INITIALIZED` を返す場面（iOS P1-6） | A: **iOS と同じ: 通知のイベントの受け手の登録と、起動のきっかけの通知の取得だけが、delegate がこのプロセスで一度も入っていないときに返す** | **A**（写す） | D-4 の契約が iOS と同じ |
-| MP1-7 | bundle の無いプロセスの通知の関数（1a-5、D-4。**v2 で初期化の道を足した**。Codex A-3） | A: **全部の通知の関数が入口で bundle を確かめ、無ければ `NOT_SUPPORTED`（3）を返す（受け付けないので `release` は呼び出し元のスレッドで戻る前）。新しい番号は作らない。検査の前に通知センターを取る道を除く: 受け口は `MacNotificationManager.shared` に触れる前に検査し、`MacLibrary` も初期化で `.current()` を呼ばない（SW-25）** / B: 通知の機能に新しい番号（`UNAVAILABLE_IN_PROCESS`）を足す | **A** | 共通の番号で意味が足りる（「この環境ではできない」）。新しい番号は OS をまたいだ表（iOS P1-7）を増やす。今の `shared` は初期化で `NotificationRepositoryImpl()` を作り、既定の引数が `.current()` を評価するので、入口の検査だけでは落ちる。どう確かめるか（`Bundle.main.bundleIdentifier` か `bundleURL` の拡張子か）は 1a-5 で決める |
+| MP1-7 | bundle の無いプロセスの通知の関数（1a-5、D-4。**v2 で初期化の道を足した**。Codex A-3） | A: **全部の通知の関数が入口で bundle を確かめ、無ければ `NOT_SUPPORTED`（3）を返す（受け付けないので `release` は呼び出し元のスレッドで戻る前）。新しい番号は作らない。検査の前に通知センターを取る道を除く: 受け口は `MacNotificationManager.shared` に触れる前に検査し、`MacLibrary` も初期化で `.current()` を呼ばない（SW-25）** / B: 通知の機能に新しい番号（`UNAVAILABLE_IN_PROCESS`）を足す | **A** | 共通の番号で意味が足りる（「この環境ではできない」）。新しい番号は OS をまたいだ表（iOS P1-7）を増やす。今の `shared` は初期化で `NotificationRepositoryImpl()` を作り、既定の引数が `.current()` を評価するので、入口の検査だけでは落ちる。確かめ方は `Bundle.main.bundleIdentifier` が `nil` か（1a-5 で足りると確かめた: コマンドラインのツールは `nil` で `UNUserNotificationCenter.current()` が `NSInternalInconsistencyException` で止まり、`.app` の中では値がある。`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md` の 7 章） |
 | MP1-8 | main への積み方（iOS P1-4） | A: **iOS と同じ `DispatchQueue.main.async` と、ブロックの中の `MainActor.assumeIsolated`** / B: `CFRunLoopPerformBlock` | **A**（写す） | 状態機械（5.7）は積んだ順に動くことを前提にする（GCD の main キューは FIFO）。ライブラリの Dialog は A' で main キューを捌くので、A でも開いている間に届く。B にするとホストのモーダル（0.1）の間も届くが、`release` の順の保証が run loop の順に変わり、iOS の土台を写せなくなる（D-1 の写しの照合で許す差が増える） |
 | MP1-9 | 出力引数を書く時期（iOS P1-5） | A: **iOS と同じ（契約は Android と同じ。実装は積む前に書く）** | **A**（写す） | |
 | MP1-10 | 例外（iOS P1-16） | A: **iOS と同じ: 利用者のコールバックは例外を外へ出してはならない。出した場合は定めない** | **A**（写す） | Swift は捕まえられない。AppKit の例外も同じ（`NSException` は `SIGABRT` で終わる見込み。1b で 1 回確かめる。4.4 の G-6） |
 | MP1-11 | 「前面」の定義（決定の文書 8.6、iOS P1-11。**v2 で番号を機能ごとにし、window の選び方を足した**。Codex A-1・B-4） | A: **前面 = `NSApp.isActive` が真で、key window（ライブラリのモーダルの window とパネルでなく、`contentView` がある）か、無ければ main window（同じ条件）があり、その window が見えていて（`isVisible`）最小化されておらず、`isOnActiveSpace`。C ABI の受け口は Swift の `PresenterSelection.foreground`（SW-1）を渡すだけで、判定は `MacLibrary` の 1 か所（Swift の設計書 6.3.1 の表）。満たさなければ機能ごとの `NOT_FOREGROUND`（Dialog 8、Share 6、Notification 8。`scripts/c_abi_error_numbers.json`）** / B: window があれば前面（`isActive` を見ない） / C: `isActive` だけ | **A** | macOS のアプリは後ろにいても window を持つ（企画 3.2）。後ろから Dialog を出すと、アプリモーダルのアラートがほかのアプリの前に出ないまま入力を塞ぐ。Share は後ろから出すと popover が見えない。1a-9 の M-10 の雛形も後ろにいるときに Share の `NOT_FOREGROUND`（6）を返し、Unity で問題は無かった。別の Space にしか window が無いときも見えないので前面でない（`isOnActiveSpace`。MM-1 で確かめる） |
-| MP1-12 | 前面を求める関数（**v2 で未測定を書いた**。Codex B-6、Claude C-3） | A: **Dialog・パネル・Share は前面を求める。通知の権限の要求は求めない（macOS の許可の問い合わせは通知センターの通知として出る。0a の記録 4.3）。設定の画面を開く関数も求めない** / B: iOS と同じく権限の要求も求める | **A** | 0a の 4.3: 問い合わせは `com.apple.notificationcenterui` の木に出る。ただし 0a は前面から要求した場合だけを見ており、**後ろから未決の権限を要求した場合は未測定**（Swift の設計書 MM-13 で 15 と 26 で測る。結果しだいで決め直す）。マニュアルの注: 集中モードや通知の設定でバナーが出ないと、利用者は問い合わせに気づかない。答える前にアプリが終わると拒否になる（0a の 4.3） |
+| MP1-12 | 前面を求める関数（**v2 で未測定を書いた**。Codex B-6、Claude C-3） | A: **Dialog・パネル・Share は前面を求める。通知の権限の要求は求めない（macOS の許可の問い合わせは通知センターの通知として出る。0a の記録 4.3）。設定の画面を開く関数も求めない** / B: iOS と同じく権限の要求も求める | **A** | 0a の 4.3: 問い合わせは `com.apple.notificationcenterui` の木に出る。ただし 0a は前面から要求した場合だけを見ており、**後ろから未決の権限を要求した場合も、MM-13（15・26）で問い合わせが通知センターに出て、許可・拒否が届いた**（`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md` の 7 章）。マニュアルの注: 集中モードや通知の設定でバナーが出ないと、利用者は問い合わせに気づかない。答える前にアプリが終わると拒否になる（0a の 4.3） |
 | MP1-13 | Dialog とパネルの状態機械（D-8 A'、決定の文書 8.6） | A: **Swift の設計書 SW-3・SW-4・SW-5 の形（5.13.2）。C ABI の受け口は要求の箱を受け付けの時点で作り、`MacLibrary` の `show(_:presenter:requestBox:completion:)` を呼ぶだけ。取り消し（`ntk_dialog_cancel`）は `cancel(_:)` を呼ぶだけ** / B: 受け口が自分の列を持つ | **A** | 決定の文書 D-1 の注（Dialog の出し方は `MacLibrary` の側で変わり、`Common/` の写しには入らない）。Swift の利用者と C の利用者に同じ契約を当てる（D-8 の「どの案でも、C ABI の入口 → 公開の Manager → 実際の表示の経路と、Swift の利用者が直に呼ぶ経路に同じ表示の契約」） |
-| MP1-14 | Dialog の取り消しの完了とホストの介入（**v2 で完了と UI の終わりを分けた**。Codex B-1・A-5、Claude B-1） | A: **`ntk_dialog_cancel` で取り消した要求は、取り消しを main で受けた時点で `CANCELED`（6）で 1 回完了し `release` する（UI が閉じるのを待たない。iOS 第 1 部 5.7 と同じ）。完了の後はヘルプのイベントも含め、その要求の利用者のコールバックを呼ばず、`user_data` を持たない。UI の終わりは `MacLibrary` の内部の状態で行い、前面が自分でない（ホストのモーダルが上）ときは前面に戻ったら閉じる（SW-4）。ライブラリは残ったモーダルを必ず閉じる。ホストが `abortModal` / `stopModal` で閉じた、または window を閉じたら `CANCELED_BY_SYSTEM`（7）で 1 回（SW-5。戻り値の表は Swift の設計書 8.1.5）。箱が閉じていれば戻り値にかかわらず `CANCELED`** / B: 前面が自分でなければ `ntk_dialog_cancel` が失敗を返す / C: 閉じられないときは完了だけ返して Dialog を残す | **A** | 取り消しが失われない（1a-6 の H2）。ホストのモーダルを閉じない（D-8 の基準 (2)）。C は取り消した Dialog がアプリの入力を塞ぎ続けるので許さない（v2 で、観測が漏れたときに C に下げる道を消した。Codex A-5） |
-| MP1-15 | 同じ回の 2 つ目の表示（知見 2、iOS SH-13。**v2 で Share の番号を、v3 で Dialog と Share の順を直した**。Codex A-1・v2 B-2、Claude v2 B-1） | A: **Swift の設計書 SW-13 のとおり、Dialog・パネル・Share を 1 つの表示の列で扱い、表示の枠は同時に 1 つ（Dialog とパネルは `runModal` の戻りまで、Share は完了まで）。Dialog とパネルの 2 つ目は列で待ち、完了はそれぞれ 1 回。Share は同時に 1 つで、列の中か表示中の Share があるときの 2 つ目は Share の表の `SHOW_FAILED`（19）で 1 回。Share のピッカーが開いている間の Dialog は Share が終わってから開く。どれも「同じ回に続けて呼んだ 2 つ目にも完了がちょうど 1 回」をテストで固定する（DoD の SH-13 の行）** / B: Share は列に入れない | **A** | iOS の SH-13 の穴（2 つ目の完了が来ない）を最初の表で塞ぐ。逆向き（Share の間の Dialog）も同じ規則で決まる。同じ回の 2 つの popover の振る舞いは Swift の設計書 MM-5・MM-11 で測る |
-| MP1-16 | sandbox のホストでのファイルの権利（決定の文書 8.6、1a-4） | A: **2.0.0 はパスだけを返す。パネルで利用者が選んだファイルは、sandbox のアプリでもそのプロセスの間は読み書きできる（Apple の App Sandbox の文書の「powerbox」の扱い。1a-4 で確かめる）。再起動の後に使う権利（security-scoped bookmark）は返さない。Share に渡すファイルも、ホストが読めるパスであることをホストの責任にする** / B: 結果に bookmark のバイト列を足す | **A**（1a-4 で確かめる） | 1.x もパスだけを返している。bookmark は `struct_size` の規則で後から足せる。1a-4 でプロセスの間に読めないと分かれば、B を第 2 部の前に決め直す |
-| MP1-17 | 貼り付け板のプライバシーの規則（決定の文書 8.6） | A: **5.15 の表のとおり、読み出しの種類ごとに「内容を読むか」「確認が出うるか」「拒否のエラー」を約束する。Clipboard の関数は完了で返す（main を待たない。iOS DF-15 と同じ）。`accessBehavior` は今の値を返すだけで、個々の読み出しの結果を約束しない** / B: 読み出しを同期で返す | **A** | `MacClipboardManager` は `@MainActor` で、C ABI は main を待てない（D-6）。確認の画面は main を塞ぎうる（1a-11 で測る） |
+| MP1-14 | Dialog の取り消しの完了とホストの介入（**v2 で完了と UI の終わりを分けた**。Codex B-1・A-5、Claude B-1） | A: **`ntk_dialog_cancel` で取り消した要求は、取り消しを main で受けた時点で `CANCELED`（6）で 1 回完了し `release` する（UI が閉じるのを待たない。iOS 第 1 部 5.7 と同じ）。完了の後はヘルプのイベントも含め、その要求の利用者のコールバックを呼ばず、`user_data` を持たない。UI の終わりは `MacLibrary` の内部の状態で行い、前面が自分でない（ホストのモーダルが上）ときは前面に戻ったら閉じる（SW-4）。ライブラリは残ったモーダルを必ず閉じる。ホストが `abortModal` / `stopModal` で閉じたら `CANCELED_BY_SYSTEM`（7）で 1 回（SW-5。戻り値の表は Swift の設計書 8.1.5。window を閉じても `runModal` は終わらない（MM-4））。箱が閉じていれば戻り値にかかわらず `CANCELED`** / B: 前面が自分でなければ `ntk_dialog_cancel` が失敗を返す / C: 閉じられないときは完了だけ返して Dialog を残す | **A** | 取り消しが失われない（1a-6 の H2）。ホストのモーダルを閉じない（D-8 の基準 (2)）。C は取り消した Dialog がアプリの入力を塞ぎ続けるので許さない（v2 で、観測が漏れたときに C に下げる道を消した。Codex A-5） |
+| MP1-15 | 同じ回の 2 つ目の表示（知見 2、iOS SH-13。**v2 で Share の番号を、v3 で Dialog と Share の順を直した**。Codex A-1・v2 B-2、Claude v2 B-1） | A: **Swift の設計書 SW-13 のとおり、Dialog・パネル・Share を 1 つの表示の列で扱い、表示の枠は同時に 1 つ（Dialog とパネルは `runModal` の戻りまで、Share は完了まで）。Dialog とパネルの 2 つ目は列で待ち、完了はそれぞれ 1 回。Share は同時に 1 つで、列の中か表示中の Share があるときの 2 つ目は Share の表の `SHOW_FAILED`（19）で 1 回。Share のピッカーが開いている間の Dialog は Share が終わってから開く。どれも「同じ回に続けて呼んだ 2 つ目にも完了がちょうど 1 回」をテストで固定する（DoD の SH-13 の行）** / B: Share は列に入れない | **A** | iOS の SH-13 の穴（2 つ目の完了が来ない）を最初の表で塞ぐ。逆向き（Share の間の Dialog）も同じ規則で決まる。同じ回の 2 つの popover は MM-5・MM-11 で確かめた（見えるのは 1 つ、完了は 2 つとも来るが順は保証しない。モーダルの window を基点にしない。12.3） |
+| MP1-16 | sandbox のホストでのファイルの権利（決定の文書 8.6、1a-4） | A: **2.0.0 はパスだけを返す。パネルで利用者が選んだファイルは、sandbox のアプリでもそのプロセスの間は読み書きできる（Apple の App Sandbox の文書の「powerbox」の扱い。1a-4 で確かめた）。再起動の後に使う権利（security-scoped bookmark）は返さない。Share に渡すファイルも、ホストが読めるパスであることをホストの責任にする** / B: 結果に bookmark のバイト列を足す | **A**（1a-4 で確かめた。12.3） | 1.x もパスだけを返している。bookmark は `struct_size` の規則で後から足せる。1a-4 でプロセスの間に読めないと分かれば、B を第 2 部の前に決め直す |
+| MP1-17 | 貼り付け板のプライバシーの規則（決定の文書 8.6） | A: **5.15 の表のとおり、読み出しの種類ごとに「内容を読むか」「確認が出うるか」「拒否のエラー」を約束する。Clipboard の関数は完了で返す（main を待たない。iOS DF-15 と同じ）。`accessBehavior` は今の値を返すだけで、個々の読み出しの結果を約束しない** / B: 読み出しを同期で返す | **A** | `MacClipboardManager` は `@MainActor` で、C ABI は main を待てない（D-6）。確認を保留している間も main は止まらない（1a-11 で確かめた。5.15） |
 | MP1-18 | Share の基点（決定の文書 8.6） | A: **2.0.0 の C ABI は基点を受けない。いつも前面の window の contentView 全体（今の既定）。Swift の利用者は `ShareAnchor`（SW-10）で選べる** / B: window の座標の矩形を受ける | **A** | 1a-9 の M-10 で既定で出た。`struct_size` の規則で後から足せる（iOS P1-13 と同じ考え） |
 | MP1-19 | Share の見張り（企画 1.4。**v2 で型と番号を直した**。Claude A-2・Codex A-1・A-2） | A: **Swift の設計書 SW-12 の解放の見張りで、サービスが delegate を呼ばないまま解放されたら、Swift の `ShareError.cancelledBySystem` を受け口が Share の表の `CANCELED_BY_SYSTEM`（20）で返す。利用者が閉じたのは `NONE` で `completed=false`（Share に `CANCELED` は無い。iOS 第 1 部 1.1）。時間では切らない** / B: 時間で切る | **A** | iOS の知見 4。受け口は公開の型だけで 2 つを見分けられる（MP1-2） |
 | MP1-20 | C ABI のログ（iOS P1-18） | A: **`os.Logger`、subsystem は capi の bundle id `com.jonghyunkim.nativetoolkit.MacLibraryCApi`、カテゴリは機能名。privacy の規則は iOS と同じ** | **A**（写す） | D-12、D-13 |
@@ -262,13 +264,13 @@ iOS 第 1 部 5.13.1 を写す（受け付けの時点で箱を作って表示�
 |---|---|---|
 | Dialog・パネル | ボタン・選んだ・選ばずに閉じた | 答え（`NONE`） |
 | | `ntk_dialog_cancel` | `CANCELED`（6）。取り消しの時点で返す |
-| | ホストの `abortModal`・`stopModal`、window を閉じた | `CANCELED_BY_SYSTEM`（7） |
+| | ホストの `abortModal`・`stopModal`（window を閉じても `runModal` は終わらない。MM-4） | `CANCELED_BY_SYSTEM`（7） |
 | | 前面でない | `NOT_FOREGROUND`（8） |
 | | 表示できなかったと分かった（`runModal` に入る前に表示の部品を作れなかった、など） | `SHOW_FAILED`（10）。パネルの `.abort` で原因が分からないときは、Swift の設計書 8.1.5 の既定で `CANCELED_BY_SYSTEM`（7） |
 | Share | 選んで送った・利用者が閉じた（`didChoose(nil)`、`NSUserCancelledError`） | `NONE`（`completed` が真 / 偽） |
 | | サービスが delegate を呼ばずに解放された | `CANCELED_BY_SYSTEM`（20。MP1-19） |
 | | 前面でない | `NOT_FOREGROUND`（6） |
-| | 同時の 2 つ目（列の中か表示中の Share があるとき）、表示の失敗 | `SHOW_FAILED`（19。MP1-15） |
+| | 同時の 2 つ目（列の中か表示中の Share があるとき）、ホストのモーダルが開いている、表示の失敗 | `SHOW_FAILED`（19。MP1-15、5.13.3）。2 つの完了の順は保証しない（MM-5） |
 
 #### 5.13.2 Dialog とパネルの状態機械（D-8 A'、MP1-13〜MP1-15）
 
@@ -283,7 +285,7 @@ iOS 第 1 部 5.13.1 を写す（受け付けの時点で箱を作って表示�
            取り消し（ntk_dialog_cancel） → 箱を閉じ、main で CANCELED を返して release（ここで完了）
              → UI の終わり（内部）: NSApp.modalWindow が自分なら abortModal()
              → 自分でない（上にホストのモーダル）なら印を付け、前面に戻ったら閉じる
-           ホストが abortModal / stopModal / window を閉じる → CANCELED_BY_SYSTEM
+           ホストが abortModal / stopModal → CANCELED_BY_SYSTEM（window の close() では終わらない。MM-4）
            ボタン・選択 → 答え（箱が閉じていれば捨てる）
       → 完了を main に積む（runModal の戻りの中では呼ばない）→ release
       → 次の先頭を始める
@@ -298,29 +300,32 @@ iOS 第 1 部 5.13.1 を写す（受け付けの時点で箱を作って表示�
 
 #### 5.13.3 Share
 
-表示は main に積んで始める（1a-7）。基点は MP1-18（基点の window はライブラリのモーダルの window とパネルにしない。Swift の設計書 6.3.1）。見張りは MP1-19。同時と順は MP1-15: ライブラリの Dialog かパネルが開いている間に受け付けた Share は閉じてから始め（app-modal の間はピッカーを操作できない）、Share のピッカーが開いている間に受け付けた Dialog は Share が終わってから開く（ピッカーを外の操作で閉じて取り消しにしない）。Swift の設計書 SW-13・MM-11。`serviceName` は表示名（SW-14）。
+表示は main に積んで始める（1a-7）。基点は MP1-18（基点の window はライブラリのモーダルの window とパネルにしない。Swift の設計書 6.3.1）。見張りは MP1-19。同時と順は MP1-15: ライブラリの Dialog かパネルが開いている間に受け付けた Share は閉じてから始め（app-modal の間はピッカーを操作できない）、Share のピッカーが開いている間に受け付けた Dialog は Share が終わってから開く（ピッカーを外の操作で閉じて取り消しにしない。MM-11a でアラートを出すとピッカーが閉じて `didChoose(nil)` になると確かめた）。Swift の設計書 SW-13・MM-11。**モーダルの window を基点にしない**（MM-11b: アラートの間に出したピッカーの基点がアラートの window になった）。ライブラリの Dialog の間は列で起きないが、ホストのモーダルの間に始めると起きうるので、そのときはピッカーを出さずに `SHOW_FAILED`（19）で完了する（Swift の設計書 6.3.1）。同時の 2 つの完了の順は保証しない（MM-5）。`serviceName` は表示名（SW-14）。
 
 ### 5.14 共有の状態とプロセスの終わり
 
 iOS 第 1 部 5.14 を写す（Swift の大域の値はデストラクタを走らせない。`__cxa_atexit` を import しないことを `check_mac_dist.py` で照らす）。
 
-### 5.15 貼り付け板のプライバシー（MP1-17、決定の文書 8.6）
+### 5.15 貼り付け板のプライバシー（MP1-17、決定の文書 8.6。1a-11 で確定）
 
-| 読み出し | 内容を読むか | 確認が出うるか（15.4 以降、一般の貼り付け板） | 拒否されたとき | 取り消し |
+1a-11（15・26 の VM。`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md` の 7 章）で確定した表。一般の貼り付け板に、ほかのプロセスが書いた合成の値があるとき。
+
+| 読み出し | 内容を読むか | 確認が出るか | 拒否されたとき | 取り消し |
 |---|---|---|---|---|
-| `detectPatterns` | 読まない | 出ない（SDK の `NSPasteboard.h`） | - | できる（SW-15） |
-| `detectMetadata` | 読まない | 出ない | - | できる |
-| `detectValues` | 読む | 出うる | 完了にエラー（`ClipboardError` の拒否の case） | できる |
-| 通常の読み出し（`read`・`readData`・`snapshot`） | 読む | 出うる | 完了にエラー | できない（main で同期に終わる。確認の間 main が塞がれうるかは 1a-11） |
+| `detectPatterns` | 読まない | 出ない（1a-11） | - | できる（SW-15） |
+| `detectMetadata` | 読まない | 出ない（1a-11） | 確認なしに `NSCocoaErrorDomain` 67587 が返ることがある（合成の値に metadata が無いためか拒否かは分けられない）。`detectionDenied` に写し、文書に「metadata が無いときも同じになりうる」と書く | できる |
+| `detectValues` | 読む | 出る | `NSCocoaErrorDomain` 67587 → `ClipboardError.detectionDenied`（C は Clipboard の `READ_NOT_ALLOWED` 10。第 2 部で確かめる） | できる |
+| 通常の読み出し（`read`・`readData`・`snapshot`） | 読む | 出る | エラーでなく値が無い（`string(forType:)` が `nil`）。拒否は空と見分けられない（文書に書く） | できない（main で同期に終わる） |
 | `accessBehavior` | 読まない | 出ない | - | - |
 | 書き込み（`copy`・`append`・`clear`） | - | 出ない | - | - |
-| 名前付き・unique の貼り付け板 | 読む | 出ない見込み（確認は一般の貼り付け板が対象。1a-11 で確かめる） | - | - |
+| 名前付き・unique の貼り付け板 | 読む | 出ない見込み（確認は一般の貼り付け板が対象。1a-11 では測っていない） | - | - |
 
-`accessBehavior` だけから個々の読み出しの結果を決めない（企画 3.2）。1a-11 で確認が実際に出たこと・許可・拒否・保留の間の main の応答・遅い完了を測り、表を確定する。
+- 確認を保留している間も main は止まらない（1a-11 で 50 ms の Timer が動き続け、最長の間は保留なしと同じ 0.16〜0.29 秒）。`detect*` の完了は利用者が答えるまで遅れうるが、ほかの機能の完了は届く
+- `accessBehavior` の値は環境と前の回で変わった（15 は 1、26 は 0）。`accessBehavior` だけから個々の読み出しの結果を決めない（企画 3.2）
 
 ### 5.16 sandbox のファイルの権利（MP1-16）
 
-パネルの結果はパス（UTF-8）。sandbox のホストに要る entitlement は `com.apple.security.files.user-selected.read-only`（開く）か `read-write`（保存）。パスを返した後に使える期間は「そのプロセスの間」を見込み、1a-4 で確かめる。再起動の後の権利は返さない。Share に渡すファイルは、ホストが読めるパスであること。
+パネルの結果はパス（UTF-8）。sandbox のホストに要る entitlement は `com.apple.security.files.user-selected.read-only`（開く）か `read-write`（保存）。パスを返した後に使える期間は「そのプロセスの間」で、1a-4 で確かめた（入れ直しの後は `NSCocoaErrorDomain` 257 で読めない）。再起動の後の権利は返さない。Share に渡すファイルは、ホストが読めるパスであること。
 
 ### 5.17 ログ
 
@@ -458,3 +463,18 @@ MP1-1〜MP1-22 の 22 件。**2026-11-30 に利用者がすべて推奨のとお
 | こと | 直したこと |
 |---|---|
 | MM-12（15 の VM、9 回）で `didFinishLaunching` の中の `isFinishedLaunching` が 9 回とも真だった（1b の前の測りの段取りの 7.1（`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md`）） | 1.4 の `ntk_notification_install` の契約を「起動のきっかけの判定を保証するのは `willFinishLaunching` まで（`main` を含む）に呼んだときだけ。`didFinishLaunching` 以降でも応答は届くが分類しない」にした。1.2、MP1-5、DM-7、5.12 の表と注を合わせ、基本情報の条件付きから MP1-5 を外した。Swift の設計書 SW-18 と同じ。決定の文書の D-4 に食い違いを記録した |
+
+### 12.3 1b の前の測りの反映（2026-11-30）
+
+| 測り | 反映 |
+|---|---|
+| 1a-1（ヘッダーの置き場と include の形。この Mac の静的な確かめと VM） | MP1-3 を確定（`Headers/NativeToolkitC/` と最上位のリンク。`<MacLibraryCApi/NativeToolkitC/...>`・`-I` の `<NativeToolkitC/...>`・`@import` が組め、`-F` だけの `<NativeToolkitC/...>` は組めない。G-5 のとおりマニュアルに `-I` の形を書く） |
+| 1a-2（この Mac） | 26.6 で組んだ interface を 26.3 で読めた。1b の後に C7 で流し直す |
+| 1a-3 | MP1-4 を確定（`Contents/Frameworks` と `Contents/PlugIns` のどの置き方でも起動した） |
+| 1a-4 | MP1-16 を確定（sandbox でパネルで選んだファイルはプロセスの間は読め、入れ直しの後は読めない。ad-hoc＋Hardened Runtime は Library Validation で起動せず、`disable-library-validation` で起動） |
+| 1a-5 | MP1-7 の確かめ方を `bundleIdentifier` に決めた |
+| 1a-11 | MP1-17 と 5.15 の表を確定（拒否は 67587 と `nil`、`detectMetadata` は確認なしに 67587、保留の間も main は止まらない） |
+| MM-4 | 0.1・5.13.1・5.13.2: window を閉じても `runModal` は終わらないので、`CANCELED_BY_SYSTEM` の場面から外し、契約の外の行を足した |
+| MM-5・MM-11 | MP1-15 を確定。5.13.3 に「モーダルの window を基点にしない」と、ホストのモーダルの間の Share は `SHOW_FAILED`（19）、2 つの完了の順は保証しない、を足した |
+| MM-12 | 12.2 のとおり MP1-5 を確定 |
+| MM-13 | MP1-12 を確定（後ろからの要求でも問い合わせが出て答えが届く） |
