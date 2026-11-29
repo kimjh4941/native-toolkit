@@ -3,6 +3,7 @@
 //  MacLibraryTests
 //
 
+import Synchronization
 import Testing
 import AppKit
 import Foundation
@@ -517,6 +518,43 @@ struct PasteButtonLifetimeTests {
         #expect(cancelled == [handle])
     }
 
+    @Test("PT-08: releasing the cancellation holder on main cancels before the release returns")
+    func cancellationReleasedOnMainRunsInPlace() {
+        var cancelled: [ClipboardPasteHandle] = []
+        let handle = ClipboardPasteHandle()
+        var holder: PasteCancellation? = PasteCancellation(handle: handle, onCancel: { cancelled.append($0) })
+        holder = nil
+        #expect(holder == nil)
+        #expect(cancelled == [handle])
+    }
+
+    /// Stage 0f: the view's nonisolated `deinit` used `MainActor.assumeIsolated` and stopped the
+    /// process when the last reference went away off the main thread. The holder's `isolated
+    /// deinit` is enqueued on the main actor instead. The holder is released off main directly,
+    /// so no `NSView` is deallocated off the main thread here.
+    @Test("PT-08: releasing the cancellation holder off main cancels on main, once, without stopping")
+    func cancellationReleasedOffMainRunsOnMainOnce() async throws {
+        let handle = ClipboardPasteHandle()
+        let recorder = MainThreadCallRecorder()
+        let seen = Captured<ClipboardPasteHandle>()
+        let box = CancellationBox(PasteCancellation(handle: handle, onCancel: { cancelledHandle in
+            seen.value = cancelledHandle
+            recorder.record()
+        }))
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            Thread {
+                box.release()
+                continuation.resume()
+            }.start()
+        }
+        for _ in 0..<500 where recorder.mainThreadFlags.isEmpty {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        #expect(recorder.mainThreadFlags == [true])
+        #expect(seen.value == handle)
+    }
+
     @Test("PT-16: an accepted type the system cannot resolve is rejected, not dropped")
     func undeclaredAcceptedTypeThrows() {
         // The pasteboard takes any well formed identifier, but PasteButton is built from
@@ -579,5 +617,19 @@ struct PasteButtonLifetimeTests {
                                               onPaste: { _ in })
         _ = coordinator.registerPasteLoader(loader)
         #expect(coordinator.registeredPasteLoaderCount == 1)
+    }
+}
+
+/// Carries the only reference to a `PasteCancellation` to another thread, so that the release
+/// happens there.
+private final class CancellationBox: Sendable {
+    private let holder: Mutex<PasteCancellation?>
+
+    init(_ holder: PasteCancellation) {
+        self.holder = Mutex(holder)
+    }
+
+    func release() {
+        holder.withLock { $0 = nil }
     }
 }
