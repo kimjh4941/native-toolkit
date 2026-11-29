@@ -107,7 +107,7 @@
 | `scripts/build_xcode26_library_xcframework.sh`、`build_xcode16_library_xcframework.sh` | モジュールは `MacLibrary` だけにし、ほかの名前（`UnityMacPlugin` を含む）は始めに断る（iOS の `build_ios_library_xcframework.sh` と同じ扱い）。`UnityMacPlugin` のための分岐（暗黙に `MacLibrary` を先に組む、ワークスペースで組む、`FRAMEWORK_SEARCH_PATHS`、`MacLibrary.framework` を置く段）と使い方の例を消した。26 の版は、リポジトリの外に写した木で `-c release -v 2.0.0-probe -o <scratchpad>` を流し、xcframework ができた（リポジトリの pbxproj は書き換えていない）。`-m UnityMacPlugin` は「The only module is MacLibrary」で止まる。前からの不備（debug で `-v` を付けないと、空の配列で `XCODE_EXTRA_SETTINGS[@]: unbound variable` で止まる）は直していない |
 | `scripts/mac_ui_runner.py` | 単体テストの監査（U-29）の木 `AUDIT_TREE_PATHS` から `mac/UnityMacPlugin/UnityMacPlugin/Clipboard` を外した |
 | `mac/MacLibrary/MacLibraryTests/Clipboard/ClipboardDocumentationTests.swift`、`ClipboardLogAuditTests.swift` | ブリッジの `UnityMacPlugin/Clipboard` のソースを読むのをやめ、`MacLibrary/Clipboard` だけを見る（監査の木から外すので、読む所も合わせた。ブリッジは段階 3 で消す） |
-| `scripts/mac_unit_audit.json` | 上の 2 つの理由と `about` を直した。0e で足した `MacDialogManagerTests`（`MacDialogManager.shared` を呼ぶので、構成の確かめが通れば app-modal の alert が出うる）と `MacNotificationManagerTests`（モックだけだが新しい）を `notListed` に入れた。`treeHash` を今の木で取り直し、`auditedAt`・`auditedBy` を 0e にした。**`review` は 0d の Codex のもののまま**で、木と表の digest が合わないので、別のモデルのレビューを通すまで `--where mac` の単体テストは 0 件（正しい振る舞い）。残りの載せた suite の語の数は今のファイルと合っている（`audit_state` で確かめた。残る問題はレビューが無いことだけ） |
+| `scripts/mac_unit_audit.json` | 上の 2 つの理由と `about` を直した。0e で足した `MacDialogManagerTests` と `MacNotificationManagerTests` をいったん `notListed` に入れた（3.8 のやり直しで `suites` に移した）。`treeHash` を今の木で取り直し、`auditedAt`・`auditedBy` を 0e にした。**`review` は 0d の Codex のもののまま**で、木と表の digest が合わないので、別のモデルのレビューを通すまで `--where mac` の単体テストは 0 件（正しい振る舞い）。残りの載せた suite の語の数は今のファイルと合っている（`audit_state` で確かめた。残る問題はレビューが無いことだけ） |
 | `scripts/tests/test_mac_ui_runner.py` | 監査の木の確かめを「`MacLibrary` のソースが入り、`mac/UnityMacPlugin` が入っていない」に替えた。断る scheme の例を `UnityMacPlugin` から `SomeOtherScheme` に |
 | `scripts/tests/mac_ui_runner_mutations.py` | 監査の木の変異（B-2）を、ブリッジの行を消す形から `mac/MacLibrary/MacLibrary` を消す形に替えた（VM でしか流さない） |
 | `scripts/README.md` | 2 つの macOS のビルドのスクリプトの行に、`MacLibrary` だけで、ほかは断ると書いた |
@@ -115,6 +115,28 @@
 `scripts/test_mac.sh` には `UnityMacPlugin` を組む所も名前も無い（変えていない）。fixture（`scripts/tests/fixtures/mac_ui_runner/unit-enumeration.json`）は 0d の列挙のままで、新しい 2 つの suite は入っていない（この Mac で列挙を取り直さない。VM の本物の列挙では 2 つは `notListed` に当たる）。UI テストの信頼する部分のハッシュは変わらない（UI テストのフォルダーは変えていない）。`scripts/check_design_consistency.py` と `scripts/publish_docs.sh` の `UnityMacPlugin` は、DocC とブリッジの文書と一緒に段階 3 で外す。
 
 ランナーの自己テスト（`python3 -m unittest scripts/tests/test_mac_ui_runner.py`、この Mac では偽の口だけ）: 213 件、成功（skip 8）。直す前は、0e で監査の木が変わったため `test_the_repository_table_is_bound_to_the_tree` が 1 件落ちていた。`MacLibrary` の scheme は直した後も clean・whole-module で警告 0。
+
+### 3.8 単体テストの監査（U-29）のやり直し（2026-11-29、0e のコミット `91cca1be` の後）
+
+U-29 の観点（hostless の `MacLibraryTests` のうち、この Mac の私物（一般の貼り付け板、通知センターと通知の許可、画面、ファイル、LaunchServices、defaults、本物の共有のサービス）に触れないと読んで言える suite だけを `suites` に載せる。既定の範囲を使う呼び出しを人が確かめる）で、0e で本文か依存する実装が変わった suite と、足した 2 つの suite を読み直した。`MacLibraryTests` に `TEST_HOST` は無い（hostless）。Clipboard の実装は 0e で変わっていないので、Clipboard の suite（載せたものも `notListed` も）の判断は 0d のまま。
+
+| suite | 判断 | 読んだこと |
+|---|---|---|
+| `NotificationCategoryUseCasesTests`、`NotificationDispatchUseCasesTests`、`NotificationQueryUseCasesTests`、`NotificationScheduleUseCasesTests` | `suites`（そのまま） | use case は repository しか呼ばず、渡すのは `MockNotificationRepository` だけ。0e の変更は、モックの状態を `Mutex` に入れたことと、完了の値を `Captured`（同じモックのファイルにある）で受けることだけ |
+| `MacShareManagerTests` | `suites`（そのまま） | `MacShareManager(repository:)` は `ShareRepositoryImpl` も `SharePickerPresenter` も作らない。0e で足した 3 件は global のキューから呼び、`MainThreadCallRecorder` で呼ばれたスレッドを記録するだけ。空の `items` は use case で repository の前に失敗する |
+| `ShareUseCasesTests` | `suites`（そのまま） | `MockShareRepository`（0e で main actor に）だけ |
+| `ClipboardDocumentationTests`、`ClipboardLogAuditTests` | `suites`（そのまま） | `#filePath` から `MacLibrary/Clipboard` のソースを読むだけ（3.7 でブリッジのソースを読まなくなった） |
+| `MacNotificationManagerTests`（0e で足した） | **`suites`**（3.7 では `notListed` に置いていた） | `MacNotificationManager(repository:)` にモックを渡すだけ。`shared` も `setup()` も `NotificationRepositoryImpl` も通らないので、`UNUserNotificationCenter` にも通知の許可にも届かない。`requestPermission`・`setBadgeCount` もモックに行く（Dock のバッジに触れる分岐は `NotificationRepositoryImpl` の中）。`openNotificationSettings`（`NSWorkspace`）は呼ばない。handler の設定は `Mutex` に書くだけ |
+| `MacDialogManagerTests`（0e で足した） | **`suites`**（3.7 では `notListed` に置いていた） | `MacDialogManager.shared` に構成の誤り（タイトルが空、ボタンが無い、既定のボタンが 2 つ、`showOpenDialog` のタイトルが空）だけを渡す。`showDialog`・`showOpenDialog` は main キューの block の前で戻るので、`NSAlert`・`NSOpenPanel`・`NSSavePanel` を作らず、画面に何も出ない。`shared` の `init` はログだけ。3.7 で外したのは「確かめが通ったら alert が出うる」という用心だったが、読んだ今の実装では通らない。実装が変われば `treeHash` が変わり、表は失効する |
+| `SharePickerPresenterTests` | `notListed`（そのまま） | 0e で `SharePickerPresenter` が main actor になったが、50 ms の固定の待ちで本物の Mail の作成を防いでいる形は同じ |
+
+照らし直したもの:
+
+- `allowed` の語と数: 載せた 22 の suite と 5 つの helper（`Mock*.swift`）の語の数は、今のファイルと表で一致した（`audit_state` に、仮のレビューを入れた表を渡して確かめた: 22 の suite が選ばれ、問題は 0）。0e で変えた・足したファイルには、照らす語（`NSPasteboard.general`、`.general`、`UNUserNotificationCenter.current`、`MacNotificationManager.shared`、`NSSharingService`、`MacShareManager.shared`、`NSWorkspace`、`TEST_HOST` など）が 1 つも無い
+- `helpers`: ランナーは `**/Mock*.swift` だけを helper として語を照らす（`AUDIT_HELPER_GLOB`）。0e で足した `MainThreadCallRecorder.swift` はこれに当たらないので、表の `helpers` には入れていない（入れると「missing」になる）。語の照らしの外だが、`treeHash` の木に入っているので、変われば表は失効する。照らす範囲を広げるかは、次のレビューで決める
+- `treeHash` を今の木で取り直した。`auditedAt` 2026-11-29、`auditedBy` は `Claude (stage 0e re-audit)`、**`review` は null**（表が変わったので、0d の Codex のレビューは失効した。別のモデルのレビューは親が頼む）。レビューが入るまで、`--where mac` の単体テストは 0 件（ランナーの `_audit_for` の問題はレビューが無いことの 1 つだけ）
+- 表は `suites` 22（0d の 20 に、足した 2 つ）、`notListed` 11（0d と同じ）
+- ランナーの自己テスト（`python3 -m unittest scripts/tests/test_mac_ui_runner.py`）: 213 件、成功（skip 8）
 
 ## 4. 警告を直したもの
 
@@ -184,7 +206,7 @@ delegate の 2 つのメソッド（`willPresent`・`didReceive`）の振る舞�
 |---|---|---|---|
 | 完了（Dialog 7、Notification の Manager 11、`NotificationPermissionHelper` 3、Share 2） | `((...) -> Void)?` / `@escaping (...) -> Void` | `@MainActor @Sendable` が付く | **破壊的**（型が変わる）。0e の行の範囲。Swift 5 の minimal では警告も出ない。complete / Swift 6 では、`Sendable` でない値を捕まえた closure が警告 / エラーになる。closure の本体は main actor に隔離される |
 | 通知の action handler（`onActionReceived`、`onTextInputActionReceived`、`setActionReceivedHandler`、`setTextInputActionReceivedHandler`） | `(...) -> Void` | `@MainActor @Sendable (...) -> Void` | 同上。2 つのプロパティは interface では `{ get set }` の computed property（ソースは変わらない）。interface ではこの 2 つが `#if compiler(>=5.3) && $NonescapableTypes` の中に出る（`Mutex` を使う computed property のため。Xcode 26.3・26.6 は満たす） |
-| `NotificationRepository` の 6 つの完了、5 つの use case の 7 つの完了 | `@escaping (...) -> Void` | `@escaping @Sendable (...) -> Void` | **破壊的**（型が変わる）。main で返す約束が無い層なので `@MainActor` は付けない。ブリッジのために公開している層（企画 4 章。1b で消すか決める） |
+| `NotificationRepository` の 6 つの完了、それを実装する公開の `NotificationRepositoryImpl` の 6 つのメソッドの完了、5 つの use case の 8 つの完了 | `@escaping (...) -> Void` | `@escaping @Sendable (...) -> Void` | **破壊的**（型が変わる）。main で返す約束が無い層なので `@MainActor` は付けない。ブリッジのために公開している層（企画 4 章。1b で消すか決める） |
 | `protocol NotificationRepository`、`protocol ShareRepository` | 適合無し | `: Sendable` | **破壊的**。利用者が自分で適合させた型は `Sendable` が要る（Swift 5 + complete では警告、Swift 6 ではエラー） |
 | `MacDialogManager` | `public class ...: NSObject` | `final public class ...: NSObject, Sendable` | 足しただけ（もとから外のモジュールで継承できない）。interface では各メソッドに `final` が付き、`alertShowHelp` から `dynamic` が消える |
 | `MacNotificationManager`、`MacShareManager`、`NotificationPermissionHelper`、5 つの use case、Share の 3 つの use case、Dialog・Notification・Share の値型 21 個（4.1〜4.3） | 適合無し | `: Sendable` | 足しただけ |
@@ -201,13 +223,14 @@ delegate の 2 つのメソッド（`willPresent`・`didReceive`）の振る舞�
 |---|---|
 | 完了の型に `@MainActor @Sendable` が付く（Dialog の 7 つの `show...`、`MacNotificationManager` の 11 の操作、`NotificationPermissionHelper` の 3 つ、`MacShareManager` の callback 版の 2 つ） | Swift 5 の minimal ではそのまま組める。complete / Swift 6 では、完了の closure が `Sendable` でない値を捕まえると警告 / エラーになるので、捕まえる値を `Sendable` にするか、main actor の状態を使う形にする。closure の本体は main actor に隔離されるので、main actor の状態をそのまま使える（`MainActor.assumeIsolated` などで包み直さなくてよい） |
 | 通知の action handler（`onActionReceived`、`onTextInputActionReceived`、`setActionReceivedHandler`、`setTextInputActionReceivedHandler`）に `@MainActor @Sendable` が付く | 上と同じ。2 つのプロパティはどのスレッドから読み書きしてもよくなった |
-| `NotificationRepository` と 5 つの通知の use case の完了に `@Sendable` が付く（main で返す約束は無い） | これらを直に呼ぶ・実装する利用者は、完了を `@Sendable` にする |
+| `NotificationRepository`、公開の実装クラス `NotificationRepositoryImpl`（6 つのメソッド）、5 つの通知の use case の完了に `@Sendable` が付く（main で返す約束は無い） | これらを直に呼ぶ・実装する利用者は、完了を `@Sendable` にする。`NotificationCategoryUseCases` は lock の中で `setCategories` を呼ぶ（lock は再入できない）ので、自分で実装した `NotificationRepository` の `setCategories` の中から同じ use case を呼ばない（止まる） |
 | `protocol NotificationRepository`、`protocol ShareRepository` が `Sendable` を継ぐ | 自分で適合させた型は `Sendable` にする（Swift 5 + complete で警告、Swift 6 でエラー） |
 | `MacDialogManager` が `final` になる | 影響なし（もとから外のモジュールで継承できない）。interface の表現だけが変わる |
 | 値型 21 個（Dialog・Notification・Share）、`MacDialogManager`・`MacNotificationManager`・`MacShareManager`・`NotificationPermissionHelper`・通知の 5 つと Share の 3 つの use case が `Sendable` になる | 足しただけ。スレッドや task の間で渡せる |
 | `NotificationRepositoryImpl.init(center:)` の `center` を使わない | 影響なし（渡せる値はもとから `.current()` だけ） |
 | Dialog の表示の前の失敗（タイトルが空、ボタンが無い、既定のボタンが 2 つ以上、アイコンの設定の誤り）が、呼び出し元のスレッドで同期にではなく、main キューで `show...` が戻った後に届く | 失敗が呼び出しの中で同期に返ることを前提にした書き方（呼んだ直後に結果の変数を読むなど）は、完了の中で扱う形に直す。表示した後の完了と同じく、いつも main で 1 回、非同期に届く |
 | interface の `swift-module-flags` に `-enable-upcoming-feature StrictConcurrency`、`import Synchronization` が増える | Xcode 26.3 以上（D-16）で組む利用者には影響しない |
+| `UnityMacPlugin` がワークスペースから外れ、ビルドのスクリプトの `-m UnityMacPlugin` は断られる。2.0.0 の途中の版では Unity のブリッジ（`unity-mac-native-toolkit-*.xcframework`）を作らない | ソースは段階 3 まで参照のために `mac/UnityMacPlugin/` に残る。1.x のブリッジが要るときはタグ `1.14.0` から組む。2.0.0 では C ABI（`mac-native-toolkit-capi-*`）に替わる（段階 3） |
 
 
 ### 5.2 0f の下調べ（コードは変えていない）
@@ -241,12 +264,22 @@ Swift 6 で入る `DynamicActorIsolation` は、Objective-C から呼べる `@Ma
 
 ## 6. 残っていること
 
-- **単体テストの監査（U-29）の別のモデルのレビュー**: 表と `treeHash` は 0e の木で取り直した（3.7）が、レビューが無いので `--where mac` の単体テストは 0 件のまま。この Mac で単体テストを流す必要が出たら、表を Codex にレビューしてもらい `review` を書く
+- **単体テストの監査（U-29）の別のモデルのレビュー**: 監査をやり直した（3.8）。`review` は null で、別のモデルのレビューを通すまで `--where mac` の単体テストは 0 件（親が頼む）
 - 0f: 下調べは 5.2。言語モードの切り替えでコンパイルのエラーは出ない見込み。実行時の検査の確かめが残る
 - 0e・0f の後の 1a-6 の測り直し（企画の 0f の行）。0e では `runModal` に入る経路を変えていない（4.1）
 - ヘルプのボタンのある alert では、完了がヘルプを押したときと閉じたときの 2 回以上呼ばれる（`helpButtonHandler`）。前のままで、1b の Dialog の結果の型で扱う（D-8 の「ヘルプのボタンは完了でなくイベントにする」）
-- 企画 4.1 は書き足さない（設計書でまとめる。5 章の決定）。8.3 の表と README の状態の行の更新は、0e を終えたときに親がまとめて行う
-- コミットは、VM で `UnityMacPluginTests` の 75 件（D-22）を `UnityMacPlugin` が残った木（別の worktree）で流し終えてから。その後に `scripts/` から `UnityMacPlugin` を外す
+- 企画 4.1 は書き足さない（設計書でまとめる。5 章の決定。企画 4.1 の文もそう直した）。8.3 の表と README の状態の行の更新は、0e を終えたときに親がまとめて行う
+- ~~コミットは VM の 75 件の後~~ → 済んだ: 75 件は 26 の VM で通り（冒頭のリンク）、`scripts/` から外し（3.7）、0e は `91cca1be` でコミットした
+- **1b で扱う（レビュー v1 の Claude B-2）**: `NotificationRepositoryImpl` の 5 つの操作（`requestAuthorization`・`getAuthorizationStatus`・`add`・`getScheduled`・`getDelivered`）は `[weak self]` と `guard let self else { return }` を使うので、通知センターの callback の前に repository が解放されると完了が届かない。manager は repository を強く持つので manager の経路では起きない。公開の `NotificationRepositoryImpl` を一時の値で直に呼ぶと起きる。0e の前からある形。0e で repository は状態を持たない型になったので、`[weak self]` は何も守っていない（`TAG` だけを捕まえる形にできる）。ブリッジのための公開の整理（企画 4 章）と一緒に扱う
+
+### 6.1 0f の始めにすること（レビュー v1 から回したもの。ソースを変えるので、単体テストの監査表のレビューの後に崩さないよう 0f に回した）
+
+| # | 出どころ | すること |
+|---|---|---|
+| 1 | Claude C-1 | `MacDialogManager.alertShowHelp(_:)` の前のコメントを interface の事実に合わせる: 宣言は SDK の要求から main actor と推論される（swiftinterface は前も後も `@MainActor @preconcurrency`）。`MainActor.assumeIsolated` は実行時の確かめとして残す |
+| 2 | Claude C-4 | `MacDialogManager` の型のコメント「the main queue is not serviced until it closes」を、1a-6 で測った結果（`results/2026-11-22-macos-c-abi-stage0a-working-notes.md` の 2 章。決定 D-8 の 1a-6 の結果）を指す書き方にする |
+| 3 | Codex B-1 | `MacDialogManagerTests` に、不正なアイコンの設定（例: 値の無い `IconConfiguration(type: .systemSymbol)`）と有効なタイトル・ボタンで `.invalidConfiguration` が main で 1 回、main から呼んでも同期に届かないケースを足す（表示の前に失敗するので画面は出ない）。単体テストの監査表を直す |
+| 4 | Codex C-1 | `MacDialogManager` の DocC の「once ... on every path」を、ヘルプのボタンの例外つきにする（「ヘルプの通知を除き、終わりの結果は 1 回。今はヘルプを押したときも同じ完了に届く」。イベントに分けるのは 1b） |
 
 ## 7. 確かめたこと（この Mac ではビルドだけ）
 
@@ -257,7 +290,7 @@ Swift 6 で入る `DynamicActorIsolation` は、Objective-C から呼べる `@Ma
 | `swiftc` の意味に効く引数（3.6） | 意図した差だけ |
 | swiftinterface の型検査（Xcode 26.3 と 26.6、前と後） | 4 回とも通った |
 | `UnityMacPlugin` の Swift のコンパイル（3.1） | 通った（埋め込みの段はワークスペースの外なので止まった） |
-| UI テストのフォルダーと `scripts/` | 変えていない。サンプルのソースも変えていない（閉じた形のソースの規則が読む識別子は同じ） |
+| UI テストのフォルダーとサンプルのソース | 変えていない（閉じた形のソースの規則が読む識別子は同じ）。`scripts/` は 75 件の後に変えた（3.7） |
 
 テストは流していない（この Mac で単体テストを流せるのは監査済みの suite だけで、0e のコードの変更で 0 件になる。VM は別の作業が使っている）。
 
@@ -273,7 +306,7 @@ Swift 6 で入る `DynamicActorIsolation` は、Objective-C から呼べる `@Ma
 | `MacLibraryTests/Notification/MacNotificationManagerTests.swift`（新） | 12 個（引数付きを含めて 17 ケース）: `show`（成功・失敗・検査の失敗）、`update`、`schedule`（成功・失敗）、`getScheduled`、`getDelivered`、`requestPermission`（成功・失敗）、`getAuthorizationStatus`、`registerCategory`（成功・検査の失敗）、`removeCategory`、`setBadgeCount`（成功・失敗）の完了が main で 1 回だけ来る。action handler を別のスレッドから設定できる。モックを使うので通知センターに届かない。`openNotificationSettings` はシステム設定を開くので入れていない |
 | `MacLibraryTests/Dialog/MacDialogManagerTests.swift`（新） | 5 個: 表示の前の失敗（タイトルが空、ボタンが無い、既定のボタンが 2 つ、`showOpenDialog` のタイトルが空）の完了が background から呼んでも main で 1 回だけ来る。main actor から呼んだとき、完了は `showDialog` が戻った後に来る（4.4 の変更を固定する。前の版なら失敗する）。構成の誤りだけを使うので、alert もパネルも作らず、画面に何も出ない |
 
-`@Test` の数は 308 → 328（+20。引数付きを数えると +25 ケース）。新しいスイートは単体テストの監査（U-29）に入っていない。
+`@Test` の数は 308 → 328（+20。引数付きを数えると +25 ケース）。新しいスイートは 3.8 の監査のやり直しで `suites` に載せた（レビュー待ち）。
 
 ### 7.2 VM で確かめてほしいこと
 
