@@ -138,6 +138,18 @@ U-29 の観点（hostless の `MacLibraryTests` のうち、この Mac の私物
 - 表は `suites` 22（0d の 20 に、足した 2 つ）、`notListed` 11（0d と同じ）
 - ランナーの自己テスト（`python3 -m unittest scripts/tests/test_mac_ui_runner.py`）: 213 件、成功（skip 8）
 
+#### 3.8.1 監査のやり直し（2 回目、監査表のレビュー v3 の後）
+
+6.1 の直し（`ClipboardLogAuditTests`、`MacDialogManagerTests`、`MacDialogManager.swift` のコメントと DocC）の後に、変えた suite を読み直した。
+
+| suite | 判断 | 読んだこと |
+|---|---|---|
+| `MacDialogManagerTests` | `suites`（そのまま） | 足した 2 件は、値の無い systemSymbol のアイコンで `validateDialogOptions` → `validateIconConfiguration()` の表示の前の検査で失敗する（`createImage()` を通らず、画像も alert も作らない）。失敗は main キューに積むだけ。理由に「アイコンの検査の失敗」を足した |
+| `ClipboardLogAuditTests` | `suites`（そのまま） | 読むのは `MacLibrary/Clipboard` のソースだけ。root の確かめと下限を 1 root に合わせた。理由に「1 つの root を名指しで確かめる」を足した |
+| `ShareItemConverterTests` | `suites`（そのまま） | ソースは変えていない。理由を C-1 のとおり直した |
+
+`MacDialogManager.swift` はコメントと DocC だけの変更で、コードは変わっていない。照らす語は足したテストにも直したテストにも無い（載せた 22 の suite と 5 つの helper で一致。仮のレビューを入れた表で 22 が選ばれ問題 0）。`treeHash` を取り直し、`review` は null のまま（ランナーの問題はレビューが無いことの 1 つだけ）。2 つの scheme は Xcode 26.6 と 26.3 で clean・whole-module で組め、警告 0。ランナーの自己テスト 213 件、成功（skip 8）。テストはこの Mac では流していない（VM で流す）。`@Test` の数は 328 → 330（+2）。
+
 ## 4. 警告を直したもの
 
 `migration` の案 C と iOS の 0e の決定（完了を main で返し、`@MainActor @Sendable` にする）に沿った。**`@unchecked Sendable`、`nonisolated(unsafe)`、`@preconcurrency` は使っていない**。`MainActor.assumeIsolated` を 3 か所で使った（4.1 の 1 か所と 4.3 の 2 か所。どれも AppKit が main で呼ぶ delegate の中で、外れたら止まる実行時の確かめ）。`shared` に `@MainActor` は付けていない（0f）。1b の作業（層の分け方、Dialog の結果の型、エラーの case、ログの規則、category の FIFO）には手を付けていない。
@@ -272,14 +284,21 @@ Swift 6 で入る `DynamicActorIsolation` は、Objective-C から呼べる `@Ma
 - ~~コミットは VM の 75 件の後~~ → 済んだ: 75 件は 26 の VM で通り（冒頭のリンク）、`scripts/` から外し（3.7）、0e は `91cca1be` でコミットした
 - **1b で扱う（レビュー v1 の Claude B-2）**: `NotificationRepositoryImpl` の 5 つの操作（`requestAuthorization`・`getAuthorizationStatus`・`add`・`getScheduled`・`getDelivered`）は `[weak self]` と `guard let self else { return }` を使うので、通知センターの callback の前に repository が解放されると完了が届かない。manager は repository を強く持つので manager の経路では起きない。公開の `NotificationRepositoryImpl` を一時の値で直に呼ぶと起きる。0e の前からある形。0e で repository は状態を持たない型になったので、`[weak self]` は何も守っていない（`TAG` だけを捕まえる形にできる）。ブリッジのための公開の整理（企画 4 章）と一緒に扱う
 
-### 6.1 0f の始めにすること（レビュー v1 から回したもの。ソースを変えるので、単体テストの監査表のレビューの後に崩さないよう 0f に回した）
+### 6.1 レビュー v1 から 0f の始めに回すとしたもの → 0e で入れた（2026-11-29）
 
-| # | 出どころ | すること |
+単体テストの監査表のレビュー v3（Codex。A 0・B 1・C 1）の B-1 でソースを直すことになったので、監査をもう一度回すのを 1 回で済ませるため、0f の始めに回した 4 件も同じ回に入れた（親の指示）。
+
+| # | 出どころ | 入れたこと |
 |---|---|---|
-| 1 | Claude C-1 | `MacDialogManager.alertShowHelp(_:)` の前のコメントを interface の事実に合わせる: 宣言は SDK の要求から main actor と推論される（swiftinterface は前も後も `@MainActor @preconcurrency`）。`MainActor.assumeIsolated` は実行時の確かめとして残す |
-| 2 | Claude C-4 | `MacDialogManager` の型のコメント「the main queue is not serviced until it closes」を、1a-6 で測った結果（`results/2026-11-22-macos-c-abi-stage0a-working-notes.md` の 2 章。決定 D-8 の 1a-6 の結果）を指す書き方にする |
-| 3 | Codex B-1 | `MacDialogManagerTests` に、不正なアイコンの設定（例: 値の無い `IconConfiguration(type: .systemSymbol)`）と有効なタイトル・ボタンで `.invalidConfiguration` が main で 1 回、main から呼んでも同期に届かないケースを足す（表示の前に失敗するので画面は出ない）。単体テストの監査表を直す |
-| 4 | Codex C-1 | `MacDialogManager` の DocC の「once ... on every path」を、ヘルプのボタンの例外つきにする（「ヘルプの通知を除き、終わりの結果は 1 回。今はヘルプを押したときも同じ完了に届く」。イベントに分けるのは 1b） |
+| 1 | 0e レビュー v1 の Claude C-1 | `MacDialogManager.alertShowHelp(_:)` の前のコメントを、宣言は SDK の要求から main actor と推論される（swiftinterface は前も後も `@MainActor @preconcurrency`）、`assumeIsolated` は実行時の確かめとして残す、に直した |
+| 2 | 同 Claude C-4 | `MacDialogManager` の型の DocC の「main キューは閉じるまで捌かれない」を、1a-6 で測った結果（`results/2026-11-22-macos-c-abi-stage0a-working-notes.md` の 2 章）を指す書き方にした（main キューと main actor の仕事が閉じるまで待つ） |
+| 3 | 同 Codex B-1 | `MacDialogManagerTests` に 2 件を足した: 不正なアイコンの設定（値の無い `IconConfiguration(type: .systemSymbol)`）と有効なタイトル・ボタンで、background から呼んで `.invalidConfiguration` が main で 1 回届く / main actor から呼んで `showDialog` が戻った後に届く。表示の前の検査で失敗するので、alert も画像も作らない |
+| 4 | 同 Codex C-1 | `MacDialogManager` の DocC の「全経路で 1 回」を、「終わりの結果は 1 回。`showsHelp` ではヘルプを押すたびに同じ完了に届くので、複数回呼ばれうる（イベントに分けるのは 2.0.0 で予定）」に直した |
+
+あわせて直したもの（監査表のレビュー v3）:
+
+- **B-1**: `ClipboardLogAuditTests.auditHasSubjects` が、ブリッジを外した後も 2 つの root と、2 つの root で測った下限（42 ファイル・170 式）を求めていた（1 root では必ず落ちる形。テストは流していないので、落ちたのを見たのではなく読んで分かった）。root の集合を `["MacLibrary/MacLibrary/Clipboard"]` と名指しで比べ、各 root がファイルを出すことを確かめる形にし、下限を今の 1 root の実測（41 ファイル・149 式。テストと同じ数え方を Python で写して数えた）のすぐ下の 40・140 にした。対象の欠けを見つける意味（root が消える・ファイルや呼び出しがまとめて消える）は保つ
+- **C-1**: 監査表の `ShareItemConverterTests` の理由に、UUID 付きの名前の一時ファイルに合成のデータを書いて `defer` で消す 2 件と、存在しない合成のパスで失敗を確かめる件があり、利用者のファイルを列挙も読みもしないことを書いた
 
 ## 7. 確かめたこと（この Mac ではビルドだけ）
 
@@ -306,11 +325,11 @@ Swift 6 で入る `DynamicActorIsolation` は、Objective-C から呼べる `@Ma
 | `MacLibraryTests/Notification/MacNotificationManagerTests.swift`（新） | 12 個（引数付きを含めて 17 ケース）: `show`（成功・失敗・検査の失敗）、`update`、`schedule`（成功・失敗）、`getScheduled`、`getDelivered`、`requestPermission`（成功・失敗）、`getAuthorizationStatus`、`registerCategory`（成功・検査の失敗）、`removeCategory`、`setBadgeCount`（成功・失敗）の完了が main で 1 回だけ来る。action handler を別のスレッドから設定できる。モックを使うので通知センターに届かない。`openNotificationSettings` はシステム設定を開くので入れていない |
 | `MacLibraryTests/Dialog/MacDialogManagerTests.swift`（新） | 5 個: 表示の前の失敗（タイトルが空、ボタンが無い、既定のボタンが 2 つ、`showOpenDialog` のタイトルが空）の完了が background から呼んでも main で 1 回だけ来る。main actor から呼んだとき、完了は `showDialog` が戻った後に来る（4.4 の変更を固定する。前の版なら失敗する）。構成の誤りだけを使うので、alert もパネルも作らず、画面に何も出ない |
 
-`@Test` の数は 308 → 328（+20。引数付きを数えると +25 ケース）。新しいスイートは 3.8 の監査のやり直しで `suites` に載せた（レビュー待ち）。
+`@Test` の数は 308 → 328（+20。引数付きを数えると +25 ケース）。3.8.1 の 2 件を足して 330（+27 ケース）。新しいスイートは 3.8 の監査のやり直しで `suites` に載せた（レビュー待ち）。
 
 ### 7.2 VM で確かめてほしいこと
 
-1. `MacLibraryTests` 全件（15 の VM と 26 の VM）。足した 25 ケースを含め全部通ること。0d の基準の件数とは +25 で合わない（iOS と同じく 0g の後の全件で基準を取り直す）
+1. `MacLibraryTests` 全件（15 の VM と 26 の VM）。足した 27 ケースを含め全部通ること。0d の基準の件数とは +27 で合わない（iOS と同じく 0g の後の全件で基準を取り直す）
 2. `MacLibraryExampleTests`（最小 macOS を 15.1 → 15.0 にしたので）
 3. UI テスト（`test_mac.sh --where vm` と `--where vm26`）のうち Dialog・Notification・Share の機能と共通のもの。基準と比べて changed=0 であること。特に Dialog の入力の誤り（表示の前の失敗）を見るテストがあれば、完了が非同期になった（4.4）ことで結果の行の出方が変わらないか
 4. 1a-6 の測り（出し方 A のまま）は 0f の後に流し直す（企画の 0f の行）。0e だけで流すなら、Dialog の間のほかの完了と取り消しの振る舞いが 0e の前と同じであること

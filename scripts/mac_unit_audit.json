@@ -2,17 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-29",
-  "auditedBy": "Claude (stage 0e; the stage 0d table re-read for the 0e changes)",
+  "auditedBy": "Claude (stage 0e re-audit)",
   "auditedModel": "Claude",
-  "review": {
-    "by": "Codex",
-    "model": "Codex",
-    "file": "artifact/topics/macos-c-abi/reviews/2026-11-23-macos-c-abi-unit-audit-review-v2.md",
-    "date": "2026-11-23",
-    "treeHash": "50c3fda00d98bfc548517118d37a034355940f7176a58db96b21bc1fdce99259",
-    "tableDigest": "50d23b41254626b9db0bfb4d68e4591817d408458cad011b5ad164244b013cb6"
-  },
-  "treeHash": "53fbaf54818c61db9cc7b9cf807dfa27c231cbc41ca589ba524fb217ed45a0f4",
+  "review": null,
+  "treeHash": "e57285fc9545b38b8d5abf013380313c0ff88b2a43cfa301e712e1300c432b4e",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -71,7 +64,7 @@
     {
       "suite": "ClipboardLogAuditTests",
       "file": "Clipboard/ClipboardLogAuditTests.swift",
-      "reason": "reads the Swift sources of MacLibrary/Clipboard through #filePath and checks their text (the tree is in treeHash; the Unity plugin's sources are no longer read since stage 0e)",
+      "reason": "reads the Swift sources of MacLibrary/Clipboard through #filePath and checks their text (the tree is in treeHash; since stage 0e the only root, named exactly by auditHasSubjects)",
       "allowed": []
     },
     {
@@ -101,13 +94,13 @@
     {
       "suite": "NotificationCategoryUseCasesTests",
       "file": "Notification/NotificationCategoryUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
       "allowed": []
     },
     {
       "suite": "NotificationDispatchUseCasesTests",
       "file": "Notification/NotificationDispatchUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
       "allowed": []
     },
     {
@@ -119,19 +112,25 @@
     {
       "suite": "NotificationQueryUseCasesTests",
       "file": "Notification/NotificationQueryUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
       "allowed": []
     },
     {
       "suite": "NotificationScheduleUseCasesTests",
       "file": "Notification/NotificationScheduleUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
+      "allowed": []
+    },
+    {
+      "suite": "MacNotificationManagerTests",
+      "file": "Notification/MacNotificationManagerTests.swift",
+      "reason": "MacNotificationManager(repository:) over MockNotificationRepository only: no shared instance, no setup(), no NotificationRepositoryImpl, so UNUserNotificationCenter and the authorization are never reached; requestPermission and setBadgeCount go to the mock; openNotificationSettings (NSWorkspace) is not called; the handler setters only write a Mutex",
       "allowed": []
     },
     {
       "suite": "MacShareManagerTests",
       "file": "Share/MacShareManagerTests.swift",
-      "reason": "the manager over MockShareRepository",
+      "reason": "the manager over MockShareRepository (MacShareManager(repository:) builds no ShareRepositoryImpl or SharePickerPresenter); the stage 0e cases start from a global queue and record the thread through MainThreadCallRecorder",
       "allowed": []
     },
     {
@@ -143,13 +142,19 @@
     {
       "suite": "ShareItemConverterTests",
       "file": "Share/ShareItemConverterTests.swift",
-      "reason": "item conversion only; no picker or service",
+      "reason": "item conversion only; no picker or service. Two cases write synthetic data to a UUID-named temporary file and delete it with defer; the others check missing synthetic paths (file existence, NSImage(contentsOfFile:) on a path that does not exist) and build URLs without opening them. It lists or reads none of the user's files",
       "allowed": []
     },
     {
       "suite": "ShareUseCasesTests",
       "file": "Share/ShareUseCasesTests.swift",
-      "reason": "use cases over MockShareRepository",
+      "reason": "use cases over MockShareRepository (main actor since stage 0e)",
+      "allowed": []
+    },
+    {
+      "suite": "MacDialogManagerTests",
+      "file": "Dialog/MacDialogManagerTests.swift",
+      "reason": "MacDialogManager.shared with configuration errors only (empty title, no buttons, two default buttons, an icon that fails validation, open panel with an empty title): showDialog and showOpenDialog return before the block that presents, so no NSAlert, NSOpenPanel or NSSavePanel is created and nothing reaches the screen (the failure itself is queued on the main queue); the icon is only validated, no image is built; the shared init only logs",
       "allowed": []
     }
   ],
@@ -236,16 +241,6 @@
       "suite": "SharePickerPresenterTests",
       "file": "Share/SharePickerPresenterTests.swift",
       "reason": "a 50 ms fixed wait guards a real Mail compose (U-29: VM only until fixed)"
-    },
-    {
-      "suite": "MacDialogManagerTests",
-      "file": "Dialog/MacDialogManagerTests.swift",
-      "reason": "calls MacDialogManager.shared, which presents an application-modal alert or panel if a configuration check ever passed (stage 0e; VM only)"
-    },
-    {
-      "suite": "MacNotificationManagerTests",
-      "file": "Notification/MacNotificationManagerTests.swift",
-      "reason": "drives MacNotificationManager through the mock repository only, but is new in stage 0e and not yet reviewed; VM only until the next review"
     }
   ]
 }

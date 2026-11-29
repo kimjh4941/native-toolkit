@@ -279,13 +279,19 @@ public struct SaveDialogResult: Sendable {
 ///
 /// - Thread Safety: The `show*` methods can be called from any thread. All UI presentation is
 ///   marshalled onto the main thread with `DispatchQueue.main.async`, where the alert or panel runs
-///   `runModal()` (application-modal; the main queue is not serviced until it closes).
-/// - Completion: Called on the main thread, once, asynchronously, on every path. A configuration
-///   error found before presentation (empty title, no buttons, more than one default button, an
-///   invalid icon) is also delivered on the main queue, never on the calling thread. The completion
-///   type is `@MainActor @Sendable`: the closure may be created on any thread and runs on the main
-///   actor. With `showsHelp`, the help button reports through the same completion before the
-///   dialog closes (see `DialogResult`).
+///   `runModal()` (application-modal). While it is open, other work queued on the main queue and on
+///   the main actor waits until it closes (measured in stage 1a-6 of the macOS C ABI topic,
+///   `artifact/topics/macos-c-abi/results/2026-11-22-macos-c-abi-stage0a-working-notes.md`,
+///   chapter 2).
+/// - Completion: Called on the main thread, always asynchronously. The final result (the button
+///   that closed the alert, the panel's selection or cancellation, or an error) is delivered once.
+///   A configuration error found before presentation (empty title, no buttons, more than one
+///   default button, an invalid icon) is also delivered on the main queue, never on the calling
+///   thread. The completion type is `@MainActor @Sendable`: the closure may be created on any
+///   thread and runs on the main actor.
+/// - Important: With `showsHelp`, each press of the help button is currently delivered to the same
+///   completion (with `helpButtonPressed == true`) before the final result, so that completion can
+///   be called more than once. Separating the help button into an event is planned for 2.0.0.
 /// - Usage: Call the relevant `show*` method with a completion closure to receive a typed `Result`.
 public final class MacDialogManager: NSObject, Sendable {
     /// Internal tag for logging.
@@ -834,9 +840,11 @@ public final class MacDialogManager: NSObject, Sendable {
 }
 
 extension MacDialogManager: NSAlertDelegate {
-    // `alertShowHelp(_:)` is a main-actor requirement in the SDK (`NS_SWIFT_UI_ACTOR`), so AppKit
-    // calls it on the main thread. The witness stays nonisolated (its declaration is unchanged) and
-    // enters the main actor with `assumeIsolated`, which checks that at run time.
+    // `alertShowHelp(_:)` is a main-actor requirement in the SDK (`NS_SWIFT_UI_ACTOR`), and the
+    // witness is inferred main actor from it (the module interface declares it `@MainActor
+    // @preconcurrency`, before and after stage 0e), so AppKit calls it on the main thread.
+    // `assumeIsolated` stays as a run-time check of that: off the main thread it stops the process
+    // instead of touching `helpButtonHandler` from another thread.
     public func alertShowHelp(_ alert: NSAlert) -> Bool {
         Log.d(TAG, "Help button pressed")
         MainActor.assumeIsolated {

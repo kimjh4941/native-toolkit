@@ -167,20 +167,21 @@ struct ClipboardLogAuditTests {
     func auditHasSubjects() {
         // A pass that examined nothing would be worthless. This suite exists because the
         // bridge's own audit passed for three rounds while looking at almost nothing.
-        // Each root must contribute. A floor cannot express this: dropping the plugin root
-        // leaves 41 files and 149 expressions, which cleared the previous 33 / 110 floor and
-        // would have hidden the very gap that root was added to close (R-S4-M3).
+        // The audited roots are named exactly, and each must contribute: a floor alone cannot
+        // tell a missing root from a smaller tree (R-S4-M3). Since stage 0e (D-22) the only root
+        // is the library's; the plugin's façade left the build and is removed in stage 3.
+        let expectedRoots: Set<String> = ["MacLibrary/MacLibrary/Clipboard"]
         let roots = Set(Self.sources.map(\.root))
-        #expect(roots.count == 2, "audited roots: \(roots.sorted())")
-        for root in roots {
+        #expect(roots == expectedRoots, "audited roots: \(roots.sorted())")
+        for root in expectedRoots {
             let files = Self.sources.filter { $0.root == root }
             #expect(!files.isEmpty, "\(root) contributed no file")
         }
 
-        // Measured 43 files and 186 expressions across both roots. The floor sits just under
-        // that so a file or a batch of calls going missing is noticed too.
-        #expect(Self.sources.count >= 42, "found \(Self.sources.count) source files")
-        #expect(interpolations().count >= 170,
+        // Measured 41 files and 149 expressions in the library's root (stage 0e). The floor
+        // sits just under that so a file or a batch of calls going missing is noticed too.
+        #expect(Self.sources.count >= 40, "found \(Self.sources.count) source files")
+        #expect(interpolations().count >= 140,
                 "found \(interpolations().count) logged expressions")
     }
 
