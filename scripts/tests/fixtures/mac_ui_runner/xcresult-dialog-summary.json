@@ -12,7 +12,7 @@
       },
       "expectedFailures" : 0,
       "failedTests" : 0,
-      "passedTests" : 17,
+      "passedTests" : 21,
       "skippedTests" : 0,
       "testPlanConfiguration" : {
         "configurationId" : "1",
@@ -23,11 +23,11 @@
   "environmentDescription" : "MacLibraryExample · Built with macOS 15.8.3",
   "expectedFailures" : 0,
   "failedTests" : 0,
-  "finishTime" : 1795395642.732,
-  "passedTests" : 17,
+  "finishTime" : 1795993765.715,
+  "passedTests" : 21,
   "result" : "Passed",
   "skippedTests" : 0,
-  "startTime" : 1795395381.794,
+  "startTime" : 1795993450.052,
   "statistics" : [
 
   ],
@@ -38,9 +38,9 @@
   "topInsights" : [
     {
       "category" : "Longest Test Runs",
-      "impact" : "13% of duration",
-      "text" : "1 longest test run with outlier durations exceeding 33.98s (three standard deviations)"
+      "impact" : "11% of duration",
+      "text" : "1 longest test run with outlier durations exceeding 32.89s (three standard deviations)"
     }
   ],
-  "totalTestCount" : 17
+  "totalTestCount" : 21
 }

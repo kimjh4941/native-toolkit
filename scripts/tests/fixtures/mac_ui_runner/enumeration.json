@@ -162,7 +162,19 @@
           "identifier" : "MacLibraryExampleUITests/DialogUITests/testD17_eachPanelCancelCompletesOnce()"
         },
         {
+          "identifier" : "MacLibraryExampleUITests/DialogUITests/testD18_queuedDialogsOpenOneAfterTheOther()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/DialogUITests/testD19_aCancelledDialogCompletesAndCloses()"
+        },
+        {
           "identifier" : "MacLibraryExampleUITests/DialogUITests/testD1_showDialogOK()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/DialogUITests/testD20_theMainQueueRunsWhileADialogIsOpen()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/DialogUITests/testD21_aDialogCancelledUnderTheAppsAlertClosesAfterIt()"
         },
         {
           "identifier" : "MacLibraryExampleUITests/DialogUITests/testD2_showDialogCancel()"
@@ -247,6 +259,9 @@
         },
         {
           "identifier" : "MacLibraryExampleUITests/NotificationEventUITests/testN24_replyAction()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/NotificationEventUITests/testN25_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore()"
         },
         {
           "identifier" : "MacLibraryExampleUITests/NotificationPermissionUITests/testNP1_requestPermissionAllow()"
@@ -342,7 +357,16 @@
           "identifier" : "MacLibraryExampleUITests/ShareUITests/testS17_shareUnknownServiceFails()"
         },
         {
+          "identifier" : "MacLibraryExampleUITests/ShareUITests/testS18_shareAnchoredToViewFollowsTheAnchor()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/ShareUITests/testS19_twoSharesAtOnceShowOnePicker()"
+        },
+        {
           "identifier" : "MacLibraryExampleUITests/ShareUITests/testS1_shareTextPickerEscape()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/ShareUITests/testS20_aShareWaitsForTheLibrarysDialog()"
         },
         {
           "identifier" : "MacLibraryExampleUITests/ShareUITests/testS2_shareTextCopy()"

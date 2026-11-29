@@ -19,7 +19,8 @@ harness runs these tests in the VM only (scripts/tests/mac_ui_runner_mutations.p
 
 The fixtures in fixtures/mac_ui_runner/ are real output of Xcode 26.3 in the VM (macOS 15.8.3), stage
 0d (2026-11-23; enumeration.json and the otool files taken again on 2026-11-28 in the 15 VM with the U-30 probes
-and the rule tests), with the VM's home folder replaced by <home>:
+and the rule tests; all seven taken again on 2026-11-30 in the 15 VM from the 1b tree feb7eceb), with the VM's home
+folder replaced by <home>:
   enumeration.json        -enumerate-tests -test-enumeration-style flat -test-enumeration-format json
                           (the UI tests and MacLibraryExampleTests)
   unit-enumeration.json   the same for the MacLibrary scheme (MacLibraryTests)
@@ -169,7 +170,7 @@ class Names(unittest.TestCase):
 class Enumeration(unittest.TestCase):
     def test_the_real_enumeration_matches_the_declarations(self):
         ids = enumeration()
-        self.assertEqual(len(ids), 127)  # + 4 SupportRuleTests (v7, vm26) and the 5 U-30 probes (mac26 4, mac26-reply 1)
+        self.assertEqual(len(ids), 135)  # + 4 SupportRuleTests (v7, vm26), the 5 U-30 probes (mac26 4, mac26-reply 1) and 1b (D18-D21, S18-S20, N25)
         self.assertEqual(r.check_enumeration(ids, declarations()), [])
 
     def test_unit_tests_and_the_base_class_are_dropped(self):
@@ -261,7 +262,7 @@ class Selection(unittest.TestCase):
         table = declarations()
         self.assertFalse([k for k in keys if set(table[k]) & set(r.VM_ONLY_CATEGORIES)])
         self.assertFalse(keys & set(r.MAC_DEFERRED_TESTS))
-        self.assertEqual(len(selected), 103)
+        self.assertEqual(len(selected), 111)
         reasons = {r.key_from_enumeration_id(i): reason for i, _, reason in excluded}
         self.assertEqual(reasons["NotificationPermissionUITests/testNP1_requestPermissionAllow"], "vmOnly")
         self.assertEqual(reasons["ShareUITests/testS2_shareTextCopy"], "ownerUnverified")
@@ -292,7 +293,7 @@ class Selection(unittest.TestCase):
         with self.assertRaises(r.RunnerError):
             r.select_tests(enumeration(), declarations(), "vm", "15", ["panels"])
         selected, excluded = r.select_tests(enumeration(), declarations(), "vm", "15", [])
-        self.assertEqual(len(selected), 117)
+        self.assertEqual(len(selected), 125)
         probes = set().union(*r.QUALIFICATION_ONLY_TESTS.values())
         self.assertEqual(sorted(k for k in keys_of(i for i, _, _ in excluded) if k not in probes), sorted(r.OS_ONLY_TESTS))
         self.assertTrue(all(reason == ("qualificationOnly" if r.key_from_enumeration_id(i) in probes else "osOnly")
@@ -975,7 +976,7 @@ class Results(unittest.TestCase):
         records, stop = r.record_invocation({"name": "DialogUITests", "expected": keys, "timeout": 60}, tests, summary, 0,
                                             False, VOCABULARY)
         self.assertFalse(stop)
-        self.assertEqual(len(records), 17)
+        self.assertEqual(len(records), 21)
         self.assertTrue(all(x["result"] == "passed" and x["seconds"] > 0 for x in records))
 
     def test_the_real_unit_results(self):
@@ -985,8 +986,8 @@ class Results(unittest.TestCase):
         self.assertEqual(len({x["test"] for x in records}), len(records))
         # Nested suites keep three parts; parameterized tests count their expanded runs.
         self.assertTrue(any(x["test"].count("/") == 3 for x in records))
-        self.assertEqual(sum(x["runs"] for x in records), 352)
-        self.assertEqual(len(records), 308)
+        self.assertEqual(sum(x["runs"] for x in records), 628)
+        self.assertEqual(len(records), 498)
 
     def test_unit_results_must_be_the_planned_set(self):
         text = fixture("xcresult-unit-tests.json")
@@ -1678,7 +1679,7 @@ class Baseline(unittest.TestCase):
         plan = r.make_plan("vm", enumeration(), declarations(), (), None, "15", "a", "b", [], True, None)
         results = {"MacLibraryExampleUITests/" + D1: "passed"}
         baseline = r.make_baseline({"os": "15.8.3"}, plan, results, {D1: 3.0}, "2026-11-23T00:00:00+00:00")
-        self.assertEqual(len(baseline["eligible"]), 117)
+        self.assertEqual(len(baseline["eligible"]), 125)
         self.assertEqual(baseline["executed"], [D1])  # the same form as eligible (Codex v2 B-5)
         snapshot = {"scripts/test_mac.sh": "1" * 64}
         named = r.make_baseline({"os": "15.8.3"}, dict(plan, runnerFiles=snapshot), results, {}, "2026-11-23T00:00:00+00:00")

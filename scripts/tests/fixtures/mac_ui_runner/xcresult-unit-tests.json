@@ -18,6 +18,149 @@
             {
               "children" : [
                 {
+                  "name" : "eachPressCallsOnHelpWhileTheRequestIsOpen()",
+                  "nodeIdentifier" : "AlertHelpDelegateTests/eachPressCallsOnHelpWhileTheRequestIsOpen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/AlertHelpDelegateTests/eachPressCallsOnHelpWhileTheRequestIsOpen()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "noPressIsReportedAfterTheRequestCompleted()",
+                  "nodeIdentifier" : "AlertHelpDelegateTests/noPressIsReportedAfterTheRequestCompleted()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/AlertHelpDelegateTests/noPressIsReportedAfterTheRequestCompleted()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aHelpButtonWithoutAHandlerIsStillHandled()",
+                  "nodeIdentifier" : "AlertHelpDelegateTests/aHelpButtonWithoutAHandlerIsStillHandled()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/AlertHelpDelegateTests/aHelpButtonWithoutAHandlerIsStillHandled()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AlertHelpDelegateTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/AlertHelpDelegateTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "a detection with a box answers once when not cancelled",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/answersWhenNotCancelled()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/answersWhenNotCancelled()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancelling a waiting detection completes it at once and drops the late answer",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/cancelWhileWaiting()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/cancelWhileWaiting()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "the async form throws cancelled when cancelled from another thread",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/cancelFromAnotherThread()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/cancelFromAnotherThread()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "a cancellation before the detection never starts it",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/cancelBeforeStart()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/cancelBeforeStart()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "a cancellation right after the call never starts the detection",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/cancelRightAfterTheCall()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/cancelRightAfterTheCall()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "a box already used fails the second request only",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/reusedBox()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/reusedBox()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "a failure of the detection passes through once",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/failurePassesThrough()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/failurePassesThrough()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "67587 and NSUserCancelledError are refusals; other errors are failures",
+                  "nodeIdentifier" : "ClipboardCancellableDetectionTests/refusalMapping()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests/refusalMapping()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "Clipboard cancellable detection",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardCancellableDetectionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "changing the interval does not lose a change the registrations have not received",
+                  "nodeIdentifier" : "ClipboardChangeHubTests/intervalChangesKeepUndeliveredChanges()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeHubTests/intervalChangesKeepUndeliveredChanges()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "a scope is polled at the shortest interval of its registrations, and stops with the last",
+                  "nodeIdentifier" : "ClipboardChangeHubTests/intervalsFollowTheRegistrations()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeHubTests/intervalsFollowTheRegistrations()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "every registration of a scope receives its changes, in order; a removed one stops",
+                  "nodeIdentifier" : "ClipboardChangeHubTests/everyRegistrationReceives()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeHubTests/everyRegistrationReceives()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "a registration removed by an earlier handler of the same change is not called",
+                  "nodeIdentifier" : "ClipboardChangeHubTests/removalDuringDelivery()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeHubTests/removalDuringDelivery()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "an invalid interval or an unreadable scope registers nothing and keeps the others",
+                  "nodeIdentifier" : "ClipboardChangeHubTests/failuresRegisterNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeHubTests/failuresRegisterNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "startObserving holds one registration of the hub, and stopObserving removes only it",
+                  "nodeIdentifier" : "ClipboardChangeHubTests/startObservingIsOneSlot()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeHubTests/startObservingIsOneSlot()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "Clipboard change hub",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeHubTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
                   "name" : "IT-09: a restart that cannot resolve its scope leaves the existing observation running",
                   "nodeIdentifier" : "ClipboardChangeMonitorTests/failedRestartKeepsExistingObservation()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardChangeMonitorTests/failedRestartKeepsExistingObservation()",
@@ -539,9 +682,9 @@
                   "result" : "Passed"
                 },
                 {
-                  "name" : "error codes do not collide with the bridge band",
-                  "nodeIdentifier" : "ClipboardErrorTests/noBridgeCollision()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardErrorTests/noBridgeCollision()",
+                  "name" : "error codes do not collide with the Dialog band",
+                  "nodeIdentifier" : "ClipboardErrorTests/noDialogCollision()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardErrorTests/noDialogCollision()",
                   "nodeType" : "Test Case",
                   "result" : "Passed"
                 },
@@ -576,35 +719,6 @@
               ],
               "name" : "ClipboardError",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardErrorTests",
-              "nodeType" : "Test Suite",
-              "result" : "Passed"
-            },
-            {
-              "children" : [
-                {
-                  "name" : "every logged expression is a count, a flag, or goes through ClipboardLog",
-                  "nodeIdentifier" : "ClipboardLogAuditTests/noValueReachesTheLogVerbatim()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardLogAuditTests/noValueReachesTheLogVerbatim()",
-                  "nodeType" : "Test Case",
-                  "result" : "Passed"
-                },
-                {
-                  "name" : "the audit actually inspects the sources",
-                  "nodeIdentifier" : "ClipboardLogAuditTests/auditHasSubjects()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardLogAuditTests/auditHasSubjects()",
-                  "nodeType" : "Test Case",
-                  "result" : "Passed"
-                },
-                {
-                  "name" : "a creation request never logs its name",
-                  "nodeIdentifier" : "ClipboardLogAuditTests/requestIsHashed()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardLogAuditTests/requestIsHashed()",
-                  "nodeType" : "Test Case",
-                  "result" : "Passed"
-                }
-              ],
-              "name" : "Clipboard log redaction",
-              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardLogAuditTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },
@@ -727,6 +841,8 @@
                   "result" : "Passed"
                 },
                 {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
                   "name" : "PT-01: every provider is loaded and returned",
                   "nodeIdentifier" : "ClipboardPasteLoaderTests/loadsEveryProvider()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardPasteLoaderTests/loadsEveryProvider()",
@@ -741,8 +857,6 @@
                   "result" : "Passed"
                 },
                 {
-                  "duration" : "1s",
-                  "durationInSeconds" : 1,
                   "name" : "PT-02: one failure does not stop the others",
                   "nodeIdentifier" : "ClipboardPasteLoaderTests/partialFailure()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardPasteLoaderTests/partialFailure()",
@@ -824,6 +938,8 @@
                   "result" : "Passed"
                 },
                 {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
                   "name" : "H-4: a second press delivers its own result",
                   "nodeIdentifier" : "ClipboardPasteLoaderTests/secondPressDelivers()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardPasteLoaderTests/secondPressDelivers()",
@@ -831,8 +947,6 @@
                   "result" : "Passed"
                 },
                 {
-                  "duration" : "1s",
-                  "durationInSeconds" : 1,
                   "name" : "H-4: a new press supersedes one still running",
                   "nodeIdentifier" : "ClipboardPasteLoaderTests/newPressSupersedesRunning()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ClipboardPasteLoaderTests/newPressSupersedesRunning()",
@@ -920,6 +1034,34 @@
                   "name" : "PT-08: releasing the container view cancels the paste",
                   "nodeIdentifier" : "PasteButtonLifetimeTests/deinitCancelsPaste()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PasteButtonLifetimeTests/deinitCancelsPaste()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "PT-08: releasing the cancellation holder on main cancels before the release returns",
+                  "nodeIdentifier" : "PasteButtonLifetimeTests/cancellationReleasedOnMainRunsInPlace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PasteButtonLifetimeTests/cancellationReleasedOnMainRunsInPlace()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "PT-08: releasing the cancellation holder off main cancels on main, once, without stopping",
+                  "nodeIdentifier" : "PasteButtonLifetimeTests/cancellationReleasedOffMainRunsOnMainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PasteButtonLifetimeTests/cancellationReleasedOffMainRunsOnMainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "PT-08: a view released off main while a result is delivered stops it before onPaste",
+                  "nodeIdentifier" : "PasteButtonLifetimeTests/viewReleasedOffMainDuringDeliveryDropsTheResult()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PasteButtonLifetimeTests/viewReleasedOffMainDuringDeliveryDropsTheResult()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "PT-08: releasing the lifetime on main closes the gate and cancels before returning",
+                  "nodeIdentifier" : "PasteButtonLifetimeTests/lifetimeReleasedOnMainClosesAndCancelsInPlace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PasteButtonLifetimeTests/lifetimeReleasedOnMainClosesAndCancelsInPlace()",
                   "nodeType" : "Test Case",
                   "result" : "Passed"
                 },
@@ -1699,6 +1841,163 @@
             {
               "children" : [
                 {
+                  "name" : "applicationModalRunsWithoutAnyWindow()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/applicationModalRunsWithoutAnyWindow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/applicationModalRunsWithoutAnyWindow()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "foregroundOrAMissingWindowFailsWithoutBuildingTheDialog()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/foregroundOrAMissingWindowFailsWithoutBuildingTheDialog()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/foregroundOrAMissingWindowFailsWithoutBuildingTheDialog()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aBoxClosedBeforeTheStartIsNotPresented()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/aBoxClosedBeforeTheStartIsNotPresented()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/aBoxClosedBeforeTheStartIsNotPresented()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancelledBySystemAndUnknownResponses()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/cancelledBySystemAndUnknownResponses()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/cancelledBySystemAndUnknownResponses()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aButtonReturnedAfterTheCancellationIsIgnored()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/aButtonReturnedAfterTheCancellationIsIgnored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/aButtonReturnedAfterTheCancellationIsIgnored()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancellingTheOpenDialogAbortsItThroughTheQueue()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/cancellingTheOpenDialogAbortsItThroughTheQueue()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/cancellingTheOpenDialogAbortsItThroughTheQueue()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "endPresentationOutsideTheSessionDoesNotAbort()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/endPresentationOutsideTheSessionDoesNotAbort()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/endPresentationOutsideTheSessionDoesNotAbort()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "everyOutcomeHasItsDialogError()",
+                  "nodeIdentifier" : "DialogPresentationItemTests/everyOutcomeHasItsDialogError()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests/everyOutcomeHasItsDialogError()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DialogPresentationItemTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogPresentationItemTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "theConstantsAreTheMeasuredValues()",
+                  "nodeIdentifier" : "DialogResponseMapperTests/theConstantsAreTheMeasuredValues()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests/theConstantsAreTheMeasuredValues()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "eachButtonOfTheAlertIsItsIndex()",
+                  "nodeIdentifier" : "DialogResponseMapperTests/eachButtonOfTheAlertIsItsIndex()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests/eachButtonOfTheAlertIsItsIndex()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "anUnknownAlertResponseFails()",
+                  "nodeIdentifier" : "DialogResponseMapperTests/anUnknownAlertResponseFails()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests/anUnknownAlertResponseFails()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "abortStopAndCancelOfAnAlertAreCancelledBySystem()",
+                  "nodeIdentifier" : "DialogResponseMapperTests/abortStopAndCancelOfAnAlertAreCancelledBySystem()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests/abortStopAndCancelOfAnAlertAreCancelledBySystem()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theOpenPanel()",
+                  "nodeIdentifier" : "DialogResponseMapperTests/theOpenPanel()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests/theOpenPanel()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theSavePanel()",
+                  "nodeIdentifier" : "DialogResponseMapperTests/theSavePanel()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests/theSavePanel()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theLogNamesHoldNoUserValues()",
+                  "nodeIdentifier" : "DialogResponseMapperTests/theLogNamesHoldNoUserValues()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests/theLogNamesHoldNoUserValues()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DialogResponseMapperTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/DialogResponseMapperTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "keepsTheDomainAndTheCodeOfAnNSError()",
+                  "nodeIdentifier" : "FailureDetailTests/keepsTheDomainAndTheCodeOfAnNSError()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/FailureDetailTests/keepsTheDomainAndTheCodeOfAnNSError()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "keepsNothingElse()",
+                  "nodeIdentifier" : "FailureDetailTests/keepsNothingElse()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/FailureDetailTests/keepsNothingElse()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "bridgesASwiftErrorAsSwiftDoes()",
+                  "nodeIdentifier" : "FailureDetailTests/bridgesASwiftErrorAsSwiftDoes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/FailureDetailTests/bridgesASwiftErrorAsSwiftDoes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "equalityComparesDomainAndCode()",
+                  "nodeIdentifier" : "FailureDetailTests/equalityComparesDomainAndCode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/FailureDetailTests/equalityComparesDomainAndCode()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FailureDetailTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/FailureDetailTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
                   "name" : "small content is written directly",
                   "nodeIdentifier" : "LazyDataProviderTests/smallContentIsDirect()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LazyDataProviderTests/smallContentIsDirect()",
@@ -1785,6 +2084,60 @@
               ],
               "name" : "Lazy data provision",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LazyDataProviderTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "4s",
+                  "durationInSeconds" : 4,
+                  "name" : "every logged value carries privacy and is a shape, or private and not a secret",
+                  "nodeIdentifier" : "LibraryLogAuditTests/noValueReachesTheLogVerbatim()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryLogAuditTests/noValueReachesTheLogVerbatim()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "4s",
+                  "durationInSeconds" : 4,
+                  "name" : "the audit actually inspects the sources",
+                  "nodeIdentifier" : "LibraryLogAuditTests/auditHasSubjects()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryLogAuditTests/auditHasSubjects()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "the rules reject what they should",
+                  "nodeIdentifier" : "LibraryLogAuditTests/theRulesRejectSecrets()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryLogAuditTests/theRulesRejectSecrets()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "pasteboard names, type identifiers and file names never reach the log",
+                  "nodeIdentifier" : "LibraryLogAuditTests/namesAreReduced()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryLogAuditTests/namesAreReduced()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "the ownership of a named pasteboard logs the hashed name",
+                  "nodeIdentifier" : "LibraryLogAuditTests/ownershipLogsTheHash()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryLogAuditTests/ownershipLogsTheHash()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "a creation request never logs its name",
+                  "nodeIdentifier" : "LibraryLogAuditTests/requestIsHashed()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryLogAuditTests/requestIsHashed()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "Library log redaction",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryLogAuditTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },
@@ -1904,6 +2257,108 @@
             {
               "children" : [
                 {
+                  "name" : "aBoxThatIsAlreadyUsedIsAnInvalidRequest()",
+                  "nodeIdentifier" : "MacDialogManagerRequestTests/aBoxThatIsAlreadyUsedIsAnInvalidRequest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerRequestTests/aBoxThatIsAlreadyUsedIsAnInvalidRequest()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aFailedCheckCompletesOnceAsynchronously()",
+                  "nodeIdentifier" : "MacDialogManagerRequestTests/aFailedCheckCompletesOnceAsynchronously()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerRequestTests/aFailedCheckCompletesOnceAsynchronously()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theAsyncFormThrowsTheError()",
+                  "nodeIdentifier" : "MacDialogManagerRequestTests/theAsyncFormThrowsTheError()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerRequestTests/theAsyncFormThrowsTheError()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aCancellationBeforeTheRequestCompletesItOnce()",
+                  "nodeIdentifier" : "MacDialogManagerRequestTests/aCancellationBeforeTheRequestCompletesItOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerRequestTests/aCancellationBeforeTheRequestCompletesItOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theSavePanelOfOneXChecksItsTitle()",
+                  "nodeIdentifier" : "MacDialogManagerRequestTests/theSavePanelOfOneXChecksItsTitle()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerRequestTests/theSavePanelOfOneXChecksItsTitle()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "MacDialogManagerRequestTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerRequestTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "showDialogEmptyTitleCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifier" : "MacDialogManagerTests/showDialogEmptyTitleCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests/showDialogEmptyTitleCompletesOnMainOnceFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "showDialogNoButtonsCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifier" : "MacDialogManagerTests/showDialogNoButtonsCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests/showDialogNoButtonsCompletesOnMainOnceFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "showDialogTwoDefaultButtonsCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifier" : "MacDialogManagerTests/showDialogTwoDefaultButtonsCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests/showDialogTwoDefaultButtonsCompletesOnMainOnceFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "showOpenDialogEmptyTitleCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifier" : "MacDialogManagerTests/showOpenDialogEmptyTitleCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests/showOpenDialogEmptyTitleCompletesOnMainOnceFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "showDialogInvalidIconCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifier" : "MacDialogManagerTests/showDialogInvalidIconCompletesOnMainOnceFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests/showDialogInvalidIconCompletesOnMainOnceFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "showDialogInvalidIconIsAsynchronousOnMain()",
+                  "nodeIdentifier" : "MacDialogManagerTests/showDialogInvalidIconIsAsynchronousOnMain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests/showDialogInvalidIconIsAsynchronousOnMain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "showDialogEarlyFailureIsAsynchronousOnMain()",
+                  "nodeIdentifier" : "MacDialogManagerTests/showDialogEarlyFailureIsAsynchronousOnMain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests/showDialogEarlyFailureIsAsynchronousOnMain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "MacDialogManagerTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacDialogManagerTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
                   "name" : "example()",
                   "nodeIdentifier" : "MacLibraryTests/example()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacLibraryTests/example()",
@@ -1913,6 +2368,186 @@
               ],
               "name" : "MacLibraryTests",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacLibraryTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "showCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifier" : "MacNotificationManagerTests/showCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/showCompletesOnMainOnce(shouldFail:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "showValidationFailureCompletesOnMainOnce()",
+                  "nodeIdentifier" : "MacNotificationManagerTests/showValidationFailureCompletesOnMainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/showValidationFailureCompletesOnMainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "updateCompletesOnMainOnce()",
+                  "nodeIdentifier" : "MacNotificationManagerTests/updateCompletesOnMainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/updateCompletesOnMainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "scheduleCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifier" : "MacNotificationManagerTests/scheduleCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/scheduleCompletesOnMainOnce(shouldFail:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "getScheduledCompletesOnMainOnce()",
+                  "nodeIdentifier" : "MacNotificationManagerTests/getScheduledCompletesOnMainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/getScheduledCompletesOnMainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "getDeliveredCompletesOnMainOnce()",
+                  "nodeIdentifier" : "MacNotificationManagerTests/getDeliveredCompletesOnMainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/getDeliveredCompletesOnMainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "requestPermissionCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifier" : "MacNotificationManagerTests/requestPermissionCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/requestPermissionCompletesOnMainOnce(shouldFail:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "getAuthorizationStatusCompletesOnMainOnce()",
+                  "nodeIdentifier" : "MacNotificationManagerTests/getAuthorizationStatusCompletesOnMainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/getAuthorizationStatusCompletesOnMainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"cat-1\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "registerCategoryCompletesOnMainOnce(id:)",
+                  "nodeIdentifier" : "MacNotificationManagerTests/registerCategoryCompletesOnMainOnce(id:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/registerCategoryCompletesOnMainOnce(id:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "removeCategoryCompletesOnMainOnce()",
+                  "nodeIdentifier" : "MacNotificationManagerTests/removeCategoryCompletesOnMainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/removeCategoryCompletesOnMainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "setBadgeCountCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifier" : "MacNotificationManagerTests/setBadgeCountCompletesOnMainOnce(shouldFail:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/setBadgeCountCompletesOnMainOnce(shouldFail:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "actionHandlersCanBeSetFromAnotherThread()",
+                  "nodeIdentifier" : "MacNotificationManagerTests/actionHandlersCanBeSetFromAnotherThread()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests/actionHandlersCanBeSetFromAnotherThread()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "MacNotificationManagerTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacNotificationManagerTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },
@@ -1954,6 +2589,29 @@
                   "result" : "Passed"
                 },
                 {
+                  "name" : "shareCompletionRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeIdentifier" : "MacShareManagerTests/shareCompletionRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacShareManagerTests/shareCompletionRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "shareEmptyItemsFailureRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeIdentifier" : "MacShareManagerTests/shareEmptyItemsFailureRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacShareManagerTests/shareEmptyItemsFailureRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "shareViaServiceCompletionRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeIdentifier" : "MacShareManagerTests/shareViaServiceCompletionRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacShareManagerTests/shareViaServiceCompletionRunsOnMainOnceWhenCalledFromBackground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
                   "name" : "shareAsyncReturnsResult()",
                   "nodeIdentifier" : "MacShareManagerTests/shareAsyncReturnsResult()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacShareManagerTests/shareAsyncReturnsResult()",
@@ -1977,6 +2635,133 @@
               ],
               "name" : "MacShareManagerTests",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/MacShareManagerTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "theHeadStartsFromARunLoopBlockNotInsideEnqueue()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/theHeadStartsFromARunLoopBlockNotInsideEnqueue()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/theHeadStartsFromARunLoopBlockNotInsideEnqueue()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "itemsStartInOrderOneAtATime()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/itemsStartInOrderOneAtATime()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/itemsStartInOrderOneAtATime()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aRequestQueuedWhileOneIsShownWaits()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/aRequestQueuedWhileOneIsShownWaits()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/aRequestQueuedWhileOneIsShownWaits()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "anItemWhoseBoxClosedBeforeItStartedIsDropped()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/anItemWhoseBoxClosedBeforeItStartedIsDropped()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/anItemWhoseBoxClosedBeforeItStartedIsDropped()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aSecondFinishedCallIsIgnored()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/aSecondFinishedCallIsIgnored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/aSecondFinishedCallIsIgnored()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancellingAWaitingRequestRemovesIt()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/cancellingAWaitingRequestRemovesIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/cancellingAWaitingRequestRemovesIt()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancellingTheInnermostShownDialogAbortsItAtOnce()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/cancellingTheInnermostShownDialogAbortsItAtOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/cancellingTheInnermostShownDialogAbortsItAtOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancellingUnderAModalOfTheHostClosesWhenFrontAgain()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/cancellingUnderAModalOfTheHostClosesWhenFrontAgain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/cancellingUnderAModalOfTheHostClosesWhenFrontAgain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theFrontWatchStopsWhenTheDialogEndsAnotherWay()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/theFrontWatchStopsWhenTheDialogEndsAnotherWay()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/theFrontWatchStopsWhenTheDialogEndsAnotherWay()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancellingTheShownShareEndsItsPresentation()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/cancellingTheShownShareEndsItsPresentation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/cancellingTheShownShareEndsItsPresentation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "cancellingABoxTheQueueDoesNotHaveDoesNothing()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/cancellingABoxTheQueueDoesNotHaveDoesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/cancellingABoxTheQueueDoesNotHaveDoesNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aSecondShareIsRefusedWhileOneWaitsOrIsShown()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/aSecondShareIsRefusedWhileOneWaitsOrIsShown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/aSecondShareIsRefusedWhileOneWaitsOrIsShown()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "dialogShareDialogRunInOrder()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/dialogShareDialogRunInOrder()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/dialogShareDialogRunInOrder()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "dialogThenTwoSharesRefusesTheSecondShare()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/dialogThenTwoSharesRefusesTheSecondShare()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/dialogThenTwoSharesRefusesTheSecondShare()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aDialogStartsWhenTheSharesPickerClosed()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/aDialogStartsWhenTheSharesPickerClosed()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/aDialogStartsWhenTheSharesPickerClosed()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aDialogWaitsForTheShownShare()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/aDialogWaitsForTheShownShare()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/aDialogWaitsForTheShownShare()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theRealEnvironmentRunsTheBlockLaterOnTheMainRunLoop()",
+                  "nodeIdentifier" : "ModalPresentationQueueTests/theRealEnvironmentRunsTheBlockLaterOnTheMainRunLoop()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests/theRealEnvironmentRunsTheBlockLaterOnTheMainRunLoop()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ModalPresentationQueueTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ModalPresentationQueueTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },
@@ -2013,6 +2798,921 @@
               ],
               "name" : "NotificationCategoryUseCasesTests",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationCategoryUseCasesTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "theFirstInstallSetsTheProxyKeepsThePreviousDelegateAndSetsTheFlag()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/theFirstInstallSetsTheProxyKeepsThePreviousDelegateAndSetsTheFlag()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/theFirstInstallSetsTheProxyKeepsThePreviousDelegateAndSetsTheFlag()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "installingAgainChangesNothing()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/installingAgainChangesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/installingAgainChangesNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "afterAReplacementItIsReinstalledInFrontOfTheNewDelegate()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/afterAReplacementItIsReinstalledInFrontOfTheNewDelegate()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/afterAReplacementItIsReinstalledInFrontOfTheNewDelegate()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aFirstInstallAfterTheLaunchClassifiesNothing()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/aFirstInstallAfterTheLaunchClassifiesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/aFirstInstallAfterTheLaunchClassifiesNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "becomingActiveIsObserved()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/becomingActiveIsObserved()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/becomingActiveIsObserved()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aPreviousDelegateThatImplementsNothingIsNotUsed()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/aPreviousDelegateThatImplementsNothingIsNotUsed()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/aPreviousDelegateThatImplementsNothingIsNotUsed()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theRouterSeesThePushAndTheMarker()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/theRouterSeesThePushAndTheMarker()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/theRouterSeesThePushAndTheMarker()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theUserInfoKeepsTheStringsWithoutTheMarker()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/theUserInfoKeepsTheStringsWithoutTheMarker()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/theUserInfoKeepsTheStringsWithoutTheMarker()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theMarkerIsAttachedToEveryRequest()",
+                  "nodeIdentifier" : "NotificationDelegateInstallerTests/theMarkerIsAttachedToEveryRequest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests/theMarkerIsAttachedToEveryRequest()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "NotificationDelegateInstallerTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateInstallerTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "aResponseReachesTheHubAndTheDeprecatedReceiver()",
+                  "nodeIdentifier" : "LibraryNotificationEventSinkTests/aResponseReachesTheHubAndTheDeprecatedReceiver()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryNotificationEventSinkTests/aResponseReachesTheHubAndTheDeprecatedReceiver()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aReplyReachesTheTextReceiver()",
+                  "nodeIdentifier" : "LibraryNotificationEventSinkTests/aReplyReachesTheTextReceiver()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryNotificationEventSinkTests/aReplyReachesTheTextReceiver()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aSettingsRequestIsAnEvent()",
+                  "nodeIdentifier" : "LibraryNotificationEventSinkTests/aSettingsRequestIsAnEvent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryNotificationEventSinkTests/aSettingsRequestIsAnEvent()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LibraryNotificationEventSinkTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/LibraryNotificationEventSinkTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "addingBeforeTheDelegateIsInstalledThrows()",
+                  "nodeIdentifier" : "NotificationEventHubTests/addingBeforeTheDelegateIsInstalledThrows()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationEventHubTests/addingBeforeTheDelegateIsInstalledThrows()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "eventsWithoutAHandlerAreKeptAndHandedToTheFirstHandlerInsideAdd()",
+                  "nodeIdentifier" : "NotificationEventHubTests/eventsWithoutAHandlerAreKeptAndHandedToTheFirstHandlerInsideAdd()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationEventHubTests/eventsWithoutAHandlerAreKeptAndHandedToTheFirstHandlerInsideAdd()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "everyHandlerReceivesInOrderAndARemovedOneStops()",
+                  "nodeIdentifier" : "NotificationEventHubTests/everyHandlerReceivesInOrderAndARemovedOneStops()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationEventHubTests/everyHandlerReceivesInOrderAndARemovedOneStops()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "atMost32EventsAreKept()",
+                  "nodeIdentifier" : "NotificationEventHubTests/atMost32EventsAreKept()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationEventHubTests/atMost32EventsAreKept()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "NotificationEventHubTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationEventHubTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "host, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "legacy, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "library, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "push, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "pushWithMarker, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "willPresent(kind:behavior:)",
+                  "nodeIdentifier" : "NotificationDelegateRouterTableTests/willPresent(kind:behavior:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterTableTests/willPresent(kind:behavior:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "host, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "legacy, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "library, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "library, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "push, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "pushWithMarker, asyncBackground",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, asyncMain",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, hold",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, never",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, twice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "didReceive(kind:behavior:)",
+                  "nodeIdentifier" : "NotificationDelegateRouterTableTests/didReceive(kind:behavior:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterTableTests/didReceive(kind:behavior:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "host, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "host, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "legacy, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "library, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "push, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "push, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "pushWithMarker, sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "openSettings(kind:behavior:)",
+                  "nodeIdentifier" : "NotificationDelegateRouterTableTests/openSettings(kind:behavior:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterTableTests/openSettings(kind:behavior:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "none",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "sync",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "openSettingsWithoutANotification(behavior:)",
+                  "nodeIdentifier" : "NotificationDelegateRouterTableTests/openSettingsWithoutANotification(behavior:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterTableTests/openSettingsWithoutANotification(behavior:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aPreviousDelegateCallingTheHandlerFromManyThreadsCompletesOnce()",
+                  "nodeIdentifier" : "NotificationDelegateRouterTableTests/aPreviousDelegateCallingTheHandlerFromManyThreadsCompletesOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterTableTests/aPreviousDelegateCallingTheHandlerFromManyThreadsCompletesOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "NotificationDelegateRouterTableTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterTableTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "willPresentComingBackIsHandledByTheLibrary()",
+                  "nodeIdentifier" : "NotificationDelegateRouterCycleTests/willPresentComingBackIsHandledByTheLibrary()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests/willPresentComingBackIsHandledByTheLibrary()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "didReceiveComingBackMakesOneEventAndOneCompletion()",
+                  "nodeIdentifier" : "NotificationDelegateRouterCycleTests/didReceiveComingBackMakesOneEventAndOneCompletion()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests/didReceiveComingBackMakesOneEventAndOneCompletion()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "openSettingsWithoutANotificationComingBackMakesOneEvent()",
+                  "nodeIdentifier" : "NotificationDelegateRouterCycleTests/openSettingsWithoutANotificationComingBackMakesOneEvent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests/openSettingsWithoutANotificationComingBackMakesOneEvent()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "theSameIdentifierWithAnotherDateIsForwarded()",
+                  "nodeIdentifier" : "NotificationDelegateRouterCycleTests/theSameIdentifierWithAnotherDateIsForwarded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests/theSameIdentifierWithAnotherDateIsForwarded()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "anotherActionOfTheSameDeliveryIsForwarded()",
+                  "nodeIdentifier" : "NotificationDelegateRouterCycleTests/anotherActionOfTheSameDeliveryIsForwarded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests/anotherActionOfTheSameDeliveryIsForwarded()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theSameNotificationLaterIsForwardedAgain()",
+                  "nodeIdentifier" : "NotificationDelegateRouterCycleTests/theSameNotificationLaterIsForwardedAgain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests/theSameNotificationLaterIsForwardedAgain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "comingBackAfterTheForwardingCallReturnedIsNotStopped()",
+                  "nodeIdentifier" : "NotificationDelegateRouterCycleTests/comingBackAfterTheForwardingCallReturnedIsNotStopped()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests/comingBackAfterTheForwardingCallReturnedIsNotStopped()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "NotificationDelegateRouterCycleTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterCycleTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "theLibrarysResponseBeforeTheAppIsActiveIsTheLaunchResponse()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/theLibrarysResponseBeforeTheAppIsActiveIsTheLaunchResponse()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/theLibrarysResponseBeforeTheAppIsActiveIsTheLaunchResponse()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "noneWhenFirstInstalledAfterTheLaunchFinished()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/noneWhenFirstInstalledAfterTheLaunchFinished()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/noneWhenFirstInstalledAfterTheLaunchFinished()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aBackgroundActionCanBeTheLaunchResponse()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/aBackgroundActionCanBeTheLaunchResponse()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/aBackgroundActionCanBeTheLaunchResponse()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "anUnclaimedNotificationCanBeTheLaunchResponse()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/anUnclaimedNotificationCanBeTheLaunchResponse()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/anUnclaimedNotificationCanBeTheLaunchResponse()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aResponseAfterTheAppBecameActiveIsNot()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/aResponseAfterTheAppBecameActiveIsNot()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/aResponseAfterTheAppBecameActiveIsNot()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "becomingActiveBeforeTheMainQueueBlockRunsKeepsIt()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/becomingActiveBeforeTheMainQueueBlockRunsKeepsIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/becomingActiveBeforeTheMainQueueBlockRunsKeepsIt()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aForwardedFirstResponseLeavesNone()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/aForwardedFirstResponseLeavesNone()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/aForwardedFirstResponseLeavesNone()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theFirstPlaceIsTakenWhenTheResponseArrives()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/theFirstPlaceIsTakenWhenTheResponseArrives()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/theFirstPlaceIsTakenWhenTheResponseArrives()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aForwardedResponseTakesTheFirstPlaceAtOnce()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/aForwardedResponseTakesTheFirstPlaceAtOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/aForwardedResponseTakesTheFirstPlaceAtOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "onlyTheFirstOfTwoResponsesIsTheLaunchResponse()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/onlyTheFirstOfTwoResponsesIsTheLaunchResponse()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/onlyTheFirstOfTwoResponsesIsTheLaunchResponse()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aLaterInstallDoesNotChangeTheClassification()",
+                  "nodeIdentifier" : "NotificationDelegateRouterLaunchTests/aLaterInstallDoesNotChangeTheClassification()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests/aLaterInstallDoesNotChangeTheClassification()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "NotificationDelegateRouterLaunchTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDelegateRouterLaunchTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },
@@ -2118,30 +3818,9 @@
                   "result" : "Passed"
                 },
                 {
-                  "name" : "notificationNotFoundHasCode1104()",
-                  "nodeIdentifier" : "NotificationDomainErrorTests/notificationNotFoundHasCode1104()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/notificationNotFoundHasCode1104()",
-                  "nodeType" : "Test Case",
-                  "result" : "Passed"
-                },
-                {
                   "name" : "addFailedHasCode1201()",
                   "nodeIdentifier" : "NotificationDomainErrorTests/addFailedHasCode1201()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/addFailedHasCode1201()",
-                  "nodeType" : "Test Case",
-                  "result" : "Passed"
-                },
-                {
-                  "name" : "removeFailedHasCode1202()",
-                  "nodeIdentifier" : "NotificationDomainErrorTests/removeFailedHasCode1202()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/removeFailedHasCode1202()",
-                  "nodeType" : "Test Case",
-                  "result" : "Passed"
-                },
-                {
-                  "name" : "queryFailedHasCode1203()",
-                  "nodeIdentifier" : "NotificationDomainErrorTests/queryFailedHasCode1203()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/queryFailedHasCode1203()",
                   "nodeType" : "Test Case",
                   "result" : "Passed"
                 },
@@ -2160,9 +3839,16 @@
                   "result" : "Passed"
                 },
                 {
-                  "name" : "unknownHasCode1999()",
-                  "nodeIdentifier" : "NotificationDomainErrorTests/unknownHasCode1999()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/unknownHasCode1999()",
+                  "name" : "theCasesOf2HaveTheirCodes()",
+                  "nodeIdentifier" : "NotificationDomainErrorTests/theCasesOf2HaveTheirCodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/theCasesOf2HaveTheirCodes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aSystemFailureKeepsItsDetail()",
+                  "nodeIdentifier" : "NotificationDomainErrorTests/aSystemFailureKeepsItsDetail()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/aSystemFailureKeepsItsDetail()",
                   "nodeType" : "Test Case",
                   "result" : "Passed"
                 },
@@ -2170,13 +3856,6 @@
                   "name" : "unsupportedOSErrorMessageContainsMinimum()",
                   "nodeIdentifier" : "NotificationDomainErrorTests/unsupportedOSErrorMessageContainsMinimum()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/unsupportedOSErrorMessageContainsMinimum()",
-                  "nodeType" : "Test Case",
-                  "result" : "Passed"
-                },
-                {
-                  "name" : "notificationNotFoundErrorMessageContainsIdentifier()",
-                  "nodeIdentifier" : "NotificationDomainErrorTests/notificationNotFoundErrorMessageContainsIdentifier()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests/notificationNotFoundErrorMessageContainsIdentifier()",
                   "nodeType" : "Test Case",
                   "result" : "Passed"
                 },
@@ -2190,6 +3869,149 @@
               ],
               "name" : "NotificationDomainErrorTests",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationDomainErrorTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "withoutAnAppBundleNothingTouchesTheCenter()",
+                  "nodeIdentifier" : "NotificationOperationTests/withoutAnAppBundleNothingTouchesTheCenter()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/withoutAnAppBundleNothingTouchesTheCenter()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theAsyncFormsThrowTheSameError()",
+                  "nodeIdentifier" : "NotificationOperationTests/theAsyncFormsThrowTheSameError()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theAsyncFormsThrowTheSameError()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theReservedUserInfoKeyIsRejected()",
+                  "nodeIdentifier" : "NotificationOperationTests/theReservedUserInfoKeyIsRejected()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theReservedUserInfoKeyIsRejected()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theNewPermissionRequestAnswersFalseForADenial()",
+                  "nodeIdentifier" : "NotificationOperationTests/theNewPermissionRequestAnswersFalseForADenial()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theNewPermissionRequestAnswersFalseForADenial()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theOneXPermissionRequestKeepsTheDenialAsAFailure()",
+                  "nodeIdentifier" : "NotificationOperationTests/theOneXPermissionRequestKeepsTheDenialAsAFailure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theOneXPermissionRequestKeepsTheDenialAsAFailure()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".authorized, true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".denied, false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".notDetermined, false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".provisional, true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "hasPermissionFollowsTheStatus(status:expected:)",
+                  "nodeIdentifier" : "NotificationOperationTests/hasPermissionFollowsTheStatus(status:expected:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/hasPermissionFollowsTheStatus(status:expected:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theAsyncFormsReturnWhatTheCallbacksDo()",
+                  "nodeIdentifier" : "NotificationOperationTests/theAsyncFormsReturnWhatTheCallbacksDo()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theAsyncFormsReturnWhatTheCallbacksDo()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theCategoryCenterDoesNotTouchTheCenterWithoutAnAppBundle()",
+                  "nodeIdentifier" : "NotificationOperationTests/theCategoryCenterDoesNotTouchTheCenterWithoutAnAppBundle()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theCategoryCenterDoesNotTouchTheCenterWithoutAnAppBundle()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theSystemsCategoryCenterDoesNotStopAProcessWithoutAnAppBundle()",
+                  "nodeIdentifier" : "NotificationOperationTests/theSystemsCategoryCenterDoesNotStopAProcessWithoutAnAppBundle()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theSystemsCategoryCenterDoesNotStopAProcessWithoutAnAppBundle()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theHelperTheRepositoryAndTheUseCasesDoNotTouchTheCenterWithoutAnAppBundle()",
+                  "nodeIdentifier" : "NotificationOperationTests/theHelperTheRepositoryAndTheUseCasesDoNotTouchTheCenterWithoutAnAppBundle()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theHelperTheRepositoryAndTheUseCasesDoNotTouchTheCenterWithoutAnAppBundle()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "categoriesChangeOneAtATimeAndKeepTheOthers()",
+                  "nodeIdentifier" : "NotificationOperationTests/categoriesChangeOneAtATimeAndKeepTheOthers()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/categoriesChangeOneAtATimeAndKeepTheOthers()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aChangeIsReadBackBeforeItCompletes()",
+                  "nodeIdentifier" : "NotificationOperationTests/aChangeIsReadBackBeforeItCompletes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/aChangeIsReadBackBeforeItCompletes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theReadBackComparesEveryValue()",
+                  "nodeIdentifier" : "NotificationOperationTests/theReadBackComparesEveryValue()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/theReadBackComparesEveryValue()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "changesMadeAtOnceAreAllApplied()",
+                  "nodeIdentifier" : "NotificationOperationTests/changesMadeAtOnceAreAllApplied()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/changesMadeAtOnceAreAllApplied()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "invalidCategoriesFailWithoutWriting()",
+                  "nodeIdentifier" : "NotificationOperationTests/invalidCategoriesFailWithoutWriting()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests/invalidCategoriesFailWithoutWriting()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "NotificationOperationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/NotificationOperationTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },
@@ -2383,6 +4205,204 @@
             {
               "children" : [
                 {
+                  "name" : "applicationModalNeverLooksForAWindow()",
+                  "nodeIdentifier" : "PresenterResolverTests/applicationModalNeverLooksForAWindow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/applicationModalNeverLooksForAWindow()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "applicationModalIsNoPresenterForSharing()",
+                  "nodeIdentifier" : "PresenterResolverTests/applicationModalIsNoPresenterForSharing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/applicationModalIsNoPresenterForSharing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "keyOrMainWindowPrefersTheKeyWindow()",
+                  "nodeIdentifier" : "PresenterResolverTests/keyOrMainWindowPrefersTheKeyWindow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/keyOrMainWindowPrefersTheKeyWindow()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "keyOrMainWindowFallsBackToTheMainWindow()",
+                  "nodeIdentifier" : "PresenterResolverTests/keyOrMainWindowFallsBackToTheMainWindow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/keyOrMainWindowFallsBackToTheMainWindow()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "keyOrMainWindowSkipsPanelsAndWindowsWithoutContent()",
+                  "nodeIdentifier" : "PresenterResolverTests/keyOrMainWindowSkipsPanelsAndWindowsWithoutContent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/keyOrMainWindowSkipsPanelsAndWindowsWithoutContent()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "keyOrMainWindowSkipsTheModalWindow()",
+                  "nodeIdentifier" : "PresenterResolverTests/keyOrMainWindowSkipsTheModalWindow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/keyOrMainWindowSkipsTheModalWindow()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "keyOrMainWindowWithoutAUsableWindowIsNoPresenter()",
+                  "nodeIdentifier" : "PresenterResolverTests/keyOrMainWindowWithoutAUsableWindowIsNoPresenter()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/keyOrMainWindowWithoutAUsableWindowIsNoPresenter()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "keyOrMainWindowDoesNotNeedTheForeground()",
+                  "nodeIdentifier" : "PresenterResolverTests/keyOrMainWindowDoesNotNeedTheForeground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/keyOrMainWindowDoesNotNeedTheForeground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "foregroundUsesTheVisibleKeyWindowOfTheActiveApp()",
+                  "nodeIdentifier" : "PresenterResolverTests/foregroundUsesTheVisibleKeyWindowOfTheActiveApp()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/foregroundUsesTheVisibleKeyWindowOfTheActiveApp()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "foregroundOfAnInactiveAppIsNotForeground()",
+                  "nodeIdentifier" : "PresenterResolverTests/foregroundOfAnInactiveAppIsNotForeground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/foregroundOfAnInactiveAppIsNotForeground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "foregroundNeedsAVisibleWindowOnTheActiveSpace()",
+                  "nodeIdentifier" : "PresenterResolverTests/foregroundNeedsAVisibleWindowOnTheActiveSpace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/foregroundNeedsAVisibleWindowOnTheActiveSpace()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "foregroundWithoutAUsableWindowIsNotForeground()",
+                  "nodeIdentifier" : "PresenterResolverTests/foregroundWithoutAUsableWindowIsNotForeground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/foregroundWithoutAUsableWindowIsNotForeground()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "providedWindowIsUsedAsItIs()",
+                  "nodeIdentifier" : "PresenterResolverTests/providedWindowIsUsedAsItIs()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/providedWindowIsUsedAsItIs()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "providedNilPanelModalOrNonWindowIsNoPresenter()",
+                  "nodeIdentifier" : "PresenterResolverTests/providedNilPanelModalOrNonWindowIsNoPresenter()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/providedNilPanelModalOrNonWindowIsNoPresenter()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "sharingWhileAModalWindowIsOpenIsNoPresenter()",
+                  "nodeIdentifier" : "PresenterResolverTests/sharingWhileAModalWindowIsOpenIsNoPresenter()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/sharingWhileAModalWindowIsOpenIsNoPresenter()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "failuresMapToTheirRequestBoxOutcomes()",
+                  "nodeIdentifier" : "PresenterResolverTests/failuresMapToTheirRequestBoxOutcomes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/failuresMapToTheirRequestBoxOutcomes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theSelectionsLogTheirNamesOnly()",
+                  "nodeIdentifier" : "PresenterResolverTests/theSelectionsLogTheirNamesOnly()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests/theSelectionsLogTheirNamesOnly()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "PresenterResolverTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/PresenterResolverTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "aNewBoxIsOpenAndTheFirstCloseWins()",
+                  "nodeIdentifier" : "RequestBoxTests/aNewBoxIsOpenAndTheFirstCloseWins()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/aNewBoxIsOpenAndTheFirstCloseWins()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "everyOutcomeLogsItsCaseNameOnly()",
+                  "nodeIdentifier" : "RequestBoxTests/everyOutcomeLogsItsCaseNameOnly()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/everyOutcomeLogsItsCaseNameOnly()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theCloseHandlerRunsOnceOnMainAfterTheClosingCall()",
+                  "nodeIdentifier" : "RequestBoxTests/theCloseHandlerRunsOnceOnMainAfterTheClosingCall()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/theCloseHandlerRunsOnceOnMainAfterTheClosingCall()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "attachingToAClosedBoxDeliversTheEarlierOutcomeLater()",
+                  "nodeIdentifier" : "RequestBoxTests/attachingToAClosedBoxDeliversTheEarlierOutcomeLater()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/attachingToAClosedBoxDeliversTheEarlierOutcomeLater()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aCancellationReachesMainWhileAMainQueueBlockRunsANestedRunLoop()",
+                  "nodeIdentifier" : "RequestBoxTests/aCancellationReachesMainWhileAMainQueueBlockRunsANestedRunLoop()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/aCancellationReachesMainWhileAMainQueueBlockRunsANestedRunLoop()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aSecondAttachIsRefusedAndNeverCalled()",
+                  "nodeIdentifier" : "RequestBoxTests/aSecondAttachIsRefusedAndNeverCalled()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/aSecondAttachIsRefusedAndNeverCalled()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aSecondAttachToAClosedBoxIsAlsoRefused()",
+                  "nodeIdentifier" : "RequestBoxTests/aSecondAttachToAClosedBoxIsAlsoRefused()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/aSecondAttachToAClosedBoxIsAlsoRefused()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "closingFromABackgroundThreadDeliversOnMain()",
+                  "nodeIdentifier" : "RequestBoxTests/closingFromABackgroundThreadDeliversOnMain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/closingFromABackgroundThreadDeliversOnMain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "concurrentClosesLeaveExactlyOneWinner()",
+                  "nodeIdentifier" : "RequestBoxTests/concurrentClosesLeaveExactlyOneWinner()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests/concurrentClosesLeaveExactlyOneWinner()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "RequestBoxTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/RequestBoxTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
                   "name" : "noValidItemsHasCode1401()",
                   "nodeIdentifier" : "ShareErrorTests/noValidItemsHasCode1401()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareErrorTests/noValidItemsHasCode1401()",
@@ -2439,9 +4459,30 @@
                   "result" : "Passed"
                 },
                 {
-                  "name" : "unknownHasCode1499()",
-                  "nodeIdentifier" : "ShareErrorTests/unknownHasCode1499()",
-                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareErrorTests/unknownHasCode1499()",
+                  "name" : "theCasesOf2HaveCodes1409To1411()",
+                  "nodeIdentifier" : "ShareErrorTests/theCasesOf2HaveCodes1409To1411()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareErrorTests/theCasesOf2HaveCodes1409To1411()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "presentationFailedDescribesTheDomainAndCodeOnly()",
+                  "nodeIdentifier" : "ShareErrorTests/presentationFailedDescribesTheDomainAndCodeOnly()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareErrorTests/presentationFailedDescribesTheDomainAndCodeOnly()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theLogNamesHoldNoValues()",
+                  "nodeIdentifier" : "ShareErrorTests/theLogNamesHoldNoValues()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareErrorTests/theLogNamesHoldNoValues()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theLegacyMappingKeepsNoAnchorView()",
+                  "nodeIdentifier" : "ShareErrorTests/theLegacyMappingKeepsNoAnchorView()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareErrorTests/theLegacyMappingKeepsNoAnchorView()",
                   "nodeType" : "Test Case",
                   "result" : "Passed"
                 },
@@ -2609,9 +4650,18 @@
             {
               "children" : [
                 {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
                   "name" : "presentPickerThrowsAlreadyInProgressWhenBusy()",
                   "nodeIdentifier" : "SharePickerPresenterTests/presentPickerThrowsAlreadyInProgressWhenBusy()",
                   "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/SharePickerPresenterTests/presentPickerThrowsAlreadyInProgressWhenBusy()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "creatingAndReleasingOffMainDoesNotStop()",
+                  "nodeIdentifier" : "SharePickerPresenterTests/creatingAndReleasingOffMainDoesNotStop()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/SharePickerPresenterTests/creatingAndReleasingOffMainDoesNotStop()",
                   "nodeType" : "Test Case",
                   "result" : "Passed"
                 },
@@ -2625,6 +4675,120 @@
               ],
               "name" : "SharePickerPresenterTests",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/SharePickerPresenterTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "aSecondShareCompletesOnceWithAlreadyInProgress()",
+                  "nodeIdentifier" : "ShareRequestTests/aSecondShareCompletesOnceWithAlreadyInProgress()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareRequestTests/aSecondShareCompletesOnceWithAlreadyInProgress()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aShareAfterTheFirstEndedIsShown()",
+                  "nodeIdentifier" : "ShareRequestTests/aShareAfterTheFirstEndedIsShown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareRequestTests/aShareAfterTheFirstEndedIsShown()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "emptyContentFailsOnceWithoutPresenting()",
+                  "nodeIdentifier" : "ShareRequestTests/emptyContentFailsOnceWithoutPresenting()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareRequestTests/emptyContentFailsOnceWithoutPresenting()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theOneXAsyncFormGoesThroughTheQueue()",
+                  "nodeIdentifier" : "ShareRequestTests/theOneXAsyncFormGoesThroughTheQueue()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareRequestTests/theOneXAsyncFormGoesThroughTheQueue()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "everyOutcomeHasItsShareError()",
+                  "nodeIdentifier" : "ShareRequestTests/everyOutcomeHasItsShareError()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareRequestTests/everyOutcomeHasItsShareError()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ShareRequestTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareRequestTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "theResultOfAnotherServiceObjectEndsThePerformingRequest()",
+                  "nodeIdentifier" : "ShareStageTests/theResultOfAnotherServiceObjectEndsThePerformingRequest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/theResultOfAnotherServiceObjectEndsThePerformingRequest()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theReleaseOfTheServiceObjectDoesNotEndTheRequest()",
+                  "nodeIdentifier" : "ShareStageTests/theReleaseOfTheServiceObjectDoesNotEndTheRequest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/theReleaseOfTheServiceObjectDoesNotEndTheRequest()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "thePickerClosedIsReportedOnceWhenAServiceTakesTheItems()",
+                  "nodeIdentifier" : "ShareStageTests/thePickerClosedIsReportedOnceWhenAServiceTakesTheItems()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/thePickerClosedIsReportedOnceWhenAServiceTakesTheItems()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aResultWhileChoosingIsDropped()",
+                  "nodeIdentifier" : "ShareStageTests/aResultWhileChoosingIsDropped()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/aResultWhileChoosingIsDropped()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "callbacksOfAnEarlierPickerAreDropped()",
+                  "nodeIdentifier" : "ShareStageTests/callbacksOfAnEarlierPickerAreDropped()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/callbacksOfAnEarlierPickerAreDropped()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "failuresOfTheService()",
+                  "nodeIdentifier" : "ShareStageTests/failuresOfTheService()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/failuresOfTheService()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "aSecondReportAfterTheResultIsDropped()",
+                  "nodeIdentifier" : "ShareStageTests/aSecondReportAfterTheResultIsDropped()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/aSecondReportAfterTheResultIsDropped()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theAnchorsFailures()",
+                  "nodeIdentifier" : "ShareStageTests/theAnchorsFailures()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/theAnchorsFailures()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "thePresenterCanBeReleasedOffTheMainThread()",
+                  "nodeIdentifier" : "ShareStageTests/thePresenterCanBeReleasedOffTheMainThread()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests/thePresenterCanBeReleasedOffTheMainThread()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ShareStageTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareStageTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },
@@ -2689,6 +4853,70 @@
               ],
               "name" : "ShareUseCasesTests",
               "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShareUseCasesTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "aValidAlertPasses()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/aValidAlertPasses()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/aValidAlertPasses()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theAlertChecks()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/theAlertChecks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/theAlertChecks()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "bothPanelsNeedATitle()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/bothPanelsNeedATitle()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/bothPanelsNeedATitle()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theErrorCodesAreStable()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/theErrorCodesAreStable()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/theErrorCodesAreStable()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theOptionsBecomeAnAlertRequest()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/theOptionsBecomeAnAlertRequest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/theOptionsBecomeAnAlertRequest()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theStylesMapBothWays()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/theStylesMapBothWays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/theStylesMapBothWays()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "helpButtonPressedIsAlwaysFalse()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/helpButtonPressedIsAlwaysFalse()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/helpButtonPressedIsAlwaysFalse()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "theHelpDelegateCanBeFreedOffTheMainThread()",
+                  "nodeIdentifier" : "ShowDialogUseCaseTests/theHelpDelegateCanBeFreedOffTheMainThread()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests/theHelpDelegateCanBeFreedOffTheMainThread()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ShowDialogUseCaseTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibrary/MacLibraryTests/ShowDialogUseCaseTests",
               "nodeType" : "Test Suite",
               "result" : "Passed"
             },

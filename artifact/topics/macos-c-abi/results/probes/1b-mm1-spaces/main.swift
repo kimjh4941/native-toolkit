@@ -69,7 +69,12 @@ func shareStep(_ label: String, _ presenter: PresenterSelection, _ name: String)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             let pops = NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
             log("\(label) share(\(name)) popovers=\(pops.count) first=\(describe(pops.first))")
-            for p in pops { p.close() }
+            // Close the picker as the user does (Escape to the key window; an in-process event needs no permission).
+            if let esc = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                          windowNumber: NSApp.keyWindow?.windowNumber ?? 0, context: nil,
+                                          characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53) {
+                NSApp.postEvent(esc, atStart: false)
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if !finished { log("\(label) share(\(name)) no completion in 3 s"); done() } }
         }
         MacShareManager.shared.share(content: shareText, presenter: presenter) { result in

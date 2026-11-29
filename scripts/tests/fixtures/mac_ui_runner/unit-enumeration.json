@@ -9,6 +9,57 @@
       ],
       "enabledTests" : [
         {
+          "identifier" : "MacLibraryTests/AlertHelpDelegateTests/aHelpButtonWithoutAHandlerIsStillHandled()"
+        },
+        {
+          "identifier" : "MacLibraryTests/AlertHelpDelegateTests/eachPressCallsOnHelpWhileTheRequestIsOpen()"
+        },
+        {
+          "identifier" : "MacLibraryTests/AlertHelpDelegateTests/noPressIsReportedAfterTheRequestCompleted()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/answersWhenNotCancelled()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/cancelBeforeStart()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/cancelFromAnotherThread()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/cancelRightAfterTheCall()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/cancelWhileWaiting()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/failurePassesThrough()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/refusalMapping()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardCancellableDetectionTests/reusedBox()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardChangeHubTests/everyRegistrationReceives()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardChangeHubTests/failuresRegisterNothing()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardChangeHubTests/intervalChangesKeepUndeliveredChanges()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardChangeHubTests/intervalsFollowTheRegistrations()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardChangeHubTests/removalDuringDelivery()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ClipboardChangeHubTests/startObservingIsOneSlot()"
+        },
+        {
           "identifier" : "MacLibraryTests/ClipboardChangeMonitorTests/acceptsBoundaryInterval()"
         },
         {
@@ -183,7 +234,7 @@
           "identifier" : "MacLibraryTests/ClipboardErrorTests/messagesWellFormed()"
         },
         {
-          "identifier" : "MacLibraryTests/ClipboardErrorTests/noBridgeCollision()"
+          "identifier" : "MacLibraryTests/ClipboardErrorTests/noDialogCollision()"
         },
         {
           "identifier" : "MacLibraryTests/ClipboardErrorTests/spotCheckCodes()"
@@ -202,15 +253,6 @@
         },
         {
           "identifier" : "MacLibraryTests/ClipboardLimitsTests/rejectsWarnAboveMax()"
-        },
-        {
-          "identifier" : "MacLibraryTests/ClipboardLogAuditTests/auditHasSubjects()"
-        },
-        {
-          "identifier" : "MacLibraryTests/ClipboardLogAuditTests/noValueReachesTheLogVerbatim()"
-        },
-        {
-          "identifier" : "MacLibraryTests/ClipboardLogAuditTests/requestIsHashed()"
         },
         {
           "identifier" : "MacLibraryTests/ClipboardMappersTests/emptyContent()"
@@ -486,6 +528,63 @@
           "identifier" : "MacLibraryTests/DetectionUseCaseTests/foregroundUnchanged()"
         },
         {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/aBoxClosedBeforeTheStartIsNotPresented()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/aButtonReturnedAfterTheCancellationIsIgnored()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/applicationModalRunsWithoutAnyWindow()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/cancelledBySystemAndUnknownResponses()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/cancellingTheOpenDialogAbortsItThroughTheQueue()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/endPresentationOutsideTheSessionDoesNotAbort()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/everyOutcomeHasItsDialogError()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogPresentationItemTests/foregroundOrAMissingWindowFailsWithoutBuildingTheDialog()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogResponseMapperTests/abortStopAndCancelOfAnAlertAreCancelledBySystem()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogResponseMapperTests/anUnknownAlertResponseFails()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogResponseMapperTests/eachButtonOfTheAlertIsItsIndex()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogResponseMapperTests/theConstantsAreTheMeasuredValues()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogResponseMapperTests/theLogNamesHoldNoUserValues()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogResponseMapperTests/theOpenPanel()"
+        },
+        {
+          "identifier" : "MacLibraryTests/DialogResponseMapperTests/theSavePanel()"
+        },
+        {
+          "identifier" : "MacLibraryTests/FailureDetailTests/bridgesASwiftErrorAsSwiftDoes()"
+        },
+        {
+          "identifier" : "MacLibraryTests/FailureDetailTests/equalityComparesDomainAndCode()"
+        },
+        {
+          "identifier" : "MacLibraryTests/FailureDetailTests/keepsNothingElse()"
+        },
+        {
+          "identifier" : "MacLibraryTests/FailureDetailTests/keepsTheDomainAndTheCodeOfAnNSError()"
+        },
+        {
           "identifier" : "MacLibraryTests/LazyDataProviderTests/failedWriteReleasesProvider()"
         },
         {
@@ -520,6 +619,33 @@
         },
         {
           "identifier" : "MacLibraryTests/LazyDataProviderTests/thresholdIsExclusive()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryLogAuditTests/auditHasSubjects()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryLogAuditTests/namesAreReduced()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryLogAuditTests/noValueReachesTheLogVerbatim()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryLogAuditTests/ownershipLogsTheHash()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryLogAuditTests/requestIsHashed()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryLogAuditTests/theRulesRejectSecrets()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryNotificationEventSinkTests/aReplyReachesTheTextReceiver()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryNotificationEventSinkTests/aResponseReachesTheHubAndTheDeprecatedReceiver()"
+        },
+        {
+          "identifier" : "MacLibraryTests/LibraryNotificationEventSinkTests/aSettingsRequestIsAnEvent()"
         },
         {
           "identifier" : "MacLibraryTests/MacClipboardManagerTests/accessBehaviorIsSynchronous()"
@@ -567,7 +693,79 @@
           "identifier" : "MacLibraryTests/MacClipboardManagerTests/voidCallbackShape()"
         },
         {
+          "identifier" : "MacLibraryTests/MacDialogManagerRequestTests/aBoxThatIsAlreadyUsedIsAnInvalidRequest()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerRequestTests/aCancellationBeforeTheRequestCompletesItOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerRequestTests/aFailedCheckCompletesOnceAsynchronously()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerRequestTests/theAsyncFormThrowsTheError()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerRequestTests/theSavePanelOfOneXChecksItsTitle()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerTests/showDialogEarlyFailureIsAsynchronousOnMain()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerTests/showDialogEmptyTitleCompletesOnMainOnceFromBackground()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerTests/showDialogInvalidIconCompletesOnMainOnceFromBackground()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerTests/showDialogInvalidIconIsAsynchronousOnMain()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerTests/showDialogNoButtonsCompletesOnMainOnceFromBackground()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerTests/showDialogTwoDefaultButtonsCompletesOnMainOnceFromBackground()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacDialogManagerTests/showOpenDialogEmptyTitleCompletesOnMainOnceFromBackground()"
+        },
+        {
           "identifier" : "MacLibraryTests/MacLibraryTests/example()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/actionHandlersCanBeSetFromAnotherThread()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/getAuthorizationStatusCompletesOnMainOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/getDeliveredCompletesOnMainOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/getScheduledCompletesOnMainOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/registerCategoryCompletesOnMainOnce(id:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/removeCategoryCompletesOnMainOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/requestPermissionCompletesOnMainOnce(shouldFail:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/scheduleCompletesOnMainOnce(shouldFail:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/setBadgeCountCompletesOnMainOnce(shouldFail:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/showCompletesOnMainOnce(shouldFail:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/showValidationFailureCompletesOnMainOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacNotificationManagerTests/updateCompletesOnMainOnce()"
         },
         {
           "identifier" : "MacLibraryTests/MacShareManagerTests/canPerformReturnsStubbedValue()"
@@ -585,13 +783,73 @@
           "identifier" : "MacLibraryTests/MacShareManagerTests/shareCompletionReturnsFailureMessageOnError()"
         },
         {
+          "identifier" : "MacLibraryTests/MacShareManagerTests/shareCompletionRunsOnMainOnceWhenCalledFromBackground()"
+        },
+        {
           "identifier" : "MacLibraryTests/MacShareManagerTests/shareCompletionSucceedsWithChosenService()"
+        },
+        {
+          "identifier" : "MacLibraryTests/MacShareManagerTests/shareEmptyItemsFailureRunsOnMainOnceWhenCalledFromBackground()"
         },
         {
           "identifier" : "MacLibraryTests/MacShareManagerTests/shareViaServiceCompletionReturnsFailureMessageOnError()"
         },
         {
+          "identifier" : "MacLibraryTests/MacShareManagerTests/shareViaServiceCompletionRunsOnMainOnceWhenCalledFromBackground()"
+        },
+        {
           "identifier" : "MacLibraryTests/MacShareManagerTests/shareViaServiceCompletionSucceeds()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/aDialogStartsWhenTheSharesPickerClosed()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/aDialogWaitsForTheShownShare()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/aRequestQueuedWhileOneIsShownWaits()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/aSecondFinishedCallIsIgnored()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/aSecondShareIsRefusedWhileOneWaitsOrIsShown()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/anItemWhoseBoxClosedBeforeItStartedIsDropped()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/cancellingABoxTheQueueDoesNotHaveDoesNothing()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/cancellingAWaitingRequestRemovesIt()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/cancellingTheInnermostShownDialogAbortsItAtOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/cancellingTheShownShareEndsItsPresentation()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/cancellingUnderAModalOfTheHostClosesWhenFrontAgain()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/dialogShareDialogRunInOrder()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/dialogThenTwoSharesRefusesTheSecondShare()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/itemsStartInOrderOneAtATime()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/theFrontWatchStopsWhenTheDialogEndsAnotherWay()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/theHeadStartsFromARunLoopBlockNotInsideEnqueue()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ModalPresentationQueueTests/theRealEnvironmentRunsTheBlockLaterOnTheMainRunLoop()"
         },
         {
           "identifier" : "MacLibraryTests/NotificationCategoryUseCasesTests/registerCategoryCallsSetCategories()"
@@ -604,6 +862,102 @@
         },
         {
           "identifier" : "MacLibraryTests/NotificationCategoryUseCasesTests/removeCategoryRemovesFromRegisteredSet()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/aFirstInstallAfterTheLaunchClassifiesNothing()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/aPreviousDelegateThatImplementsNothingIsNotUsed()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/afterAReplacementItIsReinstalledInFrontOfTheNewDelegate()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/becomingActiveIsObserved()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/installingAgainChangesNothing()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/theFirstInstallSetsTheProxyKeepsThePreviousDelegateAndSetsTheFlag()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/theMarkerIsAttachedToEveryRequest()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/theRouterSeesThePushAndTheMarker()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateInstallerTests/theUserInfoKeepsTheStringsWithoutTheMarker()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterCycleTests/anotherActionOfTheSameDeliveryIsForwarded()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterCycleTests/comingBackAfterTheForwardingCallReturnedIsNotStopped()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterCycleTests/didReceiveComingBackMakesOneEventAndOneCompletion()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterCycleTests/openSettingsWithoutANotificationComingBackMakesOneEvent()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterCycleTests/theSameIdentifierWithAnotherDateIsForwarded()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterCycleTests/theSameNotificationLaterIsForwardedAgain()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterCycleTests/willPresentComingBackIsHandledByTheLibrary()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/aBackgroundActionCanBeTheLaunchResponse()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/aForwardedFirstResponseLeavesNone()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/aForwardedResponseTakesTheFirstPlaceAtOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/aLaterInstallDoesNotChangeTheClassification()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/aResponseAfterTheAppBecameActiveIsNot()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/anUnclaimedNotificationCanBeTheLaunchResponse()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/becomingActiveBeforeTheMainQueueBlockRunsKeepsIt()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/noneWhenFirstInstalledAfterTheLaunchFinished()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/onlyTheFirstOfTwoResponsesIsTheLaunchResponse()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/theFirstPlaceIsTakenWhenTheResponseArrives()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterLaunchTests/theLibrarysResponseBeforeTheAppIsActiveIsTheLaunchResponse()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterTableTests/aPreviousDelegateCallingTheHandlerFromManyThreadsCompletesOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterTableTests/didReceive(kind:behavior:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterTableTests/openSettings(kind:behavior:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterTableTests/openSettingsWithoutANotification(behavior:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationDelegateRouterTableTests/willPresent(kind:behavior:)"
         },
         {
           "identifier" : "MacLibraryTests/NotificationDispatchUseCasesTests/showFailsOnEmptyTitle()"
@@ -627,6 +981,9 @@
           "identifier" : "MacLibraryTests/NotificationDispatchUseCasesTests/updateSuccessCallsAdd()"
         },
         {
+          "identifier" : "MacLibraryTests/NotificationDomainErrorTests/aSystemFailureKeepsItsDetail()"
+        },
+        {
           "identifier" : "MacLibraryTests/NotificationDomainErrorTests/addFailedHasCode1201()"
         },
         {
@@ -642,12 +999,6 @@
           "identifier" : "MacLibraryTests/NotificationDomainErrorTests/invalidTriggerHasCode1102()"
         },
         {
-          "identifier" : "MacLibraryTests/NotificationDomainErrorTests/notificationNotFoundErrorMessageContainsIdentifier()"
-        },
-        {
-          "identifier" : "MacLibraryTests/NotificationDomainErrorTests/notificationNotFoundHasCode1104()"
-        },
-        {
           "identifier" : "MacLibraryTests/NotificationDomainErrorTests/openSettingsFailedHasCode1205()"
         },
         {
@@ -657,22 +1008,73 @@
           "identifier" : "MacLibraryTests/NotificationDomainErrorTests/permissionRequestFailedHasCode1003()"
         },
         {
-          "identifier" : "MacLibraryTests/NotificationDomainErrorTests/queryFailedHasCode1203()"
-        },
-        {
-          "identifier" : "MacLibraryTests/NotificationDomainErrorTests/removeFailedHasCode1202()"
-        },
-        {
           "identifier" : "MacLibraryTests/NotificationDomainErrorTests/setBadgeFailedHasCode1204()"
         },
         {
-          "identifier" : "MacLibraryTests/NotificationDomainErrorTests/unknownHasCode1999()"
+          "identifier" : "MacLibraryTests/NotificationDomainErrorTests/theCasesOf2HaveTheirCodes()"
         },
         {
           "identifier" : "MacLibraryTests/NotificationDomainErrorTests/unsupportedOSErrorMessageContainsMinimum()"
         },
         {
           "identifier" : "MacLibraryTests/NotificationDomainErrorTests/unsupportedOSHasCode1001()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationEventHubTests/addingBeforeTheDelegateIsInstalledThrows()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationEventHubTests/atMost32EventsAreKept()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationEventHubTests/eventsWithoutAHandlerAreKeptAndHandedToTheFirstHandlerInsideAdd()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationEventHubTests/everyHandlerReceivesInOrderAndARemovedOneStops()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/aChangeIsReadBackBeforeItCompletes()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/categoriesChangeOneAtATimeAndKeepTheOthers()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/changesMadeAtOnceAreAllApplied()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/hasPermissionFollowsTheStatus(status:expected:)"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/invalidCategoriesFailWithoutWriting()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theAsyncFormsReturnWhatTheCallbacksDo()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theAsyncFormsThrowTheSameError()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theCategoryCenterDoesNotTouchTheCenterWithoutAnAppBundle()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theHelperTheRepositoryAndTheUseCasesDoNotTouchTheCenterWithoutAnAppBundle()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theNewPermissionRequestAnswersFalseForADenial()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theOneXPermissionRequestKeepsTheDenialAsAFailure()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theReadBackComparesEveryValue()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theReservedUserInfoKeyIsRejected()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/theSystemsCategoryCenterDoesNotStopAProcessWithoutAnAppBundle()"
+        },
+        {
+          "identifier" : "MacLibraryTests/NotificationOperationTests/withoutAnAppBundleNothingTouchesTheCenter()"
         },
         {
           "identifier" : "MacLibraryTests/NotificationQueryUseCasesTests/getDeliveredPropagatesQueryFailure()"
@@ -708,6 +1110,12 @@
           "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/cancelPasteIsIdempotent()"
         },
         {
+          "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/cancellationReleasedOffMainRunsOnMainOnce()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/cancellationReleasedOnMainRunsInPlace()"
+        },
+        {
           "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/coordinatorOwnsLoader()"
         },
         {
@@ -717,7 +1125,13 @@
           "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/deinitCancelsPaste()"
         },
         {
+          "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/lifetimeReleasedOnMainClosesAndCancelsInPlace()"
+        },
+        {
           "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/undeclaredAcceptedTypeThrows()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PasteButtonLifetimeTests/viewReleasedOffMainDuringDeliveryDropsTheResult()"
         },
         {
           "identifier" : "MacLibraryTests/PasteboardResolverTests/createNamed()"
@@ -751,6 +1165,84 @@
         },
         {
           "identifier" : "MacLibraryTests/PasteboardResolverTests/uniqueNamesDiffer()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/applicationModalIsNoPresenterForSharing()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/applicationModalNeverLooksForAWindow()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/failuresMapToTheirRequestBoxOutcomes()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/foregroundNeedsAVisibleWindowOnTheActiveSpace()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/foregroundOfAnInactiveAppIsNotForeground()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/foregroundUsesTheVisibleKeyWindowOfTheActiveApp()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/foregroundWithoutAUsableWindowIsNotForeground()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/keyOrMainWindowDoesNotNeedTheForeground()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/keyOrMainWindowFallsBackToTheMainWindow()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/keyOrMainWindowPrefersTheKeyWindow()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/keyOrMainWindowSkipsPanelsAndWindowsWithoutContent()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/keyOrMainWindowSkipsTheModalWindow()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/keyOrMainWindowWithoutAUsableWindowIsNoPresenter()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/providedNilPanelModalOrNonWindowIsNoPresenter()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/providedWindowIsUsedAsItIs()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/sharingWhileAModalWindowIsOpenIsNoPresenter()"
+        },
+        {
+          "identifier" : "MacLibraryTests/PresenterResolverTests/theSelectionsLogTheirNamesOnly()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/aCancellationReachesMainWhileAMainQueueBlockRunsANestedRunLoop()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/aNewBoxIsOpenAndTheFirstCloseWins()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/aSecondAttachIsRefusedAndNeverCalled()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/aSecondAttachToAClosedBoxIsAlsoRefused()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/attachingToAClosedBoxDeliversTheEarlierOutcomeLater()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/closingFromABackgroundThreadDeliversOnMain()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/concurrentClosesLeaveExactlyOneWinner()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/everyOutcomeLogsItsCaseNameOnly()"
+        },
+        {
+          "identifier" : "MacLibraryTests/RequestBoxTests/theCloseHandlerRunsOnceOnMainAfterTheClosingCall()"
         },
         {
           "identifier" : "MacLibraryTests/ShareErrorTests/alreadyInProgressHasCode1408()"
@@ -792,6 +1284,9 @@
           "identifier" : "MacLibraryTests/ShareErrorTests/noValidItemsMessage()"
         },
         {
+          "identifier" : "MacLibraryTests/ShareErrorTests/presentationFailedDescribesTheDomainAndCodeOnly()"
+        },
+        {
           "identifier" : "MacLibraryTests/ShareErrorTests/presentationFailedHasCode1407()"
         },
         {
@@ -801,7 +1296,13 @@
           "identifier" : "MacLibraryTests/ShareErrorTests/serviceUnavailableMessage()"
         },
         {
-          "identifier" : "MacLibraryTests/ShareErrorTests/unknownHasCode1499()"
+          "identifier" : "MacLibraryTests/ShareErrorTests/theCasesOf2HaveCodes1409To1411()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareErrorTests/theLegacyMappingKeepsNoAnchorView()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareErrorTests/theLogNamesHoldNoValues()"
         },
         {
           "identifier" : "MacLibraryTests/ShareItemConverterTests/conversionPreservesInputOrder()"
@@ -843,10 +1344,55 @@
           "identifier" : "MacLibraryTests/ShareItemConverterTests/whitespaceOnlyURLThrowsInvalidURL()"
         },
         {
+          "identifier" : "MacLibraryTests/SharePickerPresenterTests/creatingAndReleasingOffMainDoesNotStop()"
+        },
+        {
           "identifier" : "MacLibraryTests/SharePickerPresenterTests/performServiceThrowsAlreadyInProgressWhenBusy()"
         },
         {
           "identifier" : "MacLibraryTests/SharePickerPresenterTests/presentPickerThrowsAlreadyInProgressWhenBusy()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareRequestTests/aSecondShareCompletesOnceWithAlreadyInProgress()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareRequestTests/aShareAfterTheFirstEndedIsShown()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareRequestTests/emptyContentFailsOnceWithoutPresenting()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareRequestTests/everyOutcomeHasItsShareError()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareRequestTests/theOneXAsyncFormGoesThroughTheQueue()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/aResultWhileChoosingIsDropped()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/aSecondReportAfterTheResultIsDropped()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/callbacksOfAnEarlierPickerAreDropped()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/failuresOfTheService()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/theAnchorsFailures()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/thePickerClosedIsReportedOnceWhenAServiceTakesTheItems()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/thePresenterCanBeReleasedOffTheMainThread()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/theReleaseOfTheServiceObjectDoesNotEndTheRequest()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShareStageTests/theResultOfAnotherServiceObjectEndsThePerformingRequest()"
         },
         {
           "identifier" : "MacLibraryTests/ShareUseCasesTests/canPerformReturnsFalseForEmptyItemsWithoutCallingRepository()"
@@ -871,6 +1417,30 @@
         },
         {
           "identifier" : "MacLibraryTests/ShareUseCasesTests/serviceExecuteThrowsServiceUnavailableForEmptyName()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/aValidAlertPasses()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/bothPanelsNeedATitle()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/helpButtonPressedIsAlwaysFalse()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/theAlertChecks()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/theErrorCodesAreStable()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/theHelpDelegateCanBeFreedOffTheMainThread()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/theOptionsBecomeAnAlertRequest()"
+        },
+        {
+          "identifier" : "MacLibraryTests/ShowDialogUseCaseTests/theStylesMapBothWays()"
         },
         {
           "identifier" : "MacLibraryTests/SynchronousUseCaseTests/appendForwardsOwnership()"
