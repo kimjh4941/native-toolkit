@@ -24,7 +24,7 @@
 ## Swift の API（段階 1）
 
 - [ ] 段階 1a のスパイクで決定の文書の 8.2 を確かめる。本物の Unity の macOS の release ビルドで、雛形を呼び、起動の中で delegate を入れ、通知のクリックからのコールドスタートを受けている
-- [ ] UI テスト・C ABI（2 部）・Swift の API の設計書を書き、別のモデルのレビューを通す（UI テストの設計書は 2026-11-23 に決定。レビュー v1〜v5、v5 で区分 A が 0）
+- [ ] UI テスト・C ABI（2 部）・Swift の API の設計書を書き、別のモデルのレビューを通す（UI テストの設計書は 2026-11-23 に決定。レビュー v1〜v5、v5 で区分 A が 0。**Swift の API の設計書（`designs/2026-11-30-macos-c-abi-swift-api-design.md`）と C ABI の第 1 部（`designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`）は 2026-11-30 に決定**（Claude と Codex のレビュー v1・v2。v1 の致命的な 5 件を直し、v2 で致命的 0 になって閉じた。`reviews/2026-11-30-macos-c-abi-design-review-v1.md`・`-v2.md`。SW-1〜SW-26 と MP1-1〜MP1-22 は推奨のとおりで、測ってから確定する条件付きのものがある）。C ABI の第 2 部はまだ）
 - [ ] 1.2 のロジックがすべて `MacLibrary` にあり、ブリッジのテストのうち移すロジックに当たるものを書き直して通している（段階 1b）
 - [ ] Dialog のヘルプで完了が 2 回来ない。Dialog のテストがある
 - [ ] ログに秘密の値が出ない（`mac.md` に規則があり、テストで確かめる）
