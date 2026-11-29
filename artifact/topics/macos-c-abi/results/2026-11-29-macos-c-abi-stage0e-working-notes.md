@@ -333,3 +333,18 @@ Swift 6 で入る `DynamicActorIsolation` は、Objective-C から呼べる `@Ma
 2. `MacLibraryExampleTests`（最小 macOS を 15.1 → 15.0 にしたので）
 3. UI テスト（`test_mac.sh --where vm` と `--where vm26`）のうち Dialog・Notification・Share の機能と共通のもの。基準と比べて changed=0 であること。特に Dialog の入力の誤り（表示の前の失敗）を見るテストがあれば、完了が非同期になった（4.4）ことで結果の行の出方が変わらないか
 4. 1a-6 の測り（出し方 A のまま）は 0f の後に流し直す（企画の 0f の行）。0e だけで流すなら、Dialog の間のほかの完了と取り消しの振る舞いが 0e の前と同じであること
+
+## 8. VM の比べ（2026-11-29 昼。基準は取り直していない）
+
+全件を 15 と 26 の VM で 1 回ずつ流し、0d の基準（15: `scripts/test_mac.baseline.vm-15.8.3.json`、26: `scripts/test_mac.baseline.vm26-26.6.2.json`）と比べた。どちらも `--where vm` / `--where vm26` の全件（`--baseline` なし）。
+
+| VM | 流した木 | 件数 | 落ちた | changed | added | removed |
+|---|---|---|---|---|---|---|
+| 26（26.6.2、Xcode 26.6） | `91cca1be`（12:08 に渡した作業ツリー。0e の本体のみ） | 471 | 1 | 1 | 20 | 0 |
+| 15（15.8.3、Xcode 26.3） | `a8fb3b2b`（監査の直し `11ef5730` を含む） | 470 | 0 | 0 | 22 | 0 |
+
+- **26 の 1 件**: `MacLibraryTests/ClipboardLogAuditTests/auditHasSubjects`（passed → failed）。0e の直しの不備（plugin を外した後も 2 つの root を求めていた）で、OS の揺れではない。直しは `11ef5730` で入った。26 の回はその前の木を渡していたので、直しの後の `a8fb3b2b` の `mac/` を VM に写し、`MacLibrary` のスキームの単体テストだけを別に 1 回流した: 330 件すべて通った（`auditHasSubjects` を含む。Xcode 26.6、約 22 秒）
+- **added**: 26 は 0e で足したテスト関数 20 個（`MacDialogManagerTests` 5、`MacNotificationManagerTests` 12、`MacShareManagerTests` 3。引数付きを数えると 25 ケース）。15 はそれに `11ef5730` の後の `MacDialogManagerTests` の 2 個（`showDialogInvalidIconCompletesOnMainOnceFromBackground`、`showDialogInvalidIconIsAsynchronousOnMain`）を足した 22 個。すべて通った
+- **UI テスト**: 15・26 とも、Dialog・Notification・Share・Clipboard と共通のものがすべて通り、changed は 0。`MacLibraryExampleTests` も両方で通った
+- **既知の OS の揺れ**（NotificationCenter がバナーを出さない判断。N11・N12）は、この 2 回では出なかった。落ちたテストだけを流し直す回は要らなかった
+- **Dialog の表示前の失敗が main の非同期で届くこと（4.4）**: UI テストには、表示の前の失敗（タイトルが空、ボタンが無いなど）を押して結果の行を見るものが無い（`DialogUITests` の D1〜D17 は表示した後の完了だけ）。そのため、UI テストの上では変わって見えない。この振る舞いは、単体テストの `MacDialogManagerTests` の 7 個（26 は 5 個）が確かめていて、両方の VM で通った

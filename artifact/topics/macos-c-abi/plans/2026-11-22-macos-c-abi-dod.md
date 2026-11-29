@@ -17,7 +17,7 @@
 - [ ] 段階 0a のスパイクで、XCUITest と人の確認の分担を確定する（`common.md` の例外にした項目は理由を記録している）。D-21 の VM が使えるかも確かめた
 - [ ] Clipboard / Dialog / Notification / Share のすべてにサンプルの UI テストがあり、通知のクリックからのコールドスタートを含む（段階 0c。UI テストの設計書の 95 件。コールドスタートは NC1〜NC3。26 で保留したテスト（`MAC_DEFERRED_TESTS`）は、26 の VM の U-30 の適格性の段の結果で解くか、理由つきで 26 の VM の基準の `excluded` に記録している。2026-11-28 の D-21 の見直しで、この Mac の保留から 26 の VM の保留に移した）
 - [x] `scripts/test_mac.sh` があり、私物に触れるテストを区分で選び（宣言の正しさを照らし）、この Mac では UI テストを選ばない（選ぶ指定を拒む。単体テストは毎回の許可を求める）。今のコードの結果を D-21 の環境（2026-11-28 の見直しの後: 15 の VM と 26 の VM）で、VM ごとの基準として記録している（段階 0d。15 の VM の基準と 26 の VM の基準）（2026-11-29。15 の VM は `92b48486` の前の `ab0bb969` で 448/448、26 の VM は `92b48486` で 451/451（N24・NC3 は `macDeferred` で除いた）。`results/2026-11-23-macos-c-abi-stage0d-working-notes.md` の 33・34 章）
-- [ ] `UnityMacPluginTests` の 75 件を 0e の前に一度流し、結果を `results/` に保存している（D-22）
+- [x] `UnityMacPluginTests` の 75 件を 0e の前に一度流し、結果を `results/` に保存している（D-22）（2026-11-29。26 の VM で `7bcbd341` の木から 75/75。`results/2026-11-29-macos-c-abi-unity-mac-plugin-tests-before-0e.md`）
 - [ ] `MacLibrary` とサンプルが Swift 6 の言語モードと strict concurrency complete で、警告が 0（段階 0e・0f。UI テストのターゲットは D-14 の例外）。公開 API の差分を `results/swiftinterface/` に記録している
 - [ ] 0e〜0g と 1b の前後で、サンプルの UI テストの結果が変わらない（変えたテストは理由を記録している）
 
