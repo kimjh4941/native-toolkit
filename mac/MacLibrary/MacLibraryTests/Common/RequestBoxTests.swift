@@ -119,6 +119,11 @@ struct RequestBoxTests {
     /// 8 threads close the same box 25 times each, in many rounds: exactly one close wins per
     /// round and the handler runs exactly once per round. The threads of a round wait for one
     /// another before their first close, so that the first closes really overlap.
+    ///
+    /// The 8 are threads of their own (not `concurrentPerform`, which runs as many at once as the
+    /// machine has CPUs: with 4 CPUs the wait for 8 never ended, 2026-11-29 in the 4-CPU VMs), and
+    /// the wait has a deadline: a round whose threads did not all arrive, or did not all finish,
+    /// fails the test instead of hanging it.
     @Test func concurrentClosesLeaveExactlyOneWinner() async {
         let rounds = 1000
         let threads = 8
@@ -130,28 +135,83 @@ struct RequestBoxTests {
         }
         #expect(attachedAll)
 
-        let winners = Mutex<[Int]>(Array(repeating: 0, count: rounds))
-        for round in 0..<rounds {
-            let box = boxes[round]
-            let arrived = Atomic<Int>(0)
-            DispatchQueue.concurrentPerform(iterations: threads) { thread in
-                arrived.add(1, ordering: .acquiringAndReleasing)
-                while arrived.load(ordering: .acquiring) < threads {}
-                var won = 0
-                for attempt in 0..<closesPerThread {
-                    let outcome: RequestBoxOutcome = (thread + attempt).isMultiple(of: 2) ? .canceled : .completed("t\(thread)")
-                    if box.close(outcome) { won += 1 }
-                }
-                let wins = won
-                winners.withLock { $0[round] += wins }
-            }
-        }
+        let winners = WinnerCounts(rounds: rounds)
+        let unfinishedRounds = Self.closeInRounds(boxes, threads: threads, closesPerThread: closesPerThread, winners: winners)
+        #expect(unfinishedRounds == 0, "a round's threads did not all arrive or finish in time")
         await drainMainQueue()
 
-        let counts = winners.withLock { $0 }
+        let counts = winners.snapshot
         let wrongRounds = counts.enumerated().filter { $0.element != 1 }.map(\.offset)
         #expect(wrongRounds.isEmpty, "rounds with another number of winners than 1: \(wrongRounds.count)")
         #expect(recorders.allSatisfy { $0.all.count == 1 })
         #expect(zip(boxes, recorders).allSatisfy { box, recorder in box.outcome?.testName == recorder.names.first })
     }
+
+    /// One round per box: `threads` threads of their own meet at a barrier, then close the box
+    /// `closesPerThread` times each. Synchronous (it waits for each round's threads with a
+    /// deadline); returns the number of rounds that did not finish in time (it stops at the first).
+    private static func closeInRounds(_ boxes: [RequestBox], threads: Int, closesPerThread: Int,
+                                      winners: WinnerCounts) -> Int {
+        for (round, box) in boxes.enumerated() {
+            let barrier = RoundBarrier(parties: threads)
+            let finished = DispatchGroup()
+            for thread in 0..<threads {
+                finished.enter()
+                Thread {
+                    barrier.arriveAndWait(deadline: .now + .seconds(5))
+                    var won = 0
+                    for attempt in 0..<closesPerThread {
+                        let outcome: RequestBoxOutcome = (thread + attempt).isMultiple(of: 2) ? .canceled : .completed("t\(thread)")
+                        if box.close(outcome) { won += 1 }
+                    }
+                    winners.add(won, round: round)
+                    finished.leave()
+                }.start()
+            }
+            if finished.wait(timeout: .now() + 10) == .timedOut || barrier.timedOut {
+                return 1
+            }
+        }
+        return 0
+    }
+}
+
+/// The threads of one round wait here until all `parties` arrived, or until the deadline (then
+/// `timedOut`; the test fails rather than waits forever).
+private final class RoundBarrier: Sendable {
+    let parties: Int
+    private let arrived = Atomic<Int>(0)
+    private let late = Atomic<Bool>(false)
+
+    init(parties: Int) {
+        self.parties = parties
+    }
+
+    var timedOut: Bool { late.load(ordering: .acquiring) }
+
+    func arriveAndWait(deadline: ContinuousClock.Instant) {
+        arrived.add(1, ordering: .acquiringAndReleasing)
+        while arrived.load(ordering: .acquiring) < parties {
+            if ContinuousClock.now >= deadline {
+                late.store(true, ordering: .releasing)
+                return
+            }
+            sched_yield()
+        }
+    }
+}
+
+/// The wins of each round, added from the round's threads.
+private final class WinnerCounts: Sendable {
+    private let counts: Mutex<[Int]>
+
+    init(rounds: Int) {
+        counts = Mutex(Array(repeating: 0, count: rounds))
+    }
+
+    func add(_ wins: Int, round: Int) {
+        counts.withLock { $0[round] += wins }
+    }
+
+    var snapshot: [Int] { counts.withLock { $0 } }
 }
