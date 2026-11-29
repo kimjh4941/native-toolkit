@@ -2,17 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-29",
-  "auditedBy": "Claude (stage 0f re-audit after the 0f review v2)",
+  "auditedBy": "Claude (stage 0g re-audit)",
   "auditedModel": "Claude",
-  "review": {
-    "by": "Codex",
-    "model": "GPT-6",
-    "file": "artifact/topics/macos-c-abi/reviews/2026-11-29-macos-c-abi-unit-audit-review-v4.md",
-    "date": "2026-11-29",
-    "treeHash": "c820a92899446bdaefce3f5fd88387547bcf632e2292eda633afa55f5606d168",
-    "tableDigest": "8bb2367a1bce29b3dcc5799528aebf2cf0b038bbfc0fd7387b92ae3d57b41a6e"
-  },
-  "treeHash": "c820a92899446bdaefce3f5fd88387547bcf632e2292eda633afa55f5606d168",
+  "review": null,
+  "treeHash": "c733f65351706f709e7fa8080046be636c4899eefc327ad4af02775fab369275",
   "suites": [
     {
       "suite": "MacLibraryTests",

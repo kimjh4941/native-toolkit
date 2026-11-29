@@ -22,9 +22,12 @@ import os.log
 ///
 /// - Note: Messages are logged with public privacy (no redaction). Do **not** pass
 ///   sensitive user data directly. Consider adding masking before logging secrets.
+/// - Note: The subsystem is `com.jonghyunkim.nativetoolkit.MacLibrary` (the framework's bundle id)
+///   and the category `NativeToolkit`. Before 2.0.0 the subsystem was `com.unity.native.toolkit`.
+///   Filter with, for example, `log stream --predicate 'subsystem == "com.jonghyunkim.nativetoolkit.MacLibrary"'`.
 @objcMembers
 public class Log: NSObject {
-    private static let logger = Logger(subsystem: "com.unity.native.toolkit", category: "NativeToolkit")
+    private static let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NativeToolkit")
 
     /// Internal formatter & dispatcher to the unified logging backend.
     /// - Parameters:
