@@ -8,7 +8,7 @@
 | 対象段階 | 段階 1a の後、1b の前に第 1 部（この版。スレッド・寿命・入口の層・エラーの規則・文字列・通知の delegate・前面・Dialog の状態機械・貼り付け板のプライバシー・メモリ）。段階 2b の前に第 2 部（関数の一覧、企画 6 章の振る舞いの集合との対応表、エラーの表、付録 A のヘッダー） |
 | 対象 OS | macOS 15.0 以降（D-15）。スライスは `macos-arm64_x86_64` の 1 つ（D-11） |
 | 作成日 | 2026-11-30（下書き） |
-| 状態 | **決定（2026-11-30、利用者。MP1-1〜MP1-22 はすべて推奨のとおり）**。条件付きのもの（測ってから確定する）: MP1-3（1a-1）、MP1-4（1a-3）、MP1-7 の確かめ方（1a-5）、MP1-16（1a-4）、MP1-17 の表（1a-11）、MP1-12（MM-13）、MP1-15（MM-5・MM-11）、MP1-5 の起動の判定（Swift の設計書 SW-18 と MM-12）。レビューは v1（`reviews/2026-11-30-macos-c-abi-design-review-v1.md`）と v2（`...-review-v2.md`。致命的 0 で閉じた）。指摘と直したことは 12 章 |
+| 状態 | **決定（2026-11-30、利用者。MP1-1〜MP1-22 はすべて推奨のとおり）**。条件付きのもの（測ってから確定する）: MP1-3（1a-1）、MP1-4（1a-3）、MP1-7 の確かめ方（1a-5）、MP1-16（1a-4）、MP1-17 の表（1a-11）、MP1-12（MM-13）、MP1-15（MM-5・MM-11）。MP1-5 の起動の判定は MM-12 の結果で保証の範囲を絞って確定した（1.4）。レビューは v1（`reviews/2026-11-30-macos-c-abi-design-review-v1.md`）と v2（`...-review-v2.md`。致命的 0 で閉じた）。指摘と直したことは 12 章 |
 | ブランチ | `feature/NTKIT-19`（HEAD `4fb27ae3`） |
 | 手本 | iOS の C ABI の設計書の第 1 部（`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-c-abi-design.md`。以下「iOS 第 1 部」。提案は「iOS P1-n」）と第 2 部（`...-c-abi-design-part2.md`）、SH-13 のメモ（`2026-11-21-ios-c-abi-share-same-turn-design.md`） |
 | 元にした記録 | 0a と 1a-前の作業の記録（`results/2026-11-22-macos-c-abi-stage0a-working-notes.md`。以下「0a の記録」）、1a-9 の申し送り（`results/2026-11-23-macos-c-abi-unity-handoff-1a9.md`）と雛形（`results/probes/1a9-unity-handoff/`）、1a-6 の測り直し（`results/2026-11-29-macos-c-abi-1a6-remeasure-plan.md`）、調査 b（iOS からの引き継ぎ。`results/2026-11-22-macos-c-abi-survey-b-ios-carryover.md`） |
@@ -58,7 +58,7 @@ iOS 第 1 部 0.1 と同じく、**ホストと利用者が契約を守る場合
 | 最小 macOS 15.0、Xcode 26.3 以上（Swift の API を使うとき） | D-15、D-16 | |
 | 自分が作っていないスレッドからのコールバックを受けられる | 完了は main キューから非同期（D-6） | Dart の `NativeCallable.isolateLocal`。Unity は `[MonoPInvokeCallback]` |
 | C ABI の Dialog・パネル・Share は、前面（active で、見える key / main window がある）のときに呼ぶ | C の受け口は前面を確かめる `.foreground` を渡す（MP1-11）。Swift の今の口と新しい口の既定は、Dialog とパネルでは window を求めない（Swift の設計書 SW-1。レビュー v1 の Claude A-1・Codex A-4） | window の無いアプリ（メニューバーだけ）からの C の Dialog・Share（`NOT_FOREGROUND`）。Swift の口なら Dialog は出せる |
-| 通知を使うなら、ホストのネイティブのコードが起動の終わりまでに main で `ntk_notification_install` を呼ぶ | D-4 A | ネイティブのコードを持たない組み込み。Unity は `Main.cpp` に足す（10 章） |
+| 通知を使うなら、ホストのネイティブのコードが main で `ntk_notification_install` を呼ぶ。コールドスタートの応答を起動のきっかけと分類させるなら `applicationWillFinishLaunching` まで（`main` を含む）に呼ぶ | D-4 A、Swift の設計書 SW-18（MM-12） | ネイティブのコードを持たない組み込み。Unity は `Main.cpp` に足す（10 章） |
 
 ### 1.3 スレッドと完了の規則（D-6 A）
 
@@ -83,12 +83,12 @@ ntk_notification_error_t ntk_notification_install(void);
 
 | 項目 | 約束 |
 |---|---|
-| 呼ぶ時期 | 起動の終わりまで（`applicationWillFinishLaunching` か `applicationDidFinishLaunching` から戻るまで）。`NSApp` が無い時期（`main` の中、`NSApplicationMain` / `PlayerMain` の前）に呼んでもよい（1a-9 の M-5 の形 2。MP1-5） |
+| 呼ぶ時期 | **起動のきっかけの判定を保証するのは、`applicationWillFinishLaunching` まで（`main` の中、`NSApplicationMain` / `PlayerMain` の前を含む）に呼んだときだけ**。`applicationDidFinishLaunching` 以降に呼んでも入り、通知の応答は届くが、コールドスタートの応答を起動のきっかけと分類しない（起動のきっかけの取得は「無し」を返す）。MM-12（15 の VM、9 回）で `NSRunningApplication.current.isFinishedLaunching` が `didFinishLaunching` の中で既に真で、それより前の呼び出しと見分けられないため（1b の前の測りの段取りの 7.1（`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md`）。Swift の設計書 SW-18）。`NSApp` が無い時期に呼んでもよい（1a-9 の M-5 の形 2。MP1-5）。ヘッダーの文書とマニュアルに書く |
 | スレッド | main だけ。ほかは `NTK_NOTIFICATION_ERROR_WRONG_THREAD`（16。iOS と同じ番号） |
 | 冪等 | 2 回目からは何もせず `NONE`（iOS と同じ。入れ直しは iOS 第 1 部 5.12.6） |
 | bundle の無いプロセス | `NOT_SUPPORTED`（3）を返し、`UNUserNotificationCenter.current()` を呼ばない（MP1-7）。受け口と `MacLibrary` の初期化（`MacNotificationManager.shared`、use case・proxy・installer の生成）も、検査の前に通知センターを取らない（Swift の設計書 SW-25。レビュー v1 の Codex A-3） |
-| Unity | 書き出しの `Main.cpp` で `PlayerMain` の前に `NSApplicationWillFinishLaunchingNotification` の受け手を登録し、その中で呼ぶ（1a-9 の M-5 の形 1、M-7 でコールドスタートのクリックが 1 回届いた）。書き出し直しで消えるので 2c で毎回入れ直す（10 章） |
-| SwiftUI のアプリ | `@NSApplicationDelegateAdaptor` の `applicationWillFinishLaunching` で呼ぶ（`App.init` でもよい。`NSApp` が無い時期の扱いは MP1-5） |
+| Unity | 書き出しの `Main.cpp` で `PlayerMain` の前に `NSApplicationWillFinishLaunchingNotification` の受け手を登録し、その中で呼ぶ（1a-9 の M-5 の形 1、M-7 でコールドスタートのクリックが 1 回届いた）か、`main` で直接呼ぶ（形 2）。どちらも保証の内。形 3（`didFinishLaunching`）は保証の外。書き出し直しで消えるので 2c で毎回入れ直す（10 章） |
+| SwiftUI のアプリ | `@NSApplicationDelegateAdaptor` の `applicationWillFinishLaunching` で呼ぶ（`App.init` でもよい。`NSApp` が無い時期の扱いは MP1-5）。`applicationDidFinishLaunching` では保証の外 |
 
 ## 2. 設計目的
 
@@ -136,7 +136,7 @@ ntk_notification_error_t ntk_notification_install(void);
 | MP1-2 | 受け口から `MacLibrary` への届き方 | A: **iOS P1-2 を写す（`import MacLibrary` の公開の API だけ）** | **A**（写す） | Swift の利用者に要る口と同じ（企画 4 章） |
 | MP1-3 | 公開ヘッダーの置き場（D-10、1a-1） | A: **`Headers/NativeToolkitC/*.h`（版付きの構成の `Versions/A/Headers/NativeToolkitC/`）に置き、ビルドの段で最上位の `Headers` のリンクを作る（iOS と同じ include の形 `#include <MacLibraryCApi/NativeToolkitC/Common.h>`・`@import MacLibraryCApi;`）。1a-1 で、module map と利用者の `#include` が成り立つことを確かめてから確定** / B: `Headers/` の直下に置き、module map とインクルードの形を変える | **A**（1a-1 で確かめる） | 利用者の include の書き方を iOS と同じにでき、`Common.h` の `__has_include` の形（iOS DF-7）をそのまま写せる。版付きの構成で最上位のリンクが作られないのは、`create-xcframework` の前の archive の段の問題（企画 0 章）で、ビルドの段で作れば足りる見込み |
 | MP1-4 | rpath（D-11、1a-3） | A: **capi の `LD_RUNPATH_SEARCH_PATHS` に `@loader_path/../../..` を足す（`Contents/Frameworks` 以外、たとえば `Contents/PlugIns` に置いても兄弟の `MacLibrary` を解ける）。1a-3 で両方の置き場から読めることを確かめる** / B: 足さない | **A**（1a-3 で確かめる） | 試作では足すと `Contents/PlugIns` から読めた（決定の文書 D-11）。足しても `Contents/Frameworks` の解き方は変わらない |
-| MP1-5 | `NSApp` が無い時期の `ntk_notification_install`（決定の文書 8.6） | A: **受け付ける。delegate を入れ、起動の判定の受け手は `NotificationCenter.default` に登録する（`NSApp` を見ない）。起動の判定は Swift の設計書 SW-18 のとおり、install の時点の `NSRunningApplication.current.isFinishedLaunching` と、その後に受けた `didBecomeActive` で決める（SW-18 は MM-12 で確定する条件付き）** / B: `NSApp` が無ければ `NOT_INITIALIZED` | **A** | 1a-9 の M-5 の形 2 で、`NSApp` が無い時期に入れても後で `PlayerApplication` になり、正常に動いた。B は Unity の `Main.cpp` で `main` から直に呼ぶ形を拒む |
+| MP1-5 | `NSApp` が無い時期の `ntk_notification_install`（決定の文書 8.6） | A: **受け付ける。delegate を入れ、起動の判定の受け手は `NotificationCenter.default` に登録する（`NSApp` を見ない）。起動の判定は Swift の設計書 SW-18 のとおり、install の時点の `NSRunningApplication.current.isFinishedLaunching`（偽なら判定する、真なら分類は「無し」）と、その後に受けた `didBecomeActive` で決める。起動のきっかけの分類を保証するのは `willFinishLaunching` まで（`main` を含む）に呼んだときだけ（1.4。MM-12 で確定）** / B: `NSApp` が無ければ `NOT_INITIALIZED` | **A** | 1a-9 の M-5 の形 2 で、`NSApp` が無い時期に入れても後で `PlayerApplication` になり、正常に動いた。B は Unity の `Main.cpp` で `main` から直に呼ぶ形を拒む。MM-12 で `isFinishedLaunching` は `main` と `willFinishLaunching` の中で偽、`didFinishLaunching` の中で真だった |
 | MP1-6 | `NOT_INITIALIZED` を返す場面（iOS P1-6） | A: **iOS と同じ: 通知のイベントの受け手の登録と、起動のきっかけの通知の取得だけが、delegate がこのプロセスで一度も入っていないときに返す** | **A**（写す） | D-4 の契約が iOS と同じ |
 | MP1-7 | bundle の無いプロセスの通知の関数（1a-5、D-4。**v2 で初期化の道を足した**。Codex A-3） | A: **全部の通知の関数が入口で bundle を確かめ、無ければ `NOT_SUPPORTED`（3）を返す（受け付けないので `release` は呼び出し元のスレッドで戻る前）。新しい番号は作らない。検査の前に通知センターを取る道を除く: 受け口は `MacNotificationManager.shared` に触れる前に検査し、`MacLibrary` も初期化で `.current()` を呼ばない（SW-25）** / B: 通知の機能に新しい番号（`UNAVAILABLE_IN_PROCESS`）を足す | **A** | 共通の番号で意味が足りる（「この環境ではできない」）。新しい番号は OS をまたいだ表（iOS P1-7）を増やす。今の `shared` は初期化で `NotificationRepositoryImpl()` を作り、既定の引数が `.current()` を評価するので、入口の検査だけでは落ちる。どう確かめるか（`Bundle.main.bundleIdentifier` か `bundleURL` の拡張子か）は 1a-5 で決める |
 | MP1-8 | main への積み方（iOS P1-4） | A: **iOS と同じ `DispatchQueue.main.async` と、ブロックの中の `MainActor.assumeIsolated`** / B: `CFRunLoopPerformBlock` | **A**（写す） | 状態機械（5.7）は積んだ順に動くことを前提にする（GCD の main キューは FIFO）。ライブラリの Dialog は A' で main キューを捌くので、A でも開いている間に届く。B にするとホストのモーダル（0.1）の間も届くが、`release` の順の保証が run loop の順に変わり、iOS の土台を写せなくなる（D-1 の写しの照合で許す差が増える） |
@@ -165,7 +165,7 @@ ntk_notification_error_t ntk_notification_install(void);
 | DM-4 | Dialog の種類 | alert・confirm・テキスト入力・ログイン・アクションシート | alert・confirm・開くパネル・保存のパネル（第 2 部で名前） | AppKit の部品 |
 | DM-5 | Share の基点 | iPad だけ | 毎回要る。2.0.0 は既定だけ（MP1-18） | `NSSharingServicePicker` |
 | DM-6 | 起動のきっかけ | 前面に出す応答だけ（U-6） | 後ろのアクションでの起動も含む（SW-18） | 1a-8 |
-| DM-7 | install の時期の手がかり | `applicationState` | install の時点の `isFinishedLaunching` と、その後に受けた `didBecomeActive`（SW-18、MP1-5。MM-12 で確定） | `NSApp.isActive` は `willFinishLaunching` で真 |
+| DM-7 | install の時期の手がかりと保証の範囲 | `applicationState`。`didFinishLaunching` から戻るまでに入れれば判定する | install の時点の `isFinishedLaunching` と、その後に受けた `didBecomeActive`。起動のきっかけの分類の保証は `willFinishLaunching` まで（SW-18、MP1-5、1.4） | `NSApp.isActive` は `willFinishLaunching` で真。`isFinishedLaunching` は `didFinishLaunching` の中で真（MM-12） |
 | DM-8 | bundle の無いプロセス | 当たらない | `NOT_SUPPORTED`（MP1-7） | コマンドラインのツールがありうる |
 | DM-9 | ヘッダーの置き場 | 平らな framework の `Headers/` | 版付きの構成。最上位のリンクを作る（MP1-3） | macOS の framework の形 |
 | DM-10 | rpath | 要らない | `@loader_path/../../..` を足す（MP1-4） | `Contents/PlugIns` に置く利用者 |
@@ -246,11 +246,11 @@ iOS 第 1 部 5.12（持ち方、見分け方、転送の規則、1 回だけ通
 |---|---|
 | 5.12.7 の起動のきっかけの判定（P1-22） | SW-18: プロセスで最初の `didReceive` が最初の `NSApplication.didBecomeActiveNotification` より前なら起動のきっかけ。入れた時点で `didBecomeActive` を既に受けていれば起動のきっかけは無い（`NSApp.isActive` は見ない）。後ろのアクションでの起動も含む（DM-6）。判定は `didReceive` の中で同期に行う（main に積むと `didBecomeActive` の後になる。1a-8） |
 | `UIApplication` の受け手の登録 | `NotificationCenter.default` に `NSApplication.didBecomeActiveNotification`（と `didFinishLaunchingNotification`）。`NSApp` が無い時期も登録できる（MP1-5） |
-| 起動の後に入れた（`NSRunningApplication.current.isFinishedLaunching` が真） | SW-18 の (2): 起動のきっかけの分類は「無し」（受け手の登録と取得は `NONE` で、起動のきっかけは無い）。イベントの配送は続ける。過去の `didBecomeActive` を受けていないので、最初のふつうのクリックを起動と誤らないため（Claude B-3、Codex B-5） |
+| `didFinishLaunching` の中とその後に入れた（`NSRunningApplication.current.isFinishedLaunching` が真。MM-12） | SW-18 の (2): 起動のきっかけの分類は「無し」（受け手の登録と取得は `NONE` で、起動のきっかけは無い）。イベントの配送は続ける。過去の `didBecomeActive` を受けていないので、最初のふつうのクリックを起動と誤らないため（Claude B-3、Codex B-5）。起動のきっかけの分類の保証は `willFinishLaunching` まで（1.4） |
 | 5.12.8 Unity の通知パッケージとの共存 | Unity の macOS のプレイヤーは通知の delegate を持たない（決定の文書 D-4）。ほかのプラグインが後から上書きする構成は契約の外としてマニュアルに書く（Flutter の `FlutterAppDelegate` など。D-7） |
 | bundle の検査 | MP1-7。install と全部の通知の関数 |
 
-`didReceive` は Unity では `didFinishLaunching` の約 710 ms 後に来た（1a-9 の M-7）。install は `didFinishLaunching` の中でも間に合う見込みだが、`willFinishLaunching` で入れる形を推す（マニュアル）。
+`didReceive` は Unity では `didFinishLaunching` の約 710 ms 後に来た（1a-9 の M-7）。`didFinishLaunching` の中で入れても応答は間に合って届くが、起動のきっかけとは分類しない（MM-12 の結果。1.4）。マニュアルは `willFinishLaunching` まで（`main` を含む）に入れる形を書く。
 
 ### 5.13 前面の扱い
 
@@ -452,3 +452,9 @@ MP1-1〜MP1-22 の 22 件。**2026-11-30 に利用者がすべて推奨のとお
 | Codex C-1 | C | 0 章の 1a の時期を 4.4 の G-1 にそろえ、MP1-5・DM-7 の起動の判定の要約を直した |
 | Codex C-2 | C | 5.13.1: Dialog の `SHOW_FAILED` は表示できなかったと分かったときだけ。原因の分からないパネルの `.abort` は `CANCELED_BY_SYSTEM`（7） |
 | Codex A-1・A-2・B-1・B-3、Claude C-1 | A / B / C | Swift の設計書で直した（その 20.1） |
+
+### 12.2 MM-12 の結果による確定（2026-11-30）
+
+| こと | 直したこと |
+|---|---|
+| MM-12（15 の VM、9 回）で `didFinishLaunching` の中の `isFinishedLaunching` が 9 回とも真だった（1b の前の測りの段取りの 7.1（`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md`）） | 1.4 の `ntk_notification_install` の契約を「起動のきっかけの判定を保証するのは `willFinishLaunching` まで（`main` を含む）に呼んだときだけ。`didFinishLaunching` 以降でも応答は届くが分類しない」にした。1.2、MP1-5、DM-7、5.12 の表と注を合わせ、基本情報の条件付きから MP1-5 を外した。Swift の設計書 SW-18 と同じ。決定の文書の D-4 に食い違いを記録した |

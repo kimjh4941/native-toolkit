@@ -8,7 +8,7 @@
 | 対象段階 | 段階 1b（企画 5 章の 1b の行、4 章）。C ABI の設計書の第 1 部（`designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`。以下「第 1 部」）と同じ時期に書き、第 1 部 9.1 の条件を満たすように書く |
 | 対象 OS | macOS 15.0 以降（D-15）。確かめは 15 の VM（15.8.3）と 26 の VM（26.6.2）。この Mac ではビルドだけ（D-21 の見直し） |
 | 作成日 | 2026-11-30（下書き） |
-| 状態 | **決定（2026-11-30、利用者。SW-1〜SW-26 はすべて推奨のとおり）**。条件付きのもの（測ってから確定する）: SW-18（MM-12 の `isFinishedLaunching` の値）、SW-4 の (c)（MM-3）、SW-13（MM-5・MM-11）、SW-12 の保証の範囲（MM-6）、SW-26 の後ろからの要求（MM-13）。レビューは v1（`reviews/2026-11-30-macos-c-abi-design-review-v1.md`。致命的 5 件を直した）と v2（`...-review-v2.md`。致命的 0 で閉じた）。指摘と直したことは 20 章 |
+| 状態 | **決定（2026-11-30、利用者。SW-1〜SW-26 はすべて推奨のとおり。SW-18 は MM-12 の結果で親が推奨案で決め直して確定した）**。条件付きのもの（測ってから確定する）: SW-4 の (c)（MM-3）、SW-13（MM-5・MM-11）、SW-12 の保証の範囲（MM-6）、SW-26 の後ろからの要求（MM-13）。レビューは v1（`reviews/2026-11-30-macos-c-abi-design-review-v1.md`。致命的 5 件を直した）と v2（`...-review-v2.md`。致命的 0 で閉じた）。指摘と直したことは 20 章 |
 | ブランチ | `feature/NTKIT-19`（HEAD `4fb27ae3`。0e〜0g は済み、0g の VM の比べとレビューは並行で進む） |
 | 手本 | iOS の Swift の API の設計書（`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-swift-api-design.md`。以下「iOS の設計書」。提案は「iOS S-Pn」と書く）と、その実装の記録（`ios-c-abi/results/2026-10-31-ios-c-abi-stage1b-working-notes.md`） |
 | 元にした記録 | 0a と 1a-前の作業の記録（`results/2026-11-22-macos-c-abi-stage0a-working-notes.md`。以下「0a の記録」）、1a-6 の測り直し（`results/2026-11-29-macos-c-abi-1a6-remeasure-plan.md`）、0e・0f・0g の作業の記録（移行ガイドの一覧と 1b に回した項目）、iOS から引き継ぐ知見（`results/2026-11-22-macos-c-abi-ios-lessons.md`） |
@@ -96,7 +96,7 @@ iOS の設計書と同じ形のものは、写す元の節を書いて中身を�
 | SW-15 | Clipboard の要求ごとの取り消し（iOS S-P22、D-5。**v2 で貼り付けのボタンを外した**。Claude B-6、Codex B-9） | A: **時間のかかる読み込み（`detectValues`・`detectPatterns`・`detectMetadata`）に `requestBox:` を足し、`nonisolated cancelLoad(_ box:)` で取り消す。同期で終わる読み出し（`read`・`readData`・`snapshot`）は箱を受けない。貼り付けのボタンは箱を受けず、取り消しは今のまま view の寿命（0f の 4.4・4.5 のゲート）** / B: 全部に箱を足す | **A** | macOS の `MacClipboardManager` は `@MainActor` で、`read` などは main で同期に終わる（取り消す間が無い）。`detect*` は system の非同期の API で、確認の画面の間に待ちうる（決定の文書 8.6）。`makePasteButton` は C ABI の外（D-5）で、押すたびの取り消しが要る場面が無い |
 | SW-16 | Clipboard の監視の受け手（企画 1.1 の「受け手は 1 つ」。**v2 で所有を決めた**。Codex B-9） | A: **`ClipboardChangeHub`（`@MainActor`）。登録は `add(scope:interval:handler:) -> ClipboardObservation`（外すと `remove`）。監視は scope ごとに 1 つで、間隔はその scope の登録の最小。最後の登録が外れたらその scope の監視を止める。今の `startObserving(scope:interval:onEvent:)` は hub の中の 1 つの「今の口の枠」の登録で、呼ぶたびにその枠だけを置き換える。`stopObserving()` はその枠だけを外す（hub のほかの登録は止めない）。両方を使うと同じイベントを 2 度受ける（DocC）** / B: 今の口を複数の受け手に変える | **A** | 通知のイベントの口（SW-19）と同じ形にすれば、C ABI の受け口は `add` / `remove` を写せる。今の口の意味（1 つの受け手を置き換える、止める）は今の口の利用者から見て変わらない |
 | SW-17 | 通知の delegate を入れる口（D-4 A、D-7 B、iOS S-P8・S-P9・S-P20） | A: **`MacNotificationManager.installDelegate()`（`@MainActor`、冪等、`InstallResult` を返す）を足す。中身は iOS の proxy・router・印・1 回だけ通す包み・循環の防止・入れ直しを写し、UIKit の部分（`applicationState`、`didBecomeActiveNotification`）を AppKit に置き換える。`setup()` は `installDelegate()` を呼ぶだけにし deprecated に。manager の公開の `UNUserNotificationCenterDelegate` への準拠を外す（iOS S-P9）** / B: 今の上書きのまま | **A** | D-7 で B に決めた。router は UIKit も UserNotifications も見ないので、テストごと写せる（決定の文書 D-7） |
-| SW-18 | 起動のきっかけの判定（D-7、1a-8。**v2 で起動の後の install を分け、v3 で条件付きにした**。Claude B-3・v2 A-1、Codex B-5） | A: **プロセスで最初の `didReceive` が、プロセスで最初の `NSApplication.didBecomeActiveNotification` より前なら起動のきっかけ（iOS P1-22 と同じ）。`installDelegate()` の時点で、起動が済んでいるかを `NSRunningApplication.current.isFinishedLaunching` で決める。(1) 済んでいない（`NSApp` が無い時期、`willFinishLaunching`・`didFinishLaunching` の中）なら、その場で `didBecomeActive` の受け手を登録して判定する。(2) 済んでいる（起動の後に入れた）なら、過去の通知を受けていないので起動のきっかけの分類は「無し」とし（`isLaunchResponse` はいつも偽、`launchResponse()` は `nil`）、ふつうのイベントの配送は続ける。入れ直しは分類をやり直さない。前面に出さない後ろのアクションでの起動も、macOS では止まっている状態から前面に出るので起動のきっかけにする（iOS の U-6 の絞り込みは写さない。C の印の意味が iOS と違うので `unity-native-plugin` に申し送る。第 1 部 10 章）。**条件付き**: `didFinishLaunching` の中で `isFinishedLaunching` がまだ偽であることを MM-12 で 15 と 26 で測ってから確定する。既に真なら、手がかりを「ライブラリが登録した `didBecomeActive` の受け手にまだ何も来ていない、かつ `NSApp` が無いか `NSApp.isRunning` が偽」に替えるか、契約を `willFinishLaunching` までに絞って D-4 と DoD を直す（どちらにするかは測った値で決め、利用者に知らせる）** / B: iOS と同じく前面に出す応答だけ | **A（条件付き）** | 1a-8: 止まっている状態からは後ろのアクションとテキスト入力でも前面に出た。`NSApp.isActive` は `willFinishLaunching` で既に true なので使わない。起動の後に入れると過去の `didBecomeActive` は受けられないので、最初のふつうのクリックを起動と誤らないよう (2) を分ける。`didFinishLaunching` の中の値は確かめていない（v2 の Claude A-1。D-4 は `didFinishLaunching` から戻るまでを許すので、そこで真なら Unity の形 3 などで起動の印が落ちる） |
+| SW-18 | 起動のきっかけの判定（D-7、1a-8。**v2 で起動の後の install を分け、v3 で条件付きにし、MM-12 の結果で保証の範囲を絞って確定した**。Claude B-3・v2 A-1、Codex B-5） | A: **プロセスで最初の `didReceive` が、プロセスで最初の `NSApplication.didBecomeActiveNotification` より前なら起動のきっかけ（iOS P1-22 と同じ）。`installDelegate()` の時点で `NSRunningApplication.current.isFinishedLaunching` を読み、(1) 偽（`main` の中、`NSApplication.shared` の直後、`willFinishLaunching` の中）なら、その場で `didBecomeActive` の受け手を登録して判定する。(2) 真（`didFinishLaunching` の中とその後）なら、起動のきっかけの分類は「無し」（`isLaunchResponse` はいつも偽、`launchResponse()` は `nil`）で、ふつうのイベントの配送は続ける。入れ直しは分類をやり直さない。**保証の範囲: コールドスタートの応答を起動のきっかけと分類することを保証するのは、`willFinishLaunching` まで（`main` を含む）に `installDelegate()` を呼んだときだけ**。`didFinishLaunching` 以降に入れても通知の応答は届くが、起動のきっかけとは分類しない（DocC とマニュアルに書く）。前面に出さない後ろのアクションでの起動も、macOS では止まっている状態から前面に出るので起動のきっかけにする（iOS の U-6 の絞り込みは写さない。C の印の意味が iOS と違うので `unity-native-plugin` に申し送る。第 1 部 10 章）** / B: iOS と同じく前面に出す応答だけ | **A（確定）** | 1a-8: 止まっている状態からは後ろのアクションとテキスト入力でも前面に出た。`NSApp.isActive` は `willFinishLaunching` で既に true なので使わない。**MM-12（15 の VM、9 回）: `isFinishedLaunching` は `main`・`NSApplication.shared` の直後・`willFinishLaunching` の中で偽、`didFinishLaunching` の中で 9 回とも真**（1b の前の測りの段取りの 7.1（`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md`））。`didFinishLaunching` の中で入れたものを (1) と見分ける手がかりが無いので、保証を `willFinishLaunching` までに絞った（2026-11-30、親が推奨案で決め直した）。Unity の 1a-9 の形（`Main.cpp` の `PlayerMain` の前。形 1 は `willFinishLaunching` の受け手の中、形 2 は `main` で直接）はどちらも保証の内 |
 | SW-19 | 通知のイベントの口（iOS S-P10〜S-P12） | A: **iOS と同じ `@MainActor` の `NotificationEventHub<Event>`（受け手が 0 の間は 32 件を保つ、期限なし、受けた順、重複を除かない）。イベントは `response`（アクション・テキスト入力・本文のクリック、`isLaunchResponse` の印）と `openSettings`。`launchResponse()` で起動のきっかけを取れる。今の `onActionReceived`・`onTextInputActionReceived` は deprecated で残し、配るときに main で呼ぶ（iOS S-P8）** / B: 今の受け手のまま | **A**（写す） | C ABI の受け口が「最初の登録の中で保ったものを受け取る」（第 1 部 5.12.7）を満たす |
 | SW-20 | イベントの userInfo の形（iOS S-P11 の macOS 版。**v2 で印を外す出口と文を直した**。Claude C-2、Codex B-10） | A: **ライブラリの通知の userInfo は `[String: String]`（今の `NotificationContent.userInfo`）なので、イベントも `[String: String]` で渡す。`String` でない値が来うるのは印の無い通知（1.x の通知と、前の delegate が無いか `didReceive` を持たないときのホストの通知）だけで、その値はイベントの `userInfo` から外し、外した件数だけをログに出す（DocC と移行ガイドに書く）。印（`com.jonghyunkim.nativetoolkit`）は、すべての出口（イベント、予約済みの一覧、表示済みの一覧、deprecated の受け手の JSON）から外す。往復の条件: 一覧で得た userInfo をそのまま `show`・`update` に渡しても、予約したキーの拒否に当たらない** / B: iOS の値の木を写す | **A** | macOS の公開の型はもともと `[String: String]` で、iOS のように任意の値を入れられない。値の木を足すと、利用者が入れられない形を受け取ることになる。iOS の設計書 S-P11 と同じく、印は全部の出口から外す |
 | SW-21 | ブリッジのためだけの公開（企画 1.2・4 章、知見 18。**v2 で `NotificationPermissionHelper` とサンプルのログを足した**。Claude C-1） | A: **`BridgeError` は Domain から消す（使うのはブリッジだけ。ブリッジは D-22 で組まない）。`IconConfiguration.from(json:)` は deprecated にして残す。`Log` は `internal` に（`@objcMembers` も外す）。`ClipboardLog` は `internal` に。Clipboard の public の UseCase と Repository は残す。Notification の public の UseCase、`NotificationRepositoryImpl`、`NotificationPermissionHelper` は deprecated にして残し、2.x の後で消す。サンプルは `Log` を使う 6 つのファイル（`DialogSampleView`、`ClipboardSampleView`、`MacLibraryExampleApp`、`NotificationEventLog`、`NotificationSampleView`、`ShareSampleView`）を C1 で自分の `os.Logger` に置き換える（UI テストが読む結果の行は変えない）** / B: 全部残す / C: 全部消す | **A** | 消して害の無いものだけを消し、利用者が使っている恐れがあるものは deprecated で残す。`Log` は iOS の `Log` も `internal`（iOS P1-18）で、ライブラリのログの規則を変える（SW-24）ので公開のまま残すと二重になる |
@@ -121,7 +121,7 @@ iOS の設計書と同じ形のものは、写す元の節を書いて中身を�
 | `MacDialogManager` が `NSAlertDelegate` に準拠しなくなる（要求ごとの内部の delegate に移す） | manager を自分で alert の delegate に入れていたらやめる | 8.1.3 |
 | `showSaveFileDialog` も空のタイトルを表示の前の失敗にする（前は確かめなかった） | 空のタイトルで呼んでいたら直す | 8.1.4 |
 | `DialogError`・`ShareError`・`NotificationDomainError` の case が変わる（任意の `Error` を持たない、使われない case を消す、番号を足す） | `switch` の case を直す。`underlying` を読んでいたら `FailureDetail` を読む | 10 章 |
-| 通知の delegate を `installDelegate()` で入れる。前の delegate に転送する。`setup()` は deprecated。manager は `UNUserNotificationCenterDelegate` に準拠しない | 起動の終わりまでに `installDelegate()` を呼ぶ。manager を自分で delegate に入れていたらやめる | SW-17 |
+| 通知の delegate を `installDelegate()` で入れる。前の delegate に転送する。`setup()` は deprecated。manager は `UNUserNotificationCenterDelegate` に準拠しない | `installDelegate()` は `applicationWillFinishLaunching` まで（`main` を含む）に呼ぶ。`applicationDidFinishLaunching` 以降に呼んでも通知の応答は届くが、コールドスタートの応答は起動のきっかけ（`isLaunchResponse`・`launchResponse()`）に分類されない。manager を自分で delegate に入れていたらやめる | SW-17、SW-18 |
 | 通知のイベントの口。`onActionReceived`・`onTextInputActionReceived` は deprecated | イベントの口に移す（両方使うと 2 度受ける） | SW-19 |
 | category は OS の今の一覧を読んで変える（前はライブラリが登録したものだけで全体を置き換えた）。完了は反映の後 | ホストが自分の category を登録していても消えなくなる | SW-22 |
 | `BridgeError` が消え、`Log`・`ClipboardLog` が internal になる。`IconConfiguration.from(json:)`・通知の public の UseCase と `NotificationRepositoryImpl`・`NotificationPermissionHelper` は deprecated | 使っていたら直す | SW-21 |
@@ -392,7 +392,7 @@ public enum DialogAnswer: Sendable, Equatable {
 | `UIApplication.shared.applicationState` | 使わない（`NSApp.isActive` は `willFinishLaunching` で既に true）。起動が済んだかは `NSRunningApplication.current.isFinishedLaunching`（SW-18） |
 | `UIApplication.didBecomeActiveNotification` | `NSApplication.didBecomeActiveNotification`（`NotificationCenter.default` に登録。`NSApp` が要らない） |
 | `UIApplication.shared` が無い時期（SwiftUI の `App.init`、知見 6） | `NSApp` が無い時期（`main` の中、`NSApplicationMain` / `PlayerMain` の前、SwiftUI の `App.init`）。`installDelegate()` は `NSApp` を見ずに delegate を入れる。この時期は `isFinishedLaunching` が偽なので、その場で受け手を登録して判定する（SW-18 の (1)）。1a-9 の M-5 の形 2 で、`NSApp` が無い時期に入れても動いた |
-| 起動の後に入れた | SW-18 の (2): 起動のきっかけの分類は「無し」。イベントの配送は続ける |
+| `didFinishLaunching` の中とその後に入れた（`isFinishedLaunching` が真。MM-12） | SW-18 の (2): 起動のきっかけの分類は「無し」。イベントの配送は続ける。**起動のきっかけの分類を保証するのは `willFinishLaunching` まで（`main` を含む）に入れたときだけ**（SW-18。DocC に書く） |
 | `UIScene` の切断 | 無い |
 
 #### 8.3.3 印
@@ -517,7 +517,7 @@ iOS S-P23 と同じ形: 今のボタンと結果の行は残し（0c の UI テ�
 | `RequestBox`、`FailureDetail`、`PresenterSelection` | iOS の写しのテストを写す |
 | `ModalPresentationQueue` | 表示の部分を差し替えて（AppKit を使わない偽の presenter）、FIFO、開いている間は次を始めない、閉じた箱は始めない、取り消しの (a)〜(c)、完了 1 回、完了が `runModal` の戻りの中で呼ばれない |
 | Dialog の答えの直し | `runModal` の戻り値（ボタン 1〜n、n を越える値、`.abort`・`.stop`・`.cancel`）と、ライブラリが取り消したかの組み合わせ（SW-5・SW-9） |
-| `NotificationDelegateRouter` | iOS の全組み合わせのテストを写す。起動の判定は SW-18（install の時点の `isFinishedLaunching` と、その後に受けた `didBecomeActive` の組み合わせ） |
+| `NotificationDelegateRouter` | iOS の全組み合わせのテストを写す。起動の判定は SW-18（install の時点の `isFinishedLaunching` と、その後に受けた `didBecomeActive` の組み合わせ。`isFinishedLaunching` が真なら分類は「無し」） |
 | `NotificationEventHub` | iOS の写し |
 | `NotificationCategoryQueue` | iOS の写し（偽の center で読み・書き・確かめの順） |
 | Share の見張り | 偽のサービスの寿命で、解放されたら取り消しで 1 回 |
@@ -563,7 +563,7 @@ UI テストの設計書に足す（UI テストの設計書の改訂として�
 | MM-9 | bundle の無いプロセス（コマンドラインのツールから通知の口を呼ぶ）で落ちない | 8.5.4 |
 | MM-10 | `didReceive` が `installDelegate()` より前に来る構成 | G-5 |
 | MM-11 | ライブラリの Dialog が開いている間に Share を呼ぶ（閉じてから始まり、基点がアラートの window にならない）。逆向き: Share のピッカーが開いている間に Dialog を呼ぶ（Share が終わってから開き、ピッカーが閉じて取り消しにならない）。混ざった順: Dialog → Share → Dialog、Dialog → Share1 → Share2（Share2 は `alreadyInProgress`） | SW-13 |
-| MM-12 | `NSRunningApplication.current.isFinishedLaunching` を `main` の中・`willFinishLaunching` の中・`didFinishLaunching` の中・最初の `didBecomeActive` の後で読む（15 と 26。**SW-18 を確定する前に**）。起動の後に `installDelegate()` を呼んだとき、最初のふつうのクリックが起動のきっかけにならない。入れ直しで分類が変わらない。ふつうに起動して後ろにいる（非アクティブの）プロセスの最初の応答 | SW-18 |
+| MM-12 | `NSRunningApplication.current.isFinishedLaunching` を `main` の中・`willFinishLaunching` の中・`didFinishLaunching` の中・最初の `didBecomeActive` の後で読む（15 と 26。**15 は済んだ: `didFinishLaunching` の中で真。SW-18 はこれで保証の範囲を絞って確定した**。26 は同じ値かを確かめる）。起動の後に `installDelegate()` を呼んだとき、最初のふつうのクリックが起動のきっかけにならない。入れ直しで分類が変わらない。ふつうに起動して後ろにいる（非アクティブの）プロセスの最初の応答 | SW-18 |
 | MM-13 | 未決の通知の権限を、アプリが後ろにいるときに要求する（15 と 26） | SW-26、G-6 |
 
 ## 15. 作業の順番とタスク
@@ -620,7 +620,7 @@ SW-1〜SW-26 の 26 件。**2026-11-30 に利用者がすべて推奨のとお�
 | SW-1 | Dialog とパネルの既定は window を求めない（今と同じ） | v2 で直した |
 | SW-25 | 通知の初期化で通知センターを取らない。`init(center:)` の既定を外す | 公開の宣言が変わる |
 | SW-8 | 今の `showDialog` もヘルプで完了を呼ばない | 今の口の振る舞いが変わる |
-| SW-18 | 後ろのアクションでの起動も起動のきっかけにする。`isFinishedLaunching` で起動の後の install を分ける | iOS と違う。条件付き（MM-12） |
+| SW-18 | 後ろのアクションでの起動も起動のきっかけにする。起動のきっかけの分類を保証するのは `willFinishLaunching` まで（`main` を含む）に入れたときだけ | iOS と違う。MM-12 の結果で範囲を絞って確定した |
 | SW-20 | イベントの userInfo は `[String: String]` | iOS は値の木 |
 | SW-21 | `BridgeError` を消し、`Log`・`ClipboardLog` を internal に | 公開の削除 |
 
@@ -723,6 +723,8 @@ public struct NotificationResponseEvent: Sendable, Equatable {
 }
 public struct NotificationEventRegistration: Sendable, Hashable {}
 extension MacNotificationManager {
+    /// Call by `applicationWillFinishLaunching` (or earlier, in `main`) to have a cold-start response classified as the
+    /// launch response. Installed later, responses are still delivered but never classified as the launch response (SW-18).
     @MainActor public func installDelegate() -> NotificationInstallResult
     @MainActor public var events: NotificationEventHub { get }
     @MainActor public func launchResponse() throws(NotificationDomainError) -> NotificationResponseEvent?
@@ -788,3 +790,9 @@ public final class NotificationRepositoryImpl: NotificationRepository {
 | Claude C-1 | C | 8.1.5: 「ライブラリが閉じた」の列を消し、箱が閉じているときの注にまとめた |
 | Codex C-1 | C | 18 章の SW-3 の理由、13.1 の router の判定の文を、SW-3・SW-18 の本文にそろえた。第 1 部の要約も直した |
 | Codex C-2 | C | 8.1.5 のパネルの `.abort`: 表示できなかったと分かる場合だけ `executionFailed`（C の `SHOW_FAILED`）。第 1 部 5.13.1 も同じに |
+
+### 20.2 MM-12 の結果による SW-18 の確定（2026-11-30）
+
+| こと | 直したこと |
+|---|---|
+| MM-12（15 の VM、9 回）で `didFinishLaunching` の中の `isFinishedLaunching` が 9 回とも真だった（1b の前の測りの段取りの 7.1（`results/2026-11-30-macos-c-abi-1a-before-1b-plan.md`）） | SW-18 を「起動のきっかけの分類を保証するのは `willFinishLaunching` まで（`main` を含む）に入れたときだけ」に絞って確定し、条件付きを外した（親が推奨案で決め直した）。8.3.2 の表、3.3 の移行の行、13.1、14 章の MM-12、18 章、付録 A の `installDelegate()` の文を合わせた。第 1 部 1.4・1.2・MP1-5・DM-7・5.12 も合わせた。決定の文書の D-4 に食い違いを 1 行で記録した |
