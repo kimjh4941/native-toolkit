@@ -5,6 +5,7 @@
 - ブランチ: `feature/NTKIT-19`。0e を閉じたコミット `a2c52944` の上の未コミットの変更
 - 環境: この Mac で**ビルドだけ**（Xcode 26.6（17F113、Swift 6.3.3）と 26.3（17C529、Swift 6.2.4））。テストは流していない（VM で別の作業が流す。8 章）
 - 手本: iOS の 0f（`ios-c-abi/results/2026-10-25-ios-c-abi-stage0f-working-notes.md`）
+- レビュー: `reviews/2026-11-29-macos-c-abi-stage0f-review-v1.md`（Codex の A 2 件を直した。4.3・4.4）
 - 状態: 4 つのターゲットを Swift 6 にし、`MacLibrary`・テスト・サンプルのエラー・警告は 2 つの Xcode のどちらでも 0 件。Swift 6 の実行時の隔離の検査で止まりうる所（`ClipboardPasteContainerView` の `deinit`）を直した。`runModal` に入る道は変えていない
 
 ## 1. 測り方
@@ -80,9 +81,23 @@ Swift 6 は、main actor に隔離された同期の関数・closure が、隔�
 | 振る舞い | 前 | 後 |
 |---|---|---|
 | main で手放す（普段。AppKit は view を main で解放する） | 戻る前に取り消しが走る | 同じ（holder の `isolated deinit` がその場で走る。既存の PT-08 と足したテストで確かめる） |
-| main 以外で手放す | プロセスが止まる | 止まらず、取り消しは main で 1 回、少し後に走る |
+| main 以外で手放す | プロセスが止まる | 止まらない。`PasteLifetimeGate` がその場で閉じ、取り消しは main で 1 回、少し後に走る。その間に main actor に届いた読み込みの結果は `onPaste` に届かない（4.4） |
 
-`isolated deinit` は最小 macOS 15.0 でも使える: Swift は `swift_task_deinitOnExecutor` を weak に参照し、無い OS（macOS 26 より前の Swift の実行環境）では組み込みの back-deploy の道（`swift_task_deinitOnExecutorMainActorBackDeploy`）を通る（Xcode 26.6 と 26.3 の生成物の `nm` で確かめた。`minos 15.0`）。**15 の VM では back-deploy の道、26 の VM では OS の道を通るので、両方で確かめる**（8 章）。
+`isolated deinit` は最小 macOS 15.0 でも使える: Swift は `swift_task_deinitOnExecutor` を weak に参照し、組み込みの back-deploy の入口（`swift_task_deinitOnExecutorMainActorBackDeploy`）が **macOS 15.4 以上なら OS の関数を、15.0〜15.3 なら fallback（main にいればその場で、いなければ `Task.detached` の main actor の closure から 1 回）を通る**（Xcode 26.6 と 26.3 の SDK の `_Concurrency` の interface の `if #available(macOS 15.4, ...)`、SIL の 15.4 の判定、生成物の `nm` で確かめた。`minos 15.0`）。**直した記述（0f のレビュー v1、Codex A-2）**: 前の版は境界を macOS 26 とし、「15 の VM は back-deploy、26 の VM は OS の道」と書いていたが誤り。15 の VM（15.8.3）も 26 の VM も OS の道を通る。**15.0〜15.3 の fallback は静的にだけ確かめ、実行していない**（15.0〜15.8.2 は確かめない範囲という企画と D-21 の方針のまま）。
+
+### 4.4 main 以外で手放したとき、取り消しが届く前の結果を止める（0f のレビュー v1、Codex A-1）
+
+4.3 の直しだけでは、main 以外で view の最後の参照が消えると、`isolated deinit` の取り消しが main actor に積まれて走るまでの間、loader は coordinator に持たれたまま通知できる。先に main actor に積まれていた provider の完了が先に走ると `isCancelled` は `false` のままで、view の解放の後に `onPaste` が呼ばれる。公開の契約（`makePasteButton` の「返した view を解放した後は `onPaste` を呼ばない」）を破る（Codex は致命的と判定した）。
+
+**直し**: view の寿命の終わりに同期で閉じる `Sendable` なゲートを足した。
+
+| 型 | 役目 |
+|---|---|
+| `PasteLifetimeGate`（internal、`Sendable`、`Atomic<Bool>`） | 閉じたかの旗。`close()` はどのスレッドからでもその場で閉じ、main を待たない |
+| `PasteViewLifetime`（internal、`Sendable`） | view が持つ。nonisolated の `deinit` で、手放したスレッドの上で同期にゲートを閉じ、その後に持っている `PasteCancellation` を手放す（取り消しが積まれるより前にゲートが閉じる） |
+| `ClipboardPasteLoader` | `PasteButtonFactory` が view と同じゲートを渡す。`deliver` と `load` は `isCancelled` に加えてゲートを確かめ、閉じていれば何も届けない |
+
+main で手放したときは、前と同じくその場でゲートが閉じ、取り消しも戻る前に走る。main を待つ同期の dispatch は使っていない。`@unchecked Sendable`、`nonisolated(unsafe)`、`@preconcurrency` は足していない。テストは 6 章。
 
 ## 5. 公開 API（swiftinterface）
 
@@ -107,7 +122,7 @@ Swift 6 は、main actor に隔離された同期の関数・closure が、隔�
 |---|---|
 | `MacLibrary` が Swift 6 の言語モードで組まれる（interface の `-swift-version 6`） | Xcode 26.3 以上で組む（D-16）。Swift 5 の利用者もそのまま使える |
 | Clipboard の完了（`ClipboardCallbackResult`、`ClipboardVoidCallback`）と `startObserving` の `onEvent`、`makePasteButton` の `onPaste` の型に `@Sendable` が付く | 書き直しは要らない見込み（main actor の closure）。`Sendable` でない値を main actor の外から捕まえる closure は、complete / Swift 6 で警告 / エラーになる |
-| `makePasteButton` が返す view を main 以外で手放してもよくなった（前は止まった） | 何もしなくてよい。取り消しは main で 1 回走る |
+| `makePasteButton` が返す view を main 以外で手放してもライブラリの中で止まらなくなった（前は止まった） | **view は main で手放す**（AppKit の決まり）。main 以外で最後の参照が外れても、ライブラリの取り消しは止まらずに main で 1 回走り、`onPaste` も届かない（0f のレビュー v1、Claude B-2 で直した記述） |
 
 ## 6. テスト
 
@@ -116,7 +131,9 @@ Swift 6 は、main actor に隔離された同期の関数・closure が、隔�
 | `MacLibraryTests/Clipboard/Presentation/ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests`） | 2 件を足した: `PasteCancellation` を main で手放すと戻る前に取り消しが 1 回走る / `Thread` で最後の参照を手放しても止まらず、取り消しは main で 1 回（`MainThreadCallRecorder` で数える）。holder を直に手放すので、`NSView` を main 以外で解放しない。参照を運ぶ箱は `Mutex<PasteCancellation?>` を持つ `Sendable` のクラス |
 | `MacLibraryTests/Share/SharePickerPresenterTests.swift` | 1 件を足した: `SharePickerPresenter` を `Thread` で作って手放しても止まらない（4.2） |
 
-`@Test` の数は 330 → 333。既存の PT-08（`deinitCancelsPaste`。view を main で `nil` にすると、戻る前に取り消しが走る）は変えていない。
+| `MacLibraryTests/Clipboard/Presentation/ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests`。4.4） | 2 件を足した: 本物の loader と coordinator、合成の provider（返す直前にテストを再開させる）で、provider の結果が main actor に積まれた後に main を塞いだまま別のスレッドで `PasteViewLifetime` を手放す（ゲートがその場で閉じ、取り消しが結果の後ろに積まれる）と、`onPaste` は 0 回で、取り消しは後で main で走る / main で手放すと、戻る前にゲートが閉じて取り消しも走る。どちらも `NSView` を作らない。前の版（ゲートなし）では 1 件目は `onPaste` が 1 回呼ばれて落ちる |
+
+`@Test` の数は 330 → 335（0f の初めの版で 333、レビュー v1 の直しで +2）。既存の PT-08（`deinitCancelsPaste`。view を main で `nil` にすると、戻る前に取り消しが走る）は変えていない。
 
 ## 7. 単体テストの監査（U-29）のやり直し
 
@@ -128,9 +145,13 @@ Swift 6 は、main actor に隔離された同期の関数・closure が、隔�
 
 照らす語は、載せた 22 の suite と 5 つの helper で表と一致した（仮のレビューを入れた表で 22 が選ばれ問題 0）。`treeHash` を取り直し、`auditedAt` 2026-11-29、`auditedBy` を `Claude (stage 0f re-audit)` に、**`review` は null**（別のモデルのレビューは親が頼む。それまで `--where mac` の単体テストは 0 件）。ランナーの自己テスト 213 件、成功（skip 8）。
 
+### 7.1 レビュー v1 の直しの後の読み直し
+
+4.4 の直し（`ClipboardPasteContainerView.swift`、`ClipboardPasteLoader.swift`、`PasteButtonFactory.swift`、`ClipboardSystemCoordinator.swift` のコメント）と足した 2 件の後に読み直した。変わったテストのファイルは `ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests` と `ClipboardPasteLoaderTests`。どちらも `notListed` のまま）だけ。足した 2 件は本物の loader と coordinator、合成の provider、ゲートと `PasteViewLifetime` だけで、貼り付け板・画面・`NSView` に触れない（同じ suite の既存のテストの理由で `notListed` のまま）。載せた 22 の suite の本文は変わっていない。`ClipboardLogAuditTests` は Clipboard のソースのログを読むが、足したログ（`[init]`、`[close]`）は補間を持たないので、数え方の下限（40 ファイル・140 式）は変わらない。照らす語は表と一致（仮のレビューで 22 が選ばれ問題 0）。`treeHash` を取り直し、`review` は null のまま。ランナーの自己テスト 213 件、成功（skip 8）。2 つの scheme は Xcode 26.6 と 26.3 で警告 0。swiftinterface は 0f の版と同じ（足した型は internal）。SIL の実行時の検査の数も 58 のまま。
+
 ## 8. VM で確かめてほしいこと（15 の VM と 26 の VM の両方）
 
-1. `MacLibraryTests` 全件（333 件）。とくに足した 3 件（`PasteButtonLifetimeTests` の 2 件、`SharePickerPresenterTests` の 1 件）。`isolated deinit` は 15 では back-deploy の道、26 では OS の道を通る（4.3）
+1. `MacLibraryTests` 全件（335 件）。とくに足した 5 件（`PasteButtonLifetimeTests` の 4 件、`SharePickerPresenterTests` の 1 件）。`isolated deinit` は 15 の VM（15.8.3）も 26 の VM も OS の道を通る（4.3。15.0〜15.3 の fallback は確かめない）
 2. `MacLibraryExampleTests`（Swift 6 になった）
 3. UI テスト全件を基準と比べて changed=0。とくに Swift 6 の実行時の検査に当たる所: Dialog（D5 のヘルプのボタン、パネル）、Share（ピッカーの取り消し `didChoose(nil)`、除外 `sharingServicesForItems`、サービスの完了）、Clipboard の貼り付けのボタン（作って画面を離れたときの取り消し）、Notification のアクション（`didReceive` → main）
 4. 企画の 0f の行の 1a-6 の測り直し（出し方 A のまま、Dialog の間のほかの完了と取り消しの振る舞いが 0e の前と同じこと）
@@ -140,3 +161,21 @@ Swift 6 は、main actor に隔離された同期の関数・closure が、隔�
 - 1a-6 の測り直し（8 章の 4）
 - `artifact/topics/migration/README.md` の macOS の Swift 6 の行（企画 5.2。済んだら書き足す）、企画 8.3 の表の Swift の言語モードの行、README の状態の行は、0f を閉じるときに親がまとめて行う
 - 単体テストの監査表の別のモデルのレビュー（7 章）
+
+## 10. 1a-6 の測り直し（2026-11-29 午後。出し方 A のまま）
+
+- 段取りと 0e の前・後の結果: `results/2026-11-29-macos-c-abi-1a6-remeasure-plan.md`（1〜5 章が段取り、6 章が 0e の前・後）。試作は `results/probes/1a6c-library-dialog/main.swift`（`MacDialogManager` を本当に呼ぶ。どのコミットでも同じソース、Swift 5 の言語モード）
+- 0f の回: `1a38052b` の `git archive` を VM に写して組み（作業ツリーは使っていない）、15（15.8.3、Xcode 26.3）と 26（26.6.2、Xcode 26.6）で各 2 回。組むときの警告 0。作業用のフォルダーは読んだ後に VM から消した。後の貼り付けの容れ物の直しは Dialog に関わらないので、この回は `1a38052b` のまま
+
+| # | 比べること | 0e の前（`7bcbd341`） | 0e の後（`a2c52944`） | 0f の後（`1a38052b`） |
+|---|---|---|---|---|
+| M1 | 開いている間の 5 つの積み方 | run loop の 3 つは開いている間、GCD と `Task { @MainActor }` は閉じた後 | 同じ | 同じ |
+| M2 | ライブラリのほかの完了（`getAuthorizationStatus`） | 閉じた後に main で | 同じ | 同じ |
+| M3 | 取り消し | GCD の `abortModal` は届かず 6 秒の安全の Timer で閉じた。run loop の `abortModal` は届いた | 同じ | 同じ |
+| M4 | 取り消されたときの完了 | 1 回、main。アラートは最初のボタンの成功、パネルは `isCancelled: true` | 同じ | 同じ |
+| M5 | 開いている間に別のスレッドから呼んだ、表示の前の失敗 | 呼び出し元のスレッドで、戻る前に、開いている間に | main で 1 回、戻った後、閉じた後に（0e の 4.4） | 0e の後と同じ |
+| M6 | ファイルのパネル | アラートと同じ | 同じ | 同じ |
+
+- 15 と 26 の違いは時刻のほかに無い。どのコミットも 2 回とも同じ並び（0e の後と 0f の後は、時刻を除いた行が一致）
+- **判定**: 0e・0f は、Dialog の間のほかの完了と取り消しの振る舞いを変えていない（M1〜M4・M6 は 0e の前と同じ。M5 は 0e の意図した変化のまま、0f で変わっていない）。DoD の「0e・0f の後に 1a-6 の測りを流し直し…」の行を満たす
+- 0e の前からの振る舞いとして記録したもの: `abortModal` で閉じたアラートの完了が「最初のボタンの成功」として返る（取り消しと見分けられない。1b の取り消しの契約で扱う）

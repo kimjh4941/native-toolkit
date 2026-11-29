@@ -78,9 +78,12 @@ enum PasteButtonFactory {
     throws -> NSView {
         Log.d(TAG, "[makePasteButton] acceptedTypes: \(ClipboardLog.types(acceptedTypes)), "
               + "timeout: \(timeout)")
+        // One gate for the loader and its view: the view closes it the moment it goes away.
+        let gate = PasteLifetimeGate()
         let loader = try ClipboardPasteLoader(acceptedTypes: acceptedTypes,
                                               timeout: timeout,
                                               validator: validator,
+                                              gate: gate,
                                               onPaste: onPaste)
         // Resolved before the loader is registered. Throwing after registration would leave a
         // loader nothing can release.
@@ -98,6 +101,7 @@ enum PasteButtonFactory {
         }
         return ClipboardPasteContainerView(handle: handle,
                                            content: NSHostingView(rootView: button),
+                                           gate: gate,
                                            onCancel: cancel)
     }
 }

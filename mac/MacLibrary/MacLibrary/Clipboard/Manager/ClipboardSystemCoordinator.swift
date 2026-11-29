@@ -37,8 +37,11 @@ final class ClipboardSystemCoordinator {
 
     /// Cancels a paste in progress and drops the loader. Idempotent.
     ///
-    /// Called from the container view's `deinit`, so it must tolerate being called for a
-    /// handle that is already gone (R2-M10).
+    /// Called from `PasteCancellation`'s `isolated deinit` when the container view goes away:
+    /// in place when the view is released on the main thread, a little later (enqueued on the
+    /// main actor) when it is released elsewhere. It must tolerate being called for a handle
+    /// that is already gone (R2-M10). The loader delivers nothing in between, because the
+    /// view's `PasteLifetimeGate` is closed first.
     func cancelPaste(_ handle: ClipboardPasteHandle) {
         Log.d(TAG, "[cancelPaste] handle: \(handle.id)")
         guard let loader = pasteLoaders[handle] else { return }

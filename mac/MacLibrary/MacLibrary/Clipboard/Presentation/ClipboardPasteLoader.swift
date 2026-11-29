@@ -42,6 +42,8 @@ final class ClipboardPasteLoader {
     private let acceptedTypes: [String]
     private let timeout: TimeInterval
     private let onPaste: @MainActor (ClipboardPasteResult) -> Void
+    /// Closed when the owning view goes away, possibly before `cancel()` reaches the main actor.
+    private let gate: PasteLifetimeGate
 
     /// Identifies the current press. Results carrying an older generation are dropped.
     private var generation: UInt64 = 0
@@ -63,6 +65,7 @@ final class ClipboardPasteLoader {
     init(acceptedTypes: [String],
          timeout: TimeInterval,
          validator: any ClipboardTypeIdentifierValidating,
+         gate: PasteLifetimeGate = PasteLifetimeGate(),
          onPaste: @escaping @MainActor (ClipboardPasteResult) -> Void) throws {
         Log.d("ClipboardPasteLoader", "[init] acceptedTypes: \(ClipboardLog.types(acceptedTypes)), "
               + "timeout: \(timeout)")
@@ -79,12 +82,13 @@ final class ClipboardPasteLoader {
         self.acceptedTypes = acceptedTypes
         self.timeout = timeout
         self.onPaste = onPaste
+        self.gate = gate
     }
 
     /// Loads every source and delivers one result for this press.
     func load(from sources: [any Source]) {
         Log.d(TAG, "[load] sources: \(sources.count)")
-        guard !isCancelled else { return }
+        guard !isCancelled, gate.isOpen else { return }
 
         // Supersede whatever the previous press was doing.
         stopInFlightWork()
@@ -171,7 +175,9 @@ final class ClipboardPasteLoader {
     private func deliver(generation current: UInt64) {
         Log.d(TAG, "[deliver] generation: \(current), items: \(items.count), "
               + "failures: \(failures.count)")
-        guard !isCancelled, current == generation, deliveredGeneration != current else { return }
+        // The gate is checked as well as `isCancelled`: the view may be gone while its
+        // cancellation is still on its way to the main actor (0f review v1, Codex A-1).
+        guard !isCancelled, gate.isOpen, current == generation, deliveredGeneration != current else { return }
         deliveredGeneration = current
         // The initialiser sorts both arrays back into input order (R2-M10).
         let result = ClipboardPasteResult(items: items, failures: failures)

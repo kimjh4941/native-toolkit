@@ -555,6 +555,75 @@ struct PasteButtonLifetimeTests {
         #expect(seen.value == handle)
     }
 
+    /// 0f review v1, Codex A-1: released off the main thread, the view's cancellation reaches
+    /// the main actor a little later. A provider result already queued on the main actor runs
+    /// first; the gate, closed synchronously on the releasing thread, keeps it from `onPaste`.
+    /// The real loader and coordinator are used with a synthetic provider; no `NSView` is
+    /// released off the main thread.
+    @Test("PT-08: a result queued before the deferred cancellation is not delivered")
+    func resultQueuedBeforeDeferredCancellationIsDropped() async throws {
+        let coordinator = makeCoordinator()
+        let gate = PasteLifetimeGate()
+        let deliveries = Captured<Int>()
+        let loader = try ClipboardPasteLoader(acceptedTypes: ["public.utf8-plain-text"],
+                                              timeout: 5,
+                                              validator: MockClipboardTypeIdentifierValidating(),
+                                              gate: gate,
+                                              onPaste: { _ in deliveries.value = (deliveries.value ?? 0) + 1 })
+        let handle = coordinator.registerPasteLoader(loader)
+        let box = LifetimeBox(PasteViewLifetime(
+            gate: gate,
+            cancellation: PasteCancellation(handle: handle, onCancel: { coordinator.cancelPaste($0) })))
+        let source = SignallingSource()
+
+        // Resumed by the provider just before it returns its data.
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            source.arm(continuation)
+            loader.load(from: [source])
+        }
+        // The provider's result is now on its way to the main actor. Keep the main thread busy
+        // so the result is queued first, then release the lifetime on another thread, which
+        // closes the gate there and queues the cancellation behind the result.
+        Self.holdMainThenRelease(box)
+        #expect(!gate.isOpen)
+        #expect(coordinator.registeredPasteLoaderCount == 1)  // the cancellation has not run yet
+
+        try await Task.sleep(nanoseconds: 300_000_000)
+        #expect(deliveries.value == nil)
+        #expect(coordinator.registeredPasteLoaderCount == 0)  // the cancellation ran on main
+    }
+
+    @Test("PT-08: releasing the lifetime on main closes the gate and cancels before returning")
+    func lifetimeReleasedOnMainClosesAndCancelsInPlace() throws {
+        let coordinator = makeCoordinator()
+        let gate = PasteLifetimeGate()
+        let loader = try ClipboardPasteLoader(acceptedTypes: ["public.utf8-plain-text"],
+                                              timeout: 5,
+                                              validator: MockClipboardTypeIdentifierValidating(),
+                                              gate: gate,
+                                              onPaste: { _ in })
+        let handle = coordinator.registerPasteLoader(loader)
+        var lifetime: PasteViewLifetime? = PasteViewLifetime(
+            gate: gate,
+            cancellation: PasteCancellation(handle: handle, onCancel: { coordinator.cancelPaste($0) }))
+        #expect(lifetime != nil)
+        lifetime = nil
+        #expect(!gate.isOpen)
+        #expect(coordinator.registeredPasteLoaderCount == 0)
+    }
+
+    /// Blocks the main thread briefly, then releases the box's lifetime on another thread and
+    /// waits for that release. Synchronous on purpose: the main actor must not run in between.
+    private static func holdMainThenRelease(_ box: LifetimeBox) {
+        Thread.sleep(forTimeInterval: 0.2)
+        let released = DispatchSemaphore(value: 0)
+        Thread {
+            box.release()
+            released.signal()
+        }.start()
+        released.wait()
+    }
+
     @Test("PT-16: an accepted type the system cannot resolve is rejected, not dropped")
     func undeclaredAcceptedTypeThrows() {
         // The pasteboard takes any well formed identifier, but PasteButton is built from
@@ -631,5 +700,43 @@ private final class CancellationBox: Sendable {
 
     func release() {
         holder.withLock { $0 = nil }
+    }
+}
+
+/// Carries the only reference to a `PasteViewLifetime` to another thread, so that the release
+/// happens there.
+private final class LifetimeBox: Sendable {
+    private let lifetime: Mutex<PasteViewLifetime?>
+
+    init(_ lifetime: PasteViewLifetime) {
+        self.lifetime = Mutex(lifetime)
+    }
+
+    func release() {
+        lifetime.withLock { $0 = nil }
+    }
+}
+
+/// A provider that resumes the test just before it returns its data, so the test knows the
+/// result is on its way to the main actor.
+private final class SignallingSource: ClipboardPasteLoader.Source {
+    private let waiting = Mutex<CheckedContinuation<Void, Never>?>(nil)
+
+    func arm(_ continuation: CheckedContinuation<Void, Never>) {
+        waiting.withLock { $0 = continuation }
+    }
+
+    func conforms(to identifier: String) async -> Bool {
+        true
+    }
+
+    func loadData(for identifier: String) async throws -> Data {
+        let continuation = waiting.withLock { value -> CheckedContinuation<Void, Never>? in
+            let taken = value
+            value = nil
+            return taken
+        }
+        continuation?.resume()
+        return Data("x".utf8)
     }
 }

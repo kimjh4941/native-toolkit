@@ -5,6 +5,7 @@
 
 import AppKit
 import Foundation
+import Synchronization
 
 /// Hosts a paste button and cancels its loader when it goes away.
 ///
@@ -20,19 +21,30 @@ import Foundation
 /// `dealloc` entry of an `NSObject` subclass with an `isolated deinit` checks for the main actor
 /// and stops there too (the iOS stage 0f finding). The holder is a plain Swift class, so its
 /// `isolated deinit` runs in place on the main thread and is enqueued on the main actor otherwise.
+///
+/// An enqueued cancellation runs later, so on its own it would leave a window in which a
+/// provider result already queued on the main actor reaches `onPaste` after the view is gone
+/// (0f review v1, Codex A-1). The view therefore also closes a `PasteLifetimeGate`
+/// synchronously, on whatever thread its last reference goes away, through
+/// `PasteViewLifetime`'s nonisolated `deinit`; the loader delivers nothing once the gate is
+/// closed. Nothing waits for the main thread.
 @MainActor
 final class ClipboardPasteContainerView: NSView {
 
     private let TAG = "ClipboardPasteContainerView"
 
-    /// Cancels the loader when the view goes away. Only released, never read.
-    private let cancellation: PasteCancellation
+    /// Closes the gate and cancels the loader when the view goes away. Only released, never read.
+    private let lifetime: PasteViewLifetime
 
+    /// - Parameter gate: The gate the view's loader checks before it delivers. Closed
+    ///   synchronously when the view goes away.
     init(handle: ClipboardPasteHandle,
          content: NSView,
+         gate: PasteLifetimeGate = PasteLifetimeGate(),
          onCancel: @escaping @MainActor (ClipboardPasteHandle) -> Void) {
         Log.d("ClipboardPasteContainerView", "[init] handle: \(handle.id)")
-        self.cancellation = PasteCancellation(handle: handle, onCancel: onCancel)
+        self.lifetime = PasteViewLifetime(
+            gate: gate, cancellation: PasteCancellation(handle: handle, onCancel: onCancel))
         super.init(frame: .zero)
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
@@ -53,10 +65,11 @@ final class ClipboardPasteContainerView: NSView {
 
 /// Cancels one paste button's loader on the main actor when the last reference goes away.
 ///
-/// Held only by `ClipboardPasteContainerView`. Released on the main thread (the usual case, as
-/// AppKit releases views there), the `isolated deinit` runs before the release returns, as the
-/// view's `deinit` did before. Released on another thread, it is enqueued on the main actor
-/// instead of stopping the process.
+/// Held only by `PasteViewLifetime`. Released on the main thread (the usual case, as AppKit
+/// releases views there), the `isolated deinit` runs before the release returns, as the view's
+/// `deinit` did before. Released on another thread, it is enqueued on the main actor instead of
+/// stopping the process, and runs a little later; a provider result that reaches the main actor
+/// in between is dropped by the closed `PasteLifetimeGate`, so `onPaste` is not called.
 /// Internal (not private) so that the tests can release one off the main thread without an `NSView`.
 @MainActor
 final class PasteCancellation {
@@ -74,5 +87,51 @@ final class PasteCancellation {
     isolated deinit {
         Log.d("PasteCancellation", "[deinit] handle: \(handle.id)")
         onCancel(handle)
+    }
+}
+
+/// Whether the view that owns a paste loader still exists.
+///
+/// Closed once, synchronously, on the thread where the view's last reference goes away, and
+/// read by the loader on the main actor before it delivers. `Sendable` through an atomic flag,
+/// so closing it never waits for the main thread.
+final class PasteLifetimeGate: Sendable {
+
+    private let closed = Atomic<Bool>(false)
+
+    init() {
+        Log.d("PasteLifetimeGate", "[init]")
+    }
+
+    /// `true` until the owning view goes away.
+    var isOpen: Bool {
+        !closed.load(ordering: .acquiring)
+    }
+
+    /// Closes the gate. Idempotent.
+    func close() {
+        Log.d("PasteLifetimeGate", "[close]")
+        closed.store(true, ordering: .releasing)
+    }
+}
+
+/// The end of a paste button view's life: closes the gate at once, then lets the main actor
+/// cancellation go.
+///
+/// Its `deinit` is nonisolated on purpose: it runs on the releasing thread before the stored
+/// `cancellation` is released, so the gate is closed before the cancellation is even enqueued.
+final class PasteViewLifetime: Sendable {
+
+    private let gate: PasteLifetimeGate
+    private let cancellation: PasteCancellation
+
+    init(gate: PasteLifetimeGate, cancellation: PasteCancellation) {
+        Log.d("PasteViewLifetime", "[init]")
+        self.gate = gate
+        self.cancellation = cancellation
+    }
+
+    deinit {
+        gate.close()
     }
 }
