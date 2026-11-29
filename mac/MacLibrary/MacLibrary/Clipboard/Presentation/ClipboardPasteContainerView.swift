@@ -26,8 +26,11 @@ import Synchronization
 /// provider result already queued on the main actor reaches `onPaste` after the view is gone
 /// (0f review v1, Codex A-1). The view therefore also closes a `PasteLifetimeGate`
 /// synchronously, on whatever thread its last reference goes away, through
-/// `PasteViewLifetime`'s nonisolated `deinit`; the loader delivers nothing once the gate is
-/// closed. Nothing waits for the main thread.
+/// `PasteViewLifetime`'s nonisolated `deinit`; the loader checks the gate before it builds a
+/// result and again right before it calls `onPaste`, and delivers nothing once it is closed.
+/// Nothing waits for the main thread, and `onPaste` is not called under a lock, so a release
+/// off the main thread at the exact moment of that last check can still let one result through
+/// (0f review v2; releasing the view on the main thread, as AppKit expects, has no such window).
 @MainActor
 final class ClipboardPasteContainerView: NSView {
 
@@ -69,7 +72,8 @@ final class ClipboardPasteContainerView: NSView {
 /// releases views there), the `isolated deinit` runs before the release returns, as the view's
 /// `deinit` did before. Released on another thread, it is enqueued on the main actor instead of
 /// stopping the process, and runs a little later; a provider result that reaches the main actor
-/// in between is dropped by the closed `PasteLifetimeGate`, so `onPaste` is not called.
+/// in between is dropped by the closed `PasteLifetimeGate`, so `onPaste` is not called (unless
+/// the release happens at the exact moment of the loader's last check; see the view).
 /// Internal (not private) so that the tests can release one off the main thread without an `NSView`.
 @MainActor
 final class PasteCancellation {

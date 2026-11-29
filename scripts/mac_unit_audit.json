@@ -2,10 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-29",
-  "auditedBy": "Claude (stage 0f re-audit after the 0f review v1)",
+  "auditedBy": "Claude (stage 0f re-audit after the 0f review v2)",
   "auditedModel": "Claude",
   "review": null,
-  "treeHash": "8a07cf5acf45891b268d8eb6605a790dbdb095d4cb6fcc17a5391917ff314163",
+  "treeHash": "c820a92899446bdaefce3f5fd88387547bcf632e2292eda633afa55f5606d168",
   "suites": [
     {
       "suite": "MacLibraryTests",

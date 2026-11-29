@@ -41,7 +41,8 @@ final class ClipboardSystemCoordinator {
     /// in place when the view is released on the main thread, a little later (enqueued on the
     /// main actor) when it is released elsewhere. It must tolerate being called for a handle
     /// that is already gone (R2-M10). The loader delivers nothing in between, because the
-    /// view's `PasteLifetimeGate` is closed first.
+    /// view's `PasteLifetimeGate` is closed first (but for the moment of its last check before
+    /// `onPaste`; see `ClipboardPasteContainerView`).
     func cancelPaste(_ handle: ClipboardPasteHandle) {
         Log.d(TAG, "[cancelPaste] handle: \(handle.id)")
         guard let loader = pasteLoaders[handle] else { return }

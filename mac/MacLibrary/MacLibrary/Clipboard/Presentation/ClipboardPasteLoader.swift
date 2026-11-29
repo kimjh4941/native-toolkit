@@ -59,6 +59,10 @@ final class ClipboardPasteLoader {
     private var providerTasks: [Task<Void, Never>] = []
     private var deadlineTask: Task<Void, Never>?
 
+    /// Called in `deliver` after the result is built, right before the last gate check. Tests
+    /// only: it lets a test release the view at that point deterministically. `nil` otherwise.
+    var beforeFinalGateCheckForTesting: (@MainActor () -> Void)?
+
     /// - Throws: ``ClipboardError/invalidTypeIdentifier(_:)`` for an empty or malformed accepted
     ///   type, and ``ClipboardError/invalidConfiguration(_:)`` for a timeout outside
     ///   `0 < timeout <= 300`.
@@ -182,6 +186,15 @@ final class ClipboardPasteLoader {
         // The initialiser sorts both arrays back into input order (R2-M10).
         let result = ClipboardPasteResult(items: items, failures: failures)
         stopInFlightWork()
+        beforeFinalGateCheckForTesting?()
+        // Checked again right before the call, after the result is built (0f review v2, Codex
+        // A-1). The gate is not held across `onPaste`: calling the caller's closure under a
+        // lock could deadlock. What remains is the moment between this check and the call: a
+        // view released off the main thread at that very moment can still see this one result.
+        guard gate.isOpen else {
+            Log.d(TAG, "[deliver] the view is gone; dropping generation: \(current)")
+            return
+        }
         onPaste(result)
     }
 

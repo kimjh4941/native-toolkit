@@ -5,7 +5,7 @@
 - ブランチ: `feature/NTKIT-19`。0e を閉じたコミット `a2c52944` の上の未コミットの変更
 - 環境: この Mac で**ビルドだけ**（Xcode 26.6（17F113、Swift 6.3.3）と 26.3（17C529、Swift 6.2.4））。テストは流していない（VM で別の作業が流す。8 章）
 - 手本: iOS の 0f（`ios-c-abi/results/2026-10-25-ios-c-abi-stage0f-working-notes.md`）
-- レビュー: `reviews/2026-11-29-macos-c-abi-stage0f-review-v1.md`（Codex の A 2 件を直した。4.3・4.4）
+- レビュー: `reviews/2026-11-29-macos-c-abi-stage0f-review-v1.md`（Codex の A 2 件を直した。4.3・4.4。v2 の確かめで残った窓は 4.5 で狭め、致命的でないとした）
 - 状態: 4 つのターゲットを Swift 6 にし、`MacLibrary`・テスト・サンプルのエラー・警告は 2 つの Xcode のどちらでも 0 件。Swift 6 の実行時の隔離の検査で止まりうる所（`ClipboardPasteContainerView` の `deinit`）を直した。`runModal` に入る道は変えていない
 
 ## 1. 測り方
@@ -81,7 +81,7 @@ Swift 6 は、main actor に隔離された同期の関数・closure が、隔�
 | 振る舞い | 前 | 後 |
 |---|---|---|
 | main で手放す（普段。AppKit は view を main で解放する） | 戻る前に取り消しが走る | 同じ（holder の `isolated deinit` がその場で走る。既存の PT-08 と足したテストで確かめる） |
-| main 以外で手放す | プロセスが止まる | 止まらない。`PasteLifetimeGate` がその場で閉じ、取り消しは main で 1 回、少し後に走る。その間に main actor に届いた読み込みの結果は `onPaste` に届かない（4.4） |
+| main 以外で手放す | プロセスが止まる | 止まらない。`PasteLifetimeGate` がその場で閉じ、取り消しは main で 1 回、少し後に走る。その間に main actor に届いた読み込みの結果は `onPaste` に届かない。ただし、loader が `onPaste` を呼ぶ直前の最後の確かめと同時に手放したときは、その 1 回が届きうる（4.4、4.5） |
 
 `isolated deinit` は最小 macOS 15.0 でも使える: Swift は `swift_task_deinitOnExecutor` を weak に参照し、組み込みの back-deploy の入口（`swift_task_deinitOnExecutorMainActorBackDeploy`）が **macOS 15.4 以上なら OS の関数を、15.0〜15.3 なら fallback（main にいればその場で、いなければ `Task.detached` の main actor の closure から 1 回）を通る**（Xcode 26.6 と 26.3 の SDK の `_Concurrency` の interface の `if #available(macOS 15.4, ...)`、SIL の 15.4 の判定、生成物の `nm` で確かめた。`minos 15.0`）。**直した記述（0f のレビュー v1、Codex A-2）**: 前の版は境界を macOS 26 とし、「15 の VM は back-deploy、26 の VM は OS の道」と書いていたが誤り。15 の VM（15.8.3）も 26 の VM も OS の道を通る。**15.0〜15.3 の fallback は静的にだけ確かめ、実行していない**（15.0〜15.8.2 は確かめない範囲という企画と D-21 の方針のまま）。
 
@@ -98,6 +98,16 @@ Swift 6 は、main actor に隔離された同期の関数・closure が、隔�
 | `ClipboardPasteLoader` | `PasteButtonFactory` が view と同じゲートを渡す。`deliver` と `load` は `isCancelled` に加えてゲートを確かめ、閉じていれば何も届けない |
 
 main で手放したときは、前と同じくその場でゲートが閉じ、取り消しも戻る前に走る。main を待つ同期の dispatch は使っていない。`@unchecked Sendable`、`nonisolated(unsafe)`、`@preconcurrency` は足していない。テストは 6 章。
+
+### 4.5 残る窓（0f のレビュー v2、Codex A-1 の残り）と、致命的でないとした理由
+
+Codex の v2 は、loader がゲートを「開」と読んでから `onPaste` を呼ぶまでの間（結果を組み立てる間）に、別のスレッドで view が手放されると、手放した後に `onPaste` が届きうると指摘した（致命的と判定）。
+
+**親の判断（2026-11-29）: 完全には閉じない。致命的ではない**。完全に閉じるには、確かめと `onPaste` の呼び出しを 1 つの lock の中で行う（手放す側はその lock を待つ）必要があるが、利用者の callback を lock の中で呼ぶと、callback の中から view を手放したときなどに止まる危険がある。残る窓は、(1) view を main 以外で手放す（AppKit が支えない使い方）、(2) しかも main がちょうど貼り付けの結果を届けている最中、の両方が重なったときだけで、狭い。
+
+**狭めたもの**: ゲートの確かめを、結果を組み立てる前に加え、組み立てた**後**、`onPaste` を呼ぶ直前にも行う（`ClipboardPasteLoader.deliver`）。残る窓は、この最後の確かめと `onPaste` の呼び出しの間だけになった。
+
+**契約の書き直し**: 公開の DocC（`MacClipboardManager.makePasteButton` の `onPaste`）を「view を main で手放せば、その後 `onPaste` は呼ばれない。main 以外で手放したときは、手放すのと同時に main で届けている最中の 1 回が届きうる」に直した。前の「返した view を解放した後は呼ばない」は、main 以外の解放について言い過ぎだった。`ClipboardPasteContainerView`、`PasteCancellation`、`ClipboardSystemCoordinator.cancelPaste` のコメントも同じに。移行ガイドは 5.1。
 
 ## 5. 公開 API（swiftinterface）
 
@@ -122,7 +132,7 @@ main で手放したときは、前と同じくその場でゲートが閉じ、
 |---|---|
 | `MacLibrary` が Swift 6 の言語モードで組まれる（interface の `-swift-version 6`） | Xcode 26.3 以上で組む（D-16）。Swift 5 の利用者もそのまま使える |
 | Clipboard の完了（`ClipboardCallbackResult`、`ClipboardVoidCallback`）と `startObserving` の `onEvent`、`makePasteButton` の `onPaste` の型に `@Sendable` が付く | 書き直しは要らない見込み（main actor の closure）。`Sendable` でない値を main actor の外から捕まえる closure は、complete / Swift 6 で警告 / エラーになる |
-| `makePasteButton` が返す view を main 以外で手放してもライブラリの中で止まらなくなった（前は止まった） | **view は main で手放す**（AppKit の決まり）。main 以外で最後の参照が外れても、ライブラリの取り消しは止まらずに main で 1 回走り、`onPaste` も届かない（0f のレビュー v1、Claude B-2 で直した記述） |
+| `makePasteButton` が返す view を main 以外で手放してもライブラリの中で止まらなくなった（前は止まった）。`onPaste` の契約を「view を main で手放せば、その後 `onPaste` は呼ばれない。main 以外で手放したときは、手放すのと同時に届けている最中の 1 回が届きうる」に直した | **view は main で手放す**（AppKit の決まり）。main 以外で最後の参照が外れても、ライブラリの取り消しは止まらずに main で 1 回走る。そのとき main で届けている最中だった 1 回の `onPaste` は届きうる（4.5。0f のレビュー v1 の Claude B-2 と v2 の Codex A-1 で直した記述） |
 
 ## 6. テスト
 
@@ -131,7 +141,7 @@ main で手放したときは、前と同じくその場でゲートが閉じ、
 | `MacLibraryTests/Clipboard/Presentation/ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests`） | 2 件を足した: `PasteCancellation` を main で手放すと戻る前に取り消しが 1 回走る / `Thread` で最後の参照を手放しても止まらず、取り消しは main で 1 回（`MainThreadCallRecorder` で数える）。holder を直に手放すので、`NSView` を main 以外で解放しない。参照を運ぶ箱は `Mutex<PasteCancellation?>` を持つ `Sendable` のクラス |
 | `MacLibraryTests/Share/SharePickerPresenterTests.swift` | 1 件を足した: `SharePickerPresenter` を `Thread` で作って手放しても止まらない（4.2） |
 
-| `MacLibraryTests/Clipboard/Presentation/ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests`。4.4） | 2 件を足した: 本物の loader と coordinator、合成の provider（返す直前にテストを再開させる）で、provider の結果が main actor に積まれた後に main を塞いだまま別のスレッドで `PasteViewLifetime` を手放す（ゲートがその場で閉じ、取り消しが結果の後ろに積まれる）と、`onPaste` は 0 回で、取り消しは後で main で走る / main で手放すと、戻る前にゲートが閉じて取り消しも走る。どちらも `NSView` を作らない。前の版（ゲートなし）では 1 件目は `onPaste` が 1 回呼ばれて落ちる |
+| `MacLibraryTests/Clipboard/Presentation/ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests`。4.4・4.5） | 2 件を足した: (1) 本物の loader と coordinator、合成の provider で、loader が結果を組み立てた後・最後のゲートの確かめの前（テスト用の口 `beforeFinalGateCheckForTesting`。普段は `nil`）に、別のスレッドで `PasteViewLifetime` を手放して待つ。順序は「結果を届けている最中 → view が消える（ゲートがその場で閉じる）→ 取り消しが main で走る」に固定され、時間に頼らない（v2 の Codex B-1 で、固定の 200 ms の待ちに頼った前の形から書き直した）。口の中で、ゲートが閉じたことと、取り消しがまだ走っていない（登録が 1 つ残る）ことを記録し、`onPaste` が 0 回、その後に取り消しが走ることを確かめる。ゲートが無い版、または最後の確かめが無い版では `onPaste` が 1 回呼ばれて落ちる / (2) main で手放すと、戻る前にゲートが閉じて取り消しも走る。どちらも `NSView` を作らない |
 
 `@Test` の数は 330 → 335（0f の初めの版で 333、レビュー v1 の直しで +2）。既存の PT-08（`deinitCancelsPaste`。view を main で `nil` にすると、戻る前に取り消しが走る）は変えていない。
 
@@ -147,7 +157,7 @@ main で手放したときは、前と同じくその場でゲートが閉じ、
 
 ### 7.1 レビュー v1 の直しの後の読み直し
 
-4.4 の直し（`ClipboardPasteContainerView.swift`、`ClipboardPasteLoader.swift`、`PasteButtonFactory.swift`、`ClipboardSystemCoordinator.swift` のコメント）と足した 2 件の後に読み直した。変わったテストのファイルは `ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests` と `ClipboardPasteLoaderTests`。どちらも `notListed` のまま）だけ。足した 2 件は本物の loader と coordinator、合成の provider、ゲートと `PasteViewLifetime` だけで、貼り付け板・画面・`NSView` に触れない（同じ suite の既存のテストの理由で `notListed` のまま）。載せた 22 の suite の本文は変わっていない。`ClipboardLogAuditTests` は Clipboard のソースのログを読むが、足したログ（`[init]`、`[close]`）は補間を持たないので、数え方の下限（40 ファイル・140 式）は変わらない。照らす語は表と一致（仮のレビューで 22 が選ばれ問題 0）。`treeHash` を取り直し、`review` は null のまま。ランナーの自己テスト 213 件、成功（skip 8）。2 つの scheme は Xcode 26.6 と 26.3 で警告 0。swiftinterface は 0f の版と同じ（足した型は internal）。SIL の実行時の検査の数も 58 のまま。
+4.4・4.5 の直し（`ClipboardPasteContainerView.swift`、`ClipboardPasteLoader.swift`（最後の確かめとテスト用の口）、`PasteButtonFactory.swift`、`MacClipboardManager.swift` の DocC、`ClipboardSystemCoordinator.swift` のコメント）と足した 2 件の後に読み直した（v2 の直しの後にもう一度）。変わったテストのファイルは `ClipboardPasteLoaderTests.swift`（`PasteButtonLifetimeTests` と `ClipboardPasteLoaderTests`。どちらも `notListed` のまま）だけ。足した 2 件は本物の loader と coordinator、合成の provider、ゲートと `PasteViewLifetime` だけで、貼り付け板・画面・`NSView` に触れない（同じ suite の既存のテストの理由で `notListed` のまま）。載せた 22 の suite の本文は変わっていない。`ClipboardLogAuditTests` は Clipboard のソースのログを読むが、足したログは `[init]`・`[close]` と、`[deliver]` の `current`（`harmlessNames` の名前）の補間 1 つで、数え方の下限（40 ファイル・140 式）を下回らない。照らす語は表と一致（仮のレビューで 22 が選ばれ問題 0）。`treeHash` を取り直し、`review` は null のまま。ランナーの自己テスト 213 件、成功（skip 8）。2 つの scheme は Xcode 26.6 と 26.3 で警告 0。swiftinterface は 0f の版と同じ（足した型は internal）。SIL の実行時の検査の数も 58 のまま。
 
 ## 8. VM で確かめてほしいこと（15 の VM と 26 の VM の両方）
 

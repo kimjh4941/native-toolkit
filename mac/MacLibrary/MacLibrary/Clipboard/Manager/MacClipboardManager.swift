@@ -544,7 +544,9 @@ public final class MacClipboardManager {
     ///   - timeout: Overall deadline for the load. Providers still outstanding when it expires
     ///     are reported as ``ClipboardError/pasteLoadTimedOut(seconds:)``.
     ///   - onPaste: Called **exactly once** per press, with successes and failures together.
-    ///     Not called at all once the returned view is released.
+    ///     Release the returned view on the main thread: after that, `onPaste` is not called.
+    ///     If the last reference goes away on another thread at the same moment a result is
+    ///     being delivered on the main thread, that one result can still arrive.
     /// - Returns: A view to place in the hierarchy. Releasing it cancels a load in progress.
     /// - Important: Unlike iOS, the macOS paste button does not enable or disable itself based
     ///   on the pasteboard contents (RK-16).

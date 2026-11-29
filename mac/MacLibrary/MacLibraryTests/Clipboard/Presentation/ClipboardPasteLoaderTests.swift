@@ -555,16 +555,20 @@ struct PasteButtonLifetimeTests {
         #expect(seen.value == handle)
     }
 
-    /// 0f review v1, Codex A-1: released off the main thread, the view's cancellation reaches
-    /// the main actor a little later. A provider result already queued on the main actor runs
-    /// first; the gate, closed synchronously on the releasing thread, keeps it from `onPaste`.
-    /// The real loader and coordinator are used with a synthetic provider; no `NSView` is
-    /// released off the main thread.
-    @Test("PT-08: a result queued before the deferred cancellation is not delivered")
-    func resultQueuedBeforeDeferredCancellationIsDropped() async throws {
+    /// 0f review v1/v2, Codex A-1 and B-1: released off the main thread, the view's cancellation
+    /// reaches the main actor a little later, so the loader can be delivering a result while the
+    /// view is already gone. The test releases the lifetime on another thread from inside the
+    /// loader's delivery, after the result is built and before the last gate check (a test
+    /// hook), and waits for that release: the order "the result is being delivered, then the
+    /// view goes away, then the cancellation runs" is fixed, not left to timing. The gate,
+    /// closed synchronously on the releasing thread, keeps the result from `onPaste`. The real
+    /// loader and coordinator are used with a synthetic provider; no `NSView` is involved.
+    @Test("PT-08: a view released off main while a result is delivered stops it before onPaste")
+    func viewReleasedOffMainDuringDeliveryDropsTheResult() async throws {
         let coordinator = makeCoordinator()
         let gate = PasteLifetimeGate()
         let deliveries = Captured<Int>()
+        let delivered = Captured<Bool>()
         let loader = try ClipboardPasteLoader(acceptedTypes: ["public.utf8-plain-text"],
                                               timeout: 5,
                                               validator: MockClipboardTypeIdentifierValidating(),
@@ -574,23 +578,32 @@ struct PasteButtonLifetimeTests {
         let box = LifetimeBox(PasteViewLifetime(
             gate: gate,
             cancellation: PasteCancellation(handle: handle, onCancel: { coordinator.cancelPaste($0) })))
-        let source = SignallingSource()
-
-        // Resumed by the provider just before it returns its data.
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            source.arm(continuation)
-            loader.load(from: [source])
+        let stillRegisteredAtRelease = Captured<Bool>()
+        let gateClosedAtRelease = Captured<Bool>()
+        loader.beforeFinalGateCheckForTesting = {
+            // The result for this press is built; the view goes away now, on another thread.
+            Self.releaseOnAnotherThreadAndWait(box)
+            gateClosedAtRelease.value = !gate.isOpen
+            // The cancellation was queued behind this delivery, so it has not run yet.
+            stillRegisteredAtRelease.value = coordinator.registeredPasteLoaderCount == 1
+            delivered.value = true
         }
-        // The provider's result is now on its way to the main actor. Keep the main thread busy
-        // so the result is queued first, then release the lifetime on another thread, which
-        // closes the gate there and queues the cancellation behind the result.
-        Self.holdMainThenRelease(box)
-        #expect(!gate.isOpen)
-        #expect(coordinator.registeredPasteLoaderCount == 1)  // the cancellation has not run yet
 
-        try await Task.sleep(nanoseconds: 300_000_000)
+        loader.load(from: [ImmediateSource()])
+        // The delivery runs on the main actor; wait until it has (the hook ran).
+        for _ in 0..<500 where delivered.value == nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        #expect(delivered.value == true)
+        #expect(gateClosedAtRelease.value == true)
+        #expect(stillRegisteredAtRelease.value == true)
+        #expect(deliveries.value == nil)  // stopped by the gate, before onPaste
+        // The cancellation then runs on the main actor.
+        for _ in 0..<500 where coordinator.registeredPasteLoaderCount != 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        #expect(coordinator.registeredPasteLoaderCount == 0)
         #expect(deliveries.value == nil)
-        #expect(coordinator.registeredPasteLoaderCount == 0)  // the cancellation ran on main
     }
 
     @Test("PT-08: releasing the lifetime on main closes the gate and cancels before returning")
@@ -612,10 +625,9 @@ struct PasteButtonLifetimeTests {
         #expect(coordinator.registeredPasteLoaderCount == 0)
     }
 
-    /// Blocks the main thread briefly, then releases the box's lifetime on another thread and
-    /// waits for that release. Synchronous on purpose: the main actor must not run in between.
-    private static func holdMainThenRelease(_ box: LifetimeBox) {
-        Thread.sleep(forTimeInterval: 0.2)
+    /// Releases the box's lifetime on another thread and waits for that release. Synchronous
+    /// on purpose: the main actor does not run in between.
+    private static func releaseOnAnotherThreadAndWait(_ box: LifetimeBox) {
         let released = DispatchSemaphore(value: 0)
         Thread {
             box.release()
@@ -717,26 +729,13 @@ private final class LifetimeBox: Sendable {
     }
 }
 
-/// A provider that resumes the test just before it returns its data, so the test knows the
-/// result is on its way to the main actor.
-private final class SignallingSource: ClipboardPasteLoader.Source {
-    private let waiting = Mutex<CheckedContinuation<Void, Never>?>(nil)
-
-    func arm(_ continuation: CheckedContinuation<Void, Never>) {
-        waiting.withLock { $0 = continuation }
-    }
-
+/// A provider that returns its data at once.
+private struct ImmediateSource: ClipboardPasteLoader.Source {
     func conforms(to identifier: String) async -> Bool {
         true
     }
 
     func loadData(for identifier: String) async throws -> Data {
-        let continuation = waiting.withLock { value -> CheckedContinuation<Void, Never>? in
-            let taken = value
-            value = nil
-            return taken
-        }
-        continuation?.resume()
-        return Data("x".utf8)
+        Data("x".utf8)
     }
 }
