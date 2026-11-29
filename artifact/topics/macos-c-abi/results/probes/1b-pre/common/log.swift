@@ -6,7 +6,11 @@ import Foundation
 let ntkT0 = Date()
 let ntkOut: FileHandle = {
     let a = CommandLine.arguments
-    let requested = a.count > 1 && !a[1].hasPrefix("-") ? a[1] : "ntk-probe.log"
+    // A launch without arguments (a cold start by a notification click) logs next to the last launch's log,
+    // as "<that path>.relaunch" (2026-11-29, MM-12: the relaunched process got no arguments).
+    let fromArgs: String? = a.count > 1 && !a[1].hasPrefix("-") ? a[1] : nil
+    if let f = fromArgs { UserDefaults.standard.set(f + ".relaunch", forKey: "ntkRelaunchLog") }
+    let requested = fromArgs ?? UserDefaults.standard.string(forKey: "ntkRelaunchLog") ?? "ntk-probe.log"
     var candidates = [requested.hasPrefix("/") ? requested : NSTemporaryDirectory() + requested]
     candidates.append(NSTemporaryDirectory() + (requested as NSString).lastPathComponent)
     for path in candidates where FileManager.default.createFile(atPath: path, contents: nil) {

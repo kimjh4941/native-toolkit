@@ -22,7 +22,10 @@ func arg(_ name: String) -> String? {
     guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
     return a[i + 1]
 }
-let installAt = arg("--install-at") ?? "willFinish"
+// A launch with arguments keeps its install time for the next launch without arguments (the cold start by
+// the click), so that the relaunched process installs at the same point (2026-11-29).
+if CommandLine.arguments.count > 1 { UserDefaults.standard.set(arg("--install-at") ?? "willFinish", forKey: "ntkNextInstallAt") }
+let installAt = arg("--install-at") ?? UserDefaults.standard.string(forKey: "ntkNextInstallAt") ?? "willFinish"
 var becameActive = 0
 var installed = false
 var installedFinished: Bool? = nil
@@ -78,7 +81,11 @@ func post(after seconds: Double) {
                                         trigger: UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false))
         c.add(req) { e in
             log("posted err=\(String(describing: e))")
-            if CommandLine.arguments.contains("--quit-after-post") { DispatchQueue.main.async { log("quit for cold start"); exit(0) } }
+            // Quit 2 s after posting (the banner comes 3 s after it): when the permission was already given, an
+            // immediate quit came before XCTest saw the app load (2026-11-29, "has not loaded accessibility").
+            if CommandLine.arguments.contains("--quit-after-post") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { log("quit for cold start"); exit(0) }
+            }
         }
     }
 }
