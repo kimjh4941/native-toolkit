@@ -360,6 +360,158 @@ def section_8_2(design, ops):
     return names, total, problems
 
 
+# The parts a functions cell of an 8.2 by header may be written with, in the
+# order they are tried. Anything else is a part the reader cannot place.
+FUNCTION_CELL_PARTS = (
+    ("name", re.compile(r"`(ntk_\w+)`")),
+    ("short", re.compile(r"`(_\w+)`")),
+    ("ops", re.compile(r"(OP-\d+(?:\s*[〜～~]\s*OP-\d+)?)")),
+    ("ops_count", re.compile(r"の\s*(\d+)")),
+    ("group", re.compile(r"（(\d+)）")),
+    ("word", re.compile(r"の関数|と|[、。,\s]")),
+)
+
+
+def function_cell(cell, ops, handles):
+    """The functions one cell of an 8.2 by header names, and what it cannot read.
+
+    A whole name `ntk_...` stands for itself. A name `_...` is short for the
+    longest of handles that the last whole name starts with, then the short
+    name: after `ntk_dialog_result_answer_kind`, `_free` is
+    ntk_dialog_result_free. OP-a〜OP-b and OP-a、OP-b stand for the functions
+    8.1 gives them (ops), and 'の N' after them says how many those are. （N）
+    says how many names the cell has named since its last （N）, OP or start.
+    The words の関数 and と, and 、 and 。, join the parts. Nothing else is
+    read: a part that is none of these is a problem, never passed over."""
+    names, problems = [], []
+    group, last_whole, last_ops, position = 0, None, None, 0
+    while position < len(cell):
+        for kind, pattern in FUNCTION_CELL_PARTS:
+            match = pattern.match(cell, position)
+            if match:
+                break
+        else:
+            problems.append(f"cannot read '{cell[position:]}'")
+            break
+        position = match.end()
+        if kind == "name":
+            last_whole = match.group(1)
+            names.append(last_whole)
+            group += 1
+        elif kind == "short":
+            base = [h for h in handles if last_whole and last_whole.startswith(h + "_")]
+            if not base:
+                problems.append(f"`{match.group(1)}` follows no whole name that starts with a handle")
+                continue
+            names.append(max(base, key=len) + match.group(1))
+            group += 1
+        elif kind == "ops":
+            wanted = op_range(match.group(1))
+            missing = [op for op in wanted if op not in ops]
+            if missing or not wanted:
+                problems.append(f"{match.group(1)} names {', '.join(missing) or 'nothing'} that 8.1 lacks")
+            last_ops = [ops[op] for op in wanted if op in ops]
+            names.extend(last_ops)
+            group = 0
+        elif kind == "ops_count":
+            if last_ops is None:
+                problems.append(f"'{match.group(0)}' follows no OP")
+            elif int(match.group(1)) != len(last_ops):
+                problems.append(f"'{match.group(0)}' after OPs that are {len(last_ops)} functions")
+            last_ops = None
+        elif kind == "group":
+            if int(match.group(1)) != group:
+                problems.append(f"（{match.group(1)}） closes {group} names")
+            group = 0
+    return names, problems
+
+
+def section_8_2_by_header(design, ops, handles, declared_in=None):
+    """The functions of an 8.2 written as | ヘッダー | 数 | 関数 | (macOS part 2),
+    its total and its problems, as section_8_2 returns them.
+
+    A row's header is a `X.h`, with a note in （） after it if any; its count
+    is a number, and the names of its functions cell (function_cell) must be
+    that many. The row 計 gives the total. A row of another shape is a problem,
+    not a row to skip. declared_in maps a header to the functions Appendix A
+    declares in it, so that a row cannot name another header's function."""
+    names, problems, total = [], [], None
+    rows = table_rows(design, "### 8.2")
+    if not rows:
+        problems.append("8.2 has no rows")
+    for cells in rows:
+        if len(cells) != 3:
+            problems.append(f"the row '{' | '.join(cells)}' has {len(cells)} columns, not 3")
+            continue
+        header, count, cell = cells
+        if not re.fullmatch(r"\d+", count):
+            problems.append(f"the row '{header}' gives '{count}' as its count")
+            continue
+        if header == "計":
+            if total is not None:
+                problems.append("8.2 has two rows 計")
+            total = int(count)
+            if cell:
+                problems.append(f"the row 計 has '{cell}' in its functions cell")
+            continue
+        label = re.fullmatch(r"`(\w+\.h)`(?:（[^）]+）)?", header)
+        if label is None:
+            problems.append(f"the row '{header}' does not name a header as `X.h`")
+            continue
+        row, found = function_cell(cell, ops, handles)
+        problems += [f"the row '{header}': {p}" for p in found]
+        if int(count) != len(row):
+            problems.append(f"the row '{header}' says {count} but names {len(row)}")
+        if declared_in is not None:
+            own = declared_in.get(label.group(1))
+            if own is None:
+                problems.append(f"the row '{header}' names a header Appendix A does not have")
+            else:
+                for function in row:
+                    if function not in own:
+                        problems.append(f"the row '{header}' names {function}, which Appendix A does not declare in {label.group(1)}")
+        names.extend(row)
+    return names, total, problems
+
+
+def error_mapping_rows(design, heading):
+    """The rows of a chapter 11 table written Swift case first (macOS part 2):
+    | Swift の case | errorCode | C の名前 | 番号 |, and what cannot be read.
+
+    Each row is (case, errorCode, NAME, number). The case is `name`, with a
+    note in （） after it if any, or None for a row whose first cell is only a
+    note in （）, which then has - as its errorCode. NAME is written `NAME`,
+    with a note in （） after it if any. A row of another shape is a problem,
+    not a row to skip."""
+    rows, problems = [], []
+    found = table_rows(design, heading)
+    if not found:
+        problems.append(f"no table under {heading}")
+    for cells in found:
+        where = f"{heading} '{' | '.join(cells)}'"
+        if len(cells) != 4:
+            problems.append(f"{where} has {len(cells)} columns, not 4")
+            continue
+        case_cell, code, name_cell, number = cells
+        case = re.fullmatch(r"`([a-z]\w*)`(?:（[^）]+）)?", case_cell)
+        note_only = re.fullmatch(r"（[^）]+）", case_cell)
+        name = re.fullmatch(r"`([A-Z][A-Z0-9_]*)`(?:（.+）)?", name_cell)
+        if case is None and note_only is None:
+            problems.append(f"{where}: '{case_cell}' is not `case` or a note")
+        elif case is not None and not re.fullmatch(r"\d+", code):
+            problems.append(f"{where}: errorCode '{code}' is not a number")
+        elif note_only is not None and code != "-":
+            problems.append(f"{where}: a row with no case has errorCode '{code}', not -")
+        elif name is None:
+            problems.append(f"{where}: '{name_cell}' is not `NAME`")
+        elif not re.fullmatch(r"\d+", number):
+            problems.append(f"{where}: '{number}' is not a number")
+        else:
+            rows.append((case.group(1) if case else None, int(code) if case else None,
+                         name.group(1), int(number)))
+    return rows, problems
+
+
 def error_table(design, heading):
     """NAME -> value from a chapter 11 table, the name as the table writes it."""
     return dict(error_table_rows(design, heading))
@@ -379,11 +531,13 @@ def error_table_rows(design, heading):
 # The checks every OS runs the same way
 # ---------------------------------------------------------------------------
 
-def check_functions(design, ops, expected, headers, rep):
+def check_functions(design, ops, expected, headers, rep, reader=None):
     """The functions of 8.2 against Appendix A and, unless headers is None, the
-    headers. ops maps OP -> C function. Returns the functions of 8.2."""
+    headers. ops maps OP -> C function. reader reads 8.2 when it is not
+    written the way section_8_2 reads, and returns what that does. Returns
+    the functions of 8.2."""
     name = "functions: headers, 8.2 and Appendix A agree"
-    in_8_2, total, problems = section_8_2(design, ops)
+    in_8_2, total, problems = (reader or section_8_2)(design, ops)
     listed = set(in_8_2)
     if len(in_8_2) != len(listed):
         problems.append("8.2 names a function twice")
@@ -542,7 +696,8 @@ def error_number_problems(table, values_by_os, other_features=(), every_os=False
 
 
 def check_error_numbers(root, values_by_os, rep, other_features=(), every_os=False):
-    oses = " and ".join(values_by_os)
+    names = list(values_by_os)
+    oses = " and ".join(names) if len(names) < 3 else f"{', '.join(names[:-1])} and {names[-1]}"
     name = f"numbers: the {oses} errors match {ERROR_NUMBERS} (P1-7)"
     text = read(root, ERROR_NUMBERS, rep, name)
     if text is None:
@@ -555,8 +710,20 @@ def check_error_numbers(root, values_by_os, rep, other_features=(), every_os=Fal
 
 
 def check_names(headers, feature_of, common_functions, rep,
-                name="names: every function, type and constant follows 1.1"):
+                name="names: every function, type and constant follows 1.1", handles=False):
+    """handles adds two rules: no function has the name of a type, and a
+    function X_free takes one X* and nothing else (macOS part 2, 12.3)."""
     problems = [] if headers else ["no header was read"]
+    if handles:
+        every = merged(headers) if headers else {"function": {}, "callback": {}, "struct": {}, "typedef": {}}
+        types = set(every["typedef"]) | set(every["struct"]) | set(every["callback"])
+        for function, signature in sorted(every["function"].items()):
+            if function in types:
+                problems.append(f"{function} is the name of a function and of a type")
+            if function.endswith("_free"):
+                handle = function[:-len("_free")]
+                if handle not in types or not re.fullmatch(rf"\w+ \((?:const )?{handle}\s*\* ?\w*\)", signature):
+                    problems.append(f"{function} does not take one {handle}* alone")
     for header, decl in headers.items():
         feature = feature_of.get(header)
         for function in decl["function"]:

@@ -1,0 +1,503 @@
+"""Break each check of the macOS C ABI contract checker and confirm it notices.
+
+The macOS checker is the iOS one run with the table of macOS, so these cases
+are about what macOS reads its own way: 8.2 by header with short names,
+chapter 11 Swift case first, chapter 10 counting its kinds, 8.1 entries
+written as calls, the numbers of three OSes, the rules of handle names and
+the copy of IosLibraryCApi/Common. Each case copies the files the checker
+reads into a temporary tree, makes one small change there, and asserts that
+the named check fails; the real tree is never touched. A case whose own
+anchor text is missing fails too, so that a case cannot go quiet because the
+file it edits has moved on, and every case runs against trees checked to have
+no failure before it breaks them.
+
+Until TB-1 there are no macOS headers, so most cases run with --design-only.
+The cases with headers write them from Appendix A and look at the checks that
+read only the headers.
+
+Run: python3 -m unittest discover -s scripts/tests
+"""
+
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+CHECKER = ROOT / "scripts" / "check_c_abi_contract_mac.py"
+sys.path.insert(0, str(ROOT / "scripts"))
+import c_abi_contract_common  # noqa: E402
+import check_c_abi_contract_ios  # noqa: E402
+import check_c_abi_contract_mac  # noqa: E402
+
+MAC = check_c_abi_contract_mac.MAC
+DESIGN = MAC["DESIGN"]
+SWIFT = MAC["SWIFT_INTERFACE"]
+SOURCES = {enumeration: path for _, enumeration, path in MAC["ERRORS"].values()}
+NUMBERS = "scripts/c_abi_error_numbers.json"
+WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
+IOS_INCLUDE = "ios/IosLibraryCApi/include/NativeToolkitC"
+ANDROID_INCLUDE = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
+INCLUDE = MAC["INCLUDE"]
+IOS_COMMON = MAC["COPY_OF"]["source"]
+MAC_COMMON = MAC["COPY_OF"]["copy"]
+CLIPBOARD_ERROR = SOURCES["ClipboardError"]
+XCODE = shutil.which("xcrun")
+
+
+def failures(output):
+    return [line.strip() for line in output.splitlines() if line.strip().startswith("FAIL")]
+
+
+def reports(line, name):
+    """Whether a FAIL line is of the named check: its first word."""
+    return line.startswith(f"FAIL {name}:") if " " not in name else name in line
+
+
+def write_copy(root, change=None):
+    """MacLibraryCApi/Common as the renamed copy of IosLibraryCApi/Common; change edits {name: text} first."""
+    files = {}
+    for path in sorted((root / IOS_COMMON).glob("*.swift")):
+        text = path.read_text(encoding="utf-8")
+        for old, new in MAC["COPY_OF"]["renames"]:
+            text = text.replace(old, new)
+        files[path.name] = text
+    if change:
+        change(files)
+    (root / MAC_COMMON).mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (root / MAC_COMMON / name).write_text(text, encoding="utf-8")
+    return []
+
+
+class MacCAbiContractChecker(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        for arguments in (("--design-only",),):
+            output, code = cls.run_tree(arguments=arguments)
+            if failures(output) or code != 0:
+                raise AssertionError(f"the unbroken tree fails with {arguments}: {output}")
+
+    @staticmethod
+    def run_tree(edits=(), removed=(), arguments=("--design-only",), before=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            for fragment in (DESIGN, SWIFT, NUMBERS, WINDOWS_COMMON, *SOURCES.values()):
+                destination = root / fragment
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(ROOT / fragment, destination)
+            for folder in (IOS_INCLUDE, ANDROID_INCLUDE, IOS_COMMON):
+                shutil.copytree(ROOT / folder, root / folder)
+            for fragment in removed:
+                path = root / fragment
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
+            for fragment, old, new in edits:
+                path = root / fragment
+                text = path.read_text(encoding="utf-8")
+                if old not in text:
+                    raise AssertionError(f"the test's own anchor is missing from {fragment}: {old}")
+                path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            extra = list(arguments)
+            if before:
+                extra += before(root)
+            finished = subprocess.run([sys.executable, str(CHECKER), "--root", str(root), *extra],
+                                      capture_output=True, text=True, encoding="utf-8")
+            return finished.stdout + finished.stderr, finished.returncode
+
+    def assert_catches(self, name, *edits, removed=(), arguments=("--design-only",), before=None):
+        output, code = self.run_tree(edits, removed, arguments, before)
+        reported = failures(output)
+        self.assertTrue(any(reports(line, name) for line in reported),
+                        f"breaking {name!r} was not reported; failures were {reported}")
+        self.assertEqual(code, 1, "a failure must make the exit status 1")
+        return output
+
+    def assert_passes(self, *edits, arguments=("--design-only",), before=None):
+        output, code = self.run_tree(edits, (), arguments, before)
+        self.assertEqual(failures(output), [], output)
+        self.assertEqual(code, 0, output)
+        return output
+
+    # --- the unbroken tree --------------------------------------------------
+
+    def test_appendix_a_passes_and_says_what_it_read(self):
+        output = self.assert_passes()
+        for line in ("functions: headers, 8.2 and Appendix A agree (headers skipped: --design-only) (104 functions)",
+                     "operations: 8.1 runs without gaps and names what Appendix A declares (43 operations)",
+                     "behaviours: chapter 10 maps every behaviour to operations of 8.1 (BH 9, CM 4, EV 3, RG 3, PR 3;",
+                     "numbers: the macOS, iOS and Android errors match",
+                     "common: the Common.h of macOS, iOS, Android and Windows",
+                     "SKIP copy:"):
+            self.assertIn(line, output)
+
+    def test_a_header_written_ends_design_only(self):
+        def write(root):
+            (root / INCLUDE).mkdir(parents=True)
+            (root / INCLUDE / "Common.h").write_text("", encoding="utf-8")
+            return []
+        self.assert_catches("design only: no public header exists yet", before=write)
+
+    # --- functions: 8.2 by header -------------------------------------------
+
+    def test_a_count_that_does_not_match_its_row(self):
+        self.assert_catches("functions", (DESIGN, "| `Common.h` | 11 |", "| `Common.h` | 12 |"))
+
+    def test_a_group_count_that_does_not_match(self):
+        self.assert_catches("functions", (DESIGN, "`_free`（6）。`ntk_clipboard_snapshot_change_count`",
+                                          "`_free`（5）。`ntk_clipboard_snapshot_change_count`"))
+
+    def test_a_part_that_cannot_be_read(self):
+        self.assert_catches("functions", (DESIGN, "`ntk_clipboard_change_free`（4）", "`ntk_clipboard_change_free`（4）など"))
+        self.assert_catches("functions", (DESIGN, "OP-01〜OP-16 の関数", "OP-01〜OP-16 の関数ほか"))
+
+    def test_a_short_name_with_no_whole_name_before_it(self):
+        self.assert_catches("functions", (DESIGN, "`ntk_notification_content_create`、`_set_body`", "`_create`、`_set_body`"))
+
+    def test_a_short_name_that_expands_to_no_function(self):
+        self.assert_catches("functions", (DESIGN, "`_set_body`、`_set_subtitle`", "`_set_body`、`_set_subtitel`"))
+
+    def test_the_count_of_ops_written_after_them(self):
+        self.assert_catches("functions", (DESIGN, "OP-17〜OP-20 の 4 と", "OP-17〜OP-20 の 5 と"))
+
+    def test_an_op_8_1_lacks(self):
+        self.assert_catches("functions", (DESIGN, "| `Clipboard.h`（操作） | 16 | OP-01〜OP-16 の関数 |",
+                                          "| `Clipboard.h`（操作） | 17 | OP-01〜OP-17 の関数 |"))
+
+    def test_a_row_of_another_shape(self):
+        self.assert_catches("functions", (DESIGN, "| `Share.h` | 5 |", "| `Share.h` | 5 | 5 |"))
+        self.assert_catches("functions", (DESIGN, "| `Common.h` | 11 |", "| Common.h | 11 |"))
+        self.assert_catches("functions", (DESIGN, "| `Common.h` | 11 |", "| `Common.h` | eleven |"))
+        # A row with nothing in it would change no count: it fails for its shape alone.
+        self.assert_catches("functions", (DESIGN, "| 計 | 104 |", "| 備考 | 0 |\n| 計 | 104 |"))
+
+    def test_a_total_that_does_not_match(self):
+        self.assert_catches("functions", (DESIGN, "| 計 | 104 |", "| 計 | 105 |"))
+
+    def test_a_row_that_names_another_headers_function(self):
+        self.assert_catches("functions", (DESIGN, "| `Share.h` | 5 |", "| `Dialog.h`（共有） | 5 |"))
+
+    # --- operations ---------------------------------------------------------
+
+    def test_a_claim_of_operations_that_does_not_match(self):
+        self.assert_catches("operations", (DESIGN, "OP-01〜OP-43 の **43 件**", "OP-01〜OP-43 の **44 件**"))
+
+    # --- swift: 8.1 entries -------------------------------------------------
+
+    def test_an_entry_the_swiftinterface_lacks(self):
+        self.assert_catches("swift", (DESIGN, "`cancelLoad(_:)`", "`cancelLoads(_:)`"))
+        self.assert_catches("swift", (SWIFT, "func installDelegate()", "func installDelegates()"))
+
+    def test_an_entry_written_as_a_call_with_a_wrong_label(self):
+        self.assert_catches("swift", (DESIGN, "presenter: .foreground, requestBox:completion:)",
+                                      "presenter: .foreground, box:completion:)"))
+        self.assert_catches("swift", (DESIGN, "`MacShareManager.share(content:presenter: .foreground,",
+                                      "`MacShareManager.share(content:presenting: .foreground,"))
+
+    def test_a_manager_that_is_not_the_one_of_the_function(self):
+        self.assert_catches("swift", (DESIGN, "`MacShareManager.share(content:", "`MacDialogManager.share(content:"))
+
+    def test_a_manager_whose_selector_exists_but_is_not_of_the_function(self):
+        self.assert_catches("swift", (DESIGN, "| `installDelegate()` |", "| `MacDialogManager.cancel(_:)` |"))
+
+    def test_a_ledger_row_whose_function_is_no_registration(self):
+        self.assert_catches("swift", (DESIGN, "| 同期 | `cancelLoad(_:)` |", "| 同期 | 受け口の帳簿だけ |"))
+
+    def test_a_cell_with_no_entry(self):
+        self.assert_catches("swift", (DESIGN, "| 同期 | `cancelLoad(_:)` |", "| 同期 | 無し |"))
+
+    # --- behaviours: chapter 10 ---------------------------------------------
+
+    def test_an_operation_no_behaviour_names(self):
+        self.assert_catches("behaviours", (DESIGN, "| 登録と解除 | delegate を入れる（`NotificationSetup` の置き換え） | OP-21 |",
+                                           "| 登録と解除 | delegate を入れる（`NotificationSetup` の置き換え） | OP-22 |"))
+
+    def test_counts_of_the_kinds_that_do_not_match(self):
+        self.assert_catches("behaviours", (DESIGN, "区分の数: 操作 9、", "区分の数: 操作 8、"))
+        self.assert_catches("behaviours", (DESIGN, "区分の数: 操作 9、", "区分の数: 操作は 9、"))
+        self.assert_catches("behaviours", (DESIGN, "区分の数: 操作 9、", "区分: 操作 9、"))
+
+    def test_a_kind_its_prefix_does_not_allow(self):
+        self.assert_catches("behaviours", (DESIGN, "| CM-04 | 完了 |", "| CM-04 | 操作 |"))
+
+    def test_completions_that_are_not_the_operations_that_take_one(self):
+        self.assert_catches("behaviours", (DESIGN, "| 通知の操作の完了 | OP-22〜OP-38 |", "| 通知の操作の完了 | OP-22〜OP-37 |"))
+        self.assert_catches("behaviours", (DESIGN, "| 通知の操作の完了 | OP-22〜OP-38 |", "| 通知の操作の完了 | OP-21〜OP-38 |"))
+
+    def test_a_reading_8_2_does_not_have(self):
+        self.assert_catches("behaviours", (DESIGN, "| OP-42、OP-43 | `ntk_share_result_*` |", "| OP-42、OP-43 | `ntk_share_outcome_*` |"))
+        self.assert_catches("behaviours", (DESIGN, "`ntk_clipboard_access_behavior`、真偽値", "`ntk_clipboard_access_behaviour`、真偽値"))
+
+    def test_an_op_cell_that_cannot_be_read(self):
+        self.assert_catches("behaviours", (DESIGN, "| OP-42、OP-43 | `ntk_share_result_*` |", "| OP-42 と OP-43 | `ntk_share_result_*` |"))
+
+    def test_a_gap_in_the_ids(self):
+        self.assert_catches("behaviours", (DESIGN, "| PR-03 |", "| PR-04 |"))
+
+    def test_a_row_of_another_shape_in_chapter_10(self):
+        self.assert_catches("behaviours", (DESIGN, "| OP-42、OP-43 | `ntk_share_result_*` |", "| OP-42、OP-43 |"))
+        self.assert_catches("behaviours", (DESIGN, "| PR-03 |", "| XX-01 |"))
+
+    # --- values: chapter 11, Swift case first --------------------------------
+
+    def test_a_number_that_is_not_the_enumerations(self):
+        self.assert_catches("values", (DESIGN, "| `noPresenter` | 1303 | `SHOW_FAILED` | 10 |", "| `noPresenter` | 1303 | `SHOW_FAILED` | 11 |"))
+
+    def test_a_number_of_a_name_the_table_gives_once(self):
+        self.assert_catches("values", (DESIGN, "| `notForeground` | 1304 | `NOT_FOREGROUND` | 8 |",
+                                       "| `notForeground` | 1304 | `NOT_FOREGROUND` | 9 |"))
+
+    def test_a_name_the_enumeration_lacks(self):
+        self.assert_catches("values", (DESIGN, "| `detectionFailed` | 1515 | `DETECTION_FAILED` | 29 |",
+                                       "| `detectionFailed` | 1515 | `DETECTION_FAIL` | 29 |"))
+
+    def test_rows_that_cannot_be_read(self):
+        row = "| `noButtons` | 1302 | `INVALID_PARAMETER` | 1 |"
+        for broken in ("| noButtons | 1302 | `INVALID_PARAMETER` | 1 |", "| `noButtons` | x | `INVALID_PARAMETER` | 1 |",
+                       "| `noButtons` | 1302 | INVALID_PARAMETER | 1 |", "| `noButtons` | 1302 | `INVALID_PARAMETER` | one |",
+                       "| `noButtons` | 1302 | `INVALID_PARAMETER` |", "| `noButtons` | - | `INVALID_PARAMETER` | 1 |"):
+            with self.subTest(broken=broken):
+                self.assert_catches("values", (DESIGN, row, broken))
+        self.assert_catches("values", (DESIGN, "| （main 以外からの install） | - |", "| （main 以外からの install） | 0 |"))
+
+    def test_the_shared_names_of_0_to_5(self):
+        self.assert_catches("values: 0 to 5", (DESIGN, "・`OUT_OF_MEMORY`）は全部", "）は全部"))
+        self.assert_catches("values: 0 to 5", (DESIGN, "共通の 0〜5（`NONE`・`INVALID_PARAMETER`",
+                                               "共通の 0〜5（`INVALID_PARAMETER`・`NONE`"))
+
+    # --- cases ----------------------------------------------------------------
+
+    def test_a_case_the_table_does_not_name(self):
+        self.assert_catches("cases", (DESIGN, "| `unknown` | 1599 | `UNKNOWN` | 4 |\n", ""))
+
+    def test_a_case_the_enumeration_does_not_have(self):
+        self.assert_catches("cases", (DESIGN, "| `cancelled` | 1524 |", "| `canceled` | 1524 |"))
+        # With every case still named, the extra one alone.
+        self.assert_catches("cases", (DESIGN, "| `unknown` | 1599 | `UNKNOWN` | 4 |\n",
+                                      "| `unknown` | 1599 | `UNKNOWN` | 4 |\n| `paused` | 1599 | `UNKNOWN` | 4 |\n"))
+
+    def test_a_source_that_differs_from_the_swiftinterface(self):
+        self.assert_catches("cases", (CLIPBOARD_ERROR, "    case cancelled\n", "    case cancelled\n    case paused\n"))
+
+    def test_a_missing_source(self):
+        self.assert_catches("cases", removed=(CLIPBOARD_ERROR,))
+
+    # --- numbers ----------------------------------------------------------------
+
+    def test_a_macos_value_the_table_does_not_give(self):
+        self.assert_catches("numbers", (DESIGN, "NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST = 31", "NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST = 32"))
+
+    def test_a_macos_name_missing_from_the_table(self):
+        self.assert_catches("numbers", (NUMBERS, ',\n    "OWNERSHIP_LOST": 31', ""))
+
+    def test_a_name_no_os_declares(self):
+        self.assert_catches("numbers", (NUMBERS, '"OWNERSHIP_LOST": 31', '"OWNERSHIP_LOST": 31,\n    "NEVER_DECLARED": 32'))
+
+    def test_another_os_whose_headers_cannot_be_read(self):
+        self.assert_catches("numbers", (f"{IOS_INCLUDE}/Share.h", "NTK_SHARE_ERROR_NONE = 0", "NTK_SHARE_ERROR_NONE = 0 + 0"))
+        self.assert_catches("numbers", removed=(IOS_INCLUDE,))
+
+    # --- names --------------------------------------------------------------
+
+    def test_a_free_that_takes_more_than_its_handle(self):
+        self.assert_catches("names", (DESIGN, "void            NTK_CALL ntk_share_result_free(ntk_share_result* result);",
+                                      "void            NTK_CALL ntk_share_result_free(ntk_share_result* result, int how);"))
+
+    def test_a_function_with_the_name_of_a_type(self):
+        self.assert_catches("names", (DESIGN, "typedef struct ntk_share_result ntk_share_result;",
+                                      "typedef struct ntk_share_result ntk_share_result;\n"
+                                      "typedef struct ntk_share_result_completed ntk_share_result_completed;"))
+
+    # --- common and ascii ---------------------------------------------------
+
+    def test_a_common_h_that_differs_from_the_other_oses(self):
+        self.assert_catches("common", (DESIGN, "uint32_t NTK_CALL ntk_last_system_code(void);", "int32_t NTK_CALL ntk_last_system_code(void);"))
+        self.assert_catches("common", removed=(f"{IOS_INCLUDE}/Common.h",))
+
+    def test_a_header_that_is_not_ascii(self):
+        self.assert_catches("ascii", (DESIGN, "uint32_t NTK_CALL ntk_version(void);", "uint32_t NTK_CALL ntk_version(void); /* é */"))
+
+    # --- copy: MacLibraryCApi/Common ------------------------------------------
+
+    def test_no_copy_is_a_skip_until_require_complete(self):
+        output = self.assert_passes()
+        self.assertIn("SKIP copy:", output)
+        self.assert_catches("copy", arguments=("--design-only", "--require-complete"))
+
+    def test_the_renamed_copy_passes(self):
+        output = self.assert_passes(before=write_copy)
+        self.assertIn("OK   copy:", output)
+        self.assertIn("(10 files, 0 marked blocks)", output)
+        self.assert_passes(before=write_copy, arguments=("--design-only", "--require-complete"))
+
+    def test_comments_may_differ(self):
+        def change(files):
+            files["Handle.swift"] = "// Written for macOS.\n" + files["Handle.swift"].replace("//", "// macOS:", 1)
+        self.assert_passes(before=lambda root: write_copy(root, change))
+
+    def test_a_line_that_differs(self):
+        def change(files):
+            files["MainQueue.swift"] = files["MainQueue.swift"].replace("DispatchQueue.main", "DispatchQueue.global()", 1)
+        self.assertIn("DispatchQueue.main", (ROOT / IOS_COMMON / "MainQueue.swift").read_text(encoding="utf-8"))
+        self.assert_catches("copy", before=lambda root: write_copy(root, change))
+
+    def test_a_missing_and_an_extra_file(self):
+        self.assert_catches("copy", before=lambda root: write_copy(root, lambda files: files.pop("Handle.swift")))
+        self.assert_catches("copy", before=lambda root: write_copy(root, lambda files: files.update({"Extra.swift": "let x = 1\n"})))
+
+    def test_a_name_left_unreplaced(self):
+        def change(files):
+            files["VersionCheck.swift"] = files["VersionCheck.swift"].replace("import MacLibrary", "import IosLibrary", 1)
+        self.assert_catches("copy", before=lambda root: write_copy(root, change))
+
+    def test_a_marked_block_in_registry_passes(self):
+        block = ("// BEGIN macOS only (MP2-19)\nfunc startOnCallersThread() {}\n// END macOS only (MP2-19)\n")
+        def change(files):
+            files["Registry.swift"] += block
+        output = self.assert_passes(before=lambda root: write_copy(root, change))
+        self.assertIn("(10 files, 1 marked blocks)", output)
+
+    def test_marked_blocks_that_break_the_rules(self):
+        good = "// BEGIN macOS only (MP2-19)\nfunc a() {}\n// END macOS only (MP2-19)\n"
+        for file, block in (("Handle.swift", good),
+                            ("Registry.swift", good.replace("MP2-19", "MP2-20")),
+                            ("Registry.swift", "// BEGIN macOS only (MP2-19)\nfunc a() {}\n"),
+                            ("Registry.swift", "// END macOS only (MP2-19)\n"),
+                            ("Registry.swift", good.replace("// BEGIN macOS only", "// BEGIN macos only")),
+                            ("Registry.swift", good.replace("func a() {}", good))):
+            with self.subTest(file=file, block=block):
+                def change(files, file=file, block=block):
+                    files[file] += block
+                self.assert_catches("copy", before=lambda root, change=change: write_copy(root, change))
+
+    def test_a_marker_of_another_form_alone(self):
+        """A comment that nearly reads as a marker fails even with nothing after it: comments are not compared."""
+        for line in ("// BEGIN Mac only (MP2-19)\n", "// END macOS only\n"):
+            with self.subTest(line=line):
+                def change(files, line=line):
+                    files["Registry.swift"] += line
+                self.assert_catches("copy", before=lambda root, change=change: write_copy(root, change))
+
+    def test_an_unmarked_addition_in_registry(self):
+        self.assert_catches("copy", before=lambda root: write_copy(
+            root, lambda files: files.update({"Registry.swift": files["Registry.swift"] + "func a() {}\n"})))
+
+    def test_no_ios_common(self):
+        self.assert_catches("copy", removed=(IOS_COMMON,))
+
+    # --- with headers -------------------------------------------------------
+
+    @staticmethod
+    def write_headers(root):
+        design = (ROOT / DESIGN).read_text(encoding="utf-8")
+        (root / INCLUDE).mkdir(parents=True)
+        for name, code in c_abi_contract_common.appendix_headers(design).items():
+            (root / INCLUDE / name).write_text(code, encoding="utf-8")
+        return []
+
+    def test_headers_from_appendix_a_pass_what_reads_only_the_headers(self):
+        """The capi's sources come in TB-1 and TB-2, so what needs them fails here; the headers themselves pass,
+        compiled in every language when Xcode is there."""
+        output, code = self.run_tree(arguments=(), before=self.write_headers)
+        self.assertEqual(code, 1)
+        failed = failures(output)
+        for name in ("functions", "signatures", "values", "numbers", "names", "common", "compile"):
+            self.assertFalse(any(reports(line, name) for line in failed), (name, failed))
+        self.assertTrue(any(reports(line, "entries and public: the capi's Swift sources") for line in failed), failed)
+        if XCODE:
+            self.assertIn("OK   compile: the public headers compile alone in every language (12.3) (40 compiles)", output)
+
+    def test_a_header_that_differs_from_appendix_a(self):
+        def write(root):
+            self.write_headers(root)
+            path = root / INCLUDE / "Share.h"
+            path.write_text(path.read_text(encoding="utf-8").replace("size_t* out_size);", "size_t* size);", 1), encoding="utf-8")
+            return []
+        output, _ = self.run_tree(arguments=(), before=write)
+        self.assertTrue(any(reports(line, "signatures") for line in failures(output)), output)
+
+    @unittest.skipUnless(XCODE, "compile needs Xcode")
+    def test_a_header_that_does_not_compile(self):
+        def write(root):
+            self.write_headers(root)
+            path = root / INCLUDE / "Share.h"
+            path.write_text(path.read_text(encoding="utf-8").replace("#endif\n", "#endif\nint broken = ;\n", 1), encoding="utf-8")
+            return []
+        output, _ = self.run_tree(arguments=(), before=write)
+        self.assertTrue(any(reports(line, "compile") for line in failures(output)), output)
+
+
+class Readers(unittest.TestCase):
+    """The readers of the macOS design, on small inputs."""
+
+    OPS = {"OP-01": "ntk_a_one", "OP-02": "ntk_a_two"}
+    HANDLES = {"ntk_a_result", "ntk_a_result_sub", "ntk_a"}
+
+    def cell(self, text):
+        return c_abi_contract_common.function_cell(text, self.OPS, self.HANDLES)
+
+    def test_a_short_name_takes_the_longest_handle(self):
+        names, problems = self.cell("`ntk_a_result_sub_count`、`_free`（2）")
+        self.assertEqual((names, problems), (["ntk_a_result_sub_count", "ntk_a_result_sub_free"], []))
+
+    def test_ops_and_names_together(self):
+        names, problems = self.cell("OP-01〜OP-02 の 2 と、`ntk_a_result_x`、`_y`（2）")
+        self.assertEqual((names, problems), (["ntk_a_one", "ntk_a_two", "ntk_a_result_x", "ntk_a_result_y"], []))
+        self.assertEqual(self.cell("OP-01、OP-02 の関数"), (["ntk_a_one", "ntk_a_two"], []))
+
+    def test_what_a_cell_cannot_say(self):
+        for text in ("`_free`", "`ntk_b_x`、`_y`", "OP-03 の関数", "OP-01 の 2", "の 1", "`ntk_a_result_x`（2）",
+                     "`ntk_a_result_x`（each）", "`ntk_a_result_x` など", "ntk_a_result_x"):
+            with self.subTest(text=text):
+                self.assertTrue(self.cell(text)[1])
+
+    def test_a_table_by_header(self):
+        design = ("### 8.2 x（3）\n\n| ヘッダー | 数 | 関数 |\n|---|---|---|\n"
+                  "| `A.h` | 3 | OP-01〜OP-02 と `ntk_a_result_x` |\n| 計 | 3 | |\n")
+        names, total, problems = c_abi_contract_common.section_8_2_by_header(
+            design, self.OPS, self.HANDLES, {"A.h": {"ntk_a_one", "ntk_a_two", "ntk_a_result_x"}})
+        self.assertEqual((names, total, problems), (["ntk_a_one", "ntk_a_two", "ntk_a_result_x"], 3, []))
+        _, _, problems = c_abi_contract_common.section_8_2_by_header(design, self.OPS, self.HANDLES, {"B.h": set()})
+        self.assertTrue(problems)
+        _, _, problems = c_abi_contract_common.section_8_2_by_header("### 8.2 x\n\nnothing\n", self.OPS, self.HANDLES)
+        self.assertEqual(problems, ["8.2 has no rows"])
+
+    def test_a_table_swift_case_first(self):
+        design = ("### 11.1 x\n\n| Swift の case | `errorCode` | C の名前 | 番号 |\n|---|---|---|---|\n"
+                  "| `a`（note） | 1 | `NONE` | 0 |\n| （no case） | - | `OTHER`（note） | 2 |\n")
+        rows, problems = c_abi_contract_common.error_mapping_rows(design, "### 11.1")
+        self.assertEqual((rows, problems), ([("a", 1, "NONE", 0), (None, None, "OTHER", 2)], []))
+        rows, problems = c_abi_contract_common.error_mapping_rows("### 11.1 x\n", "### 11.1")
+        self.assertEqual(problems, ["no table under ### 11.1"])
+
+    def test_calls_read_as_selectors(self):
+        selector = check_c_abi_contract_ios.call_selector
+        self.assertEqual(selector("M.show(.alert(a, b), presenter: .x, requestBox:completion:)", None),
+                         "M.show(_:presenter:requestBox:completion:)")
+        previous = ("M", None, "show(_:presenter:requestBox:completion:)", set())
+        self.assertEqual(selector("show(.panel(...), ...)", previous), "show(_:presenter:requestBox:completion:)")
+        self.assertIsNone(selector("hide(.panel(...), ...)", previous))
+        self.assertIsNone(selector("show(.panel(...), ...)", None))
+        self.assertEqual(selector("share(content:presenter: .x, anchor: .y, completion:)", None),
+                         "share(content:presenter:anchor:completion:)")
+
+    def test_the_mac_table_is_used_only_while_configured(self):
+        self.assertEqual(check_c_abi_contract_ios.OS, "iOS")
+        with check_c_abi_contract_ios.configured(MAC):
+            self.assertEqual(check_c_abi_contract_ios.OS, "macOS")
+            self.assertEqual(check_c_abi_contract_ios.ERROR_TABLES["NTK_CLIPBOARD_ERROR_"], "### 11.3")
+        self.assertEqual(check_c_abi_contract_ios.OS, "iOS")
+        self.assertIs(check_c_abi_contract_ios.NOT_IMPLEMENTED_YET, check_c_abi_contract_ios.IOS["NOT_IMPLEMENTED_YET"])
+
+    def test_a_table_that_lacks_a_name_is_refused(self):
+        table = dict(MAC)
+        del table["COPY_OF"]
+        with self.assertRaises(ValueError):
+            check_c_abi_contract_ios.configure(table)
+        self.assertEqual(check_c_abi_contract_ios.OS, "iOS")
+
+
+if __name__ == "__main__":
+    unittest.main()
