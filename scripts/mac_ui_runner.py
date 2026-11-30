@@ -4418,9 +4418,16 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # sample's fixture column of `Panels.fixtureItem` and its column scrolling, in `CApiApp`). Copies of the sample's trusted
 # files with the names of the target (`CApiUITestCase` from `SampleUITestCase`, `StepCode`,
 # `UnexpectedInterruptionGuard`), the ported overlay check, and the driver of the C ABI's UI test app (`CApiApp`).
+# Pinned again on 2026-11-30 for TB-6: the sample's Notification Center driver and its pure rules ported
+# (`CApiNotificationCenter.swift` from `NotificationCenterUI.swift`, `CApiNotificationRules.swift` from
+# `NotificationRules.swift`, without the sample's own tables and its U-30 probes), the sample's labels of Notification
+# Center and `frontmostPID` in `CApiOverlay.swift`, and the notification rows, state, focus and `activate` in
+# `CApiApp.swift`.
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "8ab38694c0a319af70b59d950448a2ef8e30ed4b31ad62851fc7176b5e8844d6",
-    "Support/CApiOverlay.swift": "7cd3903c3a22d4444bd105f40308c82d9af32722f492efc47ff8eede8584425c",
+    "Support/CApiApp.swift": "d792c8f5c22d5b19383e41b9e86acef1dc9a2ed7702aed2a8a63bb000919a883",
+    "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
+    "Support/CApiNotificationRules.swift": "e7b84e541fdf571136d150d5f279194ec8bf6f42b97be0f34be148fe8c8b3ea8",
+    "Support/CApiOverlay.swift": "d78ce3a45c4a1a8fe754039b8d8c8406ce15b24dca106a8b1675662c6acfeb0d",
     "Support/CApiUITestCase.swift": "252ca96ddb4c6977fc0e0633f8b286645a08d8bfb29fafc21a12228bb6d6c2f3",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",
@@ -4431,18 +4438,24 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "SAMPLE_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp",
     "RUNNER_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITests.xctrunner",
     "BASE_CLASS": "CApiUITestCase",
-    "FEATURES": ("Dialog",),
-    "UI_CLASSES": (("CApiSupportRuleTests", COMMON_FEATURE), ("DialogCApiUITests", "Dialog")),
-    "NOTIFICATION_CLASSES": (),
-    "PERMISSION_CLASS": "",
-    "PERMISSION_ORDER": (),
+    "FEATURES": ("Dialog", "Notification"),
+    "UI_CLASSES": (("CApiSupportRuleTests", COMMON_FEATURE), ("DialogCApiUITests", "Dialog"),
+                   ("NotificationCApiUITests", "Notification")),
+    # TB-6: the sample's notification stage with the C ABI's classes. The permission tests run first, one per call, each
+    # after `ncreset` (the app's permission reset in the VM), ending authorized; the notification tests one per call,
+    # `ncui` before the first.
+    "NOTIFICATION_CLASSES": ("NotificationCApiUITests",),
+    "PERMISSION_CLASS": "NotificationPermissionCApiUITests",
+    "PERMISSION_ORDER": ("testCP1_requestPermissionDontAllow", "testCP2_requestPermissionAllow"),
     "PRIVACY_CLASS": "",
-    "SEPARATE_CLASSES": (),
+    "SEPARATE_CLASSES": (("NotificationPermissionCApiUITests", "Notification"),),
     "QUALIFICATION_CLASSES": (),
-    "WATCH_TEST": None,
+    # The watch (U-20) of a capi run that selects `notification`: its N4, CN0.
+    "WATCH_TEST": "NotificationCApiUITests/testCN0_showImmediateBanner",
     "MAIL_CLASS": "",
     "NO_SAMPLE_CLASSES": ("CApiSupportRuleTests",),
-    "CLASS_MINIMUMS": {},
+    "CLASS_MINIMUMS": {"NotificationCApiUITests": {"notification"},
+                       "NotificationPermissionCApiUITests": {"notification", "ncsettings"}},
     "CLASS_ANY_OF": {},
     "VM_ONLY_TESTS": frozenset(),
     "OS_ONLY_TESTS": {},

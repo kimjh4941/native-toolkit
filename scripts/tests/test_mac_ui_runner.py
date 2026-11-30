@@ -3036,10 +3036,18 @@ class CApiUIProfile(unittest.TestCase):
         self.assertEqual((r.UI_TARGET, r.BASE_CLASS, r.BASE_FILE), ("MacLibraryCApiUITests", "CApiUITestCase",
                                                                       "Support/CApiUITestCase.swift"))
         for name in ("FROZEN_FILES", "FROZEN_METHODS", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "VM_ONLY_TESTS",
-                     "CLASS_MINIMUMS", "CLASS_ANY_OF", "TEST_FILE_DANGEROUS_ALLOWANCES", "QUALIFICATION_CLASSES",
-                     "NOTIFICATION_CLASSES", "PERMISSION_ORDER"):
+                     "CLASS_ANY_OF", "TEST_FILE_DANGEROUS_ALLOWANCES", "QUALIFICATION_CLASSES"):
             self.assertFalse(getattr(r, name), name)
-        self.assertIsNone(r.WATCH_TEST)
+        # TB-6: the sample's notification stage with the C ABI's classes (the permission stage, the notification class
+        # one test per call, its watch) and their minimum declarations.
+        self.assertEqual(r.FEATURES, ("Dialog", "Notification"))
+        self.assertEqual(r.NOTIFICATION_CLASSES, ("NotificationCApiUITests",))
+        self.assertEqual((r.PERMISSION_CLASS, r.PERMISSION_ORDER), ("NotificationPermissionCApiUITests",
+                         ("testCP1_requestPermissionDontAllow", "testCP2_requestPermissionAllow")))
+        self.assertEqual(r.SEPARATE_CLASSES, (("NotificationPermissionCApiUITests", "Notification"),))
+        self.assertEqual(r.WATCH_TEST, "NotificationCApiUITests/testCN0_showImmediateBanner")
+        self.assertEqual(r.CLASS_MINIMUMS, {"NotificationCApiUITests": {"notification"},
+                                            "NotificationPermissionCApiUITests": {"notification", "ncsettings"}})
         self.assertFalse(set().union(*r.QUALIFICATION_ONLY_TESTS.values()))
         self.assertTrue(r.baseline_name("vm", "15.8.3").startswith("test_mac.capi-ui.baseline."))
         # The same closed rules: the vocabulary, the dangerous names and the imports are the sample's.
@@ -3051,9 +3059,10 @@ class CApiUIProfile(unittest.TestCase):
         r.apply_profile("capi")
         self.assertEqual(r.check_test_folder(self.CAPI_TESTS, self.CAPI_PBXPROJ.read_text()), [])
         self.assertEqual(r.trusted_part_changes(self.CAPI_TESTS), [], "the capi trusted files are pinned as they are")
-        self.assertEqual(sorted(r.TRUSTED_FILES), ["Support/CApiApp.swift", "Support/CApiOverlay.swift", "Support/CApiUITestCase.swift",
-                                                   "Support/StepCode.swift", "Support/UnexpectedInterruptionGuard.swift",
-                                                   "Support/VMGate.swift"])
+        self.assertEqual(sorted(r.TRUSTED_FILES), ["Support/CApiApp.swift", "Support/CApiNotificationCenter.swift",
+                                                   "Support/CApiNotificationRules.swift", "Support/CApiOverlay.swift",
+                                                   "Support/CApiUITestCase.swift", "Support/StepCode.swift",
+                                                   "Support/UnexpectedInterruptionGuard.swift", "Support/VMGate.swift"])
         # The gate of the UI tests is the app's own, and the unit tests' and their host's, byte for byte (--capi-ui
         # review v1 A-1).
         gate = (self.CAPI_TESTS / "Support" / "VMGate.swift").read_bytes()
@@ -3108,7 +3117,17 @@ class CApiUIProfile(unittest.TestCase):
         plan = r.make_plan("vm26", identifiers, declarations, [], None, "26", "h", "t", [], False, None)
         self.assertEqual(plan["profile"], "capi")
         self.assertEqual(sorted(plan["selected"]), sorted(identifiers))
-        self.assertEqual([inv["class"] for inv in plan["invocations"]], ["CApiSupportRuleTests", "DialogCApiUITests"])
+        # The permission stage first (one call each, after ncreset), then the classes; the notification class one test
+        # per call, ncui before the first (TB-6).
+        notification = sorted(k for k in declarations if k.startswith("NotificationCApiUITests/"))
+        self.assertEqual([(inv["stage"], inv["class"], inv["expected"], inv["prepare"]) for inv in plan["invocations"]],
+                         [("permission", "NotificationPermissionCApiUITests", [f"NotificationPermissionCApiUITests/{m}"], ["ncreset"])
+                          for m in r.PERMISSION_ORDER]
+                         + [("ui", "CApiSupportRuleTests", sorted(k for k in declarations if k.startswith("CApiSupportRuleTests/")), []),
+                            ("ui", "DialogCApiUITests", sorted(k for k in declarations if k.startswith("DialogCApiUITests/")), [])]
+                         + [("watch" if k == r.WATCH_TEST else "ui", "NotificationCApiUITests", [k], ["ncui"] if n == 0 else [])
+                            for n, k in enumerate(notification)])
+        self.assertEqual(notification[0], r.WATCH_TEST)
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "plan.json"
             path.write_text(json.dumps(plan))
@@ -3160,7 +3179,9 @@ class CApiUIProfile(unittest.TestCase):
                          "--baseline needs a full run in the VM (no --feature, no --skip-unit)")
 
     def test_the_rows_of_the_app_are_the_rows_the_tests_press(self):
-        rows = r.expected_rows({"DialogRows.swift": (ROOT / "mac" / "MacLibraryCApiUITestApp" / "DialogRows.swift").read_text()})
+        app = ROOT / "mac" / "MacLibraryCApiUITestApp"
+        rows = r.expected_rows({p.name: p.read_text() for p in sorted(app.glob("*Rows.swift"))})
+        self.assertEqual(sorted(p.name for p in app.glob("*Rows.swift")), ["DialogRows.swift", "NotificationRows.swift"])
         support = (self.CAPI_TESTS / "Support" / "CApiApp.swift").read_text()
         enum = re.search(r"enum CApiRow: String, CaseIterable \{(.*?)\n\}", support, re.S).group(1)
         self.assertEqual(rows, re.findall(r'case \w+ = "([\w.]+)"', enum))

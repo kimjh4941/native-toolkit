@@ -6,7 +6,8 @@
 //  (`ScreenWindow`, `OverlayVerdict`, `OverlayRule`, `OverlayCheck`) with the same rule and the same
 //  system owners; only the error type and the place of the constants differ (`SystemLabels` is the
 //  sample's). The fixture folder of the panels is the sample's `PanelFixture` (Panels.swift) in the
-//  same way. Trusted Support file (--capi-ui review v1 B-1).
+//  same way. Trusted Support file (--capi-ui review v1 B-1). TB-6 added the sample's labels of Notification
+//  Center and `frontmostPID`, for `CApiNotificationCenter.swift`.
 //
 
 import AppKit
@@ -37,6 +38,20 @@ enum CApiSystemLabels {
     static let help = ["Help", "ヘルプ"]
     static let alertSuppressionCheckbox = "supression-checkbox"
     static func alertButtonIdentifier(_ number: Int) -> String { "action-button-\(number)" }
+
+    // Notification Center (the sample's `SystemLabels`, the same values; TB-6).
+
+    /// Separator of the parts of a banner's label (`<app>, <title>, <subtitle>, <body>`).
+    static let notificationLabelSeparator = ", "
+    /// The menu button a root shows on hover; it carries the text as its title (the label is empty).
+    static let notificationOptions = ["Options", "オプション"]
+    /// The start of the permission prompt's label (`“<app>” Notifications, ...`). en only, as the sample's.
+    static func permissionPromptPrefixes(appName: String) -> [String] {
+        ["\u{201C}\(appName)\u{201D} Notifications"]
+    }
+    /// The items of the permission prompt's menu. `’` is U+2019.
+    static let permissionAllow = ["Allow", "許可"]
+    static let permissionDontAllow = ["Don\u{2019}t Allow", "許可しない"]
 }
 
 /// One on-screen window as the check reads it: owner, layer, alpha and bounds only.
@@ -159,6 +174,11 @@ enum OverlayCheck {
 
     static func pids(of bundleIdentifier: String) -> Set<Int32> {
         Set(NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).map(\.processIdentifier))
+    }
+
+    /// The process of the frontmost app (the sample's, for the keys into Notification Center).
+    static func frontmostPID() -> Int32? {
+        NSWorkspace.shared.frontmostApplication?.processIdentifier
     }
 }
 

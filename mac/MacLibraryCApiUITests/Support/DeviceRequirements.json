@@ -11,6 +11,14 @@
     "DialogCApiUITests/testCD5_cancelInTheQueue": [],
     "DialogCApiUITests/testCD6_cancelUnderTheHostsModal": [],
     "DialogCApiUITests/testCD7_openPanel": ["panels"],
-    "DialogCApiUITests/testCD8_savePanel": ["panels"]
+    "DialogCApiUITests/testCD8_savePanel": ["panels"],
+    "NotificationCApiUITests/testCN0_showImmediateBanner": ["notification"],
+    "NotificationCApiUITests/testCN1_bodyClickIsAnInteraction": ["notification"],
+    "NotificationCApiUITests/testCN2_openActionIsAnInteraction": ["notification"],
+    "NotificationCApiUITests/testCN3_replyIsAnInteractionWithItsText": ["notification"],
+    "NotificationCApiUITests/testCN4_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore": ["notification"],
+    "NotificationCApiUITests/testCN5_aScheduleInTheCompletionOfCancelAllStays": ["notification"],
+    "NotificationPermissionCApiUITests/testCP1_requestPermissionDontAllow": ["notification", "ncsettings"],
+    "NotificationPermissionCApiUITests/testCP2_requestPermissionAllow": ["notification", "ncsettings"]
   }
 }

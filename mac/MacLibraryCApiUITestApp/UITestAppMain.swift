@@ -17,7 +17,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// requested: the UI tests of this app press the permission alert. It runs in the VM only (part 2, 12.5). TB-2
 /// gives it its launch: the delegate is installed in `main`, before the app finishes launching (part 1, 1.4),
 /// and a window shows the library's version, the result line (`ResultLine`) and the rows of each feature (Dialog
-/// from TB-4: `DialogRows`).
+/// from TB-4: `DialogRows`; Notification from TB-6: `NotificationRows`, whose host delegate is set before the install
+/// and whose listeners are added right after it).
 @main
 final class UITestAppDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
@@ -29,8 +30,12 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
             logger.error("[main] not in the qualified VM (NTK_HOST=vm and kern.hv_vmm_present 1): ending")
             return
         }
+        // The host's own delegate first, which the library keeps and forwards to (MM-7), then the install in `main`
+        // (a cold-start response is the launch response), then one listener of each kind (part 2, 5.4).
+        NotificationRows.setHostDelegate()
         let installed = ntk_notification_install()
         logger.debug("[main] install: \(installed, privacy: .public)")
+        NotificationRows.addListeners()
         let app = NSApplication.shared
         let delegate = UITestAppDelegate()
         app.delegate = delegate
@@ -43,16 +48,15 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
         let version = ntk_version()
         let label = NSTextField(labelWithString: "NTK_VERSION \(version >> 16).\((version >> 8) & 0xff).\(version & 0xff)")
         label.setAccessibilityIdentifier("launch.version")
-        let stack = NSStackView(views: [label, ResultLine.shared.field])
+        // One column of rows per feature, side by side, so that every row stays inside a small display.
+        let columns = NSStackView(views: [Self.column(DialogRows.rows), Self.column(NotificationRows.rows)])
+        columns.orientation = .horizontal
+        columns.alignment = .top
+        let stack = NSStackView(views: [label, ResultLine.shared.field, columns])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
-        for row in DialogRows.rows {
-            let button = RowButton(title: row.title, action: row.action)
-            button.setAccessibilityIdentifier(row.identifier)
-            stack.addArrangedSubview(button)
-        }
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 520),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 520),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "MacLibraryCApiUITestApp"
         window.contentView = stack
@@ -60,6 +64,19 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil)
         self.window = window
         NSApp.activate()
+    }
+
+    @MainActor
+    private static func column(_ rows: [(identifier: String, title: String, action: @MainActor () -> Void)]) -> NSStackView {
+        let column = NSStackView()
+        column.orientation = .vertical
+        column.alignment = .leading
+        for row in rows {
+            let button = RowButton(title: row.title, action: row.action)
+            button.setAccessibilityIdentifier(row.identifier)
+            column.addArrangedSubview(button)
+        }
+        return column
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

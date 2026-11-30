@@ -9,7 +9,9 @@
 //  the element there exactly once, and the frontmost window at the point owned by the app (or, for a
 //  panel, by its view service) with no Notification Center window over it, waited for up to the
 //  sample's limits. A panel is driven only in the runner's fixture, after its location shows it (the
-//  sample's `Panels`). Test classes use only what is here (closed source rule, UI test design 6.1).
+//  sample's `Panels`). The rows of Notification and the app's state, focus and Notification Center
+//  (`CApiNotificationCenter.swift`) came with TB-6. Test classes use only what is here (closed source rule, UI test
+//  design 6.1).
 //
 
 import AppKit
@@ -28,11 +30,25 @@ enum CApiRow: String, CaseIterable {
     case cancelUnderHost = "dialog.cancelUnderHost"
     case openPanel = "dialog.openPanel"
     case savePanel = "dialog.savePanel"
+    case requestPermission = "notification.requestPermission"
+    case notificationStatus = "notification.status"
+    case registerCategory = "notification.registerCategory"
+    case showImmediate = "notification.showImmediate"
+    case showWithActions = "notification.showWithActions"
+    case showHost = "notification.showHost"
+    case scheduleAfterCancel = "notification.scheduleAfterCancel"
+    case notificationLists = "notification.lists"
+    case clearNotifications = "notification.clear"
+    case launchResponse = "notification.launchResponse"
 
-    /// The panels need `panels` (UI test design 3.3); the alerts need nothing.
+    /// The panels need `panels` (UI test design 3.3); a notification row that asks, shows, schedules, removes or
+    /// registers needs `notification` (the sample's `NotificationButton`); the alerts and the reads need nothing.
     var requiredCategory: DeviceCategory? {
         switch self {
         case .openPanel, .savePanel: return .panels
+        case .requestPermission, .registerCategory, .showImmediate, .showWithActions, .showHost, .scheduleAfterCancel,
+             .clearNotifications:
+            return .notification
         default: return nil
         }
     }
@@ -127,10 +143,45 @@ final class CApiApp {
         try pressRow(row)
     }
 
+    /// Presses a notification row that asks, shows, schedules, removes or registers (`notification`).
+    func press(_ row: CApiRow, _ token: NotificationToken) throws {
+        guard row.requiredCategory == .notification else {
+            throw CApiUITestError(.gate, "\(row.rawValue) is not a notification row")
+        }
+        try pressRow(row)
+    }
+
     private func pressRow(_ row: CApiRow) throws {
         let button = try exactlyOne(app.buttons.matching(identifier: row.rawValue), row.rawValue, step: .elementNotUnique)
         try guardedClick(button, .appWindow, name: row.rawValue)
         session.recordPressed(row.rawValue)
+    }
+
+    // MARK: State and focus (for Notification Center, `CApiNotificationCenter.swift`)
+
+    /// XCUITest's state of the app.
+    var state: XCUIApplication.State { app.state }
+
+    /// Whether `element` has the keyboard focus; nil when it cannot be read (the sample's).
+    func hasKeyboardFocus(_ element: XCUIElement) -> Bool? {
+        element.value(forKey: "hasKeyboardFocus") as? Bool
+    }
+
+    /// Brings the running app to the front (after a reply, which leaves it behind) and waits for the foreground.
+    func activate() throws {
+        guard app.state != .notRunning else {
+            throw CApiUITestError(.notificationState, "the app is not running")
+        }
+        app.activate()
+        guard app.wait(for: .runningForeground, timeout: Self.elementTimeout) else {
+            throw CApiUITestError(.notForeground, "the app did not come to the foreground")
+        }
+        try session.checkInterruption()
+    }
+
+    /// Notification Center for this app's notifications (`notification`).
+    func notificationCenter(_ token: NotificationToken) -> NotificationCenterUI {
+        NotificationCenterUI(self, token)
     }
 
     // MARK: Result line (U-3)
