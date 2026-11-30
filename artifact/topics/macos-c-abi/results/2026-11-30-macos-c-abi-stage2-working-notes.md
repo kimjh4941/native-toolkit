@@ -375,3 +375,35 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 15 の VM には `/Applications/Xcode26.6.app`（26.6）と `/Applications/Xcode26.3.app` が入っている（`/Applications/Xcode.app` は無い）。既定（`xcode-select`）は 26.3
 - `-runFirstLaunch` は system の共有の部品（`/Library/Developer/PrivateFrameworks`）を 26.6 のものに入れ替えるので、15 の基準に使う Xcode 26.3 のビルドに影響しうる。流すかは親の判断。流していない
 - 15 も Rosetta は入っていない
+
+## VM の準備（2026-11-30。親の判断で）
+
+- **Rosetta**: 26 と 15 の VM で `sudo softwareupdate --install-rosetta --agree-to-license` を流し、どちらも `Install of Rosetta 2 finished successfully`。その後 `arch -x86_64 /usr/bin/true` が通った（VM の中だけの変更）
+- **15 の Xcode 26.6 の初回の起動**: `DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer` で `xcodebuild -runFirstLaunch`（`Install Succeeded`）。`xcode-select` は `/Applications/Xcode26.3.app/...` のまま、既定の `xcodebuild -version` は 26.3
+- **26.3 が壊れていないこと**（`e75e49c1` の木）: 26.3 で `MacLibrary` と `MacLibraryExample` の build-for-testing がどちらも通った（エラー 0、警告 0、plug-in の読み込みの失敗 0）。ランナーの `--where vm --feature Dialog`（26.3 で組む）も 55 件すべて通り、基準との差は changed=0、added=4（D18〜D21）
+
+### `e75e49c1` での `--where vm26 --capi`（Rosetta を入れた後）
+
+- 4 つの型ともビルドが通り、194 件を流した（x86_64 も Rosetta で流れた）。どの型でも 3 件が落ちた: `RegistryTests/testCancelClosesTheBoxInsideTheCallFromAnotherThread`（試験の種類の誤り。TB-4 で直った）、Clipboard の `testAppendWithTheCopysChangeCountAndAfterAnotherWrite`（`the main thread did not get there`）、`testReadReadDataSnapshotAndClear`（読んだ値が `hello\nsecond` で、期待は `hello`）。ASan ではさらに `testTheValuesJsonOfNothingFound` が host の `abort()` で落ち、`heap-use-after-free` が 2 回（`ClipboardProbe.record(_:)` の中。`probeDone` の C の callback が、`removePasteboard` の完了から呼ばれた時点で、もう解放された probe を読んだ）。TSan では同じ `ClipboardProbe.record` の `Array.append` で SEGV（`swift_isUniquelyReferenced_nonNull_native`）が 2 回。どれも試験側の probe の寿命（完了が来る前に probe を手放す）による見込み（試験の誤り。コードの係へ）
+
+## TB-4 の VM（2026-11-30、木は `8565a7b6` の worktree）
+
+### `--capi`（15 と 26、4 つの型）
+
+| VM | 型 | 件数 | 通った | 落ちた |
+|---|---|---|---|---|
+| 15（C ABI は Xcode 26.6、既定は 26.3） | 通常・ASan・TSan・x86_64 | 222 | 219 | 3（どの型も同じ） |
+| 26（26.6） | 通常・ASan・TSan・x86_64 | 222 | 219 | 3（どの型も同じ） |
+
+- 4 つの型とも両方の VM で組めて流れた（15 は `-runFirstLaunch` の後、x86_64 は Rosetta で）
+- **`RegistryTests/testCancelClosesTheBoxInsideTheCallFromAnotherThread` は通った**（`TestKinds` の直し）。`RegistryTests` は 38 件すべて通った
+- **TB-4 の試験**: `DialogEntryTests` 13 件・`DialogManagerTests` 4 件はすべて通った。`DialogReceiverTests` は 11 件中 10 件が通り、`testNoHelpCallbackIsNoHelpButton` が落ちた。ただし落ち方は host の `abort()` で、落ちた所は Clipboard の試験の `ClipboardProbe.record(_:)`（前の Clipboard の試験の遅い完了が、この試験の間に解放済みの probe に書いた）。Dialog の試験そのものの誤りではない
+- 落ちた 3 件（両方の VM、4 つの型で同じ）: Clipboard の `testAppendWithTheCopysChangeCountAndAfterAnotherWrite`（`the main thread did not get there`）、`testReadReadDataSnapshotAndClear`（読んだ値が `hello\nsecond`）、上の `testNoHelpCallbackIsNoHelpButton`。ASan は `ClipboardProbe.record` の `heap-use-after-free` を 3 回、TSan は `ClipboardProbe.record` の `Array.append`・`objc_retain` で SEGV を報告した。`e75e49c1` の回と同じ Clipboard の試験側の probe の寿命の問題（試験の誤り。コードの係へ）
+- **x86_64**: 15・26 とも 222 件が流れ、落ちたのは同じ 3 件だけ
+
+### C ABI の Dialog の UI テスト CD1〜CD8（26、参考の結果）
+
+親の連絡（capi の UI テストの基底とアプリが VM の確かめをせずに動く作りで、直し中）より前に流してしまったので、結果は参考としてだけ残す（Support の確かめが弱いままの結果で、使えない）。流し方: VM の中で他のアプリの通知の記録を消し（残り 0）、Xcode 26.6 で `MacLibraryCApiUITestApp` のスキームを組み（警告 0）、`TEST_RUNNER_NTK_HOST=vm`・`TEST_RUNNER_NTK_ALLOW=panels` で `DialogCApiUITests` を流した。
+
+- 通った: CD1・CD4・CD5・CD6・CD8
+- 落ちた: CD2（`NTK-STEP:overlay help button is not hittable`）、CD3（`the red symbol is mostly red` の比べが 0.0。アイコンの色を読む所で赤が 1 つも数えられず、大きさの比べには届いていない。`NSAlert` がアイコンを拡大する形かどうかは、この回では分けられなかった）、CD7（`NTK-STEP:overlay ntk-capi-choose.txt is not hittable`）
