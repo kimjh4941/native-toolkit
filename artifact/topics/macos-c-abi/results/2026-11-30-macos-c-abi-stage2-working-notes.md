@@ -481,3 +481,22 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 - 通った: CD1・CD4・CD5・CD6・CD8
 - 落ちた: CD2（`NTK-STEP:overlay help button is not hittable`）、CD3（`the red symbol is mostly red` の比べが 0.0。アイコンの色を読む所で赤が 1 つも数えられず、大きさの比べには届いていない。`NSAlert` がアイコンを拡大する形かどうかは、この回では分けられなかった）、CD7（`NTK-STEP:overlay ntk-capi-choose.txt is not hittable`）
+
+## `--capi-ui` の VM（2026-11-30、木は `7a3815de` の worktree。基準は取っていない）
+
+### 26（26.6.2）
+
+- **ふつうの回**（2 回の xcodebuild）: 13 件中 10 件が通った。`CApiSupportRuleTests` の CS1〜CS3、CD1・CD2・CD4・CD5・CD6、ランナーの `#buttonCoverage`（10 行のボタンの網羅）と `#fixture`（fixture の照合）が通った。落ちたのは CD3・CD7・CD8（下）。要約はサンプルと同じ形（`[enumeration] 11 UI tests match ...`、`[select]`、`[binary]`、`[summary] 13 results`、`results.jsonl` の 1 行 1 件）で出た。基準のファイルが無いので `[baseline] none (test_mac.capi-ui.baseline.vm26-26.6.2.json)`
+- **Xcode の版の記録**: `NTK-VM ui xcode 26.6`、`[vm] building the C ABI's UI tests (vm26: the VM's default Xcode 26.6; the C ABI's Xcode 26.6, ad-hoc)`、`environment.json` の `xcode` は `26.6`
+- **1 回に 1 つ**（`--name-each-test`）: 11 回の xcodebuild で流れ、結果は同じ（13 件中 10 件、落ちたのは同じ 3 件）
+- **CD3**（`the red symbol is mostly red` が 0.0）: VM の写しだけで `iconColorShares` に読みの出力を足し、CD3 だけを流して読んだ。アイコンの要素は正しく取れていた（label `Circle alert`、`(401,169,66,66)`、アラートの中）。その 66×66 の画像は白と灰色と黒だけで、色の付いた画素は 0（上位の色は `1.0,1.0,1.0` が 700、`0.9,0.9,0.9` が 313、`0.2,0.2,0.2` が 17 …）。赤・青・小さい（12 pt）の 3 つのアラートで、画像の読みがまったく同じだった。**要素の取り方の問題ではなく、描き方の問題**: 渡した色と大きさがアラートのアイコンの描画に届いていない（記号が黒の単色で、同じ大きさで描かれている）。`NSAlert` がアイコンを 66 の枠に収めるので、大きさは画素の数でしか比べられないが、その数も 3 つで同じだった
+- **CD7**: `NTK-STEP:overlay fixture item a.txt is covered by another owner's window or no window takes the click (noWindow)`。開くパネルの中の fixture の項目に、押す前の確かめが窓を見つけられない（パネルが別のプロセスの窓で描かれている形の見込み。押していないので安全側の止まり）
+- **CD8**: 保存のパネルの結果の `directory` と `save` が `/tmp/ntk-uitest-...` で返り、試験の期待は `/private/tmp/ntk-uitest-...`（同じ場所の、symlink を解いた形と解かない形の違い）。試験の期待か、C ABI が返す path の形（解くか解かないか）のどちらに合わせるかはコードの係の判断
+- **予期しない割り込み**（1 回）: `--name-each-test` の回で CD1 が始まった直後に、VM の中で TextEdit を開いて前に出した（閉じずに残した）。CD1 は `NTK-STEP:launch the app did not come to the foreground`、CD3・CD5・CD7 は `NTK-STEP:overlay ... covered by another owner's window ... (blocked)`、CD2 は XCTest の割り込みの扱いの後に `dialog.alertHelp` が無効になって押せなかった（押していない）。どの試験も押す前に止まり、試験ごとに失敗として記録され、回は最後まで進んだ（`#buttonCoverage` も、押されなかったボタンがあるので `NTK-RUNNER:buttonCoverage` で落ちた）。終わった後に TextEdit を閉じた
+
+### 15（15.8.3）
+
+- **ふつうの回**: 13 件中 11 件が通った。CS1〜CS3、CD1・CD2・CD4・CD5・CD6・**CD7**、`#buttonCoverage`、`#fixture` が通った。落ちたのは CD3（26 と同じ `0.0`）と CD8（26 と同じ `/tmp` と `/private/tmp` の違い）。CD7 の `noWindow` は 15 では出なかった
+- **Xcode の版の記録**: `[vm] building the C ABI's UI tests (vm: the VM's default Xcode 26.3; the C ABI's Xcode 26.6, ad-hoc)`、`NTK-VM ui xcode 26.6`（既定の 26.3 と、C ABI に使った 26.6 の両方を記録した）
+- **1 回に 1 つ**: 11 回の xcodebuild で流れ、結果は同じ（13 件中 11 件、落ちたのは CD3・CD8）
+- 両方の VM の回のフォルダーと失敗の結果の束は、読んだ後に消した。VM は止めた
