@@ -753,13 +753,13 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
    DEVELOPER_DIR=/Applications/Xcode26.3.app/Contents/Developer scripts/run_mac_capi_smoke.sh build --dist dist/1.15.0/mac --work <新しい場所>/smoke-26.3
    ```
 2. 作業の場所とスクリプトを VM に渡す: `test_mac.sh` と同じ鍵と `ssh` で、`tar` を流す（`COPYFILE_DISABLE=1 tar -cf - -C <新しい場所> smoke-26.6 smoke-26.3 | ssh … "tar -xf - -C ~/ntk/smoke"`、`scripts/run_mac_capi_smoke.sh` も同じく）。`scp -r` は framework の link を実体にするので使わない。VM は `--no-clipboard` で、`--dir` を付けずに起動したもの（資格の条件）
-3. VM の中で、それぞれの作業の場所に `run`（arm64 と Rosetta の x86_64。既定の `--arch both`）:
+3. VM の中で、それぞれの作業の場所に `run`（arm64 と Rosetta の x86_64。既定の `--arch both`）。`NTK_HOST=vm` を渡す（スクリプトの関門 `vm_gate` は、VM の事実のあとに `NTK_HOST=vm` か `test_mac.sh` の印 `/private/tmp/ntk-vm-gate` を求める。smoke だけを流す VM には印が無いので、無いと関門で止まる（exit 96）。VM の係の知らせ、2026-12-01）:
    ```bash
-   bash run_mac_capi_smoke.sh run --work ~/ntk/smoke/smoke-26.6
-   bash run_mac_capi_smoke.sh run --work ~/ntk/smoke/smoke-26.3
+   NTK_HOST=vm bash run_mac_capi_smoke.sh run --work ~/ntk/smoke/smoke-26.6
+   NTK_HOST=vm bash run_mac_capi_smoke.sh run --work ~/ntk/smoke/smoke-26.3
    ```
    期待: `plain`・`hardened-dlv`・`sandbox`・`sandbox-hardened-dlv` は arch ごとに「loads」と「steps」が PASS（`SMOKE RESULT PASS failures=0`、`SMOKE INFO arch=` が頼んだ arch）。`hardened` は arch ごとに「refused by Library Validation」が PASS（dyld が Team ID の違いで拒む）。要約は `<work>/summary-run.txt`。アラートが出て自分で閉じる（約 1.5 秒）。通知は出さない（delegate を入れて受け手を登録するだけ）
-4. sandbox のパネルと Share（人か UI テストが要る）: VM の中で `bash run_mac_capi_smoke.sh panel-share --work ~/ntk/smoke/smoke-26.6`（`--variant sandbox` が既定）。開くパネルで VM の中の合成のファイルを 1 つ選び、共有のピッカーはサービスを選ばずに閉じる。期待: 「panel path read later」と「share」が PASS。computer use で VM の窓を見るときは、この Mac の画面が写るので利用者の許可を得る（device-testing.md）
+4. sandbox のパネルと Share（人か UI テストが要る）: VM の中で `NTK_HOST=vm bash run_mac_capi_smoke.sh panel-share --work ~/ntk/smoke/smoke-26.6`（`--variant sandbox` が既定。関門は `run` と同じ）。開くパネルで VM の中の合成のファイルを 1 つ選び、共有のピッカーはサービスを選ばずに閉じる。期待: 「panel path read later」と「share」が PASS。computer use で VM の窓を見るときは、この Mac の画面が写るので利用者の許可を得る（device-testing.md）
 5. 結果は、このファイルの VM の節（「TB-9 の VM」）に、OS・Xcode・変種・arch ごとの PASS/FAIL だけを書く（パスやログの写しは書かない）
 
 確かめていないこと: `open --stdout` が sandbox の app の出力を受けられるか（受けられなければ「steps」が出力なしで FAIL になる。そのときは app の出力の場所を container の中にする直しが要る）。`open --arch x86_64` が Rosetta で起動するか（`SMOKE INFO arch=` で照らすので、効かなければ FAIL で分かる）。

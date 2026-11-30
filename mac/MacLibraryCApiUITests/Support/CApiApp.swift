@@ -11,8 +11,9 @@
 //  sample's limits. A panel is driven only in the runner's fixture, after its location shows it (the
 //  sample's `Panels`). The rows of Notification and the app's state, focus and Notification Center
 //  (`CApiNotificationCenter.swift`) came with TB-6, the share rows and the picker (`CApiSharePicker`) with TB-7 (Copy
-//  waited for, and the picker's buttons named on a failure, since the 26 VM runs). Test classes use only what is here (closed source rule, UI test
-//  design 6.1).
+//  waited for, and the picker's buttons named on a failure, since the 26 VM runs). Every press into an alert, a panel or
+//  the picker waits first until what it presses has settled (`waitSettled`, since the 15 VM's CD1), and the suppression
+//  checkbox is read back on. Test classes use only what is here (closed source rule, UI test design 6.1).
 //
 
 import AppKit
@@ -326,6 +327,35 @@ final class CApiApp {
         return try exactlyOne(query, name, step: step)
     }
 
+    /// How long an alert, a panel or the picker may take to settle before a press, and how often it is read meanwhile.
+    static let settleTimeout: TimeInterval = 5
+    static let settleInterval: TimeInterval = 0.1
+
+    /// Waits until `element` is at the same place and, with `drawn`, drawn the same in two reads in a row, within
+    /// `settleTimeout` (CD3's settled icon, for every press into an alert, a panel or the picker: in the 15 VM, CD1
+    /// pressed the suppression checkbox 0.1 s after the alert was found, while it was still appearing, and the press did
+    /// nothing, twice). No fixed wait. Without `drawn`, only the frame (a popover whose content may still load).
+    func waitSettled(_ element: XCUIElement, name: String, step: StepCode, drawn: Bool = true) throws {
+        func read() -> (frame: CGRect, image: Data?) {
+            (element.frame, drawn ? element.screenshot().pngRepresentation : nil)
+        }
+        let deadline = Date(timeIntervalSinceNow: Self.settleTimeout)
+        var last = read()
+        while true {
+            Thread.sleep(forTimeInterval: Self.settleInterval)
+            let next = read()
+            if next.frame == last.frame, next.image == last.image, next.frame.width > 0, next.frame.height > 0 {
+                try session.checkInterruption()
+                return
+            }
+            guard Date() < deadline else {
+                throw CApiUITestError(step, "\(name) did not settle in \(Self.settleTimeout)s")
+            }
+            try session.checkInterruption()
+            last = next
+        }
+    }
+
     func waitUntil(_ what: String, timeout: TimeInterval, step: StepCode, _ condition: () throws -> Bool) throws {
         let deadline = Date(timeIntervalSinceNow: timeout)
         while true {
@@ -452,30 +482,63 @@ struct CApiAlert {
 
     var isShown: Bool { query.count > 0 }
 
+    /// The one alert, once it has settled (`CApiApp.waitSettled`): read before every press into it.
+    private func settled() throws -> XCUIElement {
+        let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
+        try app.waitSettled(alert, name: "the alert \(title)", step: .alert)
+        return alert
+    }
+
     /// The n-th button added to the alert (1-based; `action-button-<n>`).
     func press(button number: Int) throws {
-        let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
+        let alert = try settled()
         let button = try app.exactlyOne(alert.buttons.matching(identifier: "action-button-\(number)"), "action-button-\(number)", step: .alert)
         try app.guardedClick(button, .appWindow, name: "action-button-\(number)")
     }
 
     /// A button of the alert by its title (the host's own alert has no numbered identifiers to rely on).
     func press(titled buttonTitle: String) throws {
-        let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
+        let alert = try settled()
         let button = try app.exactlyOne(alert.buttons.matching(NSPredicate(format: "title == %@ OR label == %@", buttonTitle, buttonTitle)),
                                         buttonTitle, step: .alert)
         try app.guardedClick(button, .appWindow, name: buttonTitle)
     }
 
-    /// The suppression checkbox (Apple's spelling `supression-checkbox`).
+    /// How long the suppression checkbox may take to read on after its press.
+    static let suppressionTimeout: TimeInterval = 5
+
+    /// The suppression checkbox (Apple's spelling `supression-checkbox`): off before the press, and read back on after it
+    /// within `suppressionTimeout` (the 15 VM's CD1: a press while the alert was appearing left it off).
     func checkSuppression() throws {
-        let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
+        let alert = try settled()
         let box = try app.exactlyOne(alert.checkBoxes.matching(identifier: CApiSystemLabels.alertSuppressionCheckbox), "suppression checkbox", step: .alert)
+        let before = Self.checkboxValue(box)
+        guard before == 0 else {
+            throw CApiUITestError(.alert, "the suppression checkbox is not off before its press: \(before.map { "\($0)" } ?? "unreadable")")
+        }
         try app.guardedClick(box, .appWindow, name: "suppression checkbox")
+        var after: Int?
+        do {
+            try app.waitUntil("the suppression checkbox reading on", timeout: Self.suppressionTimeout, step: .alert) {
+                after = Self.checkboxValue(box)
+                return after == 1
+            }
+        } catch let error as CApiUITestError where error.step == .alert {
+            throw CApiUITestError(.alert, "the suppression checkbox is \(after.map { "\($0)" } ?? "unreadable"), not 1, \(Self.suppressionTimeout)s after its press")
+        }
+    }
+
+    /// A checkbox's value: 0 off, 1 on, nil when it cannot be read.
+    private static func checkboxValue(_ box: XCUIElement) -> Int? {
+        switch box.value {
+        case let number as NSNumber: return number.intValue
+        case let text as String: return Int(text)
+        default: return nil
+        }
     }
 
     func pressHelp() throws {
-        let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
+        let alert = try settled()
         let help = try app.exactlyOne(alert.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.help)), "help button", step: .alert)
         try app.guardedClick(help, .appWindow, name: "help button")
     }
@@ -585,6 +648,7 @@ struct CApiPanel {
         let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
         try app.scrollPanelColumnIntoView(try fixtureItem(item), panel: panel, name: "fixture item \(item)")
         let element = try fixtureItem(item)
+        try app.waitSettled(element, name: "fixture item \(item)", step: .panel)
         try app.guardedClick(element, .panel, name: "fixture item \(item)")
     }
 
@@ -632,6 +696,7 @@ struct CApiPanel {
         let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
         let ok = try app.exactlyOne(panel.buttons.matching(identifier: CApiSystemLabels.okButton), CApiSystemLabels.okButton, step: .panel)
         try app.waitUntil("OKButton being enabled", timeout: CApiApp.systemUITimeout, step: .panel) { ok.isEnabled }
+        try app.waitSettled(ok, name: CApiSystemLabels.okButton, step: .panel)
         try app.guardedClick(ok, .panel, name: CApiSystemLabels.okButton)
     }
 
@@ -639,6 +704,7 @@ struct CApiPanel {
         let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
         let cancel = try app.exactlyOne(panel.buttons.matching(identifier: CApiSystemLabels.cancelButton), CApiSystemLabels.cancelButton,
                                         step: .panel)
+        try app.waitSettled(cancel, name: CApiSystemLabels.cancelButton, step: .panel)
         try app.guardedClick(cancel, .panel, name: CApiSystemLabels.cancelButton)
     }
 }
@@ -669,6 +735,8 @@ struct CApiSharePicker {
     /// a key, design 5.0).
     func escape() throws {
         let picker = try app.exactlyOne(popovers, "share picker", step: .picker)
+        // Its place only: the services it lists may still be loading (CD1 of the 15 VM).
+        try app.waitSettled(picker, name: "the share picker", step: .picker, drawn: false)
         guard app.state == .runningForeground else {
             throw CApiUITestError(.notForeground, "the app is not in the foreground before the share picker's Escape")
         }
@@ -696,6 +764,7 @@ struct CApiSharePicker {
         }
         let query = picker.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.copy))
         let copy = try app.exactlyOne(query, "Copy", step: .copyMissing)
+        try app.waitSettled(copy, name: "Copy", step: .picker)
         try app.guardedClick(copy, .appWindow, name: "Copy")
     }
 

@@ -4576,9 +4576,11 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # review v1: `VMGate.swift` (B-1 the whole marker
 # matched, CR refused; B-2 one descriptor with O_NOFOLLOW, fstat, a bounded read, the fact before the file), the copy
 # mark of the cold start (A-1: `LaunchCopy` and `SHA256Digest` in `CApiNotificationRules.swift`, `expectedLaunchCopy`
-# in `CApiUITestCase.swift`, `checkLaunchCopy` in `CApiApp.swift`).
+# in `CApiUITestCase.swift`, `checkLaunchCopy` in `CApiApp.swift`). Again on 2026-12-01 for the 15 VM's CD1 (the suppression
+# checkbox pressed while the alert was appearing): `CApiApp.swift` waits until what a press into an alert, a panel or the
+# picker hits has settled (`waitSettled`, two reads in a row the same), and reads the checkbox back on.
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "e38e42be1f30b96b4e938551ef18f6bab15fff320e519865ad5aea7815a8730b",
+    "Support/CApiApp.swift": "35fda2bf9442ede38ba4e1428c278af91b19d108c48059b9ddbb1107a0575e02",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
     "Support/CApiNotificationRules.swift": "6c9c14b0728757353fd7a9cac94188bb5b098447b576e0dfb87f3a370aec1eff",
     "Support/CApiOverlay.swift": "11bfa61db853f179fb181825174db3eed94125eea308d4b16cc652ec9adab972",
