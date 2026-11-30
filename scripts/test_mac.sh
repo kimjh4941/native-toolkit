@@ -462,9 +462,9 @@ sys.stdout.buffer.write(plistlib.dumps(d))'
 vm_nc_drop_other_apps() {
   local db="${HOME}/Library/Group Containers/group.com.apple.usernoted/db2/db" left
   [[ -f "${db}" ]] || { echo "NTK-VM prepare failed (no notification records)"; exit 1; }
-  /usr/bin/sqlite3 "${db}" "delete from record where app_id in (select app_id from app where identifier != '${SAMPLE_ID}');" \
+  /usr/bin/sqlite3 "${db}" "delete from record where app_id in (select app_id from app where identifier != '${APP_ID}');" \
     || { echo "NTK-VM prepare failed (notification records)"; exit 1; }
-  left="$(/usr/bin/sqlite3 "${db}" "select count(*) from record r join app a on r.app_id = a.app_id where a.identifier != '${SAMPLE_ID}';")"
+  left="$(/usr/bin/sqlite3 "${db}" "select count(*) from record r join app a on r.app_id = a.app_id where a.identifier != '${APP_ID}';")"
   [[ "${left}" == 0 ]] || { echo "NTK-VM prepare failed (${left} notification records of other apps left)"; exit 1; }
   killall usernoted 2>/dev/null || true
   echo "NTK-VM other apps' notifications removed"
@@ -521,16 +521,16 @@ vm_unit() {
     --summary-json "${RES}/unit-${index}-summary.json" --exit-code "${code}" --tests-dir "${TESTS_DIR}"
 }
 
-vm_reset_permission() {  # U-7 (VM): the sample stopped, its entry gone from the notification settings, up to 3 tries
+vm_reset_permission() {  # U-7 (VM): the run's app stopped, its entry gone from the notification settings, up to 3 tries
   vm_stop_sample || true
   local attempt
   for attempt in 1 2 3; do
     if [[ "$(vm_os_major)" -ge 26 ]]; then
-      vm_nc_group drop "${SAMPLE_ID}" || continue
+      vm_nc_group drop "${APP_ID}" || continue
       killall usernoted NotificationCenter 2>/dev/null || true
       sleep 3
       local found=0
-      vm_nc_group has "${SAMPLE_ID}" || found=$?
+      vm_nc_group has "${APP_ID}" || found=$?
       if [[ "${found}" == 1 ]]; then
         echo "NTK-VM permission reset attempt=${attempt}"
         return 0
@@ -538,7 +538,7 @@ vm_reset_permission() {  # U-7 (VM): the sample stopped, its entry gone from the
       [[ "${found}" == 2 ]] && echo "NTK-VM permission reset could not read the settings (attempt ${attempt})"
       continue
     fi
-    /usr/bin/python3 - "${SAMPLE_ID}" <<'PY'
+    /usr/bin/python3 - "${APP_ID}" <<'PY'
 import os, plistlib, sys
 p = os.path.expanduser("~/Library/Preferences/com.apple.ncprefs.plist")
 d = plistlib.load(open(p, "rb"))
@@ -547,7 +547,7 @@ plistlib.dump(d, open(p, "wb"), fmt=plistlib.FMT_BINARY)
 PY
     killall cfprefsd usernoted NotificationCenter 2>/dev/null || true
     sleep 2
-    if ! defaults read com.apple.ncprefs apps 2>/dev/null | grep -qF "${SAMPLE_ID}"; then
+    if ! defaults read com.apple.ncprefs apps 2>/dev/null | grep -qF "${APP_ID}"; then
       echo "NTK-VM permission reset attempt=${attempt}"
       return 0
     fi

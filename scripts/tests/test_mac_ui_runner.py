@@ -635,15 +635,15 @@ class TwoVMs(unittest.TestCase):
         self.assertIn('/usr/bin/defaults import "${prefs}" "${RUN_DIR}/nc-group-prefs.plist"', helper)
         self.assertNotIn("plistlib.dump(", helper)                          # never the file itself
         reset = function_body(text, "vm_reset_permission")
-        self.assertLess(reset.index('if [[ "$(vm_os_major)" -ge 26 ]]; then'), reset.index('vm_nc_group drop "${SAMPLE_ID}"'))
+        self.assertLess(reset.index('if [[ "$(vm_os_major)" -ge 26 ]]; then'), reset.index('vm_nc_group drop "${APP_ID}"'))
         # A settings file that cannot be read or parsed is never taken as "the entry is gone" (vm26 review v1 A-3).
-        self.assertIn('vm_nc_group has "${SAMPLE_ID}" || found=$?', reset)
+        self.assertIn('vm_nc_group has "${APP_ID}" || found=$?', reset)
         self.assertIn('if [[ "${found}" == 1 ]]; then', reset)
         self.assertIn('case "${rc}" in 0|1) return "${rc}" ;; *) return 2 ;; esac', helper)
         self.assertIn('/usr/bin/defaults export "${prefs}" "${RUN_DIR}/nc-group-read.plist" || { rm -f "${RUN_DIR}/nc-group-read.plist"; return 2; }', helper)
         self.assertIn("except Exception:\n    sys.exit(2)", helper)
         self.assertIn('p = os.path.expanduser("~/Library/Preferences/com.apple.ncprefs.plist")', reset)   # 15 unchanged
-        self.assertIn('if ! defaults read com.apple.ncprefs apps 2>/dev/null | grep -qF "${SAMPLE_ID}"; then', reset)
+        self.assertIn('if ! defaults read com.apple.ncprefs apps 2>/dev/null | grep -qF "${APP_ID}"; then', reset)
         prepare = function_body(text, "vm_prepare")
         self.assertIn('  if [[ "$(vm_os_major)" -ge 26 ]]; then\n    vm_nc_group dnd-off || {', prepare)
         # 26: other apps' notifications are removed before the run, and the removal is checked (2026-11-29).
@@ -651,8 +651,15 @@ class TwoVMs(unittest.TestCase):
         self.assertIn("  fi\n  # 15 and 26 (2026-11-29: the 15 VM held Tips and the decoy probe's notifications as well).\n"
                       "  vm_nc_drop_other_apps\n  vm_restart_notification_ui\n", prepare)
         drop = function_body(text, "vm_nc_drop_other_apps")
-        self.assertIn("delete from record where app_id in (select app_id from app where identifier != '${SAMPLE_ID}');", drop)
+        self.assertIn("delete from record where app_id in (select app_id from app where identifier != '${APP_ID}');", drop)
         self.assertIn('[[ "${left}" == 0 ]] || {', drop)
+        # The run's app (TB-6): the sample's is the sample's id, as before the profiles; the capi's is its UI test app.
+        vm = function_body(text, "in_vm_main")
+        self.assertIn('APP_NAME=MacLibraryExample; APP_ID="${SAMPLE_ID}";', vm)
+        self.assertIn('APP_NAME=MacLibraryCApiUITestApp; APP_ID="${CAPI_UI_APP_ID}";', vm)
+        self.assertIn('CAPI_UI_APP_ID="com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp"', text)
+        for body in (reset, drop):
+            self.assertNotIn("SAMPLE_ID", body)
         self.assertEqual(function_body(SCRIPT.read_text(), "vm_os_major").strip(),
                          "/usr/bin/sw_vers -productVersion | /usr/bin/cut -d. -f1")
         self.assertIn('p = os.path.expanduser("~/Library/Preferences/com.apple.ncprefs.plist")', prepare)

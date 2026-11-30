@@ -327,6 +327,11 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - **B-3**: release の後のコールバックと 2 回目の release を、XCTest の失敗につないだ。単体テストの基底 `VMGatedTestCase` が、各試験の前（`setUp(completion:)`）と後（`tearDown(completion:)`）に target の `TestProcess.check()` を呼び、前の確かめから増えていればその試験を失敗にする。最後の試験の後に来たものは、試験の bundle の observer（`testBundleDidFinish`）が見つけ、`NTK-LATE-CALLBACK` を出してプロセスを 70 で終える（ランナーは終わりの値で FAIL にする）。Registry の試験の `Recorder` も、コールバック・イベント・2 回目の release を同じ数えに足す。6 つの class の tear-down の `assertClean` は、この形に置き換えて外した。ホストの無い試験の `TestProcess` は何も見ない（コールバックが無い）。負例の試験 `LateCallbackCheckTests`（4 件）: release の前のコールバックは数えない、probe と Recorder の release の後のコールバック・イベント・2 回目の release を数える、main キューから 0.3 秒遅れて来たものも来たときに見つかる
 - 確かめ: Xcode 26.6 の build-for-testing（`MacLibraryCApi`・`MacLibraryCApiUITestApp`）がエラー 0・警告 0、`check-sources`（capi）が通る、`test_mac_ui_runner` 230 件が通る
 
+### 7.8 権限の戻しとほかのアプリの通知の消しを組のアプリに（TB-6 の一部。親の決め）
+
+- `vm_reset_permission`（U-7: 権限の項目を消して確かめる。15 と 26）と `vm_nc_drop_other_apps`（ほかのアプリの通知の記録を消して 0 を確かめる）は、サンプルの id でなく、その回の組のアプリ（`APP_ID`。sample はサンプルの id で今と同じ、capi は `MacLibraryCApiUITestApp`）を使う。capi の回は自分のアプリの通知を残し、サンプルのものを含むほかを消す
+- 自己テスト: 2 つの関数が `APP_ID` を使い `SAMPLE_ID` を含まないこと、sample の `APP_ID` がサンプルの id、capi の `APP_ID` が UI テストのアプリの id であること。今の自己テストの期待の文字列を `APP_ID` の形にした（sample の値は同じ）。`test_mac_ui_runner` 230 件が通る
+
 ## 8. TB-5 通知のビルダー・trigger・category（OP-26〜OP-28・OP-35・OP-36 の入力。第 2 部 6.3。2026-11-30）
 
 この Mac ではビルド・build-for-testing・照合だけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。操作（OP-21〜OP-41 の `_async`）とイベントは TB-6。
