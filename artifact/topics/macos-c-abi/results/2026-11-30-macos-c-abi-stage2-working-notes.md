@@ -466,6 +466,45 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - `DialogEntryTests`・`DialogReceiverTests` の `async` の `tearDown` の `settleMain` を `settleMainAsync` にした（9.9 と同じ理由。親の決め）
 - 確かめ: `test_mac_ui_runner` 231 件（skipped 8）、`bash -n`、build-for-testing（`MacLibraryCApi`。arm64・TSan）がエラー 0
 
+## 10. TB-7 Share（OP-42・OP-43。第 2 部 6.4・11.4・12.1 の Share の行、12.2 の Share。2026-11-30）
+
+この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストも UI テストも流していない）。`mac/MacLibrary/` には触れていない。
+
+### 10.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `Share/ShareEntry.swift` | `Share.h` の 5 つの入口。**`NOT_IMPLEMENTED_YET` は 0**（104 of 104） |
+| `Share/ShareMapping.swift` | 入口の読み（iOS の形）: 項目 0 は `EMPTY_CONTENT`（項目を読む前）、kind の範囲外・`NULL` の値・予約の欄・件数のある `NULL` の配列は `INVALID_PARAMETER`。ピッカーは項目と除くサービスの題、名指しは項目・受け手・件名。サービスの名前は `NULL`・空で `INVALID_PARAMETER`（知らない名前は完了で `NO_SHARE_TARGET`）。11.4 の写し（`errorCode` から。知らない値は `UNKNOWN`） |
+| `Share/ShareHandles.swift` | 結果のハンドル（`_completed`、`_service_name`）。`NULL`・種類違いは 0 と `NULL`（`out_size` 0） |
+| `Share/ShareReceiver.swift` | 受け口。`Operations`（`MacShareManager` の 2.0.0 の口: ピッカーは `.foreground` と `.presenter` の基点、名指しは `shareViaService(content:serviceName:presenter: .foreground)`。試験で `use(_:)`）。受付は既定の `Registry.accept`。取り消しは無い |
+| 単体テスト `ShareTests` | `MacShareManager(repository:)`（`@testable`。ライブラリの本物の列と規則）の上に、結果を待たせる `HeldShareRepository` で: 入口の検査 14 行、値がライブラリに届く（4 つの kind、除く題、受け手、件名）、**同時の 2 つ目**（ピッカーと名指しのどちらも、1 つ目が待つ間は完了で `SHOW_FAILED`、リポジトリに届かない。1 つ目は後で完了し、その後は受け付ける）、ライブラリの失敗と `system_code` 0、11.4 の全行、読み出しの「無し」。6 件。何も表示しない |
+| UI テストのアプリ | `ShareRows.swift`（3 行: ピッカー、同時に 2 つ、隠れてから名指し（無いサービスの名前。前面の確かめが先なので `NOT_FOREGROUND`、前面でも何も開かない））。窓は 3 列（1000×520） |
+| Support | `CApiApp.swift`: share の 3 行（`sharepicker`）、`press(_:_ token: SharePickerToken)`、`sharePicker(_:)` と `CApiSharePicker`（サンプルの `SharePicker` の形: 1 つの popover、Escape は前面と最前面の確かめの後、Copy は 26 だけ）。`CApiOverlay.swift`: `copy` のラベル。`CAPI_TRUSTED_FILES` を固定し直した |
+| UI テスト `ShareCApiUITests` | CH1（Copy → `completed=1 name=Copy`。26 だけ）、CH2（同時の 2 つ目が `error=19`、Escape で 1 つ目が `completed=0`）、CH3（Escape → `completed=0 name=nil`）、CH4（隠れてから名指し → `error=6`、何も出ない） |
+| ランナー | capi の組に Share（`FEATURES`・`UI_CLASSES`・`CLASS_MINIMUMS` `{sharepicker}`・`OS_ONLY_TESTS` に CH1 を 26 だけ）。capi の全件の回の条件（`full_run_refusal`）を「除外は別の macOS だけの試験（`osOnly` で `OS_ONLY_TESTS` にあるもの）だけ許す」に広げた（15 では CH1 が除かれるため）。自己テストを合わせた（組の値、行、計画、15 の基準） |
+| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET = ()` |
+
+### 10.2 設計の表に無く、ここで決めたこと
+
+- 同時の 2 つ目の `SHOW_FAILED` は、入口の戻り値でなく**完了**で来る（受付の後、main で `MacShareManager` の列が `alreadyInProgress` を返す。ヘッダーの「at once」はすぐの完了）
+- サービスの名前の `NULL` と空は入口で `INVALID_PARAMETER`
+- 名指しの要求の受け手の配列は、件数 0 で `NULL` を許す。件名の `NULL` は無し
+- 入口の順: `callback` の `NULL` → サービスの名前 → 要求（項目 0 の `EMPTY_CONTENT` は項目を読む前）
+
+### 10.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile --require-complete` と Release の本体の `--library --architectures arm64,x86_64` | 0 で終わる。104 of 104、`complete` が OK、`symbols` が OK（104 の記号） |
+| Xcode 26.6 の build-for-testing（`MacLibraryCApi` の arm64・ASan・TSan・x86_64、`MacLibraryCApiUITestApp`）と Release の build | エラー 0、警告 0（TSan の認めた 1 件のほかは無し） |
+| `check-sources`（capi）、`test_mac_ui_runner` 231 件（skipped 8）、`test_check_c_abi_contract_mac` 78 件 | 通る |
+
+### 10.4 VM で流すべきテスト
+
+- 単体: `--capi`（4 つの型）。新しいのは `ShareTests`（6 件）
+- UI: `--capi-ui`。26 は CH1〜CH4、15 は CH2〜CH4（CH1 は `osOnly`）。ボタンの網羅は 24 行（15 でも `share.pickerText` は CH3 が押す）。CH1 の Copy は一般の貼り付け板に書く（VM だけ、`clipboard`）
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

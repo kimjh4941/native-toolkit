@@ -18,7 +18,7 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// gives it its launch: the delegate is installed in `main`, before the app finishes launching (part 1, 1.4),
 /// and a window shows the library's version, the result line (`ResultLine`) and the rows of each feature (Dialog
 /// from TB-4: `DialogRows`; Notification from TB-6: `NotificationRows`, whose host delegate is set before the install
-/// and whose listeners are added right after it).
+/// and whose listeners are added right after it; Share from TB-7: `ShareRows`).
 @main
 final class UITestAppDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
@@ -49,14 +49,14 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
         let label = NSTextField(labelWithString: "NTK_VERSION \(version >> 16).\((version >> 8) & 0xff).\(version & 0xff)")
         label.setAccessibilityIdentifier("launch.version")
         // One column of rows per feature, side by side, so that every row stays inside a small display.
-        let columns = NSStackView(views: [Self.column(DialogRows.rows), Self.column(NotificationRows.rows)])
+        let columns = NSStackView(views: [Self.column(DialogRows.rows), Self.column(NotificationRows.rows), Self.column(ShareRows.rows)])
         columns.orientation = .horizontal
         columns.alignment = .top
         let stack = NSStackView(views: [label, ResultLine.shared.field, columns])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 520),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 520),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "MacLibraryCApiUITestApp"
         window.contentView = stack

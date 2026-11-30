@@ -52,6 +52,9 @@ enum CApiSystemLabels {
     /// The items of the permission prompt's menu. `’` is U+2019.
     static let permissionAllow = ["Allow", "許可"]
     static let permissionDontAllow = ["Don\u{2019}t Allow", "許可しない"]
+
+    /// Copy of the share picker (macOS 26 only; the sample's `SystemLabels.copy`, TB-7).
+    static let copy = ["Copy", "コピー"]
 }
 
 /// One on-screen window as the check reads it: owner, layer, alpha and bounds only.

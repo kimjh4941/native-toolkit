@@ -56,14 +56,9 @@ from check_c_abi_contract_ios import NUMBER_OSES, WINDOWS_COMMON
 
 # The functions of the headers that have no entry yet. TB-1 listed every function it
 # declared without an entry, TB-2 took out Common.h's, TB-3 Clipboard.h's, TB-4 Dialog.h's, TB-5 the
-# content builder of Notification.h, TB-6 the rest of Notification.h, and TB-8 empties it (part 2, 13).
-NOT_IMPLEMENTED_YET = (
-    "ntk_share_content_async",
-    "ntk_share_with_service_async",
-    "ntk_share_result_completed",
-    "ntk_share_result_service_name",
-    "ntk_share_result_free",
-)
+# content builder of Notification.h, TB-6 the rest of Notification.h, and TB-7 Share.h: empty since TB-7 (part 2, 13;
+# TB-8 makes --require-complete the rule).
+NOT_IMPLEMENTED_YET = ()
 
 _CAPI = "mac/MacLibraryCApi"
 _PROJECT = f"{_CAPI}/MacLibraryCApi.xcodeproj"

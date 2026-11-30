@@ -10,7 +10,7 @@
 //  panel, by its view service) with no Notification Center window over it, waited for up to the
 //  sample's limits. A panel is driven only in the runner's fixture, after its location shows it (the
 //  sample's `Panels`). The rows of Notification and the app's state, focus and Notification Center
-//  (`CApiNotificationCenter.swift`) came with TB-6. Test classes use only what is here (closed source rule, UI test
+//  (`CApiNotificationCenter.swift`) came with TB-6, the share rows and the picker (`CApiSharePicker`) with TB-7. Test classes use only what is here (closed source rule, UI test
 //  design 6.1).
 //
 
@@ -41,6 +41,9 @@ enum CApiRow: String, CaseIterable {
     case notificationLists = "notification.lists"
     case clearNotifications = "notification.clear"
     case launchResponse = "notification.launchResponse"
+    case pickerText = "share.pickerText"
+    case pickerTwice = "share.pickerTwice"
+    case serviceHidden = "share.serviceHidden"
 
     /// The panels need `panels` (UI test design 3.3); a notification row that asks, shows, schedules, removes or
     /// registers needs `notification` (the sample's `NotificationButton`); the alerts and the reads need nothing.
@@ -50,6 +53,7 @@ enum CApiRow: String, CaseIterable {
         case .requestPermission, .registerCategory, .showImmediate, .showWithActions, .showHost, .showLater, .scheduleAfterCancel,
              .clearNotifications:
             return .notification
+        case .pickerText, .pickerTwice, .serviceHidden: return .sharepicker
         default: return nil
         }
     }
@@ -148,6 +152,14 @@ final class CApiApp {
     func press(_ row: CApiRow, _ token: NotificationToken) throws {
         guard row.requiredCategory == .notification else {
             throw CApiUITestError(.gate, "\(row.rawValue) is not a notification row")
+        }
+        try pressRow(row)
+    }
+
+    /// Presses a share row (`sharepicker`).
+    func press(_ row: CApiRow, _ token: SharePickerToken) throws {
+        guard row.requiredCategory == .sharepicker else {
+            throw CApiUITestError(.gate, "\(row.rawValue) is not a share row")
         }
         try pressRow(row)
     }
@@ -256,6 +268,12 @@ final class CApiApp {
 
     /// The number of alerts and panels the app shows now.
     var dialogCount: Int { app.dialogs.count }
+
+    // MARK: Share picker
+
+    func sharePicker(_ token: SharePickerToken) -> CApiSharePicker {
+        CApiSharePicker(app: self)
+    }
 
     // MARK: Panels
 
@@ -595,5 +613,54 @@ struct CApiPanel {
         let cancel = try app.exactlyOne(panel.buttons.matching(identifier: CApiSystemLabels.cancelButton), CApiSystemLabels.cancelButton,
                                         step: .panel)
         try app.guardedClick(cancel, .panel, name: CApiSystemLabels.cancelButton)
+    }
+}
+
+/// The sharing service picker the library shows for the app (the sample's `SharePicker`, U-13): the one popover of the
+/// app's tree. Only Escape and, on macOS 26, Copy are pressed; no service is opened, and service names are not read.
+struct CApiSharePicker {
+    fileprivate let app: CApiApp
+
+    private var popovers: XCUIElementQuery { app.root.popovers }
+
+    @discardableResult
+    func waitShown() throws -> XCUIElement {
+        try app.waitForExactlyOne(popovers, "share picker", timeout: CApiApp.systemUITimeout, step: .picker)
+    }
+
+    func waitGone() throws {
+        guard popovers.firstMatch.waitForNonExistence(timeout: CApiApp.systemUITimeout) else {
+            throw CApiUITestError(.picker, "the share picker did not close")
+        }
+        try app.session.checkInterruption()
+    }
+
+    /// Number of pickers now (no wait).
+    var count: Int { popovers.count }
+
+    /// Closes the picker with Escape: exactly one picker, the app in front as AppKit sees it (the sample's check before
+    /// a key, design 5.0).
+    func escape() throws {
+        let picker = try app.exactlyOne(popovers, "share picker", step: .picker)
+        guard app.state == .runningForeground else {
+            throw CApiUITestError(.notForeground, "the app is not in the foreground before the share picker's Escape")
+        }
+        guard OverlayCheck.frontmostPID() == (try app.appPID()) else {
+            throw CApiUITestError(.keyFocus, "the app is not the frontmost app before the share picker's Escape")
+        }
+        picker.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        try app.session.checkInterruption()
+    }
+
+    /// Presses Copy (macOS 26 only; the sample's U-13). Fails without pressing when the picker has none. Copy writes
+    /// the general pasteboard (`clipboard`).
+    func copy(_ clipboard: ClipboardToken) throws {
+        let picker = try app.exactlyOne(popovers, "share picker", step: .picker)
+        let query = picker.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.copy))
+        guard query.count > 0 else {
+            throw CApiUITestError(.copyMissing, "the share picker has no Copy")
+        }
+        let copy = try app.exactlyOne(query, "Copy", step: .copyMissing)
+        try app.guardedClick(copy, .appWindow, name: "Copy")
     }
 }

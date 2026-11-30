@@ -21,6 +21,10 @@
     "NotificationCApiUITests/testCN5_aScheduleInTheCompletionOfCancelAllStays": ["notification"],
     "NotificationColdStartCApiUITests/testCC1_bodyClickLaunchesTheApp": ["notification", "coldstart"],
     "NotificationPermissionCApiUITests/testCP1_requestPermissionDontAllow": ["notification", "ncsettings"],
-    "NotificationPermissionCApiUITests/testCP2_requestPermissionAllow": ["notification", "ncsettings"]
+    "NotificationPermissionCApiUITests/testCP2_requestPermissionAllow": ["notification", "ncsettings"],
+    "ShareCApiUITests/testCH1_pickerCopyCompletes": ["sharepicker", "clipboard"],
+    "ShareCApiUITests/testCH2_aSecondShareWhileThePickerIsShownIsShowFailed": ["sharepicker"],
+    "ShareCApiUITests/testCH3_pickerClosedIsNotCompleted": ["sharepicker"],
+    "ShareCApiUITests/testCH4_aNamedServiceInTheBackgroundIsNotForeground": ["sharepicker"]
   }
 }

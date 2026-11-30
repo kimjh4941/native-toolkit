@@ -3055,12 +3055,14 @@ class CApiUIProfile(unittest.TestCase):
         r.apply_profile("capi")
         self.assertEqual((r.UI_TARGET, r.BASE_CLASS, r.BASE_FILE), ("MacLibraryCApiUITests", "CApiUITestCase",
                                                                       "Support/CApiUITestCase.swift"))
-        for name in ("FROZEN_FILES", "FROZEN_METHODS", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "VM_ONLY_TESTS",
+        for name in ("FROZEN_FILES", "FROZEN_METHODS", "MAC_DEFERRED_TESTS", "VM_ONLY_TESTS",
                      "CLASS_ANY_OF", "TEST_FILE_DANGEROUS_ALLOWANCES", "QUALIFICATION_CLASSES"):
             self.assertFalse(getattr(r, name), name)
         # TB-6: the sample's notification stage with the C ABI's classes (the permission stage, the notification class
         # one test per call, its watch) and their minimum declarations.
-        self.assertEqual(r.FEATURES, ("Dialog", "Notification"))
+        self.assertEqual(r.FEATURES, ("Dialog", "Notification", "Share"))
+        # TB-7: Copy of the picker is on 26 only.
+        self.assertEqual(r.OS_ONLY_TESTS, {"ShareCApiUITests/testCH1_pickerCopyCompletes": "26"})
         self.assertEqual(r.NOTIFICATION_CLASSES, ("NotificationCApiUITests", "NotificationColdStartCApiUITests"))
         self.assertEqual((r.PERMISSION_CLASS, r.PERMISSION_ORDER), ("NotificationPermissionCApiUITests",
                          ("testCP1_requestPermissionDontAllow", "testCP2_requestPermissionAllow")))
@@ -3068,7 +3070,8 @@ class CApiUIProfile(unittest.TestCase):
         self.assertEqual(r.WATCH_TEST, "NotificationCApiUITests/testCN0_showImmediateBanner")
         self.assertEqual(r.CLASS_MINIMUMS, {"NotificationCApiUITests": {"notification"},
                                             "NotificationColdStartCApiUITests": {"notification", "coldstart"},
-                                            "NotificationPermissionCApiUITests": {"notification", "ncsettings"}})
+                                            "NotificationPermissionCApiUITests": {"notification", "ncsettings"},
+                                            "ShareCApiUITests": {"sharepicker"}})
         self.assertFalse(set().union(*r.QUALIFICATION_ONLY_TESTS.values()))
         self.assertTrue(r.baseline_name("vm", "15.8.3").startswith("test_mac.capi-ui.baseline."))
         # The same closed rules: the vocabulary, the dangerous names and the imports are the sample's.
@@ -3164,7 +3167,8 @@ class CApiUIProfile(unittest.TestCase):
                          + [("watch" if k == r.WATCH_TEST else "ui", "NotificationCApiUITests", [k], ["ncui"] if n == 0 else [])
                             for n, k in enumerate(notification)]
                          + [("ui", "NotificationColdStartCApiUITests", [k], ["ncui"] if n == 0 else [])
-                            for n, k in enumerate(sorted(k for k in declarations if k.startswith("NotificationColdStartCApiUITests/")))])
+                            for n, k in enumerate(sorted(k for k in declarations if k.startswith("NotificationColdStartCApiUITests/")))]
+                         + [("ui", "ShareCApiUITests", sorted(k for k in declarations if k.startswith("ShareCApiUITests/")), [])])
         self.assertEqual(notification[0], r.WATCH_TEST)
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "plan.json"
@@ -3193,6 +3197,9 @@ class CApiUIProfile(unittest.TestCase):
             profile = r.VM_PROFILES[where]
             env = {"os": profile["os"][0], "osBuild": profile["os"][1], "language": r.VM_LANGUAGE}
             plan = r.make_plan(where, identifiers, declarations, [], None, profile["major"], "h", "t", [], False, None)
+            # Every test the VM may run: on 15, the picker's Copy (26 only) is excluded (osOnly; TB-7).
+            every = sorted(r.key_from_enumeration_id(i) for i in plan["selected"])
+            self.assertEqual(sorted(declarations) == every, where == "vm26", where)
             self.assertIsNone(r.baseline_refusal(env, plan, False, False, every, [], records), where)
             # The rules that stay: failures, a test not executed, a lost one, a dirty mac/, another environment.
             self.assertIsNotNone(r.baseline_refusal(env, plan, True, False, every, [], records))
@@ -3219,7 +3226,7 @@ class CApiUIProfile(unittest.TestCase):
     def test_the_rows_of_the_app_are_the_rows_the_tests_press(self):
         app = ROOT / "mac" / "MacLibraryCApiUITestApp"
         rows = r.expected_rows({p.name: p.read_text() for p in sorted(app.glob("*Rows.swift"))})
-        self.assertEqual(sorted(p.name for p in app.glob("*Rows.swift")), ["DialogRows.swift", "NotificationRows.swift"])
+        self.assertEqual(sorted(p.name for p in app.glob("*Rows.swift")), ["DialogRows.swift", "NotificationRows.swift", "ShareRows.swift"])
         support = (self.CAPI_TESTS / "Support" / "CApiApp.swift").read_text()
         enum = re.search(r"enum CApiRow: String, CaseIterable \{(.*?)\n\}", support, re.S).group(1)
         self.assertEqual(rows, re.findall(r'case \w+ = "([\w.]+)"', enum))

@@ -2839,14 +2839,17 @@ def completeness_problems(plan, records):
 def full_run_refusal(plan, records):
     """Whether a VM run is a full run of its profile, or why not (6.3 "基準の条件"; the capi profile, --capi-ui review
     v1 A-2). The sample: no --feature and its unit invocations (no --skip-unit), as before the profiles. The C ABI's UI
-    tests, which have no unit test: no --feature, every enumerated UI test selected, and the button coverage and the
-    fixture each recorded once and passed."""
+    tests, which have no unit test: no --feature, every enumerated UI test selected but those of another macOS only
+    (`osOnly`, OS_ONLY_TESTS; TB-7), and the button coverage and the fixture each recorded once and passed."""
     if CURRENT_PROFILE == "sample":
         if plan["feature"] is not None or not plan["unitInvocations"]:
             return "--baseline needs a full run in the VM (no --feature, no --skip-unit)"
         return None
-    if plan["feature"] is not None or plan["excluded"] or sorted(plan["selected"]) != sorted(plan["enumeration"]):
-        return "--baseline needs every C ABI UI test selected (no --feature, nothing excluded)"
+    os_only = [e for e in plan["excluded"] if e.get("reason") == "osOnly" and key_from_enumeration_id(e["id"]) in OS_ONLY_TESTS]
+    others = [e for e in plan["excluded"] if e not in os_only]
+    if plan["feature"] is not None or others or \
+            sorted(plan["selected"] + [e["id"] for e in os_only]) != sorted(plan["enumeration"]):
+        return "--baseline needs every C ABI UI test selected (no --feature, nothing excluded but another macOS's)"
     for name in ("buttonCoverage", "fixture"):
         found = [r for r in (records or []) if r.get("test") == f"{UI_TARGET}#{name}"]
         if len(found) != 1 or found[0].get("result") != "passed":
@@ -4438,10 +4441,10 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # Again for CD3: `CApiApp.swift` reads the alert's icon until two screenshots in a row are the same (the VM runs: the
 # alert was still appearing right after it was found).
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "262753d825accfc605d9e23ccc40ce1c4039b65565b56c7096ecb0ceb271aca8",
+    "Support/CApiApp.swift": "fba94d709de96c4771c5723b32c00b399318aa58da2c245d2c40c6fe91f405e2",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
     "Support/CApiNotificationRules.swift": "55d2eb71c7c5b2abb5f1de0e976cca09c1b2183326118de3e35ede85136d611c",
-    "Support/CApiOverlay.swift": "d78ce3a45c4a1a8fe754039b8d8c8406ce15b24dca106a8b1675662c6acfeb0d",
+    "Support/CApiOverlay.swift": "ee795e541365cdc8098d4aef05ef71fbebca2b47eb1adb3d8f8def026e9fb99b",
     "Support/CApiUITestCase.swift": "252ca96ddb4c6977fc0e0633f8b286645a08d8bfb29fafc21a12228bb6d6c2f3",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",
@@ -4452,9 +4455,10 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "SAMPLE_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp",
     "RUNNER_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITests.xctrunner",
     "BASE_CLASS": "CApiUITestCase",
-    "FEATURES": ("Dialog", "Notification"),
+    "FEATURES": ("Dialog", "Notification", "Share"),
     "UI_CLASSES": (("CApiSupportRuleTests", COMMON_FEATURE), ("DialogCApiUITests", "Dialog"),
-                   ("NotificationCApiUITests", "Notification"), ("NotificationColdStartCApiUITests", "Notification")),
+                   ("NotificationCApiUITests", "Notification"), ("NotificationColdStartCApiUITests", "Notification"),
+                   ("ShareCApiUITests", "Share")),
     # TB-6: the sample's notification stage with the C ABI's classes. The permission tests run first, one per call, each
     # after `ncreset` (the app's permission reset in the VM), ending authorized; the notification tests one per call,
     # `ncui` before the first.
@@ -4470,10 +4474,12 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "NO_SAMPLE_CLASSES": ("CApiSupportRuleTests",),
     "CLASS_MINIMUMS": {"NotificationCApiUITests": {"notification"},
                        "NotificationColdStartCApiUITests": {"notification", "coldstart"},
-                       "NotificationPermissionCApiUITests": {"notification", "ncsettings"}},
+                       "NotificationPermissionCApiUITests": {"notification", "ncsettings"},
+                       "ShareCApiUITests": {"sharepicker"}},
     "CLASS_ANY_OF": {},
     "VM_ONLY_TESTS": frozenset(),
-    "OS_ONLY_TESTS": {},
+    # TB-7: the picker's Copy exists on macOS 26 only (the sample's S2, M-3).
+    "OS_ONLY_TESTS": {"ShareCApiUITests/testCH1_pickerCopyCompletes": "26"},
     "MAC_DEFERRED_TESTS": {},
     "QUALIFICATION_ONLY_TESTS": {stage: frozenset() for stage in QUALIFICATION_ONLY_TESTS},
     "ENVIRONMENT_EXCLUSIONS": {where: {} for where in ENVIRONMENT_EXCLUSIONS},
