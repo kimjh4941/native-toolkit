@@ -611,6 +611,14 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - まとめての確かめ（12.1〜12.4 の後）: build-for-testing（`MacLibraryCApi` の arm64・ASan・TSan・x86_64、`MacLibraryCApiUITestApp`、`MacLibrary` と `MacLibraryExample` の 26.6 と 26.3）と Release の build がエラー 0・警告 0（TSan は認めた 1 件）。`check_c_abi_contract_mac.py --require-compile --require-complete --library`（104 の記号、2 つの arch）と自己テスト 79 件が通る
 - VM で流すもの: `MacLibraryTests`・`MacLibraryExampleTests` の全件（15 と 26。`NotificationDomainErrorTests` の 2 件が新しい）、サンプルの UI テスト（`--feature Notification` を両方の VM で）、`--capi` の 4 つの型の全件、`--capi-ui`
 
+### 12.5 Codex のレビュー（`review/maclib2-codex-v1.md`。A 0・B 0・C 1）の C-1
+
+- 指摘: `isCategoryNotReadBack`（Domain）が Data 層の `NotificationCategoryQueue.notReadBackReason` を直に読んでいた（`common.md` の「Domain は他の層に依存しない」に反する）
+- 直し: 理由の定数を Domain の internal な `NotificationDomainError.notReadBackReason` に置き、`isCategoryNotReadBack` と queue の失敗の生成（`throw .invalidCategory(reason:)`）の両方がそれを参照する。queue の `notReadBackReason` は Domain の値を指す別名として残した（試験が読む）。Domain から Data への参照は無くなった。公開の case・reason の文字列・`errorCode` は変えていない
+- swiftinterface: 26.3 の Release で組み直し、`MacLibrary-after-2-tb0b.swiftinterface` と同じ（差なし。internal の移動だけ）
+- 監査表: `treeHash` を `52a38708…` に取り直し、review は null。仮のレビューで問題 0、41 の suite
+- 確かめ: build-for-testing（`MacLibrary` と `MacLibraryExample` の 26.6 と 26.3、`MacLibraryCApi` の arm64・TSan）がエラー 0・警告 0。`test_mac_ui_runner` 232 件が通る
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

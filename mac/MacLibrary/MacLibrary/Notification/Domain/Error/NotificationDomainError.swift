@@ -69,8 +69,13 @@ public enum NotificationDomainError: Error {
     /// written (since 2.0.0; the C interface reports the two apart: C ABI design part 2, MP2-16 (4), MP2-23).
     public var isCategoryNotReadBack: Bool {
         guard case .invalidCategory(let reason) = self else { return false }
-        return reason == NotificationCategoryQueue.notReadBackReason
+        return reason == Self.notReadBackReason
     }
+
+    /// The reason of ``invalidCategory(reason:)`` when a category change was written but reading the categories back
+    /// did not show it (it may still be applied). Domain's own value: the category queue (Data) throws it, and
+    /// ``isCategoryNotReadBack`` reads it (stage 1b review v2, Claude B-2; MP2-23).
+    static let notReadBackReason = "notReadBack: the change was written, but reading the categories back did not show it; it may still be applied"
 
     /// Human-readable error message used in the C Bridge return contract.
     public var errorMessage: String {

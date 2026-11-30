@@ -172,13 +172,14 @@ final class NotificationCategoryQueue: Sendable {
             }
         }
         logger.error("[write] the change was not read back: \(change.logName, privacy: .public)")
-        throw .invalidCategory(reason: Self.notReadBackReason)
+        throw .invalidCategory(reason: NotificationDomainError.notReadBackReason)
     }
 
     /// The reason of the failure when the change was written but never read back: the category may
     /// still be applied. It tells this failure from a check that failed before anything was
-    /// written (stage 1b review v2, Claude B-2).
-    static let notReadBackReason = "notReadBack: the change was written, but reading the categories back did not show it; it may still be applied"
+    /// written (stage 1b review v2, Claude B-2). The value is the Domain's
+    /// (`NotificationDomainError.notReadBackReason`), which ``NotificationDomainError/isCategoryNotReadBack`` reads.
+    static let notReadBackReason = NotificationDomainError.notReadBackReason
 
     /// How many times a change is read back, and the pause between two reads.
     static let readBackAttempts = 3
