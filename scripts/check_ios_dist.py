@@ -42,6 +42,12 @@ and 5.5 of its C ABI design (C-5); part 2, TB-11 runs it:
               _CodeSignature folder
   headers     include/NativeToolkitC/, the capi's Headers/NativeToolkitC/ in
               both slices and the tree's headers are byte for byte the same
+  paths       no file names an absolute path of the machine that built it
+              (/Users/<any name>/, /private/tmp/, /var/folders/, as text or as
+              JSON escapes such as \\/Users\\/): every file is read as bytes,
+              binaries too (c_abi_contract_common.builder_paths_in). A failure
+              names the file, never the path. dist/1.14.0/ios fails here: its
+              *.abi.json name the builder's home folder (macos-c-abi TB-9)
 
 A file that cannot be read fails its check: a check that skips because its
 subject is missing reports agreement it never checked.
@@ -66,7 +72,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from c_abi_contract_common import Report  # noqa: E402
+from c_abi_contract_common import Report, builder_paths_in  # noqa: E402
 from check_c_abi_contract_ios import check_symbols  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -699,6 +705,12 @@ def check_headers(root, dist, version, rep):
     rep.check(not problems, name, "; ".join(problems))
 
 
+def check_paths(dist, rep):
+    name = "paths: no file names an absolute path of the machine that built it (/Users/, /private/tmp/, /var/folders/)"
+    files, hits = builder_paths_in(dist)
+    rep.check(files > 0 and not hits, name, "; ".join(hits) if hits else f"no file was read in {dist}")
+
+
 def parse_arguments(argv):
     with_value = {"--root", "--dist"}
     parsed, rest, positional = {}, list(argv), []
@@ -753,6 +765,7 @@ def main(argv):
     check_privacy(root, dist, version, rep)
     check_signature(dist, version, rep)
     check_headers(root, dist, version, rep)
+    check_paths(dist, rep)
     return 0 if rep.dump() else 1
 
 

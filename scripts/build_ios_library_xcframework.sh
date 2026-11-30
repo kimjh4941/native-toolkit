@@ -551,6 +551,14 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     -framework "${MODULE_SIM_FRAMEWORK}" \
     -output "${XCFRAMEWORK_TARGET}"
 
+  # The ABI descriptors (*.abi.json) that library evolution writes next to the interfaces name the source files
+  # by their absolute paths on the machine that built them (its user name and home folder). No consumer reads
+  # them, so they do not ship; check_ios_dist.py fails a file that names a builder's path (macos-c-abi TB-9).
+  while IFS= read -r _descriptor; do
+    rm -f "${_descriptor}"
+    echo "[package] [${MODULE}] Removed $(basename -- "${_descriptor}") (it names the builder's paths)"
+  done < <(find "${XCFRAMEWORK_TARGET}" -type f -name '*.abi.json')
+
   echo "[done] [${MODULE}] Created ${XCFRAMEWORK_TARGET}"
 
   if [[ "${MODULE}" == "IosLibraryCApi" ]]; then

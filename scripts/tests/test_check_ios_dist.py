@@ -219,7 +219,7 @@ class IosDistCheckTest(unittest.TestCase):
         code, output = self.run_checker()
         self.assertEqual(0, code, output)
         self.assertEqual([], failures(output))
-        self.assertEqual(18, output.count("  OK   "), output)
+        self.assertEqual(19, output.count("  OK   "), output)
         self.assertIn("(134 symbols, 2 architectures)", output)
 
     def test_an_unknown_argument_is_a_usage_error(self):
@@ -409,6 +409,38 @@ class IosDistCheckTest(unittest.TestCase):
     def test_framework_headers_that_differ(self):
         (self.framework("IosLibraryCApi", SIMULATOR) / "Headers" / "NativeToolkitC" / "Share.h").unlink()
         self.assert_only_among("headers")
+
+    # --- paths -----------------------------------------------------------------
+
+    def test_an_abi_descriptor_with_escaped_paths(self):
+        # What library evolution writes next to the interfaces (*.abi.json, JSON escapes); dist/1.14.0/ios has them.
+        descriptor = self.framework("IosLibrary", DEVICE) / "Modules" / "IosLibrary.swiftmodule" / "arm64-apple-ios.abi.json"
+        descriptor.write_text('{"filePath": "\\/Users\\/someone\\/src\\/A.swift"}\n', encoding="utf-8")
+        self.assert_only_among("paths")
+        self.assertNotIn("someone", self.run_checker()[1])
+
+    def test_any_user_name_after_users(self):
+        notes = self.framework("IosLibraryCApi", SIMULATOR) / "Notes.txt"
+        for name in ("a", "build-agent", "x_y.z"):
+            with self.subTest(name=name):
+                notes.write_text(f"/Users/{name}/Library\n", encoding="utf-8")
+                self.assert_only_among("paths")
+                notes.write_text(f"\\/Users\\/{name}\\/Library\n", encoding="utf-8")
+                self.assert_only_among("paths")
+        notes.unlink()
+
+    def test_an_interface_that_names_a_home_folder(self):
+        interface = self.framework("IosLibrary", SIMULATOR) / "Modules" / "IosLibrary.swiftmodule" / \
+            "x86_64-apple-ios-simulator.private.swiftinterface"
+        self.append(interface, "// built in /Users/someone/src\n")
+        self.assert_only_among("paths")
+
+    def test_a_binary_that_names_a_home_folder(self):
+        # A path inside the Mach-O, as strings would print it.
+        self.tool("install_name_tool", "-add_rpath", "/Users/someone/DerivedData/Build/Products/Release-iphoneos",
+                  str(self.binary("IosLibraryCApi", DEVICE)))
+        self.assert_only_among("paths")
+        self.assertIn("ios-arm64/IosLibraryCApi.framework/IosLibraryCApi", self.run_checker()[1])
 
 
 if __name__ == "__main__":

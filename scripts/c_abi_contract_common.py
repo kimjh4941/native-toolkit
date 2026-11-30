@@ -12,13 +12,17 @@ design part 2, 0.3). This module holds what does not depend on the OS:
               share (iOS C ABI design part 1, P1-7), the naming rules, ASCII,
               and the Common.h of any number of OSes against each other
               (Android C ABI design part 1, 5.2).
+  dist        what every dist checker asks of the files it ships: none names
+              an absolute path of the machine that built it (builder_paths_in).
 
 Every function takes the paths it reads; nothing here knows where an OS keeps
 its files.
 """
 
+import io
 import json
 import re
+import zipfile
 from pathlib import Path
 
 # One table of numbers per feature, across the OSes that use it (P1-7).
@@ -29,6 +33,60 @@ OS_ONLY_CONSTANTS = {"Windows": r"^NTK_SYSTEM_CODE_\w+$"}
 # The initializers a public header may give an enum value: a number, or a bit
 # written as 1u << N. Anything else is not guessed at: it is left unread.
 ENUM_VALUE = re.compile(r"(NTK_\w+)\s*=\s*(-?(?:0[xX][0-9A-Fa-f]+|\d+))[uU]?(?:\s*<<\s*(\d+))?")
+
+
+# The builder's machine in a shipped file: a home folder (whoever's: no user name is written here, on macOS
+# or on Windows), the temporary folders, as text and as a JSON string escapes them (the *.abi.json that library evolution
+# writes had the form \/Users\/<name>\/...). Read as bytes, so binaries count as strings would show them.
+BUILDER_PATHS = [re.compile(rb"/Users/[^/\s\"]"), re.compile(rb"\\/Users\\/"), re.compile(rb"/private/tmp/"),
+                 re.compile(rb"\\/private\\/tmp\\/"), re.compile(rb"/var/folders/"), re.compile(rb"\\/var\\/folders\\/"),
+                 # A Windows build's home folder (C:\Users\<name>\), and the same with JSON's doubled backslashes.
+                 re.compile(rb"[A-Za-z]:\\Users\\[^\\\s\"]"), re.compile(rb"[A-Za-z]:\\\\Users\\\\")]
+# Archives a dist ships (AAR, JAR, NuGet): their entries are read too, as their compressed bytes hide them.
+_NESTED_DEPTH = 4
+
+
+def names_builder_path(data):
+    """Whether bytes name an absolute path of the machine that built them."""
+    return any(pattern.search(data) for pattern in BUILDER_PATHS)
+
+
+def _archive_hits(data, label, depth):
+    if depth > _NESTED_DEPTH or not zipfile.is_zipfile(io.BytesIO(data)):
+        return []
+    hits = []
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for entry in archive.infolist():
+                if entry.is_dir():
+                    continue
+                inner = archive.read(entry)
+                where = f"{label}!{entry.filename}"
+                if names_builder_path(inner):
+                    hits.append(where)
+                hits += _archive_hits(inner, where, depth + 1)
+    except (zipfile.BadZipFile, OSError, RuntimeError) as error:
+        hits.append(f"{label}: cannot read the archive ({error})")
+    return hits
+
+
+def builder_paths_in(folder):
+    """(files, hits): the number of files read under folder (symbolic links are not followed) and the files,
+    or archive entries as <file>!<entry>, that name a path of the builder's machine. A hit names the file,
+    never the path found in it. A file that cannot be read is a hit too."""
+    files = sorted(path for path in folder.rglob("*") if path.is_file() and not path.is_symlink()) if folder.is_dir() else []
+    hits = []
+    for path in files:
+        label = str(path.relative_to(folder))
+        try:
+            data = path.read_bytes()
+        except OSError as error:
+            hits.append(f"{label}: cannot read ({error.strerror})")
+            continue
+        if names_builder_path(data):
+            hits.append(label)
+        hits += _archive_hits(data, label, 1)
+    return len(files), hits
 
 
 class Report:
