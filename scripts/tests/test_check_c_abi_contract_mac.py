@@ -173,6 +173,18 @@ class MacCAbiContractChecker(unittest.TestCase):
         # A row with nothing in it would change no count: it fails for its shape alone.
         self.assert_catches("functions", (DESIGN, "| 計 | 104 |", "| 備考 | 0 |\n| 計 | 104 |"))
 
+    def test_a_row_after_the_total(self):
+        """Stage 2a review v1 A-1: 計 is the last row; what follows it, indented or after a blank line, fails."""
+        # `Share.h` with 0 and nothing reads well by itself: only its place after 計 is wrong.
+        for after in ("| `Share.h` | 0 | |", " | 備考 | 0 | |", "\n| `Share.h` | 0 | |", "\n  | x |", "|---|---|---|"):
+            with self.subTest(after=after):
+                self.assert_catches("functions", (DESIGN, "| 計 | 104 | |", "| 計 | 104 | |\n" + after))
+
+    def test_a_row_of_8_1_or_chapter_10_left_after_its_table(self):
+        self.assert_catches("operations", (DESIGN, "| OP-43 | `ntk_share_with_service_async` |",
+                                           "| OP-44 | `ntk_x` | 同期 | `x()` | - |\n\n| OP-43 | `ntk_share_with_service_async` |"))
+        self.assert_catches("behaviours", (DESIGN, "| PR-03 |", "\n| PR-03 |"))
+
     def test_a_total_that_does_not_match(self):
         self.assert_catches("functions", (DESIGN, "| 計 | 104 |", "| 計 | 105 |"))
 
@@ -262,6 +274,17 @@ class MacCAbiContractChecker(unittest.TestCase):
                 self.assert_catches("values", (DESIGN, row, broken))
         self.assert_catches("values", (DESIGN, "| （main 以外からの install） | - |", "| （main 以外からの install） | 0 |"))
 
+    def test_the_last_row_of_a_table_is_read_however_it_is_broken(self):
+        """Stage 2a review v1 A-1: the note row that ends 11.2 has no case, so only the reading of the table
+        can catch it. Indented, it is read (and its number compared); not a row, after a blank line, or with a
+        separator before it, it fails for its shape."""
+        note = "| （main 以外からの install） | - | `WRONG_THREAD` | 16 |"
+        self.assert_passes((DESIGN, note, "   " + note))
+        for broken in ("   " + note.replace("| 16 |", "| 999 |"), note.lstrip("|"), note.rstrip("|"),
+                       "\n" + note, "|---|---|---|---|\n" + note):
+            with self.subTest(broken=broken):
+                self.assert_catches("values", (DESIGN, note, broken))
+
     def test_the_shared_names_of_0_to_5(self):
         self.assert_catches("values: 0 to 5", (DESIGN, "・`OUT_OF_MEMORY`）は全部", "）は全部"))
         self.assert_catches("values: 0 to 5", (DESIGN, "共通の 0〜5（`NONE`・`INVALID_PARAMETER`",
@@ -277,6 +300,13 @@ class MacCAbiContractChecker(unittest.TestCase):
         # With every case still named, the extra one alone.
         self.assert_catches("cases", (DESIGN, "| `unknown` | 1599 | `UNKNOWN` | 4 |\n",
                                       "| `unknown` | 1599 | `UNKNOWN` | 4 |\n| `paused` | 1599 | `UNKNOWN` | 4 |\n"))
+
+    def test_an_unknown_case_with_digits_or_underscores(self):
+        """Stage 2a review v1 A-3: the first column is cases alone, so any name there the enumeration lacks fails."""
+        row = "| `invalidConfiguration` | 1301 | `INVALID_PARAMETER` | 1 |\n"
+        for name in ("invalidConfiguration2", "invalid_configuration"):
+            with self.subTest(name=name):
+                self.assert_catches("cases", (DESIGN, row, row + row.replace("invalidConfiguration", name)))
 
     def test_a_source_that_differs_from_the_swiftinterface(self):
         self.assert_catches("cases", (CLIPBOARD_ERROR, "    case cancelled\n", "    case cancelled\n    case paused\n"))
@@ -380,6 +410,24 @@ class MacCAbiContractChecker(unittest.TestCase):
                     files["Registry.swift"] += line
                 self.assert_catches("copy", before=lambda root, change=change: write_copy(root, change))
 
+    def test_a_line_hidden_in_a_nested_comment(self):
+        """Stage 2a review v1 A-2: Swift block comments nest. A release inside an outer comment that an inner
+        one seems to close is gone from the code, and the copy differs."""
+        line = "        registration.release?(registration.userData)\n"
+        self.assertIn(line, (ROOT / IOS_COMMON / "Registry.swift").read_text(encoding="utf-8"))
+        hidden = "        /* Temporarily disabled:\n           /* Release ownership. */\n" + line + "        // */\n"
+        self.assert_catches("copy", before=lambda root: write_copy(
+            root, lambda files: files.update({"Registry.swift": files["Registry.swift"].replace(line, hidden, 1)})))
+
+    def test_comments_nested_or_in_strings_are_read_as_swift_does(self):
+        """A nested comment that hides nothing passes, and a string with comment marks is code."""
+        def change(files):
+            files["Handle.swift"] = "/* outer /* inner */ still outer */\n" + files["Handle.swift"]
+        self.assert_passes(before=lambda root: write_copy(root, change))
+        def changed_string(files):
+            files["Handle.swift"] += 'let marks = "/* not a comment // either"\n'
+        self.assert_catches("copy", before=lambda root: write_copy(root, changed_string))
+
     def test_an_unmarked_addition_in_registry(self):
         self.assert_catches("copy", before=lambda root: write_copy(
             root, lambda files: files.update({"Registry.swift": files["Registry.swift"] + "func a() {}\n"})))
@@ -462,7 +510,7 @@ class Readers(unittest.TestCase):
         _, _, problems = c_abi_contract_common.section_8_2_by_header(design, self.OPS, self.HANDLES, {"B.h": set()})
         self.assertTrue(problems)
         _, _, problems = c_abi_contract_common.section_8_2_by_header("### 8.2 x\n\nnothing\n", self.OPS, self.HANDLES)
-        self.assertEqual(problems, ["8.2 has no rows"])
+        self.assertEqual(problems, ["### 8.2: no table with rows"])
 
     def test_a_table_swift_case_first(self):
         design = ("### 11.1 x\n\n| Swift の case | `errorCode` | C の名前 | 番号 |\n|---|---|---|---|\n"
@@ -470,7 +518,32 @@ class Readers(unittest.TestCase):
         rows, problems = c_abi_contract_common.error_mapping_rows(design, "### 11.1")
         self.assertEqual((rows, problems), ([("a", 1, "NONE", 0), (None, None, "OTHER", 2)], []))
         rows, problems = c_abi_contract_common.error_mapping_rows("### 11.1 x\n", "### 11.1")
-        self.assertEqual(problems, ["no table under ### 11.1"])
+        self.assertEqual(problems, ["### 11.1: no table with rows"])
+
+    def test_a_strict_table(self):
+        strict = c_abi_contract_common.strict_table_rows
+        table = "### H\n\ntext\n\n| a | b |\n|---|---|\n| 1 | 2 |\n  | 3 | 4 |\n\nmore text\n\n## Next\n| x | y |\n"
+        self.assertEqual(strict(table, "### H"), ([["1", "2"], ["3", "4"]], []))
+        for broken in (table.replace("\n\nmore text", "\n\n| 5 | 6 |\nmore text"),
+                       table.replace("| 1 | 2 |", "| 1 | 2"), table.replace("| 1 | 2 |", "|---|---|"),
+                       table.replace("|---|---|\n", ""), table.replace("text\n\n| a", "x | y | z\n\n| a"),
+                       table.replace("more text", "5 | 6 | 7")):
+            with self.subTest(broken=broken):
+                self.assertTrue(strict(broken, "### H")[1])
+        self.assertEqual(strict("### H\n\nnothing\n", "### H")[1], ["### H: no table with rows"])
+        self.assertTrue(strict("x\n", "### H")[1])
+
+    def test_comments_read_as_swift_reads_them(self):
+        strip = check_c_abi_contract_ios.without_comments
+        for source, kept in (("a /* x /* y */ z */ b", "a  b"),
+                             ("x\n/* a\n /* b */\ncall()\n// */\ny", "x\n\n\n\n\ny"),
+                             ('let s = "// not /* a comment" // c', 'let s = "// not /* a comment" '),
+                             ('let s = "a\\(f("/*")) b" /* c */', 'let s = "a\\(f("/*")) b" '),
+                             ('let r = #"a "/*" \\(x)"# // c', 'let r = #"a "/*" \\(x)"# '),
+                             ('let m = """\n/* in */\n"""\nz', 'let m = """\n/* in */\n"""\nz'),
+                             ('let e = "a\\"//b" // c', 'let e = "a\\"//b" ')):
+            with self.subTest(source=source):
+                self.assertEqual(strip(source), kept)
 
     def test_calls_read_as_selectors(self):
         selector = check_c_abi_contract_ios.call_selector

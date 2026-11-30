@@ -101,6 +101,7 @@ MAC = {
     "SWIFT_CALLS": True,
     # 基本情報: **公開 OP**: OP-01〜OP-43 の **43 件**
     "OPS_CLAIM": r"OP-01〜OP-\d+ の \*\*(\d+) 件\*\*",
+    "STRICT_TABLES": True,
     "LEDGER": "受け口の帳簿",
     "LEDGER_LISTED": False,
     "FUNCTIONS_TABLE": "header",

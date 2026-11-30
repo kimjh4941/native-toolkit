@@ -218,6 +218,9 @@ IOS = {
     "OWNER_BY_FEATURE": None,
     "SWIFT_CALLS": False,
     "OPS_CLAIM": r"8\.1 の (\d+) 操作",
+    # Whether 8.1 is read by strict_table_rows too (the macOS design; the other
+    # tables of a design written so are read by readers that use it).
+    "STRICT_TABLES": False,
     # The row of 8.1 whose function the receiver answers from its own ledger,
     # with no Swift entry to call, and whether 8.1 lists those rows in a sentence.
     "LEDGER": "受け口の帳簿",
@@ -527,6 +530,8 @@ def check_operations(design, expected, rep):
     for op, function in sorted(ops.items()):
         if function not in expected["function"]:
             problems.append(f"{op} names {function}, which Appendix A does not declare")
+    if STRICT_TABLES:
+        problems += common.strict_table_rows(design, "### 8.1")[1]
     rep.check(not problems and ops, f"{name} ({len(ops)} operations)", "; ".join(problems) or "8.1 is empty")
 
 
@@ -682,8 +687,8 @@ def check_behaviour_kinds(design, expected, listed, rep):
     ops = common.c_functions_of_ops(design, OPS_C_COLUMN)
     functions = expected["function"]
     types = set(expected["typedef"]) | set(expected["struct"]) | set(expected["callback"])
-    problems, named, kinds, by_prefix = [], {}, {}, {prefix: [] for prefix in KINDS_OF}
-    rows = table_rows(design, "## 10.")
+    named, kinds, by_prefix = {}, {}, {prefix: [] for prefix in KINDS_OF}
+    rows, problems = common.strict_table_rows(design, "## 10.")
     for cells in rows:
         where = cells[0] if cells else "an empty row"
         if len(cells) != 5:
@@ -826,7 +831,11 @@ def check_cases(design, rep):
             problems.append(f"{heading} does not name {enumeration}.{', .'.join(missing)}")
         # The other way: a name written as a case is one. Names with _ or digits
         # (struct_size, CLIPBOARD_..., a commit) and other types are not written so.
-        stale = sorted(token for token in cited - set(cases) - NOT_ERROR_CASES if re.fullmatch(r"[a-z][A-Za-z]*", token))
+        if ERROR_TABLE == "case":
+            # The column holds cases alone: every name there that is not one is stale, however it is spelt.
+            stale = sorted(cited - set(cases))
+        else:
+            stale = sorted(token for token in cited - set(cases) - NOT_ERROR_CASES if re.fullmatch(r"[a-z][A-Za-z]*", token))
         if stale:
             problems.append(f"{heading} names .{', .'.join(stale)}, which {enumeration} does not have")
         compared += len(cases)
@@ -1285,9 +1294,75 @@ COPY_MARK = re.compile(r"^\s*//\s*(BEGIN|END)\b.*\bonly\b.*$", re.I)
 
 
 def without_comments(text):
-    """Swift text with its comments gone and its string literals kept."""
-    pattern = re.compile(r'"(?:[^"\\\n]|\\.)*"|/\*.*?\*/|//[^\n]*', re.S)
-    return pattern.sub(lambda m: m.group(0) if m.group(0).startswith('"') else "", text)
+    """Swift text with its comments gone and its string literals kept.
+
+    The text is read as Swift reads it: a block comment ends at the */ that
+    closes its own /* however deep they nest; // and /* inside a string
+    literal (single-line, multi-line between three quotes, or raw with #) are
+    the string's; an interpolation \\( ... ) inside a string is code again, with strings of
+    its own. The newlines of a block comment are kept, so the lines stay
+    where they were."""
+    out, i, n = [], 0, len(text)
+    # What is open: ("string", the closing delimiter, the escape that starts an
+    # interpolation) or ("code", the depth of the parentheses of an
+    # interpolation). The bottom is the file's code.
+    stack = [("code", None)]
+    while i < n:
+        kind = stack[-1][0]
+        if kind == "code":
+            if text.startswith("//", i):
+                end = text.find("\n", i)
+                i = n if end < 0 else end
+                continue
+            if text.startswith("/*", i):
+                depth, i = 1, i + 2
+                while i < n and depth:
+                    if text.startswith("/*", i):
+                        depth, i = depth + 1, i + 2
+                    elif text.startswith("*/", i):
+                        depth, i = depth - 1, i + 2
+                    else:
+                        if text[i] == "\n":
+                            out.append("\n")
+                        i += 1
+                continue
+            opening = re.compile(r'(#*)("""|")').match(text, i)
+            if opening:
+                hashes, quote = opening.group(1), opening.group(2)
+                out.append(opening.group(0))
+                stack.append(("string", quote + hashes, "\\" + hashes))
+                i = opening.end()
+                continue
+            char = text[i]
+            if stack[-1][1] is not None:
+                if char == "(":
+                    stack[-1] = ("code", stack[-1][1] + 1)
+                elif char == ")":
+                    if stack[-1][1] == 0:
+                        stack.pop()
+                        out.append(char)
+                        i += 1
+                        continue
+                    stack[-1] = ("code", stack[-1][1] - 1)
+            out.append(char)
+            i += 1
+            continue
+        _, closing, escape = stack[-1]
+        if text.startswith(closing, i):
+            out.append(closing)
+            stack.pop()
+            i += len(closing)
+        elif text.startswith(escape + "(", i):
+            out.append(escape + "(")
+            stack.append(("code", 0))
+            i += len(escape) + 1
+        elif text.startswith(escape, i) and i + len(escape) < n:
+            out.append(text[i:i + len(escape) + 1])
+            i += len(escape) + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def copy_lines(text):

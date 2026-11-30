@@ -301,6 +301,76 @@ def table_rows(text, heading):
     return rows[1:] if rows else []
 
 
+TABLE_SEPARATOR = re.compile(r"\|(?:\s*:?-+:?\s*\|)+")
+
+
+def table_like(line):
+    """Whether a line reads as a row of a table: it starts with | once its
+    indentation is gone, or it has two | or more outside backticks."""
+    stripped = line.strip()
+    return stripped.startswith("|") or re.sub(r"`[^`]*`", "", stripped).count("|") >= 2
+
+
+def strict_table_rows(text, heading):
+    """The rows of the one table of the section under a heading line, and
+    what does not read as that table (macOS part 2; table_rows passes over
+    such lines).
+
+    The section runs from the line that starts with heading to the next
+    heading line. Its table is the first run of lines that start with | once
+    their indentation is gone (indentation is read as none): a header row, a
+    separator row, then the rows, each ending with |. A separator anywhere
+    else, a row that does not end with |, and any line of the section after
+    the table that reads as a row (table_like) are problems, not lines to
+    pass over."""
+    match = re.search(rf"^{re.escape(heading)}", text, re.M)
+    if match is None:
+        return [], [f"no heading {heading}"]
+    lines = text[match.end():].splitlines()[1:]
+    section = []
+    for line in lines:
+        if line.startswith("#"):
+            break
+        section.append(line)
+    rows, problems, state = [], [], "before"
+    for number, line in enumerate(section, 1):
+        stripped = line.strip()
+        is_row = stripped.startswith("|")
+        if state == "before":
+            if not is_row:
+                if table_like(line):
+                    problems.append(f"{heading}: '{stripped}' reads as a row outside the table")
+                continue
+            state = "header"
+        if state in ("header", "separator", "rows"):
+            if not is_row:
+                state = "after"
+            elif not stripped.endswith("|") or stripped == "|":
+                problems.append(f"{heading}: the row '{stripped}' does not end with |")
+                continue
+        if state == "header":
+            if TABLE_SEPARATOR.fullmatch(stripped):
+                problems.append(f"{heading}: the table has no header row")
+            state = "separator"
+            continue
+        if state == "separator":
+            if not TABLE_SEPARATOR.fullmatch(stripped):
+                problems.append(f"{heading}: the second row '{stripped}' is not a separator")
+            state = "rows"
+            continue
+        if state == "rows":
+            if TABLE_SEPARATOR.fullmatch(stripped):
+                problems.append(f"{heading}: a separator '{stripped}' inside the table")
+                continue
+            rows.append([c.strip() for c in stripped.strip("|").split("|")])
+            continue
+        if table_like(line):
+            problems.append(f"{heading}: '{stripped}' reads as a row after the table ended")
+    if state in ("before", "header", "separator"):
+        problems.append(f"{heading}: no table with rows")
+    return rows, problems
+
+
 def backticked(cell):
     return re.findall(r"`([^`]+)`", cell)
 
@@ -432,14 +502,16 @@ def section_8_2_by_header(design, ops, handles, declared_in=None):
 
     A row's header is a `X.h`, with a note in （） after it if any; its count
     is a number, and the names of its functions cell (function_cell) must be
-    that many. The row 計 gives the total. A row of another shape is a problem,
+    that many. The row 計 gives the total and is the last. The table is read by
+    strict_table_rows. A row of another shape is a problem,
     not a row to skip. declared_in maps a header to the functions Appendix A
     declares in it, so that a row cannot name another header's function."""
-    names, problems, total = [], [], None
-    rows = table_rows(design, "### 8.2")
-    if not rows:
-        problems.append("8.2 has no rows")
+    names, total = [], None
+    rows, problems = strict_table_rows(design, "### 8.2")
     for cells in rows:
+        if total is not None:
+            problems.append(f"the row '{' | '.join(cells)}' follows the row 計")
+            continue
         if len(cells) != 3:
             problems.append(f"the row '{' | '.join(cells)}' has {len(cells)} columns, not 3")
             continue
@@ -448,8 +520,6 @@ def section_8_2_by_header(design, ops, handles, declared_in=None):
             problems.append(f"the row '{header}' gives '{count}' as its count")
             continue
         if header == "計":
-            if total is not None:
-                problems.append("8.2 has two rows 計")
             total = int(count)
             if cell:
                 problems.append(f"the row 計 has '{cell}' in its functions cell")
@@ -481,12 +551,11 @@ def error_mapping_rows(design, heading):
     Each row is (case, errorCode, NAME, number). The case is `name`, with a
     note in （） after it if any, or None for a row whose first cell is only a
     note in （）, which then has - as its errorCode. NAME is written `NAME`,
-    with a note in （） after it if any. A row of another shape is a problem,
+    with a note in （） after it if any. The table is read by
+    strict_table_rows. A row of another shape is a problem,
     not a row to skip."""
-    rows, problems = [], []
-    found = table_rows(design, heading)
-    if not found:
-        problems.append(f"no table under {heading}")
+    rows = []
+    found, problems = strict_table_rows(design, heading)
     for cells in found:
         where = f"{heading} '{' | '.join(cells)}'"
         if len(cells) != 4:
