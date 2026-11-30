@@ -371,7 +371,11 @@ class MacCAbiContractChecker(unittest.TestCase):
         output = self.assert_passes(before=write_copy)
         self.assertIn("OK   copy:", output)
         self.assertIn("(10 files, 0 marked blocks)", output)
-        self.assert_passes(before=write_copy, arguments=("--design-only", "--require-complete"))
+        # --require-complete also asks for an empty NOT_IMPLEMENTED_YET, which fills from TB-1 to TB-8: only the copy is
+        # looked at here.
+        output, _ = self.run_tree(before=write_copy, arguments=("--design-only", "--require-complete"))
+        self.assertIn("OK   copy:", output)
+        self.assertFalse([line for line in failures(output) if not reports(line, "complete")], output)
 
     def test_comments_may_differ(self):
         def change(files):
@@ -430,10 +434,6 @@ class MacCAbiContractChecker(unittest.TestCase):
         self.assert_catches("copy", before=lambda root: write_copy(
             root, lambda files: files.update({"Registry.swift": files["Registry.swift"].replace(line, hidden, 1)})))
 
-    def test_comments_nested_or_in_strings_are_read_as_swift_does(self):
-        """A nested comment that hides nothing passes, and a string with comment marks is code."""
-        def change(files):
-            files["Handle.swift"] = "/* outer /* inner */ still outer */\n" + files["Handle.swift"]
     def test_a_comment_or_a_string_that_does_not_close(self):
         """Stage 2a review v2 A-1: a copy that ends inside a block comment (outer or inner) or a string fails,
         where it would otherwise read as the same code."""
@@ -460,6 +460,10 @@ class MacCAbiContractChecker(unittest.TestCase):
             files["Handle.swift"] = files["Handle.swift"].replace(literal, "\n\n" + literal[:-1] + "   \n", 1)
         self.assert_passes((source, anchor, literal + anchor), before=lambda root: write_copy(root, code_only))
 
+    def test_comments_nested_or_in_strings_are_read_as_swift_does(self):
+        """A nested comment that hides nothing passes, and a string with comment marks is code."""
+        def change(files):
+            files["Handle.swift"] = "/* outer /* inner */ still outer */\n" + files["Handle.swift"]
         self.assert_passes(before=lambda root: write_copy(root, change))
         def changed_string(files):
             files["Handle.swift"] += 'let marks = "/* not a comment // either"\n'
@@ -561,20 +565,16 @@ class Readers(unittest.TestCase):
         strict = c_abi_contract_common.strict_table_rows
         table = "### H\n\ntext\n\n| a | b |\n|---|---|\n| 1 | 2 |\n  | 3 | 4 |\n\nmore text\n\n## Next\n| x | y |\n"
         self.assertEqual(strict(table, "### H"), ([["1", "2"], ["3", "4"]], []))
+        self.assertEqual(strict(table.replace("| 1 | 2 |", "|| 1 | 2 |"), "### H")[0][0], ["", "1", "2"])
         for broken in (table.replace("\n\nmore text", "\n\n| 5 | 6 |\nmore text"),
                        table.replace("| 1 | 2 |", "| 1 | 2"), table.replace("| 1 | 2 |", "|---|---|"),
                        table.replace("|---|---|\n", ""), table.replace("text\n\n| a", "x | y | z\n\n| a"),
                        table.replace("more text", "5 | 6 | 7")):
-        self.assertEqual(strict(table.replace("| 1 | 2 |", "|| 1 | 2 |"), "### H")[0][0], ["", "1", "2"])
             with self.subTest(broken=broken):
                 self.assertTrue(strict(broken, "### H")[1])
         self.assertEqual(strict("### H\n\nnothing\n", "### H")[1], ["### H: no table with rows"])
         self.assertTrue(strict("x\n", "### H")[1])
 
-    def test_comments_read_as_swift_reads_them(self):
-        strip = check_c_abi_contract_ios.without_comments
-        for source, kept in (("a /* x /* y */ z */ b", "a  b"),
-                             ("x\n/* a\n /* b */\ncall()\n// */\ny", "x\n\n\n\n\ny"),
     def test_what_does_not_close_and_the_lines_compared(self):
         lexed = check_c_abi_contract_ios.swift_lexed
         for source in ("a /* x", "a /* x /* y */", 'let s = "abc', 'let s = "a\\(f(', 'let m = """\nx'):
@@ -589,6 +589,10 @@ class Readers(unittest.TestCase):
         lines("/* open", problems, "F.swift")
         self.assertEqual(problems, ["F.swift: line 1: a block comment does not close (1 open)"])
 
+    def test_comments_read_as_swift_reads_them(self):
+        strip = check_c_abi_contract_ios.without_comments
+        for source, kept in (("a /* x /* y */ z */ b", "a  b"),
+                             ("x\n/* a\n /* b */\ncall()\n// */\ny", "x\n\n\n\n\ny"),
                              ('let s = "// not /* a comment" // c', 'let s = "// not /* a comment" '),
                              ('let s = "a\\(f("/*")) b" /* c */', 'let s = "a\\(f("/*")) b" '),
                              ('let r = #"a "/*" \\(x)"# // c', 'let r = #"a "/*" \\(x)"# '),

@@ -117,3 +117,34 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | A-3 | case が先の 11 章で、古い case を探す正規表現が英字だけなので、数字や `_` を含む未知の case を見逃す | `ERROR_TABLE == "case"` では `cited - set(cases)` をそのまま落とす。iOS の説明の列向けの選別は従来の分岐に残した |
 
 確かめ: 足した試験は、11.2 の末尾の注記の行の 6 通りの壊し方（字下げは読んで番号を比べる）、8.2 の「計」の後の 5 通り、8.1 と 10 章の表の後に残った行、入れ子のコメントで release を隠す（`FAIL copy`）と、隠さない入れ子のコメントは通る、文字列の中のコメントの記号は比べる、`invalidConfiguration2`・`invalid_configuration` の行、読み取りの単体試験 2 件。新しい規則 5 か所（厳密な抽出、「計」が最後、入れ子の深さ、文字列を保つ、古い case の選別をしない）を 1 つずつ外すと macOS の自己テストが落ちる。`test_check_*.py` は全件通る。iOS（引数なし、`--design-only`、dist の 2 スライス）・Android（2 通り）・Windows・macOS の照合の出力は `9997ff97` と同じ。
+
+## 3. TB-1 `MacLibraryCApi` の本番の形・5 つの公開ヘッダー・`ntk_notification_install`（第 2 部 13 章。2026-11-30）
+
+この Mac ではビルドと照合だけ（テストは流していない）。`MacLibrary` のソースと監査表の木（`mac/MacWorkspace.xcworkspace` を含む）には触れていない。
+
+### 3.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `mac/MacLibraryCApi/include/NativeToolkitC/*.h` | 付録 A の宣言そのままに Doxygen を付けた（各宣言の前に説明、機能のヘッダーの頭にスレッド・完了・`release`・`struct_size` などの規則）。`Common.h` は iOS の `Common.h` の説明の iOS を macOS に替えたもの（宣言と前処理の行は付録 A と同じ） |
+| `mac/MacLibraryCApi/MacLibraryCApi/module.modulemap`、`MacLibraryCApi.exp` | iOS と同じ形（`framework module MacLibraryCApi`、`_ntk_*`） |
+| `MacLibraryCApi/Notification/NotificationEntry.swift`・`NotificationReceiver.swift` | `ntk_notification_install`: main 以外は `WRONG_THREAD`（16）で何もしない。main では `MacNotificationManager.shared.installDelegate()`。`installed`・`alreadyInstalled`・`reinstalled` は `NONE`、`unavailable` は `NOT_SUPPORTED`、知らない case は `UNKNOWN`。ログは `Common/` の `CApiLog` が来るまで（TB-2）受け口のファイルの `Logger`。版の確かめ（`VersionCheck`）は `Common/` と一緒に TB-2 |
+| `mac/MacLibraryCApi/MacLibraryCApi.xcodeproj` | framework の target 1 つ（iOS の TB-1 の形から試験の target を除いたもの）。設定は第 1 部 5.4・第 2 部 5.6（版付き、`EXPORTED_SYMBOLS_FILE`、rpath の 3 つ、`PUBLIC_HEADERS_FOLDER_PATH = $(CONTENTS_FOLDER_PATH)/Headers/NativeToolkitC`、Release で Swift のモジュールを配らない、Debug だけ `@testable` の 2 つ、bundle id、2.0.0、macOS 15.0）。`DEVELOPMENT_TEAM` は書いていない（私物。署名する人が足す） |
+| 同上の集約の target `MacLibraryCApiHeadersLink` | 版付きの framework で Xcode が作らない最上位の `Headers` のリンクを、framework の target より前に作る（第 1 部 MP1-3、1a-1）。framework の target の中の script の段にすると、script の sandbox を切ったときは警告（Copy Headers が遅れる）、切らないと module の検証の段が先に走ってヘッダーが見えずに落ちたため、依存の target にした |
+| `mac/MacLibraryCApiTests/StructLayoutTests.m` | 18 の構造体と 121 の欄の `sizeof`・`offsetof`（LP64 の規則で宣言から計算した数。照合が arm64 と x86_64 で組む）。この file を組む試験の target は TB-2 |
+| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` に 103 の関数（8.2 の 104 から `ntk_notification_install` を除いたもの） |
+
+### 3.2 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile`（`--design-only` なし） | 0 で終わる。104 関数、341 の宣言、ヘッダーだけのコンパイル 42 回（5 つのヘッダー × framework と写しの 2 通り × C99・C11・C++・Objective-C と、layout の試験の 2 スライス）、layout 18 構造体・121 欄、設定、install の 4 case、入口 1 of 104。写しは SKIP（TB-2）、complete は SKIP（103） |
+| 同上に Release の framework の本体を `--library`（`--architectures arm64,x86_64`） | `symbols` が通る（`_ntk_notification_install` だけ、2 つのアーキテクチャ） |
+| ビルド（Xcode 26.6、Debug と Release、`generic/platform=macOS`） | エラー 0、警告 0。Release の本体は `_ntk_notification_install` だけを書き出し、Swift のモジュールを持たない。依存は `@rpath/MacLibrary.framework/Versions/A/MacLibrary`、Foundation、`/usr/lib/swift/*` |
+| Xcode 26.3 | `MacLibraryCApi` は組めない（`@c` が無い。企画 0 章と同じ）。第 2 部 5.6 のとおり capi は 26.6 で組む。`MacLibrary` は変えていない |
+| iOS の照合 | macOS のヘッダーができたので、番号の行が `the macOS Appendix A reads whole` から `the macOS headers read whole` に変わった。ほかは同じ |
+| 自己テスト | `test_check_*.py` 全件。macOS の写しの試験の 1 件を、`--require-complete` で写しの行だけを見る形に直した（`NOT_IMPLEMENTED_YET` が TB-8 まで空でないため） |
+
+### 3.3 親に決めてほしいこと
+
+- `mac/MacWorkspace.xcworkspace` に `MacLibraryCApi.xcodeproj` を足すと、監査表の木（`treeHash`）が変わり、レビューが失効する。今回は足さず、scratchpad の作業用の workspace（`MacLibrary` と `MacLibraryCApi` の 2 つ）で組んだ。足すなら、監査表の取り直しとレビューと一緒に（TB-2 の試験の target を足すときにまとめるのがよい）
