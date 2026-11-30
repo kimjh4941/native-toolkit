@@ -1,0 +1,433 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build the smoke of the macOS C ABI (mac/MacLibraryCApiSmoke; C ABI design part 2, 12.4 and 12.5; plan 7)
+# against a build of the distributable, and run it in a qualified VM.
+#
+# Usage:
+#   DEVELOPER_DIR=<Xcode>/Contents/Developer ./scripts/run_mac_capi_smoke.sh build --dist <folder> --work <new folder>
+#   ./scripts/run_mac_capi_smoke.sh run --work <folder> [--arch arm64|x86_64|both]        (in the VM only)
+#   ./scripts/run_mac_capi_smoke.sh panel-share --work <folder> [--variant <name>]         (in the VM only)
+#   DEVELOPER_DIR=<Xcode 26.3>/Contents/Developer ./scripts/run_mac_capi_smoke.sh interface --dist <folder> --work <new folder>
+#
+#   build        on the host, with the Xcode DEVELOPER_DIR names (part 2, 12.5: 26.6, the one that builds
+#                the distributable, and 26.3, the lowest a user may have; this script never switches Xcode).
+#                --dist is the folder with mac-native-toolkit-<v>.xcframework and mac-native-toolkit-capi-<v>
+#                .xcframework (dist/<release>/mac or the --output-dir of build_xcode26_library_xcframework.sh).
+#                --work is a folder that does not exist yet: the smoke's sources and the two xcframeworks are
+#                copied there and every variant is built there, ad hoc ("-", no key, no certificate, no team),
+#                so the build reaches nothing else of the repository. It runs nothing.
+#   run          in a VM that qualifies under agent-rules/device-testing.md (it refuses to run on a machine
+#                whose kern.hv_vmm_present is not 1), on a --work folder built by "build" and sent with tar over
+#                ssh (scp -r would turn the frameworks' links into copies). It shows a window, an alert and
+#                writes a named pasteboard of its own; it reads no general pasteboard and sends nothing.
+#   panel-share  in the VM, the sandbox step of plan 7 (decisions 8.6): an open panel in which a person (or a
+#                UI test) chooses a file, which the smoke reads again later and shares through the picker,
+#                which the person closes without choosing a service. Default variant: sandbox.
+#   interface    on the host, builds only (part 2, 12.5): the Xcode DEVELOPER_DIR names (26.3) verifies the
+#                swiftinterface of the distributable's MacLibrary.framework for arm64 and x86_64, and compiles
+#                and links mac/MacLibraryCApiSmoke/InterfaceConsumer/consumer.swift against it. Runs nothing.
+#
+# The variants (part 2, 12.4: Hardened Runtime and the sandbox, Library Validation's positive and negative case):
+#   plain                  no Hardened Runtime, no sandbox                          expected to run
+#   hardened               Hardened Runtime, ad hoc: Library Validation refuses the ad-hoc frameworks (no Team
+#                          ID)                                                      expected NOT to load
+#   hardened-dlv           Hardened Runtime with com.apple.security.cs.disable-library-validation
+#                                                                                   expected to run
+#   sandbox                App Sandbox (user-selected files read-only)              expected to run
+#   sandbox-hardened-dlv   App Sandbox and Hardened Runtime with disable-library-validation
+#                                                                                   expected to run
+# The positive case of Library Validation (the app and the frameworks signed by the same Team) needs a signing
+# certificate, which this script never uses: it is not built here (see the TB-9 notes).
+#
+# What "build" checks per variant: the app is arm64 and x86_64; it embeds exactly MacLibrary.framework and
+# MacLibraryCApi.framework, both with their links (Versions/Current); its own binary needs no Swift library,
+# needs @rpath/MacLibraryCApi.framework/Versions/A/MacLibraryCApi and imports nothing of MacLibrary's Swift
+# API; codesign --verify --deep --strict passes; the effective entitlements and the Hardened Runtime flag are
+# the variant's (disable-library-validation only where named); the embedded frameworks are signed ad hoc with
+# no Team. It writes the records to <work>/records/ and a summary to <work>/summary-build.txt.
+# What "run" checks: per variant and architecture, the app's binary run with --load-only prints the versions
+# (or, for "hardened", is refused by dyld for its Team ID); then the app opened with open(1) prints
+# "SMOKE RESULT PASS failures=0" with no "SMOKE FAIL", and its architecture is the one asked for.
+# Exit status 1 when anything failed.
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+ROOT_DIR="$(cd -- "${SCRIPT_DIR}/.." >/dev/null 2>&1 && pwd)"
+SMOKE_DIR="${ROOT_DIR}/mac/MacLibraryCApiSmoke"
+APP="MacLibraryCApiSmoke"
+VARIANTS=(plain hardened hardened-dlv sandbox sandbox-hardened-dlv)
+# How long one launch may take before it counts as hung; NTK_SMOKE_LAUNCH_SECONDS shortens it.
+LAUNCH_SECONDS="${NTK_SMOKE_LAUNCH_SECONDS:-120}"
+
+usage() {
+  sed -n '4,52p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+COMMAND="${1:-}"
+[[ $# -gt 0 ]] && shift
+DIST=""
+WORK=""
+ARCH="both"
+VARIANT="sandbox"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dist) DIST="${2:?--dist needs a value}"; shift 2 ;;
+    --work) WORK="${2:?--work needs a value}"; shift 2 ;;
+    --arch) ARCH="${2:?--arch needs a value}"; shift 2 ;;
+    --variant) VARIANT="${2:?--variant needs a value}"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Error: unknown argument: $1" >&2; usage; exit 2 ;;
+  esac
+done
+
+FAILED=0
+SUMMARY=()
+record() {
+  SUMMARY+=("$1 $2${3:+: $3}")
+  if [[ "$1" == "FAIL" ]]; then
+    FAILED=1
+  fi
+}
+
+# The settings of a variant: Hardened Runtime and the entitlements file.
+variant_settings() {
+  case "$1" in
+    plain) echo "ENABLE_HARDENED_RUNTIME=NO" ;;
+    hardened) echo "ENABLE_HARDENED_RUNTIME=YES" ;;
+    hardened-dlv) echo "ENABLE_HARDENED_RUNTIME=YES CODE_SIGN_ENTITLEMENTS=${APP}/DisableLibraryValidation.entitlements" ;;
+    sandbox) echo "ENABLE_HARDENED_RUNTIME=NO CODE_SIGN_ENTITLEMENTS=${APP}/Sandbox.entitlements" ;;
+    sandbox-hardened-dlv) echo "ENABLE_HARDENED_RUNTIME=YES CODE_SIGN_ENTITLEMENTS=${APP}/SandboxDisableLibraryValidation.entitlements" ;;
+    *) return 1 ;;
+  esac
+}
+
+app_path() {
+  printf '%s' "${WORK}/dd-$1/Build/Products/Release/${APP}.app"
+}
+
+# ---- build -------------------------------------------------------------------------------------
+
+check_app() {
+  local variant=$1 app=$2 records="${WORK}/records/$1"
+  local embedded own imported entitlements flags fw text
+  mkdir -p "${records}"
+  if ! archs="$(lipo -archs "${app}/Contents/MacOS/${APP}")"; then
+    record FAIL "${variant} architectures" "lipo -archs failed"
+  elif [[ "$(tr ' ' '\n' <<<"${archs}" | sort | tr '\n' ' ')" == "arm64 x86_64 " ]]; then
+    record PASS "${variant} architectures" "${archs}"
+  else
+    record FAIL "${variant} architectures" "${archs}"
+  fi
+  embedded="$(cd "${app}/Contents/Frameworks" 2>/dev/null && ls | sort | tr '\n' ' ')"
+  if [[ "${embedded}" == "MacLibrary.framework MacLibraryCApi.framework " ]]; then
+    record PASS "${variant} embeds" "${embedded}"
+  else
+    record FAIL "${variant} embeds" "${embedded:-nothing}"
+  fi
+  for fw in MacLibrary MacLibraryCApi; do
+    if [[ -L "${app}/Contents/Frameworks/${fw}.framework/Versions/Current" && -L "${app}/Contents/Frameworks/${fw}.framework/${fw}" ]]; then
+      record PASS "${variant} ${fw}.framework keeps its links"
+    else
+      record FAIL "${variant} ${fw}.framework keeps its links" "Versions/Current or the binary at the top is not a link"
+    fi
+    # Ad hoc, by Xcode's embed step (CodeSignOnCopy): no Authority, no Team.
+    text="$(codesign -dv --verbose=4 "${app}/Contents/Frameworks/${fw}.framework" 2>&1 || true)"
+    grep -E '^(Identifier|Format|CodeDirectory|Signature|TeamIdentifier|Runtime Version)' <<<"${text}" > "${records}/${fw}-signature.txt" || true
+    if grep -q '^Signature=adhoc$' <<<"${text}" && grep -q '^TeamIdentifier=not set$' <<<"${text}" && ! grep -q '^Authority=' <<<"${text}"; then
+      record PASS "${variant} ${fw}.framework is signed ad hoc, no Team"
+    else
+      record FAIL "${variant} ${fw}.framework is signed ad hoc, no Team" "see records/${variant}/${fw}-signature.txt"
+    fi
+  done
+  # Each tool's status is read before its output: a failed tool must not read as "nothing found".
+  if ! own="$(otool -L "${app}/Contents/MacOS/${APP}")"; then
+    record FAIL "${variant} needs no Swift library" "otool -L failed"
+  elif grep -q 'libswift' <<<"$(sed 1d <<<"${own}")"; then
+    record FAIL "${variant} needs no Swift library" "$(grep libswift <<<"${own}" | tr -s ' \t' ' ')"
+  elif ! grep -q '@rpath/MacLibraryCApi.framework/Versions/A/MacLibraryCApi' <<<"${own}"; then
+    record FAIL "${variant} needs MacLibraryCApi" "it does not"
+  else
+    record PASS "${variant} needs no Swift library"
+  fi
+  if ! imported="$(nm -u -arch all "${app}/Contents/MacOS/${APP}")" || [[ -z "${imported}" ]]; then
+    record FAIL "${variant} imports nothing of MacLibrary" "nm -u failed or listed nothing"
+  elif grep -q '\$s10MacLibrary' <<<"${imported}"; then
+    record FAIL "${variant} imports nothing of MacLibrary" "$(grep -c '\$s10MacLibrary' <<<"${imported}") Swift symbols"
+  else
+    record PASS "${variant} imports nothing of MacLibrary"
+  fi
+  if codesign --verify --deep --strict "${app}" 2> "${records}/verify.txt"; then
+    record PASS "${variant} codesign --verify --deep --strict"
+  else
+    record FAIL "${variant} codesign --verify --deep --strict" "see records/${variant}/verify.txt"
+  fi
+  # The effective entitlements and flags of the app (plan 7: what Library Validation was checked with).
+  entitlements="$(codesign -d --entitlements - --xml "${app}" 2>/dev/null || true)"
+  printf '%s\n' "${entitlements}" > "${records}/entitlements.plist"
+  text="$(codesign -dv --verbose=4 "${app}" 2>&1 || true)"
+  grep -E '^(Identifier|Format|CodeDirectory|Signature|TeamIdentifier|Runtime Version)' <<<"${text}" > "${records}/app-signature.txt" || true
+  flags="$(grep -E '^CodeDirectory' <<<"${text}" | sed -E 's/.*flags=0x[0-9a-f]+\(([^)]*)\).*/\1/')"
+  local want_runtime=0 want_dlv=0 want_sandbox=0 has_runtime=0 has_dlv=0 has_sandbox=0
+  [[ "${variant}" == hardened* || "${variant}" == sandbox-hardened* ]] && want_runtime=1
+  [[ "${variant}" == *-dlv ]] && want_dlv=1
+  [[ "${variant}" == sandbox* ]] && want_sandbox=1
+  [[ ",${flags}," == *",runtime,"* ]] && has_runtime=1
+  grep -q 'com.apple.security.cs.disable-library-validation' <<<"${entitlements}" && has_dlv=1
+  grep -q 'com.apple.security.app-sandbox' <<<"${entitlements}" && has_sandbox=1
+  if [[ "${want_runtime}${want_dlv}${want_sandbox}" == "${has_runtime}${has_dlv}${has_sandbox}" ]]; then
+    record PASS "${variant} entitlements and flags" "runtime=${has_runtime} disable-library-validation=${has_dlv} sandbox=${has_sandbox}"
+  else
+    record FAIL "${variant} entitlements and flags" "runtime=${has_runtime} disable-library-validation=${has_dlv} sandbox=${has_sandbox}, wanted ${want_runtime}${want_dlv}${want_sandbox}"
+  fi
+}
+
+build() {
+  if [[ -z "${DIST}" || -z "${WORK}" ]]; then
+    echo "Error: build needs --dist and --work." >&2
+    exit 2
+  fi
+  if [[ -z "${DEVELOPER_DIR:-}" ]]; then
+    echo "Error: set DEVELOPER_DIR to the Xcode to build with (this script never switches Xcode)." >&2
+    exit 2
+  fi
+  if [[ -e "${WORK}" ]]; then
+    echo "Error: ${WORK} exists; give a new folder." >&2
+    exit 2
+  fi
+  shopt -s nullglob
+  local capi=("${DIST}"/mac-native-toolkit-capi-*.xcframework)
+  shopt -u nullglob
+  if [[ ${#capi[@]} -ne 1 ]]; then
+    echo "Error: ${DIST} needs exactly one mac-native-toolkit-capi-<version>.xcframework." >&2
+    exit 2
+  fi
+  local version library
+  version="$(basename "${capi[0]}" .xcframework)"
+  version="${version#mac-native-toolkit-capi-}"
+  library="${DIST}/mac-native-toolkit-${version}.xcframework"
+  if [[ ! -d "${library}" ]]; then
+    echo "Error: ${library} is missing." >&2
+    exit 2
+  fi
+  mkdir -p "${WORK}/logs" "${WORK}/records"
+  local project="${WORK}/${APP}"
+  mkdir -p "${project}/Frameworks"
+  ditto "${SMOKE_DIR}/${APP}" "${project}/${APP}"
+  ditto "${SMOKE_DIR}/${APP}.xcodeproj" "${project}/${APP}.xcodeproj"
+  # ditto keeps the versioned frameworks' links.
+  ditto "${library}" "${project}/Frameworks/MacLibrary.xcframework"
+  ditto "${capi[0]}" "${project}/Frameworks/MacLibraryCApi.xcframework"
+  local xcode
+  xcode="$(xcodebuild -version | tr '\n' ' ')"
+  printf '%s\n' "${xcode}" > "${WORK}/records/xcode.txt"
+  echo "[smoke] ${xcode}; library ${version}"
+  local variant settings
+  for variant in "${VARIANTS[@]}"; do
+    settings="$(variant_settings "${variant}")"
+    echo "[smoke] building ${variant}"
+    # shellcheck disable=SC2086 # the settings are words without spaces
+    if xcodebuild build -project "${project}/${APP}.xcodeproj" -scheme "${APP}" -configuration Release \
+        -destination "generic/platform=macOS" -derivedDataPath "${WORK}/dd-${variant}" \
+        CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ${settings} \
+        > "${WORK}/logs/build-${variant}.log" 2>&1; then
+      record PASS "${variant} build"
+      check_app "${variant}" "$(app_path "${variant}")"
+    else
+      record FAIL "${variant} build" "see logs/build-${variant}.log"
+      grep -E 'error:' "${WORK}/logs/build-${variant}.log" | head -10 >&2 || true
+    fi
+  done
+  {
+    echo "== macOS C ABI smoke build (${xcode}, library ${version})"
+    for line in "${SUMMARY[@]}"; do
+      echo "  ${line}"
+    done
+  } | tee "${WORK}/summary-build.txt"
+}
+
+# ---- run (VM only) -------------------------------------------------------------------------------
+
+require_vm() {
+  if [[ "$(/usr/sbin/sysctl -n kern.hv_vmm_present 2>/dev/null)" != "1" ]]; then
+    echo "Error: the smoke runs only in a VM that qualifies under agent-rules/device-testing.md (kern.hv_vmm_present is not 1)." >&2
+    exit 96
+  fi
+  if [[ -z "${WORK}" || ! -f "${WORK}/summary-build.txt" ]]; then
+    echo "Error: --work must be a folder that build made (no summary-build.txt)." >&2
+    exit 2
+  fi
+}
+
+# Runs "$@" with an alarm: status 142 when the time ran out (the whole process group is killed).
+with_alarm() {
+  perl -e 'my $seconds = shift; die "seconds: $seconds\n" unless $seconds =~ /^[1-9][0-9]*$/;
+           my $pid = fork; die "fork: $!" unless defined $pid;
+           if ($pid == 0) { setpgrp(0, 0); exec @ARGV or exit 127; }
+           setpgrp($pid, $pid);
+           $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid($pid, 0); exit 142; };
+           alarm $seconds; waitpid($pid, 0); alarm 0;
+           exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);' "${LAUNCH_SECONDS}" "$@" < /dev/null
+}
+
+arch_prefix() {
+  if [[ "$1" == "x86_64" ]]; then
+    printf '%s' "arch -x86_64"
+  else
+    printf '%s' "arch -arm64"
+  fi
+}
+
+run_variant() {
+  local variant=$1 arch=$2 app status=0 log output
+  app="$(app_path "${variant}")"
+  log="${WORK}/logs/run-${variant}-${arch}"
+  if [[ ! -d "${app}" ]]; then
+    record FAIL "${variant} ${arch}" "not built"
+    return
+  fi
+  # 1. Loading only: dyld and the two frameworks, no AppKit.
+  # shellcheck disable=SC2046 # the prefix is two words
+  with_alarm $(arch_prefix "${arch}") "${app}/Contents/MacOS/${APP}" --load-only > "${log}-load.txt" 2>&1 || status=$?
+  if [[ "${variant}" == "hardened" ]]; then
+    # Library Validation: an ad-hoc framework has no Team ID, so a hardened ad-hoc app may not load it.
+    if [[ "${status}" -ne 0 ]] && grep -q -E 'different Team IDs|not valid for use in process' "${log}-load.txt"; then
+      record PASS "${variant} ${arch} refused by Library Validation" "status ${status}, as expected"
+    else
+      record FAIL "${variant} ${arch} refused by Library Validation" "status ${status}; see ${log}-load.txt"
+    fi
+    return
+  fi
+  if [[ "${status}" -eq 0 ]] && grep -q "^SMOKE LOAD arch=${arch} version=\(0x[0-9a-f]*\) header=\1$" "${log}-load.txt"; then
+    record PASS "${variant} ${arch} loads"
+  else
+    record FAIL "${variant} ${arch} loads" "status ${status}; see ${log}-load.txt"
+    return
+  fi
+  # 2. The steps, in a launch through LaunchServices (a window, the foreground, the notification center).
+  status=0
+  rm -f "${log}-app.txt"
+  touch "${log}-app.txt"
+  with_alarm open -W -n --arch "${arch}" --stdout "${log}-app.txt" --stderr "${log}-app.txt" "${app}" || status=$?
+  output="$(cat "${log}-app.txt")"
+  grep -E '^SMOKE ' <<<"${output}" || true
+  if [[ "${status}" -ne 0 ]]; then
+    record FAIL "${variant} ${arch} steps" "open ended with status ${status}$([[ "${status}" -eq 142 ]] && echo " (the ${LAUNCH_SECONDS}-second alarm)"); see ${log}-app.txt"
+  elif ! grep -q "^SMOKE INFO arch=${arch}$" <<<"${output}"; then
+    record FAIL "${variant} ${arch} steps" "the app did not run as ${arch}; see ${log}-app.txt"
+  elif grep -q '^SMOKE RESULT PASS failures=0$' <<<"${output}" && ! grep -q '^SMOKE FAIL' <<<"${output}"; then
+    record PASS "${variant} ${arch} steps" "$(grep -c '^SMOKE PASS' <<<"${output}") steps"
+  else
+    record FAIL "${variant} ${arch} steps" "see ${log}-app.txt"
+  fi
+}
+
+run_all() {
+  require_vm
+  local archs variant arch
+  case "${ARCH}" in
+    both) archs=(arm64 x86_64) ;;
+    arm64|x86_64) archs=("${ARCH}") ;;
+    *) echo "Error: --arch is arm64, x86_64 or both." >&2; exit 2 ;;
+  esac
+  echo "[smoke] $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion)); built with $(cat "${WORK}/records/xcode.txt")"
+  for variant in "${VARIANTS[@]}"; do
+    for arch in "${archs[@]}"; do
+      run_variant "${variant}" "${arch}"
+    done
+  done
+  {
+    echo "== macOS C ABI smoke run ($(sw_vers -productVersion), built with $(cat "${WORK}/records/xcode.txt"))"
+    for line in "${SUMMARY[@]}"; do
+      echo "  ${line}"
+    done
+  } | tee "${WORK}/summary-run.txt"
+}
+
+panel_share() {
+  require_vm
+  local app status=0 log output
+  if ! variant_settings "${VARIANT}" > /dev/null || [[ "${VARIANT}" == "hardened" ]]; then
+    echo "Error: --variant is one of the variants that run: plain, hardened-dlv, sandbox, sandbox-hardened-dlv." >&2
+    exit 2
+  fi
+  app="$(app_path "${VARIANT}")"
+  log="${WORK}/logs/panel-share-${VARIANT}.txt"
+  rm -f "${log}"
+  touch "${log}"
+  echo "[smoke] ${VARIANT}: choose one file in the open panel, then close the share picker without choosing a service."
+  LAUNCH_SECONDS=330 with_alarm open -W -n --stdout "${log}" --stderr "${log}" "${app}" --args --panel-share || status=$?
+  output="$(cat "${log}")"
+  grep -E '^SMOKE ' <<<"${output}" || true
+  if [[ "${status}" -eq 0 ]] && grep -q '^SMOKE RESULT PASS failures=0$' <<<"${output}" && ! grep -q '^SMOKE FAIL' <<<"${output}"; then
+    record PASS "${VARIANT} panel and share" "$(grep -c '^SMOKE PASS' <<<"${output}") steps"
+  else
+    record FAIL "${VARIANT} panel and share" "status ${status}; see ${log}"
+  fi
+  echo "== macOS C ABI smoke panel-share (${VARIANT})"
+  for line in "${SUMMARY[@]}"; do
+    echo "  ${line}"
+  done
+}
+
+# ---- interface (host, builds only) ---------------------------------------------------------------
+
+interface() {
+  if [[ -z "${DIST}" || -z "${WORK}" ]]; then
+    echo "Error: interface needs --dist and --work." >&2
+    exit 2
+  fi
+  if [[ -z "${DEVELOPER_DIR:-}" ]]; then
+    echo "Error: set DEVELOPER_DIR to the Xcode to read the interface with (this script never switches Xcode)." >&2
+    exit 2
+  fi
+  if [[ -e "${WORK}" ]]; then
+    echo "Error: ${WORK} exists; give a new folder." >&2
+    exit 2
+  fi
+  shopt -s nullglob
+  local library=("${DIST}"/mac-native-toolkit-[0-9]*.xcframework)
+  shopt -u nullglob
+  if [[ ${#library[@]} -ne 1 ]]; then
+    echo "Error: ${DIST} needs exactly one mac-native-toolkit-<version>.xcframework." >&2
+    exit 2
+  fi
+  mkdir -p "${WORK}/logs" "${WORK}/Frameworks"
+  ditto "${library[0]}/macos-arm64_x86_64/MacLibrary.framework" "${WORK}/Frameworks/MacLibrary.framework"
+  local xcode sdk arch module="${WORK}/Frameworks/MacLibrary.framework/Modules/MacLibrary.swiftmodule"
+  xcode="$(xcodebuild -version | tr '\n' ' ')"
+  sdk="$(xcrun --show-sdk-path --sdk macosx)"
+  echo "[interface] ${xcode}; $(basename "${library[0]}")"
+  for arch in arm64 x86_64; do
+    if xcrun swift-frontend -typecheck-module-from-interface "${module}/${arch}-apple-macos.swiftinterface" \
+        -module-name MacLibrary -target "${arch}-apple-macos15.0" -sdk "${sdk}" -F "${WORK}/Frameworks" \
+        -module-cache-path "${WORK}/module-cache" > "${WORK}/logs/interface-${arch}.log" 2>&1; then
+      record PASS "${arch} interface verified"
+    else
+      record FAIL "${arch} interface verified" "see logs/interface-${arch}.log"
+    fi
+    # The compiler builds the module from the interface (a binary module of 26.6 is not readable by 26.3).
+    if xcrun swiftc -swift-version 6 -target "${arch}-apple-macos15.0" -sdk "${sdk}" -F "${WORK}/Frameworks" \
+        -module-cache-path "${WORK}/module-cache" -parse-as-library -emit-library -o "${WORK}/consumer-${arch}.dylib" \
+        -framework MacLibrary "${SMOKE_DIR}/InterfaceConsumer/consumer.swift" > "${WORK}/logs/consumer-${arch}.log" 2>&1; then
+      record PASS "${arch} consumer built and linked"
+    else
+      record FAIL "${arch} consumer built and linked" "see logs/consumer-${arch}.log"
+    fi
+  done
+  {
+    echo "== macOS interface check (${xcode}, $(basename "${library[0]}"))"
+    for line in "${SUMMARY[@]}"; do
+      echo "  ${line}"
+    done
+  } | tee "${WORK}/summary-interface.txt"
+}
+
+case "${COMMAND}" in
+  build) build ;;
+  interface) interface ;;
+  run) run_all ;;
+  panel-share) panel_share ;;
+  -h|--help|"") usage; [[ -n "${COMMAND}" ]] && exit 0 || exit 2 ;;
+  *) echo "Error: unknown command: ${COMMAND}" >&2; usage; exit 2 ;;
+esac
+exit "${FAILED}"
