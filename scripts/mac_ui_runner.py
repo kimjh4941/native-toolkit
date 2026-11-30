@@ -2836,8 +2836,27 @@ def completeness_problems(plan, records):
     return problems
 
 
-def baseline_refusal(env, plan, failed, dirty_mac, executed=None, lost=None):
-    """6.3 "基準の条件" (U-32): no failure, every eligible test executed (Codex A-7), nothing lost."""
+def full_run_refusal(plan, records):
+    """Whether a VM run is a full run of its profile, or why not (6.3 "基準の条件"; the capi profile, --capi-ui review
+    v1 A-2). The sample: no --feature and its unit invocations (no --skip-unit), as before the profiles. The C ABI's UI
+    tests, which have no unit test: no --feature, every enumerated UI test selected, and the button coverage and the
+    fixture each recorded once and passed."""
+    if CURRENT_PROFILE == "sample":
+        if plan["feature"] is not None or not plan["unitInvocations"]:
+            return "--baseline needs a full run in the VM (no --feature, no --skip-unit)"
+        return None
+    if plan["feature"] is not None or plan["excluded"] or sorted(plan["selected"]) != sorted(plan["enumeration"]):
+        return "--baseline needs every C ABI UI test selected (no --feature, nothing excluded)"
+    for name in ("buttonCoverage", "fixture"):
+        found = [r for r in (records or []) if r.get("test") == f"{UI_TARGET}#{name}"]
+        if len(found) != 1 or found[0].get("result") != "passed":
+            return f"--baseline needs the {name} record once and passed"
+    return None
+
+
+def baseline_refusal(env, plan, failed, dirty_mac, executed=None, lost=None, records=None):
+    """6.3 "基準の条件" (U-32): no failure, every eligible test executed (Codex A-7), nothing lost. A VM run is a full run
+    of its profile (`full_run_refusal`; `records` are the run's results, for the capi profile)."""
     if plan.get("qualification"):
         return "a qualification stage is never a baseline"
     if failed:
@@ -2849,8 +2868,9 @@ def baseline_refusal(env, plan, failed, dirty_mac, executed=None, lost=None):
         return "tests that passed in the previous baseline did not pass now"
     if is_vm(plan["where"]):
         profile = VM_PROFILES[plan["where"]]
-        if plan["feature"] is not None or not plan["unitInvocations"]:
-            return "--baseline needs a full run in the VM (no --feature, no --skip-unit)"
+        full = full_run_refusal(plan, records)
+        if full:
+            return full
         if dirty_mac:
             return "--baseline needs mac/ without uncommitted changes"
         if profile["os"] is None or (env.get("os"), env.get("osBuild")) != profile["os"] or env.get("language") != VM_LANGUAGE:
@@ -4101,7 +4121,7 @@ def cmd_summary(args):
     failed = failed or bool(lost)
     if args.save_baseline:
         executed = [t.split("/", 1)[1] for t in current if t.startswith(UI_TARGET + "/")]
-        refusal = baseline_refusal(env, plan, failed, bool(git_mac_changes(args.repo)), executed, lost)
+        refusal = baseline_refusal(env, plan, failed, bool(git_mac_changes(args.repo)), executed, lost, results)
         if refusal is None and snapshot_changed(args.repo, plan):
             refusal = "mac/ or HEAD changed after the run was planned (review v3: Codex A-4)"
         if refusal is None and runner_changed(args.repo, plan):
@@ -4392,14 +4412,18 @@ PROFILE_NAMES = ("UI_TARGET", "SAMPLE_BUNDLE_ID", "RUNNER_BUNDLE_ID", "BASE_CLAS
 COVERAGE_KIND = "sample"
 SAMPLE_PROFILE = {name: globals()[name] for name in PROFILE_NAMES}
 CAPI_UI_TARGET = "MacLibraryCApiUITests"
-# Pinned on 2026-11-30 (TB-4, `--capi-ui`): copies of the sample's trusted files with the names of the target
-# (`CApiUITestCase` from `SampleUITestCase`, `StepCode`, `UnexpectedInterruptionGuard`) and the driver of the C ABI's
-# UI test app (`CApiApp`). Not reviewed by another model yet.
+# Pinned on 2026-11-30 (TB-4, `--capi-ui`), and again the same day after Codex's --capi-ui review v1 (A-1: the VM gate
+# of the base and the app, `VMGate.swift`, the same file as the app's; B-1: the sample's check before a press and its
+# fixture rule, `CApiOverlay.swift`, and `CApiApp` driving the panels in the fixture). Copies of the sample's trusted
+# files with the names of the target (`CApiUITestCase` from `SampleUITestCase`, `StepCode`,
+# `UnexpectedInterruptionGuard`), the ported overlay check, and the driver of the C ABI's UI test app (`CApiApp`).
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "cd32367ae9cf35611b61f262663fcc97018e4b65474c597a1ed9935a1bf7a434",
-    "Support/CApiUITestCase.swift": "e42dd115c6aa26209b6af1dd34ab806a3e94096f421bc2597108fef93d3bbe2f",
+    "Support/CApiApp.swift": "858c680ef4508d9a0c1f5dd45c085417d391b1c4915fd3fcbcf0a4a9446fc0bd",
+    "Support/CApiOverlay.swift": "41f2fc6bea86f38f17d8e446f0134545a4fc4f203c873be94822cdc32198d0fb",
+    "Support/CApiUITestCase.swift": "252ca96ddb4c6977fc0e0633f8b286645a08d8bfb29fafc21a12228bb6d6c2f3",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",
+    "Support/VMGate.swift": "5b7d303b05b88286b87552ac454bc3335ebbdb916fd2aed14d4d58ba16d7a9f1",
 }
 CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "UI_TARGET": CAPI_UI_TARGET,
@@ -4407,7 +4431,7 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "RUNNER_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITests.xctrunner",
     "BASE_CLASS": "CApiUITestCase",
     "FEATURES": ("Dialog",),
-    "UI_CLASSES": (("DialogCApiUITests", "Dialog"),),
+    "UI_CLASSES": (("CApiSupportRuleTests", COMMON_FEATURE), ("DialogCApiUITests", "Dialog")),
     "NOTIFICATION_CLASSES": (),
     "PERMISSION_CLASS": "",
     "PERMISSION_ORDER": (),
@@ -4416,7 +4440,7 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "QUALIFICATION_CLASSES": (),
     "WATCH_TEST": None,
     "MAIL_CLASS": "",
-    "NO_SAMPLE_CLASSES": (),
+    "NO_SAMPLE_CLASSES": ("CApiSupportRuleTests",),
     "CLASS_MINIMUMS": {},
     "CLASS_ANY_OF": {},
     "VM_ONLY_TESTS": frozenset(),

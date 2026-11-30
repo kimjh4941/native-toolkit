@@ -27,6 +27,7 @@ final class DialogEntryTests: XCTestCase {
         settleMain()
         DialogReceiver.use(.manager)
         inputs.free()
+        ProbeKeeper.assertClean()
     }
 
     // MARK: - Rejected at the entry

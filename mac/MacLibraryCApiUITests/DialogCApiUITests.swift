@@ -120,13 +120,13 @@ final class DialogCApiUITests: CApiUITestCase {
         XCTAssertFalse(app.alert(titled: "Library alert").isShown, "the cancelled request never shows")
     }
 
-    /// CD7: the open panel. Closed without choosing is NONE with no path; the file chosen comes back with its
-    /// folder.
+    /// CD7: the open panel, in the runner's fixture. Closed without choosing is NONE with no path; the file chosen
+    /// comes back with its folder.
     func testCD7_openPanel() throws {
         let token = try panelsToken()
         var before = try app.currentResult().number
         try app.press(.openPanel, token)
-        let panel = app.panel(.open, token)
+        let panel = try app.panel(.open, token)
         try panel.waitShown()
         try panel.cancel()
         try panel.waitGone()
@@ -137,30 +137,28 @@ final class DialogCApiUITests: CApiUITestCase {
         before += 1
         try app.press(.openPanel, token)
         try panel.waitShown()
-        try panel.choose("ntk-capi-choose.txt")
+        try panel.choose("a.txt")
         try panel.confirm()
         try panel.waitGone()
-        let chosen = try app.nextResult(after: before)
-        XCTAssertTrue(chosen.hasPrefix("openPanel error=0 kind=1 button=-1 title=nil suppression=0 paths="), chosen)
-        XCTAssertTrue(chosen.contains("/ntk-capi-ui/ntk-capi-choose.txt directory="), chosen)
-        XCTAssertTrue(chosen.hasSuffix("/ntk-capi-ui save=nil"), chosen)
+        let fixture = panel.fixture.path
+        XCTAssertEqual(try app.nextResult(after: before),
+                       "openPanel error=0 kind=1 button=-1 title=nil suppression=0 paths=\(fixture)/a.txt directory=\(fixture) save=nil")
         try app.assertQuiet(after: before + 1)
     }
 
-    /// CD8: the save panel. Saved with the proposed name gives the path and its folder; closed without saving is
-    /// NONE with no path.
+    /// CD8: the save panel, in the runner's fixture. Saved with the proposed name gives the path and its folder (the
+    /// panel writes nothing: the runner's fixture comparison shows it); closed without saving is NONE with no path.
     func testCD8_savePanel() throws {
         let token = try panelsToken()
         var before = try app.currentResult().number
         try app.press(.savePanel, token)
-        let panel = app.panel(.save, token)
+        let panel = try app.panel(.save, token)
         try panel.waitShown()
         try panel.confirm()
         try panel.waitGone()
-        let saved = try app.nextResult(after: before)
-        XCTAssertTrue(saved.hasPrefix("savePanel error=0 kind=2 button=-1 title=nil suppression=0 paths= directory="), saved)
-        XCTAssertTrue(saved.contains("/ntk-capi-ui save="), saved)
-        XCTAssertTrue(saved.hasSuffix("/ntk-capi-ui/ntk-capi-saved.txt"), saved)
+        let fixture = panel.fixture.path
+        XCTAssertEqual(try app.nextResult(after: before),
+                       "savePanel error=0 kind=2 button=-1 title=nil suppression=0 paths= directory=\(fixture) save=\(fixture)/ntk-capi-saved.txt")
 
         before += 1
         try app.press(.savePanel, token)

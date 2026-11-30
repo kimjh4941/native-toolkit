@@ -26,6 +26,7 @@ final class DialogManagerTests: XCTestCase {
 
     override func tearDown() async throws {
         inputs.free()
+        ProbeKeeper.assertClean()
     }
 
     private func closeAfterFiveSeconds(_ id: UInt64) {

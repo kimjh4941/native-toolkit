@@ -9,8 +9,11 @@ import Synchronization
 import XCTest
 @testable import MacLibraryCApi
 
-/// What the C callbacks of Clipboard.h report to a test: each call as a line, on which thread, and the releases.
-/// `user_data` is this object, unretained: the test keeps it alive.
+/// What the C callbacks of Clipboard.h and Dialog.h report to a test: each call as a line, on which thread, and the
+/// releases. `user_data` is this object, unretained: every probe stays alive until the process ends (`ProbeKeeper`),
+/// so a callback or a release that comes after its test gave up waiting (a time-out) never reaches freed memory, and a
+/// callback after its release is counted instead of crashing the host (TB-4 VM run: a test that timed out freed its
+/// probe, and the late completion wrote into it).
 final class ClipboardProbe: @unchecked Sendable {
     private let lock = NSLock()
     private var lines: [String] = []
@@ -18,6 +21,10 @@ final class ClipboardProbe: @unchecked Sendable {
     private var handles: [OpaquePointer] = []
 
     var onCall: (@Sendable (String) -> Void)?
+
+    init() {
+        ProbeKeeper.keep(self)
+    }
 
     var userData: UnsafeMutableRawPointer { Unmanaged.passUnretained(self).toOpaque() }
 
@@ -30,15 +37,28 @@ final class ClipboardProbe: @unchecked Sendable {
 
     func record(_ line: String) {
         let onMain = Thread.isMainThread
-        lock.withLock { lines.append(onMain ? line : line + " (not main)") }
+        let afterRelease = lock.withLock { () -> Bool in
+            let late = !releaseThreads.isEmpty
+            lines.append((late ? "AFTER-RELEASE " : "") + (onMain ? line : line + " (not main)"))
+            return late
+        }
+        if afterRelease {
+            // Part 1, 5.7: no callback after the release. The library's error, counted for `ProbeKeeper.assertClean`.
+            ProbeKeeper.callbacksAfterRelease.add(1, ordering: .relaxed)
+        }
         onCall?(line)
     }
 
     func recordRelease() {
         let onMain = Thread.isMainThread
-        lock.withLock {
+        let second = lock.withLock { () -> Bool in
+            let second = !releaseThreads.isEmpty
             lines.append("release")
             releaseThreads.append(onMain)
+            return second
+        }
+        if second {
+            ProbeKeeper.callbacksAfterRelease.add(1, ordering: .relaxed)
         }
     }
 
@@ -54,6 +74,28 @@ final class ClipboardProbe: @unchecked Sendable {
             return handles
         }
         all.forEach(release)
+    }
+}
+
+/// Keeps every probe of the process, and counts the callbacks and second releases that came after a release.
+enum ProbeKeeper {
+    private static let probes = Mutex<[ClipboardProbe]>([])
+    private static let recorders = Mutex<[Recorder]>([])
+    static let callbacksAfterRelease = Atomic<Int>(0)
+
+    static func keep(_ probe: ClipboardProbe) {
+        probes.withLock { $0.append(probe) }
+    }
+
+    /// The Registry tests' `Recorder`.
+    static func keep(_ recorder: Recorder) {
+        recorders.withLock { $0.append(recorder) }
+    }
+
+    /// For the tear-downs: nothing came after a release, in this test or a late one of an earlier test.
+    static func assertClean(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(callbacksAfterRelease.load(ordering: .relaxed), 0, "a callback or a release came after a release (part 1, 5.7)",
+                       file: file, line: line)
     }
 }
 

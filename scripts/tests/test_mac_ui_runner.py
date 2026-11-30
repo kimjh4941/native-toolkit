@@ -3041,8 +3041,12 @@ class CApiUIProfile(unittest.TestCase):
         r.apply_profile("capi")
         self.assertEqual(r.check_test_folder(self.CAPI_TESTS, self.CAPI_PBXPROJ.read_text()), [])
         self.assertEqual(r.trusted_part_changes(self.CAPI_TESTS), [], "the capi trusted files are pinned as they are")
-        self.assertEqual(sorted(r.TRUSTED_FILES), ["Support/CApiApp.swift", "Support/CApiUITestCase.swift",
-                                                   "Support/StepCode.swift", "Support/UnexpectedInterruptionGuard.swift"])
+        self.assertEqual(sorted(r.TRUSTED_FILES), ["Support/CApiApp.swift", "Support/CApiOverlay.swift", "Support/CApiUITestCase.swift",
+                                                   "Support/StepCode.swift", "Support/UnexpectedInterruptionGuard.swift",
+                                                   "Support/VMGate.swift"])
+        # The gate of the UI tests is the app's own, byte for byte (--capi-ui review v1 A-1).
+        self.assertEqual((self.CAPI_TESTS / "Support" / "VMGate.swift").read_bytes(),
+                         (ROOT / "mac" / "MacLibraryCApiUITestApp" / "VMGate.swift").read_bytes())
         self.assertTrue(r.step_vocabulary((self.CAPI_TESTS / r.STEP_CODE_FILE).read_text()))
         # A test file that reaches the app directly is refused, as in the sample.
         bad = "import XCTest\nfinal class X: CApiUITestCase {\n    func testA() throws { _ = XCUIApplication() }\n}\n"
@@ -3078,7 +3082,7 @@ class CApiUIProfile(unittest.TestCase):
         plan = r.make_plan("vm26", identifiers, declarations, [], None, "26", "h", "t", [], False, None)
         self.assertEqual(plan["profile"], "capi")
         self.assertEqual(sorted(plan["selected"]), sorted(identifiers))
-        self.assertEqual([inv["class"] for inv in plan["invocations"]], ["DialogCApiUITests"])
+        self.assertEqual([inv["class"] for inv in plan["invocations"]], ["CApiSupportRuleTests", "DialogCApiUITests"])
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "plan.json"
             path.write_text(json.dumps(plan))
@@ -3093,6 +3097,41 @@ class CApiUIProfile(unittest.TestCase):
             r.apply_profile("capi")
             with self.assertRaises(r.RunnerError):
                 r._load_plan(path)
+
+    def test_a_full_capi_run_can_be_a_baseline_and_a_sample_run_without_units_cannot(self):
+        """--capi-ui review v1 A-2: the full-run rule per profile; the other rules of the baseline stay."""
+        r.apply_profile("capi")
+        declarations = r.parse_declarations((self.CAPI_TESTS / r.DECLARATIONS_FILE).read_text())
+        identifiers = [r.enumeration_id_from_key(k) for k in sorted(declarations)]
+        every = sorted(declarations)
+        records = [{"test": "MacLibraryCApiUITests#buttonCoverage", "result": "passed"},
+                   {"test": "MacLibraryCApiUITests#fixture", "result": "passed"}]
+        for where in ("vm", "vm26"):
+            profile = r.VM_PROFILES[where]
+            env = {"os": profile["os"][0], "osBuild": profile["os"][1], "language": r.VM_LANGUAGE}
+            plan = r.make_plan(where, identifiers, declarations, [], None, profile["major"], "h", "t", [], False, None)
+            self.assertIsNone(r.baseline_refusal(env, plan, False, False, every, [], records), where)
+            # The rules that stay: failures, a test not executed, a lost one, a dirty mac/, another environment.
+            self.assertIsNotNone(r.baseline_refusal(env, plan, True, False, every, [], records))
+            self.assertIsNotNone(r.baseline_refusal(env, plan, False, False, every[1:], [], records))
+            self.assertIsNotNone(r.baseline_refusal(env, plan, False, False, every, ["x"], records))
+            self.assertIsNotNone(r.baseline_refusal(env, plan, False, True, every, [], records))
+            self.assertIsNotNone(r.baseline_refusal(dict(env, language="ja"), plan, False, False, every, [], records))
+            # The capi's own full run: the coverage and the fixture recorded once and passed, nothing excluded.
+            for bad in ([], records[:1], records[1:], records + records[:1],
+                        [dict(records[0], result="failed"), records[1]]):
+                self.assertIn("--baseline needs the", r.baseline_refusal(env, plan, False, False, every, [], bad) or "", bad)
+            partial = dict(plan, selected=plan["selected"][1:], excluded=[{"id": plan["selected"][0], "categories": [],
+                                                                         "reason": "osOnly"}])
+            self.assertIn("every C ABI UI test", r.baseline_refusal(env, partial, False, False, every[1:], [], records) or "")
+            self.assertIn("every C ABI UI test", r.baseline_refusal(env, dict(plan, feature="Dialog"), False, False, every, [], records) or "")
+        # The sample keeps its rule: no unit invocation (--skip-unit) is no baseline, whatever the records.
+        r.apply_profile("sample")
+        sample_plan = {"where": "vm", "feature": None, "unitInvocations": [], "selected": [], "qualification": None}
+        profile = r.VM_PROFILES["vm"]
+        env = {"os": profile["os"][0], "osBuild": profile["os"][1], "language": r.VM_LANGUAGE}
+        self.assertEqual(r.baseline_refusal(env, sample_plan, False, False, [], [], records),
+                         "--baseline needs a full run in the VM (no --feature, no --skip-unit)")
 
     def test_the_rows_of_the_app_are_the_rows_the_tests_press(self):
         rows = r.expected_rows({"DialogRows.swift": (ROOT / "mac" / "MacLibraryCApiUITestApp" / "DialogRows.swift").read_text()})

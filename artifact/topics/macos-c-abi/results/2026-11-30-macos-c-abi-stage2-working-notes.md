@@ -293,6 +293,26 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 - `scripts/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。初めての回は、15 の VM の Xcode 26.6 の準備（`-runFirstLaunch`）が要る。`DialogCApiUITests` の CD1〜CD8 が 1 回の xcodebuild で流れ、ボタンの網羅（10 行）、fixture の照合、要約まで同じ形で出る
 
+### 7.4 Codex のレビュー v1 の指摘と直し（`0513c378` に対して。A 2（致命的 1）、B 2）
+
+| 指摘 | 中身 | 直したこと |
+|---|---|---|
+| A-1（致命的。親も致命的と判定） | 信頼にした Support（基底）と UI テストのアプリが、VM であることを自分で確かめず、この Mac の Xcode のふつうの Test・Run で UI テストやアプリが動く | `VMGate`（`NTK_HOST=vm` と `kern.hv_vmm_present` = 1 の両方。変数が無い・違う値・事実が 1 でない・読めないはどれも不可）を、アプリ（`MacLibraryCApiUITestApp/VMGate.swift`）と Support（`Support/VMGate.swift`）に同じファイルで置いた（ランナーの自己テストが byte で比べる）。基底は `setUpWithError` の最初、宣言・監視の install・subclass の setup より前に、通らなければ失敗で止める（skip でなく失敗）。アプリは `main` の最初、通知の install・窓・event loop より前に、通らなければ何もせず終わる。`CApiApp` はアプリを `NTK_HOST=vm` 付きで起動する。純粋な試験 `CApiSupportRuleTests`（CS1: 変数が無い・空・`mac`・`VM`・空白つき・ほかの名前、事実 0・nil・2 をすべて断る）。テストのホスト（`MacLibraryCApiTestHost`）は窓も UI 操作も無いので UI の扱いは要らないが、その上の単体テスト（`NotificationInstallTests` が本物の通知センターに delegate を入れる、名前付きの貼り付け板を作る）は scheme `MacLibraryCApi` の Test をこの Mac で押すと動く。同じ確かめを入れるかは親の判断に返す |
+| A-2 | `--capi-ui --baseline` は、計画に単体の呼び出しが無いので必ず断られる | 全件の条件を組ごとにした（`full_run_refusal`）。sample は今のまま（`--feature` なし・単体の呼び出しあり）。capi は `--feature` なし・列挙の全件を選び除外なし・`#buttonCoverage` と `#fixture` の記録が 1 回ずつ通った。ほかの条件（失敗なし、全件を 1 回ずつ実行、失ったもの無し、mac/ の未コミット無し、VM の OS・ビルド・言語）は保つ。自己テスト: 15 と 26 の VM で capi の基準が取れる、ほかの条件それぞれで断る、網羅・fixture の欠け・重複・失敗、除外・`--feature` で断る、sample の単体なしは今と同じ文で断る |
+| B-1 | `CApiApp` の押下の確かめがサンプルより弱い（窓の持ち主と通知センターの重なりを見ない）。パネルがランナーの fixture でなくアプリの一時フォルダーを使い、場所を確かめない | サンプルの `OverlayRule`・`OverlayCheck`（同じ規則・同じ system の持ち主）と `PanelFixture` を `Support/CApiOverlay.swift` に写し、`CApiApp.guardedClick` をサンプルの `guardedClick`・`checkBeforePress` と同じ形にした（前面、空でない枠、点の最前面の窓がアプリ（パネルはその view service も）、通知センターの窓・バナーが重ならない。5 秒・10 秒まで待つ）。パネルはランナーの fixture（`NTK_FIXTURE_DIR`）を確かめて `NTK_PANEL_FOLDER` でアプリに渡し、アプリはそれだけを使う（無ければ行が `noFolder` を返す）。項目を選ぶ前と確定の前に、場所の pop-up が fixture を指すことを待って確かめる。CD7 は fixture の `a.txt` を選び、CD8 は fixture に提案の名前で保存の答えを受ける（何も書かないことはランナーの fixture の比べで分かる）。「SampleApp と同じ」の注は実際に合わせた。CS2・CS3 で押下の規則・fixture の形・結果の行の形を純粋に確かめる |
+| B-2 | VM での通しの証拠が無い | VM の係が両方の VM で `--capi-ui` を流す（親の手配） |
+
+- `CAPI_TRUSTED_FILES` を固定し直した（6 つ: `CApiApp`・`CApiOverlay`・`CApiUITestCase`・`StepCode`・`UnexpectedInterruptionGuard`・`VMGate`）。capi の組の `UI_CLASSES` に `CApiSupportRuleTests`（共通、アプリを起動しないので網羅の外）を足した
+- VM の係の参考の回（直す前）の CD2・CD7 の `not hittable` は、押下の確かめをサンプルの形にしたので次の回で見る。CD3 の赤の割合 0.0（アイコンの画像の要素の中に赤が数えられない）は、要素の取り方か `NSAlert` の描き方か、まだ分けられていない
+- 確かめ: Xcode 26.6 で `MacLibraryCApiUITestApp`（UI テストを含む）の build-for-testing がエラー 0・警告 0、`check-sources`（capi）が通る、`test_mac_ui_runner` 230 件が通る（skipped 8）
+
+### 7.5 TB-4 の VM の回の 3 件の落ち（「TB-4 の VM」）の分け方と直し
+
+- **試験の誤り**（ライブラリの誤りの証拠は無い）: `ClipboardPasteboardTests` の `completed` と tear-down は、`release` が 10 秒で来ないと待つのをやめ、probe を手放していた。遅れて来た完了がその解放済みの probe に書いた（ASan の `ClipboardProbe.record` の use-after-free、TSan の SEGV、次の試験 `testNoHelpCallbackIsNoHelpButton` の中の host の abort）。`release` の前に完了が遅れて来ることは第 1 部 5.7 の範囲（時間の約束は無い）。ASan が指したのはコールバック（`record`）で、`release` の後に来た証拠ではない
+- **直し**: probe（`ClipboardProbe`）と Registry の試験の `Recorder` は、プロセスが終わるまで保つ（`ProbeKeeper`）。時間切れの後に来たコールバックも解放済みの所に書かない。さらに `release` の後のコールバックと 2 回目の `release` を数え（その行は `AFTER-RELEASE` を付けて残す）、probe を使う 6 つの試験の class の tear-down で 0 を確かめる。これでライブラリが 5.7 に反した場合は、落ちずに試験の失敗として見える
+- **`testReadReadDataSnapshotAndClear` の `hello\nsecond`**: 試験の誤り。`read_data` は貼り付け板のその型のデータを返し、system はそれを型を持つすべての項目から作る（2 つの項目の文字列が改行でつながった）。`read_data` は 1 つの項目の貼り付け板で確かめる形にした
+- **まだ分からないこと**: `testAppendWithTheCopysChangeCountAndAfterAnotherWrite` で、どの操作の完了が 10 秒を超えたか。`MacClipboardManager` の操作は main で同期に完了するので、main の上の `NSPasteboard` の呼び出しが長く止まった（貼り付け板の server の待ち）と読むが、確かめていない。直した試験の次の VM の回で、落ちる行（`completed` に行番号を渡している）と `AFTER-RELEASE` の数を見る
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

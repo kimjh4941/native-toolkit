@@ -68,6 +68,9 @@ final class Recorder: @unchecked Sendable {
         outRequestID.initialize(to: 0)
         outListener = .allocate(capacity: 1)
         outListener.initialize(to: nil)
+        // Alive until the process ends, as the probes: a test that times out never frees what a late callback
+        // reaches (TB-4 VM run).
+        ProbeKeeper.keep(self)
     }
 
     deinit {
@@ -75,7 +78,7 @@ final class Recorder: @unchecked Sendable {
         outListener.deallocate()
     }
 
-    /// `user_data`. The tests keep the recorder alive past its release.
+    /// `user_data`. Every recorder stays alive until the process ends (`ProbeKeeper`).
     var userData: UnsafeMutableRawPointer { Unmanaged.passUnretained(self).toOpaque() }
 
     static func from(_ userData: UnsafeMutableRawPointer?) -> Recorder? {

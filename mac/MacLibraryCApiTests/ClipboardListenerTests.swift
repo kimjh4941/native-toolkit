@@ -25,6 +25,7 @@ final class ClipboardListenerTests: XCTestCase {
         ClipboardReceiver.use(.manager)
         listeners.forEach { $0.deallocate() }
         listeners.removeAll()
+        ProbeKeeper.assertClean()
     }
 
     private func add(_ probe: ClipboardProbe, interval: Double = 0) -> (ntk_clipboard_error, OpaquePointer?) {

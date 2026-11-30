@@ -1,6 +1,9 @@
 {
   "schema": 1,
   "tests": {
+    "CApiSupportRuleTests/testCS1_theGateTakesOnlyTheVM": [],
+    "CApiSupportRuleTests/testCS2_theCheckBeforeAPress": [],
+    "CApiSupportRuleTests/testCS3_theFixtureAndTheResultLine": [],
     "DialogCApiUITests/testCD1_alertButtonAndSuppression": [],
     "DialogCApiUITests/testCD2_helpIsAnEventBeforeTheCompletion": [],
     "DialogCApiUITests/testCD3_iconColourAndSize": [],

@@ -30,6 +30,7 @@ final class ClipboardPasteboardTests: XCTestCase {
         }
         created.removeAll()
         inputs.free()
+        ProbeKeeper.assertClean()
     }
 
     /// Calls `start` with a fresh probe and waits for its completion and release.
@@ -115,13 +116,6 @@ final class ClipboardPasteboardTests: XCTestCase {
         XCTAssertNil(ntk_clipboard_read_result_type_at(result, 5, 0, &size), "an index out of range")
         XCTAssertEqual(ntk_clipboard_read_result_type_count(result, 5), 0)
 
-        let type = inputs.text("public.utf8-plain-text")
-        let (_, bytes) = completed { ntk_clipboard_read_data_async(type, scope, probeBytes, $0.userData, probeRelease) }
-        XCTAssertEqual(bytes, "bytes error=0 system=0 data=hello")
-        let missing = inputs.text("com.example.none")
-        let (_, none) = completed { ntk_clipboard_read_data_async(missing, scope, probeBytes, $0.userData, probeRelease) }
-        XCTAssertEqual(none, "bytes error=0 system=0 data=nil", "no item of the type is NONE with NULL, as in 1.x")
-
         let filter = inputs.array([Optional(inputs.text("public.html"))])
         let (snapshotProbe, snapshot) = completed { ntk_clipboard_get_snapshot_async(filter, 1, scope, probeSnapshot, $0.userData, probeRelease) }
         XCTAssertEqual(snapshot, "snapshot error=0 system=0 snapshot=handle")
@@ -135,6 +129,17 @@ final class ClipboardPasteboardTests: XCTestCase {
         XCTAssertEqual(ntk_clipboard_snapshot_matching_at(handle, 0), 0)
         XCTAssertEqual(ntk_clipboard_snapshot_matching_at(handle, 1), -1)
         XCTAssertGreaterThan(ntk_clipboard_snapshot_type_count(handle, 1), 0)
+
+        // read_data reads the pasteboard's data for the type, which the system makes of every item that has it (the
+        // TB-4 VM run read "hello\nsecond" from the two items above): one item here, so that the bytes are its own.
+        let single = inputs.content([[("public.utf8-plain-text", "hello")]])
+        _ = completed { ntk_clipboard_copy_async(single, nil, scope, probeChangeCount, $0.userData, probeRelease) }
+        let type = inputs.text("public.utf8-plain-text")
+        let (_, bytes) = completed { ntk_clipboard_read_data_async(type, scope, probeBytes, $0.userData, probeRelease) }
+        XCTAssertEqual(bytes, "bytes error=0 system=0 data=hello")
+        let missing = inputs.text("com.example.none")
+        let (_, none) = completed { ntk_clipboard_read_data_async(missing, scope, probeBytes, $0.userData, probeRelease) }
+        XCTAssertEqual(none, "bytes error=0 system=0 data=nil", "no item of the type is NONE with NULL, as in 1.x")
 
         let (_, cleared) = completed { ntk_clipboard_clear_async(scope, probeChangeCount, $0.userData, probeRelease) }
         XCTAssertGreaterThan(try XCTUnwrap(changeCount(of: cleared)), count)

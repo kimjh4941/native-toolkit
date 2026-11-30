@@ -297,6 +297,12 @@ class CApiUITestCase: XCTestCase {
     final override func setUpWithError() throws {
         gatePassed = false
         continueAfterFailure = false
+        // The C ABI's UI tests run only in the qualified VM: the runner's NTK_HOST=vm and the fact of the
+        // hypervisor, before the declarations, the monitor and the subclass's setup (--capi-ui review v1 A-1).
+        // The sample's base lets this Mac through to its allowance; this target never runs here.
+        guard VMGate.allowsThisProcess() else {
+            throw CApiUITestError(.gate, "the C ABI's UI tests run only in the qualified VM (NTK_HOST=vm and kern.hv_vmm_present 1)")
+        }
         let key = try Self.normalizedTestKey(fromName: name)
         let declared = try DeviceRequirements.categories(for: key)
         let host = try TestHost.resolve(environment: ProcessInfo.processInfo.environment,

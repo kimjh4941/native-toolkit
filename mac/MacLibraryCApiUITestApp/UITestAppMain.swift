@@ -10,7 +10,8 @@ import os
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp", category: "UITestAppMain")
 
 /// The app the C ABI's UI tests will operate (C ABI design part 2, 12.2). It calls the library only through
-/// the C functions of the `MacLibraryCApi` module: the sample shows the Swift API, this app the C one.
+/// the C functions of the `MacLibraryCApi` module: the sample shows the Swift API, this app the C one. It runs only in
+/// the qualified VM (`VMGate`): the UI tests launch it with `NTK_HOST=vm` and the folder of the panels (`NTK_PANEL_FOLDER`).
 ///
 /// Its bundle identifier differs from `MacLibraryCApiTestHost`, whose tests expect a permission that was never
 /// requested: the UI tests of this app press the permission alert. It runs in the VM only (part 2, 12.5). TB-2
@@ -22,6 +23,12 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
 
     static func main() {
+        // Only in the qualified VM, before anything else: no notification delegate, window or event loop on this
+        // Mac (an ordinary Run or open of the scheme; --capi-ui review v1 A-1).
+        guard VMGate.allowsThisProcess() else {
+            logger.error("[main] not in the qualified VM (NTK_HOST=vm and kern.hv_vmm_present 1): ending")
+            return
+        }
         let installed = ntk_notification_install()
         logger.debug("[main] install: \(installed, privacy: .public)")
         let app = NSApplication.shared

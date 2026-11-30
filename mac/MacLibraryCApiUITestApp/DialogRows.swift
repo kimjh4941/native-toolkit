@@ -59,8 +59,8 @@ enum DialogRows {
         ("dialog.cancelShown", "Alert cancelled while shown", cancelShown),
         ("dialog.cancelQueued", "Second alert cancelled in the queue", cancelQueued),
         ("dialog.cancelUnderHost", "Alert cancelled under the host's modal", cancelUnderHost),
-        ("dialog.openPanel", "Open panel", openPanel),
-        ("dialog.savePanel", "Save panel", savePanel),
+        ("dialog.openPanel", "Open panel (the fixture)", openPanel),
+        ("dialog.savePanel", "Save panel (the fixture)", savePanel),
     ]
 
     /// What a result says, in one line (the paths are this app's own temporary files).
@@ -74,15 +74,11 @@ enum DialogRows {
             + " save=\(text(ntk_dialog_result_save_path(result, nil)))"
     }
 
-    /// The folder of the panels: this app's own, with one file to choose.
-    static var panelFolder: String {
-        let folder = (NSTemporaryDirectory() as NSString).appendingPathComponent("ntk-capi-ui")
-        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-        let file = (folder as NSString).appendingPathComponent("ntk-capi-choose.txt")
-        if !FileManager.default.fileExists(atPath: file) {
-            FileManager.default.createFile(atPath: file, contents: Data("ntk".utf8))
-        }
-        return folder
+    /// The folder of the panels: the runner's fixture, which the UI tests check and pass on (`NTK_PANEL_FOLDER`;
+    /// --capi-ui review v1 B-1). The runner compares the fixture before and after the run, so a panel that wrote
+    /// into it would show. Nil without it: the panel rows then report and show nothing.
+    static var panelFolder: String? {
+        ProcessInfo.processInfo.environment["NTK_PANEL_FOLDER"].flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Shows an alert; the strings live until the call returns (the library copies them).
@@ -187,6 +183,10 @@ enum DialogRows {
     }
 
     static func openPanel() {
+        guard let panelFolder else {
+            ResultLine.shared.add("openPanel noFolder")
+            return
+        }
         let title = strdup("Choose a file")!
         let folder = strdup(panelFolder)!
         defer {
@@ -202,6 +202,10 @@ enum DialogRows {
     }
 
     static func savePanel() {
+        guard let panelFolder else {
+            ResultLine.shared.add("savePanel noFolder")
+            return
+        }
         let title = strdup("Save a file")!
         let folder = strdup(panelFolder)!
         let name = strdup("ntk-capi-saved.txt")!

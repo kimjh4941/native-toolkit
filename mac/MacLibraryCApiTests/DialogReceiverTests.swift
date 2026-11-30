@@ -28,6 +28,7 @@ final class DialogReceiverTests: XCTestCase {
         settleMain()
         DialogReceiver.use(.manager)
         inputs.free()
+        ProbeKeeper.assertClean()
     }
 
     /// Shows an alert for `probe` and returns its ID.

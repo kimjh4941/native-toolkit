@@ -4,9 +4,12 @@
 //
 //  The UI test app of the C ABI (`MacLibraryCApiUITestApp`) as the tests drive it (C ABI design part
 //  2, 12.2): its rows, its result line, and the alerts and panels the library shows for them. Trusted
-//  Support file: it holds the `XCUIApplication` and every press, after the checks the sample's
-//  `SampleApp` makes (the app in front, the element there exactly once and hittable). Test classes use
-//  only what is here (closed source rule, UI test design 6.1).
+//  Support file: it holds the `XCUIApplication` and every press. Each press first passes the check of
+//  the sample's `SampleApp.guardedClick` (UI test design 5.0; `CApiOverlay.swift`): the app in front,
+//  the element there exactly once, and the frontmost window at the point owned by the app (or, for a
+//  panel, by its view service) with no Notification Center window over it, waited for up to the
+//  sample's limits. A panel is driven only in the runner's fixture, after its location shows it (the
+//  sample's `Panels`). Test classes use only what is here (closed source rule, UI test design 6.1).
 //
 
 import AppKit
@@ -62,6 +65,12 @@ final class CApiApp {
     static let quietPeriod: TimeInterval = 2
     /// The rows that cancel later do it 1.5 s after the press.
     static let cancelTimeout: TimeInterval = 10
+    /// How long a window of another owner may cover an element before the press fails (the sample's).
+    static let overlayTimeout: TimeInterval = 5
+    /// How long a Notification Center window may cover an element before the press fails (the sample's).
+    static let notificationOverlayTimeout: TimeInterval = 10
+
+    static let bundleIdentifier = "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp"
 
     static let resultIdentifier = "capi.result"
 
@@ -74,6 +83,13 @@ final class CApiApp {
     /// Launches the app (a new process for every test. U-15) and checks its one window lies on a display.
     func launch() throws {
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES"]
+        // The app runs only with the VM's marker (its `VMGate`), which the gate of the base checked here; the panels
+        // use the runner's fixture, when it is there and of its form (B-1).
+        var environment = ["NTK_HOST": "vm"]
+        if let fixture = try? PanelFixture.fromEnvironment() {
+            environment["NTK_PANEL_FOLDER"] = fixture.path
+        }
+        app.launchEnvironment = environment
         app.launch()
         guard app.wait(for: .runningForeground, timeout: Self.launchTimeout) else {
             throw CApiUITestError(.launch, "the app did not come to the foreground")
@@ -81,7 +97,7 @@ final class CApiApp {
         try session.checkInterruption()
         let window = try exactlyOne(app.windows, "window of the app", step: .launch)
         let frame = window.frame
-        guard NSScreen.screens.contains(where: { $0.frame.contains(frame) }) else {
+        guard OverlayCheck.displays().contains(where: { $0.contains(frame) }) else {
             throw CApiUITestError(.launch, "the app's window is not inside a display: \(frame)")
         }
     }
@@ -113,7 +129,7 @@ final class CApiApp {
 
     private func pressRow(_ row: CApiRow) throws {
         let button = try exactlyOne(app.buttons.matching(identifier: row.rawValue), row.rawValue, step: .elementNotUnique)
-        try guardedClick(button, name: row.rawValue)
+        try guardedClick(button, .appWindow, name: row.rawValue)
         session.recordPressed(row.rawValue)
     }
 
@@ -162,8 +178,8 @@ final class CApiApp {
 
     // MARK: Panels
 
-    func panel(_ kind: CApiPanel.Kind, _ token: PanelsToken) -> CApiPanel {
-        CApiPanel(app: self, kind: kind)
+    func panel(_ kind: CApiPanel.Kind, _ token: PanelsToken) throws -> CApiPanel {
+        CApiPanel(app: self, kind: kind, fixture: try PanelFixture.fromEnvironment())
     }
 
     // MARK: Shared helpers (for this file's types)
@@ -199,17 +215,64 @@ final class CApiApp {
         }
     }
 
-    /// The check before every press (UI test design 5.0, as `SampleApp.guardedClick` makes it for the
-    /// sample): the app is in front and the element is there and hittable; then one click.
-    func guardedClick(_ element: XCUIElement, name: String) throws {
+    /// What a pressed element belongs to (the sample's `PressTarget`, the two kinds this app has).
+    enum PressTarget {
+        /// A row of the app's window, or an alert of the app.
+        case appWindow
+        /// An open or save panel: the app, or the panel view service when it owns the window.
+        case panel
+    }
+
+    /// The one process of the app.
+    func appPID() throws -> Int32 {
+        let pids = OverlayCheck.pids(of: Self.bundleIdentifier)
+        guard pids.count == 1, let pid = pids.first else {
+            throw CApiUITestError(.overlay, "expected exactly one process of the app, found \(pids.count)")
+        }
+        return pid
+    }
+
+    /// The check before every press and the click (the sample's `SampleApp.guardedClick` and `checkBeforePress`):
+    /// the verdict of `OverlayRule` at the element's centre, waited for while another owner's window or a
+    /// Notification Center window is over it, up to the sample's limits; then one click.
+    func guardedClick(_ element: XCUIElement, _ target: PressTarget, name: String) throws {
+        let start = Date()
+        while true {
+            let verdict = try overlayVerdict(element, target, name: name)
+            let waited = Date().timeIntervalSince(start)
+            switch verdict {
+            case .clear:
+                element.click()
+                try session.checkInterruption()
+                return
+            case .notificationCenter:
+                guard waited < Self.notificationOverlayTimeout else {
+                    throw CApiUITestError(.notificationOverlay, "a Notification Center window stayed over \(name)")
+                }
+            case .blocked, .noWindow:
+                guard waited < Self.overlayTimeout else {
+                    throw CApiUITestError(.overlay, "\(name) is covered by another owner's window or no window takes the click (\(verdict))")
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+    }
+
+    private func overlayVerdict(_ element: XCUIElement, _ target: PressTarget, name: String) throws -> OverlayVerdict {
         guard app.state == .runningForeground else {
-            throw CApiUITestError(.notForeground, "the app is not in front before pressing \(name)")
+            throw CApiUITestError(.notForeground, "the app is not in the foreground before pressing \(name)")
         }
-        guard element.exists, element.isHittable else {
-            throw CApiUITestError(.overlay, "\(name) is not hittable")
+        let frame = element.frame
+        guard frame.width > 0, frame.height > 0 else {
+            throw CApiUITestError(.overlay, "\(name) has an empty frame")
         }
-        element.click()
-        try session.checkInterruption()
+        var allowed: Set<Int32> = [try appPID()]
+        if target == .panel {
+            allowed.formUnion(OverlayCheck.pids(of: CApiSystemLabels.openAndSavePanelServiceBundleIdentifier))
+        }
+        return OverlayRule.verdict(point: CGPoint(x: frame.midX, y: frame.midY), elementFrame: frame,
+                                   windows: try OverlayCheck.readWindows(), displays: OverlayCheck.displays(),
+                                   allowedPIDs: allowed, notificationAreas: try OverlayCheck.notificationAreas())
     }
 }
 
@@ -241,7 +304,7 @@ struct CApiAlert {
     func press(button number: Int) throws {
         let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
         let button = try app.exactlyOne(alert.buttons.matching(identifier: "action-button-\(number)"), "action-button-\(number)", step: .alert)
-        try app.guardedClick(button, name: "action-button-\(number)")
+        try app.guardedClick(button, .appWindow, name: "action-button-\(number)")
     }
 
     /// A button of the alert by its title (the host's own alert has no numbered identifiers to rely on).
@@ -249,20 +312,20 @@ struct CApiAlert {
         let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
         let button = try app.exactlyOne(alert.buttons.matching(NSPredicate(format: "title == %@ OR label == %@", buttonTitle, buttonTitle)),
                                         buttonTitle, step: .alert)
-        try app.guardedClick(button, name: buttonTitle)
+        try app.guardedClick(button, .appWindow, name: buttonTitle)
     }
 
     /// The suppression checkbox (Apple's spelling `supression-checkbox`).
     func checkSuppression() throws {
         let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
-        let box = try app.exactlyOne(alert.checkBoxes.matching(identifier: "supression-checkbox"), "suppression checkbox", step: .alert)
-        try app.guardedClick(box, name: "suppression checkbox")
+        let box = try app.exactlyOne(alert.checkBoxes.matching(identifier: CApiSystemLabels.alertSuppressionCheckbox), "suppression checkbox", step: .alert)
+        try app.guardedClick(box, .appWindow, name: "suppression checkbox")
     }
 
     func pressHelp() throws {
         let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
-        let help = try app.exactlyOne(alert.buttons.matching(NSPredicate(format: "label IN %@", ["Help", "ヘルプ"])), "help button", step: .alert)
-        try app.guardedClick(help, name: "help button")
+        let help = try app.exactlyOne(alert.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.help)), "help button", step: .alert)
+        try app.guardedClick(help, .appWindow, name: "help button")
     }
 
     /// The share of red and of blue among the opaque pixels of the alert's icon (its one image), from a
@@ -294,17 +357,19 @@ struct CApiAlert {
     }
 }
 
-/// An open or save panel of the library, shown by the app.
+/// An open or save panel of the library, shown by the app in the runner's fixture (the sample's `Panels`: an item is
+/// chosen and the panel confirmed only while its location shows the fixture).
 struct CApiPanel {
     enum Kind {
         case open
         case save
 
-        var identifier: String { self == .open ? "open-panel" : "save-panel" }
+        var identifier: String { self == .open ? CApiSystemLabels.openPanel : CApiSystemLabels.savePanel }
     }
 
     fileprivate let app: CApiApp
     let kind: Kind
+    let fixture: PanelFixture
 
     private var query: XCUIElementQuery { app.root.dialogs.matching(identifier: kind.identifier) }
 
@@ -320,25 +385,45 @@ struct CApiPanel {
         try app.session.checkInterruption()
     }
 
-    /// Clicks the item named `name` in the folder the app gave the panel (it holds that one file).
-    func choose(_ name: String) throws {
+    /// Whether the panel's location pop-up names the fixture folder (its name is unique per run).
+    func isAtFixture() throws -> Bool {
         let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
-        let item = try app.waitForExactlyOne(panel.textFields.matching(NSPredicate(format: "value == %@", name)), name,
-                                             timeout: CApiApp.systemUITimeout, step: .panelLocation)
-        try app.guardedClick(item, name: name)
+        let popup = try app.exactlyOne(panel.popUpButtons.matching(identifier: CApiSystemLabels.wherePopup),
+                                       CApiSystemLabels.wherePopup, step: .panelLocation)
+        return (popup.value as? String) == fixture.name
     }
 
-    /// The default button (`OKButton`: Open, Choose or Save), once enabled.
-    func confirm() throws {
+    private func requireFixture(before what: String) throws {
+        try app.waitUntil("the panel showing the fixture before \(what)", timeout: CApiApp.elementTimeout, step: .panelLocation) {
+            try self.isAtFixture()
+        }
+    }
+
+    /// Clicks `item` of the fixture, once the panel shows the fixture.
+    func choose(_ item: String) throws {
+        guard PanelFixture.items.contains(item) else {
+            throw CApiUITestError(.fixture, "\(item) is not an item of the fixture")
+        }
+        try requireFixture(before: "choosing \(item)")
         let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
-        let ok = try app.exactlyOne(panel.buttons.matching(identifier: "OKButton"), "OKButton", step: .panel)
+        let element = try app.waitForExactlyOne(panel.textFields.matching(NSPredicate(format: "value == %@", item)), item,
+                                                timeout: CApiApp.systemUITimeout, step: .panelLocation)
+        try app.guardedClick(element, .panel, name: "fixture item \(item)")
+    }
+
+    /// The default button (`OKButton`: Open, Choose or Save), once enabled and while the panel shows the fixture.
+    func confirm() throws {
+        try requireFixture(before: "confirming")
+        let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
+        let ok = try app.exactlyOne(panel.buttons.matching(identifier: CApiSystemLabels.okButton), CApiSystemLabels.okButton, step: .panel)
         try app.waitUntil("OKButton being enabled", timeout: CApiApp.systemUITimeout, step: .panel) { ok.isEnabled }
-        try app.guardedClick(ok, name: "OKButton")
+        try app.guardedClick(ok, .panel, name: CApiSystemLabels.okButton)
     }
 
     func cancel() throws {
         let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
-        let cancel = try app.exactlyOne(panel.buttons.matching(identifier: "CancelButton"), "CancelButton", step: .panel)
-        try app.guardedClick(cancel, name: "CancelButton")
+        let cancel = try app.exactlyOne(panel.buttons.matching(identifier: CApiSystemLabels.cancelButton), CApiSystemLabels.cancelButton,
+                                        step: .panel)
+        try app.guardedClick(cancel, .panel, name: CApiSystemLabels.cancelButton)
     }
 }
