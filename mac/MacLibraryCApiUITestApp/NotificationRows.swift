@@ -123,6 +123,7 @@ enum NotificationRows {
         ("notification.showImmediate", "Show a notification now", showImmediate),
         ("notification.showWithActions", "Show a notification with actions", showWithActions),
         ("notification.showHost", "Post a notification without the library", showHost),
+        ("notification.showLater", "Schedule a notification in 10 seconds", showLater),
         ("notification.scheduleAfterCancel", "Schedule in the completion of cancel all", scheduleAfterCancel),
         ("notification.lists", "List scheduled and delivered", lists),
         ("notification.clear", "Remove delivered, cancel scheduled", clear),
@@ -132,6 +133,7 @@ enum NotificationRows {
     static let immediateId = "capi-immediate"
     static let actionsId = "capi-actions"
     static let hostId = "capi-host"
+    static let laterId = "capi-later"
     static let categoryId = "capi-category"
 
     /// Before `ntk_notification_install`, in `main`: the host's own delegate, which the library keeps and forwards to.
@@ -253,6 +255,18 @@ enum NotificationRows {
         let made = content(id: actionsId, title: "C ABI Actions", body: "Open or reply", category: categoryId)
         defer { ntk_notification_content_free(made) }
         rejected("showWithActions", ntk_notification_show_async(made, nil, stepDone, reportDone("showWithActions"), stepRelease))
+    }
+
+    /// Scheduled 10 seconds ahead, for the cold start (part 2, 12.2): the test stops the app before it comes, and its
+    /// press launches the app, whose listener gets it as the launch response.
+    static func showLater() {
+        var trigger = ntk_notification_trigger()
+        trigger.struct_size = UInt32(MemoryLayout<ntk_notification_trigger>.size)
+        trigger.kind = ntk_notification_trigger_kind(NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL)
+        trigger.seconds = 10
+        let made = content(id: laterId, title: "C ABI Later", body: "Shown after 10 seconds")
+        defer { ntk_notification_content_free(made) }
+        rejected("showLater", ntk_notification_schedule_async(made, &trigger, stepDone, reportDone("showLater"), stepRelease))
     }
 
     /// Posted without the library: the delegate set before it gets it (MM-7). Only a failure is a line here: the

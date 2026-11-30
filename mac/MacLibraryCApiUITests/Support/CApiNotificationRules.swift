@@ -37,6 +37,8 @@ struct BannerAnchor: Equatable {
     // The app's notifications (`NotificationRows.swift`).
     static let immediate = BannerAnchor(title: "C ABI Immediate", body: "Shown now")
     static let actions = BannerAnchor(title: "C ABI Actions", body: "Open or reply")
+    /// Scheduled 10 seconds ahead (`showLater`), for the cold start.
+    static let later = BannerAnchor(title: "C ABI Later", body: "Shown after 10 seconds")
     /// Posted by the app without the library (`showHost`; MM-7).
     static let host = BannerAnchor(title: "Host Notification", body: "Posted without the library")
 }
@@ -46,6 +48,7 @@ enum CApiNotification {
     static let immediateId = "capi-immediate"
     static let actionsId = "capi-actions"
     static let hostId = "capi-host"
+    static let laterId = "capi-later"
     static let openAction = "open"
     static let replyAction = "reply"
     /// The titles of the category's actions.

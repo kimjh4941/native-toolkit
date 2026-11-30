@@ -36,6 +36,7 @@ enum CApiRow: String, CaseIterable {
     case showImmediate = "notification.showImmediate"
     case showWithActions = "notification.showWithActions"
     case showHost = "notification.showHost"
+    case showLater = "notification.showLater"
     case scheduleAfterCancel = "notification.scheduleAfterCancel"
     case notificationLists = "notification.lists"
     case clearNotifications = "notification.clear"
@@ -46,7 +47,7 @@ enum CApiRow: String, CaseIterable {
     var requiredCategory: DeviceCategory? {
         switch self {
         case .openPanel, .savePanel: return .panels
-        case .requestPermission, .registerCategory, .showImmediate, .showWithActions, .showHost, .scheduleAfterCancel,
+        case .requestPermission, .registerCategory, .showImmediate, .showWithActions, .showHost, .showLater, .scheduleAfterCancel,
              .clearNotifications:
             return .notification
         default: return nil
@@ -177,6 +178,35 @@ final class CApiApp {
             throw CApiUITestError(.notForeground, "the app did not come to the foreground")
         }
         try session.checkInterruption()
+    }
+
+    /// Waits until XCUITest's state of the app is `state`.
+    func waitForState(_ state: XCUIApplication.State, timeout: TimeInterval, step: StepCode) throws {
+        guard app.wait(for: state, timeout: timeout) else {
+            throw CApiUITestError(step, "the app is \(app.state.rawValue), not \(state.rawValue), after \(timeout)s")
+        }
+        try session.checkInterruption()
+    }
+
+    /// The cold start (`coldstart`; the sample's `terminateForColdStart`): stops the app and returns when it is not
+    /// running.
+    func terminateForColdStart(_ token: ColdStartToken) throws -> Date {
+        app.terminate()
+        try waitForState(.notRunning, timeout: Self.launchTimeout, step: .coldStart)
+        return Date()
+    }
+
+    /// After a notification woke the app (the sample's `adoptWokenProcess`): waits for the foreground without
+    /// `launch()` (that would replace the woken process), exactly one process, and its window on a display. The woken
+    /// process has no environment of the runner: it passed its gate by the run's marker (`VMGate`).
+    func adoptWokenProcess(_ token: ColdStartToken, timeout: TimeInterval) throws {
+        try waitForState(.runningForeground, timeout: timeout, step: .coldStart)
+        _ = try appPID()
+        let window = try waitForExactlyOne(app.windows, "window of the woken app", timeout: Self.launchTimeout, step: .coldStart)
+        let frame = window.frame
+        guard OverlayCheck.displays().contains(where: { $0.contains(frame) }) else {
+            throw CApiUITestError(.coldStart, "the woken app's window is not inside a display: \(frame)")
+        }
     }
 
     /// Notification Center for this app's notifications (`notification`).

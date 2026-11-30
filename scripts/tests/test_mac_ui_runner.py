@@ -2610,7 +2610,8 @@ class ShellOrder(unittest.TestCase):
         self.assertIn('echo "NTK-VM kept $(ls -d "${FAILED_KEEP}"/*.xcresult 2>/dev/null | wc -l | tr -d \' \') failed result bundle(s)',
                       finish[told:])                                          # the count is told (Codex v1 C-2)
         removals = sorted(l.strip() for l in finish.splitlines() if re.search(r"\brm\b", l))
-        self.assertEqual(removals, ['rm -rf "${FX}"', 'rm -rf "${RUN_DIR}"'])  # never the kept ones
+        # never the kept ones; the gate's marker of the run goes too (TB-6)
+        self.assertEqual(removals, ['rm -f "${VM_GATE_MARKER}"', 'rm -rf "${FX}"', 'rm -rf "${RUN_DIR}"'])
         self.assertFalse(re.search(r"FAILED_KEEP=", finish))
         self.assertNotIn("${HOME}/ntk/failed", self.text.replace('FAILED_KEEP="${HOME}/ntk/failed/${run_id}"', ""))
 
@@ -3041,12 +3042,13 @@ class CApiUIProfile(unittest.TestCase):
         # TB-6: the sample's notification stage with the C ABI's classes (the permission stage, the notification class
         # one test per call, its watch) and their minimum declarations.
         self.assertEqual(r.FEATURES, ("Dialog", "Notification"))
-        self.assertEqual(r.NOTIFICATION_CLASSES, ("NotificationCApiUITests",))
+        self.assertEqual(r.NOTIFICATION_CLASSES, ("NotificationCApiUITests", "NotificationColdStartCApiUITests"))
         self.assertEqual((r.PERMISSION_CLASS, r.PERMISSION_ORDER), ("NotificationPermissionCApiUITests",
                          ("testCP1_requestPermissionDontAllow", "testCP2_requestPermissionAllow")))
         self.assertEqual(r.SEPARATE_CLASSES, (("NotificationPermissionCApiUITests", "Notification"),))
         self.assertEqual(r.WATCH_TEST, "NotificationCApiUITests/testCN0_showImmediateBanner")
         self.assertEqual(r.CLASS_MINIMUMS, {"NotificationCApiUITests": {"notification"},
+                                            "NotificationColdStartCApiUITests": {"notification", "coldstart"},
                                             "NotificationPermissionCApiUITests": {"notification", "ncsettings"}})
         self.assertFalse(set().union(*r.QUALIFICATION_ONLY_TESTS.values()))
         self.assertTrue(r.baseline_name("vm", "15.8.3").startswith("test_mac.capi-ui.baseline."))
@@ -3075,6 +3077,21 @@ class CApiUIProfile(unittest.TestCase):
             self.assertLess(gate, main.index("NSApplication.shared"), name)
             if "ntk_notification_install()" in main:
                 self.assertLess(gate, main.index("ntk_notification_install()"), name)
+        # TB-6: the run's marker. The gate's form of the run id is the runner's; the VM writes it in a capi UI run's
+        # prepare (anew, not through a link) and removes it in the finish and the next run's clean.
+        swift_gate = (self.CAPI_TESTS / "Support" / "VMGate.swift").read_text()
+        self.assertIn('static let markerPath = "/private/tmp/ntk-vm-gate"', swift_gate)
+        self.assertIn('"^ntk-vm-gate [0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$"', swift_gate)
+        self.assertIn("guard hypervisorPresent == 1 else { return false }", swift_gate)
+        shell = SCRIPT.read_text()
+        self.assertIn("RUN_ID_PATTERN='^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$'", shell)
+        self.assertIn('VM_GATE_MARKER="/private/tmp/ntk-vm-gate"', shell)
+        prepare = function_body(shell, "vm_prepare")
+        self.assertIn('if [[ "${PROFILE}" == capi ]]; then', prepare)
+        self.assertIn("( umask 077; set -C; printf 'ntk-vm-gate %s\\n' \"${run_id}\" > \"${VM_GATE_MARKER}\" )", prepare)
+        self.assertLess(prepare.index('rm -f "${VM_GATE_MARKER}"'), prepare.index("set -C"))
+        for name in ("vm_finish", "vm_clean"):
+            self.assertIn('rm -f "${VM_GATE_MARKER}"', function_body(shell, name), name)
         self.assertEqual((ROOT / "mac" / "MacLibraryCApiTests" / "VMGatedTestCase.swift").read_bytes(),
                          (ROOT / "mac" / "MacLibraryCApiHostlessTests" / "VMGatedTestCase.swift").read_bytes())
         for folder in ("MacLibraryCApiTests", "MacLibraryCApiHostlessTests"):
@@ -3126,7 +3143,9 @@ class CApiUIProfile(unittest.TestCase):
                          + [("ui", "CApiSupportRuleTests", sorted(k for k in declarations if k.startswith("CApiSupportRuleTests/")), []),
                             ("ui", "DialogCApiUITests", sorted(k for k in declarations if k.startswith("DialogCApiUITests/")), [])]
                          + [("watch" if k == r.WATCH_TEST else "ui", "NotificationCApiUITests", [k], ["ncui"] if n == 0 else [])
-                            for n, k in enumerate(notification)])
+                            for n, k in enumerate(notification)]
+                         + [("ui", "NotificationColdStartCApiUITests", [k], ["ncui"] if n == 0 else [])
+                            for n, k in enumerate(sorted(k for k in declarations if k.startswith("NotificationColdStartCApiUITests/")))])
         self.assertEqual(notification[0], r.WATCH_TEST)
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "plan.json"

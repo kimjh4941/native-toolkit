@@ -3,8 +3,8 @@
 //  MacLibraryCApiUITests
 //
 //  The pure rules of the trusted Support, checked by their inputs (as the sample's `SupportRuleTests`):
-//  the VM gate of the base and the app (--capi-ui review v1 A-1), the check before a press and the
-//  fixture's form (B-1), and the result line. Nothing is launched or pressed.
+//  the VM gate of the base and the app (--capi-ui review v1 A-1) and its run's marker (TB-6), the check
+//  before a press and the fixture's form (B-1), and the result line. Nothing is launched or pressed.
 //
 
 import XCTest
@@ -24,6 +24,37 @@ final class CApiSupportRuleTests: CApiUITestCase {
             XCTAssertFalse(VMGate.allows(environment: environment, hypervisorPresent: fact), "\(environment) \(String(describing: fact))")
         }
         XCTAssertTrue(VMGate.allowsThisProcess(), "this test runs only past the gate, in the VM")
+    }
+
+    /// CS4: the run's marker (TB-6, for an app that Notification Center launches without the runner's environment)
+    /// passes only with the hypervisor's fact 1 and only in its one form; the file is read only when it is a regular
+    /// file of this user, not a link.
+    func testCS4_theMarkerOfTheRunTakesOnlyTheVM() throws {
+        let marker = "ntk-vm-gate 20261130T120000Z-0a1b2c\n"
+        XCTAssertTrue(VMGate.allows(environment: [:], hypervisorPresent: 1, marker: marker))
+        XCTAssertTrue(VMGate.allows(environment: [:], hypervisorPresent: 1, marker: String(marker.dropLast())))
+        for fact in [0, 2, nil] as [Int32?] {
+            XCTAssertFalse(VMGate.allows(environment: [:], hypervisorPresent: fact, marker: marker), "\(String(describing: fact))")
+            XCTAssertFalse(VMGate.allows(environment: ["NTK_HOST": "vm"], hypervisorPresent: fact, marker: marker))
+        }
+        let refused = [nil, "", "ntk-vm-gate", "ntk-vm-gate ", "ntk-vm-gate 20261130T120000Z-0A1B2C", "ntk-vm-gate 20261130T120000Z-0a1b2c\n\n",
+                       " ntk-vm-gate 20261130T120000Z-0a1b2c", "ntk-vm-gate 20261130T120000Z-0a1b2c extra", "NTK_HOST=vm"]
+        for text in refused {
+            XCTAssertFalse(VMGate.allows(environment: [:], hypervisorPresent: 1, marker: text), "\(String(describing: text))")
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ntk-cs4-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("marker")
+        let link = folder.appendingPathComponent("link")
+        try Data(marker.utf8).write(to: file)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        XCTAssertEqual(VMGate.readMarker(at: file.path), marker)
+        XCTAssertNil(VMGate.readMarker(at: link.path), "a link is not the marker")
+        XCTAssertNil(VMGate.readMarker(at: folder.path), "a folder is not the marker")
+        XCTAssertNil(VMGate.readMarker(at: folder.appendingPathComponent("none").path))
+        try Data(repeating: 0x41, count: VMGate.markerLimit + 1).write(to: file)
+        XCTAssertNil(VMGate.readMarker(at: file.path), "a large file is not the marker")
     }
 
     /// CS2: the check before a press: another owner's window, Notification Center over the element and no window are

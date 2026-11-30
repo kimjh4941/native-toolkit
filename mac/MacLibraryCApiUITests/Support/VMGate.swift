@@ -10,14 +10,39 @@
 import Darwin
 import Foundation
 
-/// Whether the C ABI's test apps and tests may run here: only in the qualified VM, where the runner says so
-/// (`NTK_HOST=vm`: the runner gives it the UI tests, which give it the app, and the unit tests, whose host app and
-/// hostless process read it) and the machine is a virtual machine by fact (`kern.hv_vmm_present` is 1). A missing or other `NTK_HOST`, a fact that is not 1 or that
-/// cannot be read: not here. The runner's own qualification of the VM (its identity, OS and Xcode) stays the
-/// stronger check; this one stops an ordinary Run or Test of the schemes on this Mac.
+/// Whether the C ABI's test apps and tests may run here: only in the qualified VM. The machine must be a virtual
+/// machine by fact (`kern.hv_vmm_present` is 1), and the runner must say so, in one of two ways:
+/// - `NTK_HOST=vm` in the environment (the runner gives it the UI tests, which give it the app, and the unit tests,
+///   whose host app and hostless process read it);
+/// - the run's marker file (`markerPath`), which the runner writes in the VM when a UI run is prepared and removes
+///   when it finishes or the next run cleans: an app that Notification Center launches through LaunchServices (a cold
+///   start from a notification) has no environment of the runner (TB-6). The file must be a regular file of this user
+///   (not a link), and its one line `ntk-vm-gate <run id>`.
+/// A fact that is not 1 or that cannot be read is never here, whatever the rest says: this Mac's is 0. The runner's
+/// own qualification of the VM (its identity, OS and Xcode) stays the stronger check; this one stops an ordinary Run
+/// or Test of the schemes on this Mac.
 enum VMGate {
+    /// Where the runner writes the marker in the VM (`test_mac.sh`, `vm_prepare`).
+    static let markerPath = "/private/tmp/ntk-vm-gate"
+    /// The longest marker read; a larger file is not the runner's.
+    static let markerLimit = 128
+
     static func allows(environment: [String: String], hypervisorPresent: Int32?) -> Bool {
-        environment["NTK_HOST"] == "vm" && hypervisorPresent == 1
+        allows(environment: environment, hypervisorPresent: hypervisorPresent, marker: nil)
+    }
+
+    /// `marker`: the text of the marker file, nil when there is none (or it is not a regular file of this user).
+    static func allows(environment: [String: String], hypervisorPresent: Int32?, marker: String?) -> Bool {
+        guard hypervisorPresent == 1 else { return false }
+        return environment["NTK_HOST"] == "vm" || isMarker(marker)
+    }
+
+    /// `ntk-vm-gate <run id>` with an optional final newline; the run id is the runner's form
+    /// (`yyyymmddThhmmssZ-xxxxxx`, lowercase hex).
+    static func isMarker(_ text: String?) -> Bool {
+        guard var text else { return false }
+        if text.hasSuffix("\n") { text.removeLast() }
+        return text.range(of: "^ntk-vm-gate [0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$", options: .regularExpression) != nil
     }
 
     /// `sysctl kern.hv_vmm_present`; nil when it cannot be read.
@@ -28,8 +53,17 @@ enum VMGate {
         return value
     }
 
-    /// This process's environment and fact.
+    /// The marker's text, or nil: no file, a link, not a regular file, another user's, or too large.
+    static func readMarker(at path: String = markerPath) -> String? {
+        var status = stat()
+        guard lstat(path, &status) == 0, (status.st_mode & S_IFMT) == S_IFREG, status.st_uid == getuid(),
+              status.st_size <= off_t(markerLimit) else { return nil }
+        guard let data = FileManager.default.contents(atPath: path), data.count <= markerLimit else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    /// This process's environment, fact and marker.
     static func allowsThisProcess() -> Bool {
-        allows(environment: ProcessInfo.processInfo.environment, hypervisorPresent: readHypervisorPresent())
+        allows(environment: ProcessInfo.processInfo.environment, hypervisorPresent: readHypervisorPresent(), marker: readMarker())
     }
 }

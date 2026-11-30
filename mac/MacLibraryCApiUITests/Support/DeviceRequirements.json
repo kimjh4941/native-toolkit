@@ -4,6 +4,7 @@
     "CApiSupportRuleTests/testCS1_theGateTakesOnlyTheVM": [],
     "CApiSupportRuleTests/testCS2_theCheckBeforeAPress": [],
     "CApiSupportRuleTests/testCS3_theFixtureAndTheResultLine": [],
+    "CApiSupportRuleTests/testCS4_theMarkerOfTheRunTakesOnlyTheVM": [],
     "DialogCApiUITests/testCD1_alertButtonAndSuppression": [],
     "DialogCApiUITests/testCD2_helpIsAnEventBeforeTheCompletion": [],
     "DialogCApiUITests/testCD3_iconColourAndSize": [],
@@ -18,6 +19,7 @@
     "NotificationCApiUITests/testCN3_replyIsAnInteractionWithItsText": ["notification"],
     "NotificationCApiUITests/testCN4_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore": ["notification"],
     "NotificationCApiUITests/testCN5_aScheduleInTheCompletionOfCancelAllStays": ["notification"],
+    "NotificationColdStartCApiUITests/testCC1_bodyClickLaunchesTheApp": ["notification", "coldstart"],
     "NotificationPermissionCApiUITests/testCP1_requestPermissionDontAllow": ["notification", "ncsettings"],
     "NotificationPermissionCApiUITests/testCP2_requestPermissionAllow": ["notification", "ncsettings"]
   }

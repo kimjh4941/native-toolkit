@@ -79,6 +79,10 @@ unset __name
 DESTINATION="platform=macOS,arch=arm64"
 SAMPLE_ID="com.jonghyunkim.mac.nativetoolkit.example"
 CAPI_UI_APP_ID="com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp"
+# The run's marker of the C ABI's UI test app (its `VMGate`): an app that Notification Center launches (a cold start)
+# has no environment of the runner, so it reads this file instead of NTK_HOST. Written by a capi UI run's prepare,
+# removed by its finish and by the next run's clean; never followed through a link (TB-6).
+VM_GATE_MARKER="/private/tmp/ntk-vm-gate"
 PREVIEW_KEY="EnablePasteboardPrivacyDeveloperPreview"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 UI_XCTEST_BINARY="MacLibraryExampleUITests-Runner.app/Contents/PlugIns/MacLibraryExampleUITests.xctest/Contents/MacOS/MacLibraryExampleUITests"
@@ -287,6 +291,7 @@ vm_clean() {  # the previous runs: their processes, the preview setting they may
     echo "NTK-VM removed a previous run folder"
   done
   rm -rf /private/tmp/ntk-uitest-* 2>/dev/null || true
+  rm -f "${VM_GATE_MARKER}"
   echo "NTK-VM clean"
 }
 
@@ -496,6 +501,12 @@ PY
   vrunner fixture-create --dir "${FX}"
   vrunner fixture-manifest --dir "${FX}" > "${RUN_DIR}/fixture-before.json"
   vrunner copy-mark --app "${DD_UI}/Build/Products/Debug/${APP_NAME}.app" > "${RUN_DIR}/expected-copy.txt"
+  if [[ "${PROFILE}" == capi ]]; then
+    # The marker anew, created only where nothing is (noclobber: a link or a file there is not followed or reused).
+    rm -f "${VM_GATE_MARKER}"
+    ( umask 077; set -C; printf 'ntk-vm-gate %s\n' "${run_id}" > "${VM_GATE_MARKER}" ) \
+      || { echo "NTK-VM prepare failed (the gate's marker)"; exit 1; }
+  fi
   echo "NTK-VM prepared"
 }
 
@@ -587,7 +598,8 @@ vm_ui() {
     cp "${LOGS}/ui-${index}.log" "${FAILED_KEEP}/" 2>/dev/null || true
   fi
   case "${class}" in
-    NotificationPermissionUITests|NotificationUITests|NotificationEventUITests|NotificationColdStartUITests)
+    NotificationPermissionUITests|NotificationUITests|NotificationEventUITests|NotificationColdStartUITests|\
+    NotificationPermissionCApiUITests|NotificationCApiUITests|NotificationColdStartCApiUITests)
       # 6b: a notification test that failed may leave a banner expanded in the list; restart before the next.
       [[ "${failed}" == 1 ]] && vm_restart_notification_ui ;;
   esac
@@ -651,6 +663,7 @@ vm_finish() {
     [[ -d "${app}" ]] && "${LSREGISTER}" -u "${app}" >/dev/null 2>&1 || true
   done
   rm -rf "${FX}"
+  rm -f "${VM_GATE_MARKER}"
   if [[ "${keep}" == 1 ]]; then
     echo "NTK-VM kept the run folder"
   else

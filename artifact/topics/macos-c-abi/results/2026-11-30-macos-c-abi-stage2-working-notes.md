@@ -422,6 +422,25 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 単体: `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationOperationTests`（21）・`NotificationEventTests`（18）・`NotificationInstallTests/testTheReceiverReadsAnInstallMadeFromSwift`・`HostlessProcessTests/testEveryNotificationOperationIsNotSupported`・`testTheReadersWorkWithoutABundle`
 - UI: `scripts/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。権限の段の CP1・CP2（`ncreset` の後）、`NotificationCApiUITests` の CN0〜CN5（1 件ずつ、最初に `ncui`）。Dialog の CD1〜CD8 も同じ回で流れる。ボタンの網羅は 20 行
 
+### 9.6 親の決め（TB-6 のコミット `d79ba3e9`・`cc66887b` の後、2026-11-30）
+
+- 9.2 の細部の 2〜7 と 9.4 の設定の要求（UI テストは作らない）は推奨のとおり。9.2 の 1（`invalidCategory` → `STORAGE_FAILED`）は仮の形として認め、TB-0b（`isCategoryNotReadBack`）は TB-9 で版を上げるときにまとめて入れ、そのときに置き換える
+- コールドスタートの UI テストは作る。`VMGate` を「`kern.hv_vmm_present` = 1」かつ「`NTK_HOST=vm` か、ランナーが VM の中に置く印のファイルがある」に広げる
+
+### 9.7 `VMGate` の印とコールドスタートの UI テスト（9.6 の後）
+
+| 所 | 中身 |
+|---|---|
+| `VMGate.swift`（5 か所、同じ byte） | 通る条件を「事実が 1」かつ「`NTK_HOST=vm` か、印が正しい」にした。印は `/private/tmp/ntk-vm-gate`、中身は 1 行 `ntk-vm-gate <回の id>`（回の id はランナーの `RUN_ID_PATTERN` と同じ形。末尾の改行 1 つは許す）。読むのは `lstat` で通常のファイル・この利用者のもの・128 byte 以下のときだけ（link・フォルダー・ほかの利用者のもの・大きいものは無し）。この Mac は事実が 0 なので、印があっても通らない。今の `allows(environment:hypervisorPresent:)` は残した（印なし） |
+| `scripts/test_mac.sh` | `VM_GATE_MARKER`。capi の UI の回の `vm_prepare` で、消してから `umask 077`・`set -C`（noclobber）で作る（link をたどらない）。`vm_finish` と次の回の `vm_clean` で消す。単体の回（`--capi`）は `NTK_HOST` を渡すので作らない。`vm_ui` の失敗の後の通知 UI の再起動に capi の 3 つの class を足した |
+| UI テストのアプリ | `notification.showLater`（10 秒後の予約。11 行目） |
+| Support | `CApiApp`: `showLater` の行、`waitForState`、`terminateForColdStart`・`adoptWokenProcess`（サンプルの形。コピーの印の照合はしない: capi の基底は `expectedLaunchCopy` を持たない。ランナーの `vm_unregister_outside` はそのまま効く）。`CApiNotificationRules`: `BannerAnchor.later`・`laterId` |
+| UI テスト | `NotificationColdStartCApiUITests` の CC1（サンプルの NC1 の手順: `showLater` → 6 秒までに `notRunning`（超えたら `NTK-PRECONDITION:coldStartTiming`）→ 25 秒までに根 → 本文を押す（アプリは止まっている）→ 15 秒までに前面 → 起きたプロセスの最初の行が `event ... launch=1`、そのあと `launchResponse error=0 ... launch=1`、ほかの行は来ない）。`CApiSupportRuleTests` の CS4（印の規則: 事実 0・2・nil は印があっても断る、形の違う印を断る、link・フォルダー・無し・大きいファイルを読まない） |
+| ランナー | capi の組の `UI_CLASSES`・`NOTIFICATION_CLASSES` に `NotificationColdStartCApiUITests`、`CLASS_MINIMUMS` に `{notification, coldstart}`。`CAPI_TRUSTED_FILES` を固定し直した（`VMGate`・`CApiApp`・`CApiNotificationRules`）。自己テスト: 印の形がランナーの回の id と同じ、作る・消す所、`vm_finish` の消す行、計画に CC1 |
+| 確かめ | `test_mac_ui_runner` 230 件が通る（skipped 8）、`check-sources`（capi）が通る、build-for-testing（`MacLibraryCApi`・`MacLibraryCApiUITestApp`）がエラー 0・警告 0 |
+
+- VM で流すもの: `--capi-ui` で CS4 と CC1 が増える（CC1 は通知の段の最後、1 件で `ncui` の後）。ボタンの網羅は 21 行。`--capi` の 4 つの型は `VMGate` が変わったので全件（ゲートの形の確かめ）
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
