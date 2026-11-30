@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import MacLibrary
 import Synchronization
 import XCTest
 @testable import MacLibraryCApi
@@ -16,12 +17,15 @@ typealias OperationCallback = @convention(c) (UnsafeMutableRawPointer?, UInt64, 
 /// The form of an event, as `ntk_notification_interaction_fn` does; the event is a number here.
 typealias EventCallback = @convention(c) (UnsafeMutableRawPointer?, Int32) -> Void
 
-/// The kinds of request the tests cancel by id, until the features bring their own (Dialog in TB-4, the
-/// clipboard loads in TB-3): what `Registry` does with a kind depends only on its name, and closing the box
-/// is the feature's call, which no test here reaches the library through.
+/// The kinds of request the tests cancel by id. As on iOS, a kind closes the box the way the feature does, since
+/// `Registry.cancel` closes it inside the call (part 2, 5.3): the dialog's is `DialogReceiver.cancelKind`
+/// (`MacDialogManager.cancel`). The clipboard's own kind reaches `MacClipboardManager`, which is the main actor's,
+/// only after a detection started; the test kind of that name closes the box with `MacDialogManager.cancel`
+/// instead, which closes it the same way (`close(.canceled)`) and leaves the presentation queue alone for a box
+/// that it does not hold. What `Registry` does with a kind depends only on its name.
 enum TestKinds {
-    static let dialog = CancellableKind(name: "dialog") { _ in }
-    static let load = CancellableKind(name: "clipboardLoad") { _ in }
+    static let dialog = DialogReceiver.cancelKind
+    static let load = CancellableKind(name: ClipboardReceiver.loadCancelKind.name) { MacDialogManager.shared.cancel($0) }
 
     /// What the clipboard's `.file` load holds until the caller has it: the folder of `url`, deleted unless
     /// it was handed over (as iOS's `ClipboardReceiver.loadedFile`).

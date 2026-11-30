@@ -55,21 +55,8 @@ import check_c_abi_contract_ios as engine
 from check_c_abi_contract_ios import NUMBER_OSES, WINDOWS_COMMON
 
 # The functions of the headers that have no entry yet. TB-1 listed every function it
-# declared without an entry, TB-2 took out Common.h's, TB-3 Clipboard.h's, and TB-8 empties it (part 2, 13).
+# declared without an entry, TB-2 took out Common.h's, TB-3 Clipboard.h's, TB-4 Dialog.h's, and TB-8 empties it (part 2, 13).
 NOT_IMPLEMENTED_YET = (
-    "ntk_dialog_show_alert_async",
-    "ntk_dialog_show_open_panel_async",
-    "ntk_dialog_show_save_panel_async",
-    "ntk_dialog_cancel",
-    "ntk_dialog_result_answer_kind",
-    "ntk_dialog_result_button",
-    "ntk_dialog_result_button_title",
-    "ntk_dialog_result_suppression_checked",
-    "ntk_dialog_result_path_count",
-    "ntk_dialog_result_path_at",
-    "ntk_dialog_result_directory",
-    "ntk_dialog_result_save_path",
-    "ntk_dialog_result_free",
     "ntk_notification_request_permission_async",
     "ntk_notification_get_authorization_status_async",
     "ntk_notification_has_permission_async",

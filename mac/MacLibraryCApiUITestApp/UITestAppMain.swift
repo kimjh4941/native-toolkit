@@ -15,7 +15,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// Its bundle identifier differs from `MacLibraryCApiTestHost`, whose tests expect a permission that was never
 /// requested: the UI tests of this app press the permission alert. It runs in the VM only (part 2, 12.5). TB-2
 /// gives it its launch: the delegate is installed in `main`, before the app finishes launching (part 1, 1.4),
-/// and a window shows the library's version. The rows of each feature and the UI tests come with TB-3 to TB-7.
+/// and a window shows the library's version, the result line (`ResultLine`) and the rows of each feature (Dialog
+/// from TB-4: `DialogRows`).
 @main
 final class UITestAppDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
@@ -35,10 +36,19 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
         let version = ntk_version()
         let label = NSTextField(labelWithString: "NTK_VERSION \(version >> 16).\((version >> 8) & 0xff).\(version & 0xff)")
         label.setAccessibilityIdentifier("launch.version")
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 240),
+        let stack = NSStackView(views: [label, ResultLine.shared.field])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        for row in DialogRows.rows {
+            let button = RowButton(title: row.title, action: row.action)
+            button.setAccessibilityIdentifier(row.identifier)
+            stack.addArrangedSubview(button)
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 520),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "MacLibraryCApiUITestApp"
-        window.contentView = label
+        window.contentView = stack
         window.center()
         window.makeKeyAndOrderFront(nil)
         self.window = window
@@ -48,5 +58,24 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         logger.debug("[applicationShouldTerminateAfterLastWindowClosed] sender: provided")
         return true
+    }
+}
+
+/// A button that runs its row's action.
+final class RowButton: NSButton {
+    private var run: (@MainActor () -> Void)?
+
+    convenience init(title: String, action: @escaping @MainActor () -> Void) {
+        self.init(frame: .zero)
+        self.title = title
+        bezelStyle = .push
+        run = action
+        target = self
+        self.action = #selector(pressed)
+    }
+
+    @objc private func pressed() {
+        logger.debug("[pressed] row: \(self.accessibilityIdentifier(), privacy: .public)")
+        run?()
     }
 }

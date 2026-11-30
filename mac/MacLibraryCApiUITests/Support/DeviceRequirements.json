@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "tests": {
+    "DialogCApiUITests/testCD1_alertButtonAndSuppression": [],
+    "DialogCApiUITests/testCD2_helpIsAnEventBeforeTheCompletion": [],
+    "DialogCApiUITests/testCD3_iconColourAndSize": [],
+    "DialogCApiUITests/testCD4_cancelWhileShown": [],
+    "DialogCApiUITests/testCD5_cancelInTheQueue": [],
+    "DialogCApiUITests/testCD6_cancelUnderTheHostsModal": [],
+    "DialogCApiUITests/testCD7_openPanel": ["panels"],
+    "DialogCApiUITests/testCD8_savePanel": ["panels"]
+  }
+}

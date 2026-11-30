@@ -30,7 +30,16 @@
       shouldUseLaunchSchemeArgsEnv = "YES"
       shouldAutocreateTestPlan = "YES">
       <Testables>
-
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "MA1C01802F0B000100A1B2C3"
+               BuildableName = "MacLibraryCApiUITests.xctest"
+               BlueprintName = "MacLibraryCApiUITests"
+               ReferencedContainer = "container:MacLibraryCApi.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

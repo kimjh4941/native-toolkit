@@ -231,6 +231,40 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 - `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `ClipboardEntryTests`・`ClipboardListenerTests`・`ClipboardPasteboardTests`。`ClipboardPasteboardTests` は名前付きと一意の pasteboard だけを使い、general の pasteboard の中身は読み書きしない（general は削除の拒否だけ）
 
+## 6. TB-4 Dialog（OP-17〜OP-20。第 2 部 12.1 の Dialog の取り消しの行、12.2 の Dialog。2026-11-30）
+
+この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストも UI テストも流していない）。`MacLibrary` のソースには触れていない。
+
+### 6.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `MacLibraryCApi/Dialog/DialogEntry.swift` | `Dialog.h` の 13 の関数の入口（`@c @implementation`）。`NOT_IMPLEMENTED_YET` は 59 から 46 になった |
+| `DialogMapping.swift` | C の入力の読み: alert（ボタン 0 は入口で `INVALID_PARAMETER`、style・アイコンの kind・描き方・太さ・大きさ（0 は既定、範囲外は `INVALID_PARAMETER`）、`point_size`（0 は既定、負・NaN・無限は `INVALID_PARAMETER`）、色の配列、抑止の欄（`show_suppression` が 0 で題があるときは `INVALID_PARAMETER`: 黙って捨てないため）、予約の byte）、開くパネル（0 で埋めた要求は「ファイルを 1 つ」、ほかは `OpenDialogOptions()` の既定）、保存のパネル、拡張子の配列（件数 0 は絞らない）、`directory`（空は `INVALID_PARAMETER`）。題の `NULL` は空として渡し、空の題・既定のボタン 2 つ・アイコンの中身の良し悪しは `MacLibrary` が完了で `INVALID_PARAMETER` を返す（AP-19）。答えの写し（保存のパネルの `_directory` は選んだパスの親、選ばずに閉じたら空。1.x と同じ）と、11.1 の表（`errorCode` から。知らない値は `UNKNOWN`） |
+| `DialogHandles.swift` | 結果のハンドルと読み出し。`NULL` と種類違いは `NULL`・0・-1、`_answer_kind` は `UINT32_MAX`（0 が `BUTTON` のため。iOS P2-29 の -1 と同じ考え） |
+| `DialogReceiver.swift` | MP2-19 の opt-in の上の受け口: `Registry.acceptStartingHere` で登録し、呼び出し元のスレッドで `MacDialogManager.show(_:presenter: .foreground, requestBox:completion:)` を呼んで箱を結んでから ID を公開する。取り消しは `Registry.cancelWaitingForLibrary`（`MacDialogManager.cancel(_:)` だけを呼び、ライブラリの完了 = run loop の block の `CANCELED` を待つ）。ヘルプ（MP2-5）は `onHelp` から main で、登録が ACTIVE の間だけ `runCallback` の中で呼ぶ（C の関数ポインターを運ぶ `HelpEvent` だけ `@unchecked Sendable`。`Registration` の callback と同じ P1-17 (1) の理由）。manager の口は `Operations`（試験で差し替える。どのスレッドからも呼ぶので `Mutex` で持つ） |
+| 試験（`mac/MacLibraryCApiTests/`） | `DialogEntryTests`（入口の拒否、C の値の写し、0 で埋めた要求と `NULL`、11.1 の表、結果の読み出し。13 件）、`DialogReceiverTests`（manager の代わりの `FakeDialogManager` で: 呼び出し元のスレッドでの開始と ID の公開の順、答えと失敗の値、ID を受け取ってすぐの取り消し、main キューを止めた間の取り消しが run loop で届く、完了のコールバックの中の取り消し、答えと並ぶ別のスレッドの取り消し（40 回）、main キューの完了とのどちらの順、知らない ID・完了の後の ID、ヘルプのイベント・ヘルプの中の取り消し・ヘルプなし。11 件）、`DialogManagerTests`（本物の `MacDialogManager` で、何も表示しない道: 窓の無いホストの `NOT_FOREGROUND`、ライブラリが断る要求の `INVALID_PARAMETER`、ID を受け取ってすぐの取り消し、main キューの block を止めた間の開始前の取り消しが block の中に届き、後で走る開始が何も出さない。4 件。万一表示されたら 5 秒後の取り消しで閉じる）、`DialogTestSupport` |
+| `RegistryTestSupport.swift` の `TestKinds`（VM の係の TB-2 の回の 1 件の落ち） | 試験の種類の `closeBox` が `{ _ in }` で箱を閉じず、`testCancelClosesTheBoxInsideTheCallFromAnotherThread` が落ちていた。iOS と同じく dialog は本物の `DialogReceiver.cancelKind`（`MacDialogManager.cancel`）。clipboardLoad は、本物の種類が `MacClipboardManager`（main actor）に検出が始まった後でしか届かないので、同じ名前の試験の種類で `MacDialogManager.cancel`（同じ `close(.canceled)`）にした。ほかの写しの試験（`CommonEntryTests`・`StructReaderTests`・`CApiStringInputTests`・`EntryFoundationTests`・`EventLedgerTests`・`RegistryTests`）を iOS と比べ、同じ形の見落としは無かった |
+| UI テストのアプリ（`mac/MacLibraryCApiUITestApp/`） | 結果の行 `capi.result`（`#<n> <text>`。`ResultLine.swift`）と Dialog の 10 の行（`DialogRows.swift`。C の関数だけを呼ぶ）: 3 つのボタンと抑止の欄、ヘルプ、アイコン（赤 60pt・青 60pt・赤 12pt の palette）、表示中の取り消し（1.5 秒後に別のスレッドから）、列の中の取り消し（2 つ目）、ホストのモーダルの上の取り消し（main キューの block の中で要求し、ホストが自分の `NSAlert` の `runModal` を開く。D21 の C 版）、開くパネル（アプリの一時フォルダーの 1 つのファイル）、保存のパネル（同じフォルダーと決まった名前） |
+| UI テスト（`mac/MacLibraryCApiUITests/`、target `MacLibraryCApiUITests`） | `DialogCApiUITests` の CD1〜CD8（上の行ごと）。`Support/` はサンプルの `MacLibraryExampleUITests/Support` の形: `CApiUITestCase.swift`（`SampleUITestCase.swift` の写し。名前の置き換えと、コールドスタートの `expectedLaunchCopy` を外した）、`StepCode.swift`・`UnexpectedInterruptionGuard.swift`（写し。見出しの名前だけ違う）、`CApiApp.swift`（新: アプリの行・結果の行・alert・パネルの操作。押す前にアプリが前面で要素が 1 つで押せることを確かめる）、`DeviceRequirements.json`（パネルの 2 件だけ `panels`）。試験のファイルは XCTest と Foundation だけを import し、`XCUIApplication` などは Support の中だけ。scheme `MacLibraryCApiUITestApp` の試験に入れた。**サンプルの `TRUSTED_FILES` には触れていない**（サンプルの Support は変えていない）。capi の Support のハッシュの固定は `--capi-ui`（次のまとまり）で行う |
+
+### 6.2 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile` | 0 で終わる。46 が未実装 |
+| Xcode 26.6 の build-for-testing（scheme `MacLibraryCApi`。arm64、ASan、x86_64）と Release の build | エラー 0、警告 0 |
+| 同 TSan | エラー 0、警告は 4.3 で認めた `duplicate -rpath` の 1 だけ |
+| Release の本体に `--library --architectures arm64,x86_64` | `symbols` が OK（58 の記号） |
+| 同（scheme `MacLibraryCApiUITestApp`、UI テストの target を含む） | エラー 0、警告 0。`DeviceRequirements.json` が試験の bundle に入る |
+| ログ | 受け口の各関数の先頭で全引数（pointer は有無、`user_data` は private）。題・本文・ボタンの題・パスは出さない。補間は ID・件数・列挙の値・`errorCode`・関数名だけ |
+| 監査表の木 | `MacLibrary` に触れていないので `f76762cf…` のまま |
+
+### 6.3 VM で流すべきテスト
+
+- 単体: `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `DialogEntryTests`・`DialogReceiverTests`・`DialogManagerTests` と、直した `RegistryTests/testCancelClosesTheBoxInsideTheCallFromAnotherThread`
+- UI（12.2）: `DialogCApiUITests` の CD1〜CD8。`--capi-ui` ができるまでは、VM の中で Xcode 26.6 の `xcodebuild test -scheme MacLibraryCApiUITestApp`（`TEST_RUNNER_NTK_HOST=vm`、`TEST_RUNNER_NTK_ALLOW=panels`）で流せる。CD3 の大きさ（60pt が 12pt より多く描く）は、`NSAlert` がアイコンを枠に合わせて拡大するなら成り立たない。VM で初めて確かめる
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
