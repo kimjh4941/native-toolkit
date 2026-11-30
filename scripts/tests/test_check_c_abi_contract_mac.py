@@ -825,11 +825,9 @@ class LogAuditAgreesWithTheUnitTest(unittest.TestCase):
 
     RULES_TEXT = (ROOT / LOG_RULES).read_text(encoding="utf-8")
     # Offenders the port finds in MacLibrary that LibraryLogAuditTests would report too, until MacLibrary is fixed.
-    # 9de385d4 (CP1, SW-26) logs `granted` .public, a name the test's list lacks; the test has not run since.
-    # Take an entry out when it is fixed: the case below fails while one is listed and not found.
-    KNOWN_LIBRARY_OFFENDERS = {
-        ("Notification", "NotificationRepositoryImpl.swift", "granted, privacy: .public"),
-    }
+    # Take an entry out when it is fixed: the case below fails while one is listed and not found. (924cac46 added
+    # `granted` to the test's list, which closed the one entry of 9de385d4.)
+    KNOWN_LIBRARY_OFFENDERS: set = set()
 
     def test_the_expectations_of_the_rules(self):
         rules, problems = check_c_abi_contract_ios.log_rules(self.RULES_TEXT)
