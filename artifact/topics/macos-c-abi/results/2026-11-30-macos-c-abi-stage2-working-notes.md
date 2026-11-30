@@ -246,3 +246,70 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - **15 の落ちたもの**:
   - N7（`d74c9469` の回、`notificationRoot`: Updated Notification の根が 10 秒で出ない）: その時刻に NotificationCenter の `canDisplayWhileCenterIsClosed: false`。バナーを出さない OS の揺れ（0d の 34 章）。`fb42bfeb` の回では通った
   - N22（両方の回、`overlay`: 本文を押した後の読みを見分けられない）: 揺れ。原因は、押した直後の 1 回の読みが「根が消え、根の強調の付いた枠（`(658,36,350,77)`）の identifier の無い group だけが残る」形だったこと。これは 26 で見た閉じていく根の形で、15 の規則（`highlightLayerStep` は根が残っている形だけ、`closingRoot` は 26 だけ）が通さない。再現: `fb42bfeb` の N22 だけを 15 で 7 回流して 6 回落ちた（読みを失敗の文に足した写しでも同じ形）。1b の木（`b02955f6`）でも 3 回中 1 回落ちたので、TB-0 の誤りではなく、15 の OS がこの形を出すことが増えた揺れと読む。直し方の案: Support の 15 の規則に、本文の押下に限って `closingRoot` の形（根が消え、強調の付いた枠の group が 1 つ、親が同じ）を通す。Support の変更なので、ハッシュの固定し直しと Codex の確かめが要る
+
+## TM-1（2026-11-30、26 の VM、26.6.2・Xcode 26.6。木は `fb42bfeb`）
+
+試作: `results/probes/2-tm1-notification/`（`UNUserNotificationCenter` を直に。bundle id は MM-13 の UI テストで権限に答えるため `dev.ntkprobe.mm13`）、`results/probes/2-tm1-named-share/`（`MacShareManager.shareViaService(content:serviceName:presenter:)` の後に待つ Dialog）、G2-3 は 1b の `results/probes/1b-category-readback/` を `fb42bfeb` で流し直した。権限の状態は、未決は `ncreset.sh`（26 の形）で戻し、拒否と許可は MM-13 の UI テストで問い合わせに答えて作った。15 では流していない（下の結果は 1b で 15 と 26 が同じだった項目の性質で、比べが要る差は出ていない）。
+
+### G2-1（MP2-13）: 権限が無いときの `add`
+
+| 権限 | 即時 | 5 秒後 | 同じ id でもう一度（更新） | すぐの pending / delivered | 8 秒後 |
+|---|---|---|---|---|---|
+| 未決（`notDetermined`） | 成功（エラー無し） | 成功 | 成功 | pending `tm1-5s`、delivered `tm1-now` | pending 無し、delivered `tm1-5s`・`tm1-now` |
+| 拒否（`denied`） | 成功 | 成功 | 成功 | 同じ | 同じ |
+| 許可（`authorized`、比べ） | 成功 | 成功 | 成功 | 同じ | 同じ |
+
+- **権限が未決でも拒否でも、`add` は黙って成功する**。予約は pending に入り、時刻に発火して delivered の一覧にも載る（許可のときと区別がつかない）。利用者に見える表示（バナー）は、拒否では出ない見込みだが、この測りでは見ていない
+- **MP2-13: 決め直しが要る**。設計の 707 行の条件（「黙って成功すると分かる」）に当たる。iOS P2-10 の形（受け口が先に状態を確かめて `PERMISSION_DENIED`）にする
+
+### G2-4（MP2-10）: 削除の直後の予約を 20 回
+
+- 許可の状態で 20 回: (1) id X を 60 秒で予約 → `removePendingNotificationRequests(withIdentifiers: [X])` → すぐ X をもう一度 `add`、(2) `removeAllPendingNotificationRequests()` → すぐ Y を `add`。どちらも 20 回とも、`add` の完了の時点と 0.5 秒後の両方で X・Y が pending に残った（削除が後から効いて予約を消すことは無かった）
+- **MP2-10: 推奨のままでよい**（完了は system の削除の呼び出しが戻った後に main で 1 回。macOS では呼び出しの順がそのまま効いた）
+
+### MP2-21: 落ちる trigger（`UNTimeIntervalNotificationTrigger` の初期化）
+
+| 入力 | 結果 |
+|---|---|
+| NaN、0、-1 | `NSInternalInconsistencyException`（`time interval must be greater than 0`）でプロセスが終わった（終わりの状態 134） |
+| 30 秒・59.9 秒で繰り返し | `NSInternalInconsistencyException`（`time interval must be at least 60 if repeating`）で終わった |
+| 60 秒で繰り返し、0.001 秒、+∞（繰り返しあり・なし）、1e300 | 落ちなかった |
+
+- **MP2-21: 推奨のままでよい**。`NotificationTrigger.isValid`（`seconds > 0 && (!repeats || seconds >= 60)`）は、macOS で落ちる入力とちょうど一致した（なお、`Task { @MainActor }` の中でこの例外が起きると、AppKit の event loop が例外を吸い込み、プロセスは落ちずに main の仕事が止まった。最初の回はその形で止まり、main の上で直に作る形に直して測った）
+
+### G2-3（MP2-16 の (4)・MP2-23）: category の読み直し
+
+- `fb42bfeb` で 7 つの category（サンプルと同じ形、ふつうの action、文字入力の placeholder が nil・空、Unicode と絵文字、前後の空白、action 無し）を `registerCategory` で登録し、7 つとも成功、system から直に読んだ値も書いたとおりだった（1b の 26・15 の測りと同じ）。OS が値を整えることは無かった
+- **MP2-16 の (4)・MP2-23: 推奨のままでよい**（`notReadBack` は値の整えでは起きない。本当に反映されないときだけの見分けとして足す）
+
+### G2-2（Share の枠）: 名指しのサービスで枠を返した後
+
+- **Mail**（`com.apple.share.Mail.compose`）: `shareViaService` の 0.3 秒後に Dialog を頼んだ。サービスが始まった時点で枠が返り、アラートが開いた（1.25 秒）。同じころ Mail が前に出てアプリが後ろに回り、アラート（layer 8 → 0）は Mail の作成の window の下に隠れた。共有は 2.2 秒で `completed: true`。アラートは 8 秒後の run loop の `abortModal` で閉じた（`cancelledBySystem`）。Mail の作成の window はそのまま残った（閉じる・入力が失われるは無し）
+- **Messages**（`com.apple.share.Messages.compose`）: VM では `serviceUnavailable` で始まらなかった（アカウントが無いため）。待っていた Dialog はすぐ開いた
+- 1b の B-1（ピッカーの後）と同じ形で、壊れないが、アラートがサービスのアプリの下に隠れうる
+- **Share の枠: 推奨のままでよい**（1b の B-1 と同じく、前後の重なりは OS に任せる。C の契約（完了は 1 回、2 つ目は `SHOW_FAILED`）は変わらない）
+
+## TB-2 の VM（2026-11-30、`--capi`。木は `4a6b63f8` の worktree。`cd07efd0` の直しを含む）
+
+### 26（26.6.2、Xcode 26.6）
+
+| 型 | ビルド | 結果 |
+|---|---|---|
+| 通常 | 通った（警告 0） | 159 件中 158 件が通り、1 件が落ちた |
+| ASan | 通った（警告 0） | 同じ 1 件だけが落ちた。ASan の報告は無い |
+| TSan | 通った（警告 1） | 同じ 1 件だけが落ちた。TSan の報告は無い |
+| x86_64（Rosetta） | 通った（警告 0） | 試験が始まらず止まった（下）。0 件 |
+
+- **落ちた 1 件**（3 つの型で同じ、揺れではない）: `MacLibraryCApiTests` の `RegistryTests/testCancelClosesTheBoxInsideTheCallFromAnotherThread`（`XCTAssertEqual failed: ("Optional(false)") is not equal to ("Optional(true)")`: 別のスレッドからの `Registry.cancel` の呼び出しの中で、箱が閉じていない）。読み: `Registry.cancel` は `entry.closeRequestBox()` で `CancellableKind.closeBox` に箱を閉じさせるが、試験の種類 `TestKinds.dialog`・`TestKinds.load`（`RegistryTestSupport.swift`）の `closeBox` は `{ _ in }` で何もしない。種類が箱を閉じる責任を持つ形（`testACancelBeforeTheStartClosesTheBox` は自分の種類で閉じた回数を数える）なので、**試験の誤り**（試験の種類が箱を閉じない）と読む。直すのはコードの係
+- **Rosetta の x86_64**: 26 の VM には Rosetta が入っていない（`arch -x86_64 /usr/bin/true` が `Bad CPU type in executable`）。ビルドは通るが、`xcodebuild test-without-building`（`arch=x86_64`）は `Package reference com.apple.pkg.RosettaUpdateAuto ...` を出したまま 8 分以上進まなかった（画面に問い合わせは無かった）。ランナーの上限（3600 秒）を待たず、VM の中のその xcodebuild を止めた。ランナーは `FAIL x86_64: 0 tests (exit summary)` と、型どうしの数の違い（`[0, 159]`）を記録した（**ランナーの誤りではない**）。入れるには VM の中で `softwareupdate --install-rosetta --agree-to-license`（sudo とネットワーク。数分）。VM の状態を変える（資格の項目には無いが、15 と 26 の両方に入れることになる）ので、入れるかは親の判断。入れていない
+- **TSan のときの host app**: 起動した（`MacLibraryCApiTestHost` の版の行が出て、host で動く試験が通った）
+- **`NotificationInstallTests`**: 7 件すべて通った（`testOnTheMainThreadTheDelegateIsInstalledBeforeItReturns`・`testCallAfterTheHostReplacedTheDelegateInstallsItAgain` などで、VM の本物の通知センターに delegate を入れられた。権限は求めていない）。`HostlessProcessTests` の 4 件も通った
+- **版の行**: プロセスごとに 1 行（`[VersionCheck] MacLibrary is 1.3.0 and MacLibraryCApi is 2.0.0: use the two frameworks of the same version`）。host（`MacLibraryCApiTestHost`）と hostless（`xctest`）でそれぞれ 1 行、3 つの型で同じ。今の版の組では不一致の行になる
+- **`MacLibraryCApiUITestApp`**: Xcode 26.6 で組めて（警告 3）、`open` で起動し、6 秒後も動いていた（版の行が 1 行出た）。落ちた記録は無い
+
+### 15（15.8.3）
+
+- **4 つの型ともビルドで落ちた**（`FAIL <型>: 0 tests (build)`、エラーの行 0）。`--keep-vm-run` で流し直して VM のビルドのログを読んだ: ランナーは `DEVELOPER_DIR=/Applications/Xcode26.6.app/...` を選んでいるが、15 の VM の Xcode 26.6 は初回の起動（`xcodebuild -runFirstLaunch`）をしておらず、system 側の `DVTDownloads.framework` が 26.3 のままで、26.6 の `IDESimulatorFoundation` の plug-in が読めず `xcodebuild failed to load a required plug-in ... run 'xcodebuild -runFirstLaunch'` で止まった。**試験やランナーの誤りではなく、15 の VM の Xcode 26.6 の準備の不足**
+- 15 の VM には `/Applications/Xcode26.6.app`（26.6）と `/Applications/Xcode26.3.app` が入っている（`/Applications/Xcode.app` は無い）。既定（`xcode-select`）は 26.3
+- `-runFirstLaunch` は system の共有の部品（`/Library/Developer/PrivateFrameworks`）を 26.6 のものに入れ替えるので、15 の基準に使う Xcode 26.3 のビルドに影響しうる。流すかは親の判断。流していない
+- 15 も Rosetta は入っていない
