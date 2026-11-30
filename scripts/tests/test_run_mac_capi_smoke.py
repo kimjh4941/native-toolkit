@@ -6,6 +6,10 @@ which evaluates the gate and does nothing else, and is skipped inside a VM.
 EntitlementTest: an entitlement counts only when its value is the boolean true (B-3): false, a string, a
 missing key, an empty file and a file that is not a property list are each told apart.
 CommandTest: build and interface refuse before doing anything without DEVELOPER_DIR or with a --work that exists.
+PlanTest: the order of a run ("plan" prints it, running nothing): the gate first, each variant's load before its
+steps, and the hardened variant's refusal (whose crash opens a system report window) after every step that needs
+the foreground (the 26 VM's run of 2026-11-30). Each step that needs the foreground waits for the system report
+apps first, and the runner never closes or presses anything.
 SmokeGateTest: the smoke app's gate (VMGate.h, VMGate.c) is the C port of the C ABI test apps' VMGate.swift, whose
 five copies are byte for byte the same: the smoke has no Swift code, so the port is compared with the Swift copy by
 its constants and the order of its checks, and main.m calls it before anything else. Nothing is compiled or run.
@@ -100,6 +104,49 @@ class CommandTest(unittest.TestCase):
 
     def test_an_unknown_command(self):
         self.assertEqual(2, run("launch").returncode)
+
+
+class PlanTest(unittest.TestCase):
+
+    def plan(self, *arguments):
+        finished = run("plan", *arguments)
+        self.assertEqual(0, finished.returncode, finished.stderr)
+        return [tuple(line.split()) for line in finished.stdout.splitlines()]
+
+    def test_the_refusal_comes_after_every_step_that_needs_the_foreground(self):
+        for arguments in ((), ("--arch", "arm64"), ("--arch", "x86_64")):
+            with self.subTest(arguments=arguments):
+                steps = self.plan(*arguments)
+                kinds = [step[0] for step in steps]
+                self.assertEqual("gate", kinds[0])
+                last_gui = max(index for index, kind in enumerate(kinds) if kind == "gui")
+                refusals = [index for index, kind in enumerate(kinds) if kind == "refusal"]
+                self.assertTrue(refusals)
+                self.assertTrue(all(index > last_gui for index in refusals), steps)
+                self.assertEqual(refusals, list(range(len(kinds) - len(refusals), len(kinds))))
+
+    def test_every_variant_that_runs_loads_before_its_steps_and_hardened_only_refuses(self):
+        steps = self.plan()
+        for variant in ("plain", "hardened-dlv", "sandbox", "sandbox-hardened-dlv"):
+            for arch in ("arm64", "x86_64"):
+                with self.subTest(variant=variant, arch=arch):
+                    self.assertLess(steps.index(("load", variant, arch)), steps.index(("gui", variant, arch)))
+        self.assertEqual([step for step in steps if step[1] == "hardened"],
+                         [("refusal", "hardened", "arm64"), ("refusal", "hardened", "x86_64")])
+
+    def test_an_unknown_architecture(self):
+        self.assertEqual(2, run("plan", "--arch", "ppc").returncode)
+
+    def test_the_steps_that_need_the_foreground_wait_and_close_nothing(self):
+        runner = RUNNER.read_text()
+        for name in ("gui_step", "panel_share"):
+            with self.subTest(step=name):
+                body = runner[runner.index(f"{name}() {{"):]
+                body = body[:body.index("\n}\n")]
+                self.assertLess(body.index("wait_for_the_foreground"), body.index("with_alarm open"))
+                self.assertIn("record ENV", body)
+        for word in ("killall", "pkill", "kill -", "osascript", "tell application", "cliclick"):
+            self.assertNotIn(word, runner.replace('kill "KILL", -$pid', ""), word)
 
 
 class SmokeGateTest(unittest.TestCase):

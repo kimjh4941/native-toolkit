@@ -35,7 +35,8 @@ set -euo pipefail
 # shared clipboard or folder, synthetic data only) is not checked here: run and panel-share are run only in a VM
 # that passed test_mac.sh's qualification (review v2 of TB-9, B-1). The gate stops a run on this Mac and on a
 # machine nobody prepared. "vm-check" runs the gate alone (exit 0 or 96), for the
-# self-test; "entitlement --plist <file> --key <key>" prints how this script reads one entitlement (true, false,
+# self-test; "plan [--arch ...]" prints the order of a run's steps without running anything, for the self-test;
+# "entitlement --plist <file> --key <key>" prints how this script reads one entitlement (true, false,
 # missing or invalid), for the self-test too. The app checks the same gate first in main (mac/MacLibraryCApiSmoke/
 # MacLibraryCApiSmoke/VMGate.h, a C port of VMGate.swift) and ends with status 3 elsewhere; this runner passes it
 # NTK_HOST=vm (open --env) once its own gate held.
@@ -58,10 +59,13 @@ set -euo pipefail
 # API; codesign --verify --deep --strict passes; the effective entitlements and the Hardened Runtime flag are
 # the variant's (disable-library-validation only where named); the embedded frameworks are signed ad hoc with
 # no Team. It writes the records to <work>/records/ and a summary to <work>/summary-build.txt.
-# What "run" checks: per variant and architecture, the app's binary run with --load-only prints the versions
-# (or, for "hardened", is refused by dyld for its Team ID); then the app opened with open(1) prints
-# "SMOKE RESULT PASS failures=0" with no "SMOKE FAIL", and its architecture is the one asked for.
-# Exit status 1 when anything failed.
+# What "run" checks, in the order "plan" prints: the app's gate refuses without NTK_HOST; per variant that runs and
+# architecture, the app's binary run with --load-only prints the versions, then the app opened with open(1) prints
+# "SMOKE RESULT PASS failures=0" with no "SMOKE FAIL" and its architecture is the one asked for; last of all, the
+# hardened variant is refused by dyld for its Team ID (its crash opens a system report window, which must not take
+# the foreground from a step that needs it). Before each step that needs the foreground it waits up to 10 seconds
+# while a system report app (Problem Reporter and the like) is running, and a step that fails while one is up is
+# ENV, not FAIL; nothing is ever closed or pressed. Exit status 1 when anything failed, 4 when only ENV did.
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 ROOT_DIR="$(cd -- "${SCRIPT_DIR}/.." >/dev/null 2>&1 && pwd)"
@@ -72,7 +76,7 @@ VARIANTS=(plain hardened hardened-dlv sandbox sandbox-hardened-dlv)
 LAUNCH_SECONDS="${NTK_SMOKE_LAUNCH_SECONDS:-120}"
 
 usage() {
-  sed -n '4,62p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '4,68p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 COMMAND="${1:-}"
@@ -98,10 +102,13 @@ done
 
 FAILED=0
 SUMMARY=()
+ENVIRONMENT=0
 record() {
   SUMMARY+=("$1 $2${3:+: $3}")
   if [[ "$1" == "FAIL" ]]; then
     FAILED=1
+  elif [[ "$1" == "ENV" ]]; then
+    ENVIRONMENT=1
   fi
 }
 
@@ -351,49 +358,129 @@ arch_prefix() {
   fi
 }
 
-run_variant() {
-  local variant=$1 arch=$2 app status=0 log output
+# The system's report windows (a crash of an app, such as the hardened variant's refused load, opens one): while one
+# is up it can hold the foreground, and a smoke step that needs the foreground then fails for the environment, not
+# for the library (the 26 VM's run of 2026-11-30: hardened-dlv after hardened, NOT_FOREGROUND twice). They are
+# only looked at, never closed or pressed.
+SYSTEM_REPORT_APPS=("Problem Reporter" "CrashReporter" "Diagnostics Reporter")
+
+# The names of the system report apps that are running, one per line (nothing when none).
+system_reports_up() {
+  local name
+  for name in "${SYSTEM_REPORT_APPS[@]}"; do
+    if pgrep -x "${name}" > /dev/null 2>&1; then
+      printf '%s\n' "${name}"
+    fi
+  done
+}
+
+# The display name of the frontmost app (read only: lsappinfo), or nothing.
+frontmost_app() {
+  local asn
+  asn="$(lsappinfo front 2>/dev/null)" || return 0
+  [[ -n "${asn}" ]] || return 0
+  lsappinfo info -only name "${asn}" 2>/dev/null | sed -n 's/.*"LSDisplayName"="\(.*\)".*/\1/p'
+}
+
+# Before a step that needs the foreground: wait up to 10 seconds while a system report app is running, then say
+# which are still up (one line, or nothing). Nothing is closed.
+wait_for_the_foreground() {
+  local waited=0 up
+  up="$(system_reports_up)"
+  while [[ -n "${up}" && "${waited}" -lt 10 ]]; do
+    sleep 1
+    waited=$((waited + 1))
+    up="$(system_reports_up)"
+  done
+  tr '\n' ',' <<<"${up}" | sed 's/,*$//'
+}
+
+# 1. Loading only: dyld and the two frameworks, no AppKit.
+load_step() {
+  local variant=$1 arch=$2 app status=0 log
   app="$(app_path "${variant}")"
   log="${WORK}/logs/run-${variant}-${arch}"
   if [[ ! -d "${app}" ]]; then
-    record FAIL "${variant} ${arch}" "not built"
-    return
+    record FAIL "${variant} ${arch} loads" "not built"
+    return 1
   fi
-  # 1. Loading only: dyld and the two frameworks, no AppKit.
-  # shellcheck disable=SC2046 # the prefix is two words
   # The app has the same gate (VMGate.h): this runner passed it, and says so to the app with NTK_HOST=vm.
+  # shellcheck disable=SC2046 # the prefix is two words
   NTK_HOST=vm with_alarm $(arch_prefix "${arch}") "${app}/Contents/MacOS/${APP}" --load-only > "${log}-load.txt" 2>&1 || status=$?
-  if [[ "${variant}" == "hardened" ]]; then
-    # Library Validation: an ad-hoc framework has no Team ID, so a hardened ad-hoc app may not load it.
-    if [[ "${status}" -ne 0 ]] && grep -q -E 'different Team IDs|not valid for use in process' "${log}-load.txt"; then
-      record PASS "${variant} ${arch} refused by Library Validation" "status ${status}, as expected"
-    else
-      record FAIL "${variant} ${arch} refused by Library Validation" "status ${status}; see ${log}-load.txt"
-    fi
-    return
-  fi
   if [[ "${status}" -eq 0 ]] && grep -q "^SMOKE LOAD arch=${arch} version=\(0x[0-9a-f]*\) header=\1$" "${log}-load.txt"; then
     record PASS "${variant} ${arch} loads"
-  else
-    record FAIL "${variant} ${arch} loads" "status ${status}; see ${log}-load.txt"
-    return
+    return 0
   fi
-  # 2. The steps, in a launch through LaunchServices (a window, the foreground, the notification center).
-  status=0
+  record FAIL "${variant} ${arch} loads" "status ${status}; see ${log}-load.txt"
+  return 1
+}
+
+# 2. The steps, in a launch through LaunchServices (a window, the foreground, the notification center). A failure
+# while a system report window was up, before or after, is the environment's (ENV), not the library's.
+gui_step() {
+  local variant=$1 arch=$2 app status=0 log output before after front
+  app="$(app_path "${variant}")"
+  log="${WORK}/logs/run-${variant}-${arch}"
+  before="$(wait_for_the_foreground)"
+  front="$(frontmost_app)"
   rm -f "${log}-app.txt"
   touch "${log}-app.txt"
   with_alarm open -W -n --arch "${arch}" --env NTK_HOST=vm --stdout "${log}-app.txt" --stderr "${log}-app.txt" "${app}" || status=$?
+  after="$(system_reports_up | tr '\n' ',' | sed 's/,*$//')"
   output="$(cat "${log}-app.txt")"
   grep -E '^SMOKE ' <<<"${output}" || true
+  local verdict="" detail=""
   if [[ "${status}" -ne 0 ]]; then
-    record FAIL "${variant} ${arch} steps" "open ended with status ${status}$([[ "${status}" -eq 142 ]] && echo " (the ${LAUNCH_SECONDS}-second alarm)"); see ${log}-app.txt"
+    verdict=FAIL; detail="open ended with status ${status}$([[ "${status}" -eq 142 ]] && echo " (the ${LAUNCH_SECONDS}-second alarm)"); see ${log}-app.txt"
   elif ! grep -q "^SMOKE INFO arch=${arch}$" <<<"${output}"; then
-    record FAIL "${variant} ${arch} steps" "the app did not run as ${arch}; see ${log}-app.txt"
+    verdict=FAIL; detail="the app did not run as ${arch}; see ${log}-app.txt"
   elif grep -q '^SMOKE RESULT PASS failures=0$' <<<"${output}" && ! grep -q '^SMOKE FAIL' <<<"${output}"; then
-    record PASS "${variant} ${arch} steps" "$(grep -c '^SMOKE PASS' <<<"${output}") steps"
+    verdict=PASS; detail="$(grep -c '^SMOKE PASS' <<<"${output}") steps"
   else
-    record FAIL "${variant} ${arch} steps" "see ${log}-app.txt"
+    verdict=FAIL; detail="see ${log}-app.txt"
   fi
+  if [[ "${verdict}" == FAIL && ( -n "${before}" || -n "${after}" ) ]]; then
+    record ENV "${variant} ${arch} steps" "a system report window was up (${before:-${after}}; frontmost before: ${front:-unknown}); ${detail}"
+  else
+    record "${verdict}" "${variant} ${arch} steps" "${detail}"
+  fi
+}
+
+# 3. Library Validation: an ad-hoc framework has no Team ID, so a hardened ad-hoc app may not load it. Its refused
+# load crashes the app, which opens a system report window: it runs after every step that needs the foreground.
+refusal_step() {
+  local arch=$1 variant=hardened app status=0 log
+  app="$(app_path "${variant}")"
+  log="${WORK}/logs/run-${variant}-${arch}"
+  if [[ ! -d "${app}" ]]; then
+    record FAIL "${variant} ${arch} refused by Library Validation" "not built"
+    return
+  fi
+  # shellcheck disable=SC2046 # the prefix is two words
+  NTK_HOST=vm with_alarm $(arch_prefix "${arch}") "${app}/Contents/MacOS/${APP}" --load-only > "${log}-load.txt" 2>&1 || status=$?
+  if [[ "${status}" -ne 0 ]] && grep -q -E 'different Team IDs|not valid for use in process' "${log}-load.txt"; then
+    record PASS "${variant} ${arch} refused by Library Validation" "status ${status}, as expected"
+  else
+    record FAIL "${variant} ${arch} refused by Library Validation" "status ${status}; see ${log}-load.txt"
+  fi
+}
+
+# The order of the run, one "<step> <variant> <arch>" per line: the app's gate, then each variant that runs (its
+# load, then its steps), and the hardened variant's refusal last of all (review of the 26 VM's run). "plan" prints
+# it without running anything.
+step_plan() {
+  local variant arch
+  echo "gate plain -"
+  for variant in "${VARIANTS[@]}"; do
+    [[ "${variant}" == "hardened" ]] && continue
+    for arch in "$@"; do
+      echo "load ${variant} ${arch}"
+      echo "gui ${variant} ${arch}"
+    done
+  done
+  for arch in "$@"; do
+    echo "refusal hardened ${arch}"
+  done
 }
 
 # The app's own gate refuses without the runner's word: run without NTK_HOST, it ends with status 3 before it
@@ -413,21 +500,34 @@ app_gate() {
   fi
 }
 
+run_archs() {
+  case "${ARCH}" in
+    both) echo "arm64 x86_64" ;;
+    arm64|x86_64) echo "${ARCH}" ;;
+    *) echo "Error: --arch is arm64, x86_64 or both." >&2; return 1 ;;
+  esac
+}
+
 run_all() {
   require_vm
   local archs variant arch
-  case "${ARCH}" in
-    both) archs=(arm64 x86_64) ;;
-    arm64|x86_64) archs=("${ARCH}") ;;
-    *) echo "Error: --arch is arm64, x86_64 or both." >&2; exit 2 ;;
-  esac
+  local archs_text
+  archs_text="$(run_archs)" || exit 2
+  read -r -a archs <<<"${archs_text}"
   echo "[smoke] $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion)); built with $(cat "${WORK}/records/xcode.txt")"
-  app_gate
-  for variant in "${VARIANTS[@]}"; do
-    for arch in "${archs[@]}"; do
-      run_variant "${variant}" "${arch}"
-    done
-  done
+  local step loaded=""
+  while read -r step variant arch; do
+    case "${step}" in
+      gate) app_gate ;;
+      load) load_step "${variant}" "${arch}" && loaded="${loaded} ${variant}-${arch}" ;;
+      gui)
+        if [[ " ${loaded} " == *" ${variant}-${arch} "* ]]; then
+          gui_step "${variant}" "${arch}"
+        fi
+        ;;
+      refusal) refusal_step "${arch}" ;;
+    esac
+  done < <(step_plan "${archs[@]}")
   {
     echo "== macOS C ABI smoke run ($(sw_vers -productVersion), built with $(cat "${WORK}/records/xcode.txt"))"
     for line in "${SUMMARY[@]}"; do
@@ -448,11 +548,16 @@ panel_share() {
   rm -f "${log}"
   touch "${log}"
   echo "[smoke] ${VARIANT}: choose one file in the open panel, then close the share picker without choosing a service."
+  local before after
+  before="$(wait_for_the_foreground)"
   LAUNCH_SECONDS=330 with_alarm open -W -n --env NTK_HOST=vm --stdout "${log}" --stderr "${log}" "${app}" --args --panel-share || status=$?
+  after="$(system_reports_up | tr '\n' ',' | sed 's/,*$//')"
   output="$(cat "${log}")"
   grep -E '^SMOKE ' <<<"${output}" || true
   if [[ "${status}" -eq 0 ]] && grep -q '^SMOKE RESULT PASS failures=0$' <<<"${output}" && ! grep -q '^SMOKE FAIL' <<<"${output}"; then
     record PASS "${VARIANT} panel and share" "$(grep -c '^SMOKE PASS' <<<"${output}") steps"
+  elif [[ -n "${before}" || -n "${after}" ]]; then
+    record ENV "${VARIANT} panel and share" "a system report window was up (${before:-${after}}); status ${status}; see ${log}"
   else
     record FAIL "${VARIANT} panel and share" "status ${status}; see ${log}"
   fi
@@ -521,6 +626,11 @@ case "${COMMAND}" in
   run) run_all ;;
   panel-share) panel_share ;;
   vm-check) vm_gate; echo "the VM gate holds" ;;
+  plan)
+    _archs_text="$(run_archs)" || exit 2
+    read -r -a _archs <<<"${_archs_text}"
+    step_plan "${_archs[@]}"
+    ;;
   entitlement)
     if [[ -z "${PLIST}" || -z "${KEY}" ]]; then
       echo "Error: entitlement needs --plist and --key." >&2
@@ -531,4 +641,11 @@ case "${COMMAND}" in
   -h|--help|"") usage; [[ -n "${COMMAND}" ]] && exit 0 || exit 2 ;;
   *) echo "Error: unknown command: ${COMMAND}" >&2; usage; exit 2 ;;
 esac
-exit "${FAILED}"
+# 1 when anything failed; 4 when nothing failed but a step failed for its environment (ENV: a system report window
+# was up), to be run again; 0 otherwise.
+if [[ "${FAILED}" -ne 0 ]]; then
+  exit 1
+elif [[ "${ENVIRONMENT}" -ne 0 ]]; then
+  exit 4
+fi
+exit 0

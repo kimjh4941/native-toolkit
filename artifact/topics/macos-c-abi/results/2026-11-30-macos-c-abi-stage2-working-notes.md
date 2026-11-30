@@ -820,6 +820,13 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 
 確かめ: `check_mac_dist.py 1.15.0`・`check_ios_dist.py 1.15.0` とも 20 項目すべて OK。新しい照らしで `dist/1.15.0` は mac 0 件・iOS 0 件（Android 4 件・Windows 5 件は 13.9 のとおり）。
 
+### 13.13 26 の VM の smoke の `run` の `hardened-dlv` の NOT_FOREGROUND（2026-11-30）
+
+- **起きたこと**（VM の係の報告）: 26 の VM で、`hardened-dlv` の arm64 の「steps」が 2 回続けて `SMOKE FAIL dialog: completion 8`（NOT_FOREGROUND）。直前の `hardened` の拒否（dyld の abort、状態 134）の後に VM の中で Problem Reporter が開いており、次に開いた smoke が前面を取れず、アラートが NOT_FOREGROUND になった。ほかは PASS（26.6 の 1 回目と流し直し、26.3、Rosetta の x86_64、`hardened` の拒否、関門）
+- **直し**（ランナーだけ。`mac/` は変えていない）: 段の順番を `step_plan` に決め、`plan` で出せるようにした。関門 → 走る変種ごとに load と steps → **`hardened` の拒否はすべての GUI の段の後**。GUI の段（`run` の steps と `panel-share`）の前に、system の報告の app（Problem Reporter、CrashReporter、Diagnostics Reporter）が動いている間は 10 秒まで待ち（`pgrep` で見るだけ。前面の app の名前は `lsappinfo` で読むだけ）、報告の窓が前か後にあった段の失敗は `FAIL` でなく `ENV`（環境）として記録する。`ENV` だけなら終わりの状態は 4（流し直す）、`FAIL` があれば 1。何も閉じない・押さない
+- 自己テスト（`test_run_mac_capi_smoke.py` の `PlanTest`）: 拒否がすべての GUI の段の後で最後にまとまること（arch の 3 通り）、各変種の load が steps の前で `hardened` は拒否だけであること、知らない arch、GUI の段が待ってから開き `ENV` を持つこと、ランナーが何も閉じない（`killall`・`pkill`・`osascript` などを持たない）こと
+- VM で確かめること: 26 の `run`（26.6 で組んだ物）で `hardened-dlv` arm64 の steps が PASS。Problem Reporter は `hardened` の拒否の後に開くので、続けて流す回の前には VM の係が片付ける（VM の中でも、閉じるのは smoke が起こした物だけ）
+
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
 対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
