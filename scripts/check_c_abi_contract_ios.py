@@ -1293,16 +1293,28 @@ def check_symbols(library, nm, architectures, implemented, rep):
 COPY_MARK = re.compile(r"^\s*//\s*(BEGIN|END)\b.*\bonly\b.*$", re.I)
 
 
+# Stands for a newline inside a string literal when copy_lines compares: it keeps the string's own
+# lines, blank or ending in spaces, apart from the normalising of the code's lines.
+STRING_NEWLINE = "\x00"
+
+
 def without_comments(text):
-    """Swift text with its comments gone and its string literals kept.
+    """Swift text with its comments gone and its string literals kept (swift_lexed)."""
+    return swift_lexed(text)[0]
+
+
+def swift_lexed(text, mark_string_newlines=False):
+    """Swift text with its comments gone and its string literals kept, and a problem (or None) when
+    the text ends inside a block comment, a string literal or an interpolation.
 
     The text is read as Swift reads it: a block comment ends at the */ that
     closes its own /* however deep they nest; // and /* inside a string
     literal (single-line, multi-line between three quotes, or raw with #) are
     the string's; an interpolation \\( ... ) inside a string is code again, with strings of
     its own. The newlines of a block comment are kept, so the lines stay
-    where they were."""
+    where they were. mark_string_newlines writes STRING_NEWLINE for a newline inside a string."""
     out, i, n = [], 0, len(text)
+    opened = []  # where each open comment, string and interpolation started, for the problem
     # What is open: ("string", the closing delimiter, the escape that starts an
     # interpolation) or ("code", the depth of the parentheses of an
     # interpolation). The bottom is the file's code.
@@ -1315,6 +1327,7 @@ def without_comments(text):
                 i = n if end < 0 else end
                 continue
             if text.startswith("/*", i):
+                start = i
                 depth, i = 1, i + 2
                 while i < n and depth:
                     if text.startswith("/*", i):
@@ -1325,12 +1338,16 @@ def without_comments(text):
                         if text[i] == "\n":
                             out.append("\n")
                         i += 1
+                if depth:
+                    line = text.count("\n", 0, start) + 1
+                    return "".join(out), f"line {line}: a block comment does not close ({depth} open)"
                 continue
             opening = re.compile(r'(#*)("""|")').match(text, i)
             if opening:
                 hashes, quote = opening.group(1), opening.group(2)
                 out.append(opening.group(0))
                 stack.append(("string", quote + hashes, "\\" + hashes))
+                opened.append(i)
                 i = opening.end()
                 continue
             char = text[i]
@@ -1340,6 +1357,7 @@ def without_comments(text):
                 elif char == ")":
                     if stack[-1][1] == 0:
                         stack.pop()
+                        opened.pop()
                         out.append(char)
                         i += 1
                         continue
@@ -1351,22 +1369,34 @@ def without_comments(text):
         if text.startswith(closing, i):
             out.append(closing)
             stack.pop()
+            opened.pop()
             i += len(closing)
         elif text.startswith(escape + "(", i):
             out.append(escape + "(")
             stack.append(("code", 0))
+            opened.append(i)
             i += len(escape) + 1
         elif text.startswith(escape, i) and i + len(escape) < n:
             out.append(text[i:i + len(escape) + 1])
             i += len(escape) + 1
         else:
-            out.append(text[i])
+            out.append(STRING_NEWLINE if mark_string_newlines and text[i] == "\n" else text[i])
             i += 1
-    return "".join(out)
+    if len(stack) > 1:
+        line = text.count("\n", 0, opened[-1]) + 1
+        what = "a string literal" if stack[-1][0] == "string" else "an interpolation"
+        return "".join(out), f"line {line}: {what} does not close"
+    return "".join(out), None
 
 
-def copy_lines(text):
-    return [line.rstrip() for line in without_comments(text).splitlines() if line.strip()]
+def copy_lines(text, problems=None, label=""):
+    """The lines of code to compare: comments gone, and the code's blank lines and trailing spaces
+    with them; a string literal's text exactly as written (its newlines are STRING_NEWLINE, so its
+    blank lines and spaces stay). What swift_lexed reports goes to problems."""
+    code, problem = swift_lexed(text, mark_string_newlines=True)
+    if problem and problems is not None:
+        problems.append(f"{label}: {problem}")
+    return [line.rstrip() for line in code.split("\n") if line.strip()]
 
 
 def marked_blocks(label, text, problems):
@@ -1430,11 +1460,12 @@ def check_copy(require, rep):
             if identifier != allowed:
                 problems.append(f"{original.name} has a block {identifier}, which the table does not allow it")
         marked += len(ids)
-        a, b = copy_lines(wanted), copy_lines(text)
+        a = copy_lines(wanted, problems, f"{source}/{original.name}")
+        b = copy_lines(text, problems, f"{copy}/{original.name}")
         if a != b:
             first = next((index for index, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
             got = b[first] if first < len(b) else "(the end)"
-            problems.append(f"{original.name} differs from the source at '{got.strip()}'")
+            problems.append(f"{original.name} differs from the source at '{got.strip().replace(STRING_NEWLINE, chr(92) + 'n')}'")
     rep.check(not problems, f"{name} ({len(copies)} files, {marked} marked blocks)", "; ".join(problems))
 
 

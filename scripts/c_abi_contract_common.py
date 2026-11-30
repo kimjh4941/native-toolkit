@@ -362,7 +362,8 @@ def strict_table_rows(text, heading):
             if TABLE_SEPARATOR.fullmatch(stripped):
                 problems.append(f"{heading}: a separator '{stripped}' inside the table")
                 continue
-            rows.append([c.strip() for c in stripped.strip("|").split("|")])
+            # One | off each end, no more: a doubled one is an empty cell, so the row has a column too many.
+            rows.append([c.strip() for c in stripped[1:-1].split("|")])
             continue
         if table_like(line):
             problems.append(f"{heading}: '{stripped}' reads as a row after the table ended")

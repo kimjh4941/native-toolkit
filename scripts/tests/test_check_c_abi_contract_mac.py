@@ -173,6 +173,17 @@ class MacCAbiContractChecker(unittest.TestCase):
         # A row with nothing in it would change no count: it fails for its shape alone.
         self.assert_catches("functions", (DESIGN, "| 計 | 104 |", "| 備考 | 0 |\n| 計 | 104 |"))
 
+    def test_a_doubled_bar_at_either_end_of_a_row(self):
+        """Stage 2a review v2 A-2: one | comes off each end and no more, so a doubled one is an empty column."""
+        row = "| `Common.h` | 11 |"
+        for broken in ("|" + row, row.replace("| 11 |", "| 11 ||")):
+            with self.subTest(broken=broken):
+                self.assert_catches("functions", (DESIGN, row, broken))
+        row = "| `invalidConfiguration` | 1301 | `INVALID_PARAMETER` | 1 |"
+        for broken in ("|" + row, row + "|"):
+            with self.subTest(broken=broken):
+                self.assert_catches("values", (DESIGN, row, broken))
+
     def test_a_row_after_the_total(self):
         """Stage 2a review v1 A-1: 計 is the last row; what follows it, indented or after a blank line, fails."""
         # `Share.h` with 0 and nothing reads well by itself: only its place after 計 is wrong.
@@ -423,6 +434,32 @@ class MacCAbiContractChecker(unittest.TestCase):
         """A nested comment that hides nothing passes, and a string with comment marks is code."""
         def change(files):
             files["Handle.swift"] = "/* outer /* inner */ still outer */\n" + files["Handle.swift"]
+    def test_a_comment_or_a_string_that_does_not_close(self):
+        """Stage 2a review v2 A-1: a copy that ends inside a block comment (outer or inner) or a string fails,
+        where it would otherwise read as the same code."""
+        for tail in ("/* unfinished\n", "/* outer /* inner */ still open\n", 'let s = "open\n'):
+            with self.subTest(tail=tail):
+                def change(files, tail=tail):
+                    files["Handle.swift"] += tail
+                output = self.assert_catches("copy", before=lambda root, change=change: write_copy(root, change))
+                self.assertIn("does not close", output)
+
+    def test_the_text_of_a_string_is_compared_as_written(self):
+        """Stage 2a review v2 B-1: the blank lines and trailing spaces of the code go, those inside a string stay."""
+        literal = 'let sample = """\nx\n\ny  \n"""\n'
+        source = f"{IOS_COMMON}/Handle.swift"
+        anchor = "final class HandleBuffer {\n"
+        for changed in (literal.replace("x\n\ny", "x\ny"), literal.replace("y  \n", "y\n")):
+            with self.subTest(changed=changed):
+                def change(files, changed=changed):
+                    files["Handle.swift"] = files["Handle.swift"].replace(literal, changed, 1)
+                self.assert_catches("copy", (source, anchor, literal + anchor),
+                                    before=lambda root, change=change: write_copy(root, change))
+        def code_only(files):
+            # Blank lines before it and spaces after its closing delimiter are the code's.
+            files["Handle.swift"] = files["Handle.swift"].replace(literal, "\n\n" + literal[:-1] + "   \n", 1)
+        self.assert_passes((source, anchor, literal + anchor), before=lambda root: write_copy(root, code_only))
+
         self.assert_passes(before=lambda root: write_copy(root, change))
         def changed_string(files):
             files["Handle.swift"] += 'let marks = "/* not a comment // either"\n'
@@ -528,6 +565,7 @@ class Readers(unittest.TestCase):
                        table.replace("| 1 | 2 |", "| 1 | 2"), table.replace("| 1 | 2 |", "|---|---|"),
                        table.replace("|---|---|\n", ""), table.replace("text\n\n| a", "x | y | z\n\n| a"),
                        table.replace("more text", "5 | 6 | 7")):
+        self.assertEqual(strict(table.replace("| 1 | 2 |", "|| 1 | 2 |"), "### H")[0][0], ["", "1", "2"])
             with self.subTest(broken=broken):
                 self.assertTrue(strict(broken, "### H")[1])
         self.assertEqual(strict("### H\n\nnothing\n", "### H")[1], ["### H: no table with rows"])
@@ -537,6 +575,20 @@ class Readers(unittest.TestCase):
         strip = check_c_abi_contract_ios.without_comments
         for source, kept in (("a /* x /* y */ z */ b", "a  b"),
                              ("x\n/* a\n /* b */\ncall()\n// */\ny", "x\n\n\n\n\ny"),
+    def test_what_does_not_close_and_the_lines_compared(self):
+        lexed = check_c_abi_contract_ios.swift_lexed
+        for source in ("a /* x", "a /* x /* y */", 'let s = "abc', 'let s = "a\\(f(', 'let m = """\nx'):
+            with self.subTest(source=source):
+                self.assertIsNotNone(lexed(source)[1])
+        self.assertIsNone(lexed('ok /* a */ "b" // c')[1])
+        lines = check_c_abi_contract_ios.copy_lines
+        self.assertNotEqual(lines('let s = """\nx\n\ny\n"""\n'), lines('let s = """\nx\ny\n"""\n'))
+        self.assertNotEqual(lines('let s = """\nx  \n"""\n'), lines('let s = """\nx\n"""\n'))
+        self.assertEqual(lines("a  \n\n  b\n"), lines("a\n  b\n"))
+        problems = []
+        lines("/* open", problems, "F.swift")
+        self.assertEqual(problems, ["F.swift: line 1: a block comment does not close (1 open)"])
+
                              ('let s = "// not /* a comment" // c', 'let s = "// not /* a comment" '),
                              ('let s = "a\\(f("/*")) b" /* c */', 'let s = "a\\(f("/*")) b" '),
                              ('let r = #"a "/*" \\(x)"# // c', 'let r = #"a "/*" \\(x)"# '),
