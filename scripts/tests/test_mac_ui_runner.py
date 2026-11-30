@@ -2973,6 +2973,181 @@ class CApiRuns(unittest.TestCase):
         self.assertIn('CAPI_VARIANTS="normal asan tsan x86_64"', main)
 
 
+class CApiUIProfile(unittest.TestCase):
+    """test_mac.sh --capi-ui (C ABI design part 2, 12.2): the sample's VM way with the capi profile. The sample's
+    values stay exactly what they were before the profiles (their digest is pinned), the capi profile has its own
+    target, trusted part and tables under the same closed source rules, and neither accepts the other's names."""
+
+    # The digest of the sample's values (PROFILE_NAMES, the public test pattern, the pbxproj marker and a baseline
+    # name), taken from the runner before the profiles were added (2026-11-30).
+    SAMPLE_DIGEST = "93e008b00438e0f9f18058e1940f78407ecfb958ed3c493c920f79534eaf8759"
+    CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
+    CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
+
+    def tearDown(self):
+        r.apply_profile("sample")
+
+    @staticmethod
+    def sample_digest():
+        names = [n for n in r.PROFILE_NAMES if n not in ("_PUBLIC_TEST", "UI_TEST_TARGET_NAME", "BASELINE_PREFIX",
+                                                          "COVERAGE_KIND")]
+
+        def canon(v):
+            if isinstance(v, re.Pattern):
+                return ["re", v.pattern]
+            if isinstance(v, dict):
+                return [["k", canon(k), canon(x)] for k, x in sorted(v.items(), key=lambda kv: repr(kv[0]))]
+            if isinstance(v, (set, frozenset)):
+                return ["set"] + sorted(canon(x) for x in v)
+            if isinstance(v, (list, tuple)):
+                return [canon(x) for x in v]
+            return v
+        values = {n: canon(getattr(r, n)) for n in names}
+        values["_PUBLIC_TEST"] = r._PUBLIC_TEST.pattern
+        values["pbx"] = f"TEST_TARGET_NAME = {r.UI_TEST_TARGET_NAME};"
+        values["baseline"] = r.baseline_name("vm", "15.8.3")
+        return r.sha256_bytes(json.dumps(values, sort_keys=True, default=str).encode())
+
+    def test_the_sample_profile_is_the_values_as_they_were(self):
+        self.assertEqual(r.CURRENT_PROFILE, "sample")
+        self.assertEqual(self.sample_digest(), self.SAMPLE_DIGEST)
+        self.assertEqual(r.COVERAGE_KIND, "sample")
+        r.apply_profile("capi")
+        self.assertNotEqual(self.sample_digest(), self.SAMPLE_DIGEST)
+        r.apply_profile("sample")
+        self.assertEqual(self.sample_digest(), self.SAMPLE_DIGEST, "back to the sample's values exactly")
+        for name in r.PROFILE_NAMES:
+            self.assertIs(getattr(r, name), r.SAMPLE_PROFILE[name], name)
+        with self.assertRaises(r.RunnerError):
+            r.apply_profile("other")
+
+    def test_the_capi_profile_has_its_own_names_and_no_sample_table(self):
+        r.apply_profile("capi")
+        self.assertEqual((r.UI_TARGET, r.BASE_CLASS, r.BASE_FILE), ("MacLibraryCApiUITests", "CApiUITestCase",
+                                                                      "Support/CApiUITestCase.swift"))
+        for name in ("FROZEN_FILES", "FROZEN_METHODS", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "VM_ONLY_TESTS",
+                     "CLASS_MINIMUMS", "CLASS_ANY_OF", "TEST_FILE_DANGEROUS_ALLOWANCES", "QUALIFICATION_CLASSES",
+                     "NOTIFICATION_CLASSES", "PERMISSION_ORDER"):
+            self.assertFalse(getattr(r, name), name)
+        self.assertIsNone(r.WATCH_TEST)
+        self.assertFalse(set().union(*r.QUALIFICATION_ONLY_TESTS.values()))
+        self.assertTrue(r.baseline_name("vm", "15.8.3").startswith("test_mac.capi-ui.baseline."))
+        # The same closed rules: the vocabulary, the dangerous names and the imports are the sample's.
+        for name in ("DANGEROUS_NAMES", "FORBIDDEN_NAMES", "ALLOWED_IMPORTS", "ALLOWED_SUPPORT_IMPORTS", "HOOKS",
+                     "CATEGORIES", "DECLARATIONS_FILE", "STEP_CODE_FILE"):
+            self.assertNotIn(name, r.PROFILE_NAMES, name)
+
+    def test_the_capi_sources_pass_the_closed_rules_with_their_pinned_trusted_part(self):
+        r.apply_profile("capi")
+        self.assertEqual(r.check_test_folder(self.CAPI_TESTS, self.CAPI_PBXPROJ.read_text()), [])
+        self.assertEqual(r.trusted_part_changes(self.CAPI_TESTS), [], "the capi trusted files are pinned as they are")
+        self.assertEqual(sorted(r.TRUSTED_FILES), ["Support/CApiApp.swift", "Support/CApiUITestCase.swift",
+                                                   "Support/StepCode.swift", "Support/UnexpectedInterruptionGuard.swift"])
+        self.assertTrue(r.step_vocabulary((self.CAPI_TESTS / r.STEP_CODE_FILE).read_text()))
+        # A test file that reaches the app directly is refused, as in the sample.
+        bad = "import XCTest\nfinal class X: CApiUITestCase {\n    func testA() throws { _ = XCUIApplication() }\n}\n"
+        self.assertTrue(r.check_swift_source("X.swift", bad))
+        self.assertTrue(r.check_swift_source("X.swift", bad.replace("CApiUITestCase", "SampleUITestCase")))
+        # The sample's sources are not the capi's, and the reverse.
+        r.apply_profile("sample")
+        self.assertTrue(r.check_test_folder(self.CAPI_TESTS, self.CAPI_PBXPROJ.read_text()))
+
+    def test_neither_profile_takes_the_others_names(self):
+        sample_id = "MacLibraryExampleUITests/DialogUITests/testD1()"
+        capi_id = "MacLibraryCApiUITests/DialogCApiUITests/testCD1_alertButtonAndSuppression()"
+        self.assertEqual(r.key_from_enumeration_id(sample_id), "DialogUITests/testD1")
+        with self.assertRaises(r.RunnerError):
+            r.key_from_enumeration_id(capi_id)
+        with self.assertRaises(r.RunnerError):
+            r.public_record({"test": capi_id[:-2], "result": "passed"})
+        r.apply_profile("capi")
+        self.assertEqual(r.key_from_enumeration_id(capi_id), "DialogCApiUITests/testCD1_alertButtonAndSuppression")
+        with self.assertRaises(r.RunnerError):
+            r.key_from_enumeration_id(sample_id)
+        with self.assertRaises(r.RunnerError):
+            r.public_record({"test": "MacLibraryExampleUITests/DialogUITests/testD1", "result": "passed"})
+        with self.assertRaises(r.RunnerError):
+            r.public_record({"test": "MacLibraryTests/Suite/test", "result": "passed"})
+        self.assertEqual(r.public_record({"test": capi_id[:-2], "result": "passed"})["result"], "passed")
+
+    def test_a_capi_plan_names_its_profile_and_is_refused_by_the_sample(self):
+        r.apply_profile("capi")
+        declarations = r.parse_declarations((self.CAPI_TESTS / r.DECLARATIONS_FILE).read_text())
+        identifiers = [r.enumeration_id_from_key(k) for k in sorted(declarations)]
+        self.assertEqual(r.check_enumeration(identifiers, declarations), [])
+        plan = r.make_plan("vm26", identifiers, declarations, [], None, "26", "h", "t", [], False, None)
+        self.assertEqual(plan["profile"], "capi")
+        self.assertEqual(sorted(plan["selected"]), sorted(identifiers))
+        self.assertEqual([inv["class"] for inv in plan["invocations"]], ["DialogCApiUITests"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "plan.json"
+            path.write_text(json.dumps(plan))
+            self.assertEqual(r._load_plan(path)["profile"], "capi")
+            r.apply_profile("sample")
+            with self.assertRaises(r.RunnerError):
+                r._load_plan(path)
+            sample_plan = dict(plan)
+            del sample_plan["profile"]
+            path.write_text(json.dumps(sample_plan))
+            self.assertNotIn("profile", r._load_plan(path))
+            r.apply_profile("capi")
+            with self.assertRaises(r.RunnerError):
+                r._load_plan(path)
+
+    def test_the_rows_of_the_app_are_the_rows_the_tests_press(self):
+        rows = r.expected_rows({"DialogRows.swift": (ROOT / "mac" / "MacLibraryCApiUITestApp" / "DialogRows.swift").read_text()})
+        support = (self.CAPI_TESTS / "Support" / "CApiApp.swift").read_text()
+        enum = re.search(r"enum CApiRow: String, CaseIterable \{(.*?)\n\}", support, re.S).group(1)
+        self.assertEqual(rows, re.findall(r'case \w+ = "([\w.]+)"', enum))
+        with self.assertRaises(r.RunnerError):
+            r.expected_rows({"Empty.swift": "enum X {}"})
+
+    def test_the_shell_runs_the_capi_profile_on_the_vm_way(self):
+        text = SCRIPT.read_text()
+        main = function_body(text, "main")
+        self.assertIn('--capi-ui) CAPI_UI=1; shift ;;', main)
+        self.assertIn('fail "--capi-ui runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"', main)
+        self.assertIn('runner() { python3 "${ROOT_DIR}/scripts/mac_ui_runner.py" --profile "${PROFILE}" "$@"; }', main)
+        self.assertLess(main.index("PROFILE=sample"), main.index("PROFILE=capi"))
+        vm = function_body(text, "in_vm_main")
+        # The sample's names are the ones the script used before the profiles.
+        self.assertIn('APP_NAME=MacLibraryExample; APP_ID="${SAMPLE_ID}"; UI_TARGET_NAME=MacLibraryExampleUITests', vm)
+        self.assertIn('UI_SCHEMES="MacLibraryExample MacLibrary"; TESTS_DIR="${SRC}/MacLibraryExample/MacLibraryExampleUITests"', vm)
+        self.assertIn('vrunner() { /usr/bin/python3 "${RUN_DIR}/runner/mac_ui_runner.py" --profile "${PROFILE}" "$@"; }', vm)
+        self.assertIn('*) echo "Error: unknown profile of the run" >&2; exit 96 ;;', vm)
+        # Xcode 26.6 for the capi profile only, checked by the runner (capi_developer_dir), never for the sample.
+        export = vm.index('export DEVELOPER_DIR="${CAPI_UI_DEVELOPER}"')
+        self.assertLess(vm.index('if [[ "${PROFILE}" == capi ]]; then'), export)
+        self.assertIn('CAPI_UI_DEVELOPER="$(capi_developer_dir)" ||', vm)
+        sample_way = text.index("sample)\n      APP_NAME=MacLibraryExample")
+        binary = 'UI_XCTEST_BINARY="${UI_TARGET_NAME}-Runner.app/Contents/PlugIns/${UI_TARGET_NAME}.xctest/Contents/MacOS/${UI_TARGET_NAME}"'
+        self.assertIn(binary, vm)
+        self.assertGreater(text.index(binary), sample_way)
+        self.assertIn('for scheme in ${UI_SCHEMES}; do', function_body(text, "vm_build"))
+        enumeration = function_body(text, "vm_enumeration")
+        self.assertIn('runner capi-xcode-check --version "Xcode ${CAPI_UI_XCODE}"', enumeration)
+        self.assertIn('vm_op enumerate-lib "${RUN_ID}" > "${OUT}/unit-enumeration.json"', enumeration)
+        self.assertIn('printf \'%s\\n\' "${PROFILE}" | vm_ssh', function_body(text, "vm_push"))
+
+    def test_the_shell_refuses_capi_ui_outside_a_vm_and_with_other_selections(self):
+        with tempfile.TemporaryDirectory() as tools:
+            for name in ("dirname", "basename"):
+                found = shutil.which(name)
+                if found:
+                    os.symlink(found, pathlib.Path(tools) / name)
+            os.symlink(os.path.realpath(sys.executable), pathlib.Path(tools) / "python3")
+            env = {"PATH": tools, "HOME": tools}
+
+            def run(*args):
+                return subprocess.run(["/bin/bash", str(SCRIPT), *args], capture_output=True, text=True, env=env, timeout=60)
+
+            self.assertIn("--capi-ui runs in a VM only", run("--where", "mac", "--capi-ui").stderr)
+            for args in (("--capi",), ("--feature", "Dialog"), ("--skip-unit",), ("--qualification", "mac26")):
+                finished = run("--where", "vm26", "--capi-ui", *args)
+                self.assertNotEqual(finished.returncode, 0, args)
+                self.assertIn("--capi-ui takes no", finished.stderr, args)
+
+
 class StdinText:
     """sys.stdin as the given text for the duration."""
 

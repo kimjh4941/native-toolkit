@@ -265,6 +265,34 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 単体: `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `DialogEntryTests`・`DialogReceiverTests`・`DialogManagerTests` と、直した `RegistryTests/testCancelClosesTheBoxInsideTheCallFromAnotherThread`
 - UI（12.2）: `DialogCApiUITests` の CD1〜CD8。`--capi-ui` ができるまでは、VM の中で Xcode 26.6 の `xcodebuild test -scheme MacLibraryCApiUITestApp`（`TEST_RUNNER_NTK_HOST=vm`、`TEST_RUNNER_NTK_ALLOW=panels`）で流せる。CD3 の大きさ（60pt が 12pt より多く描く）は、`NSAlert` がアイコンを枠に合わせて拡大するなら成り立たない。VM で初めて確かめる
 
+## 7. `--capi-ui`（C ABI の UI テストを VM で流す道。第 2 部 12.2・12.5。2026-11-30）
+
+親の決め（2026-11-30）: 新しい道を作らず、サンプルの VM の UI テストの道（資格、`--no-clipboard`、通知の準備、信頼のハッシュ、結果の受け取り）をそのまま使い、違いは組（profile）だけにする。サンプルの判定と資格は 1 つも緩めない。
+
+### 7.1 変えたもの
+
+| 所 | 中身 |
+|---|---|
+| `scripts/mac_ui_runner.py` | 組: `PROFILE_NAMES`（サンプル専用の値 34 個: UI の target・bundle id・基底クラスと基底のファイル・クラスの表・通知と権限と貼り付けのプライバシーの段・資格の試作・OS だけ・後回し・凍結・信頼の表・危ない名前の許し・公開の試験名の形・実行のアプリ・UI の target の `TEST_TARGET_NAME`・基準の名前・ボタンの網羅の読み方）。`SAMPLE_PROFILE` は今の値そのもの（読み込みの時点の写し）、`CAPI_PROFILE` は `MacLibraryCApiUITests` の値で、凍結・通知の段・資格の試作・OS だけ・後回しの表は空、`WATCH_TEST` は無し、基準は `test_mac.capi-ui.baseline.*`、網羅はアプリの行（`*Rows.swift` の `("dialog.<row>", ...)`）。1 つのプロセスは 1 つの組（`--profile`、既定 sample）。capi の計画は `"profile": "capi"` を持ち、ほかの組のコマンドは読まない（サンプルの計画は今と同じで鍵を持たない）。組に合わせて直した所: `record_invocation` の既定の target を呼んだ時点の値に、`pbxproj_problems` の `TEST_TARGET_NAME`、基準の名前、`WATCH_TEST` が無い組、`preflight` の `--unit-enumeration`（サンプルは今と同じく必須、capi は無し） |
+| `scripts/test_mac.sh` | `--capi-ui`（`--where vm|vm26` だけ。`--capi`・`--feature`・`--skip-unit`・`--qualification` は断る。単体テストは流さない）。Mac 側は `PROFILE=capi` と capi の試験のフォルダー・pbxproj を `run_vm` に渡すだけ。受け渡しで組を run の folder の `profile` に書き、VM 側（`in_vm_main`）はそれを読んでアプリ名・bundle id・target・scheme・試験と網羅のフォルダー・試験の binary を決める（サンプルの値は今の文字列と同じ）。capi のときだけ、Xcode を使う op で `capi_developer_dir`（ランナーの `capi-xcode-check` で 26.6 と確かめた dir）を `DEVELOPER_DIR` にする。build は使った版を `NTK-VM ui xcode` で返し、Mac 側が確かめ直してその版を計画と環境の Xcode にする（TB-2 v2 B と同じ考え）。前の回のアプリは両方の組のものを止める |
+| `mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj` | `MacLibraryCApiTestHost` と `MacLibraryCApiUITestApp` の `INFOPLIST_KEY_NSPrincipalClass = NSApplication` を外した。閉じた規則（6.1）が pbxproj の `NSPrincipalClass` を断るため。どちらも `static func main` で `NSApplication.shared` を使い、`NSApplicationMain` を呼ばないので要らない。Xcode 26.6 で組み直して警告 0、Info.plist に鍵が無いことを確かめた |
+| 信頼の表 | **サンプルの `TRUSTED_FILES` は変えていない**（サンプルの Support も変えていない）。capi の `CAPI_TRUSTED_FILES` に 4 つ（`Support/CApiApp.swift`・`CApiUITestCase.swift`・`StepCode.swift`・`UnexpectedInterruptionGuard.swift`）を今の内容で固定した。別のモデルのレビューはまだ |
+| 自己テスト（`CApiUIProfile`、8 件） | サンプルの値の digest を組の前の値で固定（`apply_profile` で行き来しても同じ値・同じ object に戻る）。capi の名前と空の表、同じ閉じた規則（危ない名前・import・語彙は組に入れない）、capi の Support が規則と固定したハッシュで通る、サンプルの組では capi の試験のフォルダーが通らない、どちらの組もほかの組の試験名・公開の記録を取らない、capi の計画の組の名前と組の違う計画の拒否、アプリの行と `CApiRow` の一致、シェルの組の流れ、`--capi-ui` の断り |
+
+### 7.2 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `test_mac_ui_runner`（229 件） | 通る（skipped 8）。サンプルの今の自己テストは 1 つも変えていない |
+| サンプルの値 | 組を足す前と後で digest が同じ（`93e008b0…`） |
+| `check-sources`（サンプル・capi） | どちらも通る |
+| capi の `preflight`・`invocations`・`only-testing` を手元の合成の列挙で | 8 件が 1 回の xcodebuild（`DialogCApiUITests`）。サンプルの組は capi の計画を断る |
+| 監査表の木 | `f76762cf…` のまま |
+
+### 7.3 VM で流すもの
+
+- `scripts/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。初めての回は、15 の VM の Xcode 26.6 の準備（`-runFirstLaunch`）が要る。`DialogCApiUITests` の CD1〜CD8 が 1 回の xcodebuild で流れ、ボタンの網羅（10 行）、fixture の照合、要約まで同じ形で出る
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

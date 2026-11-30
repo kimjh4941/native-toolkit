@@ -206,6 +206,8 @@ TRUSTED_FILES = {
     "Support/WaitRule.swift": "accb6087e9294087b76ab5fa23a37336084e365fe91c71764bf65096b276e704",
 }
 DECLARATIONS_FILE = "Support/DeviceRequirements.json"
+# The app the UI test target tests (its build settings' TEST_TARGET_NAME).
+UI_TEST_TARGET_NAME = "MacLibraryExample"
 STEP_CODE_FILE = "Support/StepCode.swift"
 
 # Names that drive the system, the Mac or the pasteboard directly (6.1 "危ない名前"): only in the
@@ -448,7 +450,7 @@ def known_classes():
 def table_keys():
     """Every key the runner's tables name; each must be declared (a renamed test stops the runner
     instead of dropping out of a table)."""
-    keys = set(VM_ONLY_TESTS) | set(OS_ONLY_TESTS) | set(MAC_DEFERRED_TESTS) | {WATCH_TEST}
+    keys = set(VM_ONLY_TESTS) | set(OS_ONLY_TESTS) | set(MAC_DEFERRED_TESTS) | ({WATCH_TEST} if WATCH_TEST else set())
     for tests in QUALIFICATION_ONLY_TESTS.values():
         keys |= set(tests)
     for table in ENVIRONMENT_EXCLUSIONS.values():
@@ -1033,7 +1035,7 @@ def pbxproj_problems(pbxproj_text):
     if "NSPrincipalClass" in pbxproj_text:
         problems.append("project.pbxproj mentions NSPrincipalClass")
     blocks = re.findall(r"isa = XCBuildConfiguration;\s*buildSettings = \{(.*?)\n\t\t\t\};", pbxproj_text, re.S)
-    ui_blocks = [b for b in blocks if "TEST_TARGET_NAME = MacLibraryExample;" in b]
+    ui_blocks = [b for b in blocks if f"TEST_TARGET_NAME = {UI_TEST_TARGET_NAME};" in b]
     if not ui_blocks:
         problems.append("project.pbxproj: the UI test target's build configurations were not found")
     for block in ui_blocks:
@@ -1167,7 +1169,7 @@ def build_invocations(identifiers, selected, where, feature=None, name_each_test
                  method_of(key_from_enumeration_id(i)) not in PERMISSION_ORDER]
         if stray:
             raise RunnerError(f"tests of {PERMISSION_CLASS} outside the permission order: {stray}")
-    watch = enumeration_id_from_key(WATCH_TEST)
+    watch = enumeration_id_from_key(WATCH_TEST) if WATCH_TEST else None
     watch_first = where == "mac" and watch in chosen
     if watch_first:
         add("watch", WATCH_TEST, class_of(WATCH_TEST), [watch])
@@ -1377,7 +1379,7 @@ def make_plan(where, identifiers, declarations, allowed, feature, os_major, head
             raise RunnerError("no test is selected for this Mac; nothing to approve or run")
     # A qualification stage (U-30) runs its probes only; a probe that needs banners fails by itself without them.
     if qualification is None and any("notification" in declarations[key_from_enumeration_id(i)] for i in selected) and \
-            enumeration_id_from_key(WATCH_TEST) not in selected:
+            (not WATCH_TEST or enumeration_id_from_key(WATCH_TEST) not in selected):
         raise RunnerError("tests that declare notification are selected without the watch N4 (U-20)")
     invocations = build_invocations(identifiers, selected, where, feature, name_each_test)
     named = [k for inv in invocations for k in inv["expected"]]
@@ -1407,6 +1409,8 @@ def make_plan(where, identifiers, declarations, allowed, feature, os_major, head
         "lsregister": lsregister or [], "stale": stale or [], "auditSuites": list(suites),
         "environment": dict(environment or {}), "baseline": bool(baseline),
         "prerequisites": dict(prerequisites if prerequisites is not None else MAC_RUN_PREREQUISITES) if where == "mac" else {},
+        # The sample's plans have no profile key, as before the profiles; any other profile names itself.
+        **({} if CURRENT_PROFILE == "sample" else {"profile": CURRENT_PROFILE}),
     }
 
 
@@ -1971,11 +1975,12 @@ def ran_exactly_problems(result_keys, expected_keys):
     return problems
 
 
-def record_invocation(invocation, tests_text, summary_text, exit_code, timed_out, vocabulary, target=UI_TARGET):
+def record_invocation(invocation, tests_text, summary_text, exit_code, timed_out, vocabulary, target=None):
     """The public records (3.4) of one UI xcodebuild run, and whether the run must stop now: no
     result bundle, a time-out, a test case whose name cannot be read or that has a shape the runner
     does not know (iOS 0d R-20), a summary that does not agree, or results that are not exactly the
     named tests. Failure messages stay out; only their codes come through."""
+    target = UI_TARGET if target is None else target
     name = invocation["name"]
     records = []
     stop = False
@@ -2680,10 +2685,14 @@ def classify_reply_state(root_before, windows_before, windows_after, fields_afte
 
 # --- Baseline (6.3 "基準のファイル") ---------------------------------------------------------------
 
+# The baselines' file names start with this (scripts/test_mac.baseline.<where>-<os>.json for the sample).
+BASELINE_PREFIX = "test_mac.baseline"
+
+
 def baseline_name(where, os_version):
     if where not in WHERE_VALUES or not re.fullmatch(r"\d+(\.\d+)*", str(os_version)):
         raise RunnerError("a baseline name needs vm|vm26|mac and an OS version")
-    return f"test_mac.baseline.{where}-{os_version}.json"
+    return f"{BASELINE_PREFIX}.{where}-{os_version}.json"
 
 
 def compare_with_baseline(current, baseline_results, in_scope, current_excluded=None, baseline_excluded=None,
@@ -3147,8 +3156,11 @@ def cmd_preflight(args):
     if args.where == "mac" and args.runner_files and json.loads(_read(args.runner_files)) != runner_file_hashes(args.repo):
         return _fail("the runner changed after its copy was handed to the VM; run again")
     allowed = [c for c in (args.allow or "").split(",") if c]
+    unit_text = _read(args.unit_enumeration) if args.unit_enumeration else None
+    if unit_text is None and (CURRENT_PROFILE == "sample" or args.unit == "1"):
+        return _fail("--unit-enumeration is required for the sample's run")
     audit = _audit_for(args.repo, args.where,
-                       parse_unit_enumeration(_read(args.unit_enumeration), (LIBRARY_UNIT_TARGET,)))
+                       parse_unit_enumeration(unit_text, (LIBRARY_UNIT_TARGET,)) if unit_text else [])
     if audit:
         for problem in audit["problems"]:
             print(f"[audit] {problem}")
@@ -3160,7 +3172,7 @@ def cmd_preflight(args):
                      lsregister=json.loads(_read(args.lsregister)) if args.lsregister else None,
                      stale=json.loads(_read(args.stale)) if args.stale else None,
                      unit_keys=parse_unit_enumeration(_read(args.enumeration), (EXAMPLE_UNIT_TARGET,)) +
-                     parse_unit_enumeration(_read(args.unit_enumeration), (LIBRARY_UNIT_TARGET,)),
+                     (parse_unit_enumeration(unit_text, (LIBRARY_UNIT_TARGET,)) if unit_text else []),
                      environment={"osVersion": args.os_version, "osBuild": args.os_build, "xcode": args.xcode},
                      baseline=args.baseline, prerequisites=prerequisite_status(args.repo))
     _write_json(args.plan, plan)
@@ -3259,7 +3271,7 @@ def _head(repo):
 
 
 def cmd_approve(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     try:
         approval = json.loads(_read(args.approved))
     except (OSError, ValueError):
@@ -3281,7 +3293,7 @@ def cmd_approve(args):
 
 
 def cmd_gate(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     approval = json.loads(_read(args.approved))
     ledger = pathlib.Path(args.ledger_for_self_test) if args.ledger_for_self_test else DEFAULT_LEDGER
     problems = gate_problems(plan, approval, args.repo, _head(args.repo), ledger)
@@ -3293,7 +3305,7 @@ def cmd_gate(args):
 
 
 def cmd_invocations(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     for inv in plan["invocations"]:
         print(f"{inv['index']}\t{inv['stage']}\t{inv['name']}\t{inv['timeout']}\t{','.join(inv['prepare']) or '-'}\t"
               f"{','.join(inv['after']) or '-'}\t{inv['class']}")
@@ -3301,7 +3313,7 @@ def cmd_invocations(args):
 
 
 def cmd_only_testing(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     if args.unit is not None:
         for argument in unit_only_testing_arguments(plan, args.unit):
             print(argument)
@@ -3317,7 +3329,7 @@ def cmd_only_testing(args):
 
 
 def cmd_record(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     invocation = plan["invocations"][args.index]
     tests_text = _read(args.tests_json) if args.tests_json and pathlib.Path(args.tests_json).is_file() else None
     summary_text = _read(args.summary_json) if args.summary_json and pathlib.Path(args.summary_json).is_file() else None
@@ -3330,7 +3342,7 @@ def cmd_record(args):
 
 
 def cmd_unit_record(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     invocation = plan["unitInvocations"][args.index]
     tests_text = _read(args.tests_json) if pathlib.Path(args.tests_json).is_file() else None
     summary_text = _read(args.summary_json) if args.summary_json and pathlib.Path(args.summary_json).is_file() else None
@@ -3344,7 +3356,7 @@ def cmd_unit_record(args):
 
 def cmd_check_call(args):
     """Right before an xcodebuild on this Mac: the call's own paths and names (call_problems)."""
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     if args.kind == "ui":
         expected = [a[len("-only-testing:"):] for a in only_testing_arguments(plan["invocations"][args.index])]
     elif args.kind == "unit":
@@ -3361,7 +3373,7 @@ def cmd_check_call(args):
 
 
 def cmd_not_run(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     rest = [inv for inv in plan["invocations"] if inv["index"] >= args.from_index]
     for record in not_run_records(rest, args.kind):
         print(json.dumps(record, ensure_ascii=False))
@@ -3390,12 +3402,29 @@ def cmd_accept(args):
     return 0
 
 
+def expected_rows(row_sources):
+    """The C ABI's UI test app (capi profile): the identifier of every row of its `<Feature>Rows.swift` files
+    (`("dialog.<row>", "<title>", <action>)`), each once."""
+    rows = []
+    for name, text in sorted(row_sources.items()):
+        found = re.findall(r'^\s*\("((?:dialog|notification|share|clipboard)\.[A-Za-z0-9]+)", "', text, re.M)
+        if not found:
+            raise RunnerError(f"no rows in {name}")
+        rows += found
+    if duplicates(rows):
+        raise RunnerError(f"rows repeated: {duplicates(rows)}")
+    return rows
+
+
 def cmd_coverage(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     sample = pathlib.Path(args.sample_dir)
-    buttons = expected_buttons({"dialog": _read(sample / "DialogSampleView.swift"),
-                                "notification": _read(sample / "NotificationSampleView.swift"),
-                                "share": _read(sample / "ShareSampleView.swift")})
+    if COVERAGE_KIND == "rows":
+        buttons = expected_rows({p.name: _read(p) for p in sorted(sample.glob("*Rows.swift"))})
+    else:
+        buttons = expected_buttons({"dialog": _read(sample / "DialogSampleView.swift"),
+                                    "notification": _read(sample / "NotificationSampleView.swift"),
+                                    "share": _read(sample / "ShareSampleView.swift")})
     keys = [k for inv in plan["invocations"] for k in inv["expected"] if class_of(k) not in NO_SAMPLE_CLASSES]
     merged = []
     for manifest in sorted(pathlib.Path(args.attachments_root).glob("*/manifest.json")):
@@ -3720,7 +3749,7 @@ def cmd_stale(args):
         return 0
     if not (args.plan and args.approved and args.repo):
         return _fail("--clean needs --plan, --approved and --repo")
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     approval = json.loads(_read(args.approved))
     ledger = pathlib.Path(args.ledger_for_self_test) if args.ledger_for_self_test else DEFAULT_LEDGER
     if gate_problems(plan, approval, args.repo, _head(args.repo), ledger):
@@ -4021,7 +4050,7 @@ def cmd_file_list(args):
 
 
 def cmd_summary(args):
-    plan = json.loads(_read(args.plan))
+    plan = _load_plan(args.plan)
     env = json.loads(_read(args.environment))
     results = [json.loads(line) for line in open(args.results, encoding="utf-8") if line.strip()]
     counts = {}
@@ -4152,8 +4181,8 @@ def latest_baseline(baseline_dir, where):
     """The newest baseline of the same `where` when none matches this OS version (Claude C-10); dated
     copies of earlier baselines are not candidates."""
     candidates = []
-    for path in pathlib.Path(baseline_dir).glob(f"test_mac.baseline.{where}-*.json"):
-        m = re.fullmatch(rf"test_mac\.baseline\.{where}-(\d+(?:\.\d+)*)\.json", path.name)
+    for path in pathlib.Path(baseline_dir).glob(f"{BASELINE_PREFIX}.{where}-*.json"):
+        m = re.fullmatch(rf"{re.escape(BASELINE_PREFIX)}\.{where}-(\d+(?:\.\d+)*)\.json", path.name)
         if m:
             candidates.append((tuple(int(x) for x in m.group(1).split(".")), path))
     return max(candidates)[1] if candidates else None
@@ -4344,8 +4373,96 @@ def cmd_capi_summary(args):
     return 0 if passed else 1
 
 
+# --- Profiles: whose UI tests run (test_mac.sh --capi-ui; C ABI design part 2, 12.2) ---------------------------
+
+# The values above that name the sample's UI tests. The sample profile is exactly them, as they are written above
+# (a self-test pins their digest); the capi profile is the C ABI's UI tests of `MacLibraryCApiUITests`, under the
+# same closed source rules (6.1) with its own trusted part, and nothing of the sample's tables: no frozen file, no
+# notification stage, no qualification probe, no OS-only or deferred test. A process uses one profile, chosen
+# before its command runs (`--profile`); a plan of another profile names it, and a command refuses a plan of a
+# profile it does not run.
+PROFILE_NAMES = ("UI_TARGET", "SAMPLE_BUNDLE_ID", "RUNNER_BUNDLE_ID", "BASE_CLASS", "FEATURES", "UI_CLASSES",
+                 "NOTIFICATION_CLASSES", "PERMISSION_CLASS", "PERMISSION_ORDER", "PRIVACY_CLASS", "SEPARATE_CLASSES",
+                 "QUALIFICATION_CLASSES", "WATCH_TEST", "MAIL_CLASS", "NO_SAMPLE_CLASSES", "CLASS_MINIMUMS",
+                 "CLASS_ANY_OF", "VM_ONLY_TESTS", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "QUALIFICATION_ONLY_TESTS",
+                 "ENVIRONMENT_EXCLUSIONS", "FROZEN_FILES", "FROZEN_METHODS", "BASE_FILE", "TRUSTED_FILES",
+                 "FROZEN_DANGEROUS_COUNTS", "TEST_FILE_DANGEROUS_ALLOWANCES", "FROZEN_IDENTIFIER_COUNTS", "RUN_APPS",
+                 "_PUBLIC_TEST", "UI_TEST_TARGET_NAME", "BASELINE_PREFIX", "COVERAGE_KIND")
+# The sample's button coverage reads the screens' `ButtonName` enums; the capi's the app's rows.
+COVERAGE_KIND = "sample"
+SAMPLE_PROFILE = {name: globals()[name] for name in PROFILE_NAMES}
+CAPI_UI_TARGET = "MacLibraryCApiUITests"
+# Pinned on 2026-11-30 (TB-4, `--capi-ui`): copies of the sample's trusted files with the names of the target
+# (`CApiUITestCase` from `SampleUITestCase`, `StepCode`, `UnexpectedInterruptionGuard`) and the driver of the C ABI's
+# UI test app (`CApiApp`). Not reviewed by another model yet.
+CAPI_TRUSTED_FILES = {
+    "Support/CApiApp.swift": "cd32367ae9cf35611b61f262663fcc97018e4b65474c597a1ed9935a1bf7a434",
+    "Support/CApiUITestCase.swift": "e42dd115c6aa26209b6af1dd34ab806a3e94096f421bc2597108fef93d3bbe2f",
+    "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
+    "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",
+}
+CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
+    "UI_TARGET": CAPI_UI_TARGET,
+    "SAMPLE_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp",
+    "RUNNER_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITests.xctrunner",
+    "BASE_CLASS": "CApiUITestCase",
+    "FEATURES": ("Dialog",),
+    "UI_CLASSES": (("DialogCApiUITests", "Dialog"),),
+    "NOTIFICATION_CLASSES": (),
+    "PERMISSION_CLASS": "",
+    "PERMISSION_ORDER": (),
+    "PRIVACY_CLASS": "",
+    "SEPARATE_CLASSES": (),
+    "QUALIFICATION_CLASSES": (),
+    "WATCH_TEST": None,
+    "MAIL_CLASS": "",
+    "NO_SAMPLE_CLASSES": (),
+    "CLASS_MINIMUMS": {},
+    "CLASS_ANY_OF": {},
+    "VM_ONLY_TESTS": frozenset(),
+    "OS_ONLY_TESTS": {},
+    "MAC_DEFERRED_TESTS": {},
+    "QUALIFICATION_ONLY_TESTS": {stage: frozenset() for stage in QUALIFICATION_ONLY_TESTS},
+    "ENVIRONMENT_EXCLUSIONS": {where: {} for where in ENVIRONMENT_EXCLUSIONS},
+    "FROZEN_FILES": {},
+    "FROZEN_METHODS": {},
+    "BASE_FILE": "Support/CApiUITestCase.swift",
+    "TRUSTED_FILES": CAPI_TRUSTED_FILES,
+    "FROZEN_DANGEROUS_COUNTS": {},
+    "TEST_FILE_DANGEROUS_ALLOWANCES": {},
+    "FROZEN_IDENTIFIER_COUNTS": {},
+    "RUN_APPS": ("dd-ui/Build/Products/Debug/MacLibraryCApiUITestApp.app",
+                 "dd-ui/Build/Products/Debug/MacLibraryCApiUITests-Runner.app"),
+    "_PUBLIC_TEST": re.compile(r"^(MacLibraryCApiUITests/[A-Za-z_][A-Za-z0-9_]*/test[A-Za-z0-9_]*"
+                               r"|MacLibraryCApiUITests(/[A-Za-z0-9_/]+)?#[A-Za-z]+)$"),
+    "UI_TEST_TARGET_NAME": "MacLibraryCApiUITestApp",
+    "BASELINE_PREFIX": "test_mac.capi-ui.baseline",
+    "COVERAGE_KIND": "rows",
+})
+PROFILES = {"sample": SAMPLE_PROFILE, "capi": CAPI_PROFILE}
+CURRENT_PROFILE = "sample"
+
+
+def apply_profile(name):
+    """Sets the module's values to the profile's (every name of PROFILE_NAMES)."""
+    global CURRENT_PROFILE
+    if name not in PROFILES:
+        raise RunnerError(f"unknown profile {name}")
+    globals().update(PROFILES[name])
+    CURRENT_PROFILE = name
+
+
+def _load_plan(path):
+    """A plan of this process's profile (a sample plan has no profile key)."""
+    plan = json.loads(_read(path))
+    if plan.get("profile", "sample") != CURRENT_PROFILE:
+        raise RunnerError(f"a plan of the {plan.get('profile', 'sample')} profile, and this run is of the {CURRENT_PROFILE} profile")
+    return plan
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("--profile", choices=tuple(PROFILES), default="sample")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("check-sources")
@@ -4375,7 +4492,7 @@ def main(argv=None):
     p = sub.add_parser("preflight")
     p.add_argument("--where", required=True, choices=WHERE_VALUES)
     p.add_argument("--enumeration", required=True)
-    p.add_argument("--unit-enumeration", required=True)
+    p.add_argument("--unit-enumeration")
     p.add_argument("--tests-dir", required=True)
     p.add_argument("--repo", required=True)
     p.add_argument("--allow", default="")
@@ -4635,6 +4752,8 @@ def main(argv=None):
     p.set_defaults(func=cmd_capi_summary)
 
     args = parser.parse_args(argv)
+    if args.profile != CURRENT_PROFILE:
+        apply_profile(args.profile)
     try:
         return args.func(args)
     except RunnerError as e:

@@ -11,6 +11,7 @@
 #          [--skip-unit] [--baseline] [--name-each-test] [--keep-vm-run] [--qualification <stage>]
 #        scripts/test_mac.sh --where mac (--dry-run | --approved <file>) [--vm <name>]
 #        scripts/test_mac.sh --where vm|vm26 --capi [--vm <name>] [--keep-vm-run]
+#        scripts/test_mac.sh --where vm|vm26 --capi-ui [--vm <name>] [--keep-vm-run] [--name-each-test] [--baseline]
 #   --where             vm (the macOS 15 VM), vm26 (the macOS 26 VM) or mac; required. The VM must pass the
 #                       qualification of its own profile (6.3 step 0) every time; when it does not, the
 #                       runner stops and never falls back to another VM or to this Mac. mac: no UI test, no
@@ -34,6 +35,12 @@
 #                       four times in the VM, with no sanitizer, ASan, TSan, and as x86_64 under Rosetta. The same
 #                       qualification, hand-over and identity checks as any VM run; no other option but --vm and
 #                       --keep-vm-run. The C ABI's tests never run on this Mac
+#   --capi-ui           vm and vm26 only: the C ABI's UI tests (MacLibraryCApiUITests over MacLibraryCApiUITestApp; C ABI
+#                       design part 2, 12.2) instead of the sample's, on the same way as the sample's UI tests in the VM
+#                       (qualification, hand-over, closed source rules, enumeration, declarations, trusted part, build
+#                       check, notification preparation, records, button coverage, summary); only the profile differs
+#                       (mac_ui_runner.py --profile capi): its target, scheme, app, trusted files and tables. Built with
+#                       the VM's Xcode 26.6 (as --capi). No unit test, no --feature, --qualification or --skip-unit
 set -euo pipefail
 
 # The VM half's prelude (review v1: Codex A-1, Claude B-1; v2: Codex A-1). Before anything else, in
@@ -71,6 +78,7 @@ unset __name
 
 DESTINATION="platform=macOS,arch=arm64"
 SAMPLE_ID="com.jonghyunkim.mac.nativetoolkit.example"
+CAPI_UI_APP_ID="com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp"
 PREVIEW_KEY="EnablePasteboardPrivacyDeveloperPreview"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 UI_XCTEST_BINARY="MacLibraryExampleUITests-Runner.app/Contents/PlugIns/MacLibraryExampleUITests.xctest/Contents/MacOS/MacLibraryExampleUITests"
@@ -175,9 +183,31 @@ in_vm_main() {
   # The result bundles of the VM's failed UI tests, kept until someone has written down what they say;
   # then they are removed by hand (they hold screenshots of the VM's screen). Never removed by a run.
   FAILED_KEEP="${HOME}/ntk/failed/${run_id}"
-  TESTS_DIR="${SRC}/MacLibraryExample/MacLibraryExampleUITests"
-  vrunner() { /usr/bin/python3 "${RUN_DIR}/runner/mac_ui_runner.py" "$@"; }
+  # The profile of the run (--capi-ui), written into the run folder by the hand-over; none is the sample's.
+  PROFILE=sample
+  [[ ! -f "${RUN_DIR}/profile" ]] || PROFILE="$(/bin/cat "${RUN_DIR}/profile")"
+  case "${PROFILE}" in
+    sample)
+      APP_NAME=MacLibraryExample; APP_ID="${SAMPLE_ID}"; UI_TARGET_NAME=MacLibraryExampleUITests
+      UI_SCHEMES="MacLibraryExample MacLibrary"; TESTS_DIR="${SRC}/MacLibraryExample/MacLibraryExampleUITests"
+      COVERAGE_DIR="${SRC}/MacLibraryExample/MacLibraryExample" ;;
+    capi)
+      APP_NAME=MacLibraryCApiUITestApp; APP_ID="${CAPI_UI_APP_ID}"; UI_TARGET_NAME=MacLibraryCApiUITests
+      UI_SCHEMES="MacLibraryCApiUITestApp"; TESTS_DIR="${SRC}/MacLibraryCApiUITests"; COVERAGE_DIR="${SRC}/MacLibraryCApiUITestApp" ;;
+    *) echo "Error: unknown profile of the run" >&2; exit 96 ;;
+  esac
+  UI_XCTEST_BINARY="${UI_TARGET_NAME}-Runner.app/Contents/PlugIns/${UI_TARGET_NAME}.xctest/Contents/MacOS/${UI_TARGET_NAME}"
+  vrunner() { /usr/bin/python3 "${RUN_DIR}/runner/mac_ui_runner.py" --profile "${PROFILE}" "$@"; }
   mkdir -p "${RES}" "${LOGS}" "${STATE}"
+  # The C ABI compiles with Xcode 26.6 only (as --capi): every xcodebuild and xcrun of a capi UI run uses it, checked
+  # by the runner; the sample's runs keep the VM's default Xcode.
+  if [[ "${PROFILE}" == capi ]]; then
+    case "${op}" in
+      build|enumerate|check-build|prepare|ui|coverage)
+        CAPI_UI_DEVELOPER="$(capi_developer_dir)" || { echo "NTK-VM no Xcode 26.6 in the VM"; exit 1; }
+        export DEVELOPER_DIR="${CAPI_UI_DEVELOPER}" ;;
+    esac
+  fi
   case "${op}" in
     clean) vm_clean "${run_id}" ;;
     tree-hash) vrunner tree-hash --dir "${RUN_DIR}/src" ;;
@@ -213,10 +243,10 @@ vm_restart_notification_ui() {  # 6b: NotificationCenter and usernoted, then 5 s
   echo "NTK-VM restart notificationUI"
 }
 
-vm_stop_sample() {
-  pkill -x MacLibraryExample 2>/dev/null || true
+vm_stop_sample() {  # the app of the run's profile (the sample, or the C ABI's UI test app)
+  pkill -x "${APP_NAME}" 2>/dev/null || true
   local i
-  for i in $(seq 1 40); do pgrep -x MacLibraryExample >/dev/null || return 0; sleep 0.25; done
+  for i in $(seq 1 40); do pgrep -x "${APP_NAME}" >/dev/null || return 0; sleep 0.25; done
   return 1
 }
 
@@ -234,6 +264,9 @@ vm_clean() {  # the previous runs: their processes, the preview setting they may
   local current="$1" folder
   pkill -x xcodebuild 2>/dev/null || true
   vm_stop_sample || true
+  # A previous run of the other profile may have left its app.
+  pkill -x MacLibraryExample 2>/dev/null || true
+  pkill -x MacLibraryCApiUITestApp 2>/dev/null || true
   pkill -x Mail 2>/dev/null || true
   # Processes started from a previous run's folder (not this run's, which runs this script).
   local pid
@@ -260,7 +293,8 @@ vm_clean() {  # the previous runs: their processes, the preview setting they may
 vm_build() {
   local scheme dd log
   cd "${SRC}"
-  for scheme in MacLibraryExample MacLibrary; do
+  [[ "${PROFILE}" != capi ]] || echo "NTK-VM ui xcode $(xcodebuild -version 2>/dev/null | head -1 | sed 's/^Xcode //')"
+  for scheme in ${UI_SCHEMES}; do
     if [[ "${scheme}" == MacLibrary ]]; then dd="${DD_LIB}"; else dd="${DD_UI}"; fi
     log="${LOGS}/build-${scheme}.log"
     if ! capped_group 2400 - xcodebuild build-for-testing -workspace MacWorkspace.xcworkspace -scheme "${scheme}" \
@@ -460,7 +494,7 @@ PY
   # U-11: the fixture, made anew without following any link, and its manifest before the run.
   vrunner fixture-create --dir "${FX}"
   vrunner fixture-manifest --dir "${FX}" > "${RUN_DIR}/fixture-before.json"
-  vrunner copy-mark --app "${DD_UI}/Build/Products/Debug/MacLibraryExample.app" > "${RUN_DIR}/expected-copy.txt"
+  vrunner copy-mark --app "${DD_UI}/Build/Products/Debug/${APP_NAME}.app" > "${RUN_DIR}/expected-copy.txt"
   echo "NTK-VM prepared"
 }
 
@@ -526,7 +560,7 @@ vm_ui() {
   line="$(vrunner invocations --plan "${RUN_DIR}/plan.json" | awk -F'\t' -v i="${index}" '$1 == i')"
   IFS=$'\t' read -r _ stage name timeout prepare after class <<< "${line}"
   case ",${prepare}," in
-    *,ncreset,*) vm_reset_permission || echo "{\"test\": \"MacLibraryExampleUITests/${name}#permissionReset\", \"result\": \"failed\", \"codes\": [\"NTK-RUNNER:permissionReset\"]}" ;;
+    *,ncreset,*) vm_reset_permission || echo "{\"test\": \"${UI_TARGET_NAME}/${name}#permissionReset\", \"result\": \"failed\", \"codes\": [\"NTK-RUNNER:permissionReset\"]}" ;;
   esac
   case ",${prepare}," in *,ncui,*) vm_restart_notification_ui ;; esac
   args="$(vrunner only-testing --plan "${RUN_DIR}/plan.json" --index "${index}")" || exit 1
@@ -591,7 +625,7 @@ vm_coverage() {
     n=$((n + 1))
     xcrun xcresulttool export attachments --path "${bundle}" --output-path "${RES}/attachments/${n}" >/dev/null 2>&1 || true
   done
-  vrunner coverage --plan "${RUN_DIR}/plan.json" --sample-dir "${SRC}/MacLibraryExample/MacLibraryExample" \
+  vrunner coverage --plan "${RUN_DIR}/plan.json" --sample-dir "${COVERAGE_DIR}" \
     --attachments-root "${RES}/attachments"
 }
 
@@ -602,7 +636,7 @@ vm_finish() {
     if [[ -d "${FX}" ]] && vrunner fixture-manifest --dir "${FX}" > "${RUN_DIR}/fixture-after.json"; then
       vrunner fixture-compare --before "${RUN_DIR}/fixture-before.json" --after "${RUN_DIR}/fixture-after.json"
     else
-      echo '{"test": "MacLibraryExampleUITests#fixture", "result": "failed", "codes": ["NTK-RUNNER:fixture"]}'
+      echo "{\"test\": \"${UI_TARGET_NAME}#fixture\", \"result\": \"failed\", \"codes\": [\"NTK-RUNNER:fixture\"]}"
     fi
   fi
   [[ -f "${RUN_DIR}/settle.log" ]] && vrunner settle-summary --log "${RUN_DIR}/settle.log"
@@ -611,8 +645,8 @@ vm_finish() {
   fi
   vm_stop_sample || true
   pkill -x Mail 2>/dev/null || true
-  for app in "${DD_UI}/Build/Products/Debug/MacLibraryExample.app" \
-             "${DD_UI}/Build/Products/Debug/MacLibraryExampleUITests-Runner.app"; do
+  for app in "${DD_UI}/Build/Products/Debug/${APP_NAME}.app" \
+             "${DD_UI}/Build/Products/Debug/${UI_TARGET_NAME}-Runner.app"; do
     [[ -d "${app}" ]] && "${LSREGISTER}" -u "${app}" >/dev/null 2>&1 || true
   done
   rm -rf "${FX}"
@@ -741,6 +775,7 @@ vm_push() {  # 6.3 step 1: mac/ as git would hand it over, and the runner, by ta
   runner runner-hashes --dir "${PRIVATE}/runner-snapshot" > "${PRIVATE}/runner-files.json"
   (cd "${PRIVATE}/runner-snapshot" && COPYFILE_DISABLE=1 tar -cf - mac_ui_runner.py test_mac.sh) | \
     vm_ssh "tar -xf - -C \"\$HOME/ntk/runs/${RUN_ID}/runner\""
+  printf '%s\n' "${PROFILE}" | vm_ssh "cat > \"\$HOME/ntk/runs/${RUN_ID}/profile\""
   echo "[vm] handed over $(tr -cd '\0' < "${list}" | wc -c | tr -d ' ') files of mac/ and the runner"
   rm -f "${list}"
 }
@@ -759,10 +794,21 @@ vm_enumeration() {  # <HEAD> <mac tree>: 6.3 steps 0-3 in the VM: qualification,
   runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")" --snapshot "${PRIVATE}/runner-files.json" \
     || fail "the VM's copy of the runner is not the snapshot handed over; run again"
   vm_op clean "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
-  echo "[vm] building (${VM_WHERE}: Xcode $(printf '%s' "${VM_OS}" | cut -f5), ad-hoc)"
-  vm_op build "${RUN_ID}" | sed 's/^/  /'
+  if [[ "${PROFILE}" == capi ]]; then
+    echo "[vm] building the C ABI's UI tests (${VM_WHERE}: the VM's default Xcode $(printf '%s' "${VM_OS}" | cut -f5); the C ABI's Xcode 26.6, ad-hoc)"
+  else
+    echo "[vm] building (${VM_WHERE}: Xcode $(printf '%s' "${VM_OS}" | cut -f5), ad-hoc)"
+  fi
+  vm_op build "${RUN_ID}" > "${PRIVATE}/build.out"
+  sed 's/^/  /' "${PRIVATE}/build.out"
   vm_op enumerate "${RUN_ID}" > "${OUT}/enumeration.json"
-  vm_op enumerate-lib "${RUN_ID}" > "${OUT}/unit-enumeration.json"
+  if [[ "${PROFILE}" == capi ]]; then
+    # The Xcode the build used, apart from the VM's default (as --capi, TB-2 review v2 B); it is the run's Xcode.
+    CAPI_UI_XCODE="$(sed -n 's/^NTK-VM ui xcode //p' "${PRIVATE}/build.out" | head -1)"
+    runner capi-xcode-check --version "Xcode ${CAPI_UI_XCODE}" > /dev/null || fail "the VM did not build with Xcode 26.6"
+  else
+    vm_op enumerate-lib "${RUN_ID}" > "${OUT}/unit-enumeration.json"
+  fi
 }
 
 # Adds a failed record for a call that gave none (Codex A-7, Claude A-4).
@@ -783,7 +829,12 @@ run_vm() {
   fi
   vm_enumeration "${head}" "${mac_tree}"
   IFS=$'\t' read -r VM_OS_VERSION VM_OS_BUILD VM_ARCH VM_LANGUAGE VM_XCODE <<< "${VM_OS}"
-  runner preflight --where "${WHERE}" --enumeration "${OUT}/enumeration.json" --unit-enumeration "${OUT}/unit-enumeration.json" \
+  local units=(--unit-enumeration "${OUT}/unit-enumeration.json")
+  if [[ "${PROFILE}" == capi ]]; then
+    units=()
+    VM_XCODE="${CAPI_UI_XCODE}"
+  fi
+  runner preflight --where "${WHERE}" --enumeration "${OUT}/enumeration.json" ${units[@]+"${units[@]}"} \
     --tests-dir "${TESTS_DIR}" --repo "${ROOT_DIR}" --feature "${FEATURE}" --qualification "${QUALIFICATION}" \
     --os-major "${VM_OS_VERSION%%.*}" --os-version "${VM_OS_VERSION}" --os-build "${VM_OS_BUILD}" --xcode "${VM_XCODE}" \
     --head "${head}" --mac-tree "${mac_tree}" --unit "${UNIT}" --plan "${plan}" --baseline-dir "${BASELINE_DIR}" \
@@ -1122,11 +1173,12 @@ main() {
   VM_KEYS="${ACCOUNT_HOME}/.tart/ntk-ssh"
   MAC_XCODE_DIR="/Applications/Xcode26.6.app/Contents/Developer"
 
-  runner() { python3 "${ROOT_DIR}/scripts/mac_ui_runner.py" "$@"; }
+  PROFILE=sample
+  runner() { python3 "${ROOT_DIR}/scripts/mac_ui_runner.py" --profile "${PROFILE}" "$@"; }
   fail() { echo "Error: $*" >&2; exit 1; }
 
   WHERE=""; VM_NAME=""; FEATURE=""; SKIP_UNIT=0; ALLOW=""; ALLOW_LSREGISTER=0; DRY_RUN=0; APPROVED=""
-  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0; CAPI=0
+  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0; CAPI=0; CAPI_UI=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --where) WHERE="${2:-}"; shift 2 ;;
@@ -1142,6 +1194,7 @@ main() {
       --qualification) QUALIFICATION="${2:-}"; shift 2 ;;
       --keep-vm-run) KEEP_VM_RUN=1; shift ;;
       --capi) CAPI=1; shift ;;
+      --capi-ui) CAPI_UI=1; shift ;;
       *) fail "unknown option $1 (see the header of scripts/test_mac.sh)" ;;
     esac
   done
@@ -1153,6 +1206,15 @@ main() {
     [[ -z "${FEATURE}" && "${SKIP_UNIT}" == 0 && -z "${ALLOW}" && "${ALLOW_LSREGISTER}" == 0 && "${DRY_RUN}" == 0 \
        && -z "${APPROVED}" && "${BASELINE}" == 0 && "${NAME_EACH_TEST}" == 0 && -z "${QUALIFICATION}" ]] || \
       fail "--capi takes no other option but --where, --vm and --keep-vm-run"
+  fi
+  if [[ "${CAPI_UI}" == 1 ]]; then
+    # The C ABI's UI tests: the sample's VM way with the capi profile (C ABI design part 2, 12.2 and 12.5).
+    [[ "${WHERE}" != mac ]] || fail "--capi-ui runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"
+    [[ "${CAPI}" == 0 && -z "${FEATURE}" && "${SKIP_UNIT}" == 0 && -z "${QUALIFICATION}" ]] || \
+      fail "--capi-ui takes no --capi, --feature, --skip-unit or --qualification"
+    PROFILE=capi
+    TESTS_DIR="${MAC_DIR}/MacLibraryCApiUITests"
+    PBXPROJ="${MAC_DIR}/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj"
   fi
   # The VM of the run: vm26 is the macOS 26 VM; vm and this Mac's enumeration are the macOS 15 VM (D-21 revised
   # 2026-11-28). The runner qualifies it by that profile (its UUID, OS and Xcode), whatever --vm names.
@@ -1189,6 +1251,7 @@ main() {
   [[ -z "${FEATURE}" ]] || SKIP_UNIT=1
   UNIT=1; [[ "${SKIP_UNIT}" == 1 ]] && UNIT=0
   [[ -n "${QUALIFICATION}" ]] && UNIT=0
+  [[ "${CAPI_UI}" == 1 ]] && UNIT=0
 
   # The raw things of this run on this Mac (the VM's facts, LaunchServices dumps, the tart arguments are
   # never written at all) stay in a private temporary folder outside the repository, removed on every
