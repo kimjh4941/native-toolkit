@@ -8,7 +8,7 @@
 | 対象段階 | 段階 2（2a の機械照合、2b の実装、2c に渡す対応表）の前 |
 | 対象 OS | macOS 15.0 以降（D-15）。スライスは `macos-arm64_x86_64` の 1 つ（D-11） |
 | 作成日 | 2026-11-29（第 3 版、2026-11-30。レビュー v1・v2 を反映。17 章） |
-| 状態 | **決定（2026-11-30）**。MP2-1〜MP2-24 はすべて推奨のとおり（親の判断。v2 のレビューの後、v3 は回さない。`reviews/2026-11-30-macos-c-abi-c-abi-design-part2-review-v2.md`）。測ってから確かめるもの（MP2-10・MP2-13・MP2-16 の (4)・MP2-21・MP2-23 と Share の枠）は TM-1 の結果で見直す |
+| 状態 | **決定（2026-11-30）**。MP2-1〜MP2-24 はすべて推奨のとおり（親の判断。v2 のレビューの後、v3 は回さない。`reviews/2026-11-30-macos-c-abi-c-abi-design-part2-review-v2.md`）。測ってから確かめるもの（MP2-10・MP2-13・MP2-16 の (4)・MP2-21・MP2-23 と Share の枠）は TM-1 の結果で見直す。**TM-1 の後（2026-11-30）: MP2-13 を iOS P2-10 の形に決め直した（17.2）** |
 | ブランチ | `feature/NTKIT-19` |
 | 前段階 | 第 1 部（`designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`。以下「第 1 部」。提案は MP1-n）、段階 1b（Swift の API の補完。Swift の設計書 `designs/2026-11-30-macos-c-abi-swift-api-design.md`。以下「Swift の設計書」。提案は SW-n。作業の記録は `results/2026-11-30-macos-c-abi-stage1b-working-notes.md`。以下「1b の記録」。レビューは `reviews/2026-11-29-macos-c-abi-stage1b-review.md`） |
 | 手本 | iOS の C ABI の設計書の第 2 部（`artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md`。以下「iOS 第 2 部」。提案は「iOS P2-n」）と、実物の `ios/IosLibraryCApi/`（ヘッダー、`IosLibraryCApi/Common/`、`IosLibraryCApi.exp`） |
@@ -37,7 +37,7 @@ ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `
 | MP2-10 | 戻り値の無い Notification の操作（iOS P2-6） | **推奨: すべて完了を持つ `_async`**。**`MacNotificationManager` に完了を取る形を足す**（7 章の宣言。完了は system の同期の削除の呼び出しが戻った後に main で 1 回。約束するのは呼び出しの順で、OS の反映ではない） / B: 完了を持たない同期の関数 | 完了で順序を繋げる（iOS P2-6）。macOS での順序は TM-1 で 20 回測る |
 | MP2-11 | userInfo の C での形 | **推奨: 入力はキーと値の組を足すビルダーの関数（同じキーは後の値で置き換える）、出力は JSON のオブジェクト（値はすべて文字列）**。予約のキーはビルダーの関数の戻り値で `INVALID_PARAMETER` / B: 入力も JSON | `MacLibrary` の userInfo は `[String: String]`（SW-20） |
 | MP2-12 | `ntk_last_system_code` と完了の `system_code`（D-13） | **推奨: A（D-13 のとおり、どちらも常に 0）**。`FailureDetail` は C に出さない（Swift の設計書 10.2） / B: 完了の `system_code` に `FailureDetail.code` を出す（**D-13 の決め直しが要る**。domain が無いと code の意味が決まらず、32 ビットを超える値は切れ、iOS と同じ関数の意味が分かれる） | 決定の文書 D-13、第 1 部 4.1 |
-| MP2-13 | 通知の表示の前の権限の確かめ（iOS P2-10） | **推奨: TM-1 で測ってから決める**（未決・拒否 × 即時・予約・更新で、`add` の結果と pending・配信済み・発火の実体）。黙って成功して実体が無いなら iOS P2-10 の形（受け口が先に状態を確かめ `PERMISSION_DENIED`。前の予約を消さない順、確かめの後の状態の変化は守らない）。測る前に「確かめない」を実装しない | K-9。Swift の利用者と C の利用者で振る舞いを分ける判断は測ってから |
+| MP2-13 | 通知の表示の前の権限の確かめ（iOS P2-10） | **決定（TM-1 の G2-1 の後、2026-11-30。14 章の緩和策のとおり）: iOS P2-10 の形**。`ntk_notification_show_async`・`_update_async`・`_schedule_async`（OP-26〜OP-28）は、受け口が先に権限の状態を確かめ、`authorized`・`provisional` のどちらでもなければ（`notDetermined`・`denied`・知らない値）`add` を呼ばずに `PERMISSION_DENIED`（10）で完了する。確かめは入口の検査の後、main で `add` の前に行い、前の予約を消さない（更新は確かめてから置き換える）。確かめた後に状態が変わった場合は守らない（最善の努力。iOS P2-10・Android AP-16 と同じ限り）。権限の要求の拒否は今のまま `NONE` で `granted` = 0。**`MacLibrary` の Swift の口は変えない**（K-9。今成功している Swift の呼び出しを失敗に変えない。Swift の利用者には DocC で知らせる）。実装は TB-5・TB-6 / 測る前の推奨: TM-1 で測ってから決める | TM-1 の G2-1（`results/2026-11-30-macos-c-abi-stage2-working-notes.md` の「TM-1」）: 26.6.2 で、権限が未決でも拒否でも `add` は即時・5 秒後・同じ id の更新のどれも黙って成功し、予約は pending に入って発火し、配信済みの一覧にも載った（許可のときと区別がつかない）。設計の「黙って成功すると分かる」の条件に当たる。iOS（M2）と違い予約は消えないが、利用者に見えない通知を成功として返すことは同じ |
 | MP2-14 | Share のサービスを名指しする口の名前 | **推奨: `ntk_share_with_service_async(service_name, request, ...)`**。要求は `ntk_share_service_request`（項目・受け手・件名）で、ピッカーの `ntk_share_request`（項目・除くサービス）と分ける / B: `ntk_share_via_service_async` | 使わない欄を持たない（Claude B-7）。名前は利用者が決める |
 | MP2-15 | Share の結果の読み取り | **推奨: `ntk_share_result_completed` と `ntk_share_result_service_name`**。iOS の `_activity_type` は写さない | 同じ名前は同じ意味（AP-5） |
 | MP2-16 | エラーの番号（11 章） | **推奨: 11 章の表**。(1) Clipboard の `writeRejected`・`appendRejected` は新しい `WRITE_REJECTED`（30）、`ownershipLost` は `OWNERSHIP_LOST`（31）。(2) `detectionDenied` は `READ_NOT_ALLOWED`（10）。(3) Share の `presentationFailed` は `ACTIVITY_FAILED`（21）、`alreadyInProgress`・`noPresenter`・`noAnchorView` は `SHOW_FAILED`（19）。(4) `invalidCategory` の読み直しで見えない場合は `STORAGE_FAILED`（13）で、検査の失敗（`INVALID_PARAMETER`）と分ける。**「1 つの case に 1 つの番号」（Swift の設計書 10.2）の例外**として 7 章で基準に書き、見分けは公開の読み取り（MP2-23）で行う。TM-1 の N20 の測りの後に確定。(5) `permissionRequestFailed` は `AUTHORIZATION_FAILED`（20） | 番号は一度出すと変えられない |
@@ -97,7 +97,7 @@ ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `
 
 | ID | 不足している前提 | 扱い |
 |---|---|---|
-| G2-1 | 権限が未決・拒否のときの `UNUserNotificationCenter.add` の結果（macOS） | MP2-13。TM-1 で測る |
+| G2-1 | 権限が未決・拒否のときの `UNUserNotificationCenter.add` の結果（macOS） | MP2-13。TM-1 で測った（2026-11-30）: どちらも黙って成功し、予約は発火して配信済みに載る。MP2-13 を iOS P2-10 の形に決め直した |
 | G2-2 | 枠を返した後の Dialog とサービスの UI（Swift の設計書 20.4） | 1b の記録 11.1。TM-1 の結果を待つ。C の契約（完了は 1 回）は変わらない |
 | G2-3 | category の読み直しで OS が値を整えるか | 1b の記録 11.2。TM-1。MP2-16 の (4)、MP2-23 |
 | G2-4 | 戻り値の無い削除の直後の予約の順（macOS） | MP2-10。TM-1 で 20 回 |
@@ -289,7 +289,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 - **権限の要求**: 拒否は `NONE` で `granted` = 0（SW-26）
 - **category**: `MacLibrary` の FIFO（SW-22）。完了は読み直しで確かめた後。読み直しで見えないときは MP2-16 の (4)
 - **バッジ**: `set_badge_count_async` の負は `INVALID_PARAMETER`、0 で消す
-- **権限の事前の確かめ**: MP2-13
+- **権限の事前の確かめ**（MP2-13）: `show_async`・`update_async`・`schedule_async` は、入口の検査の後、main で `add` の前に権限の状態を読み、`authorized`・`provisional` でなければ `add` を呼ばずに完了で `PERMISSION_DENIED`（10）。入口の戻り値ではない（状態を読むのは非同期のため）。確かめた後の状態の変化は守らない。Swift の `show`・`update`・`schedule` は確かめない（K-9）
 
 ### 6.4 Share（`Share.h`）
 
@@ -535,7 +535,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Swift の case | `errorCode` | C の名前 | 番号 |
 |---|---|---|---|
 | `unsupportedOS` | 1001 | `NOT_SUPPORTED` | 3 |
-| `permissionDenied` | 1002 | `PERMISSION_DENIED`（新しい権限の要求は `NONE` で `granted` = 0。MP2-13 で使うかを決める） | 10 |
+| `permissionDenied` | 1002 | `PERMISSION_DENIED`（C の経路では Swift の口からは届かない。C の `PERMISSION_DENIED` は、受け口が `show`・`update`・`schedule` の前に権限を確かめたときの値（MP2-13）。権限の要求の拒否は `NONE` で `granted` = 0） | 10 |
 | `permissionRequestFailed` | 1003 | `AUTHORIZATION_FAILED` | 20 |
 | `delegateNotInstalled` | 1006 | `NOT_INITIALIZED`（入口の照会で先に返す） | 2 |
 | `unavailableInProcess` | 1007 | `NOT_SUPPORTED`（入口で戻り値として返すのが先） | 3 |
@@ -623,6 +623,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Clipboard の受け手（MP2-8） | 6.1 の状態の表の全行: 消した名前付きの貼り付け板への登録が `done_fn` で `UNAVAILABLE`、イベントが来ず、`release` が `done_fn` の後に 1 回、失敗の後の解除が何も呼ばない。成功の `done_fn` が最初のイベントより前で、成功の `done_fn` では `release` が来ない。開始の前の解除で `CANCELED`。`done_fn` の中の解除。登録の後の変化が両方の受け手に届く |
 | 受け手の解除（MP2-24） | `NULL` の解除が何もしない（解除の後の再利用と種類違いは契約の外なので試験しない） |
 | 通知の受け手（5.4、MP2-22） | install の前は `NOT_INITIALIZED`（Swift の口で入れた後は通る）。設定の要求の受け手を先に登録しても、後の応答の受け手が保っていた応答を受ける。全部を外して登録し直す。配っている最中の解除と登録（AP-21） |
+| 権限の事前の確かめ（MP2-13） | 受け口の中の口を偽物にして、権限の状態ごとに `show_async`・`update_async`・`schedule_async` を呼ぶ: `notDetermined`・`denied`・知らない値では `add` を呼ばずに完了が `PERMISSION_DENIED` で 1 回、`release` が 1 回。`authorized`・`provisional` では `add` を呼ぶ。`update` は確かめで断ったとき前の通知・予約を消さない。権限の要求の拒否は `NONE` で `granted` = 0。Swift の口（`MacLibrary`）は確かめないことを、Swift の単体テストの今の行で保つ |
 | bundle の無いプロセス | ホストの無いターゲットで、6.3 の bundle の表の関数が `NOT_SUPPORTED` を戻り値で返し、プロセスが落ちない。読み取りと `_free` は契約どおり動く |
 | Share の同時の 2 つ目 | 1 つ目が結果を待っている間（受け口の中の口を偽物にして）、ピッカーと名指しのサービスのどちらの 2 つ目も受付の時点で `SHOW_FAILED` |
 | 構造体の配置 | 付録 A の各構造体の `sizeof` と `offsetof` を arm64 と x86_64 で |
@@ -698,13 +699,13 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | TB-9 | dist、`check_mac_dist.py`、smoke | 1.5日 | TB-8 | 12.4、12.6 |
 | TC-1 | `unity-native-plugin` に渡す対応表と移行の手引き（16 章） | 0.5日 | TB-9 | 8.3 と 16 章を渡した |
 
-合計見積: 16.0 日（TM 1.0、TA 2.0、TB 12.5、TC 0.5）。TM-1 の結果で MP2-13 が iOS P2-10 の形になった場合の手戻り（受け口の事前の確かめ。0.5 日ほど）は含まない。
+合計見積: 16.0 日（TM 1.0、TA 2.0、TB 12.5、TC 0.5）。TM-1 の結果で MP2-13 が iOS P2-10 の形になった場合の手戻り（受け口の事前の確かめ。0.5 日ほど）は含まない（TM-1 でその形になった。TB-5・TB-6 で入れる）。
 
 ## 14. リスクと緩和策
 
 | リスク | 緩和策 |
 |---|---|
-| TM-1 で、権限なしの `add` が黙って成功すると分かる | iOS P2-10 の形に決め直す（受け口の事前の確かめ）。Swift の口は変えない |
+| TM-1 で、権限なしの `add` が黙って成功すると分かる | iOS P2-10 の形に決め直す（受け口の事前の確かめ）。Swift の口は変えない。**TM-1 の G2-1 で当たった（2026-11-30）ので、MP2-13 をこの形に決めた** |
 | Share の枠の扱いが G2-2 で変わる | C の契約（完了 1 回、2 つ目は `SHOW_FAILED`）は変わらない。第 1 部 0.1 の弱点の行だけが変わる |
 | Dialog の取り消しの完了の順（run loop） | MP2-19 と 12.1 の Dialog の取り消しの行 |
 | `Common/` の写しが iOS とずれる | 差は `Registry.swift` の印の block だけにし、それを除いた一致を 2a で照らす（MP2-19、12.3） |
@@ -787,6 +788,16 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Claude C-4 | C | MP2-22: installer と共有する static の `Atomic` から読み、`shared` の初期化を main 以外で起こさない |
 | Claude C-5 | C | MP2-20・7 章: 今の `shareViaService(content:serviceName:)` を deprecated にし、DocC に違いを書く |
 | 付録の補足（Codex の重点確認） | - | TA-1 に、8.2（3 列、省略の名前）と 11 章（Swift の case が先）を明示に読む作業と自己テスト。読めない行を無視して通さない（12.3 にも） |
+
+### 17.2 TM-1 の結果による決め直し（2026-11-30）
+
+| 測り | 結果 | 決め直したこと |
+|---|---|---|
+| G2-1（権限が未決・拒否のときの `add`） | 26.6.2 で、どちらも即時・予約・更新の `add` が黙って成功し、予約は発火して配信済みに載った（許可のときと区別がつかない） | MP2-13 を iOS P2-10 の形に決めた（14 章の緩和策のとおり）: `show_async`・`update_async`・`schedule_async` は受け口が先に権限を確かめ、`authorized`・`provisional` でなければ `add` を呼ばずに `PERMISSION_DENIED`（10）で完了。Swift の口は変えない。6.3、11.2、12.1、14 章を直した。実装は TB-5・TB-6 |
+| G2-4（MP2-10。削除の直後の予約を 20 回） | 20 回とも、削除の後の `add` の予約が残った | 変えない（推奨のまま） |
+| MP2-21（落ちる trigger） | NaN・0・負と、繰り返しの 60 秒未満で例外で終わった。60 秒の繰り返し・0.001 秒・無限大・1e300 は落ちなかった | 変えない（6.3 の trigger の表の「落ちる」の 2 行のとおり） |
+| G2-3（MP2-16 の (4)・MP2-23。category の読み直し） | 7 つの category を書いたとおりに読み直せた（OS が値を整えない） | 変えない（推奨のまま） |
+| G2-2（Share の枠） | 名指しのサービスで枠を返した後のアラートは、サービスのアプリの下に隠れうるが壊れない | 変えない（推奨のまま。C の契約は同じ） |
 
 ## 付録 A. 公開ヘッダーの宣言
 
