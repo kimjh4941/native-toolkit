@@ -1170,3 +1170,39 @@ host から 5 秒おきに VM の中を見た。
 - **窓**: 2 回とも (12,62) から 1000×552 で、画面に収まっていた。2 回目に 980×540 が 1 回あり、窓が開く・閉じる途中と読む。
 - **回の印**: 回の間はあり、終わった直後には消えていた。
 - **片づけ**: 前の回の残り（`~/ntk/failed` の CC1 の束 1 つ）は、始める前に消した。26 の窓を読む道具（`~/ntk-tools`）も消した。VM は止めた。
+
+## 2b の最後の全件と基準（2026-11-30、木は `2030efc3` の worktree。途中で止めた。基準は保存していない）
+
+親の指示で途中で止めた。理由は 3 つある:
+
+- `LibraryLogAuditTests` が既知の誤りで落ちる（`9de385d4` の `granted`）。
+- C ABI の直しがまだ入る。
+- ホストのディスクの空きが少なくなっていた。
+
+直しが全部入った後に、全部を流し直す。
+
+### 流し終えたもの
+
+- **smoke の `build`**（ホスト。組むだけで、テストは流していない）: `run_mac_capi_smoke.sh build --dist dist/1.15.0/mac` を、Xcode 26.6 と 26.3 の両方で、scratchpad の新しい場所に組んだ。どちらも 55 項目すべて PASS。VM の `run` には進んでいない。組んだ物は、ディスクの空きのため消した。
+
+### 26 の `--where vm26 --baseline`（途中まで。13:16 UTC に始め、13:44 UTC 頃に止めた）
+
+- **計画**: UI の列挙は 135 件。流すのは 128 件で、7 件を除く（xcodebuild 38 回）。
+- **進んだところ**: 単体（`[unit] 0`、`[unit] 1`）を終え、UI の 38 回のうち 28 回目（`[ui 27]`、N21）の途中で止めた。
+- **ここまでに落ちたもの 3 件**:
+  - **`MacLibraryTests/LibraryLogAuditTests/noValueReachesTheLogVerbatim`**: 既知の誤り。揺れではない。
+    - 失敗の文: `offenders → ["Notification/NotificationRepositoryImpl.swift:97 granted, privacy: .public (public but not a count, a flag or a case name)"]`
+    - CP1 の直し（`9de385d4`）が入れたログの値で、`granted` が試験の許しの一覧に無い。直しは `924cac46` で入った。
+  - **`MacLibraryExampleUITests/SupportRuleTests/testCenterLayoutAfterTheClickTellsWhatItCanAndRefusesTheRest`**: 試験の誤り。揺れではない。
+    - 失敗の文: `SupportRuleTests.swift:527: XCTAssertEqual failed: ("clear") is not equal to ("cannotTell")`
+    - 527 行は `after(others + [banner], others + [lit], press: .body, os: 15)` に `.cannotTell` を期待している。ところが `6de3b529` が、15 の本文の押しで「光った枠だけの閉じかけの root」を `.clear` と読む形に `NotificationRules` を変えた。この行が、その変更に合わせて直されていない。
+    - OS によらず決まった結果なので、15 でも落ちる見込み。直すのはコードの係。
+  - **`MacLibraryExampleUITests/NotificationEventUITests/testN20_categoryAddsOptions`**: OS の揺れ（既知の形）。
+    - 失敗の文: `NTK-STEP:notificationRoot no root of 10s Notification in 22.1s`
+    - VM の通知センターのログでは、N20 の通知（13:42:26 UTC）は `canDisplayWhileCenterIsClosed: false` で入っていた。通知センターが banner を出さないと決めた形。その少し前に通知センターが再起動していた（pid が変わった）。
+
+### 片づけ
+
+- 止めた後に、VM の中で走っていたランナーの残り（`--in-vm` の bash）を止め、VM の回のフォルダーと失敗の結果の束を消した。
+- worktree を消した。
+- 26 の VM は止めた。15 には触れていない。
