@@ -2836,16 +2836,24 @@ def completeness_problems(plan, records):
     return problems
 
 
-def full_run_refusal(plan, records):
+def full_run_refusal(plan, records, env=None):
     """Whether a VM run is a full run of its profile, or why not (6.3 "基準の条件"; the capi profile, --capi-ui review
     v1 A-2). The sample: no --feature and its unit invocations (no --skip-unit), as before the profiles. The C ABI's UI
     tests, which have no unit test: no --feature, every enumerated UI test selected but those of another macOS only
-    (`osOnly`, OS_ONLY_TESTS; TB-7), and the button coverage and the fixture each recorded once and passed."""
+    (`osOnly`, OS_ONLY_TESTS; TB-7), and the button coverage and the fixture each recorded once and passed. The
+    exemption holds only when the test's macOS is not the plan's, and the plan's major is the major of the run's
+    environment (TB-7 review v1 C-1): a plan that put a test of its own macOS aside, or that was made for another
+    macOS than the one it ran on, is not a full run."""
     if CURRENT_PROFILE == "sample":
         if plan["feature"] is not None or not plan["unitInvocations"]:
             return "--baseline needs a full run in the VM (no --feature, no --skip-unit)"
         return None
-    os_only = [e for e in plan["excluded"] if e.get("reason") == "osOnly" and key_from_enumeration_id(e["id"]) in OS_ONLY_TESTS]
+    plan_major = str(plan.get("osMajor") or "")
+    env_major = str((env or {}).get("os") or "").split(".")[0]
+    if plan["excluded"] and (not plan_major or plan_major != env_major):
+        return "--baseline needs the plan made for the macOS it ran on (the plan's major and the environment's differ)"
+    os_only = [e for e in plan["excluded"] if e.get("reason") == "osOnly"
+               and OS_ONLY_TESTS.get(key_from_enumeration_id(e["id"])) not in (None, plan_major)]
     others = [e for e in plan["excluded"] if e not in os_only]
     if plan["feature"] is not None or others or \
             sorted(plan["selected"] + [e["id"] for e in os_only]) != sorted(plan["enumeration"]):
@@ -2871,7 +2879,7 @@ def baseline_refusal(env, plan, failed, dirty_mac, executed=None, lost=None, rec
         return "tests that passed in the previous baseline did not pass now"
     if is_vm(plan["where"]):
         profile = VM_PROFILES[plan["where"]]
-        full = full_run_refusal(plan, records)
+        full = full_run_refusal(plan, records, env)
         if full:
             return full
         if dirty_mac:
@@ -4439,16 +4447,19 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # `CApiApp.swift`. Again for TB-6's cold start: `VMGate.swift` takes the run's marker as well (the same five copies),
 # `CApiApp.swift` the `showLater` row and the sample's cold start steps, `CApiNotificationRules.swift` its banner.
 # Again for CD3: `CApiApp.swift` reads the alert's icon until two screenshots in a row are the same (the VM runs: the
-# alert was still appearing right after it was found).
+# alert was still appearing right after it was found). Again for TB-7 review v1: `VMGate.swift` (B-1 the whole marker
+# matched, CR refused; B-2 one descriptor with O_NOFOLLOW, fstat, a bounded read, the fact before the file), the copy
+# mark of the cold start (A-1: `LaunchCopy` and `SHA256Digest` in `CApiNotificationRules.swift`, `expectedLaunchCopy`
+# in `CApiUITestCase.swift`, `checkLaunchCopy` in `CApiApp.swift`).
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "fba94d709de96c4771c5723b32c00b399318aa58da2c245d2c40c6fe91f405e2",
+    "Support/CApiApp.swift": "3797f298141187dbbbf0f8088033de6b204bce6f8d7b3b0287d42a5eef9962a2",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
-    "Support/CApiNotificationRules.swift": "55d2eb71c7c5b2abb5f1de0e976cca09c1b2183326118de3e35ede85136d611c",
+    "Support/CApiNotificationRules.swift": "8b512505462147a43f3d6f6151967914c370ca5aa10af7c2666c4d4c877bc6e0",
     "Support/CApiOverlay.swift": "ee795e541365cdc8098d4aef05ef71fbebca2b47eb1adb3d8f8def026e9fb99b",
-    "Support/CApiUITestCase.swift": "252ca96ddb4c6977fc0e0633f8b286645a08d8bfb29fafc21a12228bb6d6c2f3",
+    "Support/CApiUITestCase.swift": "490da4a89d1d6cc466dfef410f44fd0b527422aa201ca40b4977b80d9d734774",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",
-    "Support/VMGate.swift": "b325498eee3e7c45f24029d7c1e6f761267aca2b1d94e4d1ba8628e683e0e6bf",
+    "Support/VMGate.swift": "0871d84aa480e1c489d59bfd83b38da2e664e932b6a7ed3734e7746de4ce2e62",
 }
 CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "UI_TARGET": CAPI_UI_TARGET,

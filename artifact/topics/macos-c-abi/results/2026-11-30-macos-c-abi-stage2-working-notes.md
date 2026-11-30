@@ -517,6 +517,19 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 10.2 の 4（`full_run_refusal` の広げ方）は Codex の結果を見て親が決める。5（窓の幅）は VM で確かめる
 - 確かめ: `check_c_abi_contract_mac.py --require-compile --require-complete` が 0 で終わる
 
+### 10.6 TB-7 の Codex のレビュー v1（A 1（致命的 1）・B 2・C 1）の直し
+
+| 指摘 | 直したこと |
+|---|---|
+| A-1（CC1 が起きたアプリを今回のビルドのコピーと照らしていない） | アプリが `capi.launchCopy`（`copy=<12 hex>`。`Bundle.main.bundlePath` の実パス（`realpath`）の SHA-256 の先頭 12 桁。ランナーの `copy_mark` と同じ作り）を出す（`LaunchCopy.swift`）。CC1 は止める前に、出した印と、その PID の `bundleURL` の実パスの印を `NTK_EXPECTED_COPY` と照らし（`checkLaunchCopy`）、起きた後にも同じ 2 つを照らす（`adoptWokenProcess(_:expected:timeout:)`）。Support は CryptoKit を import できない（閉じた規則）ので、純粋な `SHA256Digest` を `CApiNotificationRules.swift` に置いた。CS5: SHA-256 の既知の 3 値、ランナーの `copy_mark` と同じ 2 つの値（ランナーの自己テストも同じ 2 つを持つ）、別のコピー・形の違う印をいつも断る。`CApiUITestCase.expectedLaunchCopy` を戻した。`vm_unregister_outside` は `lsregister -u` の成否を出し、もう一度 dump して回の外のコピーが 1 つでも残れば準備を失敗にする（無視しない） |
+| B-1（印の末尾） | LF を 1 つだけ除き、`\A…\z` で全体を照らす（二重 LF は断る）。CR と CRLF は断る（Swift では `"\r\n"` が 1 文字なので LF として除かれない）。CS4 に CR・CRLF・LF の後の CR・2 行・先頭の LF を足した |
+| B-2（印の読み方） | `open(O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)` で 1 つの FD、`fstat` で通常のファイル・この利用者・128 byte 以下、最大 129 byte を読み 128 を超えたら断る、UTF-8 でなければ断る、`defer` で全部の道で閉じる。`allowsThisProcess` は事実が 1 でなければファイルを開かない。`NTK_HOST=vm` ならファイルを読まない。CS4 に上限ちょうど・UTF-8 でないものを足した |
+| C-1（osOnly の免除） | `full_run_refusal(plan, records, env)`: 除外がある計画は、計画の `osMajor` と環境の OS の major が同じでなければ断る。免除は `OS_ONLY_TESTS` の OS が計画の OS と違う試験だけ。自己テスト: 15 の計画を 26 の環境で、26 で CH1 を osOnly にした計画を、それぞれ断る |
+
+- 5 つの `VMGate.swift` は同じ byte。`CAPI_TRUSTED_FILES` を固定し直した（`VMGate`・`CApiApp`・`CApiNotificationRules`・`CApiUITestCase`）
+- 確かめ: `test_mac_ui_runner` 231 件（skipped 8）、`check-sources`（capi）、`bash -n`、build-for-testing（`MacLibraryCApiUITestApp`、`MacLibraryCApi` の arm64・TSan）がエラー 0（TSan は認めた 1 件）
+- VM で流すもの: `--capi-ui` の CC1（印の 2 つの照らし）・CS4・CS5、`--capi` の全件（`VMGate` が変わった）
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

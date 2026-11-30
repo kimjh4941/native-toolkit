@@ -5,7 +5,7 @@
 //  Base class of every UI test class of the C ABI (C ABI design part 2, 12.2), the sample's
 //  `SampleUITestCase` (UI test design U-9, 6.1) with the names of this target: the same gate, tokens,
 //  interruption monitor and button coverage; the app it launches is `MacLibraryCApiUITestApp`
-//  (`CApiApp`), and the sample's cold start copy (`expectedLaunchCopy`) is left out. Trusted Support
+//  (`CApiApp`); the cold start copy (`expectedLaunchCopy`) came back with TB-7 review v1 A-1. Trusted Support
 //  file. Test classes are `final class <Name>: CApiUITestCase` and only override `setUpAfterGate()` /
 //  `tearDownAfterGate()`.
 //
@@ -409,6 +409,16 @@ class CApiUITestCase: XCTestCase {
 
     func coldStartToken() throws -> ColdStartToken {
         ColdStartToken(session: try authorize(.coldstart))
+    }
+
+    /// The copy of the app the runner built (`TEST_RUNNER_NTK_EXPECTED_COPY`, received as `NTK_EXPECTED_COPY`):
+    /// `copy=<12 hex>` of the real path of the app it built (the sample's, U-21; TB-7 review v1 A-1).
+    func expectedLaunchCopy(_ token: ColdStartToken) throws -> String {
+        let value = ProcessInfo.processInfo.environment["NTK_EXPECTED_COPY"] ?? ""
+        guard LaunchCopy.isWellFormed(value) else {
+            throw CApiUITestError(.launchCopy, "NTK_EXPECTED_COPY is missing or not copy=<12 hex>")
+        }
+        return value
     }
 
     /// Re-reads `self.name`, the table, the host and `NTK_ALLOW` on every call.

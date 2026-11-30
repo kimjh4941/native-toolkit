@@ -53,6 +53,20 @@ from contextlib import redirect_stderr, redirect_stdout
 _REAL_POPEN = subprocess.Popen
 
 
+
+def function_body_swift(text, name):
+    """The text of the Swift function `name` (from its `func` line to the next line that closes it at the same depth)."""
+    start = text.index(f"func {name}(")
+    depth = 0
+    for index in range(text.index("{", start), len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:index + 1]
+    raise AssertionError(f"no end of {name}")
+
 class OsOperationReached(AssertionError):
     pass
 
@@ -3103,11 +3117,27 @@ class CApiUIProfile(unittest.TestCase):
         # prepare (anew, not through a link) and removes it in the finish and the next run's clean.
         swift_gate = (self.CAPI_TESTS / "Support" / "VMGate.swift").read_text()
         self.assertIn('static let markerPath = "/private/tmp/ntk-vm-gate"', swift_gate)
-        self.assertIn('"^ntk-vm-gate [0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$"', swift_gate)
+        self.assertIn('#"\\Antk-vm-gate [0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}\\z"#', swift_gate)
+        # B-2 (TB-7 review v1): one descriptor without following a link, checked with fstat; the fact before the file.
+        self.assertIn("open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)", swift_gate)
+        self.assertIn("defer { close(descriptor) }", swift_gate)
+        self.assertIn("fstat(descriptor, &status)", swift_gate)
+        this = function_body_swift(swift_gate, "allowsThisProcess")
+        self.assertLess(this.index("guard fact == 1 else { return false }"), this.index("readMarker()"))
         self.assertIn("guard hypervisorPresent == 1 else { return false }", swift_gate)
         shell = SCRIPT.read_text()
         self.assertIn("RUN_ID_PATTERN='^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$'", shell)
         self.assertIn('VM_GATE_MARKER="/private/tmp/ntk-vm-gate"', shell)
+        # TB-7 review v1 A-1: the copy mark of a real path is the Support's (CS5 holds the same two values), and the
+        # unregistration in the VM is checked by a second dump.
+        self.assertEqual(r.copy_mark("/Applications/NTK-none/MacLibraryCApiUITestApp.app"), "copy=9fcfb3b47816")
+        self.assertEqual(r.copy_mark("/Applications/NTK-other/MacLibraryCApiUITestApp.app"), "copy=69448e050c92")
+        unregister = function_body(shell, "vm_unregister_outside")
+        self.assertIn('if "${LSREGISTER}" -u "${path}" >/dev/null 2>&1; then', unregister)
+        self.assertIn('echo "NTK-VM prepare failed (${left} registered copies outside this run stayed)"', unregister)
+        self.assertNotIn('-u "${path}" >/dev/null 2>&1 || true', unregister)
+        self.assertLess(function_body(shell, "vm_prepare").index("vm_unregister_outside"),
+                        function_body(shell, "vm_prepare").index("vrunner copy-mark"))
         prepare = function_body(shell, "vm_prepare")
         self.assertIn('if [[ "${PROFILE}" == capi ]]; then', prepare)
         self.assertIn("( umask 077; set -C; printf 'ntk-vm-gate %s\\n' \"${run_id}\" > \"${VM_GATE_MARKER}\" )", prepare)
@@ -3201,6 +3231,19 @@ class CApiUIProfile(unittest.TestCase):
             every = sorted(r.key_from_enumeration_id(i) for i in plan["selected"])
             self.assertEqual(sorted(declarations) == every, where == "vm26", where)
             self.assertIsNone(r.baseline_refusal(env, plan, False, False, every, [], records), where)
+            # TB-7 review v1 C-1: the osOnly exemption holds only for another macOS's test, and only when the plan was
+            # made for the macOS it ran on.
+            if where == "vm":
+                other = dict(env, os="26.6.2")
+                self.assertIn("the plan's major and the environment's differ",
+                              r.baseline_refusal(other, plan, False, False, every, [], records) or "")
+            else:
+                copy_key = "ShareCApiUITests/testCH1_pickerCopyCompletes"
+                copy_id = r.enumeration_id_from_key(copy_key)
+                own = dict(plan, selected=[i for i in plan["selected"] if i != copy_id],
+                           excluded=[{"id": copy_id, "categories": ["sharepicker", "clipboard"], "reason": "osOnly"}])
+                refused = r.baseline_refusal(env, own, False, False, [k for k in every if k != copy_key], [], records) or ""
+                self.assertIn("nothing excluded but another macOS's", refused, "26 put its own CH1 aside")
             # The rules that stay: failures, a test not executed, a lost one, a dirty mac/, another environment.
             self.assertIsNotNone(r.baseline_refusal(env, plan, True, False, every, [], records))
             self.assertIsNotNone(r.baseline_refusal(env, plan, False, False, every[1:], [], records))

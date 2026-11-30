@@ -255,13 +255,24 @@ vm_stop_sample() {  # the app of the run's profile (the sample, or the C ABI's U
 }
 
 vm_unregister_outside() {  # U-21 (VM): every registered copy of the sample and the runner outside this run
-  local dump="${LOGS}/lsregister.txt" path
+  local dump="${LOGS}/lsregister.txt" path left
   "${LSREGISTER}" -dump > "${dump}" 2>/dev/null || true
   vrunner lsregister --dump "${dump}" --run-root "${RUN_DIR}" --paths | while IFS= read -r path; do
-    "${LSREGISTER}" -u "${path}" >/dev/null 2>&1 || true
-    echo "NTK-VM unregistered a copy outside this run"
+    if "${LSREGISTER}" -u "${path}" >/dev/null 2>&1; then
+      echo "NTK-VM unregistered a copy outside this run"
+    else
+      echo "NTK-VM could not unregister a copy outside this run"
+    fi
   done
+  # The removals are checked, not assumed (TB-7 review v1 A-1): no copy outside this run may stay registered, or a
+  # notification could wake another copy.
+  "${LSREGISTER}" -dump > "${dump}" 2>/dev/null || true
+  left="$(vrunner lsregister --dump "${dump}" --run-root "${RUN_DIR}" --paths | wc -l | tr -d ' ')"
   rm -f "${dump}"
+  if [[ "${left}" != 0 ]]; then
+    echo "NTK-VM prepare failed (${left} registered copies outside this run stayed)"
+    exit 1
+  fi
 }
 
 vm_clean() {  # the previous runs: their processes, the preview setting they may have left, their folders

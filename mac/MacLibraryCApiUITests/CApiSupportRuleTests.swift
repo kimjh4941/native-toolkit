@@ -38,7 +38,11 @@ final class CApiSupportRuleTests: CApiUITestCase {
             XCTAssertFalse(VMGate.allows(environment: ["NTK_HOST": "vm"], hypervisorPresent: fact, marker: marker))
         }
         let refused = [nil, "", "ntk-vm-gate", "ntk-vm-gate ", "ntk-vm-gate 20261130T120000Z-0A1B2C", "ntk-vm-gate 20261130T120000Z-0a1b2c\n\n",
-                       " ntk-vm-gate 20261130T120000Z-0a1b2c", "ntk-vm-gate 20261130T120000Z-0a1b2c extra", "NTK_HOST=vm"]
+                       " ntk-vm-gate 20261130T120000Z-0a1b2c", "ntk-vm-gate 20261130T120000Z-0a1b2c extra", "NTK_HOST=vm",
+                       // TB-7 review v1 B-1: only one LF ends it; CR and CRLF are refused.
+                       "ntk-vm-gate 20261130T120000Z-0a1b2c\r\n", "ntk-vm-gate 20261130T120000Z-0a1b2c\r",
+                       "ntk-vm-gate 20261130T120000Z-0a1b2c\n\r", "ntk-vm-gate 20261130T120000Z-0a1b2c\nntk-vm-gate 20261130T120000Z-0a1b2c",
+                       "\nntk-vm-gate 20261130T120000Z-0a1b2c"]
         for text in refused {
             XCTAssertFalse(VMGate.allows(environment: [:], hypervisorPresent: 1, marker: text), "\(String(describing: text))")
         }
@@ -53,8 +57,30 @@ final class CApiSupportRuleTests: CApiUITestCase {
         XCTAssertNil(VMGate.readMarker(at: link.path), "a link is not the marker")
         XCTAssertNil(VMGate.readMarker(at: folder.path), "a folder is not the marker")
         XCTAssertNil(VMGate.readMarker(at: folder.appendingPathComponent("none").path))
+        try Data(repeating: 0x41, count: VMGate.markerLimit).write(to: file)
+        XCTAssertEqual(VMGate.readMarker(at: file.path)?.utf8.count, VMGate.markerLimit, "the limit itself is read")
         try Data(repeating: 0x41, count: VMGate.markerLimit + 1).write(to: file)
         XCTAssertNil(VMGate.readMarker(at: file.path), "a large file is not the marker")
+        try Data([0xff, 0xfe]).write(to: file)
+        XCTAssertNil(VMGate.readMarker(at: file.path), "not UTF-8")
+    }
+
+    /// CS5: the copy mark (TB-7 review v1 A-1): SHA-256 by its known values, the mark of a real path as the runner's
+    /// `copy_mark` makes it, and another copy always refused.
+    func testCS5_anotherCopyIsAlwaysRefused() throws {
+        XCTAssertEqual(SHA256Digest.hex([]), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        XCTAssertEqual(SHA256Digest.hex(Array("abc".utf8)), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        XCTAssertEqual(SHA256Digest.hex([UInt8](repeating: 0x61, count: 1000)),
+                       "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3")
+        // The same values as the runner's copy_mark (its self-test holds the same two).
+        let ours = LaunchCopy.mark(ofRealPath: "/Applications/NTK-none/MacLibraryCApiUITestApp.app")
+        let other = LaunchCopy.mark(ofRealPath: "/Applications/NTK-other/MacLibraryCApiUITestApp.app")
+        XCTAssertEqual(ours, "copy=9fcfb3b47816")
+        XCTAssertEqual(other, "copy=69448e050c92")
+        XCTAssertNoThrow(try LaunchCopy.check(ours, expected: ours, at: "CS5"))
+        for (shown, expected) in [(other, ours), (ours, other), ("", ours), (ours, ""), ("copy=9FCFB3B47816", ours), (ours + "\n", ours)] {
+            XCTAssertThrowsError(try LaunchCopy.check(shown, expected: expected, at: "CS5"), "\(shown) for \(expected)")
+        }
     }
 
     /// CS2: the check before a press: another owner's window, Notification Center over the element and no window are

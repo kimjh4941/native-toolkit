@@ -5,6 +5,7 @@
     "CApiSupportRuleTests/testCS2_theCheckBeforeAPress": [],
     "CApiSupportRuleTests/testCS3_theFixtureAndTheResultLine": [],
     "CApiSupportRuleTests/testCS4_theMarkerOfTheRunTakesOnlyTheVM": [],
+    "CApiSupportRuleTests/testCS5_anotherCopyIsAlwaysRefused": [],
     "DialogCApiUITests/testCD1_alertButtonAndSuppression": [],
     "DialogCApiUITests/testCD2_helpIsAnEventBeforeTheCompletion": [],
     "DialogCApiUITests/testCD3_iconColourAndSize": [],

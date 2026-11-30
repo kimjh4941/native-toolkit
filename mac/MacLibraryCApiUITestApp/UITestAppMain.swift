@@ -52,7 +52,10 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
         let columns = NSStackView(views: [Self.column(DialogRows.rows), Self.column(NotificationRows.rows), Self.column(ShareRows.rows)])
         columns.orientation = .horizontal
         columns.alignment = .top
-        let stack = NSStackView(views: [label, ResultLine.shared.field, columns])
+        // Which copy runs (U-21): the cold start compares it with the copy the runner built.
+        let copy = NSTextField(labelWithString: AppLaunchCopy.value)
+        copy.setAccessibilityIdentifier("capi.launchCopy")
+        let stack = NSStackView(views: [label, copy, ResultLine.shared.field, columns])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)

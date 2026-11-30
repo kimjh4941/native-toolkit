@@ -208,12 +208,34 @@ final class CApiApp {
         return Date()
     }
 
+    /// The copy mark the app shows (`capi.launchCopy`).
+    func launchCopy() throws -> String {
+        let element = try exactlyOne(app.staticTexts.matching(identifier: Self.launchCopyIdentifier), Self.launchCopyIdentifier, step: .launchCopy)
+        return (element.value as? String) ?? ""
+    }
+
+    static let launchCopyIdentifier = "capi.launchCopy"
+
+    /// The app that runs is the runner's copy (TB-7 review v1 A-1): the mark it shows, and the mark of the real path of
+    /// its one process's bundle, are both `expected`.
+    func checkLaunchCopy(_ expected: String, at name: String) throws {
+        try LaunchCopy.check(try launchCopy(), expected: expected, at: "shown by the app \(name)")
+        let pid = try appPID()
+        guard let url = NSRunningApplication(processIdentifier: pid)?.bundleURL,
+              let real = realpath(url.path, nil) else {
+            throw CApiUITestError(.launchCopy, "the bundle path of the app's process cannot be read \(name)")
+        }
+        defer { free(real) }
+        try LaunchCopy.check(LaunchCopy.mark(ofRealPath: String(cString: real)), expected: expected, at: "of the process's bundle \(name)")
+    }
+
     /// After a notification woke the app (the sample's `adoptWokenProcess`): waits for the foreground without
     /// `launch()` (that would replace the woken process), exactly one process, and its window on a display. The woken
-    /// process has no environment of the runner: it passed its gate by the run's marker (`VMGate`).
-    func adoptWokenProcess(_ token: ColdStartToken, timeout: TimeInterval) throws {
+    /// process has no environment of the runner: it passed its gate by the run's marker (`VMGate`). It must be the
+    /// runner's copy (`expected`): the mark it shows and its bundle's real path.
+    func adoptWokenProcess(_ token: ColdStartToken, expected: String, timeout: TimeInterval) throws {
         try waitForState(.runningForeground, timeout: timeout, step: .coldStart)
-        _ = try appPID()
+        try checkLaunchCopy(expected, at: "after the wake")
         let window = try waitForExactlyOne(app.windows, "window of the woken app", timeout: Self.launchTimeout, step: .coldStart)
         let frame = window.frame
         guard OverlayCheck.displays().contains(where: { $0.contains(frame) }) else {

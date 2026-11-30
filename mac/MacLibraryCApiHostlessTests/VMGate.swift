@@ -37,12 +37,13 @@ enum VMGate {
         return environment["NTK_HOST"] == "vm" || isMarker(marker)
     }
 
-    /// `ntk-vm-gate <run id>` with an optional final newline; the run id is the runner's form
-    /// (`yyyymmddThhmmssZ-xxxxxx`, lowercase hex).
+    /// `ntk-vm-gate <run id>` and at most one final LF; the run id is the runner's form (`yyyymmddThhmmssZ-xxxxxx`,
+    /// lowercase hex). After the one LF is taken off, the whole text must match (`\A...\z`: a second LF is refused, not
+    /// taken as the end of a line; TB-7 review v1 B-1). CR is never accepted: a CRLF or a CR end is refused.
     static func isMarker(_ text: String?) -> Bool {
         guard var text else { return false }
-        if text.hasSuffix("\n") { text.removeLast() }
-        return text.range(of: "^ntk-vm-gate [0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$", options: .regularExpression) != nil
+        if text.hasSuffix("\n"), !text.hasSuffix("\r\n") { text.removeLast() }
+        return text.range(of: #"\Antk-vm-gate [0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}\z"#, options: .regularExpression) != nil
     }
 
     /// `sysctl kern.hv_vmm_present`; nil when it cannot be read.
@@ -53,17 +54,37 @@ enum VMGate {
         return value
     }
 
-    /// The marker's text, or nil: no file, a link, not a regular file, another user's, or too large.
+    /// The marker's text, or nil: no file, a link, not a regular file, another user's, more than `markerLimit` bytes,
+    /// or not UTF-8. One descriptor is opened without following a link and without waiting (`O_NOFOLLOW | O_NONBLOCK`),
+    /// checked with `fstat` (the same file that is read), and at most `markerLimit + 1` bytes are read; the descriptor
+    /// is closed on every path (TB-7 review v1 B-2).
     static func readMarker(at path: String = markerPath) -> String? {
+        let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else { return nil }
+        defer { close(descriptor) }
         var status = stat()
-        guard lstat(path, &status) == 0, (status.st_mode & S_IFMT) == S_IFREG, status.st_uid == getuid(),
+        guard fstat(descriptor, &status) == 0, (status.st_mode & S_IFMT) == S_IFREG, status.st_uid == getuid(),
               status.st_size <= off_t(markerLimit) else { return nil }
-        guard let data = FileManager.default.contents(atPath: path), data.count <= markerLimit else { return nil }
-        return String(data: data, encoding: .utf8)
+        var buffer = [UInt8](repeating: 0, count: markerLimit + 1)
+        var total = 0
+        while total < buffer.count {
+            let count = buffer.withUnsafeMutableBytes { read(descriptor, $0.baseAddress! + total, $0.count - total) }
+            if count < 0, errno == EINTR { continue }
+            guard count >= 0 else { return nil }
+            if count == 0 { break }
+            total += count
+        }
+        guard total <= markerLimit else { return nil }
+        return String(bytes: buffer[..<total], encoding: .utf8)
     }
 
-    /// This process's environment, fact and marker.
+    /// This process's environment, fact and marker. The fact is refused before anything is read: a machine that is not
+    /// a VM never opens the marker (B-2).
     static func allowsThisProcess() -> Bool {
-        allows(environment: ProcessInfo.processInfo.environment, hypervisorPresent: readHypervisorPresent(), marker: readMarker())
+        let fact = readHypervisorPresent()
+        guard fact == 1 else { return false }
+        let environment = ProcessInfo.processInfo.environment
+        if environment["NTK_HOST"] == "vm" { return true }
+        return allows(environment: environment, hypervisorPresent: fact, marker: readMarker())
     }
 }

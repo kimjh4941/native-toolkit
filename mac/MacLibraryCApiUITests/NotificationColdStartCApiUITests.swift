@@ -7,14 +7,16 @@
 //  response is the launch response: the listener's event has `launch=1`, and `get_launch_response_async` returns
 //  the same response. The steps of the sample's NC1:
 //
-//  1. Launch, `authorized`, the cleanup.
+//  1. Launch, `authorized`, the cleanup, and the copy mark and the bundle's real path are the runner's copy
+//     (`NTK_EXPECTED_COPY`; U-21).
 //  2. A notification scheduled 10 s ahead at T0 (`showLater`).
 //  3. `terminate()`; T0 to `notRunning` within 6 s, or `NTK-PRECONDITION:coldStartTiming` before any press in
 //     Notification Center.
 //  4. The root within 25 s of T0, one second, then the click on its body (the app is not running).
 //  5. The foreground within 15 s, without `launch()` or `activate()` (the woken app passed its gate by the run's
 //     marker: Notification Center gives it no environment of the runner).
-//  6. The first line of the woken app is the event, with `launch=1`; then the launch response; nothing else.
+//  6. The woken app is the runner's copy (its mark and its bundle's real path); its first line is the event, with
+//     `launch=1`; then the launch response; nothing else.
 //
 //  VM only (`coldstart`, 12.5).
 //
@@ -84,6 +86,10 @@ final class NotificationColdStartCApiUITests: CApiUITestCase {
         let coldToken = try coldStartToken()
         let center = app.notificationCenter(token)
 
+        // 1: the app is the copy the runner built (U-21; TB-7 review v1 A-1).
+        let expected = try expectedLaunchCopy(coldToken)
+        try app.checkLaunchCopy(expected, at: "before the stop")
+
         // 2 (no 2-second check: the budget of 3 counts from T0)
         let before = try app.currentResult().number
         try app.press(.showLater, token)
@@ -105,7 +111,7 @@ final class NotificationColdStartCApiUITests: CApiUITestCase {
         let operated = Date().timeIntervalSince(pressed)
 
         // 5
-        try app.adoptWokenProcess(coldToken, timeout: Self.wakeTimeout)
+        try app.adoptWokenProcess(coldToken, expected: expected, timeout: Self.wakeTimeout)
         let foreground = Date().timeIntervalSince(pressed)
         print("NTK-TIMING \(name) notRunning=\(seconds(toStop)) rootSeen=\(seconds(seen)) operated=\(seconds(operated)) foreground=\(seconds(foreground))")
 
