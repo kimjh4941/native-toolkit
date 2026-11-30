@@ -446,6 +446,13 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - `DialogCApiUITests.testCD8_savePanel` の保存の答えを、行の形（`directory=`・`save=` の前まで）は文字で、フォルダーは両方の symlink を解いて（`NSString.resolvingSymlinksInPath`）比べる形にした。ファイルの名前は文字で比べ、`save` の親が `directory` と同じ文字であることも見る。C ABI が返す path の形は変えていない（パネルの答えのまま）。閉じた回の期待は今のまま
 - 確かめ: `check-sources`（capi）が通る、`MacLibraryCApiUITestApp` の build-for-testing がエラー 0・警告 0。VM で CD8 を流して確かめる
 
+### 9.9 Clipboard の 2 件（`ClipboardPasteboardTests.swift:29` の片づけの待ち。「`--capi` と CD3・CD7 の切り分け」）
+
+- **分け方**: 試験の誤り。入口で断られたのではない（断られたなら `Entry.reject` がその場で `release` を呼び、待ちはすぐ終わる）。受け付けた後の完了が来ないのでもない（`MacClipboardManager.removePasteboard(_:completion:)` は `completeVoid` で同期に完了し、受け口はその中で完了と `release` を呼ぶ）。**受け口の開始の block が走っていなかった**: 待ちは `async` の `tearDown` の中で、そこでは試験の job そのものが main キューの block なので、入れ子の `RunLoop.main.run` は main キューを drain しない。受け口が `DispatchQueue.main.async` に積んだ開始は、`tearDown` が終わるまで走らない。`named()` で貼り付け板を作るのはこの 2 件だけで、片づけで待つのもこの 2 件だけ（落ちた 2 件と一致）。`release` の前の完了なので `AFTER-RELEASE` にも数えられない（記録の「来ない」と合う）。第 1 部 5.7 の違反ではない
+- **直し**: `ClipboardTestSupport` に `awaitMain`（`Task.sleep` で main actor を明け渡しながら待つ。10 秒）と `settleMainAsync` を足した。`ClipboardPasteboardTests.tearDown` は削除の戻り値を確かめ（`NONE` であること）、受け付けたときだけ `awaitMain` で `release` を待ち、完了の行と `release` を確かめる。断られたときは `release` だけが来ていることを確かめる
+- 同じ形: `NotificationOperationTests`・`NotificationEventTests` の `tearDown` の `settleMain` も効いていなかったので `settleMainAsync` にした。`DialogEntryTests`・`DialogReceiverTests` の `async` の `tearDown` の `settleMain` も同じく効かないが、待つためでなく（効かなくても試験は落ちない）、TB-4 の係のものなので触れていない
+- 確かめ: build-for-testing（`MacLibraryCApi`。arm64・TSan）がエラー 0、警告は認めた 1 件だけ。VM の `--capi` で 2 件を流して確かめる
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

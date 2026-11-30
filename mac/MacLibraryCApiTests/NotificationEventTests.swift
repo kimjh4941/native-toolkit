@@ -36,8 +36,9 @@ final class NotificationEventTests: VMGatedTestCase {
     }
 
     /// The failing `Events` stays after each test: a block a test queued that runs later finds it, not the library.
+    /// `settleMainAsync` runs what the test queued first.
     override func tearDown() async throws {
-        settleMain()
+        await settleMainAsync()
         NotificationReceiver.events.withLock { $0 = Self.failing }
         outs.forEach { $0.deallocate() }
         outs.removeAll()

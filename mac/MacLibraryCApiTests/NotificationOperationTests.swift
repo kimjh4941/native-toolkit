@@ -25,8 +25,9 @@ final class NotificationOperationTests: VMGatedTestCase {
         NotificationReceiver.use(fake.operations())
     }
 
+    /// `settleMainAsync` runs what the test queued on the main queue before the fake is closed.
     override func tearDown() async throws {
-        settleMain()
+        await settleMainAsync()
         NotificationReceiver.use(FakeNotifications.failing)
         builders.forEach { ntk_notification_content_free($0) }
         builders = []

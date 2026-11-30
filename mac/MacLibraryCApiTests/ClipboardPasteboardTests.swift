@@ -22,11 +22,22 @@ final class ClipboardPasteboardTests: VMGatedTestCase {
         ClipboardReceiver.use(.manager)
     }
 
+    /// Removes the named pasteboards the test created. The wait suspends (`awaitMain`): in this `async` tearDown a nested
+    /// run of the run loop does not drain the main queue, so the receiver's start block never ran and the wait always
+    /// timed out (the VM runs of `--capi`, `ClipboardPasteboardTests.swift:29`; not the library's: its removal completes
+    /// at once). The return value is checked: a rejection has no completion and its release has already come, so only
+    /// an accepted removal is waited for.
     override func tearDown() async throws {
         for name in created {
             let probe = ClipboardProbe()
-            _ = ntk_clipboard_remove_pasteboard_async(inputs.scope(NTK_CLIPBOARD_SCOPE_NAMED, name), probeDone, probe.userData, probeRelease)
-            runMainUntil { probe.releases.count == 1 }
+            let error = ntk_clipboard_remove_pasteboard_async(inputs.scope(NTK_CLIPBOARD_SCOPE_NAMED, name), probeDone, probe.userData, probeRelease)
+            XCTAssertEqual(error, clipboardNone, "the removal of a pasteboard the test created was rejected")
+            if error == clipboardNone {
+                await awaitMain { probe.releases.count == 1 }
+                XCTAssertEqual(probe.calls, ["done error=0 system=0", "release"])
+            } else {
+                XCTAssertEqual(probe.calls, ["release"], "a rejection releases at once and completes nothing")
+            }
         }
         created.removeAll()
         inputs.free()

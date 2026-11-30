@@ -206,7 +206,26 @@ func runMainUntil(_ condition: () -> Bool, file: StaticString = #filePath, line:
     XCTAssertTrue(condition(), "the main thread did not get there", file: file, line: line)
 }
 
-/// Lets what is queued on the main thread now run, and a little more.
+/// `runMainUntil` for an `async` setUp or tearDown, whose job is itself a block of the main queue: a nested run of the
+/// run loop does not drain the main queue there (the VM runs of `--capi`: the receiver's start block never ran inside
+/// `ClipboardPasteboardTests`' tearDown). Suspending gives the main actor up, so the main queue runs between the looks.
+@MainActor
+func awaitMain(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+    let deadline = Date(timeIntervalSinceNow: 10)
+    while !condition(), Date() < deadline {
+        try? await Task.sleep(nanoseconds: 2_000_000)
+    }
+    XCTAssertTrue(condition(), "the main thread did not get there", file: file, line: line)
+}
+
+/// `settleMain` for an `async` setUp or tearDown (see `awaitMain`).
+@MainActor
+func settleMainAsync() async {
+    for _ in 0..<5 { try? await Task.sleep(nanoseconds: 2_000_000) }
+}
+
+/// Lets what is queued on the main thread now run, and a little more. Not in an `async` function: there the main queue
+/// does not run (`settleMainAsync`).
 @MainActor
 func settleMain() {
     for _ in 0..<5 { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002)) }

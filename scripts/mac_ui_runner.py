@@ -4424,8 +4424,10 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # Center and `frontmostPID` in `CApiOverlay.swift`, and the notification rows, state, focus and `activate` in
 # `CApiApp.swift`. Again for TB-6's cold start: `VMGate.swift` takes the run's marker as well (the same five copies),
 # `CApiApp.swift` the `showLater` row and the sample's cold start steps, `CApiNotificationRules.swift` its banner.
+# Again for CD3: `CApiApp.swift` reads the alert's icon until two screenshots in a row are the same (the VM runs: the
+# alert was still appearing right after it was found).
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "92a0bfc575b5d62c98378679122f12da619d98b5761f280483bf272779a5eff9",
+    "Support/CApiApp.swift": "262753d825accfc605d9e23ccc40ce1c4039b65565b56c7096ecb0ceb271aca8",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
     "Support/CApiNotificationRules.swift": "55d2eb71c7c5b2abb5f1de0e976cca09c1b2183326118de3e35ede85136d611c",
     "Support/CApiOverlay.swift": "d78ce3a45c4a1a8fe754039b8d8c8406ce15b24dca106a8b1675662c6acfeb0d",

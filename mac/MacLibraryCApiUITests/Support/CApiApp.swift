@@ -435,12 +435,36 @@ struct CApiAlert {
         try app.guardedClick(help, .appWindow, name: "help button")
     }
 
+    /// How long the icon may take to settle, and how often it is read meanwhile.
+    static let iconSettleTimeout: TimeInterval = 5
+    static let iconSettleInterval: TimeInterval = 0.1
+
+    /// The icon's screenshot once it is drawn: read again until two reads in a row are the same image, within
+    /// `iconSettleTimeout` (the VM runs: right after `waitShown` the alert was still appearing, and its image was not the
+    /// icon yet; read once it had settled, the colour and the size passed). No fixed wait.
+    private func settledIcon(_ image: XCUIElement) throws -> NSImage {
+        let deadline = Date(timeIntervalSinceNow: Self.iconSettleTimeout)
+        var last = image.screenshot()
+        while true {
+            Thread.sleep(forTimeInterval: Self.iconSettleInterval)
+            let next = image.screenshot()
+            if next.pngRepresentation == last.pngRepresentation {
+                try app.session.checkInterruption()
+                return next.image
+            }
+            guard Date() < deadline else {
+                throw CApiUITestError(.alert, "the alert's icon did not settle in \(Self.iconSettleTimeout)s")
+            }
+            last = next
+        }
+    }
+
     /// The share of red and of blue among the opaque pixels of the alert's icon (its one image), from a
-    /// screenshot of that element: 0...1 each.
+    /// screenshot of that element once it has settled: 0...1 each.
     func iconColorShares() throws -> (red: Double, blue: Double, opaque: Int) {
         let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
         let image = try app.exactlyOne(alert.images, "icon", step: .alert)
-        guard let cgImage = image.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+        guard let cgImage = try settledIcon(image).cgImage(forProposedRect: nil, context: nil, hints: nil) else {
             throw CApiUITestError(.alert, "the icon's screenshot has no bitmap")
         }
         let bitmap = NSBitmapImageRep(cgImage: cgImage)
