@@ -177,13 +177,67 @@ struct NotificationOperationTests {
         repository.stubError = .permissionDenied
         #expect(try await manager.requestPermission(options: [.alert], presenter: .keyOrMainWindow) == false)
 
+        // TB-6's VM runs (CP1): "Don't Allow" comes as granted false with UNError.notificationsNotAllowed: a denial.
         repository.stubError = .permissionRequestFailed(underlying: FailureDetail(domain: "UNErrorDomain", code: 1))
-        do {
-            _ = try await manager.requestPermission(options: [.alert], presenter: .applicationModal)
-            Issue.record("expected permissionRequestFailed")
-        } catch {
-            #expect(error.logName == "permissionRequestFailed")
+        #expect(try await manager.requestPermission(options: [.alert], presenter: .applicationModal) == false)
+
+        // Every other failure of the system stays a failure.
+        for detail in [FailureDetail(domain: "UNErrorDomain", code: 2), FailureDetail(domain: "NSCocoaErrorDomain", code: 1)] {
+            repository.stubError = .permissionRequestFailed(underlying: detail)
+            do {
+                _ = try await manager.requestPermission(options: [.alert], presenter: .applicationModal)
+                Issue.record("expected permissionRequestFailed for \(detail.domain) \(detail.code)")
+            } catch {
+                #expect(error.logName == "permissionRequestFailed")
+            }
         }
+    }
+
+    /// The system's answers in the repository's 1.x meaning (K-9), and what the new and the 1.x requests make of them:
+    /// "Don't Allow" (granted false with `UNError.notificationsNotAllowed`) is a failure for 1.x and `false` for the
+    /// new request; another error is a failure for both; a grant is `true` for both.
+    @MainActor
+    @Test func theSystemsDenialIsFalseOnlyForTheNewRequest() async throws {
+        let denial = NSError(domain: UNErrorDomain, code: UNError.Code.notificationsNotAllowed.rawValue)
+        let other = NSError(domain: UNErrorDomain, code: UNError.Code.attachmentInvalidURL.rawValue)
+        let repositoryDenial = NotificationRepositoryImpl.requestResult(granted: false, error: denial)
+        guard case .failure(.permissionRequestFailed(let detail)) = repositoryDenial else {
+            Issue.record("the 1.x meaning of the system's denial is permissionRequestFailed")
+            return
+        }
+        #expect(detail == FailureDetail(domain: UNErrorDomain, code: 1))
+        guard case .failure(.permissionRequestFailed) = NotificationRepositoryImpl.requestResult(granted: false, error: other) else {
+            Issue.record("another error is permissionRequestFailed")
+            return
+        }
+        guard case .failure(.permissionDenied) = NotificationRepositoryImpl.requestResult(granted: false, error: nil) else {
+            Issue.record("false without an error is permissionDenied")
+            return
+        }
+        #expect(try NotificationRepositoryImpl.requestResult(granted: true, error: nil).get())
+
+        // Through the manager over a repository that answers so.
+        for (error, newAnswer) in [(denial, Optional(false)), (other, nil)] as [(NSError, Bool?)] {
+            let repository = MockNotificationRepository()
+            repository.shouldFail = true
+            guard case .failure(let failure) = NotificationRepositoryImpl.requestResult(granted: false, error: error) else { continue }
+            repository.stubError = failure
+            let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
+            do {
+                let answer = try await manager.requestPermission(options: [.alert], presenter: .applicationModal)
+                #expect(answer == newAnswer, "\(error.code)")
+            } catch {
+                #expect(newAnswer == nil, "\(error.logName)")
+            }
+            // The 1.x request keeps the failure.
+            let calls = Calls()
+            manager.requestPermission { result in
+                if case .failure(let failure) = result { calls.add(failure.logName) }
+            }
+            await waitUntil { !calls.all.isEmpty }
+            #expect(calls.all == ["permissionRequestFailed"])
+        }
+        #expect((try? MacNotificationManager.newRequestAnswer(.success(true)).get()) == true)
     }
 
     /// The 1.x request keeps its meaning: a denial is a failure.

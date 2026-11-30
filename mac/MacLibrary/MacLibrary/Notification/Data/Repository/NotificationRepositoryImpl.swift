@@ -85,17 +85,26 @@ public final class NotificationRepositoryImpl: NotificationRepository {
             return
         }
         center.requestAuthorization(options: options) { granted, error in
-            if let error {
-                let detail = FailureDetail(systemError: error)
-                logger.error("[requestAuthorization] failed: \(detail.domain, privacy: .public) \(detail.code, privacy: .public)")
-                completion(.failure(.permissionRequestFailed(underlying: detail)))
-            } else if !granted {
-                logger.info("[requestAuthorization] denied")
-                completion(.failure(.permissionDenied))
-            } else {
-                logger.debug("[requestAuthorization] granted")
-                completion(.success(granted))
-            }
+            completion(Self.requestResult(granted: granted, error: error))
+        }
+    }
+
+    /// The system's answer to `requestAuthorization` in the 1.x meaning (K-9), which every path of the repository
+    /// returns: an error first (`permissionRequestFailed`; the system reports a denial as `granted == false` with
+    /// `UNError.notificationsNotAllowed`, which 1.x returned as this failure too), then `false` as `permissionDenied`,
+    /// then `true`. The new request of ``MacNotificationManager`` reads the denial out of it (SW-26).
+    static func requestResult(granted: Bool, error: (any Error)?) -> Result<Bool, NotificationDomainError> {
+        logger.debug("[requestResult] granted: \(granted, privacy: .public), error: \(error != nil, privacy: .public)")
+        if let error {
+            let detail = FailureDetail(systemError: error)
+            logger.error("[requestAuthorization] failed: \(detail.domain, privacy: .public) \(detail.code, privacy: .public)")
+            return .failure(.permissionRequestFailed(underlying: detail))
+        } else if !granted {
+            logger.info("[requestAuthorization] denied")
+            return .failure(.permissionDenied)
+        } else {
+            logger.debug("[requestAuthorization] granted")
+            return .success(granted)
         }
     }
 

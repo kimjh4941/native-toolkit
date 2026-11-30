@@ -308,9 +308,10 @@ public final class MacNotificationManager: NSObject, Sendable {
     /// - Parameters:
     ///   - options: The authorization options to request.
     ///   - presenter: ``PresenterSelection/foreground`` to require the foreground.
-    ///   - completion: Called once on the main queue: `true` (allowed), `false` (denied), or the
-    ///     error (``NotificationDomainError/permissionRequestFailed(underlying:)`` for a failure of
-    ///     the system, ``NotificationDomainError/unavailableInProcess`` without an app bundle).
+    ///   - completion: Called once on the main queue: `true` (allowed), `false` (denied, also when
+    ///     the system reports the denial as the error `UNError.notificationsNotAllowed`), or the
+    ///     error (``NotificationDomainError/permissionRequestFailed(underlying:)`` for another failure
+    ///     of the system, ``NotificationDomainError/unavailableInProcess`` without an app bundle).
     public func requestPermission(
         options: UNAuthorizationOptions, presenter: PresenterSelection,
         completion: @escaping @MainActor @Sendable (Result<Bool, NotificationDomainError>) -> Void
@@ -327,14 +328,29 @@ public final class MacNotificationManager: NSObject, Sendable {
                     return
                 }
                 repository.requestAuthorization(options: options) { result in
-                    let answer: Result<Bool, NotificationDomainError>
-                    switch result {
-                    case .failure(.permissionDenied): answer = .success(false)
-                    default: answer = result
-                    }
+                    let answer = Self.newRequestAnswer(result)
                     DispatchQueue.main.async { completion(answer) }
                 }
             }
+        }
+    }
+
+    /// The answer of the new request (SW-26) from the repository's 1.x result: a denial is `false`, both the plain
+    /// one (`permissionDenied`) and the one the system reports as the error `UNError.notificationsNotAllowed` with
+    /// `granted == false` (`permissionRequestFailed` of `UNErrorDomain` 1; the VM runs of TB-6, CP1: macOS answers
+    /// "Don't Allow" so). Every other failure stays as it is. The 1.x request keeps the repository's result.
+    static func newRequestAnswer(_ result: Result<Bool, NotificationDomainError>) -> Result<Bool, NotificationDomainError> {
+        switch result {
+        case .failure(.permissionDenied):
+            logger.debug("[newRequestAnswer] result: denied")
+            return .success(false)
+        case .failure(.permissionRequestFailed(let detail))
+            where detail.domain == UNErrorDomain && detail.code == UNError.Code.notificationsNotAllowed.rawValue:
+            logger.debug("[newRequestAnswer] result: denied by the system (UNErrorDomain \(detail.code, privacy: .public))")
+            return .success(false)
+        default:
+            logger.debug("[newRequestAnswer] result: as it is")
+            return result
         }
     }
 

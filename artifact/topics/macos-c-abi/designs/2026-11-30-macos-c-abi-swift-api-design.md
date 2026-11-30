@@ -445,9 +445,9 @@ SW-22。`getNotificationCategories` で今の一覧を読み、変えて `setNot
 
 | 口 | 許可 | 拒否 | 既に決まっている | system の失敗 | bundle の無いプロセス |
 |---|---|---|---|---|---|
-| 新しい `requestPermission(options:presenter:completion:)` | `.success(true)` | `.success(false)` | system に渡す（後から足した options を要求できる）。結果は system の答え | `.failure(.permissionRequestFailed(FailureDetail))`（1003。C は Notification の表の `AUTHORIZATION_FAILED` 20） | `.failure(.unavailableInProcess)`（C は `NOT_SUPPORTED` 3） |
+| 新しい `requestPermission(options:presenter:completion:)` | `.success(true)` | `.success(false)`（system が「許可しない」を `granted == false` と `UNError.notificationsNotAllowed`（`UNErrorDomain` 1）の error の組で返す拒否も。2026-11-30、TB-6 の VM の CP1） | system に渡す（後から足した options を要求できる）。結果は system の答え | `.failure(.permissionRequestFailed(FailureDetail))`（1003。C は Notification の表の `AUTHORIZATION_FAILED` 20） | `.failure(.unavailableInProcess)`（C は `NOT_SUPPORTED` 3） |
 | 新しい `async throws` 版 | `true` | `false` | 同上 | 投げる | 投げる |
-| 今の `requestPermission(options:completion:)` | `.success(true)` | `.failure(.permissionDenied)`（今と同じ） | 同上 | `.failure(.permissionRequestFailed(FailureDetail))` | `.failure(.unavailableInProcess)` |
+| 今の `requestPermission(options:completion:)` | `.success(true)` | `.failure(.permissionDenied)`（今と同じ。system が error の組で返す拒否は 1.x と同じく `.failure(.permissionRequestFailed(FailureDetail))`） | 同上 | `.failure(.permissionRequestFailed(FailureDetail))` | `.failure(.unavailableInProcess)` |
 | deprecated の `NotificationPermissionHelper` | 今と同じ | 今と同じ | 同上 | 今と同じ（付随値は `FailureDetail`） | 同上 |
 
 前面は求めない（第 1 部 MP1-12）。後ろからの要求でも問い合わせが出て、許可・拒否が届く（G-6、MM-13 で確かめた）。
@@ -879,6 +879,7 @@ extension MacShareManager {
 | 2026-11-29（1b のレビュー v1） | Share はピッカーが閉じた時点で表示の枠を返す（Claude A-1）。起動のきっかけの判定は `didReceive` の lock の中で確定（Codex B-2）。category の確かめは全部の値で、未反映は `invalidCategory`（Codex B-1）。通知の公開の道すべてに bundle の確かめ（Codex A-2）。Clipboard の取り消しは task の始めにも確かめる（Codex A-3）、間隔の変更は見た数を保つ（Codex A-4）。ログ: pasteboard の名前は hash、UTI は `.private` か件数、Dialog のアイコンのパスは長さだけ（Codex A-1・B-3・B-4） | SW-13、SW-18、SW-22、8.5.4、8.6、SW-24、第 1 部 MP1-8・MP1-14・5.7 |
 | 2026-11-29（1b のレビュー v2） | 2 つ目の Share は枠とは別に「受け付けて完了していない Share」で受付の時点で断る（Codex A-1）。**枠をピッカーが閉じた時点で返す形は、測ってから決める**（Claude B-1）: サービスがアプリの中に作成の UI（シート・popover。Messages・Notes など）を出すとき、待っていた Dialog がその上に開いて作成中の UI を塞ぐか閉じるおそれがある。VM で測り（手順は作業の記録 11 章）、壊すと分かれば枠を完了まで持つ形に戻し、そのときの弱点（結果の来ないサービスがあると Dialog・パネルも開かず完了が来ない）を第 1 部 0.1 の契約の外の行に書く。category の読み直しが合わないときの失敗は `invalidCategory` の理由 `notReadBack: ...` で、書き込みの前の検査の失敗と見分ける（Claude B-2。DocC は N20 で OS が値を整えて返さないかを測ってから）。比べ方は型付きの値で（Codex B-1）。DI の category center は必須（Codex B-2） | SW-13、6.3.3、SW-22、第 1 部 MP1-15 |
 | 2026-11-30（C ABI の第 2 部の TB-0） | 第 2 部 7 章の口を足した: MP2-10（削除の 4 つの口に、完了を取る overload。今の口は残す。TB-0 の Codex v1 A-1 で、既定値の付け足しから overload に直した）、MP2-20（表示元つきの名指しの Share。前の 2 つの口（`async` と 1.x の完了の形）は deprecated）、MP2-21（`NotificationTrigger.isValid`。repository が trigger を作る前に確かめるので、Manager・deprecated の use case・repository のどの道でも断る）、MP2-22（`isDelegateInstalled`。installer の状態を `NotificationInstallState.process` に置き、`shared` を作らずに読む） | 3.3、10.2、付録 A。差は `results/swiftinterface/2026-11-30-stage2-tb0.diff` |
+| 2026-11-30（TB-6 の VM の CP1。ライブラリの誤り） | 新しい権限の要求で、system が「許可しない」を `granted == false` と `UNError.notificationsNotAllowed` の error の組で返すため、拒否が `permissionRequestFailed`（C の 20）になっていた。新しい口だけ、この組（`permissionRequestFailed` の `UNErrorDomain` 1）を `.success(false)` にした。ほかの error は今のまま。今の口と deprecated の helper は 1.x と同じ（1.x の repository も error を先に見て、この組を `permissionRequestFailed` で返していた。`0e78cb5f` で確かめた。K-9）。公開の口は変わらない | 8.5.7 |
 | 2026-11-30（C ABI の第 2 部の TB-0b） | MP2-23: `NotificationDomainError.isCategoryNotReadBack` を足した（`NotificationCategoryQueue` の読み直しの失敗の理由と同じとき真）。C ABI はこれで `STORAGE_FAILED` と `INVALID_PARAMETER` を分ける | 3.3、付録 A。差は `results/swiftinterface/2026-11-30-stage2-tb0b.diff` |
 
 ### 20.5 SW-12 の決め直し（C6b、MM-6 の結果。2026-11-29。**A' に決定（親）**）
