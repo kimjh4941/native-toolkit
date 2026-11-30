@@ -13,12 +13,17 @@ import XCTest
 /// releases. `user_data` is this object, unretained: every probe stays alive until the process ends (`ProbeKeeper`),
 /// so a callback or a release that comes after its test gave up waiting (a time-out) never reaches freed memory, and a
 /// callback after its release is counted instead of crashing the host (TB-4 VM run: a test that timed out freed its
-/// probe, and the late completion wrote into it), and fails the test it is found in (`TestProcess`).
+/// probe, and the late completion wrote into it), and fails the test it is found in (`TestProcess`). A release that
+/// comes while a callback of the probe is still running its `onCall` (the test's code inside the callback: a removal,
+/// a run of the run loop) is counted the same way (part 1, 5.7: the release comes after the last callback returned;
+/// TB-3〜TB-5 review A-1).
 final class ClipboardProbe: @unchecked Sendable {
     private let lock = NSLock()
     private var lines: [String] = []
     private var releaseThreads: [Bool] = []
     private var handles: [OpaquePointer] = []
+    /// How many `onCall`s of this probe are running.
+    private var callbackDepth = 0
 
     var onCall: (@Sendable (String) -> Void)?
 
@@ -46,18 +51,23 @@ final class ClipboardProbe: @unchecked Sendable {
             // Part 1, 5.7: no callback after the release. The library's error, counted for `TestProcess.check`.
             ProbeKeeper.callbacksAfterRelease.add(1, ordering: .relaxed)
         }
-        onCall?(line)
+        guard let onCall else { return }
+        lock.withLock { callbackDepth += 1 }
+        onCall(line)
+        lock.withLock { callbackDepth -= 1 }
     }
 
     func recordRelease() {
         let onMain = Thread.isMainThread
-        let second = lock.withLock { () -> Bool in
+        let wrong = lock.withLock { () -> Bool in
             let second = !releaseThreads.isEmpty
-            lines.append("release")
+            let duringCallback = callbackDepth > 0
+            lines.append((duringCallback ? "DURING-CALLBACK " : "") + "release")
             releaseThreads.append(onMain)
-            return second
+            return second || duringCallback
         }
-        if second {
+        if wrong {
+            // A second release, or a release before the callback returned: the library's error (part 1, 5.7).
             ProbeKeeper.callbacksAfterRelease.add(1, ordering: .relaxed)
         }
     }
@@ -77,7 +87,8 @@ final class ClipboardProbe: @unchecked Sendable {
     }
 }
 
-/// Keeps every probe of the process, and counts the callbacks and second releases that came after a release.
+/// Keeps every probe of the process, and counts the callbacks and second releases that came after a release, and the
+/// releases that came during a callback.
 enum ProbeKeeper {
     private static let probes = Mutex<[ClipboardProbe]>([])
     private static let recorders = Mutex<[Recorder]>([])
@@ -130,7 +141,7 @@ enum TestProcess {
 
 struct LateCallbackError: Error, CustomStringConvertible {
     let count: Int
-    var description: String { "\(count) callback(s) or release(s) came after a release (part 1, 5.7)" }
+    var description: String { "\(count) callback(s) or release(s) came after a release, or release(s) during a callback (part 1, 5.7)" }
 }
 
 /// After the last test: what came since the last check ends the process with a failure (the runner reads the exit
@@ -138,7 +149,7 @@ struct LateCallbackError: Error, CustomStringConvertible {
 final class LateCallbackObserver: NSObject, XCTestObservation {
     func testBundleDidFinish(_ testBundle: Bundle) {
         guard TestProcess.hasUnchecked else { return }
-        FileHandle.standardError.write(Data("NTK-LATE-CALLBACK a callback or a release came after a release after the last check (part 1, 5.7)\n".utf8))
+        FileHandle.standardError.write(Data("NTK-LATE-CALLBACK a callback or a release came after a release, or a release during a callback, after the last check (part 1, 5.7)\n".utf8))
         exit(70)
     }
 }
@@ -313,6 +324,8 @@ final class FakeClipboard {
     private(set) var calls: [String] = []
     private(set) var cancels = 0
     var addError: (any Error)?
+    /// What a successful `detectValues` finds.
+    var detectedValues = ClipboardDetectedValues(patterns: [])
     private var detections: [ObjectIdentifier: (RequestBox, (Bool, Int) -> Void)] = [:]
     private var handlers: [Int: @MainActor @Sendable (ClipboardChangeEvent) -> Void] = [:]
     private var nextHandler = 0
@@ -325,6 +338,12 @@ final class FakeClipboard {
             calls.append("detectPatterns \(patterns.count)")
             detections[ObjectIdentifier(box)] = (box, { succeeded, code in
                 done(succeeded, succeeded ? [.number] : nil, code, nil)
+            })
+        }
+        operations.detectValues = { [self] patterns, _, box, done in
+            calls.append("detectValues \(patterns.count)")
+            detections[ObjectIdentifier(box)] = (box, { [self] succeeded, code in
+                done(succeeded, succeeded ? detectedValues : nil, code, nil)
             })
         }
         operations.detectMetadata = { [self] _, box, done in
@@ -367,6 +386,16 @@ final class FakeClipboard {
         for handler in handlers.values {
             handler(ClipboardChangeEvent(scope: scope, changeCount: changeCount))
         }
+    }
+
+    /// `send` from a block of the main run loop, not of the main queue: as the library's hub delivers its catch-up when
+    /// the app becomes active (`ClipboardChangeMonitor.resumePolling`). A callback that runs the run loop there also runs
+    /// the main queue, so a removal queued on it can run inside the callback (TB-3〜TB-5 review A-1).
+    func sendFromRunLoopBlock(changeCount: Int) {
+        CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue) { [self] in
+            MainActor.assumeIsolated { send(changeCount: changeCount) }
+        }
+        CFRunLoopWakeUp(CFRunLoopGetMain())
     }
 }
 

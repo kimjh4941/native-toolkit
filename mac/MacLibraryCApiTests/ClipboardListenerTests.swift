@@ -128,6 +128,79 @@ final class ClipboardListenerTests: VMGatedTestCase {
         XCTAssertEqual(probe.calls, ["done error=\(NTK_CLIPBOARD_ERROR_INVALID_NAME) system=0", "release"])
     }
 
+    // MARK: - The release never overlaps a callback (part 1, 5.7; TB-3〜TB-5 review A-1)
+
+    /// イベントの中の解除と run loop の再入: an event comes from a block of the main run loop, not of the main queue (as
+    /// the library's catch-up when the app becomes active), and its callback removes the listener and runs the run loop
+    /// until the removal queued on the main queue has run inside it. The hub's handler goes there; the release does
+    /// not: none while the callback runs, one after it returned. The probe also counts a release during its callback.
+    func testARemovalInsideAnEventWhoseCallbackRunsTheRunLoop() {
+        let probe = ClipboardProbe()
+        let (_, handle) = add(probe)
+        runMainUntil { !probe.calls.isEmpty }
+        XCTAssertEqual(probe.calls, ["done error=0 system=0"])
+        let address = handle.map { Int(bitPattern: $0) } ?? 0
+        let fake = self.fake!
+        let inside = LockedBox<(removalRan: Bool, releases: Int)>()
+        probe.onCall = { line in
+            guard line.hasPrefix("change") else { return }
+            MainActor.assumeIsolated {
+                ntk_clipboard_listener_remove(OpaquePointer(bitPattern: address))
+                let deadline = Date(timeIntervalSinceNow: 10)
+                while !fake.calls.contains("remove"), Date() < deadline {
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002))
+                }
+                inside.value = (removalRan: fake.calls.contains("remove"), releases: probe.releases.count)
+            }
+        }
+        fake.sendFromRunLoopBlock(changeCount: 7)
+        runMainUntil { probe.releases.count == 1 }
+        settleMain()
+        XCTAssertEqual(inside.value?.removalRan, true, "the removal ran inside the callback (the case of A-1 was made)")
+        XCTAssertEqual(inside.value?.releases, 0, "no release while the callback ran")
+        XCTAssertEqual(probe.calls, ["done error=0 system=0", "change kind=1 count=7", "release"])
+        XCTAssertEqual(probe.releases, [true])
+        XCTAssertEqual(fake.calls, ["add", "remove"])
+        XCTAssertEqual(fake.handlerCount, 0)
+    }
+
+    /// The same inside a callback that the run loop entered again: an event whose callback runs the run loop, in which a
+    /// second event comes and removes the listener. The release waits for the outermost callback, not the inner one.
+    func testARemovalInsideANestedEventWaitsForTheOutermostCallback() {
+        let probe = ClipboardProbe()
+        let (_, handle) = add(probe)
+        runMainUntil { !probe.calls.isEmpty }
+        let address = handle.map { Int(bitPattern: $0) } ?? 0
+        let fake = self.fake!
+        let inside = LockedBox<(removalRan: Bool, releases: Int)>()
+        probe.onCall = { line in
+            MainActor.assumeIsolated {
+                switch line {
+                case "change kind=1 count=1":
+                    fake.sendFromRunLoopBlock(changeCount: 2)
+                    let deadline = Date(timeIntervalSinceNow: 10)
+                    while !fake.calls.contains("remove"), Date() < deadline {
+                        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002))
+                    }
+                    inside.value = (removalRan: fake.calls.contains("remove"), releases: probe.releases.count)
+                case "change kind=1 count=2":
+                    ntk_clipboard_listener_remove(OpaquePointer(bitPattern: address))
+                    // Returns without running the run loop: the removal runs in the outer callback's run.
+                default:
+                    break
+                }
+            }
+        }
+        fake.sendFromRunLoopBlock(changeCount: 1)
+        runMainUntil { probe.releases.count == 1 }
+        settleMain()
+        XCTAssertEqual(inside.value?.removalRan, true, "the removal ran inside the outer callback")
+        XCTAssertEqual(inside.value?.releases, 0, "no release while the outer callback ran")
+        XCTAssertEqual(probe.calls, ["done error=0 system=0", "change kind=1 count=1", "change kind=1 count=2", "release"])
+        XCTAssertEqual(probe.releases, [true])
+        XCTAssertEqual(fake.calls, ["add", "remove"])
+    }
+
     /// 登録の後の変化が両方の受け手に届く: one hub registration per C listener.
     func testTwoListenersBothGetEachChange() {
         let first = ClipboardProbe()

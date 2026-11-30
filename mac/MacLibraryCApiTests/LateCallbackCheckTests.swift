@@ -7,7 +7,8 @@ import Foundation
 import XCTest
 @testable import MacLibraryCApi
 
-/// The check of part 1, 5.7 itself (--capi-ui review v2 B-3): a callback or a second release after a release is found
+/// The check of part 1, 5.7 itself (--capi-ui review v2 B-3): a callback or a second release after a release, and a
+/// release during a callback (TB-3〜TB-5 review A-1), is found
 /// by `TestProcess.check`, at once and when it comes late, for the probes and the Registry tests' `Recorder`; a
 /// callback before the release is not. Each test takes what it made, so that the check after it passes.
 @MainActor
@@ -48,6 +49,23 @@ final class LateCallbackCheckTests: VMGatedTestCase {
         recorder.recordEvent(2)
         recorder.recordRelease()
         assertFound(3)
+    }
+
+    /// A release while a callback of the probe still runs (inside its `onCall`) is found; one after the callback
+    /// returned is not (TB-3〜TB-5 review A-1).
+    func testAReleaseDuringAProbeCallbackIsFound() {
+        let probe = ClipboardProbe()
+        probe.onCall = { _ in probe.recordRelease() }
+        probe.record("event")
+        XCTAssertEqual(probe.calls, ["event", "DURING-CALLBACK release"])
+        assertFound(1)
+
+        let returned = ClipboardProbe()
+        returned.onCall = { _ in }
+        returned.record("event")
+        returned.recordRelease()
+        XCTAssertEqual(returned.calls, ["event", "release"])
+        XCTAssertNil(TestProcess.check())
     }
 
     /// Late: the callback comes from the main queue after the test let go of everything but the check.

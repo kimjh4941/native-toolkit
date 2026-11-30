@@ -781,6 +781,76 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
   - どちらも、その OS のツールで組み直さないと消せない（Android は prefab の `.so` を strip するか `-ffile-prefix-map`、Windows は `/PDBALTPATH`・`/pathmap` など）。**照合器（`check_android_dist.py`・`check_windows_dist.py`）には今は足していない**: 足すと、組み直すまでリリースの照合が落ち続け、TB-9 では直せないため。組み直しと照らしの追加を一緒にするのを推奨し、利用者に尋ねる事項として残す（`dist/1.14.0` 以前の扱いと一緒に）
 - **確かめ**: `dist/1.15.0/` で、mac 0 件・iOS 0 件、Android 4 件（上の prefab の `.so`）、Windows 5 件（上の `.lib`・`.dll`）。`check_mac_dist.py`・`check_ios_dist.py`・`check_windows_dist.py` の 1.15.0 は FAIL 0。自己テストは `test_check_ios_dist` 48、`test_check_mac_dist` 39、`test_check_windows_dist` 15、`test_check_c_abi_contract_ios` 287、`test_check_c_abi_contract_mac` 79、`test_check_android_dist` 27、`test_build_ios_library_xcframework` 9 がすべて OK
 
+### 13.10 Codex のレビュー v1 の指摘と直し（TB-9。A 3（致命的 3）・B 5・C 1。親も A の 3 件を致命的と判定。2026-11-30）
+
+この Mac ではビルドはしていない（dist は組み直さず、直した照合器で照らし直した）。`mac/` の中（smoke の app を含む）には触れていない。
+
+| 指摘 | 中身 | 直したこと |
+|---|---|---|
+| A-1 | `--build-dir mac` などで、ビルドの前にソースを消しうる | `build_xcode26_library_xcframework.sh` が消して作り直す先（ビルドの場所、xcframework、`include/NativeToolkitC`）を、何かを書く・消す前に物理パスで照らす。リポジトリ・それを含む場所・ホームとそれを含む場所は断る。リポジトリの中は `dist/` と `mac/Build/` の厳密に内側だけ。既にあるビルドの場所は、スクリプトの印（`.ntk-xcframework-build-root`）があるか、スクリプトが書く物（`DerivedData`・scheme の archive）だけを持つときだけ消す（作った後に印を書く）。既にある出力は xcframework（`Info.plist` を持つ、link でない）のときだけ。出力の名前は `.xcframework` で終わること。自己テストに 10 件（`--build-dir mac`、`.`、リポジトリ、それを含む場所、`mac` への link、`..` を通る道、`scripts`、`--output-dir mac`、`.xcframework` でない出力、ソースの中の出力、xcframework でない既存の出力、書いていない物を持つビルドの場所）と、前の回の場所を作り直して印が付く 1 件 |
+| A-2 | ばらのヘッダーを絶対の symlink にしても通りうる | `c_abi_contract_common.link_problems`: dist を lstat で列挙し、絶対の link、dist の外を指す link、壊れた link を、どこにあっても落とす（宛先は出さない）。macOS は版付きの framework の決まった相対の link（`Versions/Current` → `A`、最上位 → `Versions/Current/<同じ名前>`）だけを許し（`links` の項目）、iOS は link を 1 つも許さない。ばらのヘッダー（`include/`・`NativeToolkitC/`・各 `.h`）は実体であること。link の宛先の文字列も paths で照らす。反例: macOS 4（絶対の link の `include/NativeToolkitC`、相対の link のヘッダー、外を指す link、壊れた link）、iOS 3 |
+| A-3 | 表し方を変えたパス（`\u002f`、UTF-16、binary plist）を取り逃がす | `builder_paths_in` が読むもの: 生のバイト列（バイナリは `strings` の見え方）、UTF-16 LE・BE（BOM の有無、バイナリの中の UTF-16 の文字列）、`\/`・`\uXXXX`・二重の `\\` を戻した文字列（完全・混在のエスケープ）、JSON（UTF-8、BOM、UTF-16 BOM）と plist（XML・binary）の復号した文字列（キーと値）。zip の中も同じ判定。保証の範囲（gzip などほかの圧縮・暗号・ほかの文字の符号は外）を `c_abi_contract_common.py` と 2 つの照合器の説明に書いた。自己テスト（ビルド不要）: 完全・混在のエスケープ、UTF-16（LE・BE・BOM あり・なし）、UTF-16 の JSON、バイナリの中の UTF-16、binary plist（ASCII・非 ASCII 2 つ）、Windows の形、link の文字列、パスでない物、報告の伏せ。dist の写しでも UTF-16・binary plist・zip の資源 |
+| B-1 | smoke の VM の確かめが hypervisor だけ | ランナーの関門を `VMGate` と同じ形以上にした: `kern.hv_vmm_present` が 1、`hw.model` が VirtualMac、かつ `NTK_HOST=vm` か `test_mac.sh` の印（`/private/tmp/ntk-vm-gate`。この利用者の普通のファイル、link でない、128 バイトまで、1 行 `ntk-vm-gate <回の id>`）。`vm-check` で関門だけを評価できる。自己テスト（この Mac で関門だけ）: 断ること、`NTK_HOST=vm` でも事実が 0 なら断ること、`run`・`panel-share` が関門で止まり何も作らないこと。**app 自身の関門（`main` の副作用の前）は入れていない**: `mac/` を変えることになり、VM の係が基準を取り直している間は変えない（親の指示）。VM の資格（個人のアカウントが無い等）はランナーでは確かめられず、`test_mac.sh` と同じく VM の係の確かめ |
+| B-2 | zip の深さの上限で未検査のまま通る、自己テストが zip を通らない | 上限（4 段）を超えた zip と、展開の合計が 2 GiB を超える zip、読めない zip は FAIL。自己テスト: 圧縮した zip の中、入れ子、上限を超える入れ子、壊れた zip |
+| B-3 | entitlement の値が false でも有効と見なす | `codesign -d --entitlements - --xml` の結果を plist として読み、値が boolean の true のときだけ有効とする（false・文字列・欠け・plist でないを区別する）。`codesign` の失敗と読めない plist は FAIL。`entitlement --plist --key` で読み方だけを出せる。自己テスト 3 件 |
+| B-4 | 同じ Team の正の例をランナーで確かめられない | 13.8 の 1 のまま（利用者に尋ねる事項） |
+| B-5 | paths 以外の失敗の文が見つけたパスを出す | 2 つの照合器は出力の前に全行を `redacted` に通す（照らした dist と木は `<dist>`・`<root>`、ほかの組んだ Mac のパスは置き換え）。rpath の変異で名前が出ないことを確かめる |
+| C-1 | implicit module のコメントが版の書き換えと合わない | 「build 番号を上げず、xcframework を出さない。`MARKETING_VERSION` は上で両方に書く」に直した |
+
+確かめ: `check_mac_dist.py 1.15.0` は 20 項目すべて OK、`check_ios_dist.py 1.15.0` も 20 項目 OK、`check_windows_dist.py 1.15.0` は FAIL 0。新しい照らしで `dist/1.15.0` は mac 0 件・iOS 0 件（パスも、許さない link も）、Android 4 件・Windows 5 件（13.9 のとおり、組み直し待ち）。自己テスト: `test_build_xcode26_library_xcframework` 26、`test_check_mac_dist` 60、`test_check_ios_dist` 52、`test_run_mac_capi_smoke` 8 と、共通の部品を使うほかの照合器の自己テストが OK。
+
+残したこと（申し送り）:
+- smoke の app の関門（B-1 の後半）。`mac/` を変えてよくなった後に、`main` の通知の install と AppKit の前に、ランナーと同じ関門（`VMGate` の写し）を入れるのを推奨する
+- `build_ios_library_xcframework.sh` の `-o` も、出力を `rm -rf` で作り直す（A-1 と同じ種類。レビューの対象外）。同じ守りを入れるのを推奨する
+
+## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
+
+対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
+
+### 14.1 A-1（第 1 部 5.7: release がコールバックと重ならない）
+
+- **穴**: Clipboard の受け手（`ClipboardListener`）は `done_fn` とイベントの C のコールバックを深さの管理なしに直に呼び、解除の行（`finishRemoval`）は `.watching` なら `release` をすぐに呼んでいた。イベントのコールバックが自分の受け手を解除して run loop を回すと、main キューに積んだ解除がその中で走り、最外のコールバックが戻る前に `user_data` が解放されうる。イベントは main キューの block の外からも来る（`ClipboardChangeMonitor` のアプリの再活性化での追いつき `resumePolling → tick`。そこで回した run loop は main キューを流す）
+- **直し**（`Clipboard/ClipboardReceiver.swift` の `ClipboardListener`）: 共通の `Registration.runCallback`・`deferReleaseIfInCallback` と同じ不変条件を受け手に入れた。`done_fn`（成功・失敗・`CANCELED` の 3 つ）とイベントの呼び出しを `runCallback`（深さ）で囲み、`releaseOnce` は深さが 0 でなければ印だけ残して、最外の呼び出しが戻ったときに 1 回呼ぶ。解除の印（`markRemoved`）と hub からの解除（`removeHandler`）は先にしてよいので、そのまま `finishRemoval` でする
+- **状態を 1 つ足した**（`.starting`）: hub に登録した後、成功の `done_fn` を呼んでいる間。`finishRemoval` は `.starting` でも hub から外して終わらせ（`release` は `done_fn` が戻った後）、イベントは `.watching` だけが受ける（`done_fn` の中で回った run loop に来たイベントは配らない。前と同じ）。前の形では、成功の `done_fn` の中で解除の行が走ると状態が `.pending` のままなので何もせず、`release` が来ない穴になっていた。開始は main キューの block なので、今の道では `done_fn` の中で main キューは流れず起きないが、同じ深さの管理で塞いだ
+- **通知の受け手**: `EventLedger` の `Registration.runCallback` を通る（`NotificationReceiver` の 2 つの帳簿）ので、同じ穴は無い。Dialog の help も `runCallback`、Share と各機能の完了は `Registration.complete` を通る。深さの管理を持たずに C のコールバックを呼ぶのは Clipboard の受け手だけだった
+- **検出器**（`ClipboardTestSupport.swift` の `ClipboardProbe`）: probe の `onCall`（コールバックの中で試験が走らせるコード）の間の深さを数え、その間の `recordRelease` を `DURING-CALLBACK release` と記録して、コールバックの後の release と同じ数（`ProbeKeeper.callbacksAfterRelease`）に足す。`VMGatedTestCase` の前後の `TestProcess.check` で、その試験の失敗になる（最後の試験の後はプロセスの終わりの `NTK-LATE-CALLBACK`）。`onCall` の無い probe は数えない（別スレッドの記録と main の release が重なっても誤検出しない）
+- **足した試験**:
+  - `ClipboardListenerTests.testARemovalInsideAnEventWhoseCallbackRunsTheRunLoop`: 偽の hub のイベントを main の run loop の block（`FakeClipboard.sendFromRunLoopBlock`。`CFRunLoopPerformBlock`）から配り、コールバックの中で解除して、hub の解除（`remove`）が走るまで run loop を回す。中で解除が走ったこと（A-1 の場面ができたこと）、そのときの release が 0 回、戻った後に 1 回（main）、hub の登録が 0
+  - `ClipboardListenerTests.testARemovalInsideANestedEventWaitsForTheOutermostCallback`: 外のイベントのコールバックが run loop を回し、その中の 2 つ目のイベントのコールバックが解除する。解除は外のコールバックの run の中で走り、release は外が戻った後に 1 回
+  - `LateCallbackCheckTests.testAReleaseDuringAProbeCallbackIsFound`: 検出器そのもの。コールバックの中の release が 1 件として見つかり、戻った後の release は数えない
+
+### 14.2 B-2（`detect_values` の JSON と 1.x のブリッジ）
+
+- **1.x のブリッジの写し**（`MacLibraryCApiTests/ClipboardLegacyValuesJson.swift`）: ブリッジはビルドから外れている（D-22）ので、1.14.0 の `mac/UnityMacPlugin/UnityMacPlugin/Clipboard/UnityMacClipboardJsonParser.swift`（git の blob `f48d8ea9`。今の HEAD と同じ）から `ClipboardJson.DetectedValuesJson`、`encode`、`dateStyle`、`encodeDetectedValues` を名前とログの行のほかはそのまま写した。C ABI に合わせて直さない（1.x の出力の代わり）
+- **足した試験**（`ClipboardValuesJsonTests.swift`。偽の Manager の上。貼り付け板は読まない）:
+  - `testEveryFieldIsTheBridgesJson`: 11 の型のすべてに値があり、optional の有る・無し（`label`・住所の 5 欄・日時と time zone）、全サブフィールド、日時（UTC の秒まで）を持つ fixture で、ブリッジの写しの出力が golden の文字列と同じ、C ABI の出力がブリッジの出力と byte で同じ
+  - `testEachFieldIsTheBridgesField`: 12 の鍵と各要素の欄を 1 つずつ比べる（違いが欄の名前で出る）。fixture の鍵がどれも空でないことも照らす
+  - `testTheCABIsOwnDifferencesFromTheBridge`: C ABI だけの 2 つの差を別のケースに。有限でない数（`number` の NaN、`amount` の無限大）はブリッジでは JSON にならず、C ABI では `null`。U+0000 はブリッジでは `\u0000`、C ABI では U+FFFD で、ほかは同じ
+  - `testTheAsyncCompletionGivesTheSameJson`: `ntk_clipboard_detect_values_async`（11 ビットすべて）の完了で golden と同じ JSON を `ntk_string` で受け、release が 1 回（main）。`FakeClipboard` に `detectValues` と `detectedValues` を足した
+- golden の文字列は、ブリッジの写しの出力として VM で初めて照らす（この Mac では流していない）。違えば、golden を直す前にブリッジの写しとの差を見る
+
+### 14.3 C-1（Dialog の「取り消しの後の遅い結果」）
+
+- 前の `testACancelRightAfterTheID` の後半は、偽の Manager の取り消しが要求を消すので、遅い答えが受け口に届いていなかった。この試験の注釈を「偽物が自分で捨てる」に狭め、届く形の試験を足した
+- `FakeDialogManager.deliverLate`: `show` に渡された完了を（取り消しと答えの後も）持っておき、main キューでもう一度呼ぶ。受け口に届いた数を `lateDeliveries` で数える
+- **足した試験**（`DialogReceiverTests.swift`）:
+  - `testALateAnswerAfterTheCancelReachesTheReceiverAndChangesNothing`: 取り消しの `CANCELED` と release の後、遅い成功（開くパネルの答え）と遅い `cancelled` が受け口に届き（`lateDeliveries` が 2）、C のコールバックも release も増えない。結果のハンドルは C のコールバックの引数でしか作らない（`Registration.complete` は RELEASED で何も触らない）ので、渡されないハンドルは作られない
+  - `testALateAnswerAfterTheAnswerReachesTheReceiverAndChangesNothing`: 答えの後の 2 度目の答えも同じ
+
+### 14.4 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| Xcode 26.6 の build-for-testing（scheme `MacLibraryCApi`。arm64、ASan、TSan、x86_64） | 4 つともエラー 0、警告 0（TSan の試験の host の `duplicate -rpath` 1 件は認めた例外）。DerivedData は scratchpad の 1 か所を型ごとに使い、組んだ後に消した |
+| `python3 scripts/check_c_abi_contract_mac.py --require-compile --require-complete` | FAIL 0（symbols は `--library` が無いので SKIP）。初めは受け口のログの監査（別の係が足した logs）が `releaseOnce` の `self.isReleased`（public）を断ったので、その補間を消した |
+| 自己テスト（`python3 -I -B -m unittest`） | `test_check_c_abi_contract_mac` 103 件 OK |
+
+- ログの照らしの表（`names`）には足していない: `isReleased` の補間そのものを消したので要らず、別の係のスクリプトにも触れていない
+
+### 14.5 VM で流すべきテスト
+
+- `--capi`（15 と 26、4 つの型）の全件。とくに `ClipboardListenerTests`（新しい 2 件と、`.starting` を足した後の既存の 6.1 の行）、`ClipboardValuesJsonTests`（4 件）、`DialogReceiverTests`（新しい 2 件と `testACancelRightAfterTheID`）、`LateCallbackCheckTests`（新しい 1 件）、`ThreadContractTests.testAChangeListenerRemovedOffTheMainThreadAgainstChanges`。検出器が変わったので、`onCall` を使う既存の試験（`NotificationEventTests` の帳簿の差し替え・配る間の解除、`DialogReceiverTests` の完了・help の中の取り消し）に `DURING-CALLBACK` が出ないことも全件で確かめる
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

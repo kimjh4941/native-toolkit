@@ -109,9 +109,45 @@ final class DialogReceiverTests: VMGatedTestCase {
         XCTAssertEqual(fake.cancels, 1)
         XCTAssertEqual(probe.calls, [], "the completion waits for the library")
         assertCompletedOnce(probe, "result id=\(id) error=\(dialogCanceled) system=0 result=nil")
+        // The stand-in keeps its promise as the library does: its cancel took the request, so this answer is dropped
+        // there and never reaches the receiver. A late answer that does reach it is the next test.
         fake.finish(.success(.button(index: 0, title: "OK", suppressionChecked: false)))
         settleMain()
-        XCTAssertEqual(probe.calls.count, 2, "the library's later answer changes nothing")
+        XCTAssertEqual(probe.calls.count, 2, "the stand-in dropped its later answer")
+    }
+
+    /// 取り消しの後の遅い結果 (TB-3〜TB-5 review C-1): after the cancel completed and released, the library's
+    /// completion is called again, with an answer and then with its own cancel, and both reach the receiver. Neither
+    /// calls the C callback or the release again, and no result handle is made for them (the handle is made only as the
+    /// argument of the C callback, which is not called; `Registration.complete` in RELEASED touches nothing).
+    func testALateAnswerAfterTheCancelReachesTheReceiverAndChangesNothing() {
+        let probe = ClipboardProbe()
+        let id = alert(probe)
+        XCTAssertEqual(ntk_dialog_cancel(id), dialogNone)
+        assertCompletedOnce(probe, "result id=\(id) error=\(dialogCanceled) system=0 result=nil")
+        XCTAssertNil(Registry.requestBox(id: id), "released and out of the table")
+
+        fake.deliverLate(.success(.openPanel(paths: ["/x/a"], directory: "/x")))
+        fake.deliverLate(.failure(.cancelled))
+        runMainUntil { fake.lateDeliveries == 2 }
+        settleMain()
+        XCTAssertEqual(probe.calls, ["result id=\(id) error=\(dialogCanceled) system=0 result=nil", "release"])
+        XCTAssertEqual(probe.releases, [true])
+    }
+
+    /// The same after an answer: the library's completion called a second time is dropped by the receiver.
+    func testALateAnswerAfterTheAnswerReachesTheReceiverAndChangesNothing() {
+        let probe = ClipboardProbe()
+        let id = alert(probe)
+        fake.finish(.success(.button(index: 0, title: "OK", suppressionChecked: false)))
+        let answered = "result id=\(id) error=0 system=0 kind=0 button=0 title=OK suppression=0 paths=[] directory=nil(0) save=nil(0)"
+        assertCompletedOnce(probe, answered)
+
+        fake.deliverLate(.success(.button(index: 1, title: "Again", suppressionChecked: true)))
+        runMainUntil { fake.lateDeliveries == 1 }
+        settleMain()
+        XCTAssertEqual(probe.calls, [answered, "release"])
+        XCTAssertEqual(probe.releases, [true])
     }
 
     /// 始まる前・ホストのモーダルの間: while a block of the main queue holds the main thread (as a host's modal opened

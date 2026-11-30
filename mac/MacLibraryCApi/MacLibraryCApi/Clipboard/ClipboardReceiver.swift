@@ -440,6 +440,11 @@ enum ClipboardReceiver {
 /// handled its removal (part 2, 6.1, the table of the states). It holds one handler of the library's change hub
 /// while it watches: one C listener, one hub registration (5.4).
 ///
+/// The release never overlaps a call of `done` or `callback` (part 1, 5.7, as `Registration.runCallback`): a callback
+/// can remove its listener and run the run loop, and the removal queued on the main queue can then run inside it (an
+/// event the hub delivers outside a block of the main queue, as the library's catch-up when the app becomes active).
+/// The removal's mark and the hub's handler go at once; the release waits until the outermost call returned.
+///
 /// `@unchecked Sendable` is P1-17's (1) and (2), as for `Registration`: `callback`, `done`, `userData` and `release`
 /// are C values only called and passed on, on the main thread, and the safety of `user_data` is the caller's by the C
 /// ABI's contract. `removed` is atomic; the state is the main actor's.
@@ -447,9 +452,12 @@ final class ClipboardListener: @unchecked Sendable {
     enum State {
         /// Accepted; the main thread has not tried to start yet.
         case pending
-        /// The hub's handler is in place: events go to `callback`.
+        /// The hub's handler is in place and the successful `done` is being called: no event goes to `callback` yet.
+        case starting
+        /// The hub's handler is in place and `done` returned: events go to `callback`.
         case watching
-        /// `done` was called with a failure, or with CANCELED, and `release` has run or is about to.
+        /// `done` was called with a failure, or with CANCELED, or the removal was handled: `release` has run or comes
+        /// when the outermost callback returns.
         case ended
     }
 
@@ -464,6 +472,10 @@ final class ClipboardListener: @unchecked Sendable {
     @MainActor private(set) var state = State.pending
     @MainActor private var removeHandler: (@MainActor @Sendable () -> Void)?
     @MainActor private var isReleased = false
+    /// How many calls of `done` and `callback` are on the stack: a callback can reach this listener again.
+    @MainActor private var callbackDepth = 0
+    /// The release came due during a callback.
+    @MainActor private var isReleaseDeferred = false
 
     init(callback: @escaping ntk_clipboard_change_fn, done: @escaping ntk_clipboard_done_fn, userData: UnsafeMutableRawPointer?,
          release: ntk_release_fn?, scope: PasteboardScope, interval: TimeInterval) {
@@ -494,7 +506,7 @@ final class ClipboardListener: @unchecked Sendable {
         guard state == .pending else { return }
         guard !isRemoved else {
             state = .ended
-            done(userData, ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANCELED), 0)
+            runCallback { done(userData, ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANCELED), 0) }
             releaseOnce()
             return
         }
@@ -504,13 +516,19 @@ final class ClipboardListener: @unchecked Sendable {
             state = .ended
             let value = ClipboardMapping.error(for: error)
             CApiLog.clipboard.error("[start] not started: \(value, privacy: .public)")
-            done(userData, value, 0)
+            runCallback { done(userData, value, 0) }
             releaseOnce()
             return
         }
-        done(userData, ntk_clipboard_error(NTK_CLIPBOARD_ERROR_NONE), 0)
-        // An event the hub delivers is the hub's next turn of the main thread, after `done` returned.
-        state = .watching
+        // A removal handled inside `done` (the main queue ran inside it) finds the handler and ends the listener; its
+        // release waits for `done` to return.
+        state = .starting
+        runCallback { done(userData, ntk_clipboard_error(NTK_CLIPBOARD_ERROR_NONE), 0) }
+        // An event the hub delivers is the hub's next turn of the main thread, after `done` returned; one that came
+        // while `done` ran the run loop is not this listener's yet.
+        if state == .starting {
+            state = .watching
+        }
     }
 
     /// An event of the hub: to the C listener while it watches and has not been removed.
@@ -518,24 +536,42 @@ final class ClipboardListener: @unchecked Sendable {
     private func deliver(_ event: ClipboardChangeEvent) {
         CApiLog.clipboard.debug("[deliver] state: \(String(describing: self.state), privacy: .public), removed: \(self.isRemoved, privacy: .public)")
         guard state == .watching, !isRemoved, let change = ClipboardHandles.change(of: event) else { return }
-        callback(userData, ClipboardHandles.makeChange(change))
+        runCallback { callback(userData, ClipboardHandles.makeChange(change)) }
     }
 
     /// The removal row (main thread, after every block queued before it): the hub's handler goes and the release
-    /// follows, outside any callback of this listener. A listener that failed or ended does nothing more.
+    /// follows, when no callback of this listener is on the stack. A listener that failed or ended does nothing more.
     @MainActor
     func finishRemoval() {
-        CApiLog.clipboard.debug("[finishRemoval] state: \(String(describing: self.state), privacy: .public)")
-        guard state == .watching else { return }
+        CApiLog.clipboard.debug("[finishRemoval] state: \(String(describing: self.state), privacy: .public), depth: \(self.callbackDepth, privacy: .public)")
+        guard state == .watching || state == .starting else { return }
         state = .ended
         removeHandler?()
         removeHandler = nil
         releaseOnce()
     }
 
+    /// A call of `done` or `callback`. A release that came due inside happens when the outermost call returns.
+    @MainActor
+    private func runCallback(_ call: () -> Void) {
+        CApiLog.clipboard.debug("[runCallback] depth: \(self.callbackDepth, privacy: .public), call: provided")
+        callbackDepth += 1
+        call()
+        callbackDepth -= 1
+        guard callbackDepth == 0, isReleaseDeferred else { return }
+        isReleaseDeferred = false
+        releaseOnce()
+    }
+
+    /// Once, and never during a callback of this listener: then it is left for `runCallback`.
     @MainActor
     private func releaseOnce() {
+        CApiLog.clipboard.debug("[releaseOnce] depth: \(self.callbackDepth, privacy: .public)")
         guard !isReleased else { return }
+        guard callbackDepth == 0 else {
+            isReleaseDeferred = true
+            return
+        }
         isReleased = true
         release?(userData)
     }

@@ -56,7 +56,10 @@ final class FakeDialogManager: @unchecked Sendable {
     private let lock = NSLock()
     private var shownRequests: [Shown] = []
     private var pending: [ObjectIdentifier: DialogReceiver.Operations.Completion] = [:]
+    /// Every completion `show` was given, kept after the cancel and the answer (`deliverLate`).
+    private var everyCompletion: [ObjectIdentifier: DialogReceiver.Operations.Completion] = [:]
     private var cancelCount = 0
+    private var lateCount = 0
 
     /// Read during `show`, to see whether the ID was already published.
     var watchedID: UnsafeMutablePointer<UInt64>?
@@ -64,6 +67,8 @@ final class FakeDialogManager: @unchecked Sendable {
     var shown: [Shown] { lock.withLock { shownRequests } }
     var cancels: Int { lock.withLock { cancelCount } }
     var pendingCount: Int { lock.withLock { pending.count } }
+    /// How many `deliverLate` answers reached the receiver's completion.
+    var lateDeliveries: Int { lock.withLock { lateCount } }
 
     func operations() -> DialogReceiver.Operations {
         DialogReceiver.Operations(
@@ -72,6 +77,7 @@ final class FakeDialogManager: @unchecked Sendable {
                 lock.withLock {
                     shownRequests.append(Shown(request: request, box: box, onMain: Thread.isMainThread, publishedID: id))
                     pending[ObjectIdentifier(box)] = completion
+                    everyCompletion[ObjectIdentifier(box)] = completion
                 }
             },
             cancel: { [self] box in cancel(box) })
@@ -101,6 +107,18 @@ final class FakeDialogManager: @unchecked Sendable {
         let completion = lock.withLock { pending.removeValue(forKey: ObjectIdentifier(box)) }
         guard let completion else { return }
         DispatchQueue.main.async { MainActor.assumeIsolated { completion(result) } }
+    }
+
+    /// The completion `show` was given for the last request shown, called again on the main queue whatever happened to
+    /// the request: after its cancel or its answer, as a library that broke its "once" would. The answer reaches the
+    /// receiver (`lateDeliveries` counts it), which must drop it (TB-3〜TB-5 review C-1).
+    func deliverLate(_ result: Result<DialogAnswer, DialogError>) {
+        guard let box = shown.last?.box else { return XCTFail("nothing was shown") }
+        guard let completion = lock.withLock({ everyCompletion[ObjectIdentifier(box)] }) else { return XCTFail("no completion was kept") }
+        DispatchQueue.main.async { [self] in
+            MainActor.assumeIsolated { completion(result) }
+            lock.withLock { lateCount += 1 }
+        }
     }
 
     /// The help button of the last request shown, on the main thread; false when it has no help handler.
