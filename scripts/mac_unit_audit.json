@@ -4,7 +4,14 @@
   "auditedAt": "2026-11-30",
   "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit)",
   "auditedModel": "Claude",
-  "review": null,
+  "review": {
+    "by": "Codex",
+    "model": "GPT-6",
+    "file": "artifact/topics/macos-c-abi/reviews/2026-11-30-macos-c-abi-unit-audit-review-v10.md",
+    "date": "2026-11-30",
+    "treeHash": "4b80056d0201fa4328931082617c3884b960ecc82f07d24e1868165525426bdf",
+    "tableDigest": "b8b3db2a331e3f06e78d1b968f8cbdd87a759847cc7a2000c66e5248179523f3"
+  },
   "treeHash": "4b80056d0201fa4328931082617c3884b960ecc82f07d24e1868165525426bdf",
   "suites": [
     {
