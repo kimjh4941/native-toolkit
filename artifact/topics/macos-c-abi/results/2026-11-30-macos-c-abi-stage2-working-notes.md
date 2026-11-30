@@ -148,3 +148,39 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 ### 3.3 親に決めてほしいこと
 
 - `mac/MacWorkspace.xcworkspace` に `MacLibraryCApi.xcodeproj` を足すと、監査表の木（`treeHash`）が変わり、レビューが失効する。今回は足さず、scratchpad の作業用の workspace（`MacLibrary` と `MacLibraryCApi` の 2 つ）で組んだ。足すなら、監査表の取り直しとレビューと一緒に（TB-2 の試験の target を足すときにまとめるのがよい）
+
+## 4. TB-2 `Common/` の写し・版の確かめ・試験の target・ランナーの区分（第 2 部 13 章。2026-11-30）
+
+この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
+
+### 4.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `MacLibraryCApi/Common/`（10 ファイル） | `IosLibraryCApi/Common/` の写し（`IosLibraryCApi`→`MacLibraryCApi`、`IosLibrary`→`MacLibrary`、`iOS`→`macOS`）。`Common.h` の 11 の関数の入口（`CommonEntry.swift`）が入り、`NOT_IMPLEMENTED_YET` は 103 から 92 になった |
+| `Registry.swift` の印の block（MP2-19） | `// BEGIN macOS only (MP2-19)`〜`// END macOS only (MP2-19)` の `extension Registry` に 2 つの明示の選び方: `acceptStartingHere`（受け付けを main に積まず呼び出し元で `start` を呼び、箱を結んでから `out_request_id` を書く）と `cancelWaitingForLibrary`（`closeBox` を呼ぶだけ。状態を変えず削除も積まない）。既定（`accept`・`cancel`）は iOS のまま。Dialog の受け口（TB-4）がこの 2 つを使う |
+| 版の確かめ | `VersionCheck` は写しのまま（最初の受付・拒否・install で 1 回、2 つの framework の `CFBundleShortVersionString` を比べてログだけ）。`ntk_notification_install` が呼ぶ |
+| `MacLibraryCApi.xcodeproj` | target を足した: `MacLibraryCApiTestHost`（権限を求めない app、窓なし）、`MacLibraryCApiTests`（host で動く単体テスト。`StructLayoutTests.m` を組む）、`MacLibraryCApiHostlessTests`（host なし = bundle の無いプロセス）、`MacLibraryCApiUITestApp`（C の関数だけで呼ぶ app。`main` で install、版を表示する窓。行と UI テストは TB-3〜TB-7）。app は 2 つの framework を埋め込む。署名は `-`（team は書かない）。scheme `MacLibraryCApi` の試験は 2 つの試験の target、scheme `MacLibraryCApiUITestApp` を足した |
+| `MacWorkspace.xcworkspace` | `MacLibraryCApi.xcodeproj` を足した（TB-1 で決めたとおり、監査表の取り直しと一緒に） |
+| 試験（`mac/MacLibraryCApiTests/`） | iOS の `Common` の試験の写し: `CommonEntryTests`・`StructReaderTests`（配列の試験は `ntk_share_item` で）・`CApiStringInputTests`・`EntryFoundationTests`・`RegistryTests`（第 1 部 5.7 の状態機械・`release`・完了）・`EventLedgerTests`・`NotificationInstallTests`（macOS の結果の 4 つの case）。機能の受け口が無いので、取り消しの種類は試験の `TestKinds` で持つ。新: `RegistryStartingHereTests`（MP2-19: 呼び出し元での開始と ID の公開の順、ID を受け取ってすぐの取り消し、完了のコールバックの中の取り消し、完了と並ぶ別のスレッドからの取り消し（50 回）、main キューの完了とのどちらの順でも、知らない ID・種類違い、既定の道は変わらない）。`MacNotificationManager` の代わりに `FakeDialogLibrary`（取り消しの完了を main の run loop の block で返す） |
+| 試験（`mac/MacLibraryCApiHostlessTests/`） | bundle の無いプロセスで `ntk_notification_install` が `NOT_SUPPORTED`（main）・`WRONG_THREAD`（main 以外）、`Common.h` の関数が動く |
+| `scripts/test_mac.sh --capi` | `--where vm|vm26` だけ。ほかの VM の実行と同じ資格の確かめ・受け渡し・写しとランナーの照合のあと、4 通り（通常・ASan・TSan・Rosetta の x86_64）を順に build-for-testing と test-without-building。ほかの選択肢は取らない（`--vm`・`--keep-vm-run` だけ）。この Mac では流さない |
+| `scripts/mac_ui_runner.py` | `capi-unit-record`（VM の中で 1 通りを判定: 終了 0、要約で全部 passed・skipped 0、log に sanitizer の報告が無い、2 つの framework がその通りの sanitizer の runtime だけを読む）、`capi-not-run`、`capi-accept`（この Mac で記録の形を確かめ直す。外に出るのは通り名・PASS/FAIL・数・理由の名前だけ）、`capi-summary`（4 通りが 1 回ずつ PASS で同じ数）。`TRUSTED_FILES` と VM の profile には触れていない |
+| 監査表 | workspace が木に入るので `treeHash` を取り直した（`f76762cf…`）。`review` は null に戻した（Codex のレビュー待ち）。仮のレビューで 41 の suite、問題 0 |
+
+### 4.2 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile` | 0 で終わる。`copy` が OK（10 ファイル、印の block 1）。入口 12 of 104、92 が未実装 |
+| Release の本体に `--library --architectures arm64,x86_64` | `symbols` が OK（12 の記号） |
+| Xcode 26.6 の build-for-testing（scheme `MacLibraryCApi`。arm64、x86_64、ASan） | エラー 0、警告 0 |
+| 同 TSan | エラー 0、警告 1: `MacLibraryCApiTestHost: ld: warning: duplicate -rpath '@executable_path' ignored`。TSan のときだけ clang の driver（`-fsanitize=thread`）と Xcode の両方が host の app のリンクに `@executable_path` の rpath を足すため。設定では消せない（ld にこの警告を消す選択肢が無い） |
+| 同 `MacLibraryCApiUITestApp`、Release の build | エラー 0、警告 0 |
+| Python の自己テスト | `test_check_*.py` 全件、`test_mac_ui_runner`（足した `CApiRuns` 6 件を含む）、ほかのランナー |
+
+### 4.3 VM で流すべきテスト
+
+- `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（`MacLibraryCApiTests` と `MacLibraryCApiHostlessTests` を 4 通りで）。最初の回で確かめること: Rosetta の x86_64 が VM で動くか、TSan の host の起動、`EntryFoundationTests` の版の行（`MacLibrary` が 1.3.0 の間は「違う」の 1 行）、`NotificationInstallTests`（host の app で本物の通知センターに delegate を入れる。権限は求めない）
+- `MacLibraryCApiUITestApp` の起動（UI テストは TB-3 以降）
+- 監査表の `treeHash`（`f76762cf…`）の別のモデルのレビュー

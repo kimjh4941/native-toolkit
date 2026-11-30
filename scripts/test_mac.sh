@@ -10,6 +10,7 @@
 # Usage: scripts/test_mac.sh --where vm|vm26 [--vm <name>] [--feature Dialog|Notification|Share|Clipboard]
 #          [--skip-unit] [--baseline] [--name-each-test] [--keep-vm-run] [--qualification <stage>]
 #        scripts/test_mac.sh --where mac (--dry-run | --approved <file>) [--vm <name>]
+#        scripts/test_mac.sh --where vm|vm26 --capi [--vm <name>] [--keep-vm-run]
 #   --where             vm (the macOS 15 VM), vm26 (the macOS 26 VM) or mac; required. The VM must pass the
 #                       qualification of its own profile (6.3 step 0) every time; when it does not, the
 #                       runner stops and never falls back to another VM or to this Mac. mac: no UI test, no
@@ -28,6 +29,11 @@
 #   --qualification     mac26|mac26-reply (vm26) or vm-ja (vm): only the U-30 probes of that stage (none are
 #                       written yet)
 #   --keep-vm-run       vm only: leave the VM's run folder (sources, DerivedData, result bundles) for a look
+#   --capi              vm and vm26 only: the C ABI's tests instead of the sample's and the library's (C ABI design
+#                       part 2, 12.1 and 12.5): MacLibraryCApiTests and MacLibraryCApiHostlessTests built and run
+#                       four times in the VM, with no sanitizer, ASan, TSan, and as x86_64 under Rosetta. The same
+#                       qualification, hand-over and identity checks as any VM run; no other option but --vm and
+#                       --keep-vm-run. The C ABI's tests never run on this Mac
 set -euo pipefail
 
 # The VM half's prelude (review v1: Codex A-1, Claude B-1; v2: Codex A-1). Before anything else, in
@@ -161,6 +167,7 @@ in_vm_main() {
   SRC="${RUN_DIR}/src/mac"
   DD_UI="${RUN_DIR}/dd-ui"
   DD_LIB="${RUN_DIR}/dd-lib"
+  DD_CAPI="${RUN_DIR}/dd-capi"
   RES="${RUN_DIR}/results"
   LOGS="${RUN_DIR}/logs"
   FX="/private/tmp/ntk-uitest-${run_id}"
@@ -184,6 +191,8 @@ in_vm_main() {
     check-build) vm_check_build ;;
     prepare) vm_prepare ;;
     unit) vm_unit "$1" ;;
+    capi-build) vm_capi_build "$1" ;;
+    capi-unit) vm_capi_unit "$1" ;;
     ui) vm_ui "$1" ;;
     privacy-begin) vm_privacy_begin ;;
     privacy-end) vm_privacy_end ;;
@@ -269,6 +278,55 @@ vm_build() {
 }
 
 xctestrun_of() { ls "$1"/Build/Products/*.xctestrun; }
+
+# The C ABI's tests (--capi; C ABI design part 2, 12.1 and 12.5). The variant is one of four: no sanitizer, ASan,
+# TSan, and x86_64 under Rosetta (no sanitizer). Each has its own DerivedData, so that what a variant built is what it
+# runs.
+capi_variant_args() {  # <variant>: the xcodebuild arguments of that variant, one per line
+  case "$1" in
+    normal) echo "-destination"; echo "${DESTINATION}" ;;
+    asan) echo "-destination"; echo "${DESTINATION}"; echo "-enableAddressSanitizer"; echo "YES" ;;
+    tsan) echo "-destination"; echo "${DESTINATION}"; echo "-enableThreadSanitizer"; echo "YES" ;;
+    x86_64) echo "-destination"; echo "platform=macOS,arch=x86_64" ;;
+    *) echo "Error: unknown variant $1" >&2; exit 2 ;;
+  esac
+}
+
+vm_capi_build() {  # <variant>
+  local variant="$1" log args=()
+  while IFS= read -r arg; do args+=("${arg}"); done < <(capi_variant_args "${variant}")
+  [[ ${#args[@]} -gt 0 ]] || exit 2
+  cd "${SRC}"
+  log="${LOGS}/capi-build-${variant}.log"
+  if ! capped_group 2400 - xcodebuild build-for-testing -workspace MacWorkspace.xcworkspace -scheme MacLibraryCApi \
+      "${args[@]}" -derivedDataPath "${DD_CAPI}-${variant}" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+      DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > "${log}" 2>&1; then
+    echo "NTK-VM capi build failed ${variant} errors=$(grep -c ' error: ' "${log}" || true)"
+    exit 1
+  fi
+  if [[ "$(ls "${DD_CAPI}-${variant}"/Build/Products/*.xctestrun 2>/dev/null | wc -l | tr -d ' ')" != "1" ]]; then
+    echo "NTK-VM capi build failed ${variant}: not exactly one .xctestrun"
+    exit 1
+  fi
+  echo "NTK-VM capi build ok ${variant} warnings=$(grep ' warning: ' "${log}" | grep -v appintentsmetadataprocessor | sort -u | wc -l | tr -d ' ')"
+}
+
+vm_capi_unit() {  # <variant>: one JSON record of the variant on stdout (mac_ui_runner.py capi-unit-record)
+  local variant="$1" code=0 args=() products
+  while IFS= read -r arg; do args+=("${arg}"); done < <(capi_variant_args "${variant}")
+  [[ ${#args[@]} -gt 0 ]] || exit 2
+  products="${DD_CAPI}-${variant}/Build/Products/Debug"
+  rm -rf "${RES}/capi-${variant}.xcresult"
+  capped_group 3600 - xcodebuild test-without-building -xctestrun "$(xctestrun_of "${DD_CAPI}-${variant}")" "${args[@]}" \
+    -resultBundlePath "${RES}/capi-${variant}.xcresult" -parallel-testing-enabled NO \
+    > "${LOGS}/capi-${variant}.log" 2>&1 || code=$?
+  vm_xcresult_json "${RES}/capi-${variant}.xcresult" "${RES}/capi-${variant}"
+  xcrun otool -L "${products}/MacLibraryCApi.framework/MacLibraryCApi" > "${LOGS}/capi-${variant}-otool-capi.txt" 2>&1 || true
+  xcrun otool -L "${products}/MacLibrary.framework/MacLibrary" > "${LOGS}/capi-${variant}-otool-library.txt" 2>&1 || true
+  vrunner capi-unit-record --variant "${variant}" \
+    --summary-json "${RES}/capi-${variant}-summary.json" --exit-code "${code}" --log "${LOGS}/capi-${variant}.log" \
+    --otool "${LOGS}/capi-${variant}-otool-capi.txt" --otool "${LOGS}/capi-${variant}-otool-library.txt"
+}
 
 vm_enumerate() {  # <DerivedData> <name>: the tests of that build's .xctestrun, as JSON on stdout
   local dd="$1" name="$2"
@@ -772,6 +830,48 @@ PY
   return "${code}"
 }
 
+# The C ABI's tests in the VM (--capi): the same qualification, hand-over and checks of the copy and the runner as
+# run_vm, then each variant built and run in turn; the runner judges every record and the summary (part 2, 12.5).
+run_vm_capi() {
+  local head mac_tree variant rc
+  head="$(git -C "${ROOT_DIR}" rev-parse HEAD)"
+  mac_tree="$(runner tree-hash --repo "${ROOT_DIR}")"
+  vm_qualify
+  vm_push
+  [[ "$(vm_op tree-hash "${RUN_ID}")" == "${mac_tree}" && "$(git -C "${ROOT_DIR}" rev-parse HEAD)" == "${head}" ]] \
+    || fail "mac/ changed while it was handed to the VM; run again"
+  runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")" --snapshot "${PRIVATE}/runner-files.json" \
+    || fail "the VM's copy of the runner is not the snapshot handed over; run again"
+  vm_op clean "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
+  for variant in ${CAPI_VARIANTS}; do
+    echo "[capi] ${variant}: building (${VM_WHERE}: Xcode $(printf '%s' "${VM_OS}" | cut -f5), ad-hoc)"
+    rc=0; vm_op capi-build "${RUN_ID}" "${variant}" > "${PRIVATE}/capi.out" || rc=$?
+    grep '^NTK-VM' "${PRIVATE}/capi.out" | sed 's/^/  /' || true
+    [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+    if [[ "${rc}" != 0 ]]; then
+      runner capi-not-run --variant "${variant}" --code build | runner capi-accept --results "${CAPI_RESULTS}"
+      continue
+    fi
+    echo "[capi] ${variant}: running"
+    rc=0; vm_op capi-unit "${RUN_ID}" "${variant}" > "${PRIVATE}/capi.out" || rc=$?
+    [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+    if [[ "${rc}" != 0 || -z "$(json_lines "${PRIVATE}/capi.out")" ]]; then
+      runner capi-not-run --variant "${variant}" --code noResult | runner capi-accept --results "${CAPI_RESULTS}"
+    else
+      json_lines "${PRIVATE}/capi.out" | runner capi-accept --results "${CAPI_RESULTS}"
+    fi
+  done
+  VM_FINISHED=1
+  vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" > "${PRIVATE}/finish.out" || true
+  grep '^NTK-VM' "${PRIVATE}/finish.out" | sed 's/^/  /' || true
+  local code=0
+  runner capi-summary --results "${CAPI_RESULTS}" --variants "${CAPI_VARIANTS}" --head "${head}" --mac-tree "${mac_tree}" \
+    --os "$(printf '%s' "${VM_OS}" | cut -f1,2 | tr '\t' ' ')" --xcode "$(printf '%s' "${VM_OS}" | cut -f5)" \
+    --out "${OUT}/capi-summary.json" || code=$?
+  echo "[out] the public results: mac/MacLibraryExample/build/test_mac/${RUN_ID}-${WHERE}/"
+  return "${code}"
+}
+
 # --- This Mac ------------------------------------------------------------------------------------
 
 MAC_PIDFILE=""; MAC_STOPFILE=""
@@ -990,7 +1090,7 @@ main() {
   fail() { echo "Error: $*" >&2; exit 1; }
 
   WHERE=""; VM_NAME=""; FEATURE=""; SKIP_UNIT=0; ALLOW=""; ALLOW_LSREGISTER=0; DRY_RUN=0; APPROVED=""
-  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0
+  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0; CAPI=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --where) WHERE="${2:-}"; shift 2 ;;
@@ -1005,11 +1105,19 @@ main() {
       --name-each-test) NAME_EACH_TEST=1; shift ;;
       --qualification) QUALIFICATION="${2:-}"; shift 2 ;;
       --keep-vm-run) KEEP_VM_RUN=1; shift ;;
+      --capi) CAPI=1; shift ;;
       *) fail "unknown option $1 (see the header of scripts/test_mac.sh)" ;;
     esac
   done
 
   [[ "${WHERE}" == vm || "${WHERE}" == vm26 || "${WHERE}" == mac ]] || fail "--where vm|vm26|mac is required (design 6.3)"
+  if [[ "${CAPI}" == 1 ]]; then
+    # The C ABI's tests run in a VM only, and take nothing that selects the sample's or the library's tests.
+    [[ "${WHERE}" != mac ]] || fail "--capi runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"
+    [[ -z "${FEATURE}" && "${SKIP_UNIT}" == 0 && -z "${ALLOW}" && "${ALLOW_LSREGISTER}" == 0 && "${DRY_RUN}" == 0 \
+       && -z "${APPROVED}" && "${BASELINE}" == 0 && "${NAME_EACH_TEST}" == 0 && -z "${QUALIFICATION}" ]] || \
+      fail "--capi takes no other option but --where, --vm and --keep-vm-run"
+  fi
   # The VM of the run: vm26 is the macOS 26 VM; vm and this Mac's enumeration are the macOS 15 VM (D-21 revised
   # 2026-11-28). The runner qualifies it by that profile (its UUID, OS and Xcode), whatever --vm names.
   VM_WHERE=vm; [[ "${WHERE}" == vm26 ]] && VM_WHERE=vm26
@@ -1066,7 +1174,12 @@ main() {
   RESULTS="${OUT}/results.jsonl"
   : > "${RESULTS}"
   echo "[run] ${RUN_ID} (${WHERE})"
-  if [[ "${WHERE}" != mac ]]; then
+  if [[ "${CAPI}" == 1 ]]; then
+    CAPI_RESULTS="${OUT}/capi-results.jsonl"
+    : > "${CAPI_RESULTS}"
+    CAPI_VARIANTS="normal asan tsan x86_64"
+    run_vm_capi
+  elif [[ "${WHERE}" != mac ]]; then
     run_vm
   else
     run_mac

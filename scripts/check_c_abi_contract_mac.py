@@ -54,20 +54,9 @@ import sys
 import check_c_abi_contract_ios as engine
 from check_c_abi_contract_ios import NUMBER_OSES, WINDOWS_COMMON
 
-# The functions of the headers that have no entry yet. TB-1 lists here every
-# function it declares without an entry, and TB-8 empties it (part 2, 13).
+# The functions of the headers that have no entry yet. TB-1 listed every function it
+# declared without an entry, TB-2 took out Common.h's, and TB-8 empties it (part 2, 13).
 NOT_IMPLEMENTED_YET = (
-    "ntk_version",
-    "ntk_last_system_code",
-    "ntk_string_data",
-    "ntk_string_size",
-    "ntk_string_free",
-    "ntk_bytes_data",
-    "ntk_bytes_size",
-    "ntk_bytes_free",
-    "ntk_string_list_count",
-    "ntk_string_list_at",
-    "ntk_string_list_free",
     "ntk_clipboard_copy_async",
     "ntk_clipboard_append_async",
     "ntk_clipboard_read_async",

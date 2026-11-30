@@ -16,6 +16,11 @@ Two ways to run (6.3):
        VM, the build of this Mac is checked against it), and the user approves every run
        (--dry-run writes the list with a one-time ID, --approved consumes it in a ledger).
 
+The C ABI's tests (test_mac.sh --capi; C ABI design part 2, 12.1 and 12.5) run in a VM only, by the same
+qualification and hand-over: MacLibraryCApiTests and MacLibraryCApiHostlessTests in four variants (no sanitizer,
+ASan, TSan, x86_64 under Rosetta). capi-unit-record judges a variant in the VM, capi-accept re-checks its record on
+this Mac, and capi-summary decides the run.
+
 This module must run on the VM's /usr/bin/python3 (3.9): no `match`, no `X | Y` types.
 
 Updating the pinned hashes (TRUSTED_FILES, FROZEN_FILES): only after a review of the change by
@@ -4154,6 +4159,159 @@ def latest_baseline(baseline_dir, where):
     return max(candidates)[1] if candidates else None
 
 
+# --- The C ABI's tests in the VM (test_mac.sh --capi; C ABI design part 2, 12.1 and 12.5) -------------------------
+
+# The four ways MacLibraryCApiTests and MacLibraryCApiHostlessTests run, in this order: no sanitizer, ASan, TSan, and
+# x86_64 under Rosetta (no sanitizer).
+CAPI_VARIANTS = ("normal", "asan", "tsan", "x86_64")
+# The runtime a framework built with the variant loads (otool -L), macOS's names.
+CAPI_SANITIZER_RUNTIME = {"asan": "libclang_rt.asan_osx_dynamic.dylib", "tsan": "libclang_rt.tsan_osx_dynamic.dylib"}
+_ANY_SANITIZER_RUNTIME = re.compile(r"libclang_rt\.\w*san\w*\.dylib")
+# What a sanitizer prints when it reports (compiler-rt's own forms), as scripts/ios_capi_runner.py reads them.
+_CAPI_SANITIZER = r"(?:Address|Thread|UndefinedBehavior|Leak)Sanitizer"
+CAPI_SANITIZER_REPORT = re.compile(
+    r"(?:ERROR|WARNING): " + _CAPI_SANITIZER + r"|SUMMARY: " + _CAPI_SANITIZER + r"|" + _CAPI_SANITIZER + r":DEADLYSIGNAL"
+    + r"|" + _CAPI_SANITIZER + r": CHECK failed:" + r"|FATAL: " + _CAPI_SANITIZER
+    + r"|FATAL: Memory layout is incompatible with TSan" + r"|ThreadSanitizer: reported [1-9]\d* warnings?"
+    + r"|==\d+==ERROR:" + r"|: runtime error: ")
+# The reasons a variant failed. Only these names leave the VM: a sanitizer's lines and the test output can hold
+# paths of the VM, so they stay in its run folder (3.4).
+CAPI_CODES = ("build", "noResult", "exit", "summary", "failedTests", "skippedTests", "noTests", "sanitizer", "runtime",
+              "otool")
+
+
+def capi_unit_record(variant, exit_code, summary_text, log_text, otool_texts):
+    """One variant's record: PASS when xcodebuild ended with 0, the summary has every test passed and none skipped,
+    the log has no sanitizer report, and both frameworks load the variant's sanitizer runtime and no other."""
+    if variant not in CAPI_VARIANTS:
+        raise RunnerError(f"unknown variant {variant}")
+    codes, tests = [], 0
+    if exit_code != 0:
+        codes.append("exit")
+    try:
+        summary = json.loads(summary_text) if summary_text is not None else None
+    except ValueError:
+        summary = None
+    if not isinstance(summary, dict):
+        codes.append("summary")
+    else:
+        total = summary.get("totalTestCount")
+        if not isinstance(total, int) or total <= 0:
+            codes.append("noTests")
+        else:
+            tests = total
+            if summary.get("passedTests") != total or summary.get("failedTests", 0) != 0 or summary.get("result") != "Passed":
+                codes.append("failedTests")
+            if summary.get("skippedTests", 0) != 0 or summary.get("expectedFailures", 0) != 0:
+                codes.append("skippedTests")
+    if log_text is None or any(CAPI_SANITIZER_REPORT.search(line) for line in log_text.splitlines()):
+        codes.append("sanitizer")
+    wanted = [CAPI_SANITIZER_RUNTIME[variant]] if variant in CAPI_SANITIZER_RUNTIME else []
+    if len(otool_texts) != 2 or any(text is None for text in otool_texts):
+        codes.append("otool")
+    elif any(sorted(set(_ANY_SANITIZER_RUNTIME.findall(text))) != wanted for text in otool_texts):
+        codes.append("runtime")
+    return {"variant": variant, "status": "FAIL" if codes else "PASS", "tests": tests, "codes": codes}
+
+
+def capi_record(record):
+    """The record exactly as it may leave the VM, or RunnerError: these keys and these values only."""
+    if not isinstance(record, dict) or set(record) != {"variant", "status", "tests", "codes"}:
+        raise RunnerError("a C ABI record with keys outside its form")
+    if record["variant"] not in CAPI_VARIANTS or record["status"] not in ("PASS", "FAIL"):
+        raise RunnerError("a C ABI record with an unknown variant or status")
+    if type(record["tests"]) is not int or record["tests"] < 0:
+        raise RunnerError("a C ABI record whose test count is not a count")
+    codes = record["codes"]
+    if not isinstance(codes, list) or not all(code in CAPI_CODES for code in codes) or len(set(codes)) != len(codes):
+        raise RunnerError("a C ABI record with a code outside its form")
+    if (record["status"] == "PASS") != (not codes):
+        raise RunnerError("a C ABI record whose status and codes disagree")
+    return dict(record)
+
+
+def capi_summary(records, variants):
+    """(passed, lines): every variant once, in order, each PASS, and all with the same number of tests (the same
+    tests ran four ways)."""
+    lines, passed = [], True
+    by_variant = {}
+    for record in records:
+        if record["variant"] in by_variant:
+            lines.append(f"FAIL {record['variant']}: recorded twice")
+            passed = False
+        by_variant[record["variant"]] = record
+    for variant in variants:
+        record = by_variant.get(variant)
+        if record is None:
+            lines.append(f"FAIL {variant}: no record")
+            passed = False
+            continue
+        detail = f" ({' '.join(record['codes'])})" if record["codes"] else ""
+        lines.append(f"{record['status']} {variant}: {record['tests']} tests{detail}")
+        passed = passed and record["status"] == "PASS"
+    extra = sorted(set(by_variant) - set(variants))
+    if extra:
+        lines.append(f"FAIL records of variants not run: {', '.join(extra)}")
+        passed = False
+    counts = {by_variant[v]["tests"] for v in variants if v in by_variant}
+    if len(counts) > 1:
+        lines.append(f"FAIL the variants ran different numbers of tests: {sorted(counts)}")
+        passed = False
+    return passed, lines
+
+
+def _optional_text(path):
+    p = pathlib.Path(path)
+    return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else None
+
+
+def cmd_capi_unit_record(args):
+    record = capi_unit_record(args.variant, args.exit_code, _optional_text(args.summary_json), _optional_text(args.log),
+                              [_optional_text(path) for path in args.otool or []])
+    print(json.dumps(capi_record(record)))
+    return 0
+
+
+def cmd_capi_not_run(args):
+    if args.code not in ("build", "noResult"):
+        raise RunnerError("unknown reason")
+    print(json.dumps(capi_record({"variant": args.variant, "status": "FAIL", "tests": 0, "codes": [args.code]})))
+    return 0
+
+
+def cmd_capi_accept(args):
+    """Re-checks the records that came back from the VM before they are kept: a line outside the form stops the run."""
+    count = 0
+    with open(args.results, "a", encoding="utf-8") as out:
+        for line in sys.stdin:
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                record = capi_record(json.loads(line))
+            except ValueError as e:
+                raise RunnerError(f"a C ABI result line that is not JSON ({e})")
+            out.write(json.dumps(record, sort_keys=True) + "\n")
+            count += 1
+            detail = f" ({' '.join(record['codes'])})" if record["codes"] else ""
+            print(f"  {record['status']} {record['variant']}: {record['tests']} tests{detail}")
+    if count != 1:
+        raise RunnerError(f"{count} C ABI records for one variant")
+    return 0
+
+
+def cmd_capi_summary(args):
+    records = [capi_record(json.loads(line)) for line in open(args.results, encoding="utf-8") if line.strip()]
+    variants = args.variants.split()
+    passed, lines = capi_summary(records, variants)
+    for line in lines:
+        print(f"  {line}")
+    _write_json(args.out, {"head": args.head, "macTree": args.mac_tree, "os": args.os, "xcode": args.xcode,
+                           "variants": variants, "records": records, "passed": passed})
+    print(f"[capi] {'PASS' if passed else 'FAIL'}")
+    return 0 if passed else 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -4411,6 +4569,33 @@ def main(argv=None):
     p.add_argument("--approved")
     p.add_argument("--save-baseline", action="store_true")
     p.set_defaults(func=cmd_summary)
+
+    p = sub.add_parser("capi-unit-record")
+    p.add_argument("--variant", required=True, choices=CAPI_VARIANTS)
+    p.add_argument("--summary-json", required=True)
+    p.add_argument("--exit-code", required=True, type=int)
+    p.add_argument("--log", required=True)
+    p.add_argument("--otool", action="append")
+    p.set_defaults(func=cmd_capi_unit_record)
+
+    p = sub.add_parser("capi-not-run")
+    p.add_argument("--variant", required=True, choices=CAPI_VARIANTS)
+    p.add_argument("--code", required=True, choices=("build", "noResult"))
+    p.set_defaults(func=cmd_capi_not_run)
+
+    p = sub.add_parser("capi-accept")
+    p.add_argument("--results", required=True)
+    p.set_defaults(func=cmd_capi_accept)
+
+    p = sub.add_parser("capi-summary")
+    p.add_argument("--results", required=True)
+    p.add_argument("--variants", required=True)
+    p.add_argument("--head", required=True)
+    p.add_argument("--mac-tree", required=True)
+    p.add_argument("--os", required=True)
+    p.add_argument("--xcode", required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=cmd_capi_summary)
 
     args = parser.parse_args(argv)
     try:

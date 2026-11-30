@@ -2807,3 +2807,117 @@ class ShellOrder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CApiRuns(unittest.TestCase):
+    """test_mac.sh --capi (C ABI design part 2, 12.1 and 12.5): a variant's record, its form, and the summary."""
+
+    SUMMARY = json.dumps({"result": "Passed", "totalTestCount": 40, "passedTests": 40, "failedTests": 0, "skippedTests": 0,
+                          "expectedFailures": 0})
+    PLAIN = "\t@rpath/MacLibrary.framework/Versions/A/MacLibrary\n\t/usr/lib/libSystem.B.dylib\n"
+
+    def otool(self, runtime=None):
+        text = self.PLAIN + (f"\t@rpath/{runtime} (compatibility version 0.0.0)\n" if runtime else "")
+        return [text, text]
+
+    def record(self, variant="normal", exit_code=0, summary=None, log="Test Suite 'All tests' passed\n", otool=None):
+        return r.capi_unit_record(variant, exit_code, self.SUMMARY if summary is None else summary, log,
+                                  self.otool() if otool is None else otool)
+
+    def test_a_variant_that_passed(self):
+        self.assertEqual(self.record(), {"variant": "normal", "status": "PASS", "tests": 40, "codes": []})
+        for variant, runtime in (("asan", "libclang_rt.asan_osx_dynamic.dylib"), ("tsan", "libclang_rt.tsan_osx_dynamic.dylib")):
+            with self.subTest(variant=variant):
+                self.assertEqual(self.record(variant, otool=self.otool(runtime))["codes"], [])
+        self.assertEqual(self.record("x86_64")["codes"], [])
+
+    def test_each_way_a_variant_fails(self):
+        failing = dict(json.loads(self.SUMMARY), passedTests=39, failedTests=1, result="Failed")
+        skipped = dict(json.loads(self.SUMMARY), skippedTests=1)
+        cases = {
+            "exit": self.record(exit_code=65),
+            "summary": self.record(summary="not json"),
+            "noTests": self.record(summary=json.dumps({"result": "Passed", "totalTestCount": 0})),
+            "failedTests": self.record(summary=json.dumps(failing)),
+            "skippedTests": self.record(summary=json.dumps(skipped)),
+            "sanitizer": self.record(log="==123==ERROR: AddressSanitizer: heap-use-after-free\n"),
+            "runtime": self.record("asan"),
+            "otool": self.record(otool=[self.PLAIN]),
+        }
+        for code, record in cases.items():
+            with self.subTest(code=code):
+                self.assertEqual(record["status"], "FAIL")
+                self.assertIn(code, record["codes"])
+        self.assertIn("runtime", self.record("normal", otool=self.otool("libclang_rt.tsan_osx_dynamic.dylib"))["codes"])
+        self.assertIn("sanitizer", self.record(log=None)["codes"], "a missing log is not a clean one")
+        self.assertIn("sanitizer", self.record(log="ThreadSanitizer: reported 2 warnings\n")["codes"])
+        self.assertIn("summary", r.capi_unit_record("normal", 0, None, "", self.otool())["codes"])
+        with self.assertRaises(r.RunnerError):
+            r.capi_unit_record("ubsan", 0, self.SUMMARY, "", self.otool())
+
+    def test_only_the_form_of_a_record_leaves_the_vm(self):
+        good = {"variant": "asan", "status": "PASS", "tests": 3, "codes": []}
+        self.assertEqual(r.capi_record(good), good)
+        for bad in (dict(good, detail="/Users/x"), dict(good, variant="ubsan"), dict(good, status="OK"), dict(good, tests=-1),
+                    dict(good, tests=True), dict(good, codes=["exit"]), dict(good, status="FAIL"),
+                    dict(good, status="FAIL", codes=["a path"]), dict(good, status="FAIL", codes=["exit", "exit"]), []):
+            with self.subTest(bad=bad):
+                with self.assertRaises(r.RunnerError):
+                    r.capi_record(bad)
+
+    def test_the_summary_wants_every_variant_once_passed_with_the_same_count(self):
+        variants = list(r.CAPI_VARIANTS)
+        passed = [{"variant": v, "status": "PASS", "tests": 40, "codes": []} for v in variants]
+        self.assertEqual(r.capi_summary(passed, variants)[0], True)
+        for records in (passed[:3], passed + passed[:1], passed[:3] + [dict(passed[3], tests=39)],
+                        passed[:3] + [dict(passed[3], status="FAIL", codes=["exit"])]):
+            with self.subTest(records=records):
+                self.assertEqual(r.capi_summary(records, variants)[0], False)
+        self.assertFalse(r.capi_summary(passed, variants[:3])[0], "a record of a variant that was not run")
+
+    def test_accept_keeps_one_record_and_refuses_anything_else(self):
+        with tempfile.TemporaryDirectory() as folder:
+            results = pathlib.Path(folder) / "capi.jsonl"
+            line = json.dumps({"variant": "tsan", "status": "PASS", "tests": 2, "codes": []})
+            with StdinText("NTK-VM noise\n" + line + "\n"), redirect_stdout(io.StringIO()):
+                self.assertEqual(r.main(["capi-accept", "--results", str(results)]), 0)
+            self.assertEqual(json.loads(results.read_text())["variant"], "tsan")
+            for text in ("", line + "\n" + line + "\n", "{not json}\n", json.dumps({"variant": "tsan"}) + "\n"):
+                with self.subTest(text=text):
+                    with StdinText(text), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                        self.assertNotEqual(r.main(["capi-accept", "--results", str(results)]), 0)
+
+    def test_the_shell_runs_the_capi_in_a_vm_only_and_alone(self):
+        text = SCRIPT.read_text()
+        main = function_body(text, "main")
+        self.assertIn('fail "--capi runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"', main)
+        self.assertIn('fail "--capi takes no other option but --where, --vm and --keep-vm-run"', main)
+        self.assertLess(main.index('if [[ "${CAPI}" == 1 ]]; then\n    CAPI_RESULTS'), main.index("    run_vm\n"))
+        body = function_body(text, "run_vm_capi")
+        # The same order as run_vm: the copy and the runner checked before anything is built.
+        self.assertLess(body.index("vm_push"), body.index('"$(vm_op tree-hash "${RUN_ID}")" == "${mac_tree}"'))
+        self.assertLess(body.index("runner-hashes-match"), body.index("vm_op clean"))
+        self.assertLess(body.index("vm_op clean"), body.index("vm_op capi-build"))
+        self.assertEqual(body.count('[[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"'), 2)
+        self.assertIn('runner capi-summary --results "${CAPI_RESULTS}"', body)
+        for name in ("vm_capi_build", "vm_capi_unit"):
+            self.assertIn("capped_group ", function_body(text, name))
+        self.assertIn("capi-build) vm_capi_build", text)
+        self.assertIn("capi-unit) vm_capi_unit", text)
+        self.assertEqual(sorted(r.CAPI_VARIANTS), sorted('normal asan tsan x86_64'.split()))
+        self.assertIn('CAPI_VARIANTS="normal asan tsan x86_64"', main)
+
+
+class StdinText:
+    """sys.stdin as the given text for the duration."""
+
+    def __init__(self, text):
+        self.text = text
+
+    def __enter__(self):
+        self.saved = sys.stdin
+        sys.stdin = io.StringIO(self.text)
+
+    def __exit__(self, *exc):
+        sys.stdin = self.saved
+        return False

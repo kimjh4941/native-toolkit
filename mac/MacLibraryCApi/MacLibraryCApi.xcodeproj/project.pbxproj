@@ -6,15 +6,6 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		MA1C00012F0B000100A1B2C3 /* Common.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00022F0B000100A1B2C3 /* Common.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		MA1C00032F0B000100A1B2C3 /* Clipboard.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00042F0B000100A1B2C3 /* Clipboard.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		MA1C00052F0B000100A1B2C3 /* Dialog.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00062F0B000100A1B2C3 /* Dialog.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		MA1C00072F0B000100A1B2C3 /* Notification.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00082F0B000100A1B2C3 /* Notification.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		MA1C00092F0B000100A1B2C3 /* Share.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C000A2F0B000100A1B2C3 /* Share.h */; settings = {ATTRIBUTES = (Public, ); }; };
-		MA1C000B2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXAggregateTarget section */
 		MA1C00412F0B000100A1B2C3 /* MacLibraryCApiHeadersLink */ = {
 			isa = PBXAggregateTarget;
@@ -29,6 +20,27 @@
 		};
 /* End PBXAggregateTarget section */
 
+/* Begin PBXBuildFile section */
+		MA1C00012F0B000100A1B2C3 /* Common.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00022F0B000100A1B2C3 /* Common.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		MA1C00032F0B000100A1B2C3 /* Clipboard.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00042F0B000100A1B2C3 /* Clipboard.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		MA1C00052F0B000100A1B2C3 /* Dialog.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00062F0B000100A1B2C3 /* Dialog.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		MA1C00072F0B000100A1B2C3 /* Notification.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C00082F0B000100A1B2C3 /* Notification.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		MA1C00092F0B000100A1B2C3 /* Share.h in Headers */ = {isa = PBXBuildFile; fileRef = MA1C000A2F0B000100A1B2C3 /* Share.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		MA1C000B2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; };
+		MA1C010E2F0B000100A1B2C3 /* MacLibraryCApi.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */; };
+		MA1C010F2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; };
+		MA1C01102F0B000100A1B2C3 /* MacLibraryCApi.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		MA1C01112F0B000100A1B2C3 /* MacLibrary.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		MA1C012E2F0B000100A1B2C3 /* MacLibraryCApi.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */; };
+		MA1C012F2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; };
+		MA1C014E2F0B000100A1B2C3 /* MacLibraryCApi.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */; };
+		MA1C014F2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; };
+		MA1C016E2F0B000100A1B2C3 /* MacLibraryCApi.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */; };
+		MA1C016F2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; };
+		MA1C01702F0B000100A1B2C3 /* MacLibraryCApi.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		MA1C01712F0B000100A1B2C3 /* MacLibrary.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		MA1C00462F0B000100A1B2C3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -37,7 +49,69 @@
 			remoteGlobalIDString = MA1C00412F0B000100A1B2C3;
 			remoteInfo = MacLibraryCApiHeadersLink;
 		};
+		MA1C010B2F0B000100A1B2C3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = MA1C00142F0B000100A1B2C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = MA1C00152F0B000100A1B2C3;
+			remoteInfo = MacLibraryCApi;
+		};
+		MA1C012B2F0B000100A1B2C3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = MA1C00142F0B000100A1B2C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = MA1C00152F0B000100A1B2C3;
+			remoteInfo = MacLibraryCApi;
+		};
+		MA1C012D2F0B000100A1B2C3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = MA1C00142F0B000100A1B2C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = MA1C01002F0B000100A1B2C3;
+			remoteInfo = MacLibraryCApiTestHost;
+		};
+		MA1C014B2F0B000100A1B2C3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = MA1C00142F0B000100A1B2C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = MA1C00152F0B000100A1B2C3;
+			remoteInfo = MacLibraryCApi;
+		};
+		MA1C016B2F0B000100A1B2C3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = MA1C00142F0B000100A1B2C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = MA1C00152F0B000100A1B2C3;
+			remoteInfo = MacLibraryCApi;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		MA1C01062F0B000100A1B2C3 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				MA1C01102F0B000100A1B2C3 /* MacLibraryCApi.framework in Embed Frameworks */,
+				MA1C01112F0B000100A1B2C3 /* MacLibrary.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01662F0B000100A1B2C3 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				MA1C01702F0B000100A1B2C3 /* MacLibraryCApi.framework in Embed Frameworks */,
+				MA1C01712F0B000100A1B2C3 /* MacLibrary.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		MA1C00022F0B000100A1B2C3 /* Common.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Common.h; sourceTree = "<group>"; };
@@ -47,6 +121,10 @@
 		MA1C000A2F0B000100A1B2C3 /* Share.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Share.h; sourceTree = "<group>"; };
 		MA1C000C2F0B000100A1B2C3 /* MacLibrary.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = MacLibrary.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = MacLibraryCApi.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		MA1C01012F0B000100A1B2C3 /* MacLibraryCApiTestHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacLibraryCApiTestHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		MA1C01212F0B000100A1B2C3 /* MacLibraryCApiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacLibraryCApiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		MA1C01412F0B000100A1B2C3 /* MacLibraryCApiHostlessTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacLibraryCApiHostlessTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		MA1C01612F0B000100A1B2C3 /* MacLibraryCApiUITestApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacLibraryCApiUITestApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -69,6 +147,30 @@
 			path = MacLibraryCApi;
 			sourceTree = "<group>";
 		};
+		MA1C01022F0B000100A1B2C3 /* MacLibraryCApiTestHost */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = MacLibraryCApiTestHost;
+			path = ../MacLibraryCApiTestHost;
+			sourceTree = "<group>";
+		};
+		MA1C01222F0B000100A1B2C3 /* MacLibraryCApiTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = MacLibraryCApiTests;
+			path = ../MacLibraryCApiTests;
+			sourceTree = "<group>";
+		};
+		MA1C01422F0B000100A1B2C3 /* MacLibraryCApiHostlessTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = MacLibraryCApiHostlessTests;
+			path = ../MacLibraryCApiHostlessTests;
+			sourceTree = "<group>";
+		};
+		MA1C01622F0B000100A1B2C3 /* MacLibraryCApiUITestApp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = MacLibraryCApiUITestApp;
+			path = ../MacLibraryCApiUITestApp;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,6 +182,41 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		MA1C01042F0B000100A1B2C3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01242F0B000100A1B2C3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				MA1C012E2F0B000100A1B2C3 /* MacLibraryCApi.framework in Frameworks */,
+				MA1C012F2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01442F0B000100A1B2C3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				MA1C014E2F0B000100A1B2C3 /* MacLibraryCApi.framework in Frameworks */,
+				MA1C014F2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01642F0B000100A1B2C3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				MA1C016E2F0B000100A1B2C3 /* MacLibraryCApi.framework in Frameworks */,
+				MA1C016F2F0B000100A1B2C3 /* MacLibrary.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -88,6 +225,10 @@
 			children = (
 				MA1C00242F0B000100A1B2C3 /* NativeToolkitC */,
 				MA1C001D2F0B000100A1B2C3 /* MacLibraryCApi */,
+				MA1C01022F0B000100A1B2C3 /* MacLibraryCApiTestHost */,
+				MA1C01222F0B000100A1B2C3 /* MacLibraryCApiTests */,
+				MA1C01422F0B000100A1B2C3 /* MacLibraryCApiHostlessTests */,
+				MA1C01622F0B000100A1B2C3 /* MacLibraryCApiUITestApp */,
 				MA1C00252F0B000100A1B2C3 /* Frameworks */,
 				MA1C00262F0B000100A1B2C3 /* Products */,
 			);
@@ -118,6 +259,10 @@
 			isa = PBXGroup;
 			children = (
 				MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */,
+				MA1C01012F0B000100A1B2C3 /* MacLibraryCApiTestHost.app */,
+				MA1C01212F0B000100A1B2C3 /* MacLibraryCApiTests.xctest */,
+				MA1C01412F0B000100A1B2C3 /* MacLibraryCApiHostlessTests.xctest */,
+				MA1C01612F0B000100A1B2C3 /* MacLibraryCApiUITestApp.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -164,6 +309,101 @@
 			productReference = MA1C00102F0B000100A1B2C3 /* MacLibraryCApi.framework */;
 			productType = "com.apple.product-type.framework";
 		};
+		MA1C01002F0B000100A1B2C3 /* MacLibraryCApiTestHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = MA1C01072F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiTestHost" */;
+			buildPhases = (
+				MA1C01032F0B000100A1B2C3 /* Sources */,
+				MA1C01042F0B000100A1B2C3 /* Frameworks */,
+				MA1C01052F0B000100A1B2C3 /* Resources */,
+				MA1C01062F0B000100A1B2C3 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				MA1C010A2F0B000100A1B2C3 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				MA1C01022F0B000100A1B2C3 /* MacLibraryCApiTestHost */,
+			);
+			name = MacLibraryCApiTestHost;
+			packageProductDependencies = (
+			);
+			productName = MacLibraryCApiTestHost;
+			productReference = MA1C01012F0B000100A1B2C3 /* MacLibraryCApiTestHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+		MA1C01202F0B000100A1B2C3 /* MacLibraryCApiTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = MA1C01272F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiTests" */;
+			buildPhases = (
+				MA1C01232F0B000100A1B2C3 /* Sources */,
+				MA1C01242F0B000100A1B2C3 /* Frameworks */,
+				MA1C01252F0B000100A1B2C3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				MA1C012A2F0B000100A1B2C3 /* PBXTargetDependency */,
+				MA1C012C2F0B000100A1B2C3 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				MA1C01222F0B000100A1B2C3 /* MacLibraryCApiTests */,
+			);
+			name = MacLibraryCApiTests;
+			packageProductDependencies = (
+			);
+			productName = MacLibraryCApiTests;
+			productReference = MA1C01212F0B000100A1B2C3 /* MacLibraryCApiTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		MA1C01402F0B000100A1B2C3 /* MacLibraryCApiHostlessTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = MA1C01472F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiHostlessTests" */;
+			buildPhases = (
+				MA1C01432F0B000100A1B2C3 /* Sources */,
+				MA1C01442F0B000100A1B2C3 /* Frameworks */,
+				MA1C01452F0B000100A1B2C3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				MA1C014A2F0B000100A1B2C3 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				MA1C01422F0B000100A1B2C3 /* MacLibraryCApiHostlessTests */,
+			);
+			name = MacLibraryCApiHostlessTests;
+			packageProductDependencies = (
+			);
+			productName = MacLibraryCApiHostlessTests;
+			productReference = MA1C01412F0B000100A1B2C3 /* MacLibraryCApiHostlessTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		MA1C01602F0B000100A1B2C3 /* MacLibraryCApiUITestApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = MA1C01672F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiUITestApp" */;
+			buildPhases = (
+				MA1C01632F0B000100A1B2C3 /* Sources */,
+				MA1C01642F0B000100A1B2C3 /* Frameworks */,
+				MA1C01652F0B000100A1B2C3 /* Resources */,
+				MA1C01662F0B000100A1B2C3 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				MA1C016A2F0B000100A1B2C3 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				MA1C01622F0B000100A1B2C3 /* MacLibraryCApiUITestApp */,
+			);
+			name = MacLibraryCApiUITestApp;
+			packageProductDependencies = (
+			);
+			productName = MacLibraryCApiUITestApp;
+			productReference = MA1C01612F0B000100A1B2C3 /* MacLibraryCApiUITestApp.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -178,6 +418,19 @@
 						CreatedOnToolsVersion = 26.6;
 					};
 					MA1C00412F0B000100A1B2C3 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					MA1C01002F0B000100A1B2C3 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					MA1C01202F0B000100A1B2C3 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = MA1C01002F0B000100A1B2C3;
+					};
+					MA1C01402F0B000100A1B2C3 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					MA1C01602F0B000100A1B2C3 = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -198,6 +451,10 @@
 			targets = (
 				MA1C00152F0B000100A1B2C3 /* MacLibraryCApi */,
 				MA1C00412F0B000100A1B2C3 /* MacLibraryCApiHeadersLink */,
+				MA1C01002F0B000100A1B2C3 /* MacLibraryCApiTestHost */,
+				MA1C01202F0B000100A1B2C3 /* MacLibraryCApiTests */,
+				MA1C01402F0B000100A1B2C3 /* MacLibraryCApiHostlessTests */,
+				MA1C01602F0B000100A1B2C3 /* MacLibraryCApiUITestApp */,
 			);
 		};
 /* End PBXProject section */
@@ -207,6 +464,39 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01052F0B000100A1B2C3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01252F0B000100A1B2C3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01452F0B000100A1B2C3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01652F0B000100A1B2C3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -240,6 +530,39 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01032F0B000100A1B2C3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01232F0B000100A1B2C3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01432F0B000100A1B2C3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		MA1C01632F0B000100A1B2C3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -250,6 +573,31 @@
 			isa = PBXTargetDependency;
 			target = MA1C00412F0B000100A1B2C3 /* MacLibraryCApiHeadersLink */;
 			targetProxy = MA1C00462F0B000100A1B2C3 /* PBXContainerItemProxy */;
+		};
+		MA1C010A2F0B000100A1B2C3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = MA1C00152F0B000100A1B2C3 /* MacLibraryCApi */;
+			targetProxy = MA1C010B2F0B000100A1B2C3 /* PBXContainerItemProxy */;
+		};
+		MA1C012A2F0B000100A1B2C3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = MA1C00152F0B000100A1B2C3 /* MacLibraryCApi */;
+			targetProxy = MA1C012B2F0B000100A1B2C3 /* PBXContainerItemProxy */;
+		};
+		MA1C012C2F0B000100A1B2C3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = MA1C01002F0B000100A1B2C3 /* MacLibraryCApiTestHost */;
+			targetProxy = MA1C012D2F0B000100A1B2C3 /* PBXContainerItemProxy */;
+		};
+		MA1C014A2F0B000100A1B2C3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = MA1C00152F0B000100A1B2C3 /* MacLibraryCApi */;
+			targetProxy = MA1C014B2F0B000100A1B2C3 /* PBXContainerItemProxy */;
+		};
+		MA1C016A2F0B000100A1B2C3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = MA1C00152F0B000100A1B2C3 /* MacLibraryCApi */;
+			targetProxy = MA1C016B2F0B000100A1B2C3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -444,6 +792,166 @@
 			};
 			name = Release;
 		};
+		MA1C01082F0B000100A1B2C3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiTestHost;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		MA1C01092F0B000100A1B2C3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiTestHost;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		MA1C01282F0B000100A1B2C3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MacLibraryCApiTestHost.app/Contents/MacOS/MacLibraryCApiTestHost";
+			};
+			name = Debug;
+		};
+		MA1C01292F0B000100A1B2C3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MacLibraryCApiTestHost.app/Contents/MacOS/MacLibraryCApiTestHost";
+			};
+			name = Release;
+		};
+		MA1C01482F0B000100A1B2C3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiHostlessTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		MA1C01492F0B000100A1B2C3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiHostlessTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		MA1C01682F0B000100A1B2C3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		MA1C01692F0B000100A1B2C3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -470,6 +978,42 @@
 			buildConfigurations = (
 				MA1C00432F0B000100A1B2C3 /* Debug */,
 				MA1C00442F0B000100A1B2C3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		MA1C01072F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiTestHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				MA1C01082F0B000100A1B2C3 /* Debug */,
+				MA1C01092F0B000100A1B2C3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		MA1C01272F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				MA1C01282F0B000100A1B2C3 /* Debug */,
+				MA1C01292F0B000100A1B2C3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		MA1C01472F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiHostlessTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				MA1C01482F0B000100A1B2C3 /* Debug */,
+				MA1C01492F0B000100A1B2C3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		MA1C01672F0B000100A1B2C3 /* Build configuration list for PBXNativeTarget "MacLibraryCApiUITestApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				MA1C01682F0B000100A1B2C3 /* Debug */,
+				MA1C01692F0B000100A1B2C3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
