@@ -1230,3 +1230,99 @@ host から 5 秒おきに VM の中を見た。
 - 止めた後に、VM の中で走っていたランナーの残り（`--in-vm` の bash）を止め、VM の回のフォルダーと失敗の結果の束を消した。
 - worktree を消した。
 - 26 の VM は止めた。15 には触れていない。
+
+### 2 回目（2026-11-30〜12-01、木は `30a6a18c` と `6474110c` の worktree）
+
+`--capi` と `--capi-ui` は `30a6a18c` で流した。サンプルの `--baseline` と smoke は、止めて直した後の `6474110c` で流し直した。`mac/` は `30a6a18c` から変わっていない。VM は 1 台ずつ、26 → 15 の順。
+
+#### 保存した基準（作業の木の `scripts/` に写した）
+
+| ファイル | 中身 |
+|---|---|
+| `test_mac.baseline.vm26-26.6.2.json` | 新しい基準。11-29 の基準は `test_mac.baseline.vm26-26.6.2.2026-11-29.json` に改名して残した |
+| `test_mac.baseline.vm-15.8.3.json` | 新しい基準。11-29 の基準は `test_mac.baseline.vm-15.8.3.2026-11-29.json` に改名して残した |
+| `test_mac.capi-ui.baseline.vm26-26.6.2.json` | 新しくできた（capi-ui の基準は初めて） |
+| `test_mac.capi-ui.baseline.vm-15.8.3.json` | **保存できていない**（下の CD1） |
+
+- 2 つの改名したファイルは、HEAD の基準と byte で同じことを確かめた。
+- 基準の中に、この Mac の名前やパスは無い。
+
+#### サンプルと MacLibrary の全件（`--baseline`）
+
+| VM・木 | 結果 | 前の基準（11-29、head `6ea81ea2`）との差 | 基準 |
+|---|---|---|---|
+| 26・`30a6a18c` | 665 件中 664 件 | changed 1（D8）、added 197、removed 10 | 保存されない（失敗と lost） |
+| 26・`6474110c` | 665 件すべて通った | changed 0、added 197、removed 10（10 件とも `removed allowed`） | 保存した（38 回の xcodebuild、除外 7） |
+| 15・`6474110c` | 662 件すべて通った | changed 0、added 197、removed 10（10 件とも `removed allowed`） | 保存した（40 回の xcodebuild、除外 10） |
+
+- **`removed allowed` の 10 件**（`6474110c` の許しの表）:
+  - 名前を変えたもの: `ClipboardErrorTests/noBridgeCollision`
+  - 移したもの: `ClipboardLogAuditTests` の 3 件（今は `LibraryLogAuditTests`）
+  - 消したもの: `NotificationDomainErrorTests` の 5 件、`ShareErrorTests/unknownHasCode1499`
+- **新しい基準の数**:
+
+  | VM | 対象 | 実行 | 除外 | MacLibraryTests | MacLibraryExampleTests | UI の内訳（Common / Notification / Dialog / Clipboard / Share） |
+  |---|---|---|---|---|---|---|
+  | 26 | 128 | 128 | 2 | 657 runs・514 passed | 21 runs・20 passed | 35 / 29 / 21 / 23 / 20 |
+  | 15 | 125 | 125 | 5 | 同じ | 同じ | 33 / 31 / 21 / 22 / 18 |
+
+- **26・`30a6a18c` の回**（保存されなかった回）:
+  - 前の基準の 10 件が今の木に無く、ランナーが lost として断った（`tests that passed in the previous baseline did not pass now`）。ランナーの直し（許しの表）は `6474110c` で入った。
+  - **D8**（`DialogUITests/testD8_showFileDialogChoosesAFile`）: 返った `directoryURL` が fixture でなく `/Users/admin/Documents` だった（`filePaths` は fixture の `a.txt` で正しい）。`6474110c` の回では通ったので、2 回中 1 回のまれな形と読む。パネルが fixture に移った後も、`directoryURL` が移る前の場所のままだった形。
+
+#### `--capi`（4 つの型、`30a6a18c`）
+
+- 26・15 とも、4 つの型で 309 件すべて通った。Xcode は C ABI が 26.6、VM の既定は 26 が 26.6、15 が 26.3。
+- `NTK-LATE-CALLBACK` と `AFTER-RELEASE` は 0 行で、sanitizer の報告も無い。
+- `LateCallbackCheckTests` 5 件（`testAReleaseDuringAProbeCallbackIsFound` を含む）と、Clipboard の 2 件は通った。
+
+#### `--capi-ui --baseline`（`30a6a18c`）
+
+- **26**: 29 件すべて通り、基準を保存した（27 件、除外 0、xcodebuild 12 回）。
+- **15**: 2 回続けて、28 件中 27 件だった。決まりどおり、ここで止めた。
+  - 落ちたのは 2 回とも `DialogCApiUITests/testCD1_alertButtonAndSuppression`。失敗は `DialogCApiUITests.swift:36: ... suppression=0 ... is not equal to ... suppression=1`。
+  - XCTest の記録では、アラートを見つけた直後（約 0.1 秒後）に抑止のチェックボックスを押していて、押しが効いていない。
+  - CD3 と同じく、アラートが現れる途中に触っている形と読む。試験・Support の待ちの問題。
+  - 前の木（`dcee70e7`、`18a1526a`）の 15 では通っていて、その後の Support の変更にアラートの扱いは無い。
+  - 2 回目の回の間は、前の smoke が起こした Problem Reporter.app が開いたままだった（後で閉じた）。1 回目はその前に流している。
+  - 直し方の案: 抑止のチェックボックスを押した後に、値が 1 になったことを確かめる。または、アラートが落ち着くのを待ってから押す。直すのはコードの係。
+
+#### smoke の `run`（13.7・13.11、`--arch both`）
+
+| VM・木 | 26.6 で組んだ物 | 26.3 で組んだ物 |
+|---|---|---|
+| 26・`30a6a18c` | 2 回とも `hardened-dlv` の arm64 の steps だけが FAIL（`dialog: completion 8`、NOT_FOREGROUND）。ほかは PASS | すべて PASS |
+| 26・`6474110c` | 19 項目すべて PASS | 19 項目すべて PASS |
+| 15・`6474110c` | 19 項目すべて PASS | 19 項目すべて PASS |
+
+- **`30a6a18c` の FAIL の原因**: 直前の `hardened` の拒否（abort、134）で開いた Problem Reporter.app が、次の GUI の app から前面を取っていた。`d2a2b41e` で拒否の確かめが最後に回り、通った。
+- **`6474110c` の確かめ**:
+  - 始めの「the app's gate refuses without NTK_HOST」は PASS。
+  - 拒否の確かめ（`hardened` が Library Validation で拒まれ、status 134）が最後に来た。
+  - `ENV` は出なかった。
+- **`run` の渡し方**: VM の中で `NTK_HOST=vm bash run_mac_capi_smoke.sh run --work <作業の場所>` とした。13.7 の手順には `NTK_HOST=vm` が無く、無いとランナーの関門で止まる（exit 96）。
+- **数えなかった回**: 1 回目は `NTK_HOST=vm` を渡し忘れた回。もう 1 回は、私が logs フォルダーを消したために壊れた回。
+- **片づけ**: 終わった後に、smoke が起こした Problem Reporter（smoke の crash と同じ時刻に起動したもの）だけを閉じ、smoke の crash の記録を消した。
+
+#### C ABI の XCTest の変異（26、`30a6a18c`。パッチは `2030efc3` で作ったもの）
+
+6 つとも `git apply --check` で当たった。変異は scratchpad の worktree の中だけに当て、終わるたびに `git checkout -- mac` で戻した（`diff --stat` は空）。
+
+| パッチ | 流し方 | 確実の欄の試験 | 結果 |
+|---|---|---|---|
+| `01-release-twice` | `--capi` の全件（通常の型） | `RegistryTests.testFromMainNothingRunsInsideTheCall`、`RegistryTests.testTryReleaseWorksOnceAndOnlyFromTheExpectedState`、`DialogReceiverTests.testACancelRightAfterTheID`、`NotificationOperationTests.testThePermissionRequest` | **4 件とも落ちた**（ほかに 133 件が巻き込まれて落ちた）。その後、`ThreadContractTests.testCancelsFromEightThreadsAgainstTheMainThreadsCompletions` で止まり、60 分の上限で打ち切られた（時間切れ）。ASan も同じ所で止まったので、回ごと止めた |
+| `02-no-completion` | VM の中で直に、確実の欄だけ（上限 10 分） | `NotificationOperationTests` の 2 件 | **2 件とも落ちた**（`the main thread did not get there`、release と完了が 0） |
+| `03-error-number` | 同じ | `ShareTests.testTheTableOfErrors` | **落ちた**（`("19") is not equal to ("6") - 1410`） |
+| `04-cancel-not-to-library` | 同じ | `DialogReceiverTests` の 3 件 | **3 件とも落ちた** |
+| `05-no-wrong-thread` | 同じ | `NotificationInstallTests.testOffTheMainThreadItReturnsWrongThreadAtOnceAndChangesNothing`、`HostlessProcessTests.testInstallOffTheMainThreadIsWrongThread` | **2 件とも crash で落ちた**（`Crash: MacLibraryCApiTestHost` と `Crash: xctest`。xcodebuild は `Restarting after unexpected exit` で続けた） |
+| `06-null-reader-zero` | 同じ | `DialogEntryTests.testNullAndAnotherHandle` | **落ちた**（`("0") is not equal to ("-1")`） |
+
+- **02〜06 の流し方**: ランナーの `--capi` は `-only-testing` を取らないので、VM の中で Xcode 26.6 を使い、`build-for-testing -scheme MacLibraryCApi`（ad-hoc）の後に `test-without-building` を流した。`TEST_RUNNER_NTK_HOST=vm`、`-only-testing` で確実の欄だけ、上限 600 秒。
+- **対照**: 変異の無い木で同じ 11 件を同じ流し方で流し、すべて通った。
+- **まとめ**: 6 つの変異のどれでも、確実の欄の試験が落ちた。試験の穴は見つからなかった。
+
+#### 片づけと気づき
+
+- 両方の VM で、回のフォルダー、失敗の結果の束、smoke と変異の作業の場所、smoke と変異の crash の記録を消した。
+- 前の回で消したはずの VM の中の物（15 の `~/ntk-cp1`・`~/ntk-tools`、26 の `~/ntk-tools`）が残っていた。消した直後に `tart stop` で止めたため、消した分がディスクに書かれていなかったと読む。今回は `sync` の後に止めた。
+- VM は 2 台とも止めた。
