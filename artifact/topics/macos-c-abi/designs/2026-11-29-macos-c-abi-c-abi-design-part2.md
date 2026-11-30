@@ -247,15 +247,16 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 |---|---|
 | `ntk_dialog_button` | `title`（必須）、`key_equivalent`（`NULL` は無し）、`is_default` |
 | `ntk_dialog_icon` | `kind`（`SYSTEM_SYMBOL` 1・`FILE_PATH` 2・`NAMED_IMAGE` 3・`APP_ICON` 4・`SYSTEM_IMAGE` 5）、`value`、`rendering_mode`（0 は既定・`MONOCHROME`・`HIERARCHICAL`・`PALETTE`・`MULTICOLOR`）、`colors`・`color_count`（`#RRGGBB` などの文字列。1.x の JSON と同じ書き方）、`point_size`（0 は既定）、`weight`（0 は既定・`ULTRALIGHT`〜`BLACK`）、`scale`（0 は既定・`SMALL`・`MEDIUM`・`LARGE`）。1.x のブリッジの `icon` の全項目（Codex A-3）。`icon` を渡して `kind` が 0（0 で埋めた構造体）なら `INVALID_PARAMETER`（v2 の Claude C-3） |
-| `ntk_dialog_alert_request` | `title`、`message`、`style`（`INFORMATIONAL` 0・`WARNING` 1・`CRITICAL` 2）、`buttons`・`button_count`（0 は入口で `INVALID_PARAMETER`。1.x は `noButtons`）、`icon`（`NULL` はアイコンなし）、`show_suppression`（0 は抑止の欄なし）、`suppression_title`（欄があるとき `NULL` はシステムの既定の題） |
-| `ntk_dialog_open_panel_request` | `title`、`message`、`choose`（`FILES` 0・`DIRECTORIES` 1）、`allows_multiple`、`allowed_types`・`allowed_type_count`（拡張子。`NULL` と 0 は絞らない）、`directory`（`NULL` は既定）。0 で埋めた要求は「ファイルを 1 つ」（MP2-4） |
-| `ntk_dialog_save_panel_request` | `title`、`message`、`name_field`、`allowed_types`・`allowed_type_count`、`directory` |
-| `ntk_dialog_result` | `_answer_kind`（`BUTTON` 0・`OPEN_PANEL` 1・`SAVE_PANEL` 2）、`_button`（0 始まり。種類が違えば -1）、`_button_title`、`_suppression_checked`、`_path_count`・`_path_at`、`_directory`、`_save_path`（選ばずに閉じたら `NULL`） |
+| `ntk_dialog_alert_request` | `title`（`NULL` は空として渡す。空の題は `MacLibrary` が完了で `INVALID_PARAMETER`）、`message`、`style`（`INFORMATIONAL` 0・`WARNING` 1・`CRITICAL` 2）、`buttons`・`button_count`（0 は入口で `INVALID_PARAMETER`。1.x は `noButtons`）、`icon`（`NULL` はアイコンなし）、`show_suppression`（0 は抑止の欄なし）、`suppression_title`（欄があるとき `NULL` はシステムの既定の題。欄が無い（`show_suppression` が 0）のに `NULL` でなければ入口で `INVALID_PARAMETER`: 題を黙って捨てない） |
+| `ntk_dialog_open_panel_request` | `title`、`message`、`choose`（`FILES` 0・`DIRECTORIES` 1）、`allows_multiple`、`allowed_types`・`allowed_type_count`（拡張子。`NULL` と 0 は絞らない）、`directory`（`NULL` は既定。空の文字列は入口で `INVALID_PARAMETER`）。0 で埋めた要求は「ファイルを 1 つ」（MP2-4） |
+| `ntk_dialog_save_panel_request` | `title`、`message`、`name_field`、`allowed_types`・`allowed_type_count`、`directory`（開くパネルと同じ: `NULL` は既定、空は入口で `INVALID_PARAMETER`）。`title` の `NULL` はどちらのパネルも alert と同じ |
+| `ntk_dialog_result` | `_answer_kind`（`BUTTON` 0・`OPEN_PANEL` 1・`SAVE_PANEL` 2。`NULL` と種類の違うハンドルは `UINT32_MAX`: 0 が `BUTTON` なので、iOS の `ntk_dialog_result_button(NULL)` の -1（iOS P2-29）と同じ考えで、符号の無い型の -1 にする）、`_button`（0 始まり。種類が違えば -1）、`_button_title`、`_suppression_checked`、`_path_count`・`_path_at`、`_directory`、`_save_path`（選ばずに閉じたら `NULL`） |
 
 - パネルの「選ばずに閉じた」は失敗でなく `NONE` で、開くパネルは `_path_count` = 0、保存のパネルは `_save_path` = `NULL`（Swift の `DialogAnswer`。1.x の `fileCount = -1` は写さない）
 - 戻り値と箱の状態の表は Swift の設計書 8.1.5。ホストの `abortModal`・`stopModal` は `CANCELED_BY_SYSTEM`（7）
 - パスは sandbox のホストでもプロセスの間は読み書きできる（MP1-16）
-- 結果の読み取りは、種類の違うハンドルと範囲外の添字で `NULL`・0・-1 を返す
+- 結果の読み取りは、種類の違うハンドルと範囲外の添字で `NULL`・0・-1 を返す（`_answer_kind` だけは `UINT32_MAX`）
+- 受け口の作り（TB-4）: C の `help` の関数ポインターを main へ運ぶ小さな型だけを `@unchecked Sendable` にする（`Registration` の callback と同じ P1-17 (1) の理由: C の値で、main で呼ぶだけ）
 
 ### 6.3 Notification（`Notification.h`）
 
@@ -529,6 +530,8 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | `cancelledBySystem` | 1306 | `CANCELED_BY_SYSTEM` | 7 |
 | `invalidRequest` | 1307 | `INVALID_PARAMETER`（受け口は箱を使い回さないので起きない） | 1 |
 | `executionFailed` | 1308 | `SHOW_FAILED` | 10 |
+
+入口と完了の分け方（AP-19。6.2）: 入口で戻り値の `INVALID_PARAMETER`（完了は呼ばない）は、`NULL` の要求と `callback`、`struct_size`・予約の値、厳密でない UTF-8、ボタン 0、ボタンの題の `NULL`、範囲外の列挙（style・アイコンの kind（0 を含む）・描き方・太さ・大きさ・`choose`）、正でない・有限でない `point_size`、件数のある `NULL` の配列、抑止の欄が無いのに題がある、空の `directory`。完了で `INVALID_PARAMETER`（`MacLibrary` の `invalidConfiguration`）は、空の題（`NULL` を含む）、既定のボタンが 2 つ以上、アイコンの種類ごとの中身（記号に描き方が無い、palette の色が 1〜3 でないなど）
 
 ### 11.2 `ntk_notification_error`
 
@@ -1175,6 +1178,8 @@ typedef struct ntk_dialog_icon {
     ntk_dialog_icon_scale scale;
 } ntk_dialog_icon;
 
+/* title NULL is passed as empty (the library completes with INVALID_PARAMETER for an empty title);
+   suppression_title without the checkbox (show_suppression 0) is INVALID_PARAMETER at the entry. */
 typedef struct ntk_dialog_alert_request {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -1189,6 +1194,7 @@ typedef struct ntk_dialog_alert_request {
     const char* suppression_title;
 } ntk_dialog_alert_request;
 
+/* directory NULL is the default and "" is INVALID_PARAMETER at the entry (the save panel too). */
 typedef struct ntk_dialog_open_panel_request {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -1222,6 +1228,7 @@ ntk_dialog_error NTK_CALL ntk_dialog_show_open_panel_async(const ntk_dialog_open
 ntk_dialog_error NTK_CALL ntk_dialog_show_save_panel_async(const ntk_dialog_save_panel_request* request, ntk_dialog_result_fn callback, void* user_data, ntk_release_fn release, uint64_t* out_request_id);
 ntk_dialog_error NTK_CALL ntk_dialog_cancel(uint64_t request_id);
 
+/* UINT32_MAX for NULL and for a handle of another type (0 is BUTTON). */
 ntk_dialog_answer_kind NTK_CALL ntk_dialog_result_answer_kind(const ntk_dialog_result* result);
 int32_t     NTK_CALL ntk_dialog_result_button(const ntk_dialog_result* result);
 const char* NTK_CALL ntk_dialog_result_button_title(const ntk_dialog_result* result, size_t* out_size);
