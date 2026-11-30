@@ -466,6 +466,12 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - `DialogEntryTests`・`DialogReceiverTests` の `async` の `tearDown` の `settleMain` を `settleMainAsync` にした（9.9 と同じ理由。親の決め）
 - 確かめ: `test_mac_ui_runner` 231 件（skipped 8）、`bash -n`、build-for-testing（`MacLibraryCApi`。arm64・TSan）がエラー 0
 
+### 9.12 細部の文書（9.2 の細部と 9.6 の決め）
+
+- 第 2 部: 5.4（hub への一度だけの登録、拒まれたらログだけ）、6.3（category の仮の形と「TB-0b は未完了」、入口の順、識別子、値）、11.2（`isCategoryNotReadBack` の行に仮の形）、12.2（コールドスタートの `VMGate` の印、設定の要求は単体だけ）、17.3（細部の一覧）、付録 A.4 の注
+- `Notification.h` の Doxygen: bundle が無いときの `NOT_SUPPORTED` が最初、状態の失敗の値、show・update・schedule の `PERMISSION_DENIED`、`update` の `identifier`、削除の空の id、category の `STORAGE_FAILED` と id の 1〜64 文字、受け手の `NOT_INITIALIZED` の順、`_date_millis_at` の -1。宣言は変えていない（ASCII のまま）
+- 確かめ: `check_c_abi_contract_mac.py --require-compile --require-complete` が 0 で終わる
+
 ## 10. TB-7 Share（OP-42・OP-43。第 2 部 6.4・11.4・12.1 の Share の行、12.2 の Share。2026-11-30）
 
 この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストも UI テストも流していない）。`mac/MacLibrary/` には触れていない。

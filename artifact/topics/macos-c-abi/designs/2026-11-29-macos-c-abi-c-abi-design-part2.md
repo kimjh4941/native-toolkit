@@ -154,7 +154,7 @@ iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`�
 | 通知の設定の要求 | `ntk_notification_add_settings_request_listener`（同上） | 同上 | 同上 |
 | Dialog のヘルプ | 要求の引数（MP2-5） | 完了で終わる | `DialogRequest.alert` の `onHelp` |
 
-**通知の 1 つの hub を 2 種類の C の受け手に分ける**（Codex B-1）: Swift の `NotificationEventHub` は応答と設定の要求を混ぜて最大 32 件保ち、最初の受け手に全部を渡す。受け口は、最初の C の受け手（種類を問わない）の登録で hub に**一度だけ**登録し（以後外さない）、種類ごとの帳簿に分ける。その種類の C の受け手がまだ無いイベントは、受け口の種類ごとの保ち（各 32 件、古いものから捨てる）に入れ、その種類の最初の C の受け手に渡す。受け手のハンドルは受け手ごとに別に持つ。C の登録の順（設定の要求の受け手が先）や、全部を外して登録し直した場合にも、応答を失わない。
+**通知の 1 つの hub を 2 種類の C の受け手に分ける**（Codex B-1）: Swift の `NotificationEventHub` は応答と設定の要求を混ぜて最大 32 件保ち、最初の受け手に全部を渡す。受け口は、最初の C の受け手（種類を問わない）の登録で hub に**一度だけ**登録し（以後外さない）、種類ごとの帳簿に分ける。その種類の C の受け手がまだ無いイベントは、受け口の種類ごとの保ち（各 32 件、古いものから捨てる）に入れ、その種類の最初の C の受け手に渡す。受け手のハンドルは受け手ごとに別に持つ。C の登録の順（設定の要求の受け手が先）や、全部を外して登録し直した場合にも、応答を失わない。実装（TB-6）: 2 つの帳簿の最初の挿入のどちらからも同じ「一度だけ登録」を呼び、先に来た方が登録する。hub が登録を拒んだら（install の前。入口で先に `NOT_INITIALIZED` を返すので起きない）ログだけ残し、登録し直さない。
 
 ### 5.5 どのスレッドで動くか
 
@@ -290,7 +290,10 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 - **install**: `installDelegate()` を呼ぶ（冪等、`NSApp` が無い時期も受け付ける。MP1-5）。転送と起動のきっかけの判定は `MacLibrary`（SW-17・SW-18）。戻り値は `NONE`（入れた・既に入っていた・入れ直した）、`NOT_SUPPORTED`（bundle なし）、`WRONG_THREAD`
 - **権限の要求**: 拒否は `NONE` で `granted` = 0（SW-26）
-- **category**: `MacLibrary` の FIFO（SW-22）。完了は読み直しで確かめた後。読み直しで見えないときは MP2-16 の (4)
+- **category**: `MacLibrary` の FIFO（SW-22）。完了は読み直しで確かめた後。読み直しで見えないときは MP2-16 の (4)。**仮の形（TB-0b は未完了）**: `isCategoryNotReadBack`（MP2-23）は `MacLibrary` にまだ無い。受け口は、`register_category_async`・`remove_category_async` の完了の `invalidCategory` をすべて `STORAGE_FAILED` にする。入口が `MacLibrary` の検査で断る値（id の空と 65 文字以上。数え方は同じ `String.count`）をすべて先に断るので、この 2 つの完了の `invalidCategory` は読み直しで見えないときだけ、という推論による（理由の文字列は比べない）。TB-9 で版を上げるときに TB-0b を入れ、`isCategoryNotReadBack` に置き換える
+- **入口の順**（TB-6）: 通知センターに届きうる関数は、bundle が無ければ、`callback` の `NULL` より先に `NOT_SUPPORTED`（`_create` と同じ）。そのあと `callback` の `NULL`、入力の検査の順。受け手の登録（OP-39・OP-40）は bundle → `callback`・出力の `NULL` → `NOT_INITIALIZED`。OP-38 は bundle → `callback` の `NULL` → `NOT_INITIALIZED`
+- **識別子**（TB-6）: `remove_category_async` の id は category の id と同じ 1〜64 文字（空と 65 文字以上は入口で `INVALID_PARAMETER`）。`cancel_scheduled_async`・`remove_delivered_async` の id は `NULL` だけを断り、空は通して何も消さずに `NONE`（iOS と同じ）。`update_async` の `identifier` は `MacLibrary` の `update(identifier:content:trigger:)` にそのまま渡す。`MacLibrary` は content の id で置き換え、`identifier` を使わないので、両者が違っても断らない（Swift と同じ）
+- **値**（TB-6）: `get_authorization_status_async` の失敗の完了の状態は `NOT_DETERMINED`（0。「失敗のときの値は 0」）。知らない状態は `UNSUPPORTED`。`_date_millis_at` は予約・範囲外のほか、負の日時と `int64_t` に入らない日時も -1
 - **バッジ**: `set_badge_count_async` の負は `INVALID_PARAMETER`、0 で消す
 - **権限の事前の確かめ**（MP2-13）: `show_async`・`update_async`・`schedule_async` は、入口の検査の後、main で `add` の前に権限の状態を読み、`authorized`・`provisional` でなければ `add` を呼ばずに完了で `PERMISSION_DENIED`（10）。入口の戻り値ではない（状態を読むのは非同期のため）。確かめた後の状態の変化は守らない。Swift の `show`・`update`・`schedule` は確かめない（K-9）
 
@@ -548,7 +551,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | `invalidContent` | 1101 | `INVALID_PARAMETER` | 1 |
 | `invalidTrigger` | 1102 | `INVALID_PARAMETER` | 1 |
 | `invalidCategory`（検査の失敗） | 1103 | `INVALID_PARAMETER` | 1 |
-| `invalidCategory`（`isCategoryNotReadBack`） | 1103 | `STORAGE_FAILED`（MP2-16 の (4)、MP2-23） | 13 |
+| `invalidCategory`（`isCategoryNotReadBack`） | 1103 | `STORAGE_FAILED`（MP2-16 の (4)、MP2-23。**仮の形、TB-0b は未完了**: 今は `register_category_async`・`remove_category_async` の完了の `invalidCategory` をすべてこの値にする（6.3）。TB-9 で `isCategoryNotReadBack` に置き換える） | 13 |
 | `invalidUserInfo` | 1105 | `INVALID_PARAMETER` | 1 |
 | `addFailed` | 1201 | `ADD_REQUEST_FAILED` | 18 |
 | `setBadgeFailed` | 1204 | `SET_BADGE_COUNT_FAILED` | 19 |
@@ -640,7 +643,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 | 観点 | 中身 |
 |---|---|
-| 通知のイベント | C から出した通知を UI テストで押し、OP-39 の受け手に届く（本文・アクション・テキスト入力）。コールドスタートと `_is_launch`（install は `main` の中） |
+| 通知のイベント | C から出した通知を UI テストで押し、OP-39 の受け手に届く（本文・アクション・テキスト入力）。コールドスタートと `_is_launch`（install は `main` の中）。通知センターが起こしたアプリにはランナーの環境が無いので、UI テストのアプリの `VMGate` は「`kern.hv_vmm_present` = 1」かつ「`NTK_HOST=vm` か、ランナーが VM の中に置く印のファイル（`/private/tmp/ntk-vm-gate`、1 行 `ntk-vm-gate <回の id>`。capi の UI の回の準備で作り、終わりと次の回の片づけで消す）」で通す（TB-6）。設定の要求のイベントは単体テストだけで、UI テストは無い |
 | 前の delegate | ホストが先に入れた delegate に、印の無い通知が転送される（MM-7 の C 版） |
 | Dialog | C から出したアラート・パネルを UI テストで押し、結果の値。ヘルプのイベント。アイコンの色・大きさ。取り消し（ホストのモーダルの上でも。D21 の C 版） |
 | Share | C から開いたピッカーで Copy を選び `completed` と `service_name`。同時の 2 つ目が `SHOW_FAILED`。名指しのサービスを後ろから呼んで `NOT_FOREGROUND` |
@@ -803,6 +806,19 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | MP2-21（落ちる trigger） | NaN・0・負と、繰り返しの 60 秒未満で例外で終わった。60 秒の繰り返し・0.001 秒・無限大・1e300 は落ちなかった | 変えない（6.3 の trigger の表の「落ちる」の 2 行のとおり） |
 | G2-3（MP2-16 の (4)・MP2-23。category の読み直し） | 7 つの category を書いたとおりに読み直せた（OS が値を整えない） | 変えない（推奨のまま） |
 | G2-2（Share の枠） | 名指しのサービスで枠を返した後のアラートは、サービスのアプリの下に隠れうるが壊れない | 変えない（推奨のまま。C の契約は同じ） |
+
+### 17.3 TB-6 の実装で決めた細部（2026-11-30。親の決め）
+
+| 細部 | 決めたこと | 書いた所 |
+|---|---|---|
+| `invalidCategory` の写し | 仮の形（TB-0b は未完了）: category の 2 つの完了の `invalidCategory` は `STORAGE_FAILED`。TB-9 で `isCategoryNotReadBack` に置き換える（TB-6 の Codex v1 C-1） | 6.3、11.2 |
+| 入口の順 | bundle → `callback` の `NULL` → 入力。受け手の登録と OP-38 は最後に `NOT_INITIALIZED` | 6.3、付録 A.4 |
+| 状態の失敗の値 | `NOT_DETERMINED`（0）。知らない状態は `UNSUPPORTED` | 6.3、付録 A.4 |
+| 識別子 | `remove_category_async` は 1〜64 文字。`cancel_scheduled_async`・`remove_delivered_async` は空を通す。`update_async` の `identifier` は Swift に渡すだけ | 6.3、付録 A.4 |
+| 日時 | `_date_millis_at` は負と `int64_t` に入らない日時も -1 | 6.3、付録 A.4 |
+| hub への登録 | 2 つの帳簿のどちらの最初の挿入からも一度だけ。拒まれたらログだけ | 5.4 |
+| コールドスタートの UI テスト | `VMGate` の印のファイルで通す | 12.2 |
+| 設定の要求のイベント | 単体テストだけ | 12.2 |
 
 ## 付録 A. 公開ヘッダーの宣言
 
@@ -1381,23 +1397,34 @@ typedef void (NTK_CALL *ntk_notification_interaction_fn)(void* user_data, ntk_no
 typedef void (NTK_CALL *ntk_notification_settings_request_fn)(void* user_data, ntk_notification_settings_request* request);
 
 ntk_notification_error NTK_CALL ntk_notification_install(void);
+/* Every function of OP-22 to OP-40: without an app bundle NOT_SUPPORTED before any other check, a NULL callback
+   among them. */
 ntk_notification_error NTK_CALL ntk_notification_request_permission_async(ntk_notification_permission_options options, ntk_notification_bool_fn callback, void* user_data, ntk_release_fn release);
+/* A failed completion's status is NOT_DETERMINED (0); a status this version does not know is UNSUPPORTED. */
 ntk_notification_error NTK_CALL ntk_notification_get_authorization_status_async(ntk_notification_status_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_has_permission_async(ntk_notification_bool_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_open_settings_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_show_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
+/* identifier (NULL or "" is INVALID_PARAMETER) is handed to the library as it is; the library replaces the
+   notification with the content's id. */
 ntk_notification_error NTK_CALL ntk_notification_update_async(const char* identifier, const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_schedule_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
+/* NULL identifier is INVALID_PARAMETER; "" removes nothing and completes with NONE (also remove_delivered). */
 ntk_notification_error NTK_CALL ntk_notification_cancel_scheduled_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_cancel_all_scheduled_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_get_scheduled_async(ntk_notification_list_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_get_delivered_async(ntk_notification_list_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_remove_delivered_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_remove_all_delivered_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
+/* The completion's STORAGE_FAILED: the change was not seen when read back (provisional until TB-0b: every
+   invalidCategory of the library's completion; also remove_category). */
 ntk_notification_error NTK_CALL ntk_notification_register_category_async(const ntk_notification_category* category, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
+/* identifier: a category id of 1 to 64 characters ("" and above 64 are INVALID_PARAMETER). */
 ntk_notification_error NTK_CALL ntk_notification_remove_category_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_set_badge_count_async(int32_t count, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_get_launch_response_async(ntk_notification_launch_fn callback, void* user_data, ntk_release_fn release);
+/* Without an app bundle NOT_SUPPORTED first, then a NULL callback or output, then NOT_INITIALIZED (also the settings
+   request listener and get_launch_response, which has no output). */
 ntk_notification_error NTK_CALL ntk_notification_add_interaction_listener(ntk_notification_interaction_fn callback, void* user_data, ntk_release_fn release, ntk_notification_listener** out_listener);
 ntk_notification_error NTK_CALL ntk_notification_add_settings_request_listener(ntk_notification_settings_request_fn callback, void* user_data, ntk_release_fn release, ntk_notification_listener** out_listener);
 /* NULL does nothing. Using a listener again after its removal, or removing a listener of another kind,
@@ -1417,6 +1444,7 @@ size_t      NTK_CALL ntk_notification_list_count(const ntk_notification_list* li
 const char* NTK_CALL ntk_notification_list_identifier_at(const ntk_notification_list* list, size_t index, size_t* out_size);
 const char* NTK_CALL ntk_notification_list_title_at(const ntk_notification_list* list, size_t index, size_t* out_size);
 const char* NTK_CALL ntk_notification_list_body_at(const ntk_notification_list* list, size_t index, size_t* out_size);
+/* -1 also for a date before 1970 or beyond int64_t. */
 int64_t     NTK_CALL ntk_notification_list_date_millis_at(const ntk_notification_list* list, size_t index);
 void        NTK_CALL ntk_notification_list_free(ntk_notification_list* list);
 const char* NTK_CALL ntk_notification_interaction_notification_id(const ntk_notification_interaction* interaction, size_t* out_size);

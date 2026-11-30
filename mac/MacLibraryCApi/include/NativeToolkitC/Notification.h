@@ -42,7 +42,10 @@ extern "C" {
      Zero-filled means every field except struct_size; a NULL pointer to an optional struct is the
      same as a zero-filled one.
    - system_code is always 0 on macOS (ntk_last_system_code too).
-   - Enumerations can grow: write a default branch. */
+   - Enumerations can grow: write a default branch.
+   - Every function that can reach the notification center (all but the readers, the _free functions, the builder's
+     setters and ntk_notification_listener_remove) returns NOT_SUPPORTED in a process without an app bundle, before
+     any other check (a NULL callback among them). */
 
 /** The error of a notification function or callback: one of NTK_NOTIFICATION_ERROR_*. The numbers are those
     of every OS (scripts/c_abi_error_numbers.json); macOS never returns some of them. */
@@ -203,21 +206,26 @@ typedef void (NTK_CALL *ntk_notification_settings_request_fn)(void* user_data, n
 ntk_notification_error NTK_CALL ntk_notification_install(void);
 /** Asks the user for the notification permission. */
 ntk_notification_error NTK_CALL ntk_notification_request_permission_async(ntk_notification_permission_options options, ntk_notification_bool_fn callback, void* user_data, ntk_release_fn release);
-/** Reads the notification permission. */
+/** Reads the notification permission. A failed completion's status is NOT_DETERMINED (0); a status this version
+    does not know is UNSUPPORTED. */
 ntk_notification_error NTK_CALL ntk_notification_get_authorization_status_async(ntk_notification_status_fn callback, void* user_data, ntk_release_fn release);
 /** Tells whether notifications are allowed. */
 ntk_notification_error NTK_CALL ntk_notification_has_permission_async(ntk_notification_bool_fn callback, void* user_data, ntk_release_fn release);
 /** Opens the notification settings of the app. */
 ntk_notification_error NTK_CALL ntk_notification_open_settings_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/** Delivers a notification. content is required; trigger may be NULL (IMMEDIATE). */
+/** Delivers a notification. content is required; trigger may be NULL (IMMEDIATE). Without the permission
+    (authorized or provisional) the completion is PERMISSION_DENIED and nothing is added. */
 ntk_notification_error NTK_CALL ntk_notification_show_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/** Replaces the notification with identifier by content. */
+/** Replaces the notification with identifier by content. identifier (NULL or "" is INVALID_PARAMETER) is handed to
+    the library as it is, which replaces the notification with the content's id. Without the permission
+    (authorized or provisional) the completion is PERMISSION_DENIED and nothing is replaced. */
 ntk_notification_error NTK_CALL ntk_notification_update_async(const char* identifier, const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Schedules a notification. trigger must be TIME_INTERVAL or CALENDAR (IMMEDIATE, NULL and zero-filled are
-    INVALID_PARAMETER). */
+    INVALID_PARAMETER). Without the permission the completion is PERMISSION_DENIED, as for show. */
 ntk_notification_error NTK_CALL ntk_notification_schedule_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Cancels a scheduled notification. The completion comes after the system's removal call returned (the
-    order of the calls, not the system's view). */
+    order of the calls, not the system's view). A NULL identifier is INVALID_PARAMETER; "" removes nothing and
+    completes with NONE. */
 ntk_notification_error NTK_CALL ntk_notification_cancel_scheduled_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Cancels every scheduled notification. As ntk_notification_cancel_scheduled_async for the completion. */
 ntk_notification_error NTK_CALL ntk_notification_cancel_all_scheduled_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
@@ -225,20 +233,23 @@ ntk_notification_error NTK_CALL ntk_notification_cancel_all_scheduled_async(ntk_
 ntk_notification_error NTK_CALL ntk_notification_get_scheduled_async(ntk_notification_list_fn callback, void* user_data, ntk_release_fn release);
 /** Lists the delivered notifications. */
 ntk_notification_error NTK_CALL ntk_notification_get_delivered_async(ntk_notification_list_fn callback, void* user_data, ntk_release_fn release);
-/** Removes a delivered notification. As ntk_notification_cancel_scheduled_async for the completion. */
+/** Removes a delivered notification. As ntk_notification_cancel_scheduled_async for the completion and the
+    identifier. */
 ntk_notification_error NTK_CALL ntk_notification_remove_delivered_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Removes every delivered notification. As ntk_notification_cancel_scheduled_async for the completion. */
 ntk_notification_error NTK_CALL ntk_notification_remove_all_delivered_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Registers a category, replacing one with the same id; the others stay. The completion comes after the
-    categories were read back. */
+    categories were read back: STORAGE_FAILED when the change was not seen there (it may still be applied). */
 ntk_notification_error NTK_CALL ntk_notification_register_category_async(const ntk_notification_category* category, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/** Removes a category; the others stay. */
+/** Removes a category; the others stay. identifier is a category id of 1 to 64 characters ("" and above 64 are
+    INVALID_PARAMETER). STORAGE_FAILED as for ntk_notification_register_category_async. */
 ntk_notification_error NTK_CALL ntk_notification_remove_category_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Sets the badge of the app's icon; 0 removes it, a negative count is INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_set_badge_count_async(int32_t count, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Gets the response that launched the app. NOT_INITIALIZED before the delegate was installed. */
 ntk_notification_error NTK_CALL ntk_notification_get_launch_response_async(ntk_notification_launch_fn callback, void* user_data, ntk_release_fn release);
-/** Adds an interaction listener. NOT_INITIALIZED before the delegate was installed (from C or Swift).
+/** Adds an interaction listener. NOT_INITIALIZED before the delegate was installed (from C or Swift), after the
+    checks of the callback and the output.
     Responses that came before the first listener of this kind are kept (32 at most) and given to it.
     *out_listener stays valid until ntk_notification_listener_remove. */
 ntk_notification_error NTK_CALL ntk_notification_add_interaction_listener(ntk_notification_interaction_fn callback, void* user_data, ntk_release_fn release, ntk_notification_listener** out_listener);
@@ -271,8 +282,8 @@ const char* NTK_CALL ntk_notification_list_identifier_at(const ntk_notification_
 const char* NTK_CALL ntk_notification_list_title_at(const ntk_notification_list* list, size_t index, size_t* out_size);
 /** The body of a notification; NULL for none or an index out of range. */
 const char* NTK_CALL ntk_notification_list_body_at(const ntk_notification_list* list, size_t index, size_t* out_size);
-/** When a delivered notification was delivered, in milliseconds since 1970; -1 for a scheduled one or an
-    index out of range. */
+/** When a delivered notification was delivered, in milliseconds since 1970; -1 for a scheduled one, an index out
+    of range, and a date before 1970 or beyond int64_t. */
 int64_t     NTK_CALL ntk_notification_list_date_millis_at(const ntk_notification_list* list, size_t index);
 /** Releases the list. Does nothing for NULL. */
 void        NTK_CALL ntk_notification_list_free(ntk_notification_list* list);
