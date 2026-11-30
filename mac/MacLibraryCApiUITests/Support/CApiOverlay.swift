@@ -28,6 +28,8 @@ enum CApiSystemLabels {
     static let notificationListIdentifier = "AXNotificationListItems"
     /// The panels' location pop-up, whose value is the folder shown now.
     static let wherePopup = "where popup"
+    /// The panels' column view (the sample's `SystemLabels.columnView`).
+    static let columnView = "ColumnView"
     static let openPanel = "open-panel"
     static let savePanel = "save-panel"
     static let okButton = "OKButton"

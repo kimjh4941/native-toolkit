@@ -10,13 +10,28 @@ import XCTest
 /// hypervisor), or the test fails. The unit tests run in the VM only (`test_mac.sh --capi`); the host app checks the
 /// same before it starts (`TestHostAppDelegate`), and this covers the hostless process and anything that would start
 /// the tests otherwise.
+///
+/// Before and after each test it also runs the target's `TestProcess.check()` (the unit tests: a callback or a release
+/// after a release, part 1, 5.7; the hostless tests: nothing), so that what is found fails a test.
 class VMGatedTestCase: XCTestCase {
     override func setUp(completion: @escaping @Sendable (Error?) -> Void) {
         guard VMGate.allowsThisProcess() else {
             completion(VMGateError())
             return
         }
+        if let error = TestProcess.check() {
+            completion(error)
+            return
+        }
         super.setUp(completion: completion)
+    }
+
+    override func tearDown(completion: @escaping @Sendable (Error?) -> Void) {
+        if let error = TestProcess.check() {
+            completion(error)
+            return
+        }
+        super.tearDown(completion: completion)
     }
 }
 

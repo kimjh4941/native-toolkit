@@ -321,6 +321,12 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - `--capi` の `vm_capi_unit` は `TEST_RUNNER_NTK_HOST=vm` を渡す（今までは渡していなかった）
 - 確かめ: Xcode 26.6 の build-for-testing（`MacLibraryCApi`・`MacLibraryCApiUITestApp`）がエラー 0・警告 0、`test_mac_ui_runner` 230 件が通る、`check-sources`（capi）が通る
 
+### 7.7 Codex の確かめ v2 の B-1・B-3 の直し（`7a3815de` に対して。A 0、B 3。レビューはこれで閉じる。B-2 は VM の回）
+
+- **B-1**: `CApiPanel.choose` に、サンプルの `Panels.choose`・`fixtureItem` の確かめを写した。column view を snapshot で読み、項目の集合と件数が fixture の全 7 項目にちょうど合う列が 1 つだけあることを確かめ、その列の枠の中の候補（ちょうど 1 つ）だけを選ぶ。選ぶ前に、サンプルの `scrollPanelColumnIntoView`（パネルを横に動かし、近づかなければ向きを変える。各段で押下の確かめ）で列をパネルの中に入れる。`checkBeforePress` を `guardedClick` から分けた（サンプルと同じ形）。`CAPI_TRUSTED_FILES` の `CApiApp.swift`・`CApiOverlay.swift` を固定し直した（サンプルの表は変えていない）
+- **B-3**: release の後のコールバックと 2 回目の release を、XCTest の失敗につないだ。単体テストの基底 `VMGatedTestCase` が、各試験の前（`setUp(completion:)`）と後（`tearDown(completion:)`）に target の `TestProcess.check()` を呼び、前の確かめから増えていればその試験を失敗にする。最後の試験の後に来たものは、試験の bundle の observer（`testBundleDidFinish`）が見つけ、`NTK-LATE-CALLBACK` を出してプロセスを 70 で終える（ランナーは終わりの値で FAIL にする）。Registry の試験の `Recorder` も、コールバック・イベント・2 回目の release を同じ数えに足す。6 つの class の tear-down の `assertClean` は、この形に置き換えて外した。ホストの無い試験の `TestProcess` は何も見ない（コールバックが無い）。負例の試験 `LateCallbackCheckTests`（4 件）: release の前のコールバックは数えない、probe と Recorder の release の後のコールバック・イベント・2 回目の release を数える、main キューから 0.3 秒遅れて来たものも来たときに見つかる
+- 確かめ: Xcode 26.6 の build-for-testing（`MacLibraryCApi`・`MacLibraryCApiUITestApp`）がエラー 0・警告 0、`check-sources`（capi）が通る、`test_mac_ui_runner` 230 件が通る
+
 ## 8. TB-5 通知のビルダー・trigger・category（OP-26〜OP-28・OP-35・OP-36 の入力。第 2 部 6.3。2026-11-30）
 
 この Mac ではビルド・build-for-testing・照合だけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。操作（OP-21〜OP-41 の `_async`）とイベントは TB-6。

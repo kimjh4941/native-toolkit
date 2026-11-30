@@ -26,7 +26,6 @@ final class ClipboardEntryTests: VMGatedTestCase {
     override func tearDown() async throws {
         ClipboardReceiver.use(.manager)
         inputs.free()
-        ProbeKeeper.assertClean()
     }
 
     /// The error and that only `release` ran, on this thread, before the function returned.

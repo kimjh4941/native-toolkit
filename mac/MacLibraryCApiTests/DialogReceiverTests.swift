@@ -28,7 +28,6 @@ final class DialogReceiverTests: VMGatedTestCase {
         settleMain()
         DialogReceiver.use(.manager)
         inputs.free()
-        ProbeKeeper.assertClean()
     }
 
     /// Shows an alert for `probe` and returns its ID.

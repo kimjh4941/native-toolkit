@@ -30,7 +30,6 @@ final class ClipboardPasteboardTests: VMGatedTestCase {
         }
         created.removeAll()
         inputs.free()
-        ProbeKeeper.assertClean()
     }
 
     /// Calls `start` with a fresh probe and waits for its completion and release.

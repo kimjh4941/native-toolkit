@@ -4414,12 +4414,13 @@ SAMPLE_PROFILE = {name: globals()[name] for name in PROFILE_NAMES}
 CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # Pinned on 2026-11-30 (TB-4, `--capi-ui`), and again the same day after Codex's --capi-ui review v1 (A-1: the VM gate
 # of the base and the app, `VMGate.swift`, the same file as the app's; B-1: the sample's check before a press and its
-# fixture rule, `CApiOverlay.swift`, and `CApiApp` driving the panels in the fixture). Copies of the sample's trusted
+# fixture rule, `CApiOverlay.swift`, and `CApiApp` driving the panels in the fixture), and after review v2 B-1 (the
+# sample's fixture column of `Panels.fixtureItem` and its column scrolling, in `CApiApp`). Copies of the sample's trusted
 # files with the names of the target (`CApiUITestCase` from `SampleUITestCase`, `StepCode`,
 # `UnexpectedInterruptionGuard`), the ported overlay check, and the driver of the C ABI's UI test app (`CApiApp`).
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "858c680ef4508d9a0c1f5dd45c085417d391b1c4915fd3fcbcf0a4a9446fc0bd",
-    "Support/CApiOverlay.swift": "41f2fc6bea86f38f17d8e446f0134545a4fc4f203c873be94822cdc32198d0fb",
+    "Support/CApiApp.swift": "8ab38694c0a319af70b59d950448a2ef8e30ed4b31ad62851fc7176b5e8844d6",
+    "Support/CApiOverlay.swift": "7cd3903c3a22d4444bd105f40308c82d9af32722f492efc47ff8eede8584425c",
     "Support/CApiUITestCase.swift": "252ca96ddb4c6977fc0e0633f8b286645a08d8bfb29fafc21a12228bb6d6c2f3",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",

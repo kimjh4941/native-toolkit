@@ -236,14 +236,19 @@ final class CApiApp {
     /// the verdict of `OverlayRule` at the element's centre, waited for while another owner's window or a
     /// Notification Center window is over it, up to the sample's limits; then one click.
     func guardedClick(_ element: XCUIElement, _ target: PressTarget, name: String) throws {
+        try checkBeforePress(element, target, name: name)
+        element.click()
+        try session.checkInterruption()
+    }
+
+    /// The sample's `checkBeforePress`: returns once the verdict is clear, throws at the sample's limits.
+    func checkBeforePress(_ element: XCUIElement, _ target: PressTarget, name: String) throws {
         let start = Date()
         while true {
             let verdict = try overlayVerdict(element, target, name: name)
             let waited = Date().timeIntervalSince(start)
             switch verdict {
             case .clear:
-                element.click()
-                try session.checkInterruption()
                 return
             case .notificationCenter:
                 guard waited < Self.notificationOverlayTimeout else {
@@ -256,6 +261,27 @@ final class CApiApp {
             }
             Thread.sleep(forTimeInterval: 0.2)
         }
+    }
+
+    /// The sample's `scrollPanelColumnIntoView`: scrolls the panel sideways until `element` lies inside it, each step
+    /// after the check before a press on the panel, reversing when a step did not get closer.
+    func scrollPanelColumnIntoView(_ element: XCUIElement, panel: XCUIElement, name: String) throws {
+        var direction: CGFloat = -1
+        var distances: [CGFloat] = []
+        for _ in 0..<16 {
+            let viewport = panel.frame
+            let frame = element.frame
+            if viewport.minX <= frame.minX && frame.maxX <= viewport.maxX { return }
+            let offset = frame.midX - viewport.midX
+            distances.append(abs(offset))
+            if distances.count >= 2, distances[distances.count - 1] >= distances[distances.count - 2] {
+                direction = -direction
+            }
+            try checkBeforePress(panel, .panel, name: "panel holding \(name)")
+            panel.scroll(byDeltaX: direction * min(abs(offset), 200), deltaY: 0)
+            try session.checkInterruption()
+        }
+        throw CApiUITestError(.scroll, "\(name) could not be scrolled into the panel")
     }
 
     private func overlayVerdict(_ element: XCUIElement, _ target: PressTarget, name: String) throws -> OverlayVerdict {
@@ -399,16 +425,55 @@ struct CApiPanel {
         }
     }
 
-    /// Clicks `item` of the fixture, once the panel shows the fixture.
+    /// Clicks `item` of the fixture, once the panel shows the fixture (the sample's `Panels.choose`): the item is
+    /// taken only from the one column that lists exactly the fixture, scrolled into the panel first.
     func choose(_ item: String) throws {
         guard PanelFixture.items.contains(item) else {
             throw CApiUITestError(.fixture, "\(item) is not an item of the fixture")
         }
         try requireFixture(before: "choosing \(item)")
         let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
-        let element = try app.waitForExactlyOne(panel.textFields.matching(NSPredicate(format: "value == %@", item)), item,
-                                                timeout: CApiApp.systemUITimeout, step: .panelLocation)
+        try app.scrollPanelColumnIntoView(try fixtureItem(item), panel: panel, name: "fixture item \(item)")
+        let element = try fixtureItem(item)
         try app.guardedClick(element, .panel, name: "fixture item \(item)")
+    }
+
+    /// The text field of `item` in the column view, found only in the one column whose items are exactly the
+    /// fixture's (the sample's `Panels.fixtureItem`), so nothing of another folder can be chosen.
+    private func fixtureItem(_ item: String) throws -> XCUIElement {
+        let panel = try app.exactlyOne(query, kind.identifier, step: .panel)
+        let browser = try app.exactlyOne(panel.browsers.matching(identifier: CApiSystemLabels.columnView),
+                                         CApiSystemLabels.columnView, step: .panel)
+        let snapshot = try browser.snapshot()
+        var fixtureColumns: [CGRect] = []
+
+        func names(in node: XCUIElementSnapshot) -> [String] {
+            var found: [String] = []
+            if node.elementType == .textField, let value = node.value as? String { found.append(value) }
+            for child in node.children { found += names(in: child) }
+            return found
+        }
+        func visit(_ node: XCUIElementSnapshot) {
+            if node.elementType == .scrollView {
+                let inner = node.children.filter { $0.elementType != .scrollView }
+                let listed = inner.flatMap(names(in:))
+                if node.children.allSatisfy({ $0.elementType != .scrollView }),
+                   Set(listed) == PanelFixture.items, listed.count == PanelFixture.items.count {
+                    fixtureColumns.append(node.frame)
+                }
+            }
+            for child in node.children { visit(child) }
+        }
+        visit(snapshot)
+        guard fixtureColumns.count == 1, let column = fixtureColumns.first else {
+            throw CApiUITestError(.panelLocation, "expected exactly one column listing the fixture, found \(fixtureColumns.count)")
+        }
+        let candidates = browser.textFields.matching(NSPredicate(format: "value == %@", item)).allElementsBoundByIndex
+            .filter { column.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+        guard candidates.count == 1, let element = candidates.first else {
+            throw CApiUITestError(.elementNotUnique, "expected exactly one \(item) in the fixture's column, found \(candidates.count)")
+        }
+        return element
     }
 
     /// The default button (`OKButton`: Open, Choose or Save), once enabled and while the panel shows the fixture.

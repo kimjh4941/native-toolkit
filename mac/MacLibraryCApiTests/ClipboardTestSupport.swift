@@ -13,7 +13,7 @@ import XCTest
 /// releases. `user_data` is this object, unretained: every probe stays alive until the process ends (`ProbeKeeper`),
 /// so a callback or a release that comes after its test gave up waiting (a time-out) never reaches freed memory, and a
 /// callback after its release is counted instead of crashing the host (TB-4 VM run: a test that timed out freed its
-/// probe, and the late completion wrote into it).
+/// probe, and the late completion wrote into it), and fails the test it is found in (`TestProcess`).
 final class ClipboardProbe: @unchecked Sendable {
     private let lock = NSLock()
     private var lines: [String] = []
@@ -43,7 +43,7 @@ final class ClipboardProbe: @unchecked Sendable {
             return late
         }
         if afterRelease {
-            // Part 1, 5.7: no callback after the release. The library's error, counted for `ProbeKeeper.assertClean`.
+            // Part 1, 5.7: no callback after the release. The library's error, counted for `TestProcess.check`.
             ProbeKeeper.callbacksAfterRelease.add(1, ordering: .relaxed)
         }
         onCall?(line)
@@ -92,10 +92,54 @@ enum ProbeKeeper {
         recorders.withLock { $0.append(recorder) }
     }
 
-    /// For the tear-downs: nothing came after a release, in this test or a late one of an earlier test.
-    static func assertClean(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(callbacksAfterRelease.load(ordering: .relaxed), 0, "a callback or a release came after a release (part 1, 5.7)",
-                       file: file, line: line)
+}
+
+/// The check of every test of this target (`VMGatedTestCase` calls it before and after each test): a callback or a
+/// second release that came after a release since the last check is a failure of the test it is found in (part 1,
+/// 5.7; --capi-ui review v2 B-3). What comes after the last test is found when the test bundle finishes: the process
+/// then ends with a failure (`LateCallbackObserver`), so that it is never only a number.
+enum TestProcess {
+    private static let checked = Atomic<Int>(0)
+    private static let observing = Atomic<Bool>(false)
+
+    static func check() -> (any Error)? {
+        startObserving()
+        let now = ProbeKeeper.callbacksAfterRelease.load(ordering: .relaxed)
+        let before = checked.exchange(now, ordering: .relaxed)
+        guard now != before else { return nil }
+        return LateCallbackError(count: now - before)
+    }
+
+    /// The count now, as checked: the negative tests take the violations they made themselves.
+    static func acknowledge() {
+        checked.store(ProbeKeeper.callbacksAfterRelease.load(ordering: .relaxed), ordering: .relaxed)
+    }
+
+    /// Whether something came since the last check, without taking it.
+    static var hasUnchecked: Bool {
+        ProbeKeeper.callbacksAfterRelease.load(ordering: .relaxed) != checked.load(ordering: .relaxed)
+    }
+
+    private static func startObserving() {
+        guard Thread.isMainThread, !observing.exchange(true, ordering: .relaxed) else { return }
+        MainActor.assumeIsolated {
+            XCTestObservationCenter.shared.addTestObserver(LateCallbackObserver())
+        }
+    }
+}
+
+struct LateCallbackError: Error, CustomStringConvertible {
+    let count: Int
+    var description: String { "\(count) callback(s) or release(s) came after a release (part 1, 5.7)" }
+}
+
+/// After the last test: what came since the last check ends the process with a failure (the runner reads the exit
+/// code of xcodebuild and the summary).
+final class LateCallbackObserver: NSObject, XCTestObservation {
+    func testBundleDidFinish(_ testBundle: Bundle) {
+        guard TestProcess.hasUnchecked else { return }
+        FileHandle.standardError.write(Data("NTK-LATE-CALLBACK a callback or a release came after a release after the last check (part 1, 5.7)\n".utf8))
+        exit(70)
     }
 }
 

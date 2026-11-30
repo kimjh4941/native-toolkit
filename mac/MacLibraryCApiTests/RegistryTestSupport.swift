@@ -92,7 +92,16 @@ final class Recorder: @unchecked Sendable {
     /// Each callback's entry and return, and each release, as they happened.
     var timeline: [String] { lock.withLock { steps } }
 
+    /// A callback or a second release after the release: the library's error (part 1, 5.7), counted with the probes'
+    /// (`TestProcess.check`; --capi-ui review v2 B-3).
+    private func countIfReleased() {
+        if lock.withLock({ !releaseList.isEmpty }) {
+            ProbeKeeper.callbacksAfterRelease.add(1, ordering: .relaxed)
+        }
+    }
+
     func recordCompletion(id: UInt64, error: Int32, systemCode: UInt32) {
+        countIfReleased()
         let completion = Completion(id: id, error: error, systemCode: systemCode, onMain: Thread.isMainThread)
         lock.withLock {
             completionList.append(completion)
@@ -104,6 +113,7 @@ final class Recorder: @unchecked Sendable {
     }
 
     func recordEvent(_ event: Int32) {
+        countIfReleased()
         lock.withLock {
             eventList.append(event)
             order.append("event \(event)")
@@ -114,6 +124,7 @@ final class Recorder: @unchecked Sendable {
     }
 
     func recordRelease() {
+        countIfReleased()
         let onMain = Thread.isMainThread
         lock.withLock {
             releaseList.append(onMain)
