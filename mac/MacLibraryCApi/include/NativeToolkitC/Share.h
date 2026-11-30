@@ -126,10 +126,14 @@ typedef struct ntk_share_service_request {
 typedef void (NTK_CALL *ntk_share_result_fn)(void* user_data, ntk_share_error error, uint32_t system_code, ntk_share_result* result);
 
 /** Shows the sharing service picker on the content view of the foreground window, after the dialogs before
-    it. While another share has not completed, SHOW_FAILED at once; in the background, NOT_FOREGROUND. */
+    it. While another share was accepted and has not completed, the completion is SHOW_FAILED right after
+    acceptance (the return value is NONE); in the background, the completion is NOT_FOREGROUND. The entry checks
+    the callback, then the request: no item is EMPTY_CONTENT, before the items are read. */
 ntk_share_error NTK_CALL ntk_share_content_async(const ntk_share_request* request, ntk_share_result_fn callback, void* user_data, ntk_release_fn release);
 /** Shares with the service named service_name (an NSSharingService name), with the same rules as
-    ntk_share_content_async. */
+    ntk_share_content_async. service_name NULL or "" is INVALID_PARAMETER, checked after the callback and before
+    the request; an unknown name completes with NO_SHARE_TARGET. recipients may be NULL when recipient_count is
+    0. */
 ntk_share_error NTK_CALL ntk_share_with_service_async(const char* service_name, const ntk_share_service_request* request, ntk_share_result_fn callback, void* user_data, ntk_release_fn release);
 /** 1 when the share completed, 0 when the user closed the picker or cancelled the service. */
 int             NTK_CALL ntk_share_result_completed(const ntk_share_result* result);

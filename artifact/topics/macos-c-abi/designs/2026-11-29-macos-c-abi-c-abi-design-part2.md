@@ -308,6 +308,8 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 - 結果は要求の段階で受ける（A'）。結果を報告しないサービスは契約の外で、以後の Share は受付の時点で `SHOW_FAILED`（MP1-15、MP1-19）。名指しのサービスも同じ規則（MP2-20）
 - 基点はいつも前面の window の contentView（MP1-18）
+- **同時の 2 つ目**（TB-7）: 受け付けて完了していない Share がある間の 2 つ目（ピッカーでも名指しでも）は、入口の戻り値ではなく、受付の後の完了で `SHOW_FAILED`（main で `MacShareManager` の列が `alreadyInProgress` を返す。ヘッダーの「at once」は「すぐの完了」）。2 つ目は system に届かない
+- **入口**（TB-7）: 順は `callback` の `NULL` → サービスの名前（名指しだけ）→ 要求。サービスの名前の `NULL` と空は入口で `INVALID_PARAMETER`（知らない名前は完了で `NO_SHARE_TARGET`）。要求の項目 0 の `EMPTY_CONTENT` は項目を読む前。受け手の配列は件数 0 なら `NULL` でよい
 
 ## 7. 変える文書とコード
 
@@ -594,7 +596,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | `noAnchorView` | 1405 | `SHOW_FAILED` | 19 |
 | `serviceUnavailable` | 1406 | `NO_SHARE_TARGET` | 8 |
 | `presentationFailed` | 1407 | `ACTIVITY_FAILED` | 21 |
-| `alreadyInProgress` | 1408 | `SHOW_FAILED` | 19 |
+| `alreadyInProgress` | 1408 | `SHOW_FAILED`（入口の戻り値でなく、受付の後の完了。6.4） | 19 |
 | `invalidItem` | 1409 | `INVALID_PARAMETER` | 1 |
 | `notForeground` | 1410 | `NOT_FOREGROUND` | 6 |
 | `noPresenter` | 1411 | `SHOW_FAILED` | 19 |
@@ -819,6 +821,14 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | hub への登録 | 2 つの帳簿のどちらの最初の挿入からも一度だけ。拒まれたらログだけ | 5.4 |
 | コールドスタートの UI テスト | `VMGate` の印のファイルで通す | 12.2 |
 | 設定の要求のイベント | 単体テストだけ | 12.2 |
+
+### 17.4 TB-7 の実装で決めた細部（2026-11-30。親の決め）
+
+| 細部 | 決めたこと | 書いた所 |
+|---|---|---|
+| 同時の 2 つ目 | `SHOW_FAILED` は受付の後の完了で返す | 6.4、11.4、付録 A.5 |
+| サービスの名前 | `NULL` と空は入口で `INVALID_PARAMETER` | 6.4、付録 A.5 |
+| 入口の順 | `callback` → サービスの名前 → 要求（項目 0 は読む前に `EMPTY_CONTENT`） | 6.4、付録 A.5 |
 
 ## 付録 A. 公開ヘッダーの宣言
 
@@ -1545,6 +1555,9 @@ typedef struct ntk_share_service_request {
 
 typedef void (NTK_CALL *ntk_share_result_fn)(void* user_data, ntk_share_error error, uint32_t system_code, ntk_share_result* result);
 
+/* While another share was accepted and has not completed, the completion (not the return value) is SHOW_FAILED,
+   right after acceptance; the entry checks the callback, then service_name (with_service: NULL or "" is
+   INVALID_PARAMETER), then the request (no item is EMPTY_CONTENT, before the items are read). */
 ntk_share_error NTK_CALL ntk_share_content_async(const ntk_share_request* request, ntk_share_result_fn callback, void* user_data, ntk_release_fn release);
 ntk_share_error NTK_CALL ntk_share_with_service_async(const char* service_name, const ntk_share_service_request* request, ntk_share_result_fn callback, void* user_data, ntk_release_fn release);
 int             NTK_CALL ntk_share_result_completed(const ntk_share_result* result);

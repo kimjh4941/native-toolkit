@@ -511,6 +511,12 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 単体: `--capi`（4 つの型）。新しいのは `ShareTests`（6 件）
 - UI: `--capi-ui`。26 は CH1〜CH4、15 は CH2〜CH4（CH1 は `osOnly`）。ボタンの網羅は 24 行（15 でも `share.pickerText` は CH3 が押す）。CH1 の Copy は一般の貼り付け板に書く（VM だけ、`clipboard`）
 
+### 10.5 細部の文書（10.2 の 1〜3。親が認めた。2026-11-30）
+
+- 第 2 部: 6.4 に「同時の 2 つ目は受付の後の完了で `SHOW_FAILED`」「入口の順とサービスの名前の `NULL`・空」、11.4 の `alreadyInProgress` の行に完了であること、17.4（細部の一覧）、付録 A.5 の注。`Share.h` の Doxygen にも同じ。宣言は変えていない（ASCII のまま）
+- 10.2 の 4（`full_run_refusal` の広げ方）は Codex の結果を見て親が決める。5（窓の幅）は VM で確かめる
+- 確かめ: `check_c_abi_contract_mac.py --require-compile --require-complete` が 0 で終わる
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
