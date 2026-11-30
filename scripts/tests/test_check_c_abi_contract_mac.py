@@ -659,3 +659,255 @@ class ThreadContractTable(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)), "a name twice")
         self.assertEqual(set(names), functions)
         self.assertIn("XCTAssertEqual(names.count, 104)", self.TESTS.read_text(encoding="utf-8"))
+
+
+LOG_AUDIT = MAC["LOG_AUDIT"]
+LOG_RULES = LOG_AUDIT["rules"]
+CAPI_SOURCES = LOG_AUDIT["sources"]
+LIBRARY_SOURCES = "mac/MacLibrary/MacLibrary"
+SNAPSHOT_FILE = f"{CAPI_SOURCES}/Clipboard/ClipboardHandles.swift"
+SNAPSHOT_LOG = 'CApiLog.clipboard.debug("[makeSnapshot] items: \\(snapshot.itemTypes.count, privacy: .public)")'
+
+
+def run_in_tree(function, edits=(), added=(), removed=(), table=None):
+    """The lines one check writes on a copy of the files it reads (the capi's sources, LibraryLogAuditTests and
+    MacLibrary's sources), after edits (fragment, old, new), added files (fragment, text) and removed paths.
+    The checks run in this process with the macOS table (or the one given) and the copy as the root."""
+    engine = check_c_abi_contract_ios
+    with tempfile.TemporaryDirectory() as directory:
+        root = pathlib.Path(directory)
+        for folder in (CAPI_SOURCES, f"{MAC['CAPI']}/include", LIBRARY_SOURCES):
+            shutil.copytree(ROOT / folder, root / folder)
+        (root / LOG_RULES).parent.mkdir(parents=True)
+        shutil.copy(ROOT / LOG_RULES, root / LOG_RULES)
+        for fragment in removed:
+            path = root / fragment
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+        for fragment, old, new in edits:
+            path = root / fragment
+            text = path.read_text(encoding="utf-8")
+            if old not in text:
+                raise AssertionError(f"the test's own anchor is missing from {fragment}: {old}")
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        for fragment, text in added:
+            (root / fragment).parent.mkdir(parents=True, exist_ok=True)
+            (root / fragment).write_text(text, encoding="utf-8")
+        saved = engine.ROOT
+        with engine.configured(table or MAC):
+            engine.ROOT = root
+            try:
+                rep = c_abi_contract_common.Report()
+                function(rep)
+            finally:
+                engine.ROOT = saved
+        return rep.lines
+
+
+class LogAudit(unittest.TestCase):
+    """Part 2, 12.1 "ログ": `logs` audits the capi's log lines with the rules of LibraryLogAuditTests. Each case
+    breaks one rule once in a copy and asserts the check fails naming it; the unbroken copy passes."""
+
+    def check(self, *edits, added=(), removed=(), table=None):
+        return run_in_tree(check_c_abi_contract_ios.check_logs, edits, added, removed, table)
+
+    def assert_passes(self, *edits, added=(), table=None):
+        lines = self.check(*edits, added=added, table=table)
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("  OK   logs:"), lines)
+        return lines[0]
+
+    def assert_catches(self, detail, *edits, added=(), removed=(), table=None):
+        lines = self.check(*edits, added=added, removed=removed, table=table)
+        failed = [line for line in lines if line.startswith("  FAIL logs:")]
+        self.assertTrue(failed, lines)
+        self.assertIn(detail, failed[0])
+        return failed[0]
+
+    def snapshot(self, new):
+        return (SNAPSHOT_FILE, SNAPSHOT_LOG, new)
+
+    def test_the_sources_pass_and_say_what_was_read(self):
+        line = self.assert_passes()
+        self.assertRegex(line, r"\((\d+) files, (\d+) values, rules of LibraryLogAuditTests\.swift\)")
+
+    def test_an_interpolation_without_privacy(self):
+        for value in ("\\(snapshot.itemTypes.count)", "\\(snapshot.itemTypes.count, privacy: .sensitive)"):
+            with self.subTest(value=value):
+                self.assert_catches(f"Clipboard/ClipboardHandles.swift:76 {value[2:-1]} (no privacy)",
+                                    self.snapshot(f'CApiLog.clipboard.debug("[makeSnapshot] items: {value}")'))
+
+    def test_a_users_value_logged_public(self):
+        for value in ("snapshot.itemTypes", "utType", "identifier", "type.rawValue", "pasteboard.name.rawValue",
+                      "scopeName"):
+            with self.subTest(value=value):
+                self.assert_catches(f"{value}, privacy: .public (public but not a count, a flag or a case name)",
+                                    self.snapshot(f'CApiLog.clipboard.debug("[x] \\({value}, privacy: .public)")'))
+
+    def test_a_value_never_logged_even_private(self):
+        for value in ("content.title", "userText", "String(describing: path)", "fileURL", "expandedPath",
+                      "error.localizedDescription"):
+            with self.subTest(value=value):
+                self.assert_catches(f"{value}, privacy: .private (a value that is never logged)",
+                                    self.snapshot(f'CApiLog.clipboard.debug("[x] \\({value}, privacy: .private)")'))
+
+    def test_a_users_value_private_passes(self):
+        self.assert_passes(self.snapshot('CApiLog.clipboard.debug("[x] \\(utType, privacy: .private)")'))
+
+    def test_a_continuation_line_of_a_call(self):
+        self.assert_catches("Clipboard/ClipboardHandles.swift:78 identifier, privacy: .public",
+                            self.snapshot('CApiLog.clipboard.debug(\n            "[makeSnapshot] items: "\n'
+                                          '            + "\\(identifier, privacy: .public)")'))
+
+    def test_the_tests_own_form_of_a_call(self):
+        self.assert_catches("identifier, privacy: .public",
+                            self.snapshot('logger.debug("[x] \\(identifier, privacy: .public)")'))
+
+    def test_a_comment_is_not_a_call(self):
+        self.assert_passes(self.snapshot('// CApiLog.clipboard.debug("[x] \\(title)")'))
+
+    def test_logging_another_way(self):
+        for call in ("print", "NSLog", "os_log", "debugPrint", "dump"):
+            with self.subTest(call=call):
+                self.assert_catches(f"Clipboard/ClipboardHandles.swift: logs with {call}, which the audit does not read",
+                                    self.snapshot(f'{call}("[x] \\(snapshot)")'))
+
+    def test_a_root_that_contributes_nothing(self):
+        self.assert_catches("the root Share contributed no logged value", removed=(f"{CAPI_SOURCES}/Share",))
+
+    def test_floors_above_what_is_found(self):
+        line = self.assert_passes()
+        files, values = map(int, re.search(r"\((\d+) files, (\d+) values", line).groups())
+        for floors, detail in (((files + 1, 0), "source files, fewer than"), ((0, values + 1), "logged values, fewer than")):
+            with self.subTest(floors=floors):
+                self.assert_catches(detail, table={**MAC, "LOG_AUDIT": {**LOG_AUDIT, "floors": floors}})
+
+    def test_the_rules_are_read_from_the_test(self):
+        # Without "count" in the test's list, the capi's counts fail: the list is the test's, not a copy.
+        self.assert_catches("count, privacy: .public (public but not a count",
+                            (LOG_RULES, '"count", "changeCount"', '"changeCount"'))
+
+    def test_rules_that_cannot_be_read(self):
+        for old, new, detail in (("static let harmlessNames:", "static let harmlessNamez:", "cannot read the list harmlessNames"),
+                                 ("static var callStart:", "static var callStartX:", "cannot read callStart"),
+                                 ('"path", "url", "title"', 'path, "url", "title"', "cannot read the list secretNameParts")):
+            with self.subTest(old=old):
+                self.assert_catches(detail, (LOG_RULES, old, new))
+        self.assert_catches(f"cannot read {LOG_RULES}", removed=(LOG_RULES,))
+
+    def test_an_addition_of_the_table_without_a_reason(self):
+        names = {**LOG_AUDIT["names"], "function": ""}
+        self.assert_catches("the table's names 'function' has no reason",
+                            table={**MAC, "LOG_AUDIT": {**LOG_AUDIT, "names": names}})
+
+    def test_without_the_tables_additions_the_capi_fails(self):
+        # What the table adds is what the capi needs: none of it is idle.
+        for kind in ("names", "expressions", "calls"):
+            with self.subTest(kind=kind):
+                self.assert_catches("public but not a count",
+                                    table={**MAC, "LOG_AUDIT": {**LOG_AUDIT, kind: {}}})
+
+    def test_every_addition_of_the_table_is_needed(self):
+        # Each addition taken out alone makes the real sources fail (read in place; nothing is written).
+        for kind in ("names", "expressions", "calls"):
+            for value in LOG_AUDIT[kind]:
+                with self.subTest(kind=kind, value=value):
+                    smaller = {k: v for k, v in LOG_AUDIT[kind].items() if k != value}
+                    table = {**MAC, "LOG_AUDIT": {**LOG_AUDIT, kind: smaller}}
+                    with check_c_abi_contract_ios.configured(table):
+                        rep = c_abi_contract_common.Report()
+                        check_c_abi_contract_ios.check_logs(rep)
+                    self.assertTrue(rep.failed, f"{value} is not needed")
+
+
+class LogAuditAgreesWithTheUnitTest(unittest.TestCase):
+    """The port of LibraryLogAuditTests in check_c_abi_contract_ios.py reads as the Swift test does: the test's own
+    expectations, and its sources with its floors. The Swift test runs only on the VM; this runs here."""
+
+    RULES_TEXT = (ROOT / LOG_RULES).read_text(encoding="utf-8")
+    # Offenders the port finds in MacLibrary that LibraryLogAuditTests would report too, until MacLibrary is fixed.
+    # 9de385d4 (CP1, SW-26) logs `granted` .public, a name the test's list lacks; the test has not run since.
+    # Take an entry out when it is fixed: the case below fails while one is listed and not found.
+    KNOWN_LIBRARY_OFFENDERS = {
+        ("Notification", "NotificationRepositoryImpl.swift", "granted, privacy: .public"),
+    }
+
+    def test_the_expectations_of_the_rules(self):
+        rules, problems = check_c_abi_contract_ios.log_rules(self.RULES_TEXT)
+        self.assertEqual(problems, [])
+        cases = re.findall(r'#expect\(Self\.problem\("((?:[^"\\]|\\.)*)"\) (==|!=) (nil|"[^"]*")\)', self.RULES_TEXT)
+        self.assertGreaterEqual(len(cases), 15)
+        for written, operator, expected in cases:
+            interpolation = re.sub(r"\\(.)", r"\1", written)
+            with self.subTest(interpolation=interpolation):
+                got = check_c_abi_contract_ios.log_problem(interpolation, rules)
+                if expected == "nil":
+                    self.assertEqual(got is None, operator == "==", got)
+                else:
+                    self.assertEqual(got == expected.strip('"'), operator == "==", got)
+
+    def test_the_library_as_the_unit_test_reads_it(self):
+        rules, _ = check_c_abi_contract_ios.log_rules(self.RULES_TEXT)
+        sources = check_c_abi_contract_ios.log_sources(ROOT / LIBRARY_SOURCES, rules)
+        found = check_c_abi_contract_ios.log_interpolations(sources, re.compile(rules["callStart"]))
+        files_floor = int(re.search(r"Self\.sources\.count >= (\d+)", self.RULES_TEXT).group(1))
+        values_floor = int(re.search(r"found\.count >= (\d+)", self.RULES_TEXT).group(1))
+        self.assertGreaterEqual(len(sources), files_floor)
+        self.assertGreaterEqual(len(found), values_floor)
+        self.assertEqual({root for root, *_ in found}, rules["roots"])
+        offenders = {(root, file, expression) for root, file, _, expression in found
+                     if check_c_abi_contract_ios.log_problem(expression, rules)}
+        self.assertEqual(offenders, self.KNOWN_LIBRARY_OFFENDERS)
+
+
+class ObjcNames(unittest.TestCase):
+    """D-11 (part 2, 12.1 "実行時のクラス"): `objc` fails on a type whose Objective-C runtime name is fixed, in the
+    capi or in MacLibrary, and on a class written in Objective-C there."""
+
+    CAPI_FILE = f"{CAPI_SOURCES}/Common/CApiLog.swift"
+    LIBRARY_FILE = f"{LIBRARY_SOURCES}/Notification/Presentation/Delegate/NotificationDelegateProxy.swift"
+
+    def check(self, *edits, added=(), removed=()):
+        return run_in_tree(check_c_abi_contract_ios.check_objc_names, edits, added, removed)
+
+    def assert_passes(self, *edits, added=()):
+        lines = self.check(*edits, added=added)
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("  OK   objc:"), lines)
+        return lines[0]
+
+    def assert_catches(self, detail, *edits, added=(), removed=()):
+        lines = self.check(*edits, added=added, removed=removed)
+        self.assertTrue(lines[0].startswith("  FAIL objc:"), lines)
+        self.assertIn(detail, lines[0])
+
+    def test_the_sources_pass(self):
+        self.assertRegex(self.assert_passes(), r"\(\d+ Swift files, \d+ Objective-C files\)")
+
+    def test_a_type_with_a_fixed_name(self):
+        for written, kind in (("@objc(NTKCApiLog) final class CApiLog: NSObject {", "class"),
+                              ("@objc(NTKCApiLog)\n@MainActor\npublic final class CApiLog: NSObject {", "class"),
+                              ("@objc(NTKCApiLog) enum CApiLog: Int {", "enum"),
+                              ("@objc(NTKCApiLog) protocol CApiLog {", "protocol")):
+            with self.subTest(written=written):
+                self.assert_catches(f"{self.CAPI_FILE}:", (self.CAPI_FILE, "enum CApiLog {", written))
+                self.assert_catches(f"names a {kind} @objc(NTKCApiLog)", (self.CAPI_FILE, "enum CApiLog {", written))
+
+    def test_a_type_with_a_fixed_name_in_the_library(self):
+        self.assert_catches(f"{self.LIBRARY_FILE}:",
+                            (self.LIBRARY_FILE, "final class NotificationDelegateProxy",
+                             "@objc(NTKNotificationDelegateProxy) final class NotificationDelegateProxy"))
+
+    def test_a_selector_or_a_comment_passes(self):
+        self.assert_passes((self.LIBRARY_FILE, "@objc func applicationDidBecomeActive",
+                            "@objc(ntkDidBecomeActive:) func applicationDidBecomeActive"))
+        self.assert_passes((self.CAPI_FILE, "enum CApiLog {", "@objc(x:) class func f() {}\nenum CApiLog {"))
+        self.assert_passes((self.CAPI_FILE, "enum CApiLog {", "// @objc(NTKCApiLog) final class\nenum CApiLog {"))
+
+    def test_a_class_written_in_objective_c(self):
+        for fragment in (f"{CAPI_SOURCES}/Common/Extra.m", f"{LIBRARY_SOURCES}/Common/Extra.h"):
+            with self.subTest(fragment=fragment):
+                self.assert_catches(f"{fragment}: '@interface NTKExtra : NSObject'",
+                                    added=((fragment, "/* @implementation in a comment */\n@interface NTKExtra : NSObject\n@end\n"),))
+
+    def test_a_folder_without_swift(self):
+        self.assert_catches(f"no Swift sources under {LIBRARY_SOURCES}", removed=(LIBRARY_SOURCES,))

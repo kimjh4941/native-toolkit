@@ -37,6 +37,13 @@ own way:
               of the comparison. A marker of another form or in another file
               fails. Until TB-2 writes the copy this says SKIP;
               --require-complete makes its absence a failure.
+  logs        part 2, 12.1 "ログ": the capi's log lines by the rules of
+              LibraryLogAuditTests (MacLibraryTests/Common), read from that
+              file: its lists and its pattern of a call, with the capi's own
+              call (CApiLog.<feature>.<level>) and what LOG_AUDIT adds for the
+              capi, each with its reason. print, NSLog, os_log and dump fail.
+  objc        D-11: no @objc(Name) in the Swift of MacLibraryCApi and
+              MacLibrary, no class written in Objective-C there.
 
 Usage:
     python3 scripts/check_c_abi_contract_mac.py [--root <tree>] [--design-only]
@@ -135,6 +142,78 @@ MAC = {
                                          "library's completion, without changing the state (part 2, 5.3)"),
         },
     },
+    # Part 2, 12.1 "ログ" (and 4.2): the capi's sources by the rules of LibraryLogAuditTests, read from it.
+    "LOG_AUDIT": {
+        "rules": "mac/MacLibrary/MacLibraryTests/Common/LibraryLogAuditTests.swift",
+        "sources": f"{_CAPI}/MacLibraryCApi",
+        # The capi logs through the loggers of CApiLog (part 1, 5.15), which the test's pattern does not read.
+        "call": r"(?:^|[^A-Za-z_])CApiLog\.\w+\.(?:debug|info|notice|error|warning|fault|critical|trace|log)\(",
+        # What the capi logs .public besides the test's list, each read at every place it is logged
+        # (2b, 2026-11-30). The capi turns a caller's text into a handle or a library value at once, so a
+        # name here holds a number, a flag or a case of the capi's own.
+        "names": {
+            "function": "#function: the name of the capi's own function (mac.md: 関数名)",
+            "reason": "a StaticString the capi writes",
+            "error": "a C error number (ntk_*_error, Int32), never a Swift Error",
+            "value": "a C enumeration's value, a C error number or a Bool",
+            "code": "the errorCode of a library error (Int)",
+            "result": "String(describing:) of NotificationInstallResult, a case name",
+            "kind": "a C enumeration's value (the kind of a trigger, a result, an item)",
+            "scopeKind": "ntk_clipboard_scope_kind, a C enumeration's value",
+            "bits": "a bit set of C constants",
+            "fields": "the bit set of calendar fields of a trigger",
+            "patterns": "ntk_clipboard_patterns, a bit set of C constants",
+            "options": "the bit set of permission options",
+            "seconds": "the interval of a listener, a setting like the test's interval",
+            "badge": "the badge count",
+            "requestID": "an id the capi made",
+            "state": "a case of the capi's RegistrationState",
+            "currentState": "a case of the capi's RegistrationState",
+            "expected": "a case of the capi's RegistrationState",
+            "desired": "a case of the capi's RegistrationState",
+            "succeeded": "a flag",
+            "subscribed": "a flag",
+            "completed": "a flag of a share's result",
+            "isLaunch": "a flag",
+            "isRemoved": "a flag",
+            "isHandedOver": "a flag",
+            "isDiscarded": "a flag",
+            "isCompleted": "a flag",
+            "isDelivering": "a flag",
+            "isCategoryNotReadBack": "a flag of a library error",
+            "callbackDepth": "a count",
+            "holdLimit": "a count",
+            "matchingTypeCount": "a count",
+            "minimumSize": "a size the capi knows",
+            "size": "a struct_size",
+            "step": "the struct_size of an array's element",
+            "stride": "a MemoryLayout stride",
+            "offset": "a byte offset into a struct",
+            "capiVersion": "the version of the framework",
+            "capi": "the version of the framework",
+            "library": "the version MacLibrary's bundle gives",
+        },
+        "expressions": {
+            "behavior.rawValue": "a case of ClipboardAccessBehavior, the library's own enumeration",
+            "error.rawValue": "the C number of the capi's EntryError",
+            "raw.repeats != 0": "a flag",
+            "request.name": "the name of a CancellableKind, which the capi writes",
+            "cancellable.name": "the name of a CancellableKind, which the capi writes",
+            "cancellable?.name": "the name of a CancellableKind, which the capi writes",
+        },
+        "calls": {
+            "eventKind(": "returns a case name",
+            "NotificationMapping.error(for:": "returns a C error number",
+        },
+        # Never logged, not even .private, besides the test's list.
+        "secrets": {
+            "localizedDescription": "mac.md 秘密の値を伏せる: the system's localizedDescription",
+        },
+        # Measured 28 files and 449 logged values at 2b; the floors sit under that.
+        "floors": (26, 420),
+    },
+    # D-11 (part 2, 12.1 "実行時のクラス"): the capi and the library it calls.
+    "OBJC_NAMES": (_CAPI, _LIBRARY),
     "NOT_IMPLEMENTED_YET": NOT_IMPLEMENTED_YET,
     # The lowest macOS the library supports (part 1, 1.2).
     "CLANG_TARGET": "arm64-apple-macos15.0",

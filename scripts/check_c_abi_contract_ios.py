@@ -79,6 +79,14 @@ here, so neither can drift without the other noticing:
               8.2 less NOT_IMPLEMENTED_YET and nothing else, in every
               architecture it has, and it has those --architectures names
               (AP-15, part 1, 5.5).
+  logs        (a table with LOG_AUDIT: macOS) every value the capi's sources
+              log carries privacy:, a .public one is a shape (a count, a flag,
+              a case name) and a .private one is not a value that is never
+              logged, by the rules of a unit test of the library, read from
+              that test's source; and nothing logs another way.
+  objc        (a table with OBJC_NAMES: macOS) no source fixes an Objective-C
+              runtime name: no @objc(Name) on a Swift type, no @interface
+              or @implementation in Objective-C (macOS D-11).
 
 A file that cannot be read fails its check (R-30). Four checks run only when
 they can, and say so: --design-only reads Appendix A in place of the headers
@@ -257,6 +265,12 @@ IOS = {
     "HANDLE_NAMES": False,
     # A copy of another OS's sources the capi keeps (macOS D-1), or None.
     "COPY_OF": None,
+    # The audit of the capi's log lines with the rules of a unit test of the library (macOS part 2,
+    # 12.1 "ログ"; check_logs), or None.
+    "LOG_AUDIT": None,
+    # The folders whose sources may not fix an Objective-C runtime name (macOS D-11, part 2, 12.1
+    # "実行時のクラス"; check_objc_names), or None.
+    "OBJC_NAMES": None,
     "NOT_IMPLEMENTED_YET": NOT_IMPLEMENTED_YET,
     # The lowest iOS the library supports (README D-15), and the SDK the
     # headers compile against.
@@ -1221,6 +1235,271 @@ def check_install_result(rep):
               f"the receiver has no case for {', '.join(missing)}" if cases else "no cases were read")
 
 
+# ---------------------------------------------------------------------------
+# The capi's log lines (macOS part 2, 12.1 "ログ") and its runtime names (D-11)
+# ---------------------------------------------------------------------------
+
+# The lists of the unit test whose rules the capi's logs follow, each a Swift array of string literals,
+# and its pattern of a log call. Every one must be read: a rule that went missing would pass everything.
+LOG_RULE_LISTS = ("roots", "skippedFiles", "harmlessNames", "harmlessExpressions", "harmlessSuffixes",
+                  "secretNameParts", "harmlessCalls", "secretNames")
+LOG_CALL_START = re.compile(r"static var callStart: Regex<Substring> \{ /(.+)/ \}")
+# Other ways to log, which the audit would not read (mac.md "ログ": os.Logger only).
+OTHER_LOGS = re.compile(r"(?<![\w.])(?:NSLog|os_log|print|debugPrint|dump)\s*\(")
+
+
+def swift_string_list(text, name):
+    """The string literals of `static let <name> ... = [ ... ]`, or None when it cannot be read. Comments
+    inside the array are skipped; a literal is read with its escapes."""
+    match = re.search(rf"\bstatic let {name}\b[^=\n]*=\s*\[", text)
+    if match is None:
+        return None
+    found, i = [], match.end()
+    while i < len(text):
+        if text[i] == "]":
+            return found
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+            continue
+        if text[i] == '"':
+            value, i = [], i + 1
+            while i < len(text) and text[i] not in '"\n':
+                if text[i] == "\\" and i + 1 < len(text):
+                    value.append(text[i + 1])
+                    i += 2
+                    continue
+                value.append(text[i])
+                i += 1
+            if i >= len(text) or text[i] != '"':
+                return None
+            found.append("".join(value))
+        elif not text[i].isspace() and text[i] != ",":
+            return None
+        i += 1
+    return None
+
+
+def log_rules(text):
+    """{list name: values, "callStart": its pattern} read from the unit test, and the problems."""
+    rules, problems = {}, []
+    for name in LOG_RULE_LISTS:
+        values = swift_string_list(text, name)
+        if values is None:
+            problems.append(f"cannot read the list {name}")
+        rules[name] = set(values or ())
+    match = LOG_CALL_START.search(text)
+    if match is None:
+        problems.append("cannot read callStart")
+    else:
+        rules["callStart"] = match.group(1)
+    if not problems:
+        for name in LOG_RULE_LISTS:
+            if name != "skippedFiles" and not rules[name]:
+                problems.append(f"the list {name} is empty")
+    return rules, problems
+
+
+def log_interpolated(line):
+    """The expressions inside \\(...) of a line, parentheses matched (LibraryLogAuditTests.interpolatedExpressions)."""
+    found, index = [], 0
+    while True:
+        start = line.find("\\(", index)
+        if start < 0:
+            return found
+        depth, cursor = 1, start + 2
+        while cursor < len(line) and depth > 0:
+            if line[cursor] == "(":
+                depth += 1
+            if line[cursor] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            cursor += 1
+        if depth != 0 or cursor >= len(line):
+            index = start + 2
+            continue
+        found.append(line[start + 2:cursor])
+        index = cursor + 1
+
+
+def log_paren_balance(text):
+    """Open parentheses minus closed ones outside string literals (LibraryLogAuditTests.parenBalance)."""
+    depth, in_string, previous = 0, False, " "
+    for char in text:
+        if char == '"' and previous != "\\":
+            in_string = not in_string
+        if not in_string:
+            if char == "(":
+                depth += 1
+            if char == ")":
+                depth -= 1
+        previous = char
+    return depth
+
+
+def log_interpolations(sources, call):
+    """(root, file, line, expression) of every \\(...) inside a log call, followed across its continuation
+    lines; a comment line is not a call (LibraryLogAuditTests.interpolations)."""
+    found = []
+    for name, root, lines in sources:
+        in_call, depth = False, 0
+        for number, line in enumerate(lines, 1):
+            if not in_call:
+                if line.strip(" \t").startswith("//"):
+                    continue
+                match = call.search(line)
+                if match is None:
+                    continue
+                in_call = True
+                depth = log_paren_balance(line[match.end() - 1:])
+            else:
+                depth += log_paren_balance(line)
+            found += [(root, name, number, expression) for expression in log_interpolated(line)]
+            if depth <= 0:
+                in_call = False
+    return found
+
+
+def log_last_component(expression):
+    parts = [part for part in expression.split(".") if part]
+    return parts[-1] if parts else expression
+
+
+def log_harmless(raw, rules):
+    """LibraryLogAuditTests.isHarmless with the rules given."""
+    expression = raw.strip(" \t")
+    if expression.startswith("self."):
+        expression = expression[5:]
+    if "ClipboardLog." in expression:
+        return True
+    described = re.fullmatch(r"String\(describing: (.*)\)", expression)
+    if described:
+        return log_harmless(described.group(1), rules)
+    # A choice between two literals logs one of the literals, whatever the condition reads.
+    if re.fullmatch(r'.* \? "[^"]*" : "[^"]*"', expression):
+        return True
+    if any(call in expression for call in rules["harmlessCalls"]):
+        return True
+    left = expression.split("??")[0]
+    if len(left) < len(expression):
+        return log_harmless(left, rules)
+    if expression in rules["harmlessExpressions"]:
+        return True
+    if any(expression.endswith(suffix) for suffix in rules["harmlessSuffixes"]):
+        return True
+    return log_last_component(expression) in rules["harmlessNames"]
+
+
+def log_last_name(raw):
+    """LibraryLogAuditTests.lastName."""
+    expression = raw.strip(" \t")
+    described = re.fullmatch(r"String\(describing: (.*)\)", expression)
+    if described:
+        expression = described.group(1)
+    return log_last_component(expression.split("??")[0].strip(" \t"))
+
+
+def log_problem(interpolation, rules):
+    """Why an interpolation is not allowed, or None (LibraryLogAuditTests.problem)."""
+    match = re.fullmatch(r"(.*), privacy: \.(public|private)", interpolation)
+    if match is None:
+        return "no privacy"
+    expression = match.group(1)
+    if match.group(2) == "private":
+        name = log_last_name(expression)
+        lowered = name.lower()
+        secret = name in rules["secretNames"] or any(part in lowered for part in rules["secretNameParts"])
+        return "a value that is never logged" if secret else None
+    return None if log_harmless(expression, rules) else "public but not a count, a flag or a case name"
+
+
+def log_sources(base, rules):
+    """(file name, root, lines) of the Swift sources under each root of the rules."""
+    found = []
+    for root in sorted(rules["roots"]):
+        for path in sorted((base / root).rglob("*.swift")) if (base / root).is_dir() else ():
+            if path.name not in rules["skippedFiles"]:
+                found.append((path.name, root, path.read_text(encoding="utf-8").split("\n")))
+    return found
+
+
+def check_logs(rep):
+    """Part 2, 12.1 "ログ": the capi's log lines by the rules of the library's log audit, read from that
+    test (its lists and its pattern of a call), with the capi's own call and what the table adds for the
+    capi, each with its reason. Every root of the rules must contribute, above the floors."""
+    audit = LOG_AUDIT
+    name = f"logs: every value {FRAMEWORK} logs carries privacy and is a shape, or private and not a secret (12.1)"
+    text = read(audit["rules"], rep, name)
+    if text is None:
+        return
+    rules, problems = log_rules(text)
+    for kind in ("names", "expressions", "calls", "secrets"):
+        problems += [f"the table's {kind} '{value}' has no reason" for value, why in audit[kind].items() if not why]
+    if problems:
+        rep.check(False, name, f"{audit['rules']}: " + "; ".join(problems))
+        return
+    rules["harmlessNames"] |= set(audit["names"])
+    rules["harmlessExpressions"] |= set(audit["expressions"])
+    rules["harmlessCalls"] |= set(audit["calls"])
+    rules["secretNames"] |= set(audit["secrets"])
+    try:
+        call = re.compile(f"(?:{rules['callStart']})|(?:{audit['call']})")
+    except re.error as error:
+        rep.check(False, name, f"the pattern of a call does not compile: {error}")
+        return
+    base = at(audit["sources"])
+    sources = log_sources(base, rules)
+    found = log_interpolations(sources, call)
+    problems = [f"{root}/{file}:{line} {expression} ({why})"
+                for root, file, line, expression in found if (why := log_problem(expression, rules))]
+    for file, root, lines in sources:
+        code = swift_code("\n".join(lines))
+        problems += [f"{root}/{file}: logs with {match.group(0).rstrip('(').strip()}, which the audit does not read"
+                     for match in OTHER_LOGS.finditer(code)]
+    contributed = {root for root, _, _, _ in found}
+    problems += [f"the root {root} contributed no logged value" for root in sorted(rules["roots"] - contributed)]
+    files_floor, values_floor = audit["floors"]
+    if len(sources) < files_floor:
+        problems.append(f"found {len(sources)} source files, fewer than {files_floor}")
+    if len(found) < values_floor:
+        problems.append(f"found {len(found)} logged values, fewer than {values_floor}")
+    rep.check(not problems, f"{name} ({len(sources)} files, {len(found)} values, rules of {Path(audit['rules']).name})",
+              "; ".join(problems))
+
+
+# @objc(Name) on a type, past the attributes and modifiers between them. On a method (a class func too) it
+# names a selector, which belongs to its class and meets no other plug-in's.
+OBJC_NAMED = re.compile(r"@objc\s*\(([^)]*)\)\s*(?:@\w+(?:\([^)]*\))?\s*|(?:public|internal|private|fileprivate|"
+                        r"package|open|final|nonisolated)\s+)*(class|protocol|enum|actor)\b(?!\s+(?:func|var|let|subscript)\b)")
+OBJC_CLASS = re.compile(r"^\s*@(?:interface|implementation)\b[^\n]*", re.M)
+OBJC_SUFFIXES = (".h", ".m", ".mm")
+
+
+def check_objc_names(rep):
+    """D-11: no Objective-C runtime name is fixed, so two copies of the library in one process (another
+    plug-in, the editor) cannot meet on a class name. A Swift class keeps the module in its runtime name
+    unless @objc(Name) replaces it; a class written in Objective-C has a global name."""
+    name = "objc: no type fixes its Objective-C runtime name (D-11)"
+    problems, swift_files, objc_files = [], 0, 0
+    for folder in OBJC_NAMES:
+        paths = sorted(at(folder).rglob("*")) if at(folder).is_dir() else []
+        swift = [path for path in paths if path.suffix == ".swift"]
+        if not swift:
+            problems.append(f"no Swift sources under {folder}")
+        for path in swift:
+            code = without_comments(path.read_text(encoding="utf-8"))
+            for match in OBJC_NAMED.finditer(code):
+                line = code.count("\n", 0, match.start()) + 1
+                problems.append(f"{path.relative_to(ROOT)}:{line} names a {match.group(2)} @objc({match.group(1)})")
+        objc = [path for path in paths if path.suffix in OBJC_SUFFIXES]
+        for path in objc:
+            code = common.strip_comments(path.read_text(encoding="utf-8"))
+            problems += [f"{path.relative_to(ROOT)}: '{match.group(0).strip()}'" for match in OBJC_CLASS.finditer(code)]
+        swift_files, objc_files = swift_files + len(swift), objc_files + len(objc)
+    rep.check(not problems, f"{name} ({swift_files} Swift files, {objc_files} Objective-C files)", "; ".join(problems))
+
+
 def exported_symbols(output):
     """architecture -> the names in nm output. A fat binary has a heading per
     architecture; any other has one section, named after nothing."""
@@ -1583,6 +1862,9 @@ def main(argv, profile=None):
     if headers is None:
         for check in ("entries", "public", "csources", "modulemap", "compile", "layout", "settings", "install"):
             rep.skip(f"{check}: needs the headers and the capi's sources", "--design-only")
+        for check, wanted in (("logs", LOG_AUDIT), ("objc", OBJC_NAMES)):
+            if wanted is not None:
+                rep.skip(f"{check}: needs the capi's sources", "--design-only")
     else:
         sources = capi_swift_code(rep, "entries and public: the capi's Swift sources")
         if sources is not None:
@@ -1597,6 +1879,10 @@ def main(argv, profile=None):
         check_layout(merged(headers)["struct"], rep)
         check_settings(rep)
         check_install_result(rep)
+        if LOG_AUDIT is not None:
+            check_logs(rep)
+        if OBJC_NAMES is not None:
+            check_objc_names(rep)
     check_complete(parsed.get("--require-complete", False), rep)
     check_symbols(library, nm, parsed.get("--architectures"), listed - set(NOT_IMPLEMENTED_YET), rep)
     return 0 if rep.dump() else 1
