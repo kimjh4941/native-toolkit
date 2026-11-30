@@ -131,9 +131,11 @@ typedef struct ntk_notification_settings_request ntk_notification_settings_reque
 typedef struct ntk_notification_listener ntk_notification_listener;
 
 #pragma pack(push, 8)
-/** When to deliver: IMMEDIATE, TIME_INTERVAL (seconds above 0, at least 60 when repeats is 1, finite) or
-    CALENDAR (calendar_fields not 0, each field set in range: month 1-12, day 1-31, hour 0-23, minute and
-    second 0-59, weekday 1-7). NULL and zero-filled are IMMEDIATE. Any other trigger is INVALID_PARAMETER. */
+/** When to deliver: IMMEDIATE, TIME_INTERVAL (seconds above 0, at least 1 without repeating and at least 60
+    when repeats is 1, finite) or CALENDAR (calendar_fields not 0, each field set in range: month 1-12, day
+    1-31, hour 0-23, minute and second 0-59, weekday 1-7; the year has no range; a field whose bit is not set
+    is not read). NULL and zero-filled are IMMEDIATE, which ntk_notification_schedule_async refuses. Any other
+    trigger is INVALID_PARAMETER. */
 typedef struct ntk_notification_trigger {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -151,8 +153,9 @@ typedef struct ntk_notification_trigger {
     int32_t weekday;
 } ntk_notification_trigger;
 
-/** An action button of a category: id and title are required; is_text_input 1 asks for text, with
-    text_input_placeholder (NULL for none). */
+/** An action button of a category: id (not empty) and title are required; is_text_input 1 asks for text,
+    with text_input_placeholder (NULL for none). A placeholder without is_text_input is INVALID_PARAMETER: it
+    would be dropped. */
 typedef struct ntk_notification_action {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -251,7 +254,7 @@ ntk_notification_error NTK_CALL ntk_notification_content_create(const char* id, 
 ntk_notification_error NTK_CALL ntk_notification_content_set_body(ntk_notification_content* content, const char* body);
 /** Sets the subtitle; NULL removes it. */
 ntk_notification_error NTK_CALL ntk_notification_content_set_subtitle(ntk_notification_content* content, const char* subtitle);
-/** Sets the category; NULL removes it. */
+/** Sets the category; NULL removes it. "" and an id above 64 characters are INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_set_category(ntk_notification_content* content, const char* category_id);
 /** Adds a userInfo entry, replacing one with the same key. A key the library uses is INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_add_user_info(ntk_notification_content* content, const char* key, const char* value);

@@ -264,9 +264,9 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 
 | 型 | 中身 |
 |---|---|
-| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。負は `INVALID_PARAMETER`。呼ばなければバッジを変えない）、`_free` |
+| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の空と 65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 1〜64 文字）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。負は `INVALID_PARAMETER`。呼ばなければバッジを変えない）、`_free` |
 | `ntk_notification_trigger` | `kind`、`repeats`、`seconds`、`calendar_fields` と年・月・日・時・分・秒・曜日。`NULL` と 0 で埋めたものは `IMMEDIATE` |
-| `ntk_notification_action` | `id`、`title`、`is_foreground`、`is_text_input`、`text_input_placeholder` |
+| `ntk_notification_action` | `id`（`NULL`・空は `INVALID_PARAMETER`）、`title`（必須）、`is_foreground`、`is_text_input`、`text_input_placeholder`（文字入力でない（`is_text_input` が 0）のに `NULL` でなければ `INVALID_PARAMETER`: 黙って捨てない） |
 | `ntk_notification_category` | `id`（1〜64 文字）、`actions`・`action_count`（0 可） |
 | 権限の要求の選択肢 | ビット（`ALERT`・`SOUND`・`BADGE`・`PROVISIONAL`・`PROVIDES_APP_SETTINGS`）。0 は既定（alert・sound・badge）。知らないビットは `INVALID_PARAMETER` |
 | 一覧のハンドル | `_count`、`_identifier_at`、`_title_at`、`_body_at`、`_date_millis_at`（配信済みだけ。予約は -1） |
@@ -281,7 +281,7 @@ trigger の検査（MP2-21。iOS P2-26 の写し。v2 の Claude A-1・Codex B-3
 | `TIME_INTERVAL` の `seconds` が 0・負、繰り返しなしで 1 秒未満 | 断る（今の検査と同じ） | 断る |
 | `TIME_INTERVAL` の `seconds` が無限大 | 通す（落ちない。今と同じ） | 断る（C だけ） |
 | `CALENDAR` の `calendar_fields` が 0 | 通す（今と同じ） | 断る（C だけ） |
-| `CALENDAR` の知らないビット、範囲外の値（月 1〜12、日 1〜31、時 0〜23、分・秒 0〜59、曜日 1〜7） | 通す（今と同じ） | 断る（C だけ） |
+| `CALENDAR` の知らないビット、範囲外の値（月 1〜12、日 1〜31、時 0〜23、分・秒 0〜59、曜日 1〜7。年は範囲を付けない） | 通す（今と同じ） | 断る（C だけ） |
 | `schedule` の `IMMEDIATE`（`NULL` と 0 で埋めた trigger を含む） | 断る（今の検査と同じ。完了で `invalidTrigger`） | 断る（C だけ入口で。AP-19） |
 
 「落ちる」の 2 行は iOS の測り（iOS P2-26）による。macOS でも落ちることを TM-1 で確かめ、落ちないと分かった行は C の入口だけに移す。
@@ -1332,6 +1332,7 @@ typedef struct ntk_notification_settings_request ntk_notification_settings_reque
 typedef struct ntk_notification_listener ntk_notification_listener;
 
 #pragma pack(push, 8)
+/* The year of a calendar trigger has no range. */
 typedef struct ntk_notification_trigger {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -1349,6 +1350,8 @@ typedef struct ntk_notification_trigger {
     int32_t weekday;
 } ntk_notification_trigger;
 
+/* id NULL or "" is INVALID_PARAMETER; a text_input_placeholder without is_text_input is INVALID_PARAMETER
+   (it would be dropped). */
 typedef struct ntk_notification_action {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -1404,6 +1407,7 @@ void                   NTK_CALL ntk_notification_listener_remove(ntk_notificatio
 ntk_notification_error NTK_CALL ntk_notification_content_create(const char* id, const char* title, ntk_notification_content** out_content);
 ntk_notification_error NTK_CALL ntk_notification_content_set_body(ntk_notification_content* content, const char* body);
 ntk_notification_error NTK_CALL ntk_notification_content_set_subtitle(ntk_notification_content* content, const char* subtitle);
+/* "" and a category id above 64 characters are INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_set_category(ntk_notification_content* content, const char* category_id);
 ntk_notification_error NTK_CALL ntk_notification_content_add_user_info(ntk_notification_content* content, const char* key, const char* value);
 ntk_notification_error NTK_CALL ntk_notification_content_set_badge(ntk_notification_content* content, int32_t badge);
