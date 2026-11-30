@@ -42,6 +42,8 @@ struct LibraryLogAuditTests {
         "present", "isMainThread", "isLaunchResponse", "mayBeLaunchResponse", "seen", "classifying", "settled",
         "launchFinished", "finished", "previousName", "operation", "method", "capacity", "inFront", "excess",
         "dropped", "keyPath", "status", "installResult", "attempt",
+        // Notification (stage 2b CP1): the system's yes or no to the permission request.
+        "granted",
     ]
 
     /// Whole expressions that are harmless although their last name alone is not: the raw values of
