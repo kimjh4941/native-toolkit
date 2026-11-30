@@ -1020,3 +1020,63 @@ host から 5 秒おきに VM の中を見た。
 - 両方の VM で、回のフォルダーと失敗の結果の束は読んだ後に消した。
 - 窓を読む道具は 15 から消した。26 の `~/ntk-tools/winlist` は VM を止めた後なので残っている（VM の中だけ）。
 - VM は 2 台とも止めた。
+
+## CP1 の直しの VM（2026-11-30、木は `18a1526a` の worktree。`9de385d4`・`fcab186f` を含む。基準は取っていない）
+
+26 → 15 の順に流した。VM は 1 台ずつ、`--no-graphics --no-clipboard` で動かした。
+
+### `--capi-ui`
+
+| VM | 回数 | 列挙 | 結果 |
+|---|---|---|---|
+| 26（26.6.2） | 2 | 27 件（xcodebuild 12 回） | 1 回目は 29 件中 27 件（CC1・CH1 が落ちた）。2 回目は 29 件中 28 件（CC1 が落ちた） |
+| 15（15.8.3） | 1 | 27 件のうち CH1 を `osOnly` で除いた 26 件（xcodebuild 12 回） | 28 件すべて通った |
+
+- 2 回目の 26 は、落ちた結果の束を残して読むために流した。
+- 通知の UI の再起動は、26 が 3 回、15 が 2 回。
+
+#### CP1
+
+- 26 の 2 回と 15 の 1 回で、すべて通った。試験は 64 行の後も止まらずに最後まで進んだ。つまり次のところまで、すべて期待どおりだった:
+  - `requestPermission error=0 granted=0`
+  - `status error=0 status=1 has=0 hasError=0`
+  - 拒否の後の `showImmediate error=10`、banner が出ないこと、余分な完了が無いこと
+- CP2 も、どの回も通った。
+
+#### 窓（前と同じ 5 秒おきの見張り。画面は 15・26 とも 1024×768）
+
+- **26**: 2 回とも、窓はずっと (12,62) から 1000×552（題の帯を含む）で、画面に収まっていた。前回の 1167〜1200 の広がりは出なかった。2 回目に 990×546 と 980×540 が 1 回ずつあった。いずれも 1000 より小さく、窓が開く・閉じるときの動きの途中と読む。
+- **15**: 窓はずっと (12,59) から 1000×548 だった。
+
+#### 回の印（`/private/tmp/ntk-vm-gate`）
+
+どの回も、回の間はあり、ランナーが終わった直後には消えていた（`after-exit ... absent`）。
+
+#### 26 で落ちたもの
+
+- **CC1**（試験・Support の誤り。26 で 2 回中 2 回、15 では通った）:
+  - 失敗は `CApiApp.swift:313: NTK-STEP:launchCopy expected exactly one capi.launchCopy, found 0`。
+  - XCTest の記録によると、止める前の確かめ（`before the stop`）では `capi.launchCopy` が見つかっていた。落ちたのは起こした後（`after the wake`）。
+  - 次のことが同じ秒の中で起きていた: 通知の本文を押す（t=18.19 s）→ アプリが `Running Foreground` になる（t=18.71 s）→ `capi.launchCopy` を数えて 0。
+  - その 0.2 秒後の tearDown では、窓の要素（`capi.result`）が見つかった。
+  - `adoptWokenProcess` は、前面になった直後、窓を待つ（`waitForExactlyOne(app.windows ...)`）より前に `checkLaunchCopy` を呼んでいる。起こした写しの窓がまだできていない時に数えていると読む。
+  - CC1 のこの確かめは `a59d4ac1` で足したもので、VM で流したのは今回が初めて。直し方の案: 窓を待った後に読む、または `capi.launchCopy` が 1 つになるまで待つ。直すのはコードの係。
+- **CH1**（26 で 2 回中 1 回。原因は特定できていない）:
+  - 失敗は `CApiApp.swift:683: NTK-STEP:copyMissing the share picker has no Copy`。picker は出ていたが、その時点で Copy のボタンが見つからなかった（押していない）。
+  - 2 回目は通った。前の木（`dcee70e7`）では 26 の 3 回とも通っていた。
+  - 1 回目の結果の束は、読む前に消していたので、そのときの picker の中身は取れていない。
+  - 窓の固定（`fcab186f`）との関係は分からない。今の時点では、まれな揺れの候補として残す。
+
+### `MacLibraryTests` の `NotificationOperationTests`
+
+- **流し方**: `git archive 18a1526a mac` を VM に置いた。その上で `xcodebuild test -workspace MacWorkspace.xcworkspace -scheme MacLibrary -only-testing:MacLibraryTests/NotificationOperationTests` を ad-hoc の署名で流した。Xcode は VM の既定で、26 は 26.6、15 は 26.3。
+- **結果**: 26 も 15 も、21 件すべて通った（`** TEST SUCCEEDED **`）。直しの試験 3 件も、両方の VM で通った:
+  - `theNewPermissionRequestAnswersFalseForADenial`
+  - `theSystemsDenialIsFalseOnlyForTheNewRequest`
+  - `theOneXPermissionRequestKeepsTheDenialAsAFailure`
+
+### 片づけ
+
+- 回のフォルダー、失敗の結果の束、VM に置いた写しは、読んだ後に消した。
+- 窓を読む道具は 15 から消した。26 の `~/ntk-tools/winlist` は残っている（VM の中だけ）。
+- VM は 2 台とも止めた。
