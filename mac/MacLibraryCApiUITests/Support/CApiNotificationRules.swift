@@ -374,7 +374,7 @@ enum CenterLayoutRule {
         // 26.6.2: the pressed root, closing, is read once more without its identifier, under the same parent, at its
         // frame or at its frame with the highlight (NP2 `Don’t Allow`, 2026-11-28; N21 and N22 body, N23 `Open`, with
         // the sample's banner alone, 2026-11-29). Taken on 26, for those presses, for one such group only, and only when
-        // the root is gone.
+        // the root is gone. 15.8.3: the same for a press of the body, at the highlighted frame only (N22, 2026-11-30).
         var rest = afterClick.filter { $0.identifier.isEmpty && !partOfRoot($0) }
         if after[pressedRoot] == nil, let index = rest.firstIndex(where: { Self.closingRoot($0, beforeClick, pressedRoot, context) }) {
             rest.remove(at: index)
@@ -392,16 +392,21 @@ enum CenterLayoutRule {
     /// The presses after which 26 was seen reading the closing root without its identifier.
     static let closingRootPresses: Set<CenterPressContext.Press> = [.promptAnswer, .body, .menuItem]
 
-    /// 26: whether `group` (no identifier) is the pressed root closing: one root before, the same parent, at the root's
-    /// frame or at it with the highlight.
+    /// Whether `group` (no identifier) is the pressed root closing: one root before, the same parent. 26: for the presses
+    /// of `closingRootPresses`, at the root's frame or at it with the highlight. 15.8.3 (TB-0's VM runs, 2026-11-30: N22,
+    /// 6 of 7 runs): for a press of the body only, at the root's frame with the highlight only (the root's highlight
+    /// layer left for one read after the root went).
     static func closingRoot(_ group: CenterGroup, _ beforeClick: [CenterGroup], _ pressedRoot: String,
                             _ context: CenterPressContext) -> Bool {
         let roots = beforeClick.filter { $0.identifier == pressedRoot && !pressedRoot.isEmpty }
-        guard context.osMajor >= 26, closingRootPresses.contains(context.press), group.identifier.isEmpty,
-              roots.count == 1, let root = roots.first, group.parent == root.parent else {
+        guard group.identifier.isEmpty, roots.count == 1, let root = roots.first, group.parent == root.parent else {
             return false
         }
-        return group.frame == root.frame || group.frame == highlighted(root.frame)
+        if context.osMajor >= 26 {
+            guard closingRootPresses.contains(context.press) else { return false }
+            return group.frame == root.frame || group.frame == highlighted(root.frame)
+        }
+        return context.press == .body && group.frame == highlighted(root.frame)
     }
 
     /// The highlight of 26.6.2: 6 points to the left, 4 to the top (2026-11-28 in the 26 VM).

@@ -2,17 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-11-30",
-  "auditedBy": "Claude (stage 2 TB-0 re-audit)",
+  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0 and N22 re-audit)",
   "auditedModel": "Claude",
-  "review": {
-    "by": "Codex",
-    "model": "GPT-6",
-    "file": "artifact/topics/macos-c-abi/reviews/2026-11-30-macos-c-abi-unit-audit-review-v7.md",
-    "date": "2026-11-30",
-    "treeHash": "f76762cfbebc2acbc0238ea6cec4fe58e24084cf48182423c853a283e7ca5e68",
-    "tableDigest": "a5fc2aad0fcc1a655956fee990e01caf8f01ef11e24fbddebc7b250aaeb6eeb5"
-  },
-  "treeHash": "f76762cfbebc2acbc0238ea6cec4fe58e24084cf48182423c853a283e7ca5e68",
+  "review": null,
+  "treeHash": "eb83507feabace003a28c7f8dd6fef8f624a32d8c264d990b9c871ff70391bd7",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -107,7 +100,7 @@
     {
       "suite": "NotificationDomainErrorTests",
       "file": "Notification/NotificationDomainErrorTests.swift",
-      "reason": "pure error values (FailureDetail since stage 1b C6)",
+      "reason": "pure error values (FailureDetail since stage 1b C6), and isCategoryNotReadBack (MP2-23, TB-0b): MacNotificationManager(repository:categoryCenter:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, whose registerCategory and removeCategory with an empty id fail their check before the queue and the center; UNUserNotificationCenter.current() is not reached",
       "allowed": []
     },
     {
@@ -281,7 +274,7 @@
     {
       "suite": "NotificationOperationTests",
       "file": "Notification/NotificationOperationTests.swift",
-      "reason": "MacNotificationManager(repository:categoryCenter:hasAppBundle:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, NotificationRepositoryImpl(centerProvider:hasAppBundle:) and ProvidedNotificationCategoryCenter whose provider is only counted (the tests expect it never to be called: no app bundle (injected, or the xctest process, which is not an .app), or a userInfo rejected before the center); UNUserNotificationCenter.current() is not reached; the removals with a completion (part 2 MP2-10; called from a global queue and held inside MockNotificationRepository on semaphores the test signals) and the trigger check (MP2-21) go to MockNotificationRepository or to the counted provider, which they must not reach",
+      "reason": "MacNotificationManager(repository:categoryCenter:hasAppBundle:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, NotificationRepositoryImpl(centerProvider:hasAppBundle:) and ProvidedNotificationCategoryCenter whose provider is only counted (the tests expect it never to be called: no app bundle (injected, or the xctest process, which is not an .app), or a userInfo rejected before the center); UNUserNotificationCenter.current() is not reached; the removals with a completion (part 2 MP2-10; called from a global queue and held inside MockNotificationRepository on semaphores the test signals) and the trigger check (MP2-21) go to MockNotificationRepository or to the counted provider, which they must not reach; the read-back failure is also read through isCategoryNotReadBack (MP2-23)",
       "allowed": [
         {
           "word": "UNUserNotificationCenter.current",

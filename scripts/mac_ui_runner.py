@@ -187,11 +187,13 @@ FROZEN_METHODS = {
 # and again the same day (the exceptions from the snapshot's parents; CenterLayoutRule review v1 A-1, A-2).
 # NotificationRules, NotificationCenterUI, SampleApp, SharePicker and Panels pinned again on 2026-11-28 (the 26 VM:
 # the closing root and the moving highlight, the probes' checks without a press, the panel column scrolled in).
+# NotificationRules pinned again on 2026-11-30 (TB-0's VM runs, N22 on 15: the closing root of 15 for a press of the
+# body, at the highlighted frame only; the C ABI's copy has the same rule).
 BASE_FILE = "Support/SampleUITestCase.swift"
 TRUSTED_FILES = {
     "Support/NotificationCenterUI.swift": "2c2c1bf0eb92daeec5c90e6c9956942a3114b2d5c0d03fb4f99f5303b34b1854",
     "Support/NotificationCleanup.swift": "0b176bdde9c83566af5d3e653a0ad4f4e73312dd9f941036bf4205033eea0840",
-    "Support/NotificationRules.swift": "8f118c9763694fbbf0977e04f8f5c1abd81aa5d6dec3a083c2181ca42f0a2c5c",
+    "Support/NotificationRules.swift": "908dadc51fc593db59132f8a3aa2e58ce5ac9c0e74f955695b301adace75cf65",
     "Support/NotificationScreen.swift": "43ca9a48d67ea0b2668d6a1eed489beddc8c9a98fa622808ca00fcb697fc2a4b",
     "Support/OtherApps.swift": "165dfc696861f02159cc53a1fddeaacf156124a5929dd492936a524bd7bc56dc",
     "Support/Panels.swift": "04a858f6e6aae1ca4b5d4cc61bc09c2a340b7c358b686ae9f7db3d58161917e3",
@@ -4447,14 +4449,15 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # `CApiApp.swift`. Again for TB-6's cold start: `VMGate.swift` takes the run's marker as well (the same five copies),
 # `CApiApp.swift` the `showLater` row and the sample's cold start steps, `CApiNotificationRules.swift` its banner.
 # Again for CD3: `CApiApp.swift` reads the alert's icon until two screenshots in a row are the same (the VM runs: the
-# alert was still appearing right after it was found). Again for TB-7 review v1: `VMGate.swift` (B-1 the whole marker
+# alert was still appearing right after it was found). `CApiNotificationRules.swift` again for the closing root of 15
+# (the sample's NotificationRules, N22). Again for TB-7 review v1: `VMGate.swift` (B-1 the whole marker
 # matched, CR refused; B-2 one descriptor with O_NOFOLLOW, fstat, a bounded read, the fact before the file), the copy
 # mark of the cold start (A-1: `LaunchCopy` and `SHA256Digest` in `CApiNotificationRules.swift`, `expectedLaunchCopy`
 # in `CApiUITestCase.swift`, `checkLaunchCopy` in `CApiApp.swift`).
 CAPI_TRUSTED_FILES = {
     "Support/CApiApp.swift": "3797f298141187dbbbf0f8088033de6b204bce6f8d7b3b0287d42a5eef9962a2",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
-    "Support/CApiNotificationRules.swift": "8b512505462147a43f3d6f6151967914c370ca5aa10af7c2666c4d4c877bc6e0",
+    "Support/CApiNotificationRules.swift": "6c9c14b0728757353fd7a9cac94188bb5b098447b576e0dfb87f3a370aec1eff",
     "Support/CApiOverlay.swift": "ee795e541365cdc8098d4aef05ef71fbebca2b47eb1adb3d8f8def026e9fb99b",
     "Support/CApiUITestCase.swift": "490da4a89d1d6cc466dfef410f44fd0b527422aa201ca40b4977b80d9d734774",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",

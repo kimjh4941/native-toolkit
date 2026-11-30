@@ -3005,8 +3005,10 @@ class CApiUIProfile(unittest.TestCase):
     target, trusted part and tables under the same closed source rules, and neither accepts the other's names."""
 
     # The digest of the sample's values (PROFILE_NAMES, the public test pattern, the pbxproj marker and a baseline
-    # name), taken from the runner before the profiles were added (2026-11-30).
-    SAMPLE_DIGEST = "93e008b00438e0f9f18058e1940f78407ecfb958ed3c493c920f79534eaf8759"
+    # name), taken from the runner before the profiles were added (2026-11-30: 93e008b0...). Taken again the same day
+    # for one change of the sample's own: NotificationRules pinned again in TRUSTED_FILES (the closing root of 15, N22;
+    # nothing else of the sample's values moved).
+    SAMPLE_DIGEST = "969a20d59cdb3f98ef1861a6644552efd3c80823412a26d081833e06f32f71b3"
     CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
     CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
 
@@ -3064,6 +3066,91 @@ class CApiUIProfile(unittest.TestCase):
         ui = function_body(SCRIPT.read_text(), "vm_ui")
         self.assertIn('if [[ "${failed}" == 1 ]] && vrunner notification-class --class "${class}"; then', ui)
         self.assertNotIn("NotificationEventUITests", ui, "no fixed list of classes in the script")
+
+    def test_the_vm_unregisters_every_copy_outside_the_run_or_stops(self):
+        """TB-7 review v2 B-1 (and v1 A-1): the real `vm_unregister_outside` and `vm_lsregister_outside`, run by bash
+        over a stand-in `lsregister`. A dump that fails or comes out empty stops the preparation (it is not "no copy"),
+        a failed `-u` stops it, a copy that stays after its `-u` stops it; nothing outside the run, or every one
+        unregistered, goes on."""
+        shell = SCRIPT.read_text()
+        functions = "".join(f"{name}() {{\n{function_body(shell, name)}}}\n"
+                            for name in ("vm_lsregister_outside", "vm_unregister_outside"))
+        capi = "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITestApp"
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            run = root / "run"
+            run.mkdir()
+            state = root / "registered.txt"
+            stub = root / "lsregister"
+            stub.write_text("""#!/bin/bash
+mode="$(cat "$STUB_MODE")"
+if [[ "$1" == -dump ]]; then
+  [[ "$mode" == dumpfail ]] && exit 1
+  [[ "$mode" == empty ]] && exit 0
+  [[ "$mode" == faillater && -f "$STUB_DUMPED" ]] && exit 1
+  touch "$STUB_DUMPED"
+  echo "identifier:   com.apple.finder"
+  echo "path:   /System/Library/CoreServices/Finder.app (0x1)"
+  while IFS= read -r line; do
+    echo "----------------------------------------------------------------------"
+    echo "identifier:   $STUB_ID"
+    echo "path:   $line (0x2)"
+  done < "$STUB_STATE"
+  exit 0
+fi
+if [[ "$1" == -u ]]; then
+  [[ "$mode" == ufail ]] && exit 1
+  [[ "$mode" == stays ]] && exit 0
+  grep -vxF "$2" "$STUB_STATE" > "$STUB_STATE.new" || true
+  mv "$STUB_STATE.new" "$STUB_STATE"
+  exit 0
+fi
+exit 2
+""")
+            stub.chmod(0o755)
+
+            # The guard of these self-tests lets bash run only with PATH and HOME one folder: the tools it uses are
+            # links there.
+            tools = root / "bin"
+            tools.mkdir()
+            for tool in ("/bin/cat", "/usr/bin/grep", "/bin/mv", "/usr/bin/touch", "/bin/rm", "/usr/bin/wc", "/usr/bin/tr"):
+                (tools / pathlib.Path(tool).name).symlink_to(tool)
+            (tools / "python3").symlink_to(sys.executable)
+
+            def prepare(mode, registered):
+                state.write_text("".join(f"{path}\n" for path in registered))
+                (root / "mode").write_text(mode)
+                (root / "dumped").unlink(missing_ok=True)
+                script = (f'LSREGISTER="{stub}"; RUN_DIR="{run}"; LOGS="{root}"\n'
+                          f'vrunner() {{ python3 -I -B "{ROOT / "scripts" / "mac_ui_runner.py"}" --profile capi "$@"; }}\n'
+                          + functions + "vm_unregister_outside\necho END\n")
+                env = {"PATH": str(tools), "HOME": str(tools), "STUB_MODE": str(root / "mode"), "STUB_STATE": str(state),
+                       "STUB_ID": capi, "STUB_DUMPED": str(root / "dumped")}
+                done = subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True, env=env, timeout=60)
+                return done.returncode, done.stdout
+
+            outside = ["/Applications/Other/MacLibraryCApiUITestApp.app"]
+            inside = [str(run / "dd-ui" / "MacLibraryCApiUITestApp.app")]
+            code, out = prepare("ok", [])
+            self.assertEqual((code, out.strip().splitlines()[-1]), (0, "END"), "a dump with no copy outside goes on")
+            code, out = prepare("ok", inside)
+            self.assertEqual((code, out.strip().splitlines()[-1]), (0, "END"), "the run's own copy stays")
+            code, out = prepare("ok", outside + inside)
+            self.assertEqual(code, 0, out)
+            self.assertIn("NTK-VM unregistered a copy outside this run", out)
+            self.assertEqual(state.read_text().splitlines(), inside)
+            for mode, message in (("dumpfail", "NTK-VM prepare failed (lsregister -dump)"),
+                                  ("empty", "NTK-VM prepare failed (lsregister -dump)"),
+                                  ("faillater", "NTK-VM prepare failed (lsregister -dump)"),
+                                  ("ufail", "NTK-VM prepare failed (lsregister -u of a copy outside this run)"),
+                                  ("stays", "NTK-VM prepare failed (1 registered copies outside this run stayed)")):
+                code, out = prepare(mode, outside)
+                self.assertEqual(code, 1, f"{mode}: {out}")
+                self.assertIn(message, out, mode)
+                self.assertNotIn("END", out, mode)
+            # A dump that fails is not "no copy", also with nothing registered.
+            code, out = prepare("dumpfail", [])
+            self.assertEqual(code, 1, out)
 
     def test_the_capi_profile_has_its_own_names_and_no_sample_table(self):
         r.apply_profile("capi")
@@ -3133,9 +3220,7 @@ class CApiUIProfile(unittest.TestCase):
         self.assertEqual(r.copy_mark("/Applications/NTK-none/MacLibraryCApiUITestApp.app"), "copy=9fcfb3b47816")
         self.assertEqual(r.copy_mark("/Applications/NTK-other/MacLibraryCApiUITestApp.app"), "copy=69448e050c92")
         unregister = function_body(shell, "vm_unregister_outside")
-        self.assertIn('if "${LSREGISTER}" -u "${path}" >/dev/null 2>&1; then', unregister)
-        self.assertIn('echo "NTK-VM prepare failed (${left} registered copies outside this run stayed)"', unregister)
-        self.assertNotIn('-u "${path}" >/dev/null 2>&1 || true', unregister)
+        self.assertNotIn("|| true", unregister + function_body(shell, "vm_lsregister_outside"))
         self.assertLess(function_body(shell, "vm_prepare").index("vm_unregister_outside"),
                         function_body(shell, "vm_prepare").index("vrunner copy-mark"))
         prepare = function_body(shell, "vm_prepare")

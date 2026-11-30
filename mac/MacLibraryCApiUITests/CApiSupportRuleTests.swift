@@ -83,6 +83,32 @@ final class CApiSupportRuleTests: CApiUITestCase {
         }
     }
 
+    /// CS6: the closing root of 15 in the copied `CenterLayoutRule` (the sample's rule, TB-0's VM runs: N22 on 15): after
+    /// a press of the body, the root gone and its highlight layer left for one read passes; another press, the root's own
+    /// frame, a frame 1 pt off, two layers, another parent, or something else besides does not.
+    func testCS6_theClosingRootOf15() {
+        func g(_ identifier: String, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, in parent: String? = nil) -> CenterGroup {
+            CenterGroup(identifier: identifier, frame: CGRect(x: x, y: y, width: w, height: h), parent: parent)
+        }
+        let screen = g("", 0, 0, 1024, 768), big = g("", 272, 0, 752, 691), root = g("R", 664, 40, 344, 73)
+        let layer = g("", 658, 36, 350, 77)
+        let before = [screen, big, root]
+        func settle(_ step: [CenterGroup], press: CenterPressContext.Press = .body, os: Int = 15) -> CenterPressVerdict {
+            CenterLayoutRule.afterClickSettling(beforeClick: before, reads: [CenterRead(step, at: 0), CenterRead([screen, big], at: 0.3),
+                                                                            CenterRead([screen, big], at: 0.6)],
+                                                deadline: 3, pressedRoot: "R", context: CenterPressContext(press: press, osMajor: os))
+        }
+        XCTAssertEqual(settle([screen, big, layer]), .clear)
+        XCTAssertEqual(settle([screen, big, layer], press: .options), .cannotTell)
+        XCTAssertEqual(settle([screen, big, layer], press: .menuItem), .cannotTell)
+        XCTAssertEqual(settle([screen, big, g("", 664, 40, 344, 73)]), .cannotTell)
+        XCTAssertEqual(settle([screen, big, g("", 658, 36, 350, 78)]), .cannotTell)
+        XCTAssertEqual(settle([screen, big, layer, layer]), .cannotTell)
+        XCTAssertEqual(settle([screen, big, g("", 658, 36, 350, 77, in: "P")]), .cannotTell)
+        XCTAssertEqual(settle([screen, big, layer, g("", 600, 400, 100, 50)]), .cannotTell)
+        XCTAssertEqual(settle([screen, big, layer], os: 26), .clear, "26 keeps its own closing root")
+    }
+
     /// CS2: the check before a press: another owner's window, Notification Center over the element and no window are
     /// not clear; the app's own window and passive windows are.
     func testCS2_theCheckBeforeAPress() {

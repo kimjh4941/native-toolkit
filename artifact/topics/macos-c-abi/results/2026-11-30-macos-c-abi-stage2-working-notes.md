@@ -592,6 +592,25 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - **ビルドのスクリプトの版の書き換えの範囲**（企画の 2b の行）: `scripts/build_xcode26_library_xcframework.sh` の `update_pbxproj_versions` は、`-v` か release のとき `mac/MacLibrary/MacLibrary.xcodeproj` の 1 つだけを書き換える（`MacLibrary` の module だけを受け付ける）。`MacLibraryCApi` とサンプルの pbxproj には及ばない。そのため `-v` に 2.0.0 以外を渡すと 2 つの framework の版が違い、`VersionCheck` が違いの行を出す。release で `CURRENT_PROJECT_VERSION` を 1 つ上げて書き換えるのも同じ範囲。capi の xcframework を足す TB-9 で、書き換えをやめるか、2 つの project を同じ値にする形に絞る（今回は変えていない）
 - 確かめ: build-for-testing（`MacLibraryCApi`、`MacLibrary` の 26.6 と 26.3）がエラー 0・警告 0
 
+### 12.3 15 の N22 の揺れ（「TB-0 の VM」）と、TB-7 の確かめ v2 の B-1
+
+- **規則**: サンプルの `Support/NotificationRules.swift` の `CenterLayoutRule.closingRoot` に、15 の本文の押下に限って、閉じていく根の形（根が消え、根の強調の付いた枠（`highlighted(root.frame)`）の identifier の無い group が 1 つ、親が同じ）を通す行を足した。15 では強調の枠だけ（根そのものの枠は 26 だけ）、本文の押下だけ（Options・メニューの項目・権限の問い合わせは今のまま）。`afterClick` は今と同じく、根が消えたときに 1 つだけ外す
+- **SupportRuleTests**: 今まで `.cannotTell` と確かめていた「根が無く強調の枠だけが残る 1 回の読み」（N22 の落ち方そのもの）を `.clear` に改め、反例（ほかの押下 2 つ、根そのものの枠、1 pt ずれ、2 つ、別の親、ほかの group が増えた、押す前の根が 2 つ）を足した
+- **capi の写し**: `CApiNotificationRules.swift` にも同じ規則が要る（15 の CN1・CN4・CC1 が本文を押す）ので揃え、`CApiSupportRuleTests` の CS6 で同じ正例と反例（と 26 は今のまま）を確かめる
+- **信頼の表**: サンプルの `TRUSTED_FILES` の `NotificationRules.swift` と、`CAPI_TRUSTED_FILES` の `CApiNotificationRules.swift` を固定し直した。サンプルの組の値の digest（自己テストの `SAMPLE_DIGEST`）を取り直した。変わったのはこの 1 つの値だけであることを、元の値に戻して `93e008b0…` に戻ることで確かめた
+- **TB-7 の確かめ v2 の B-1**（`lsregister -dump` の `|| true`）: `vm_lsregister_outside`（dump の失敗と、取れても空の dump は失敗。成功の dump だけを読む）を分け、`vm_unregister_outside` は dump の失敗・個々の `-u` の失敗・`-u` の後にも残るコピーのどれでも準備を非 0 で止める。取れた dump に回の外のコピーが無いときだけ進む。自己テスト `test_the_vm_unregisters_every_copy_outside_the_run_or_stops` は本物の 2 つの関数を、偽の `lsregister` の上で bash で走らせ、7 つの分岐（外のコピー無し、回のコピーだけ、外を外せた、dump の失敗、空の dump、2 回目の dump の失敗、`-u` の失敗、`-u` の後も残る、何も登録が無いときの dump の失敗）を確かめる（自己テストの守りのとおり、PATH と HOME は 1 つのフォルダー）
+- 確かめ: `check-sources`（sample・capi）、`test_mac_ui_runner` 232 件（skipped 8。監査表の木の 1 件は 12.4 で取り直す）、`bash -n`、build-for-testing（`MacLibraryExample` の 26.6 と 26.3、`MacLibraryCApiUITestApp`）がエラー 0・警告 0
+- VM で流すもの: サンプルの `--feature Notification`（15 の N21・N22・NC1 と 26 の全件）、`--capi-ui`（CS6、15 の CN1・CN4・CC1）
+
+### 12.4 単体テストの監査表（`scripts/mac_unit_audit.json`）の取り直し
+
+- 監査の木（`AUDIT_TREE_PATHS`）が変わったのは、12.1 の `NotificationDomainError.swift`・2 つの試験のファイルと、12.2 の `MacLibrary.xcodeproj` の版。suite の本体と、その suite が組むものを読み直した
+- 変わった suite: `NotificationDomainErrorTests`（新しい試験は `MacNotificationManager(repository:categoryCenter:)` を `MockNotificationRepository` と記憶の中の `FakeNotificationCategoryCenter` で作り、空の id の `registerCategory`・`removeCategory` は列と center の前の検査で断られる。`UNUserNotificationCenter.current()` に届かない。理由を書き直した）、`NotificationOperationTests`（`isCategoryNotReadBack` を読む `#expect` を 1 つ足しただけ。理由に 1 文足した）。数える語（`AUDIT_PATTERNS`）はどちらも変わらない
+- `treeHash` を `eb83507f…` に取り直し、`review` は null（別のモデルのレビューは親が頼む）。`auditedBy` を「stage 2 TB-0b, version 2.0.0 and N22 re-audit」にした
+- 確かめ: 今のままでは `expired`（理由はレビューが無いことだけ）。仮のレビュー（同じ木と表の digest、監査と別のモデル）を当てると、問題 0、41 の suite がすべてこの Mac で流せる、目録の照らしも問題 0。`test_mac_ui_runner` 232 件が通る（skipped 8）
+- まとめての確かめ（12.1〜12.4 の後）: build-for-testing（`MacLibraryCApi` の arm64・ASan・TSan・x86_64、`MacLibraryCApiUITestApp`、`MacLibrary` と `MacLibraryExample` の 26.6 と 26.3）と Release の build がエラー 0・警告 0（TSan は認めた 1 件）。`check_c_abi_contract_mac.py --require-compile --require-complete --library`（104 の記号、2 つの arch）と自己テスト 79 件が通る
+- VM で流すもの: `MacLibraryTests`・`MacLibraryExampleTests` の全件（15 と 26。`NotificationDomainErrorTests` の 2 件が新しい）、サンプルの UI テスト（`--feature Notification` を両方の VM で）、`--capi` の 4 つの型の全件、`--capi-ui`
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

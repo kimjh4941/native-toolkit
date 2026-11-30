@@ -683,7 +683,18 @@ final class SupportRuleTests: SampleUITestCase {
         XCTAssertEqual(settle15([screen15, big15, layer, root15], press: .options), .cannotTell)           // another press
         XCTAssertEqual(settle15([screen15, big15, Self.g("", 658, 36, 350, 78), root15]), .cannotTell)    // 1 pt off
         XCTAssertEqual(settle15([screen15, big15, layer, layer, root15]), .cannotTell)                    // two
-        XCTAssertEqual(settle15([screen15, big15, layer]), .cannotTell)                                    // the root not in the step
+        // TB-0's VM runs (2026-11-30, N22 on 15, 6 of 7): the root gone and its highlight layer left, for one read: the
+        // closing root of 15, for a press of the body only, at the highlighted frame only, once, under the same parent.
+        XCTAssertEqual(settle15([screen15, big15, layer]), .clear)
+        XCTAssertEqual(after(before15, [screen15, big15, layer]), .clear)
+        XCTAssertEqual(settle15([screen15, big15, layer], press: .options), .cannotTell)                   // another press
+        XCTAssertEqual(settle15([screen15, big15, layer], press: .menuItem), .cannotTell)
+        XCTAssertEqual(settle15([screen15, big15, Self.g("", 664, 40, 344, 73)]), .cannotTell)             // the root's own frame (26 only)
+        XCTAssertEqual(settle15([screen15, big15, Self.g("", 658, 36, 350, 78)]), .cannotTell)             // 1 pt off
+        XCTAssertEqual(settle15([screen15, big15, layer, layer]), .cannotTell)                             // two
+        XCTAssertEqual(settle15([screen15, big15, Self.g("", 658, 36, 350, 77, in: "P")]), .cannotTell)    // another parent
+        XCTAssertEqual(settle15([screen15, big15, layer, Self.g("", 600, 400, 100, 50)]), .cannotTell)     // and something else
+        XCTAssertEqual(after([screen15, big15, root15, Self.g("R", 664, 200, 344, 73)], [screen15, big15, layer]), .cannotTell) // two roots before
         XCTAssertEqual(settle15([screen15, big15, layer, root15, Self.g("", 600, 400, 100, 50)]), .cannotTell) // and something else
 
         // 15 (2026-11-29, NC1): the layer step, the container 2 pt taller once, then the center closed.

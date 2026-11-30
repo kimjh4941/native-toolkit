@@ -254,23 +254,40 @@ vm_stop_sample() {  # the app of the run's profile (the sample, or the C ABI's U
   return 1
 }
 
+vm_lsregister_outside() {  # <dump file>: the copies outside this run, one path a line; fails when the dump fails
+  # A dump that fails or comes out empty is a failure, never "no copy" (TB-7 review v2 B-1): a working lsregister
+  # always lists the system's own bundles.
+  "${LSREGISTER}" -dump > "$1" 2>/dev/null || return 1
+  [[ -s "$1" ]] || return 1
+  vrunner lsregister --dump "$1" --run-root "${RUN_DIR}" --paths
+}
+
 vm_unregister_outside() {  # U-21 (VM): every registered copy of the sample and the runner outside this run
-  local dump="${LOGS}/lsregister.txt" path left
-  "${LSREGISTER}" -dump > "${dump}" 2>/dev/null || true
-  vrunner lsregister --dump "${dump}" --run-root "${RUN_DIR}" --paths | while IFS= read -r path; do
-    if "${LSREGISTER}" -u "${path}" >/dev/null 2>&1; then
-      echo "NTK-VM unregistered a copy outside this run"
-    else
-      echo "NTK-VM could not unregister a copy outside this run"
+  local dump="${LOGS}/lsregister.txt" paths path left
+  if ! paths="$(vm_lsregister_outside "${dump}")"; then
+    rm -f "${dump}"
+    echo "NTK-VM prepare failed (lsregister -dump)"
+    exit 1
+  fi
+  while IFS= read -r path; do
+    [[ -n "${path}" ]] || continue
+    if ! "${LSREGISTER}" -u "${path}" >/dev/null 2>&1; then
+      rm -f "${dump}"
+      echo "NTK-VM prepare failed (lsregister -u of a copy outside this run)"
+      exit 1
     fi
-  done
+    echo "NTK-VM unregistered a copy outside this run"
+  done <<< "${paths}"
   # The removals are checked, not assumed (TB-7 review v1 A-1): no copy outside this run may stay registered, or a
   # notification could wake another copy.
-  "${LSREGISTER}" -dump > "${dump}" 2>/dev/null || true
-  left="$(vrunner lsregister --dump "${dump}" --run-root "${RUN_DIR}" --paths | wc -l | tr -d ' ')"
+  if ! left="$(vm_lsregister_outside "${dump}")"; then
+    rm -f "${dump}"
+    echo "NTK-VM prepare failed (lsregister -dump)"
+    exit 1
+  fi
   rm -f "${dump}"
-  if [[ "${left}" != 0 ]]; then
-    echo "NTK-VM prepare failed (${left} registered copies outside this run stayed)"
+  if [[ -n "${left}" ]]; then
+    echo "NTK-VM prepare failed ($(printf '%s\n' "${left}" | wc -l | tr -d ' ') registered copies outside this run stayed)"
     exit 1
   fi
 }
