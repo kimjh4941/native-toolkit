@@ -367,6 +367,61 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 - `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationInputTests`・`NotificationContentBuilderTests` と `HostlessProcessTests/testTheContentBuilderIsNotSupported`
 
+## 9. TB-6 通知の操作とイベント（OP-21〜OP-41。第 2 部 5.4・6.3・11.2・12.1 の通知・bundle の無いプロセス・通知の受け手の行、12.2 の通知。2026-11-30）
+
+この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストも UI テストも流していない）。`mac/MacLibrary/` と `mac/MacWorkspace.xcworkspace` には触れていない（監査表の木は変わらない）。
+
+### 9.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `Notification/NotificationEntry.swift` | `Notification.h` の残り 34 の入口（権限・設定・show・update・schedule・削除・一覧・category・badge・起動の応答・受け手の登録と解除・結果の読み出しと `_free`）。`NOT_IMPLEMENTED_YET` は 39 から 5（Share の 5 つ）になった |
+| `Notification/NotificationReceiver.swift` | 受け口。`Operations`（manager の完了の形の束。権限の状態を読む口を含む。試験で `use(_:)` で差し替える）。受付は既定の `Registry.accept`。入口の順は **bundle（`NOT_SUPPORTED`）→ `callback` の `NULL` → 入力の検査**。show・update・schedule は main の開始で状態を読み、`allowsAdding` が偽なら manager を呼ばずに `PERMISSION_DENIED`（MP2-13）。状態の読みの失敗は 11.2 の写し。権限の要求は `.applicationModal`（MP2-1）。イベントは 5.4 のとおり: 2 つの `EventLedger`（各 32 件保つ）の、どちらかの最初の挿入で hub に一度だけ登録し（`subscribeOnce`。外さない）、`NotificationEvent` を種類ごとの帳簿に分ける。受け手の登録と OP-38 は入口で `isDelegateInstalled`（MP2-22）を読み、まだなら戻り値で `NOT_INITIALIZED` |
+| `Notification/NotificationMapping.swift` | 権限の選択肢のビット（ヘッダーのビットを system の値に 1 つずつ写す。0 は alert・sound・badge）、状態の値、11.2 の写し（`errorCode` から）、一覧の項目（予約は日時 -1、配信済みは 1970 からのミリ秒）、応答（userInfo はキーを並べた JSON、`/` を escape しない） |
+| `Notification/NotificationHandles.swift` | 一覧・応答・設定の要求のハンドルと読み出し。`NULL`・種類違い・範囲外は `NULL`（`out_size` 0）、0、日時は -1 |
+| 単体テスト（`mac/MacLibraryCApiTests/`） | `NotificationOperationTests`（偽の `Operations` で: 全操作の `NULL` の `callback`、入口の検査 17 行、ビルダーの写し、MP2-13 の状態ごとの行（`notDetermined`・`denied`・`unsupported` は `add` を呼ばず `PERMISSION_DENIED`、`authorized`・`provisional` は呼ぶ）、状態の読みの失敗、`add` の失敗、権限の要求（拒否は `NONE` で 0、ビット）、状態、`has_permission`・設定、削除 4 つ、一覧（C で読む）と読み出しの「無し」、category と `STORAGE_FAILED`、badge、11.2 の全行、`system_code` 0、別のスレッドから main を待たない。21 件）、`NotificationEventTests`（偽の `Events` で: 入口の拒否、別スレッドの拒否、OP-38 の拒否、`NULL` の解除、ハンドルを受け手ごとに、32 件保つ、設定の受け手が先でも応答を保つ、全部外して登録し直す、保っていたイベントの中での入れ替え、配っている最中の解除と登録、hub への登録は一度、値（空の返信・JSON・`launch`）、読み出しの「無し」、種類違い、起動の応答 4 件。18 件）、`NotificationTestSupport`（C のコールバック、`FakeNotifications`、閉じた既定 `failing`。試験の後も閉じたまま残す）、`NotificationInstallTests` に Swift の口で入れた後の `isDelegateInstalled`、`HostlessProcessTests` に OP-22〜OP-40 の `NOT_SUPPORTED`（`release` 1 回）と読み出し |
+| UI テストのアプリ（`mac/MacLibraryCApiUITestApp/`） | `NotificationRows.swift`（10 行。C の関数だけを呼ぶ。`showHost` だけはわざと system を直に呼ぶ）。`main` で、ゲートの後に自分の delegate（`HostNotificationDelegate`。受けたものを結果の行に書く）、`ntk_notification_install`、受け手 2 つの登録（イベントを結果の行に書く）。窓は機能ごとの列を横に並べた（760×520） |
+| UI テスト（`mac/MacLibraryCApiUITests/`） | `NotificationPermissionCApiUITests` の CP1（拒否 → `granted=0`、状態 `denied`、show が `PERMISSION_DENIED` でバナーが出ない）・CP2（許可 → `granted=1`、`authorized`）。`NotificationCApiUITests` の CN0（見張り。バナーと配信済みの一覧）・CN1（本文の押下 → 応答のイベント、userInfo の JSON、`launch=0`、起動の応答は none）・CN2（`Open`）・CN3（`Reply` と文字）・CN4（ライブラリを通さない通知が前の delegate に: presented と response が 1 回ずつ、ライブラリの受け手には来ない）・CN5（`cancel_all_scheduled_async` の完了の中の `schedule_async` が残る） |
+| UI テストの Support | 新: `CApiNotificationCenter.swift`（サンプルの `NotificationCenterUI.swift` の写し。名前の置き換え、U-30 の試作の 4 つの関数を除いた、`QuietWatch` を持つ）、`CApiNotificationRules.swift`（サンプルの `NotificationRules.swift` の写し。`BannerAnchor` をこのアプリの名前と通知に、サンプルだけの表（最後のイベント・起動のコピー・一覧・秒の窓・U-30 の返信の状態）を除いた。`NotificationOverlayRule`・`CenterLayoutRule` などは変えていない）。変更: `CApiOverlay.swift`（サンプルの通知センターのラベルと `frontmostPID`）、`CApiApp.swift`（通知の 10 行、`press(_:_ token: NotificationToken)`、`state`・`hasKeyboardFocus`・`activate`・`notificationCenter(_:)`）、`DeviceRequirements.json`（9 件） |
+| `scripts/mac_ui_runner.py` | capi の組: `FEATURES` に Notification、`UI_CLASSES` に `NotificationCApiUITests`、`NOTIFICATION_CLASSES`、権限の段（`PERMISSION_CLASS`・`PERMISSION_ORDER` = CP1、CP2。各回の前に `ncreset`）、`SEPARATE_CLASSES`、`WATCH_TEST`（CN0）、`CLASS_MINIMUMS`。`CAPI_TRUSTED_FILES` を 8 つで固定し直した（`CApiApp`・`CApiNotificationCenter`・`CApiNotificationRules`・`CApiOverlay` が新しい値・新しい行。ほか 4 つは同じ値）。**サンプルの表は変えていない** |
+| `scripts/tests/test_mac_ui_runner.py` | capi の組の値（上）、信頼の 8 つ、アプリの行（`DialogRows`・`NotificationRows`）と `CApiRow` の一致、capi の計画（権限の段 → 共通 → Dialog → 通知の 1 件ずつ、最初に `ncui`、CN0 が見張り） |
+| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` から通知の 34 を除いた（残りは Share の 5） |
+
+### 9.2 設計の表に無く、ここで決めたこと（第 2 部への書き足しの候補）
+
+- **MP2-23 の代わり**: `NotificationDomainError.isCategoryNotReadBack`（TB-0b）は `MacLibrary` にまだ無い。受け口は、`register_category_async`・`remove_category_async` の完了の `invalidCategory` を `STORAGE_FAILED` にする（`NotificationMapping.error(for:categoryChange:)`）。入口が `MacLibrary` の検査が断る値（id の空と 65 文字以上。数え方は同じ `String.count`）をすべて断るので、この 2 つの完了の `invalidCategory` は読み直しの失敗だけ、という形の推論。理由の文字列は比べない。TB-0b が入ったら `isCategoryNotReadBack` に替える
+- 入口の順: bundle が無ければ、`callback` の `NULL` より先に `NOT_SUPPORTED`（`_create` と同じ）。受け手の登録は bundle → `NULL` → `NOT_INITIALIZED`
+- 状態の完了の失敗の値は `NOT_DETERMINED`（0。「失敗のときの値は 0」の形）。知らない状態は `UNSUPPORTED`
+- `remove_category_async` の id は category の id と同じ 1〜64 文字（空は入口で `INVALID_PARAMETER`）。`cancel_scheduled_async`・`remove_delivered_async` の id は `NULL` だけ断り、空は通す（何も消さず `NONE`。iOS と同じ）
+- `update_async` の `identifier` は `MacLibrary` の `update(identifier:...)` にそのまま渡す。`MacLibrary` は content の id で置き換え、`identifier` を使わない。違っても断らない（今の Swift と同じ）
+- `_date_millis_at` は負の日時と `Int64` に入らない日時も -1
+- `subscribeOnce` は 2 つの帳簿の `onFirstInsertion` の両方から呼び、一度だけ hub に登録する。hub が拒んだら（install の前。入口で先に断るので起きない）ログだけ残し、登録し直さない
+- UI テストの見張り（U-20）は CN0（サンプルの N4 と同じ形）
+
+### 9.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile` | 0 で終わる。99 of 104、5 が未実装（Share） |
+| Release の本体に `--library --architectures arm64,x86_64` | `symbols` が OK（99 の記号、2 つの arch） |
+| Xcode 26.6 の build-for-testing（scheme `MacLibraryCApi`。arm64、ASan、x86_64）と Release の build | エラー 0、警告 0 |
+| 同 TSan | エラー 0、警告は 4.3 で認めた `duplicate -rpath` の 1 だけ |
+| 同（scheme `MacLibraryCApiUITestApp`、UI テストの target を含む） | エラー 0、警告 0 |
+| `check-sources`（capi・sample） | どちらも通る |
+| `test_mac_ui_runner`（230 件）、`test_check_c_abi_contract_mac`（78 件） | 通る（前者は skipped 8） |
+| ログ | 受け口の各関数の先頭で全引数（pointer は有無、`user_data` は private、数・列挙・`errorCode`・真偽だけ public）。識別子・題・本文・返信・userInfo は出さない |
+
+### 9.4 まだのこと
+
+- **コールドスタートと `_is_launch` の UI テスト（12.2）は作っていない**。通知センターが LaunchServices で起こしたアプリには `NTK_HOST=vm` が無く、アプリの `VMGate` が `main` の最初で終わらせるため（install も受け手も動かない）。ゲートの形を変えるかは親の判断。`_is_launch` と起動の応答の値の写しは単体テスト（`NotificationEventTests`）で見ている
+- 設定の要求のイベント（`openSettings`）の UI テストは作っていない（単体テストだけ）
+- Share（OP-42・OP-43）は TB-7
+
+### 9.5 VM で流すべきテスト
+
+- 単体: `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationOperationTests`（21）・`NotificationEventTests`（18）・`NotificationInstallTests/testTheReceiverReadsAnInstallMadeFromSwift`・`HostlessProcessTests/testEveryNotificationOperationIsNotSupported`・`testTheReadersWorkWithoutABundle`
+- UI: `scripts/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。権限の段の CP1・CP2（`ncreset` の後）、`NotificationCApiUITests` の CN0〜CN5（1 件ずつ、最初に `ncui`）。Dialog の CD1〜CD8 も同じ回で流れる。ボタンの網羅は 20 行
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

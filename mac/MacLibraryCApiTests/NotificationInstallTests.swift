@@ -98,6 +98,15 @@ final class NotificationInstallTests: VMGatedTestCase {
         XCTAssertFalse(center.delegate === host)
     }
 
+    /// MP2-22: the receiver's events read the library's install state, so a delegate installed from Swift lets the
+    /// C listeners in (`NOT_INITIALIZED` only before any install; that row is `NotificationEventTests`', over a fake).
+    func testTheReceiverReadsAnInstallMadeFromSwift() {
+        let result = MainActor.assumeIsolated { MacNotificationManager.shared.installDelegate() }
+        XCTAssertNotEqual(NotificationReceiver.error(for: result), ntk_notification_error(NTK_NOTIFICATION_ERROR_NOT_SUPPORTED))
+        XCTAssertTrue(MacNotificationManager.isDelegateInstalled)
+        XCTAssertTrue(NotificationReceiver.Events.library.isDelegateInstalled())
+    }
+
     /// Every result of `installDelegate()` (part 2, 6.3): the library's delegate in place is NONE, no app bundle is
     /// NOT_SUPPORTED. WRONG_THREAD is the receiver's own check, before the library is called.
     func testEveryResultOfTheLibraryIsMapped() {
