@@ -638,6 +638,141 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 確かめ: build-for-testing（`MacLibraryCApiUITestApp`、`MacLibraryCApi` の arm64・TSan、`MacLibrary` と `MacLibraryExample` の 26.6 と 26.3）がエラー 0・警告 0、`check-sources`（capi）、`test_mac_ui_runner` 232 件
 - VM で確かめる: `--capi-ui` の全件の間、窓が 1000 のままであること（長い行の CN1 の JSON、CC1、CP1）
 
+## 13. TB-9 配布物・`check_mac_dist.py`・smoke（第 2 部 12.4〜12.6、13 章。企画 2b の行・7.3。2026-11-30）
+
+この Mac ではビルド（xcframework・smoke の app・26.3 の利用側）、`check_*_dist.py` と `check_c_abi_contract_mac.py` の照合、Python の自己テスト、`codesign` の読むだけの確かめ（と ad-hoc の写しへの署名。鍵を使わない）だけ。テスト・smoke・アプリは一つも流していない。`mac/MacLibrary/` のソースと試験、project の版の行（2.0.0）には触れていない。
+
+### 13.1 リリース版
+
+- **`dist/1.15.0`**（トップの版）。中身の macOS は 2.0.0（`mac-native-toolkit-2.0.0`・`mac-native-toolkit-capi-2.0.0`）。理由: dist の名前はリポジトリのリリースの版で、OS のライブラリの版と別（iOS の 2.0.0 は `dist/1.14.0`、Android の 2.0.0 は `dist/1.13.0`）。最新は 1.14.0 なので次は 1.15.0。企画の「マニュアルの版は 2b で決めたリリース版」もこれ（`manual/1.15.0`）
+- 全 OS をそろえる: iOS・Android・Windows は `dist/1.14.0` の同じ物を `ditto` で写した（`diff -rq` で同じ）。1.13.0 → 1.14.0 も変わらない OS は同じ物を写していた（確かめた）
+- `unity-mac-native-toolkit-*` は**入れない**。D-2（C ABI と同じリリースでブリッジを消す）と D-22（0e でビルドから外した）、企画 3 章の配布物の表（2 つの xcframework と `include/` だけ）のため。古い 1.3.0 は `dist/1.14.0/mac` に残り、2.0.0 の戻り先（企画 5 章）もそこ。`unity-native-plugin` は `VERSION.txt` で `dist/1.14.0` の 1.3.0 を固定しているので（13.6）、1.15.0 ができても向こうのビルドは変わらない
+
+### 13.2 ビルドのスクリプト（`scripts/build_xcode26_library_xcframework.sh`）
+
+| 所 | 中身 |
+|---|---|
+| モジュール | `MacLibrary` と `MacLibraryCApi`。capi は Release だけ、`MacLibrary` を先に組み（頼まれていなければ依存として組んで xcframework にしない）、その archive に `FRAMEWORK_SEARCH_PATHS` を向けて組む（iOS のスクリプトと同じ形）。ほかの名前（`UnityMacPlugin`）は拒む |
+| Xcode（D-16） | `DEVELOPER_DIR` に従う（`xcode-select` を変えない）。capi を組むときは `xcodebuild -version` が 26.4 未満なら止める（`@c`）。配布物は 26.6 で組む |
+| 署名（D-18） | 全部 `CODE_SIGNING_ALLOWED=NO`。arm64 はリンカーの ad-hoc の署名だけ、x86_64 は署名なし |
+| symlink（D-9） | 1.x の「一時の場所に作って `rsync -aL` で写す」をやめ、archive の framework から `create-xcframework` で直に出力する（版付きの構成の link が残る）。archive の段で `Versions/Current`・最上位のバイナリ・`Resources`・`Modules`（capi は `Headers` も）が link でなければ止める |
+| `include/` | capi の xcframework の隣に `include/NativeToolkitC/*.h` を写す。木のヘッダーそのものやそれを含む場所を消さない守り（iOS と同じ） |
+| 版の書き換えの範囲（12.2 の申し送り） | `-v` は `MacLibrary.xcodeproj` と `MacLibraryCApi.xcodeproj` の両方の `MARKETING_VERSION` を同じ値にする（組むモジュールによらない。MP1-21）。release の build 番号は、組むモジュールの project だけを 1 つ上げる（依存として組んだものは上げない）。`--keep-project-versions` で何も書かない。capi を組むときの `-v` は木の `Common.h` の `NTK_VERSION_*` と同じでなければ止める |
+| `*.abi.json` | library evolution が swiftinterface の隣に書く ABI の記述は、ソースのファイルを組んだ Mac の絶対パス（利用者名とホーム）で持つ。利用者は読まないので、出力から消す（13.3 の paths で照らす） |
+| 選択肢 | iOS と同じ `--output-dir`・`--build-dir`・`--keep-project-versions` を足した |
+
+dist は次で作った（版の行は変えていない。build 番号も上げていない）:
+
+```bash
+DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xcode26_library_xcframework.sh \
+  -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac --build-dir <scratchpad> --keep-project-versions
+```
+
+ビルドの警告は `appintentsmetadataprocessor` の「Metadata extraction skipped」2 件だけ（コンパイラーの警告は 0）。ビルドのログは dist に置いていない（パスが入るため）。
+
+### 13.3 `scripts/check_mac_dist.py`
+
+企画 7.3 の表と第 2 部 12.6。iOS の `check_ios_dist.py` から、道具を読む部分（`run`・`read_plist`・`architectures`・`build_version`・`dependencies`・`imports`・`folder_contents`・`signature_problems`・定数）を import し、`check_c_abi_contract_ios.check_symbols`（2a で OS によらない形にしたもの）で記号を照らす。`check_ios_dist.py` は変えていない。
+
+| 項目 | 照らすこと |
+|---|---|
+| files | capi の xcframework の名前が版を決める。2 つの xcframework と `include/NativeToolkitC/` のほかに何も無い（debug の capi、`unity-mac-native-toolkit-*` は落とす） |
+| slices | `macos-arm64_x86_64` の 1 つ（Info.plist の `BinaryPath` まで）、バイナリが arm64・x86_64、`LC_BUILD_VERSION` が macOS |
+| symbols | 両方のアーキテクチャの `_ntk_*` = 木のヘッダーの関数（104） |
+| swift | capi の `Headers/` は `NativeToolkitC/` だけ、`Modules/` は module map だけ、Swift のモジュール・interface・`-Swift.h`・`.abi.json` が無い。`MacLibrary` は 2 つの arch の swiftinterface を持つ |
+| modules | capi の module map = 木 |
+| dependencies | capi は `@rpath/MacLibrary.framework/Versions/A/MacLibrary`・OS・`/usr/lib/swift/` だけ（`@rpath/libswift*` は落とす）。`MacLibrary` は `@rpath` に依存しない。capi の中に framework を埋め込まない |
+| exit | `__cxa_atexit` などを import しない |
+| install | `@rpath/<名前>.framework/Versions/A/<名前>` |
+| rpath | capi は MP1-4 の 3 つ（と `/usr/lib/swift`）だけ。どちらも `/usr/lib/swift` のほかに絶対の rpath を持たない |
+| layout | `Versions/` は `A` と `Current`、`Current` → `A`、最上位はそれぞれ `Versions/Current/<同じ名前>` への link で、先がある。capi の最上位の `Headers` からヘッダーが見える（MP1-3） |
+| signable | 各 framework の写しを ad-hoc（`codesign -s -`。鍵も証明書も使わない）で署名し、`codesign --verify --strict` が通る。1.x の形（link が実体）は「bundle format is ambiguous」で落ちる（この Mac で 1.3.0 の写しで確かめた）。配る framework は署名しないので、`codesign --verify` をそのまま当てると「not signed at all」になる。D-9 の「`codesign --verify` が通る」は、この形（利用者が署名し直した後）で照らす |
+| version | 2 つの `CFBundleShortVersionString` = 名前の版 = `Common.h`、`LSMinimumSystemVersion` と両 arch の minos が 15.0、bundle id（D-12）、`CFBundleExecutable`、`FMWK` |
+| signature | `_CodeSignature` が無い。arch ごとに署名なしかリンカーの ad-hoc（Authority・TeamIdentifier なし） |
+| headers | `include/`・capi の `Headers/NativeToolkitC/`・木が同じ |
+| paths | どのファイル（バイナリ、interface、`.private.swiftinterface`、`swiftsourceinfo`、ほか全部）にも、組んだ Mac の絶対パス（`/Users/<誰の名前でも>/`、`/private/tmp/`、`/var/folders/`、と JSON のエスケープ `\/Users\/` などの形）が無い。全ファイルをバイト列で読む（`strings` で見える文字列を含む）。照合器に利用者名を書かず、落ちたときもファイルの名前だけを出し、見つけたパスは出さない |
+
+自己テスト `scripts/tests/test_check_mac_dist.py`（39 件）: 本物のビルドの写しを 1 か所ずつ壊し、その項目だけが落ちることを確かめる（12.6 の変異）。壊し方は、ヘッダーの欠け、debug の capi、ブリッジの同居、x86_64 の欠け、Info.plist の余分なスライス、木にだけある関数、capi の `-Swift.h`・swiftmodule、`MacLibrary` の interface の欠け、module map、`@rpath/libswiftCore`、capi の中の `MacLibrary.framework`、終わりの import、install name、rpath の欠けと絶対の rpath、最上位の link を実体に（`rsync -aL` の形）、バイナリを実体に、`Versions/Current` を実体に、link の先の違い、capi の最上位の `Headers` の欠け、版の違い、`Common.h` の版、最小 macOS、古い bundle id、`codesign -s -` で封をした framework と、リンカーでない ad-hoc の署名、ヘッダーの差 3 つ、paths の 5 つ（interface の中の `/Users/…`、`.abi.json` の `\/Users\/…`、どんな名前でも落ちる（3 つの名前 × 2 つの形）、`swiftsourceinfo` の中、バイナリの中の `/Users/…`（`install_name_tool -add_rpath`。rpath も落ちる））。ほかに、パスの読み方の単体の 2 件（bundle id や OS のパスは落とさない）。fixture は `NTK_MAC_DIST` か、capi のある最も新しい `dist/<版>/mac`
+
+`scripts/tests/test_build_xcode26_library_xcframework.py`（14 件）: 何も組まずに、ヘッダーを消しうる出力先 7 つ、`UnityMacPlugin`、debug の capi、`Common.h` と違う `-v`、26.3 の Xcode での capi を拒むこと（project が変わらないことも）。偽の `xcodebuild` で archive の手前まで走らせ、`-v` が 2 つの project の `MARKETING_VERSION` を一緒に変えること、release が組む project の build 番号だけを上げること、`--keep-project-versions` が何も書かないこと
+
+### 13.4 smoke（`mac/MacLibraryCApiSmoke`）と `scripts/run_mac_capi_smoke.sh`
+
+- **app**: C（`Smoke.c`）と Objective-C（`main.m`。AppKit のホスト）だけ。Swift を持たない。`main` で `ntk_notification_install`、窓を出して前面になってから、版・install の結果・受け手の登録（install が効いた印）・名前付きの貼り付け板（作る → 4 バイトの UTF-8 を含む文を書く → 読んで同じか → 消す）・アラート（出して 1.5 秒後に `ntk_dialog_cancel`、`CANCELED` まで）を順に通し、要求ごとの完了と `release` が main で 1 回ずつかを数える。`--load-only` は AppKit を使わずに版だけを出す（読み込みの確かめ）。`--panel-share` は sandbox の確かめ（決定の文書 8.6）: 開くパネル → 人か UI テストがファイルを選ぶ → 完了の 2 秒後にそのパスを読み直す → `ntk_share_content_async` で共有 → 人がピッカーを閉じる。一般の貼り付け板には触れない。選んだパスは出力しない
+- **変種**（12.4 の Hardened Runtime と sandbox の組み合わせ、Library Validation の正と負）: `plain`、`hardened`（ad-hoc＋Hardened Runtime。**読み込みを拒まれるのが期待**）、`hardened-dlv`（`disable-library-validation`）、`sandbox`、`sandbox-hardened-dlv`。どれも ad-hoc（`-`）で組み、team を書かない
+- **`build`**（ホスト）: smoke と 2 つの xcframework を新しい作業の場所に写して、5 つの変種を組み、各 app で: arm64＋x86_64、埋め込みが 2 つの framework だけ、埋め込んだ framework が link を保つ、framework が ad-hoc で Team なし、app 自身が Swift のライブラリに依存せず capi に依存、`MacLibrary` の Swift の記号を import しない、`codesign --verify --deep --strict`、実効の entitlement と runtime の印が変種のとおり（`disable-library-validation` は `-dlv` だけ）。記録（entitlement と署名の要約）を `records/` に残す
+- **`interface`**（ホスト、組むだけ。12.5 の最後の行）: Xcode 26.3 で、dist の `MacLibrary.framework` の swiftinterface を arm64・x86_64 で型検査し、`InterfaceConsumer/consumer.swift`（1b の C7 の試作を写したもの）を組んでリンクする
+- **`run`・`panel-share`**（VM だけ。`kern.hv_vmm_present` が 1 でなければ何もせず止まる）: 13.7
+
+| 確かめ（この Mac。`dist/1.15.0/mac` に対して） | 結果 |
+|---|---|
+| `build`、Xcode 26.6 | 5 変種とも組めた。55 項目すべて PASS。警告 0 |
+| `build`、Xcode 26.3 | 同じく 55 項目すべて PASS。警告 0 |
+| `interface`、Xcode 26.3 | arm64・x86_64 とも interface の検査と利用側のビルドが PASS |
+
+`hardened` の app の実効の値は runtime=1・`disable-library-validation` なし、`-dlv` は両方あり、sandbox は `app-sandbox` あり（ad-hoc なので Xcode が `get-task-allow` を足す）。同じ Team の正の例は組んでいない（13.8）。
+
+### 13.5 照合と自己テスト（この Mac）
+
+| 確かめ | 結果 |
+|---|---|
+| `check_mac_dist.py 1.15.0` | 19 項目すべて OK |
+| `check_c_abi_contract_mac.py --require-compile --require-complete --library <dist の capi> --architectures arm64,x86_64` | FAIL 0（104 の記号、2 つの arch） |
+| `check_ios_dist.py 1.15.0`・`check_windows_dist.py 1.15.0` | FAIL 0（iOS の paths の項目は 13.9 で足した） |
+| `check_android_dist.py 1.15.0` | `manual: manual/1.15.0/index*.md` の 1 件だけ FAIL（マニュアルは段階 4 で作る。ほかは OK） |
+| 自己テスト（`python3 -I -B -m unittest`） | `test_check_mac_dist` 39、`test_build_xcode26_library_xcframework` 14、`test_check_c_abi_contract_mac` 79、`test_check_ios_dist` 44、`test_check_android_dist` 27、`test_check_windows_dist` 15、`test_build_ios_library_xcframework` 9、`test_check_manual_c_examples_mac` 14。すべて OK（最も新しい dist が 1.15.0 になったので、iOS・Android・Windows の dist の自己テストも流した） |
+
+### 13.6 `unity-native-plugin` の 4 つ（企画 2b の行。読むだけで確かめた）
+
+この Mac の `unity-native-plugin` を読んだ（書き込み・コミット・push・依頼はしていない）。ブランチは `feature/UNT-15`。
+
+| # | 頼んだこと | 状態 |
+|---|---|---|
+| 1 | macOS の xcframework を `VERSION.txt` で固定 | 済み（`cbdf82c`）。`Plugins/macOS/VERSION.txt` は `dist_version: 1.14.0`・`xcframeworks: unity-mac-native-toolkit-1.3.0.xcframework`。名前が無ければビルドを止める |
+| 2 | 3 か所の探索を完全一致に | 済み（`cbdf82c`）。`PreBuildProcessor`・`PostBuildProcessor`・`MacFrameworkPatcher` とも `XcframeworkPin`（`VERSION.txt` の名前だけ）を使う |
+| 3 | development で `-debug` が無ければ release を | 済み（`cbdf82c`）。Post と Patcher は共通の `MacXcodeProjectFrameworks`（`ResolvePresentIn`: Pre が置いた形） |
+| 4 | 3 か所のコピーで symlink を保つ | 済み（`3a337d8`）。コピーは `ditto`（`MacBundleCopy`）、`PackageCache` で落ちた link は書き出しの写しで作り直す（`MacFrameworkLinks`）。向こうの記録（`artifact/topics/macos-c-abi-handoff/README.md`）に、試しの版付きの xcframework で dist → パッケージ → git の URL → 書き出し → `xcodebuild` を通し `codesign --verify --deep --strict` が通ったとある |
+
+注意: 4 つとも `feature/UNT-15` のコミットで、この Mac の手元では向こうの既定のブランチに入っていない（リモートのブランチにも見当たらない）。向こうの記録の「残したこと」に、本物の 2.0.0（`mac-native-toolkit-2.0.0` と `-capi-2.0.0`）での通しは dist が置かれてから、とある。名前は `dist/1.15.0/mac` で確定したが、2c は利用者の指示で行わないので、知らせは送っていない。
+
+### 13.7 VM で流すもの
+
+この Mac では流さない（D-21 の見直し、D-23）。15 の VM（`ntk-macos-15-new`）と 26 の VM（`ntk-macos-26`）の両方で。
+
+1. ホストで組む（済ませてよい。組むだけ）:
+   ```bash
+   DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer scripts/run_mac_capi_smoke.sh build --dist dist/1.15.0/mac --work <新しい場所>/smoke-26.6
+   DEVELOPER_DIR=/Applications/Xcode26.3.app/Contents/Developer scripts/run_mac_capi_smoke.sh build --dist dist/1.15.0/mac --work <新しい場所>/smoke-26.3
+   ```
+2. 作業の場所とスクリプトを VM に渡す: `test_mac.sh` と同じ鍵と `ssh` で、`tar` を流す（`COPYFILE_DISABLE=1 tar -cf - -C <新しい場所> smoke-26.6 smoke-26.3 | ssh … "tar -xf - -C ~/ntk/smoke"`、`scripts/run_mac_capi_smoke.sh` も同じく）。`scp -r` は framework の link を実体にするので使わない。VM は `--no-clipboard` で、`--dir` を付けずに起動したもの（資格の条件）
+3. VM の中で、それぞれの作業の場所に `run`（arm64 と Rosetta の x86_64。既定の `--arch both`）:
+   ```bash
+   bash run_mac_capi_smoke.sh run --work ~/ntk/smoke/smoke-26.6
+   bash run_mac_capi_smoke.sh run --work ~/ntk/smoke/smoke-26.3
+   ```
+   期待: `plain`・`hardened-dlv`・`sandbox`・`sandbox-hardened-dlv` は arch ごとに「loads」と「steps」が PASS（`SMOKE RESULT PASS failures=0`、`SMOKE INFO arch=` が頼んだ arch）。`hardened` は arch ごとに「refused by Library Validation」が PASS（dyld が Team ID の違いで拒む）。要約は `<work>/summary-run.txt`。アラートが出て自分で閉じる（約 1.5 秒）。通知は出さない（delegate を入れて受け手を登録するだけ）
+4. sandbox のパネルと Share（人か UI テストが要る）: VM の中で `bash run_mac_capi_smoke.sh panel-share --work ~/ntk/smoke/smoke-26.6`（`--variant sandbox` が既定）。開くパネルで VM の中の合成のファイルを 1 つ選び、共有のピッカーはサービスを選ばずに閉じる。期待: 「panel path read later」と「share」が PASS。computer use で VM の窓を見るときは、この Mac の画面が写るので利用者の許可を得る（device-testing.md）
+5. 結果は、このファイルの VM の節（「TB-9 の VM」）に、OS・Xcode・変種・arch ごとの PASS/FAIL だけを書く（パスやログの写しは書かない）
+
+確かめていないこと: `open --stdout` が sandbox の app の出力を受けられるか（受けられなければ「steps」が出力なしで FAIL になる。そのときは app の出力の場所を container の中にする直しが要る）。`open --arch x86_64` が Rosetta で起動するか（`SMOKE INFO arch=` で照らすので、効かなければ FAIL で分かる）。
+
+### 13.8 残ったこと（親の決め、2026-11-30）
+
+1. **同じ Team の正の例（Library Validation が効いたまま読み込める）**: app と 2 つの framework を同じ Team の証明書で署名する必要があり、鍵束と証明書を使うので組んでいない。**DoD の「確かめない範囲」の候補**とし、利用者に尋ねる（確かめるなら、利用者の許可を得てホストで 1 回だけ Apple Development の証明書で `hardened` を署名し直し、VM で `run` する。Team ID は記録に書かず「同じ Team: はい」だけを書く）。smoke の負の例（ad-hoc＋Hardened Runtime が拒まれる）と `disable-library-validation` の例は 13.7 で流す
+2. **README の macOS のビルドの例**（`README.md`・`README.ja.md`・`README.ko.md` の `-m UnityMacPlugin -v 1.1.0`。0e から動かない）は、**段階 3 への申し送り**。ブリッジの記述と一緒に直す
+3. **sandbox のパネルと Share の通し**（13.7 の 4）は**リリースの前**に回す。人か UI テストが要る（VM で computer use なら利用者の許可）
+4. **`*.abi.json` と組んだ Mac のパス**: 13.9
+
+### 13.9 配布物の中の組んだ Mac のパス（親の決め、2026-11-30）
+
+- **照らしを共通にした**: `scripts/c_abi_contract_common.py` に `BUILDER_PATHS` と `builder_paths_in(folder)` を置いた。`/Users/<誰の名前でも>/`、`/private/tmp/`、`/var/folders/`、Windows の `X:\Users\<誰の名前でも>\`、それぞれの JSON のエスケープの形（`\/Users\/`、`X:\\Users\\`）を、全ファイルのバイト列で探す（バイナリは `strings` で見える文字列を含む）。AAR・JAR・nupkg などの zip は、中の項目を展開して入れ子まで読む。照合器に利用者名は書かず、落ちたときはファイル（と `<ファイル>!<項目>`）の名前だけを出し、見つけたパスは出さない。`check_mac_dist.py` の paths はこれを使う形に変えた
+- **iOS**: `dist/1.15.0/ios` の写しから `IosLibrary` の `*.abi.json` を 3 つ消した（`dist/1.14.0` 以前には触れていない）。`check_ios_dist.py` に paths の項目を足した（`dist/1.15.0` は OK、`dist/1.14.0` は `*.abi.json` で FAIL になる）。自己テスト `test_check_ios_dist.py` に変異を 4 つ足した（`.abi.json` の `\/Users\/…`、どんな名前でも（3 つ × 2 つの形）、`.private.swiftinterface` の中、バイナリの中（`install_name_tool -add_rpath`））。次の iOS のビルドで戻らないよう、`build_ios_library_xcframework.sh` も `*.abi.json` を出力から消す
+- **Android・Windows**: 同じ照らしで確かめると、**写した 2.0.0 の物にホームのパスがある**（どちらも `dist/1.12.0`〜`1.14.0` から同じ物）
+  - Android: capi の AAR（と `m2/` の同じ AAR）の `prefab/modules/ntk/libs/android.{arm64-v8a,x86_64}/libntk.so`。デバッグ情報を持つ（strip していない）prefab の共有ライブラリが、ソースのパスを 1 つあたり 80 か所持つ。`jni/` の `libntk.so` には無い
+  - Windows: `windows-native-toolkit-2.0.0.lib`、`windows-native-toolkit-capi-2.0.0.dll`、2 つの nupkg の中の `.lib`・`.dll`（Windows の `C:\Users\<名前>\` の形）
+  - どちらも、その OS のツールで組み直さないと消せない（Android は prefab の `.so` を strip するか `-ffile-prefix-map`、Windows は `/PDBALTPATH`・`/pathmap` など）。**照合器（`check_android_dist.py`・`check_windows_dist.py`）には今は足していない**: 足すと、組み直すまでリリースの照合が落ち続け、TB-9 では直せないため。組み直しと照らしの追加を一緒にするのを推奨し、利用者に尋ねる事項として残す（`dist/1.14.0` 以前の扱いと一緒に）
+- **確かめ**: `dist/1.15.0/` で、mac 0 件・iOS 0 件、Android 4 件（上の prefab の `.so`）、Windows 5 件（上の `.lib`・`.dll`）。`check_mac_dist.py`・`check_ios_dist.py`・`check_windows_dist.py` の 1.15.0 は FAIL 0。自己テストは `test_check_ios_dist` 48、`test_check_mac_dist` 39、`test_check_windows_dist` 15、`test_check_c_abi_contract_ios` 287、`test_check_c_abi_contract_mac` 79、`test_check_android_dist` 27、`test_build_ios_library_xcframework` 9 がすべて OK
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

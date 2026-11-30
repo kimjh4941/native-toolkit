@@ -20,8 +20,8 @@ an explicit output path; run one with `--help` (or `-Help`) for its options.
 | Script | Platform | Notes |
 |---|---|---|
 | `build_android_library_aar.sh` | Android | `android_library`, `android_library_capi`（`--m2` で Maven のリポジトリも） |
-| `build_ios_library_xcframework.sh` | iOS | `IosLibrary`, `IosLibraryCApi` (Release only; builds `IosLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityIosPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, README D-18). `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects |
-| `build_xcode26_library_xcframework.sh` | macOS | What the implement-feature workflow uses. `MacLibrary` only; any other module name is refused (`UnityMacPlugin` was taken out of the build in 2.0.0, stage 0e; its sources stay until stage 3). Takes `--minimum-macos` (default 15.0) |
+| `build_ios_library_xcframework.sh` | iOS | `IosLibrary`, `IosLibraryCApi` (Release only; builds `IosLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityIosPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, README D-18), and the `*.abi.json` that name the builder's paths are left out. `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects |
+| `build_xcode26_library_xcframework.sh` | macOS | What the implement-feature workflow uses. `MacLibrary`, `MacLibraryCApi` (Release only, Xcode 26.4 or later: build the distributable with 26.6; builds `MacLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityMacPlugin` was taken out of the build in 2.0.0, stage 0e; its sources stay until stage 3). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, macos-c-abi D-18); `create-xcframework` keeps the versioned frameworks' links (D-9), and the `*.abi.json` that name the builder's paths are left out. `--library-version` writes `MARKETING_VERSION` into both `MacLibrary.xcodeproj` and `MacLibraryCApi.xcodeproj` (MP1-21) and a release increments the build number of the projects it builds; `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects. Takes `--minimum-macos` (default 15.0) |
 | `build_xcode16_library_xcframework.sh` | macOS | The earlier variant, named after the Xcode it was written for; `MacLibrary` only, like the one above; no `--minimum-macos` |
 | `build_windows_library_dll.ps1` | Windows | Builds both modules and, with `-Package`, packs the two NuGet packages. See `agent-rules/coding-rules/windows.md` ("配布") |
 
@@ -33,6 +33,15 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
   ./scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
   --output-dir /tmp/ntk-ios --build-dir /tmp/ntk-ios-build --keep-project-versions
 python3 scripts/check_ios_dist.py --dist /tmp/ntk-ios
+```
+
+The same for macOS, checked with `check_mac_dist.py --dist`:
+
+```bash
+DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
+  ./scripts/build_xcode26_library_xcframework.sh -m MacLibrary -m MacLibraryCApi -v 2.0.0 \
+  --output-dir /tmp/ntk-mac --build-dir /tmp/ntk-mac-build --keep-project-versions
+python3 scripts/check_mac_dist.py --dist /tmp/ntk-mac
 ```
 
 The Windows script is the one that differs most, because Windows ships two
@@ -82,7 +91,8 @@ another rule and is not in it; neither is `Android.h`, which no other OS has.
 | `check_manual_c_examples_windows.py [<version>]` | The manual's Windows C examples against the C ABI: every exported function is shown, every name exists, the three languages carry the same code, and the examples compile as C (MSBuild) |
 | `check_manual_c_examples_android.py [<version>] [--require-examples]` | The same for the Android C examples, compiled with the NDK's clang. Says SKIP while no page has an Android C ABI section, unless `--require-examples` is given |
 | `check_manual_c_examples_ios.py [<version>] [--require-examples]` | The same for the iOS C examples, compiled with Xcode's clang against the iOS SDK. Says SKIP while no page has an iOS C ABI section, unless `--require-examples` is given |
-| `check_ios_dist.py [<release> \| --dist <folder>]` | The iOS distributable (README 7.3 of `artifact/topics/ios-c-abi/`): both xcframeworks with the slices `ios-arm64` and `ios-arm64_x86_64-simulator`; per architecture, the capi exports exactly the functions of the tree's headers, needs only `@rpath/IosLibrary.framework`, the OS and `/usr/lib/swift/`, and neither framework imports what runs at exit; the install names; the versions, minimum iOS and bundle ids; no Swift module, interface or `-Swift.h` in the capi; the module map, the headers (loose and in the framework) and `IosLibrary`'s privacy manifest against the tree and the required-reason APIs its sources use; no signature but the simulator linker's ad-hoc one. `--dist` takes a build outside `dist/`. Run before a release |
+| `check_ios_dist.py [<release> \| --dist <folder>]` | The iOS distributable (README 7.3 of `artifact/topics/ios-c-abi/`): both xcframeworks with the slices `ios-arm64` and `ios-arm64_x86_64-simulator`; per architecture, the capi exports exactly the functions of the tree's headers, needs only `@rpath/IosLibrary.framework`, the OS and `/usr/lib/swift/`, and neither framework imports what runs at exit; the install names; the versions, minimum iOS and bundle ids; no Swift module, interface or `-Swift.h` in the capi; the module map, the headers (loose and in the framework) and `IosLibrary`'s privacy manifest against the tree and the required-reason APIs its sources use; no signature but the simulator linker's ad-hoc one; no file (binaries included) that names a path of the builder's machine (`c_abi_contract_common.builder_paths_in`; `dist/1.14.0/ios` fails it with its `*.abi.json`). `--dist` takes a build outside `dist/`. Run before a release |
+| `check_mac_dist.py [<release> \| --dist <folder>]` | The macOS distributable (7.3 of the macos-c-abi plan, part 2 12.6): both xcframeworks with the one slice `macos-arm64_x86_64` and nothing else in the folder (no debug capi, no `unity-mac-native-toolkit`); the capi exports exactly the functions of the tree's headers, needs only `@rpath/MacLibrary.framework/Versions/A/MacLibrary`, the OS and `/usr/lib/swift/`, embeds no framework and ships no Swift module; the install names, the capi's run paths (MP1-4) and no absolute run path; the versioned layout with its links, and that an ad-hoc signed copy passes `codesign --verify --strict`; versions, minimum macOS and bundle ids; no signature but the linker's ad-hoc one; the headers; and no file (binaries included) that names a path of the builder's machine. Shares its tool readers with `check_ios_dist.py`. Run before a release |
 | `check_windows_dist.py [<release>]` | `dist/<release>/windows/` against the tree: built from the current sources, the same public headers (loose and in both packages), the declared versions in the file names, every `.def` export in the DLL. Run before a release |
 
 ## Test
@@ -196,6 +206,7 @@ Neither app is removed afterwards (that needs its own approval).
 | Script | Runs |
 |---|---|
 | `run_android_capi_smoke.sh` | The Android C ABI smoke (`android/android_library_capi_smoke`) on one device, against a Maven repository the build wrote |
+| `run_mac_capi_smoke.sh` | The macOS C ABI smoke (`mac/MacLibraryCApiSmoke`, a C and Objective-C app with no Swift). `build` (host): with the Xcode `DEVELOPER_DIR` names (26.6 and 26.3), copies the smoke and the two xcframeworks into a new `--work` folder and builds five variants ad hoc (plain, Hardened Runtime, Hardened Runtime with `disable-library-validation`, sandbox, both), and checks what each app embeds, needs and imports, its signature and its effective entitlements; runs nothing. `run` and `panel-share`: in a qualified VM only (it refuses where `kern.hv_vmm_present` is not 1), on arm64 and under Rosetta. `interface` (host, builds only): Xcode 26.3 verifies the distributed `MacLibrary` interface and builds a Swift consumer against it |
 | `run_ios_capi_smoke.sh` | The iOS C ABI smoke (`ios/IosLibraryCApiSmoke`, a C and Objective-C app with no Swift) built from the two xcframeworks of a build alone, with the Xcode `DEVELOPER_DIR` names (26.6 builds the library; 26.3 is the users' lowest). It copies the smoke and the xcframeworks into a new `--work` folder and builds there, checks what the app embeds and imports, and with `--udid` runs it on a simulator: `ntk_notification_install`, a named pasteboard written and read, a dialog shown and cancelled to its completion. `--device-build` also builds for a device, unsigned, and never installs it; `--signed-device-build` (with `NTK_SMOKE_DEVELOPMENT_TEAM`, for `test_ios.sh --capi-device` only) builds it signed, only with `--plan` and `--approved` of a consumed approval (the same gate), and never installs it either |
 
 ```bash
@@ -251,12 +262,13 @@ breaks exactly one of them there, and asserts that the matching check fails - so
 a checker cannot quietly stop checking. The real tree is never touched.
 
 ```bash
-python -m unittest discover -s scripts/tests    # 856 cases
+python -m unittest discover -s scripts/tests    # 1255 cases
 ```
 
-`test_check_android_dist.py` and `test_check_ios_dist.py` break copies of a real build, so they
-skip without one: the iOS one reads the folder `NTK_IOS_DIST` names (a build's `--output-dir`) or
-the highest `dist/<release>/ios/`, and `NTK_REQUIRE_DIST_FIXTURE=1` turns the skip into a failure.
+`test_check_android_dist.py`, `test_check_ios_dist.py` and `test_check_mac_dist.py` break copies of a
+real build, so they skip without one: the iOS one reads the folder `NTK_IOS_DIST` names (a build's
+`--output-dir`) or the highest `dist/<release>/ios/`, the macOS one `NTK_MAC_DIST` or the highest
+`dist/<release>/mac/` with a capi, and `NTK_REQUIRE_DIST_FIXTURE=1` turns the skip into a failure.
 
 `tests/ios_ui_runner_mutations.py` is not a unit test: it breaks one decision of the iOS runner
 at a time in a copy (with the copy's approval ledger moved into the copy) and checks that the
