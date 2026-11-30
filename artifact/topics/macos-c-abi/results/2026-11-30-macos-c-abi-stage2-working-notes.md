@@ -579,3 +579,32 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - **Xcode の版の記録**: `[vm] building the C ABI's UI tests (vm: the VM's default Xcode 26.3; the C ABI's Xcode 26.6, ad-hoc)`、`NTK-VM ui xcode 26.6`（既定の 26.3 と、C ABI に使った 26.6 の両方を記録した）
 - **1 回に 1 つ**: 11 回の xcodebuild で流れ、結果は同じ（13 件中 11 件、落ちたのは CD3・CD8）
 - 両方の VM の回のフォルダーと失敗の結果の束は、読んだ後に消した。VM は止めた
+
+## `--capi` と CD3・CD7 の切り分け（2026-11-30、木は `20e495fd` の worktree。`7dce9611`・`d7612ad2` を含む）
+
+### `--capi`（26、4 つの型）
+
+- 4 つの型とも 245 件中 243 件が通った（x86_64 も同じ）。ASan・TSan の報告は無かった（前回の `ClipboardProbe.record` の use-after-free と SEGV は出ない）
+- **`LateCallbackCheckTests`**: 4 件すべて通った。4 つの型のログで `NTK-LATE-CALLBACK` は 0 行、`AFTER-RELEASE` も 0 行（遅れた callback は無い）
+- **前回の 3 件**: `DialogReceiverTests/testNoHelpCallbackIsNoHelpButton` は通った。Clipboard の 2 件（`ClipboardPasteboardTests` の `testAppendWithTheCopysChangeCountAndAfterAnotherWrite`・`testReadReadDataSnapshotAndClear`）は、4 つの型とも `the main thread did not get there` で落ちた。落ちた所はどちらも `ClipboardPasteboardTests.swift:29`、つまり `tearDown` の中の、試験が作った名前付きの貼り付け板を消す `ntk_clipboard_remove_pasteboard_async` の release を 10 秒待つ所。`AFTER-RELEASE` が 0 なので、その削除の完了と release は 10 秒の後にも、プロセスの間にも来ていない（遅れたのではなく、来ない）。試験の本体（append・read）の後の片づけで止まっている。直すのはコードの係
+
+### `--capi`（15、4 つの型）
+
+- 26 と同じ: 4 つの型とも 245 件中 243 件が通り、落ちたのは同じ Clipboard の 2 件（`ClipboardPasteboardTests.swift:29` の片づけの待ち）。`LateCallbackCheckTests` 4 件は通り、`NTK-LATE-CALLBACK` も `AFTER-RELEASE` も 0 行、sanitizer の報告も無い。x86_64 も同じ
+
+### CD3（26）
+
+| 読み方 | 赤の画素 / 色の付いた画素 |
+|---|---|
+| ライブラリの画像（`isTemplate=false`、60 pt で 74×64、12 pt で 15×14）を (a) ふつうの窓の `NSImageView` の描画（`cacheDisplay`） | 60 pt: 2277 / 2277、12 pt: 105 / 105。手で同じ設定で作った画像も同じ |
+| 同じ画像を (b) `NSAlert.icon` に置き、アラートの中の `NSImageView`（64×86。`sameImage=true`、`isTemplate=false`、`contentTintColor=nil`）の描画 | 60 pt: 1745 / 1745、12 pt: 1923 / 1923（`NSAlert` は 12 pt の画像も同じ枠に大きくして描く） |
+| ライブラリの 1.x の `showDialog`（palette #FF0000、60 pt）を開いたまま、XCUITest の screenshot で CD3 と同じ読み方 | `circle.fill`: 2231 / 2281、`exclamationmark.triangle.fill`: 1620 / 1652（要素の label は `Circle alert`・`warning alert`、66×66） |
+| `screencapture -l`（窓の server の合成） | VM では画面の収録の許可が無く、撮れなかった（`exit=1`） |
+
+- C ABI の UI テストのアプリでも、ライブラリまでは正しく届いていた（debug のログ: `[icon] pointer: provided` の後、`Applying size: 60.0`・`Parsed HEX color: #FF0000`・`Applying palette rendering mode with colors: [... 1 0 0 1]`。青と 12 pt も同じ）
+- **原因は撮る時刻**: CD3 の `iconColorShares` は `alert.waitShown()` の直後に screenshot を撮る。VM の写しだけで screenshot の前に 1 秒待つ形にすると、**CD3 は通った**（大きさの比べも含めて）。アラートが現れる途中（描き終わる前）の画像を読んでいた。色・大きさの描き方の問題でも、要素の取り方の問題でもない。直し方の案: screenshot の前に、アイコンの画像が安定する（続けて 2 回同じ）まで読み直す。直すのはコードの係
+- サンプルの 1.x の色付きアイコン（上の 3 行目、同じライブラリの 1.x の口）は、同じ読み方で色が出た
+
+### CD7（26、`--capi-ui` を 3 回）
+
+- 3 回とも CD7 は通った（`noWindow` は出なかった）。3 回とも落ちたのは CD3（上の撮る時刻）と CD8（`/tmp` と `/private/tmp`）の 2 件だけで、13 件中 11 件が通った。前回（`7a3815de`）の 1 回の `noWindow` は、4 回中 1 回のまれな形と読む。出たときの読み（窓の一覧）は、この 3 回では取れなかった
