@@ -16,7 +16,7 @@ import XCTest
 /// Should a dialog open after all, a cancel from another thread closes it after 5 s, so that the test fails instead
 /// of waiting for a click.
 @MainActor
-final class DialogManagerTests: XCTestCase {
+final class DialogManagerTests: VMGatedTestCase {
     private var inputs: CInputs!
 
     override func setUp() async throws {

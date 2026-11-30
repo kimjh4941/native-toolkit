@@ -12,7 +12,7 @@ import XCTest
 /// them, chapter 6. The tests run on the main thread, so what they queue waits for `runMainQueue`, and
 /// `onAnotherThread` keeps the main thread stopped while another thread calls.
 @MainActor
-final class RegistryTests: XCTestCase {
+final class RegistryTests: VMGatedTestCase {
 
     // MARK: - Exactly once, on main, after the call
 

@@ -4423,7 +4423,7 @@ CAPI_TRUSTED_FILES = {
     "Support/CApiUITestCase.swift": "252ca96ddb4c6977fc0e0633f8b286645a08d8bfb29fafc21a12228bb6d6c2f3",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",
-    "Support/VMGate.swift": "5b7d303b05b88286b87552ac454bc3335ebbdb916fd2aed14d4d58ba16d7a9f1",
+    "Support/VMGate.swift": "d2bfec73e1150c3e070c7bd97b2635435df6dc0e309c8b85273426aa0f13a886",
 }
 CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "UI_TARGET": CAPI_UI_TARGET,

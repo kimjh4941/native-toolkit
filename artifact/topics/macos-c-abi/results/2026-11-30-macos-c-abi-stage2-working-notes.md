@@ -313,6 +313,14 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - **`testReadReadDataSnapshotAndClear` の `hello\nsecond`**: 試験の誤り。`read_data` は貼り付け板のその型のデータを返し、system はそれを型を持つすべての項目から作る（2 つの項目の文字列が改行でつながった）。`read_data` は 1 つの項目の貼り付け板で確かめる形にした
 - **まだ分からないこと**: `testAppendWithTheCopysChangeCountAndAfterAnotherWrite` で、どの操作の完了が 10 秒を超えたか。`MacClipboardManager` の操作は main で同期に完了するので、main の上の `NSPasteboard` の呼び出しが長く止まった（貼り付け板の server の待ち）と読むが、確かめていない。直した試験の次の VM の回で、落ちる行（`completed` に行番号を渡している）と `AFTER-RELEASE` の数を見る
 
+### 7.6 単体テストとそのホストも VM だけに（親の決め、2026-11-30）
+
+- `MacLibraryCApiTestHost` の `main` の最初で `VMGate` を確かめ、通らなければ何もせず終わる（ホストで動く試験は始まらずに失敗する）。この Mac で scheme `MacLibraryCApi` の Test を押しても、本物の通知センターに delegate を入れたり名前付きの貼り付け板を作ったりしない
+- 単体テストの全 class（`MacLibraryCApiTests` の 15 と `MacLibraryCApiHostlessTests` の 1）の基底を `VMGatedTestCase` にした。`setUp(completion:)`（XCTest が最初に呼ぶ。async と sync の `setUp` より前）で `VMGate` を確かめ、通らなければ試験を失敗にする。2 つの target に同じファイル
+- `VMGate.swift` は 5 か所（UI テストのアプリ、UI テストの Support、テストのホスト、単体テスト、ホストの無い単体テスト）に同じファイル。ランナーの自己テストが byte で比べる。見出しの注が変わったので Support の `VMGate.swift` のハッシュを固定し直した
+- `--capi` の `vm_capi_unit` は `TEST_RUNNER_NTK_HOST=vm` を渡す（今までは渡していなかった）
+- 確かめ: Xcode 26.6 の build-for-testing（`MacLibraryCApi`・`MacLibraryCApiUITestApp`）がエラー 0・警告 0、`test_mac_ui_runner` 230 件が通る、`check-sources`（capi）が通る
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

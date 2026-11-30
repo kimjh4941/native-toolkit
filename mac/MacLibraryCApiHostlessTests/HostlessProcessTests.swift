@@ -12,7 +12,7 @@ import XCTest
 /// this target has no host, so it runs in the test runner's process. The notification functions that could
 /// reach the notification center return NOT_SUPPORTED and the process does not stop. TB-6 adds the rest of
 /// the table of 6.3; Common.h works as anywhere.
-final class HostlessProcessTests: XCTestCase {
+final class HostlessProcessTests: VMGatedTestCase {
 
     func testThisProcessHasNoAppBundle() {
         XCTAssertNotEqual(Bundle.main.bundleURL.pathExtension, "app")

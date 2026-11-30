@@ -63,7 +63,7 @@ final class FakeDialogLibrary: @unchecked Sendable {
 /// the main thread, the release after the callback returned: when the library completes, when the cancel
 /// comes right after the ID, from inside the completion callback, from another thread beside the
 /// completion, and before or after a completion of the main queue.
-final class RegistryStartingHereTests: XCTestCase {
+final class RegistryStartingHereTests: VMGatedTestCase {
 
     /// Accepts one request the way the dialogs will (TB-4), over `library`.
     @discardableResult

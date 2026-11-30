@@ -16,7 +16,7 @@ private func register(_ recorder: Recorder, to ledger: EventLedger<Int32, EventC
 /// The ledger of events, through a test-only event (part 1, 5.7, 5.12.7; part 2, 5.4 and 12.1's
 /// row of events, AP-21).
 @MainActor
-final class EventLedgerTests: XCTestCase {
+final class EventLedgerTests: VMGatedTestCase {
     private let holdingLimit = 32
 
     private func makeLedger(holdLimit: Int = 32, onFirstInsertion: (@MainActor @Sendable () -> Void)? = nil) -> EventLedger<Int32, EventCallback> {

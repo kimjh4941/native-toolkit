@@ -12,7 +12,7 @@ import XCTest
 /// 12.1 "Clipboard の受け手" and "受け手の解除") and the cancel of a detection (5.3; 12.1 "Clipboard の取り消し"),
 /// over a stand-in of the manager: no pasteboard is read or watched.
 @MainActor
-final class ClipboardListenerTests: XCTestCase {
+final class ClipboardListenerTests: VMGatedTestCase {
     private var fake: FakeClipboard!
     private var listeners: [UnsafeMutablePointer<OpaquePointer?>] = []
 

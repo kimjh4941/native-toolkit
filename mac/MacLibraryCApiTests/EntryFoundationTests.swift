@@ -10,7 +10,7 @@ import XCTest
 
 /// What the receivers share: the values of the entry errors, the main queue, and the version check.
 @MainActor
-final class EntryFoundationTests: XCTestCase {
+final class EntryFoundationTests: VMGatedTestCase {
 
     // MARK: - The values every feature shares (AP-12)
 

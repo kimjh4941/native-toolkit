@@ -9,7 +9,7 @@ import XCTest
 
 /// Common.h through its C functions. No public function makes a handle yet, so the handles come from
 /// `Handle.make*`, as the receivers will make them.
-final class CommonEntryTests: XCTestCase {
+final class CommonEntryTests: VMGatedTestCase {
 
     // MARK: - The version and the system code
 

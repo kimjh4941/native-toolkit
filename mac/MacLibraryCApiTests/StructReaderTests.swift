@@ -58,7 +58,7 @@ private final class GuardedMemory {
     }
 }
 
-final class StructReaderTests: XCTestCase {
+final class StructReaderTests: VMGatedTestCase {
 
     private func scope(size: Int, reserved0: UInt32 = 0, reserved1: UInt32 = 0, kind: Int32 = 2) throws -> GuardedMemory {
         let memory = try GuardedMemory(count: size)

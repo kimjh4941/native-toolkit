@@ -7,7 +7,7 @@ import XCTest
 @testable import MacLibraryCApi
 
 /// Reading the caller's strings (part 1, 5.9, chapter 6; E-15).
-final class CApiStringInputTests: XCTestCase {
+final class CApiStringInputTests: VMGatedTestCase {
 
     private func withCString<Value>(_ bytes: [UInt8], _ body: (UnsafePointer<CChar>) throws -> Value) rethrows -> Value {
         try (bytes + [0]).withUnsafeBytes { try body($0.bindMemory(to: CChar.self).baseAddress!) }

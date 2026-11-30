@@ -12,7 +12,7 @@ import XCTest
 /// what is rejected before anything is registered, what the C values become, the 11.1 table, and the readers of
 /// the result. Over a stand-in of the manager: nothing is shown.
 @MainActor
-final class DialogEntryTests: XCTestCase {
+final class DialogEntryTests: VMGatedTestCase {
     private var fake: FakeDialogManager!
     private var inputs: CInputs!
 

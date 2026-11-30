@@ -375,7 +375,8 @@ vm_capi_unit() {  # <variant>: one JSON record of the variant on stdout (mac_ui_
   developer="$(capi_developer_dir)" || exit 1
   products="${DD_CAPI}-${variant}/Build/Products/Debug"
   rm -rf "${RES}/capi-${variant}.xcresult"
-  capped_group 3600 - /usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild test-without-building -xctestrun "$(xctestrun_of "${DD_CAPI}-${variant}")" "${args[@]}" \
+  # NTK_HOST=vm: the tests and their host start only in the VM (`VMGate`; the host app and every test class check it).
+  capped_group 3600 - /usr/bin/env DEVELOPER_DIR="${developer}" TEST_RUNNER_NTK_HOST=vm xcodebuild test-without-building -xctestrun "$(xctestrun_of "${DD_CAPI}-${variant}")" "${args[@]}" \
     -resultBundlePath "${RES}/capi-${variant}.xcresult" -parallel-testing-enabled NO \
     > "${LOGS}/capi-${variant}.log" 2>&1 || code=$?
   vm_xcresult_json "${RES}/capi-${variant}.xcresult" "${RES}/capi-${variant}"

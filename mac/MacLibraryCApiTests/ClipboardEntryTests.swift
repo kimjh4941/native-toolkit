@@ -13,7 +13,7 @@ import XCTest
 /// unspecified values of 6.1; and the table of 11.3. Nothing here reaches a pasteboard: what is accepted goes to a
 /// stand-in.
 @MainActor
-final class ClipboardEntryTests: XCTestCase {
+final class ClipboardEntryTests: VMGatedTestCase {
     private var inputs: CInputs!
     private var fake: FakeClipboard!
 

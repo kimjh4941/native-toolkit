@@ -13,7 +13,7 @@ import XCTest
 /// confirmation and refusal are the VM's UI tests (12.2). Only the removal of the general pasteboard is called, which
 /// the library refuses before it resolves anything.
 @MainActor
-final class ClipboardPasteboardTests: XCTestCase {
+final class ClipboardPasteboardTests: VMGatedTestCase {
     private var inputs: CInputs!
     private var created: [String] = []
 

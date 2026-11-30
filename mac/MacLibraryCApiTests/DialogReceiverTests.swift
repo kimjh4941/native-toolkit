@@ -13,7 +13,7 @@ import XCTest
 /// answer and every way to cancel complete once, on the main thread, and release once after the callback; the help
 /// button is an event before the completion.
 @MainActor
-final class DialogReceiverTests: XCTestCase {
+final class DialogReceiverTests: VMGatedTestCase {
     private var fake: FakeDialogManager!
     private var inputs: CInputs!
 

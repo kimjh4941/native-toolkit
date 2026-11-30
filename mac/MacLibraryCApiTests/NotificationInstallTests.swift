@@ -12,7 +12,7 @@ private final class HostDelegate: NSObject, UNUserNotificationCenterDelegate {}
 
 /// `ntk_notification_install` (part 1, 1.4) in the test host, which has an app bundle. What the delegate forwards
 /// is tested in `MacLibraryTests`; the process without a bundle is `MacLibraryCApiHostlessTests`'.
-final class NotificationInstallTests: XCTestCase {
+final class NotificationInstallTests: VMGatedTestCase {
     private let none = ntk_notification_error(NTK_NOTIFICATION_ERROR_NONE)
     private let wrongThread = ntk_notification_error(NTK_NOTIFICATION_ERROR_WRONG_THREAD)
     private var delegateBefore: (any UNUserNotificationCenterDelegate)?

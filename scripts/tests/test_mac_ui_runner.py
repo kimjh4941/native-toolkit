@@ -2906,6 +2906,9 @@ class CApiRuns(unittest.TestCase):
             self.assertTrue(calls)
             for line in calls:
                 self.assertIn('/usr/bin/env DEVELOPER_DIR="${developer}"', line, line)
+        # The unit tests and their host get the VM's marker (VMGate).
+        self.assertIn('/usr/bin/env DEVELOPER_DIR="${developer}" TEST_RUNNER_NTK_HOST=vm xcodebuild test-without-building',
+                      function_body(text, "vm_capi_unit"))
         # The other runs of the VM keep its default Xcode.
         for name in ("vm_build", "vm_unit", "vm_ui"):
             self.assertNotIn("DEVELOPER_DIR", function_body(text, name))
@@ -3044,9 +3047,25 @@ class CApiUIProfile(unittest.TestCase):
         self.assertEqual(sorted(r.TRUSTED_FILES), ["Support/CApiApp.swift", "Support/CApiOverlay.swift", "Support/CApiUITestCase.swift",
                                                    "Support/StepCode.swift", "Support/UnexpectedInterruptionGuard.swift",
                                                    "Support/VMGate.swift"])
-        # The gate of the UI tests is the app's own, byte for byte (--capi-ui review v1 A-1).
-        self.assertEqual((self.CAPI_TESTS / "Support" / "VMGate.swift").read_bytes(),
-                         (ROOT / "mac" / "MacLibraryCApiUITestApp" / "VMGate.swift").read_bytes())
+        # The gate of the UI tests is the app's own, and the unit tests' and their host's, byte for byte (--capi-ui
+        # review v1 A-1).
+        gate = (self.CAPI_TESTS / "Support" / "VMGate.swift").read_bytes()
+        for folder in ("MacLibraryCApiUITestApp", "MacLibraryCApiTestHost", "MacLibraryCApiTests", "MacLibraryCApiHostlessTests"):
+            self.assertEqual((ROOT / "mac" / folder / "VMGate.swift").read_bytes(), gate, folder)
+        # Each starts with the gate: the app and the host in main, before the notification install and the app object.
+        for folder, name in (("MacLibraryCApiUITestApp", "UITestAppMain.swift"), ("MacLibraryCApiTestHost", "TestHostAppDelegate.swift")):
+            main = (ROOT / "mac" / folder / name).read_text().split("static func main() {", 1)[1]
+            gate = main.index("guard VMGate.allowsThisProcess() else {")
+            self.assertLess(gate, main.index("NSApplication.shared"), name)
+            if "ntk_notification_install()" in main:
+                self.assertLess(gate, main.index("ntk_notification_install()"), name)
+        self.assertEqual((ROOT / "mac" / "MacLibraryCApiTests" / "VMGatedTestCase.swift").read_bytes(),
+                         (ROOT / "mac" / "MacLibraryCApiHostlessTests" / "VMGatedTestCase.swift").read_bytes())
+        for folder in ("MacLibraryCApiTests", "MacLibraryCApiHostlessTests"):
+            for path in sorted((ROOT / "mac" / folder).glob("*.swift")):
+                for declared in re.findall(r"^(?:@MainActor\s+)?(?:final )?class \w+: (\w+)", path.read_text(), re.M):
+                    if path.name != "VMGatedTestCase.swift" and declared.endswith("TestCase"):
+                        self.assertEqual(declared, "VMGatedTestCase", path.name)
         self.assertTrue(r.step_vocabulary((self.CAPI_TESTS / r.STEP_CODE_FILE).read_text()))
         # A test file that reaches the app directly is refused, as in the sample.
         bad = "import XCTest\nfinal class X: CApiUITestCase {\n    func testA() throws { _ = XCUIApplication() }\n}\n"
