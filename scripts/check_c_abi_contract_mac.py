@@ -55,7 +55,8 @@ import check_c_abi_contract_ios as engine
 from check_c_abi_contract_ios import NUMBER_OSES, WINDOWS_COMMON
 
 # The functions of the headers that have no entry yet. TB-1 listed every function it
-# declared without an entry, TB-2 took out Common.h's, TB-3 Clipboard.h's, TB-4 Dialog.h's, and TB-8 empties it (part 2, 13).
+# declared without an entry, TB-2 took out Common.h's, TB-3 Clipboard.h's, TB-4 Dialog.h's, TB-5 the
+# content builder of Notification.h, and TB-8 empties it (part 2, 13).
 NOT_IMPLEMENTED_YET = (
     "ntk_notification_request_permission_async",
     "ntk_notification_get_authorization_status_async",
@@ -77,13 +78,6 @@ NOT_IMPLEMENTED_YET = (
     "ntk_notification_add_interaction_listener",
     "ntk_notification_add_settings_request_listener",
     "ntk_notification_listener_remove",
-    "ntk_notification_content_create",
-    "ntk_notification_content_set_body",
-    "ntk_notification_content_set_subtitle",
-    "ntk_notification_content_set_category",
-    "ntk_notification_content_add_user_info",
-    "ntk_notification_content_set_badge",
-    "ntk_notification_content_free",
     "ntk_notification_list_count",
     "ntk_notification_list_identifier_at",
     "ntk_notification_list_title_at",

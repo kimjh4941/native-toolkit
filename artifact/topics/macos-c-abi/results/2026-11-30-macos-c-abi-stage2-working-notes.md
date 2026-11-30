@@ -321,6 +321,41 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - `--capi` の `vm_capi_unit` は `TEST_RUNNER_NTK_HOST=vm` を渡す（今までは渡していなかった）
 - 確かめ: Xcode 26.6 の build-for-testing（`MacLibraryCApi`・`MacLibraryCApiUITestApp`）がエラー 0・警告 0、`test_mac_ui_runner` 230 件が通る、`check-sources`（capi）が通る
 
+## 8. TB-5 通知のビルダー・trigger・category（OP-26〜OP-28・OP-35・OP-36 の入力。第 2 部 6.3。2026-11-30）
+
+この Mac ではビルド・build-for-testing・照合だけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。操作（OP-21〜OP-41 の `_async`）とイベントは TB-6。
+
+### 8.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `Notification/NotificationEntry.swift` | ビルダーの 7 つの入口（`_create`・`_set_body`・`_set_subtitle`・`_set_category`・`_add_user_info`・`_set_badge`・`_free`）。`NOT_IMPLEMENTED_YET` は 46 から 39 になった |
+| `Notification/NotificationContentBuilder.swift` | ビルダー（MP2-11）。`_create` は出力を先に `NULL` にし、bundle の無いプロセスでは `NOT_SUPPORTED`（MP1-7。`NotificationProcess` と同じ判定: identifier があり `.app`）、id と title は `NULL`・空で `INVALID_PARAMETER`。setter は `NULL`・種類違いのハンドルと、断った値で何も変えない。`NULL` の本文・副題・category は外す。category は空・65 文字以上で `INVALID_PARAMETER`（`registerCategory` と同じ 1〜64 文字）。userInfo は同じキーを置き換え、空のキーと予約のキー（`MacLibrary` の内部の `NotificationMarker.key` と同じ文字列。試験で比べる）は `INVALID_PARAMETER`。badge は 0 以上、負は `INVALID_PARAMETER`、呼ばなければ変えない。操作が取る写し（`snapshot`）と `NotificationContent` への変換（userInfo が空なら nil） |
+| `Notification/NotificationMapping.swift` | 6.3 の trigger の表の全行（MP2-21）: `NULL`・0 で埋めたもの・`IMMEDIATE` は `show`・`update` では即時、`schedule` では入口で `INVALID_PARAMETER`（AP-19）。`TIME_INTERVAL` は NaN・無限大・0 以下・繰り返しで 60 秒未満・繰り返しなしで 1 秒未満を断る（最後に Swift の `isValid` も照らす）。`CALENDAR` は項目 0・知らないビット・範囲外（月 1〜12、日 1〜31、時 0〜23、分・秒 0〜59、曜日 1〜7。年は範囲なし）を断り、ビットの立った項目だけを読む。予約の byte。category（id 1〜64 文字、action の id は空を断る・title は必須、文字入力でないのに placeholder があれば `INVALID_PARAMETER`: 黙って捨てない）。識別子。MP2-13 の事前の確かめの判定 `allowsAdding`（`authorized`・`provisional` だけ真。`notDetermined`・`denied`・`unsupported`・知らない値は偽） |
+| 試験 | `NotificationInputTests`（trigger の表の 7 行と構造体の規則、category、`allowsAdding`。11 件。拒否の行は Swift の `isValid` が偽か真かも並べて確かめる）、`NotificationContentBuilderTests`（setter、写し、断る値、予約のキーが `NotificationMarker.key` と同じ（`@testable import MacLibrary`）、`NULL` と種類違い。6 件）、`HostlessProcessTests` に `_create` の `NOT_SUPPORTED` と出力の `NULL` を 1 件 |
+| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` からビルダーの 7 を除いた（39） |
+
+### 8.2 TB-6 の受け口の作り（MP2-13 を見越して。実装は TB-6）
+
+- `NotificationReceiver` に Clipboard・Dialog と同じ形の `Operations`（manager の口の束。試験で差し替える）を置く。`show`・`update`・`schedule` の口に加え、権限の状態を読む口（`getAuthorizationStatus(completion:)`）を持つ
+- 受付は既定の `Registry.accept`（main で開始）。入口で bundle・`NOT_INITIALIZED`（MP2-22）・ビルダーの写し・trigger（`scheduledTrigger` を含む）・識別子を確かめ、写しだけを main へ渡す
+- main の開始で先に権限の状態を読み、`NotificationMapping.allowsAdding` が偽なら `add` を呼ばずに完了を `PERMISSION_DENIED`（10）で 1 回。真なら manager の `show`・`update`・`schedule` を呼ぶ。`update` は確かめで断ったとき前の通知・予約に触れない（manager を呼ばないので消さない）
+- 状態の読みの失敗は 11.2 の写しで完了。確かめた後の状態の変化は守らない（MP2-13）
+- 試験は偽の `Operations` で状態ごとに `add` が呼ばれるか・完了の値・`release` 1 回を見る（第 2 部 12.1 の「権限の事前の確かめ」の行）
+- `vm_reset_permission` とほかのアプリの通知を消す処理を組の bundle id に変えるのも TB-6（親の決め）
+
+### 8.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile` | 0 で終わる。39 が未実装 |
+| Xcode 26.6 の build-for-testing（scheme `MacLibraryCApi`。arm64、ASan、TSan、x86_64）と Release の build | エラー 0、警告 0（`@testable import MacLibrary` を含む。増分のビルドの数え）。x86_64 だけ `[0.0, -1, -.infinity, …]` の型を推せなかったので `-Double.infinity` と書いた |
+| Release の本体に `--library --architectures arm64,x86_64` | `symbols` が OK（65 の記号） |
+
+### 8.4 VM で流すべきテスト
+
+- `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationInputTests`・`NotificationContentBuilderTests` と `HostlessProcessTests/testTheContentBuilderIsNotSupported`
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
