@@ -781,3 +781,88 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 ### CD7（26、`--capi-ui` を 3 回）
 
 - 3 回とも CD7 は通った（`noWindow` は出なかった）。3 回とも落ちたのは CD3（上の撮る時刻）と CD8（`/tmp` と `/private/tmp`）の 2 件だけで、13 件中 11 件が通った。前回（`7a3815de`）の 1 回の `noWindow` は、4 回中 1 回のまれな形と読む。出たときの読み（窓の一覧）は、この 3 回では取れなかった
+
+## TB-6 の VM（2026-11-30。TB-7 の分も足した。基準は取っていない）
+
+木は 2 つ。初めは `b8a252a9` の worktree で 26 の `--capi` と `--capi-ui` 1 回を流した。TB-7（`81d8f9fb`）と `d6ae51bc` が入った後は、`dcee70e7` の worktree で 26（`--capi` と `--capi-ui` 3 回）と 15（`--capi` と `--capi-ui` 1 回）を流し直した。VM は 1 台ずつ、`--no-graphics --no-clipboard` で動かした。
+
+### `--capi`（4 つの型）
+
+- **26・`b8a252a9`**: 4 つの型とも 287 件すべて通った。
+- **26・`dcee70e7`**: 4 つの型とも 293 件すべて通った。
+- **15・`dcee70e7`**: 4 つの型とも 293 件すべて通った。Xcode は VM の既定が 26.3、C ABI に使ったのが 26.6。
+- **型ごとの確かめ**:
+  - Rosetta の x86_64 も、ASan・TSan も同じ結果。sanitizer の報告は無い。
+  - `LateCallbackCheckTests` は 4 件通った。4 つの型のログで `NTK-LATE-CALLBACK` は 0 行、`AFTER-RELEASE` も 0 行。
+- **Clipboard の 2 件**: `ClipboardPasteboardTests` の `testAppendWithTheCopysChangeCountAndAfterAnotherWrite`・`testReadReadDataSnapshotAndClear` は、15・26 の両方で 4 つの型とも通った。前回の片づけの待ちは出ない。
+- **suite ごと**（ふつうの型。どれもすべて通った）:
+
+| suite | 件数 |
+|---|---|
+| `NotificationOperationTests` | 21 |
+| `NotificationEventTests` | 18 |
+| `NotificationInputTests` | 11 |
+| `NotificationInstallTests` | 8 |
+| `NotificationContentBuilderTests` | 6 |
+| `ClipboardPasteboardTests` | 5 |
+| `ClipboardEntryTests` | 19 |
+| `ClipboardListenerTests` | 12 |
+| `ShareTests`（`dcee70e7` のみ） | 6 |
+
+### `--capi-ui`
+
+| VM・木 | 回数 | 列挙 | 結果 |
+|---|---|---|---|
+| 26・`b8a252a9` | 1 | 21 件（xcodebuild 11 回）。ボタンの網羅は 21 行 | 23 件中 22 件が通った |
+| 26・`dcee70e7` | 3 | 25 件（xcodebuild 12 回）。ボタンの網羅は 24 行 | 3 回とも 27 件中 26 件が通った |
+| 15・`dcee70e7` | 1 | 25 件のうち CH1 を `osOnly` で除いた 24 件（xcodebuild 12 回） | 26 件中 25 件が通った |
+
+- **どの回も落ちたのは CP1 の 1 件だけ**。
+- **通った試験**: CN0〜CN5、CP2、CC1、CS1〜CS4、CD1〜CD8、CH1〜CH4（15 では CH1 は除く）、`#buttonCoverage`、`#fixture`。
+- **CD3**: 撮り直しの形で、26 の 4 回（新しい木の 3 回と古い木の 1 回）と 15 の 1 回で、すべて通った。CD7 と CD8 も、どの回も通った。
+- **ランナーの記録**:
+  - `[vm] notification UI restarts: 3`
+  - `NTK-VM ui xcode 26.6`
+  - `[baseline] none (...)`
+
+#### 回の印（`/private/tmp/ntk-vm-gate`）
+
+host から 5 秒おきに VM の中を見た。
+
+- **26・`dcee70e7` の 3 回、15 の 1 回**:
+  - 回の始めには無かった。最初の試験の頃から印が現れ、中身は `ntk-vm-gate <回の id>` だった。
+  - CC1 の間（通知から止まったアプリを起こす）を含め、回の間はずっとあった。
+  - ランナーが終わった直後の確かめで消えていた（`after-exit ... absent`）。
+- **26・`b8a252a9` の 1 回**: 回の間ずっとあり、今は無いことを確かめた。ただし見張りが先に止まったので、消えた時刻は取れていない。
+
+#### CP1（ライブラリの誤り。15・26 で毎回）
+
+- **何が起きたか**:
+  - 試験の失敗は `NotificationPermissionCApiUITests.swift:64: XCTAssertEqual failed: ("requestPermission error=20 granted=0") is not equal to ("requestPermission error=0 granted=0")`。
+  - 「許可しない」は押せていた。`granted=0` で返り、CP2 も通るので、問い合わせの扱いと設定の戻しは正しい。
+- **VM のログ**（15・26 とも同じ）: `[NotificationRepositoryImpl] [requestAuthorization] failed: UNErrorDomain 1`
+- **原因**:
+  - system は拒否を `granted=false` と `UNErrorDomain` 1（`Notifications are not allowed for this application`）の組で返す。これは 1b の前の MM-13（`2026-11-30-macos-c-abi-1a-before-1b-plan.md` の 7 章、表の「拒否」の行）で測ったとおり。
+  - `NotificationRepositoryImpl.requestAuthorization` は error を先に見て `permissionRequestFailed` にする。そのため SW-26 の新しい口（`requestPermission(options:presenter:completion:)`）の `.permissionDenied` → `.success(false)` の写しに届かず、C では `AUTHORIZATION_FAILED`（20）になる。
+- **判断**:
+  - 試験の期待（拒否は `NONE`・`granted=0`）は設計（SW-26、第 2 部の「拒否は `NONE` で `granted` = 0」）どおりで、OS の揺れでもない。直すのはコードの係。
+  - 今の口（拒否を失敗にする口）で `UNErrorDomain` 1 を `permissionDenied` と `permissionRequestFailed` のどちらにするかも、合わせて決める必要がある。
+  - CP1 は 64 行で止まるので、その先（`status=1`、拒否の後の `showImmediate` が `error=10`）はまだ確かめられていない。
+
+#### UI テストのアプリの窓（1000×520）と VM の画面
+
+- **測り方**: VM の画面は 15・26 とも 1024×768。VM の中で `CGWindowListCopyWindowInfo` で窓の枠を 5 秒おきに読んだ（VM にだけ置いた使い捨ての道具）。
+- **ふだんの窓**: 枠は 26 が (12,62) から 1000×552、15 が (12,59) から 1000×548（題の帯を含む）。右端は 1012、下端は 614 前後で、画面に収まる。
+- **画面からはみ出した時**: 両方の VM のどの回でも、回の始めから約 2 分の頃に 1〜3 回、窓の幅が 1167〜1200 に広がっていた。
+  - 右端は 1179〜1212 で、画面の右端（1024）を越える。すぐ 1000 に戻った。
+  - 26 の 1 回目の終わり近くに 1 回、996×550 があった。
+- **見込みの原因**:
+  - 結果の行（`ResultLine.field`）は幅の決まりの無い 1 行の label で、窓の contentView の `NSStackView` に入っている。そのため長い結果の文字列が窓を広げる。
+  - 時刻から見て Dialog の試験の頃（CD7・CD8 のパスの長い結果か）。どの試験の時かは 5 秒おきの見張りでは特定できていない。
+- **影響**: 広がっている間も試験は通った（ボタンの網羅も通る）。右の列（Share）の行が画面の外に出る時があり得るので、結果の行の幅を決めるかはコードの係の判断。
+
+### 片づけ
+
+- 両方の VM で、回のフォルダーと失敗の結果の束は読んだ後に消した。
+- 窓を読む道具は 15 から消した。26 の `~/ntk-tools/winlist` は VM を止めた後なので残っている（VM の中だけ）。
+- VM は 2 台とも止めた。
