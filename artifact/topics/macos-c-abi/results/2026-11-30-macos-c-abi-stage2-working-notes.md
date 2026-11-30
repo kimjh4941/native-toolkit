@@ -584,6 +584,14 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | swiftinterface | `results/swiftinterface/MacLibrary-after-2-tb0b.swiftinterface`（Xcode 26.3、Release、`generic/platform=macOS`）、差は `2026-11-30-stage2-tb0b.diff`（`isCategoryNotReadBack` の 1 つだけ）。26.3 と 26.6 の `swift-frontend -typecheck-module-from-interface` で型検査が通った。`check_c_abi_contract_mac.py` の `SWIFT_INTERFACE` をこの interface にした |
 | 確かめ | build-for-testing（scheme `MacLibrary`、26.6 と 26.3）がエラー 0・警告 0。`MacLibraryCApi` の build-for-testing がエラー 0・警告 0。`check_c_abi_contract_mac.py --require-compile --require-complete` と自己テスト 79 件が通る |
 
+### 12.2 版を 2.0.0 に揃えた（MP1-21）
+
+- **理由（1 行）**: C ABI（`MacLibraryCApi`）を足したことと、bundle id・Swift 6・公開の口の変更・deprecated などの壊れる変更があるので、`MacLibrary` も `MacLibraryCApi` と同じ 2.0.0 にする（同じビルドの 2 つの framework は同じ版。`VersionCheck`）
+- `mac/MacLibrary/MacLibrary.xcodeproj/project.pbxproj` の `MARKETING_VERSION` を 1.3.0 から 2.0.0 にした（framework と `MacLibraryTests` の Debug・Release の 4 か所。`CURRENT_PROJECT_VERSION` は 11 のまま）。組んだ 2 つの framework の `CFBundleShortVersionString` がどちらも 2.0.0 であることを確かめた
+- 試験の前提: `EntryFoundationTests` は「違えば 1 行、同じなら 0 行」のどちらでも通る形だったのを、「`MacLibrary` は 2.0.0、`compare` は `.same`、`[VersionCheck]` のエラーの行（error・fault）は 0」と決まった形にした（違うときの `compare` の値は今の行で見る）
+- **ビルドのスクリプトの版の書き換えの範囲**（企画の 2b の行）: `scripts/build_xcode26_library_xcframework.sh` の `update_pbxproj_versions` は、`-v` か release のとき `mac/MacLibrary/MacLibrary.xcodeproj` の 1 つだけを書き換える（`MacLibrary` の module だけを受け付ける）。`MacLibraryCApi` とサンプルの pbxproj には及ばない。そのため `-v` に 2.0.0 以外を渡すと 2 つの framework の版が違い、`VersionCheck` が違いの行を出す。release で `CURRENT_PROJECT_VERSION` を 1 つ上げて書き換えるのも同じ範囲。capi の xcframework を足す TB-9 で、書き換えをやめるか、2 つの project を同じ値にする形に絞る（今回は変えていない）
+- 確かめ: build-for-testing（`MacLibraryCApi`、`MacLibrary` の 26.6 と 26.3）がエラー 0・警告 0
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

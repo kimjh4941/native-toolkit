@@ -108,11 +108,13 @@ final class EntryFoundationTests: VMGatedTestCase {
         XCTAssertNotNil(VersionCheck.libraryVersion)
         let capi = try XCTUnwrap(Bundle(identifier: "com.jonghyunkim.nativetoolkit.MacLibraryCApi"))
         XCTAssertEqual(VersionCheck.capiVersion, capi.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        // MP1-21: MacLibrary is 2.0.0 too (raised with the C ABI), so the two frameworks of one build are the same.
+        XCTAssertEqual(VersionCheck.libraryVersion, "2.0.0")
+        XCTAssertEqual(VersionCheck.compare(library: VersionCheck.libraryVersion, capi: VersionCheck.capiVersion), .same)
     }
 
-    /// What this run's two frameworks are decides the line: one line when they differ (1.3.0 and 2.0.0
-    /// until the release raises the library's version), none when they are the same. A mismatch does not
-    /// stop anything: the call goes through.
+    /// The two frameworks of this build are the same version (MP1-21), so the check logs no error line; a mismatch
+    /// (`compare` above) would log one and stop nothing: the call goes through.
     func testAMismatchIsLoggedOnceAndStopsNothing() throws {
         VersionCheck.run()
         VersionCheck.run()
@@ -129,14 +131,11 @@ final class EntryFoundationTests: VMGatedTestCase {
         let store = try OSLogStore(scope: .currentProcessIdentifier)
         let lines = try store.getEntries(at: store.position(date: Date(timeIntervalSinceNow: -3600)))
             .compactMap { $0 as? OSLogEntryLog }
-            .filter { $0.subsystem == "com.jonghyunkim.nativetoolkit.MacLibraryCApi" && $0.composedMessage.hasPrefix("[VersionCheck]") }
+            .filter { $0.subsystem == "com.jonghyunkim.nativetoolkit.MacLibraryCApi" && $0.composedMessage.hasPrefix("[VersionCheck]")
+                && ($0.level == .error || $0.level == .fault) }
             .map(\.composedMessage)
-        let expected = VersionCheck.compare(library: VersionCheck.libraryVersion, capi: VersionCheck.capiVersion) == .different ? 1 : 0
-        XCTAssertEqual(lines.count, expected, "\(lines)")
-        if expected == 1, let line = lines.first {
-            XCTAssertTrue(line.contains(VersionCheck.libraryVersion ?? "?"), line)
-            XCTAssertTrue(line.contains(VersionCheck.capiVersion), line)
-        }
+        XCTAssertEqual(VersionCheck.compare(library: VersionCheck.libraryVersion, capi: VersionCheck.capiVersion), .same)
+        XCTAssertEqual(lines, [], "no line of a mismatch or of an unreadable version")
         #endif
     }
 
