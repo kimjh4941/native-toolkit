@@ -810,6 +810,16 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 - 確かめ: smoke の `build` を 26.6 と 26.3 で組み直し、どちらも 55 項目すべて PASS、警告 0（app が `sysctlbyname` を import する）。自己テスト `test_run_mac_capi_smoke` 15、`test_build_ios_library_xcframework` 17 が OK
 - VM で確かめること（13.7 に加えて）: `run` の始めの「the app's gate refuses without NTK_HOST」が PASS（印が無いとき）、`open --env` が効くこと（効かなければ「steps」が状態 3 で FAIL になる）
 
+### 13.12 Codex の確かめ v2 の指摘と直し（TB-9。A 1・B 2。親の判定で A-3 は致命的でなく、直して v3 は回さずに閉じる。2026-11-30）
+
+| 指摘 | 中身 | 直したこと |
+|---|---|---|
+| A-3 | BOM 付き UTF-16 の XML plist の文字参照（`&#47;`）でパスを隠せる | UTF-8・UTF-16（LE・BE、BOM の有無）の XML plist も plist のパーサーに渡す（キーと値の文字参照が戻る）。plist として読めない XML のテキストも、Latin-1 と（0 のバイトがあれば）UTF-16 LE・BE で読み、文字参照（`&#NN;`・`&#xNN;`・名前の参照）と JSON のエスケープを戻した文字列を照らす。保証の範囲の説明に足した。自己テストに Codex の例（BOM あり LE・BE、なし）、参照の 4 つの形、plist でない XML（UTF-8・UTF-16）、dist の写しの資源（macOS・iOS） |
+| B-5 | 早期のエラーと処理されない例外がパスを出す。伏せは名前だけで残りを出す | 2 つの照合器は、照らしを 1 つずつ `run_checks` で走らせ、例外は役割と例外の種類だけで FAIL にする（文と traceback を出さない）。`main` も全体を受けて種類だけを出す。link の照らしを、ほかの読む照らしより前にした。早期のエラーは木を `<root>` と出す。`redacted` は組んだ Mac のパスを丸ごと（名前と残り）1 つの置き換えにする。自己テスト: ばらのヘッダーを壊れた link にして links と headers だけが落ち traceback もパスも出ないこと、早期のエラー、伏せが名前と残りを出さないこと |
+| B-1 | smoke の関門が VM の資格の確かめとつながっていない | 運用で閉じる（親の判定）: **smoke の `run`・`panel-share` は、`test_mac.sh` の資格（VM の識別・OS・Xcode、共有なし、個人のアカウントなし）を通った VM でだけ流す**。`scripts/README.md` の smoke の行とランナーの説明に書いた。関門は「VM であることとランナーの言」を見るだけで、どの VM かは見ない |
+
+確かめ: `check_mac_dist.py 1.15.0`・`check_ios_dist.py 1.15.0` とも 20 項目すべて OK。新しい照らしで `dist/1.15.0` は mac 0 件・iOS 0 件（Android 4 件・Windows 5 件は 13.9 のとおり）。
+
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
 対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。

@@ -93,7 +93,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from c_abi_contract_common import BUILDER_PATHS, Report, builder_paths_in, link_problems, redacted  # noqa: E402
+from c_abi_contract_common import BUILDER_PATHS, Report, builder_paths_in, link_problems, redacted, run_checks  # noqa: E402
 from check_c_abi_contract_ios import check_symbols  # noqa: E402
 from check_ios_dist import (EXIT_REGISTRARS, SYSTEM_DEPENDENCY, architectures, build_version, dependencies,  # noqa: E402
                             folder_contents, imports, read_plist, run, signature_problems, version_key)
@@ -576,7 +576,7 @@ def parse_arguments(argv):
     return parsed
 
 
-def main(argv):
+def checked(argv):
     parsed = parse_arguments(argv)
     if parsed is None:
         print(USAGE, file=sys.stderr)
@@ -591,7 +591,8 @@ def main(argv):
     else:
         release = parsed["release"] or default_release(root)
         if release is None:
-            print(f"no dist/<release>/mac/{XCFRAMEWORK_NAME[CAPI]}-<version>.xcframework under {root}", file=sys.stderr)
+            print(redacted(f"no dist/<release>/mac/{XCFRAMEWORK_NAME[CAPI]}-<version>.xcframework under {root}",
+                           (root, "<root>")), file=sys.stderr)
             return 1
         dist = root / "dist" / release / "mac"
         label = release
@@ -602,25 +603,39 @@ def main(argv):
     rep = Report(redacted(f"macOS distribution {label} (library {version})", (dist, "<dist>"), (root, "<root>")))
     rep.check(len(versions) == 1, f"files: one {XCFRAMEWORK_NAME[CAPI]}-<version>.xcframework tells the library version",
               f"found {versions} in {dist}")
-    check_files(dist, version, rep)
-    check_slices(dist, version, rep)
-    check_capi_symbols(root, dist, version, rep)
-    check_swift(dist, version, rep)
-    check_modules(root, dist, version, rep)
-    check_dependencies(dist, version, rep)
-    check_exit(dist, version, rep)
-    check_install(dist, version, rep)
-    check_rpath(dist, version, rep)
-    check_layout(dist, version, rep)
-    check_signable(dist, version, rep)
-    check_version(root, dist, version, rep)
-    check_signature(dist, version, rep)
-    check_headers(root, dist, version, rep)
-    check_links(dist, rep)
-    check_paths(dist, rep)
+    # Each check runs on its own: one that raises fails under its role, with no path and no traceback (B-5).
+    # The links are checked before anything reads through one (review v2, B-5).
+    run_checks(rep, [
+        ("files", check_files, (dist, version, rep,)),
+        ("links", check_links, (dist, rep,)),
+        ("slices", check_slices, (dist, version, rep,)),
+        ("symbols", check_capi_symbols, (root, dist, version, rep,)),
+        ("swift", check_swift, (dist, version, rep,)),
+        ("modules", check_modules, (root, dist, version, rep,)),
+        ("dependencies", check_dependencies, (dist, version, rep,)),
+        ("exit", check_exit, (dist, version, rep,)),
+        ("install", check_install, (dist, version, rep,)),
+        ("rpath", check_rpath, (dist, version, rep,)),
+        ("layout", check_layout, (dist, version, rep,)),
+        ("signable", check_signable, (dist, version, rep,)),
+        ("version", check_version, (root, dist, version, rep,)),
+        ("signature", check_signature, (dist, version, rep,)),
+        ("headers", check_headers, (root, dist, version, rep,)),
+        ("paths", check_paths, (dist, rep,)),
+    ])
     # No line prints a path of the builder's machine (B-5).
     rep.lines = [redacted(line, (dist, "<dist>"), (root, "<root>")) for line in rep.lines]
     return 0 if rep.dump() else 1
+
+
+def main(argv):
+    """checked, and nothing it raises reaches the terminal as a traceback (whose lines name paths): the kind of the
+    error only (review v2 of macos-c-abi TB-9, B-5)."""
+    try:
+        return checked(argv)
+    except Exception as error:  # noqa: BLE001 - reported without its text, which may name a path
+        print(f"the checker stopped: {type(error).__name__}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

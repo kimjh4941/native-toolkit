@@ -22,6 +22,7 @@ Every function takes the paths it reads; nothing here knows where an OS keeps
 its files.
 """
 
+import html
 import io
 import json
 import os
@@ -48,9 +49,10 @@ ENUM_VALUE = re.compile(r"(NTK_\w+)\s*=\s*(-?(?:0[xX][0-9A-Fa-f]+|\d+))[uU]?(?:\
 #   - the bytes as they are: UTF-8 or ASCII text, and the strings in binaries (Mach-O, ELF, PE, static
 #     libraries) as strings(1) would show them;
 #   - the same bytes as UTF-16 LE and BE (text with or without a BOM, and UTF-16 strings in binaries);
-#   - the text with its escapes undone: \/ and \uXXXX (JSON, full or mixed), and doubled backslashes;
+#   - the text with its escapes undone: \/ and \uXXXX (JSON, full or mixed), doubled backslashes, and XML's
+#     character references (&#NN;, &#xNN;, named ones) in UTF-8 or UTF-16 text;
 #   - the strings (keys and values) of a file that parses as JSON (UTF-8, UTF-8 with a BOM, UTF-16 with a
-#     BOM) or as a property list (XML or binary);
+#     BOM) or as a property list (binary, or XML in UTF-8 or UTF-16 with or without a BOM);
 #   - zip archives (AAR, JAR, NuGet) entry by entry, nested ones too, to _NESTED_DEPTH levels; an archive
 #     nested deeper, or one that cannot be read, fails rather than passes unread.
 # It does not decompress other formats (gzip, xz, compressed sections of a binary), decrypt, or decode other
@@ -120,8 +122,15 @@ def _strings_of(value):
             yield from _strings_of(item)
 
 
+# How a property list in XML may begin: UTF-8 (with or without a BOM) or UTF-16 (LE or BE, with or without a BOM).
+_XML_STARTS = tuple(prefix + start.encode(codec) for start in ("<?xml", "<!DOCTYPE plist", "<plist")
+                    for codec, prefix in (("utf-8", b""), ("utf-8", b"\xef\xbb\xbf"), ("utf-16-le", b""),
+                                          ("utf-16-le", b"\xff\xfe"), ("utf-16-be", b""), ("utf-16-be", b"\xfe\xff")))
+
+
 def _structured_strings(data):
-    """The strings of data that parses as JSON or as a property list; [] otherwise."""
+    """The strings of data that parses as JSON or as a property list (binary, or XML in UTF-8 or UTF-16 with or
+    without a BOM: the parser undoes XML's character references); [] otherwise."""
     found = []
     for codec in ("utf-8-sig", "utf-16"):
         try:
@@ -135,25 +144,34 @@ def _structured_strings(data):
             break
         except ValueError:
             pass
-    if data.startswith((b"bplist", b"<?xml", b"<!DOCTYPE plist", b"<plist", b"\xef\xbb\xbf<?xml")):
+    if data.startswith(b"bplist") or data.startswith(_XML_STARTS):
         try:
             found += list(_strings_of(plistlib.loads(data)))
-        except Exception:  # noqa: BLE001 - a file that looks like a plist and is not one is only text
+        except Exception:  # noqa: BLE001 - a file that looks like a plist and is not one is still read as text
             pass
     return found
+
+
+def _texts_of(data):
+    """The readings of data as text: Latin-1 (every byte), and UTF-16 LE and BE when it may be UTF-16 text."""
+    texts = [data.decode("latin-1")]
+    if b"\x00" in data:
+        even = data[: len(data) // 2 * 2]
+        texts += [even.decode(codec, errors="replace") for codec in ("utf-16-le", "utf-16-be")]
+    return texts
 
 
 def names_builder_path(data):
     """Whether bytes name an absolute path of the machine that built them, in any of the readings above."""
     if any(pattern.search(data) for pattern in BUILDER_PATHS) or any(pattern.search(data) for pattern in _UTF16_PATHS):
         return True
-    if _names_in_text(_unescaped(data.decode("latin-1"))):
-        return True
-    for codec in ("utf-16-le", "utf-16-be"):
-        # Text in UTF-16 whose escapes are undone (a UTF-16 JSON with \/).
-        if b"\\\x00" in data or b"\x00\\" in data:
-            if _names_in_text(_unescaped(data[: len(data) // 2 * 2].decode(codec, errors="replace"))):
-                return True
+    for text in _texts_of(data):
+        # JSON's escapes, and XML's character references (&#47;, &#x2F;, &sol;) where the text has any, undone:
+        # a plist that is not well formed is read this way too.
+        if _names_in_text(_unescaped(text)):
+            return True
+        if "&" in text and _names_in_text(_unescaped(html.unescape(text))):
+            return True
     return any(_names_in_text(_unescaped(text)) for text in _structured_strings(data))
 
 
@@ -243,14 +261,26 @@ def link_problems(folder, allowed):
 
 
 def redacted(text, *named):
-    """text with each (path, label) of named replaced by its label, then any path of a builder's machine left
-    in it replaced by a placeholder: what a report prints when a check fails (review v1, B-5)."""
+    """text with each (path, label) of named replaced by its label, then any path of a builder's machine left in it
+    replaced whole by a placeholder (no name and no rest of the path): what a report prints (review v1 and v2, B-5)."""
     for path, label in named:
         text = text.replace(str(path), label)
-    text = re.sub(r'/Users/[^/\s"\'),;]+', "/Users/<name>", text)
-    text = re.sub(r'[A-Za-z]:\\Users\\[^\\\s"\'),;]+', r"C:\\Users\\<name>", text)
-    text = re.sub(r'(/private/tmp|/var/folders)/[^\s"\'),;]+', r"\1/<...>", text)
+    placeholder = "<a path of the builder's machine>"
+    text = re.sub(r'/Users/[^\s"\'),;]+', placeholder, text)
+    text = re.sub(r'[A-Za-z]:\\Users\\[^\s"\'),;]+', placeholder, text)
+    text = re.sub(r'(?:/private/tmp|/var/folders|/private/var/folders)/[^\s"\'),;]+', placeholder, text)
     return text
+
+
+def run_checks(rep, checks):
+    """Runs each (role, function, arguments) on rep. A check that raises (a file that went away, a link that a read
+    followed) fails under its role with the kind of the error only, never its text or a traceback: both name paths
+    (review v2, B-5)."""
+    for role, function, arguments in checks:
+        try:
+            function(*arguments)
+        except Exception as error:  # noqa: BLE001 - every error of a check is reported, not raised
+            rep.check(False, f"{role}: the check stopped", f"{type(error).__name__} while reading the distributable")
 
 
 class Report:

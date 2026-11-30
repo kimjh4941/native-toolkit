@@ -448,6 +448,27 @@ class IosDistCheckTest(unittest.TestCase):
         header.symlink_to("Dialog.h")
         self.assert_only_among("links", "headers")
 
+    def test_a_loose_header_as_a_broken_link(self):
+        # macos-c-abi TB-9 review v2, B-5: links first; the header check that reads through it fails, no traceback.
+        header = self.dist / "include" / "NativeToolkitC" / "Clipboard.h"
+        header.unlink()
+        header.symlink_to("Missing.h")
+        self.assert_only_among("links", "headers")
+        output = self.run_checker()[1]
+        self.assertNotIn("Traceback", output)
+        self.assertNotIn(str(self.root), output)
+
+    def test_an_early_error_names_no_path(self):
+        finished = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(1, finished.returncode)
+        self.assertNotIn(str(self.root), finished.stdout + finished.stderr)
+
+    def test_a_utf16_xml_plist_with_character_references(self):
+        xml = ('<?xml version="1.0" encoding="UTF-16"?>\n<plist version="1.0"><dict><key>BuildPath</key>'
+               '<string>&#47;Users&#47;builder&#47;src&#47;A.swift</string></dict></plist>')
+        (self.framework("IosLibrary", DEVICE) / "Build.plist").write_bytes(b"\xff\xfe" + xml.encode("utf-16-le"))
+        self.assert_only_among("paths")
+
     def test_a_broken_link(self):
         (self.framework("IosLibraryCApi", DEVICE) / "Missing").symlink_to("Nothing")
         self.assert_only_among("links")

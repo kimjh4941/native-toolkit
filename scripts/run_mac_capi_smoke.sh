@@ -32,8 +32,9 @@ set -euo pipefail
 # and hw.model is a VirtualMac (facts; this Mac's are 0 and a Mac model), and the runner says so: NTK_HOST=vm, or
 # the run marker /private/tmp/ntk-vm-gate that scripts/test_mac.sh writes in the VM (a regular file of this user,
 # not a link, 128 bytes at most, its one line "ntk-vm-gate <run id>"). Which VM qualifies (no personal account, no
-# shared clipboard or folder, synthetic data only) is the VM keeper's check, as for test_mac.sh: the gate stops a
-# run on this Mac and on a machine nobody prepared. "vm-check" runs the gate alone (exit 0 or 96), for the
+# shared clipboard or folder, synthetic data only) is not checked here: run and panel-share are run only in a VM
+# that passed test_mac.sh's qualification (review v2 of TB-9, B-1). The gate stops a run on this Mac and on a
+# machine nobody prepared. "vm-check" runs the gate alone (exit 0 or 96), for the
 # self-test; "entitlement --plist <file> --key <key>" prints how this script reads one entitlement (true, false,
 # missing or invalid), for the self-test too. The app checks the same gate first in main (mac/MacLibraryCApiSmoke/
 # MacLibraryCApiSmoke/VMGate.h, a C port of VMGate.swift) and ends with status 3 elsewhere; this runner passes it

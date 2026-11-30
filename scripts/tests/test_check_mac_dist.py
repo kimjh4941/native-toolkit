@@ -157,6 +157,31 @@ class BuilderPathFormsTest(unittest.TestCase):
             (root / "link").symlink_to(self.PATH)
             self.assertEqual(["link (a symbolic link)"], common.builder_paths_in(root)[1])
 
+    XML = ('<?xml version="1.0" encoding="UTF-16"?>\n<plist version="1.0"><dict><key>BuildPath</key>'
+           '<string>&#47;Users&#47;builder&#47;src&#47;A.swift</string></dict></plist>')
+
+    def test_a_utf16_xml_plist_with_character_references(self):
+        # Review v2, A-3: Codex's example, with and without a BOM, LE and BE.
+        for codec, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff"), ("utf-16-le", b"")):
+            with self.subTest(codec=codec, bom=bool(bom)):
+                self.assertEqual(["Build.plist"], self.hits({"Build.plist": bom + self.XML.encode(codec)}))
+
+    def test_xml_character_references_of_every_form(self):
+        for reference in ("&#47;", "&#x2F;", "&#x2f;", "&sol;"):
+            with self.subTest(reference=reference):
+                xml = self.XML.replace("&#47;", reference).replace('encoding="UTF-16"', 'encoding="UTF-8"')
+                self.assertEqual(["Build.plist"], self.hits({"Build.plist": xml.encode("utf-8")}))
+
+    def test_xml_that_is_not_a_plist(self):
+        # Not well formed: read as text, its references undone.
+        self.assertEqual(["notes.xml"], self.hits({"notes.xml": b"<notes>&#47;Users&#47;builder&#47;src"}))
+        self.assertEqual(["notes.xml"], self.hits({"notes.xml": "<notes>&#x2f;Users&#x2f;builder".encode("utf-16-le")}))
+
+    def test_a_report_prints_no_part_of_a_builder_path(self):
+        text = common.redacted("cannot read /Users/someone/ConfidentialProject/build/x.h; C:\\Users\\b\\Secret\\y")
+        for part in ("someone", "ConfidentialProject", "Secret", "x.h"):
+            self.assertNotIn(part, text)
+
     def test_what_is_not_a_builder_path(self):
         files = {"a.txt": b"the folder /Users/ holds the homes; com.jonghyunkim.nativetoolkit; /usr/lib/swift",
                  "b.txt": "the folder /Users/ holds".encode("utf-16-le"),
@@ -468,6 +493,23 @@ class MacDistCheckTest(unittest.TestCase):
                           + check_mac_dist.SLICE + "/MacLibraryCApi.framework/Headers/NativeToolkitC/Share.h")
         self.assert_only_among("links", "headers")
 
+    def test_a_loose_header_as_a_broken_link(self):
+        # Review v2, B-5: the links are checked first, and a check that then reads through the link fails under its
+        # role, with no traceback and no path.
+        header = self.dist / "include" / "NativeToolkitC" / "Clipboard.h"
+        header.unlink()
+        header.symlink_to("Missing.h")
+        output = self.assert_only_among("links", "headers")
+        self.assertIn("broken", output)
+        self.assertNotIn("Traceback", output)
+        self.assertNotIn(str(self.root), output)
+
+    def test_an_early_error_names_no_path(self):
+        finished = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(1, finished.returncode)
+        self.assertIn("under <root>", finished.stderr)
+        self.assertNotIn(str(self.root), finished.stdout + finished.stderr)
+
     def test_a_link_out_of_the_distributable(self):
         (self.contents(LIBRARY) / "Resources" / "Notes").symlink_to("../../../../../../../outside")
         output = self.assert_only_among("links", "signable")
@@ -485,6 +527,11 @@ class MacDistCheckTest(unittest.TestCase):
     def test_a_binary_plist_resource_with_a_home_folder(self):
         (self.contents(LIBRARY) / "Resources" / "Build.plist").write_bytes(
             plistlib.dumps({"BuildRoot": "/Users/someone/src"}, fmt=plistlib.FMT_BINARY))
+        self.assert_only_among("paths")
+
+    def test_a_utf16_xml_plist_resource_with_character_references(self):
+        (self.contents(LIBRARY) / "Resources" / "Build.plist").write_bytes(
+            b"\xff\xfe" + BuilderPathFormsTest.XML.encode("utf-16-le"))
         self.assert_only_among("paths")
 
     def test_a_zip_resource_with_a_home_folder(self):
