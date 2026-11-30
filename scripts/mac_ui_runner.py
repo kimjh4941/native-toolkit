@@ -4222,6 +4222,17 @@ def capi_xcode_ok(version_line):
     return bool(re.fullmatch(r"Xcode " + re.escape(CAPI_XCODE) + r"(\.\d+)?", (version_line or "").strip()))
 
 
+def capi_xcode_used(versions):
+    """(capiXcode, problems): the one Xcode the C ABI's variants were built with in the VM, as each build reported it
+    after its check (`NTK-VM capi xcode`), apart from the VM's default (TB-2 review v2 B). None when no variant was
+    built; a version that is not 26.6, or variants built with different ones, are problems."""
+    found = sorted(set(versions or []))
+    problems = [f"FAIL a C ABI build with Xcode {v}, not {CAPI_XCODE}" for v in found if not capi_xcode_ok(f"Xcode {v}")]
+    if len(found) > 1:
+        problems.append(f"FAIL the variants were built with different Xcodes: {', '.join(found)}")
+    return (found[0] if len(found) == 1 else (" ".join(found) or None)), problems
+
+
 def cmd_capi_xcode_check(args):
     if not capi_xcode_ok(args.version):
         print(f"not Xcode {CAPI_XCODE}")
@@ -4320,10 +4331,15 @@ def cmd_capi_summary(args):
     records = [capi_record(json.loads(line)) for line in open(args.results, encoding="utf-8") if line.strip()]
     variants = args.variants.split()
     passed, lines = capi_summary(records, variants)
+    capi_xcode, problems = capi_xcode_used(args.capi_xcode)
+    lines += problems
+    passed = passed and not problems
     for line in lines:
         print(f"  {line}")
-    _write_json(args.out, {"head": args.head, "macTree": args.mac_tree, "os": args.os, "xcode": args.xcode,
-                           "variants": variants, "records": records, "passed": passed})
+    print(f"  Xcode: the VM's default {args.vm_xcode}, the C ABI's {capi_xcode or 'none (no variant built)'}")
+    # The VM's default Xcode (its profile's) and the one the C ABI was built and run with are kept apart.
+    _write_json(args.out, {"head": args.head, "macTree": args.mac_tree, "os": args.os, "vmXcode": args.vm_xcode,
+                           "capiXcode": capi_xcode, "variants": variants, "records": records, "passed": passed})
     print(f"[capi] {'PASS' if passed else 'FAIL'}")
     return 0 if passed else 1
 
@@ -4613,7 +4629,8 @@ def main(argv=None):
     p.add_argument("--head", required=True)
     p.add_argument("--mac-tree", required=True)
     p.add_argument("--os", required=True)
-    p.add_argument("--xcode", required=True)
+    p.add_argument("--vm-xcode", required=True)
+    p.add_argument("--capi-xcode", action="append", default=[])
     p.add_argument("--out", required=True)
     p.set_defaults(func=cmd_capi_summary)
 

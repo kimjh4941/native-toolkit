@@ -2910,6 +2910,48 @@ class CApiRuns(unittest.TestCase):
         for name in ("vm_build", "vm_unit", "vm_ui"):
             self.assertNotIn("DEVELOPER_DIR", function_body(text, name))
 
+    def test_the_summary_keeps_the_vms_default_xcode_and_the_one_the_capi_used_apart(self):
+        """TB-2 review v2 B: in the macOS 15 VM the default is 26.3 and the C ABI is built and run with 26.6."""
+        self.assertEqual(r.capi_xcode_used(["26.6"] * 4), ("26.6", []))
+        self.assertEqual(r.capi_xcode_used([]), (None, []))
+        self.assertTrue(r.capi_xcode_used(["26.6", "26.3"])[1])
+        self.assertTrue(r.capi_xcode_used(["26.3"])[1])
+        variants = list(r.CAPI_VARIANTS)
+        with tempfile.TemporaryDirectory() as folder:
+            results = pathlib.Path(folder) / "capi.jsonl"
+            results.write_text("".join(json.dumps({"variant": v, "status": "PASS", "tests": 40, "codes": []}) + "\n"
+                                       for v in variants))
+
+            def summary(*xcode_args):
+                out = pathlib.Path(folder) / "capi-summary.json"
+                with redirect_stdout(io.StringIO()) as shown, redirect_stderr(io.StringIO()):
+                    code = r.main(["capi-summary", "--results", str(results), "--variants", " ".join(variants),
+                                   "--head", "h", "--mac-tree", "t", "--os", "15.7.2 24G325", "--out", str(out),
+                                   *xcode_args])
+                return code, json.loads(out.read_text()), shown.getvalue()
+
+            code, saved, shown = summary("--vm-xcode", "26.3", *[a for _ in variants for a in ("--capi-xcode", "26.6")])
+            self.assertEqual(code, 0)
+            self.assertEqual((saved["vmXcode"], saved["capiXcode"], saved["passed"]), ("26.3", "26.6", True))
+            self.assertNotIn("xcode", saved, "no one field that could be read as either")
+            self.assertIn("the VM's default 26.3, the C ABI's 26.6", shown)
+            for xcode_args in (("--capi-xcode", "26.3"), ("--capi-xcode", "26.6", "--capi-xcode", "26.6.1")):
+                with self.subTest(xcode_args=xcode_args):
+                    code, saved, _ = summary("--vm-xcode", "26.3", *xcode_args)
+                    self.assertEqual((code, saved["passed"], saved["vmXcode"]), (1, False, "26.3"))
+            code, saved, _ = summary("--vm-xcode", "26.3")
+            self.assertEqual(saved["capiXcode"], None, "no build reported its Xcode")
+        text = SCRIPT.read_text()
+        build = function_body(text, "vm_capi_build")
+        self.assertLess(build.index('developer="$(capi_developer_dir)"'), build.index('echo "NTK-VM capi xcode ${version#Xcode }"'))
+        self.assertIn('version="$(/usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild -version', build)
+        body = function_body(text, "run_vm_capi")
+        self.assertIn('runner capi-xcode-check --version "Xcode ${used}"', body)
+        self.assertLess(body.index('capi-xcode-check --version "Xcode ${used}"'), body.index('capi_xcodes+=(--capi-xcode "${used}")'))
+        self.assertIn('echo "[capi] ${variant}: built with Xcode ${used} (the VM\'s default: ${vm_xcode})"', body)
+        self.assertIn('--vm-xcode "${vm_xcode}" ${capi_xcodes[@]+"${capi_xcodes[@]}"}', body)
+        self.assertNotIn("--xcode ", body)
+
     def test_the_shell_runs_the_capi_in_a_vm_only_and_alone(self):
         text = SCRIPT.read_text()
         main = function_body(text, "main")

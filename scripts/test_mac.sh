@@ -312,10 +312,13 @@ capi_variant_args() {  # <variant>: the xcodebuild arguments of that variant, on
 }
 
 vm_capi_build() {  # <variant>
-  local variant="$1" log developer args=()
+  local variant="$1" log developer version args=()
   while IFS= read -r arg; do args+=("${arg}"); done < <(capi_variant_args "${variant}")
   [[ ${#args[@]} -gt 0 ]] || exit 2
   developer="$(capi_developer_dir)" || { echo "NTK-VM capi build failed ${variant}: no Xcode 26.6 in the VM"; exit 1; }
+  # The Xcode checked and used, apart from the VM's default, for this Mac's display and summary (TB-2 review v2 B).
+  version="$(/usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild -version 2>/dev/null | head -1)"
+  echo "NTK-VM capi xcode ${version#Xcode }"
   cd "${SRC}"
   log="${LOGS}/capi-build-${variant}.log"
   if ! capped_group 2400 - /usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild build-for-testing -workspace MacWorkspace.xcworkspace -scheme MacLibraryCApi \
@@ -856,7 +859,7 @@ PY
 # The C ABI's tests in the VM (--capi): the same qualification, hand-over and checks of the copy and the runner as
 # run_vm, then each variant built and run in turn; the runner judges every record and the summary (part 2, 12.5).
 run_vm_capi() {
-  local head mac_tree variant rc
+  local head mac_tree variant rc used vm_xcode capi_xcodes=()
   head="$(git -C "${ROOT_DIR}" rev-parse HEAD)"
   mac_tree="$(runner tree-hash --repo "${ROOT_DIR}")"
   vm_qualify
@@ -866,15 +869,25 @@ run_vm_capi() {
   runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")" --snapshot "${PRIVATE}/runner-files.json" \
     || fail "the VM's copy of the runner is not the snapshot handed over; run again"
   vm_op clean "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
+  # The VM's default Xcode (its profile's, 26.3 in the macOS 15 VM) and the one the C ABI is built and run with (the
+  # VM checks it is 26.6 and reports it) are shown and recorded apart (TB-2 review v2 B).
+  vm_xcode="$(printf '%s' "${VM_OS}" | cut -f5)"
   for variant in ${CAPI_VARIANTS}; do
-    echo "[capi] ${variant}: building (${VM_WHERE}: Xcode $(printf '%s' "${VM_OS}" | cut -f5), ad-hoc)"
+    echo "[capi] ${variant}: building (${VM_WHERE}: the VM's default Xcode ${vm_xcode}; the C ABI's Xcode 26.6, ad-hoc)"
     rc=0; vm_op capi-build "${RUN_ID}" "${variant}" > "${PRIVATE}/capi.out" || rc=$?
     grep '^NTK-VM' "${PRIVATE}/capi.out" | sed 's/^/  /' || true
     [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+    used="$(sed -n 's/^NTK-VM capi xcode //p' "${PRIVATE}/capi.out" | head -1)"
+    if [[ "${rc}" == 0 ]] && ! runner capi-xcode-check --version "Xcode ${used}" > /dev/null; then
+      echo "  [capi] ${variant}: the VM did not report a build with Xcode 26.6"
+      rc=1
+    fi
     if [[ "${rc}" != 0 ]]; then
       runner capi-not-run --variant "${variant}" --code build | runner capi-accept --results "${CAPI_RESULTS}"
       continue
     fi
+    capi_xcodes+=(--capi-xcode "${used}")
+    echo "[capi] ${variant}: built with Xcode ${used} (the VM's default: ${vm_xcode})"
     echo "[capi] ${variant}: running"
     rc=0; vm_op capi-unit "${RUN_ID}" "${variant}" > "${PRIVATE}/capi.out" || rc=$?
     [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
@@ -889,7 +902,7 @@ run_vm_capi() {
   grep '^NTK-VM' "${PRIVATE}/finish.out" | sed 's/^/  /' || true
   local code=0
   runner capi-summary --results "${CAPI_RESULTS}" --variants "${CAPI_VARIANTS}" --head "${head}" --mac-tree "${mac_tree}" \
-    --os "$(printf '%s' "${VM_OS}" | cut -f1,2 | tr '\t' ' ')" --xcode "$(printf '%s' "${VM_OS}" | cut -f5)" \
+    --os "$(printf '%s' "${VM_OS}" | cut -f1,2 | tr '\t' ' ')" --vm-xcode "${vm_xcode}" ${capi_xcodes[@]+"${capi_xcodes[@]}"} \
     --out "${OUT}/capi-summary.json" || code=$?
   echo "[out] the public results: mac/MacLibraryExample/build/test_mac/${RUN_ID}-${WHERE}/"
   return "${code}"
