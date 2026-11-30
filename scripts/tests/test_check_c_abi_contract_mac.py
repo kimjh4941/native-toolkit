@@ -19,6 +19,7 @@ Run: python3 -m unittest discover -s scripts/tests
 """
 
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -630,3 +631,31 @@ class Readers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThreadContractTable(unittest.TestCase):
+    """TB-8 (part 2, 13 "全関数"): the table of `ThreadContractTests` (main を待たない) names every function of the public
+    headers, each once, and nothing else. The unit test checks the same against the headers in the VM
+    (`testTheTableIsEveryFunction`); this holds it here, where the tests do not run."""
+
+    HEADERS = ROOT / "mac" / "MacLibraryCApi" / "include" / "NativeToolkitC"
+    TESTS = ROOT / "mac" / "MacLibraryCApiTests" / "ThreadContractTests.swift"
+
+    def header_functions(self):
+        names = set()
+        for header in sorted(self.HEADERS.glob("*.h")):
+            names |= set(re.findall(r"NTK_CALL\s+(ntk_[a-z0-9_]+)\s*\(", header.read_text(encoding="utf-8")))
+        return names
+
+    def table_names(self):
+        text = self.TESTS.read_text(encoding="utf-8")
+        body = text.split("private func everyFunction() -> [Call] {", 1)[1].split("\n    }\n", 1)[0]
+        return re.findall(r'(?:sync|cancelledLoad|cancelledDialog)\("(ntk_[a-z0-9_]+)"|name: "(ntk_[a-z0-9_]+)"', body)
+
+    def test_every_function_of_the_headers_is_in_the_table_once(self):
+        names = [a or b for a, b in self.table_names()]
+        functions = self.header_functions()
+        self.assertEqual(len(functions), 104)
+        self.assertEqual(len(names), len(set(names)), "a name twice")
+        self.assertEqual(set(names), functions)
+        self.assertIn("XCTAssertEqual(names.count, 104)", self.TESTS.read_text(encoding="utf-8"))

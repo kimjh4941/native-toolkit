@@ -530,6 +530,45 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 確かめ: `test_mac_ui_runner` 231 件（skipped 8）、`check-sources`（capi）、`bash -n`、build-for-testing（`MacLibraryCApiUITestApp`、`MacLibraryCApi` の arm64・TSan）がエラー 0（TSan は認めた 1 件）
 - VM で流すもの: `--capi-ui` の CC1（印の 2 つの照らし）・CS4・CS5、`--capi` の全件（`VMGate` が変わった）
 
+## 11. TB-8 main を待たないこと・競合の再現・ASan と TSan（第 2 部 12.1、13 章。2026-11-30）
+
+この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`mac/MacLibrary/` には触れていない。
+
+### 11.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `mac/MacLibraryCApiTests/ThreadContractTests.swift`（iOS の `ThreadContractTests` の形） | **全 104 関数の表**（`everyFunction`）。`testTheTableIsEveryFunction`: 表の名前が 104 で重ならず、試験を組んだ木の公開ヘッダー（`#filePath` から `mac/MacLibraryCApi/include/NativeToolkitC/*.h`。ホストが埋め込む framework はヘッダーを外して写すので読めない）の関数と同じ集まりで、どれも `dlsym` で出ている。`testNoFunctionWaitsForTheMainThread`: main を止めた（試験が main で別のスレッドを待つ）まま、各関数が 5 秒以内に期待の値で戻り、呼び出しの中で何も走らず、受け付けたものは main で完了 1 回・`release` 1 回（main 以外のコールバックが無い）。install だけは main 以外で `WRONG_THREAD`。`testEightThreadsTimesTwentyFiveCalls`: 8 スレッド × 25 回を main を止めたまま同時に（Dialog・Clipboard の検出・前面の変化・通知の show・一覧・Share・2 種類の受け手）。全部 `NONE` で戻り、それぞれ完了 1 回（Share は列で 1 つ以外が `SHOW_FAILED`）・`release` 1 回、要求の ID が重ならない。競合: Clipboard の検出の 8 スレッドの取り消しと main の完了（どちらが先でも 1 回ずつ）、通知の受け手の main 以外の解除の前に積まれた配り（届かず、次の受け手に順に）、通知の受け手の解除と配り 200 回、Clipboard の変化の受け手の解除と変化 100 回（`done` が先、`release` の後に変化が来ない、hub の handler が全部外れる） |
+| 何も出さない作り | Dialog は呼び出しの中で取り消す（ホストに窓も無い）、Clipboard は試験の名前付きの貼り付け板（検出は呼び出しの中で取り消すので読まない）、通知は `FakeNotifications` と偽の `Events`、Share は `ImmediateShareRepository`（すぐ「閉じた」で終わる）。試験の後は閉じた偽物を残す |
+| `scripts/tests/test_check_c_abi_contract_mac.py` の `ThreadContractTable` | この Mac で照らす: 公開ヘッダーの 104 関数がどれも `everyFunction` の表に 1 回ずつ、ほかの名前は無い |
+
+### 11.2 第 2 部 12.1 の行と試験（全関数が対象に入っていること）
+
+| 12.1 の行 | 試験 |
+|---|---|
+| main を待たない（install のほかの全関数） | `ThreadContractTests.testNoFunctionWaitsForTheMainThread`（104 関数。表は `testTheTableIsEveryFunction` と `ThreadContractTable` で照らす。2a の照合でヘッダー・入口・出す記号が同じ 104） |
+| 完了（ちょうど 1 回、main、戻った後。`release` 1 回） | 同上と、各機能の試験（`ClipboardListenerTests`・`ClipboardPasteboardTests`・`DialogReceiverTests`・`DialogManagerTests`・`NotificationOperationTests`・`NotificationEventTests`・`ShareTests`）。`release` の後のコールバックと 2 回目の `release` は全試験で数え（`ProbeKeeper`・`TestProcess`）、`LateCallbackCheckTests` がその数えを確かめる |
+| 多くのスレッド | `testEightThreadsTimesTwentyFiveCalls` |
+| Dialog の取り消し（MP2-19: 始まる前・列の中・表示中、完了の中・並ぶ別スレッド・ID の直後） | `DialogReceiverTests`（並ぶ取り消し 40 回を含む）、`DialogManagerTests`、UI の CD4〜CD6 |
+| Clipboard の取り消し（OP-14） | `ClipboardListenerTests`、`ThreadContractTests.testCancelsFromEightThreadsAgainstTheMainThreadsCompletions` |
+| Clipboard の受け手（6.1 の状態の表） | `ClipboardListenerTests`、`ThreadContractTests.testAChangeListenerRemovedOffTheMainThreadAgainstChanges` |
+| 通知の受け手（5.4、配っている最中の解除と登録） | `NotificationEventTests`、`ThreadContractTests.testADeliveryQueuedBeforeARemovalOffTheMainThreadIsNotDelivered`・`testRemovalOffTheMainThreadAgainstDeliveriesThroughC` |
+| Share の同時の 2 つ目 | `ShareTests`、`testEightThreadsTimesTwentyFiveCalls` の Share |
+| Registry・帳簿そのもの | `RegistryTests`・`RegistryStartingHereTests`・`EventLedgerTests`（TB-2 の写し） |
+| ASan・TSan | `--capi` の 4 つの型（通常・ASan・TSan・x86_64）で全件。この Mac では 4 つとも build-for-testing まで |
+
+### 11.3 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| Xcode 26.6 の build-for-testing（`MacLibraryCApi` の arm64・ASan・TSan・x86_64） | エラー 0、警告 0（TSan は認めた 1 件のほかは無し） |
+| `test_check_c_abi_contract_mac`（79 件。`ThreadContractTable` を含む） | 通る |
+| `check_c_abi_contract_mac.py --require-compile --require-complete` | 0 で終わる（TB-7 で確かめた。TB-8 はヘッダーを変えていない） |
+
+### 11.4 VM で流すべきテスト
+
+- `--capi`（15・26、4 つの型）で全件。新しいのは `ThreadContractTests`（7 件）。iOS と同じく、main を止めたまま待つ試験なので、1 件が数十秒かかりうる（各呼び出しの上限は 5 秒、8 × 25 は 30 秒）
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
