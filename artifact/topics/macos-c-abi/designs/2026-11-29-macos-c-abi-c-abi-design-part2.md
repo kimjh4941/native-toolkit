@@ -607,7 +607,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 ### 12.1 C ABI のテスト（`MacLibraryCApiTests`。XCTest から C の関数を呼ぶ）
 
-通常・ASan・TSan の 3 通りで、15 と 26 の VM で流す（MP1-22。`scripts/test_mac.sh --capi`）。組むのはホストの Xcode 26.6。ホストは権限を一度も求めない専用のアプリ（`MacLibraryCApiTestHost`）で、UI テスト用のアプリと bundle を分ける。**bundle の無いプロセスの行だけは、ホストを持たない別の試験のターゲット（`MacLibraryCApiHostlessTests`）で流す**（Codex B-7・Claude B-5）。
+通常・ASan・TSan の 3 通りで、15 と 26 の VM で流す（MP1-22。`scripts/test_mac.sh --capi`）。**組むのは VM の中の Xcode 26.6**: `test_mac.sh --capi` が capi のビルドと試験に限って `DEVELOPER_DIR` で 26.6 を選び、その版（`xcodebuild -version` が 26.6）を VM の中で確かめ、違えば FAIL にする。15 の VM の既定の Xcode 26.3 と、その profile の資格（UI と単体の道）は変えない。ホストで test bundle を組んで渡す形より、この Mac で組む物が減り、渡す物の同一性の確かめも要らないため（TB-2 の Codex v1 A-2）。ホストは権限を一度も求めない専用のアプリ（`MacLibraryCApiTestHost`）で、UI テスト用のアプリと bundle を分ける。**bundle の無いプロセスの行だけは、ホストを持たない別の試験のターゲット（`MacLibraryCApiHostlessTests`）で流す**（Codex B-7・Claude B-5）。
 
 | 観点 | 中身 |
 |---|---|
@@ -667,7 +667,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 | もの | 組む | 流す |
 |---|---|---|
-| `MacLibraryCApi` と `MacLibraryCApiTests`（通常・ASan・TSan） | ホスト、Xcode 26.6 | 15 と 26 の VM、arm64。x86_64 は Rosetta で通常だけ |
+| `MacLibraryCApi` と `MacLibraryCApiTests`（通常・ASan・TSan） | VM の中、Xcode 26.6（12.1） | 15 と 26 の VM、arm64。x86_64 は Rosetta で通常だけ |
 | `MacLibraryCApiHostlessTests` | 同上 | 同上 |
 | UI テスト（12.2） | 同上 | 15 と 26 の VM |
 | smoke | ホスト、26.6 と 26.3（配布物だけを使う） | VM、arm64 と Rosetta の x86_64 |
@@ -722,7 +722,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 - 12.1 が 15 と 26 の VM で通常・ASan・TSan で通る。12.2 の UI テストが通る
 - 12.3 の照合が `--library --require-complete` で通る。自己テストで壊すと落ちる
-- エラー・警告 0（capi と C ABI のテストは Xcode 26.6。`MacLibrary` は 26.6 と 26.3）
+- エラー・警告 0（capi と C ABI のテストは Xcode 26.6。`MacLibrary` は 26.6 と 26.3）。**例外**: TSan で組む `MacLibraryCApiTestHost` のリンクの `ld: warning: duplicate -rpath '@executable_path' ignored` の 1 件（TSan のときだけ clang の driver と Xcode の両方が同じ rpath を足し、ld に消す選択肢が無い。TSan の試験の host だけに出て、配布物には出ない。TB-2、作業の記録 4.2）
 
 ### 15.3 構成と文書
 

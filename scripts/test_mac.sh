@@ -282,6 +282,25 @@ xctestrun_of() { ls "$1"/Build/Products/*.xctestrun; }
 # The C ABI's tests (--capi; C ABI design part 2, 12.1 and 12.5). The variant is one of four: no sanitizer, ASan,
 # TSan, and x86_64 under Rosetta (no sanitizer). Each has its own DerivedData, so that what a variant built is what it
 # runs.
+#
+# The C ABI compiles with Xcode 26.6 only (`@c`; part 2, 5.6), and the macOS 15 VM's default Xcode is 26.3, which its
+# profile qualifies for the sample's and the library's runs and keeps. So the C ABI's xcodebuild and xcrun, and only
+# they, run with DEVELOPER_DIR set to the first of these that `xcodebuild -version` says is 26.6 (the runner decides);
+# none is a failure of the variant (TB-2 review v1 A-2).
+CAPI_DEVELOPER_DIRS="/Applications/Xcode26.6.app/Contents/Developer /Applications/Xcode.app/Contents/Developer"
+capi_developer_dir() {  # the developer dir of Xcode 26.6 in the VM on stdout, or a failure
+  local dir version
+  for dir in ${CAPI_DEVELOPER_DIRS}; do
+    [[ -x "${dir}/usr/bin/xcodebuild" ]] || continue
+    version="$(/usr/bin/env DEVELOPER_DIR="${dir}" xcodebuild -version 2>/dev/null | head -1)"
+    if vrunner capi-xcode-check --version "${version}" > /dev/null; then
+      echo "${dir}"
+      return 0
+    fi
+  done
+  return 1
+}
+
 capi_variant_args() {  # <variant>: the xcodebuild arguments of that variant, one per line
   case "$1" in
     normal) echo "-destination"; echo "${DESTINATION}" ;;
@@ -293,12 +312,13 @@ capi_variant_args() {  # <variant>: the xcodebuild arguments of that variant, on
 }
 
 vm_capi_build() {  # <variant>
-  local variant="$1" log args=()
+  local variant="$1" log developer args=()
   while IFS= read -r arg; do args+=("${arg}"); done < <(capi_variant_args "${variant}")
   [[ ${#args[@]} -gt 0 ]] || exit 2
+  developer="$(capi_developer_dir)" || { echo "NTK-VM capi build failed ${variant}: no Xcode 26.6 in the VM"; exit 1; }
   cd "${SRC}"
   log="${LOGS}/capi-build-${variant}.log"
-  if ! capped_group 2400 - xcodebuild build-for-testing -workspace MacWorkspace.xcworkspace -scheme MacLibraryCApi \
+  if ! capped_group 2400 - /usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild build-for-testing -workspace MacWorkspace.xcworkspace -scheme MacLibraryCApi \
       "${args[@]}" -derivedDataPath "${DD_CAPI}-${variant}" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
       DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > "${log}" 2>&1; then
     echo "NTK-VM capi build failed ${variant} errors=$(grep -c ' error: ' "${log}" || true)"
@@ -312,17 +332,20 @@ vm_capi_build() {  # <variant>
 }
 
 vm_capi_unit() {  # <variant>: one JSON record of the variant on stdout (mac_ui_runner.py capi-unit-record)
-  local variant="$1" code=0 args=() products
+  local variant="$1" code=0 args=() products developer
   while IFS= read -r arg; do args+=("${arg}"); done < <(capi_variant_args "${variant}")
   [[ ${#args[@]} -gt 0 ]] || exit 2
+  developer="$(capi_developer_dir)" || exit 1
   products="${DD_CAPI}-${variant}/Build/Products/Debug"
   rm -rf "${RES}/capi-${variant}.xcresult"
-  capped_group 3600 - xcodebuild test-without-building -xctestrun "$(xctestrun_of "${DD_CAPI}-${variant}")" "${args[@]}" \
+  capped_group 3600 - /usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild test-without-building -xctestrun "$(xctestrun_of "${DD_CAPI}-${variant}")" "${args[@]}" \
     -resultBundlePath "${RES}/capi-${variant}.xcresult" -parallel-testing-enabled NO \
     > "${LOGS}/capi-${variant}.log" 2>&1 || code=$?
   vm_xcresult_json "${RES}/capi-${variant}.xcresult" "${RES}/capi-${variant}"
-  xcrun otool -L "${products}/MacLibraryCApi.framework/MacLibraryCApi" > "${LOGS}/capi-${variant}-otool-capi.txt" 2>&1 || true
-  xcrun otool -L "${products}/MacLibrary.framework/MacLibrary" > "${LOGS}/capi-${variant}-otool-library.txt" 2>&1 || true
+  /usr/bin/env DEVELOPER_DIR="${developer}" xcrun otool -L "${products}/MacLibraryCApi.framework/MacLibraryCApi" \
+    > "${LOGS}/capi-${variant}-otool-capi.txt" 2>&1 || true
+  /usr/bin/env DEVELOPER_DIR="${developer}" xcrun otool -L "${products}/MacLibrary.framework/MacLibrary" \
+    > "${LOGS}/capi-${variant}-otool-library.txt" 2>&1 || true
   vrunner capi-unit-record --variant "${variant}" \
     --summary-json "${RES}/capi-${variant}-summary.json" --exit-code "${code}" --log "${LOGS}/capi-${variant}.log" \
     --otool "${LOGS}/capi-${variant}-otool-capi.txt" --otool "${LOGS}/capi-${variant}-otool-library.txt"

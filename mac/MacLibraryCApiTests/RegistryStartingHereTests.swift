@@ -211,30 +211,80 @@ final class RegistryStartingHereTests: XCTestCase {
         }
     }
 
+    /// "完了と並ぶ別のスレッドからの取り消し", made to happen (TB-2 review v1 B-1): the completion callback wakes another
+    /// thread and holds on until that thread's cancel has returned. During the callback the registration stays ACTIVE
+    /// and nothing is released; afterwards the completion and the release have come once each.
+    @MainActor
+    func testACancelOnAnotherThreadWhileTheCompletionCallbackRuns() throws {
+        let recorder = Recorder()
+        let library = FakeDialogLibrary()
+        let holder = LockedBox<Registration<OperationCallback>>()
+        Self.accept(recorder, library) { holder.value = $0 }
+        let registration = try XCTUnwrap(holder.value)
+        let id = recorder.outRequestID.pointee
+        let seen = LockedBox<String>()
+        recorder.onCompletion = { _ in
+            let cancelReturned = DispatchSemaphore(value: 0)
+            let workerEnded = DispatchSemaphore(value: 0)
+            Thread.detachNewThread {
+                Registry.cancelWaitingForLibrary(id: id, request: library.kind)
+                cancelReturned.signal()
+                workerEnded.signal()
+            }
+            let returned = cancelReturned.wait(timeout: .now() + 5) == .success
+            let ended = workerEnded.wait(timeout: .now() + 5) == .success
+            let state = MainActor.assumeIsolated { registration.currentState }
+            seen.value = "cancel returned: \(returned), worker ended: \(ended), state: \(state), releases: \(recorder.releases.count), cancels: \(library.cancels)"
+        }
+
+        library.finish(try box(recorder))
+        assertCompletedOnce(recorder, with: successValue)
+
+        XCTAssertEqual(seen.value, "cancel returned: true, worker ended: true, state: active, releases: 0, cancels: 1",
+                       "inside the callback: the other thread's cancel ran to its end, and nothing moved")
+        XCTAssertEqual(registration.currentState, .released)
+    }
+
     /// The cancel's completion comes from a run-loop block, not the main queue, so it can come before or after a
-    /// completion queued earlier (part 1, 5.7). Either way each request completes and is released once, and no
-    /// `user_data` is touched twice.
+    /// completion queued earlier (part 1, 5.7). Both orders are made to happen, by holding the queued request until the
+    /// other has finished, and the order of the two requests' calls is checked: each completes and is released once,
+    /// and no `user_data` is touched twice.
     @MainActor
     func testACancelAndAMainQueueCompletionInEitherOrder() throws {
         for cancelFirst in [true, false] {
+            let order = LockedBox<[String]>()
+            order.value = []
             let queued = Recorder()
-            acceptTestOperation(queued, cancellable: nil) { $0.completeWithSuccess() }
+            queued.onCompletion = { _ in order.append("queued completion") }
+            queued.onRelease = { order.append("queued release") }
+            let held = MainHolder<Registration<OperationCallback>>()
+            acceptTestOperation(queued, cancellable: nil) { held.value = $0 }
+            runMainQueue()
+            let queuedRegistration = try XCTUnwrap(held.value, "the queued request started")
             let dialog = Recorder()
+            dialog.onCompletion = { _ in order.append("dialog completion") }
+            dialog.onRelease = { order.append("dialog release") }
             let library = FakeDialogLibrary()
             Self.accept(dialog, library)
+
             if cancelFirst {
                 Registry.cancelWaitingForLibrary(id: dialog.outRequestID.pointee, request: library.kind)
                 runMain(until: { !dialog.releases.isEmpty })
-                runMainQueue()
+                MainQueue.async { queuedRegistration.completeWithSuccess() }
+                runMain(until: { !queued.releases.isEmpty })
             } else {
-                runMainQueue()
+                MainQueue.async { queuedRegistration.completeWithSuccess() }
+                runMain(until: { !queued.releases.isEmpty })
                 Registry.cancelWaitingForLibrary(id: dialog.outRequestID.pointee, request: library.kind)
                 runMain(until: { !dialog.releases.isEmpty })
             }
             runMainQueue()
-            XCTAssertEqual(queued.calls, ["completion", "release"], "cancel first: \(cancelFirst)")
+
+            let dialogCalls = ["dialog completion", "dialog release"]
+            let queuedCalls = ["queued completion", "queued release"]
+            XCTAssertEqual(order.value, cancelFirst ? dialogCalls + queuedCalls : queuedCalls + dialogCalls, "cancel first: \(cancelFirst)")
             XCTAssertEqual(dialog.completions.map(\.error), [canceledValue], "cancel first: \(cancelFirst)")
-            XCTAssertEqual(dialog.calls, ["completion", "release"], "cancel first: \(cancelFirst)")
+            XCTAssertEqual(queued.completions.map(\.error), [successValue], "cancel first: \(cancelFirst)")
         }
     }
 
@@ -280,4 +330,21 @@ final class AtomicFlag: @unchecked Sendable {
     private var value = false
     var isSet: Bool { lock.withLock { value } }
     func set() { lock.withLock { value = true } }
+}
+
+/// A value one thread writes and another reads (tests).
+final class LockedBox<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Value?
+
+    var value: Value? {
+        get { lock.withLock { stored } }
+        set { lock.withLock { stored = newValue } }
+    }
+}
+
+extension LockedBox where Value == [String] {
+    func append(_ item: String) {
+        lock.withLock { stored = (stored ?? []) + [item] }
+    }
 }

@@ -179,8 +179,39 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | 同 `MacLibraryCApiUITestApp`、Release の build | エラー 0、警告 0 |
 | Python の自己テスト | `test_check_*.py` 全件、`test_mac_ui_runner`（足した `CApiRuns` 6 件を含む）、ほかのランナー |
 
-### 4.3 VM で流すべきテスト
+### 4.3 親の決めたこと（2026-11-30）
+
+- `MacLibrary` の版（今は 1.3.0）は、TB-9（dist）でリリース版を決めるときに capi（2.0.0）と揃えて上げる。それまでは版の確かめが「違う」の 1 行を出す前提のままでよい（`EntryFoundationTests` もこの前提）
+- TSan のときの `duplicate -rpath` の警告（4.2）は例外として認める。TSan の試験の host だけに出て、配布物には出ないため。第 2 部 15.2 の警告 0 の行に注を書いた
+
+### 4.4 Codex のレビュー v1 の指摘と直し（`cd28703e` に対して。A 2（致命的 0）、B 1）
+
+| 指摘 | 中身 | 直したこと |
+|---|---|---|
+| A-1 | テストのホストと UI テスト用のアプリのソースがコミットに無い | 親の入れ忘れ。`8e4ed978` で入った |
+| A-2 | `--where vm --capi` が 15 の VM の既定の Xcode 26.3 で capi を組み、`@c` が無くて落ちる | `test_mac.sh` の capi のビルドと試験（`xcodebuild` と `xcrun otool`）だけを、`DEVELOPER_DIR` で Xcode 26.6 にした。候補（`/Applications/Xcode26.6.app`、`/Applications/Xcode.app`）のうち、`xcodebuild -version` がランナーの `capi-xcode-check` で 26.6 と判定されたものを使い、無ければその通りの FAIL。VM の profile の Xcode（15 は 26.3）と、ほかの道（`vm_build`・`vm_unit`・`vm_ui`）は変えていない。第 2 部 12.1 と 12.5 を「VM の中の 26.6 で組む」に直した（ホストで test bundle を組んで渡す形より、この Mac で組む物が減り、渡す物の同一性の確かめも要らないため）。ランナーの自己テストを 1 件足した |
+| B-1 | 別のスレッドの取り消しが完了と重なることを試験が保証しない | `testACancelOnAnotherThreadWhileTheCompletionCallbackRuns` を足した: 完了のコールバックの中で別のスレッドを起こし、その取り消しが戻り worker が終わるまでコールバックを保つ。その間は ACTIVE・release 0・取り消しが library に 1 回届いた、後で完了と release が 1 回ずつ。50 回の stress test は残した。`testACancelAndAMainQueueCompletionInEitherOrder` は、main キューの要求を保っておいて 2 通りの順を作り、2 つの要求の呼び出しの前後の順を assertion にした |
+
+確かめ: Xcode 26.6 の build-for-testing でエラー 0・警告 0、`test_mac_ui_runner` が通る。ランナーは監査表の木に入らないので `treeHash` は変わらない（`f76762cf…`）。
+
+### 4.5 VM で流すべきテスト
 
 - `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（`MacLibraryCApiTests` と `MacLibraryCApiHostlessTests` を 4 通りで）。最初の回で確かめること: Rosetta の x86_64 が VM で動くか、TSan の host の起動、`EntryFoundationTests` の版の行（`MacLibrary` が 1.3.0 の間は「違う」の 1 行）、`NotificationInstallTests`（host の app で本物の通知センターに delegate を入れる。権限は求めない）
 - `MacLibraryCApiUITestApp` の起動（UI テストは TB-3 以降）
 - 監査表の `treeHash`（`f76762cf…`）の別のモデルのレビュー
+
+## TB-0 の VM（2026-11-30）
+
+木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
+
+| 木 | VM | `MacLibraryTests` | `MacLibraryExampleTests` | Share（基準との差） | Notification（基準との差） |
+|---|---|---|---|---|---|
+| `d74c9469`（TB-0） | 15 | 506 件すべて通った | 20 件すべて | 52 件すべて（changed 0、added 3） | 65 件中 2 件が落ちた（N7・N22、下） |
+| `fb42bfeb`（TB-0 のレビューの直し） | 15 | 511 件すべて | 20 件すべて | 52 件すべて（changed 0、added 3） | 65 件中 1 件が落ちた（N22、下） |
+| `fb42bfeb` | 26 | 511 件すべて | 20 件すべて | 56 件すべて（changed 0、added 3） | 65 件すべて（changed 0、added 1） |
+
+- **足した試験が流れたこと**（xcresult の名。1b の締めの fixture の 498 件と比べた。15・26 とも）: `d74c9469` の 8 件（`NotificationOperationTests` の `isValidIsFalseOnlyForTheTriggersTheSystemRaisesFor`（引数 11）・`theRemovalsCompleteOnceOnMainAfterTheCall`・`theRemovalsWithoutAnAppBundleFailWithTheirCompletion`・`theRepositoryRefusesAnInvalidTriggerBeforeTheCenter`、`NotificationDelegateInstallerTests/theInstalledFlagIsKeptInTheGivenState`、`ShareRequestTests` の `aNamedServiceGoesThroughTheQueueAndCompletes`・`aNamedServiceIsRefusedWhileAShareIsInProgress`・`aNamedServiceWithoutItemsFailsOnce`）が通った。`fb42bfeb` では、B-1 の 3 件（`aNamedServiceForTheForegroundInTheBackgroundIsNotPerformed`・`aNamedServiceForApplicationModalHasNoPresenter`・`aStartedNamedServiceLetsADialogRunButNotAnotherShare`）、B-2 の `aRemovalFromTheBackgroundCompletesOnMainOnlyAfterItsCallReturned`（引数 4）、B-3 の exit test `NotificationInstallProcessStateTests/theLibraryInstallerSetsTheStateThePublicQueryReads`、関数参照のコンパイルの確かめ `theOneXRemovalsKeepTheirFunctionTypes` も流れて通った（`d74c9469` の `theRemovalsCompleteOnceOnMainAfterTheCall` は直しで置き換わった）。消えた試験は無い
+- **B-3 の exit test**: 15 の VM で、この試験だけを `-only-testing` で流しながら 0.1 秒ごとにプロセスを見た。`xctest` が 2 つ（別の pid、どちらも xcodebuild の子）動き、結果にも 2 つの pid（`passed on 'My Mac - xctest (11547)'` と `(11551)`）で通ったと出た。子のプロセスを起こせ、試験の本体は別のプロセスで動いた（隔離されている）
+- **15 の落ちたもの**:
+  - N7（`d74c9469` の回、`notificationRoot`: Updated Notification の根が 10 秒で出ない）: その時刻に NotificationCenter の `canDisplayWhileCenterIsClosed: false`。バナーを出さない OS の揺れ（0d の 34 章）。`fb42bfeb` の回では通った
+  - N22（両方の回、`overlay`: 本文を押した後の読みを見分けられない）: 揺れ。原因は、押した直後の 1 回の読みが「根が消え、根の強調の付いた枠（`(658,36,350,77)`）の identifier の無い group だけが残る」形だったこと。これは 26 で見た閉じていく根の形で、15 の規則（`highlightLayerStep` は根が残っている形だけ、`closingRoot` は 26 だけ）が通さない。再現: `fb42bfeb` の N22 だけを 15 で 7 回流して 6 回落ちた（読みを失敗の文に足した写しでも同じ形）。1b の木（`b02955f6`）でも 3 回中 1 回落ちたので、TB-0 の誤りではなく、15 の OS がこの形を出すことが増えた揺れと読む。直し方の案: Support の 15 の規則に、本文の押下に限って `closingRoot` の形（根が消え、強調の付いた枠の group が 1 つ、親が同じ）を通す。Support の変更なので、ハッシュの固定し直しと Codex の確かめが要る

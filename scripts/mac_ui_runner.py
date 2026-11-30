@@ -4164,6 +4164,9 @@ def latest_baseline(baseline_dir, where):
 # The four ways MacLibraryCApiTests and MacLibraryCApiHostlessTests run, in this order: no sanitizer, ASan, TSan, and
 # x86_64 under Rosetta (no sanitizer).
 CAPI_VARIANTS = ("normal", "asan", "tsan", "x86_64")
+# The Xcode the C ABI compiles with (`@c`; C ABI design part 2, 5.6): its own xcodebuild in the VM, chosen for the C
+# ABI's runs only. The VM profiles' Xcode stays what they qualify (TB-2 review v1 A-2).
+CAPI_XCODE = "26.6"
 # The runtime a framework built with the variant loads (otool -L), macOS's names.
 CAPI_SANITIZER_RUNTIME = {"asan": "libclang_rt.asan_osx_dynamic.dylib", "tsan": "libclang_rt.tsan_osx_dynamic.dylib"}
 _ANY_SANITIZER_RUNTIME = re.compile(r"libclang_rt\.\w*san\w*\.dylib")
@@ -4212,6 +4215,19 @@ def capi_unit_record(variant, exit_code, summary_text, log_text, otool_texts):
     elif any(sorted(set(_ANY_SANITIZER_RUNTIME.findall(text))) != wanted for text in otool_texts):
         codes.append("runtime")
     return {"variant": variant, "status": "FAIL" if codes else "PASS", "tests": tests, "codes": codes}
+
+
+def capi_xcode_ok(version_line):
+    """Whether the first line of `xcodebuild -version` is Xcode 26.6 (26.6 or 26.6.x)."""
+    return bool(re.fullmatch(r"Xcode " + re.escape(CAPI_XCODE) + r"(\.\d+)?", (version_line or "").strip()))
+
+
+def cmd_capi_xcode_check(args):
+    if not capi_xcode_ok(args.version):
+        print(f"not Xcode {CAPI_XCODE}")
+        return 1
+    print(f"Xcode {CAPI_XCODE}")
+    return 0
 
 
 def capi_record(record):
@@ -4577,6 +4593,10 @@ def main(argv=None):
     p.add_argument("--log", required=True)
     p.add_argument("--otool", action="append")
     p.set_defaults(func=cmd_capi_unit_record)
+
+    p = sub.add_parser("capi-xcode-check")
+    p.add_argument("--version", required=True)
+    p.set_defaults(func=cmd_capi_xcode_check)
 
     p = sub.add_parser("capi-not-run")
     p.add_argument("--variant", required=True, choices=CAPI_VARIANTS)

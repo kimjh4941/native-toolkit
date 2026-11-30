@@ -2887,6 +2887,29 @@ class CApiRuns(unittest.TestCase):
                     with StdinText(text), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                         self.assertNotEqual(r.main(["capi-accept", "--results", str(results)]), 0)
 
+    def test_the_capi_builds_with_xcode_26_6_in_the_vm_and_the_profiles_keep_theirs(self):
+        """TB-2 review v1 A-2: the macOS 15 VM's default Xcode is 26.3, which has no `@c`."""
+        for line, ok in (("Xcode 26.6", True), ("Xcode 26.6.1", True), (" Xcode 26.6 ", True), ("Xcode 26.3", False),
+                         ("Xcode 26.60", False), ("Xcode 26.6 beta", False), ("", False), (None, False)):
+            with self.subTest(line=line):
+                self.assertEqual(r.capi_xcode_ok(line), ok)
+        self.assertEqual(r.VM_PROFILES["vm"]["xcode"], r.VM_XCODE, "the 15 VM's qualification is not loosened")
+        self.assertEqual(r.VM_XCODE[0], "26.3")
+        text = SCRIPT.read_text()
+        chooser = function_body(text, "capi_developer_dir")
+        self.assertIn('vrunner capi-xcode-check --version "${version}"', chooser)
+        self.assertIn("return 1", chooser)
+        for name in ("vm_capi_build", "vm_capi_unit"):
+            body = function_body(text, name)
+            self.assertIn('developer="$(capi_developer_dir)" ||', body)
+            calls = [l for l in body.splitlines() if re.search(r"\b(xcodebuild|xcrun)\b", l) and not l.strip().startswith("#")]
+            self.assertTrue(calls)
+            for line in calls:
+                self.assertIn('/usr/bin/env DEVELOPER_DIR="${developer}"', line, line)
+        # The other runs of the VM keep its default Xcode.
+        for name in ("vm_build", "vm_unit", "vm_ui"):
+            self.assertNotIn("DEVELOPER_DIR", function_body(text, name))
+
     def test_the_shell_runs_the_capi_in_a_vm_only_and_alone(self):
         text = SCRIPT.read_text()
         main = function_body(text, "main")
