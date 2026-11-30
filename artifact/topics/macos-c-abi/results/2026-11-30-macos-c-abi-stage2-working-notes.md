@@ -453,6 +453,12 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 同じ形: `NotificationOperationTests`・`NotificationEventTests` の `tearDown` の `settleMain` も効いていなかったので `settleMainAsync` にした。`DialogEntryTests`・`DialogReceiverTests` の `async` の `tearDown` の `settleMain` も同じく効かないが、待つためでなく（効かなくても試験は落ちない）、TB-4 の係のものなので触れていない
 - 確かめ: build-for-testing（`MacLibraryCApi`。arm64・TSan）がエラー 0、警告は認めた 1 件だけ。VM の `--capi` で 2 件を流して確かめる
 
+### 9.10 CD3 の直し（「`--capi` と CD3・CD7 の切り分け」の撮る時刻）
+
+- `Support/CApiApp.swift` の `CApiAlert.iconColorShares` は、アイコンの要素の screenshot を 0.1 秒ごとに読み、続けて 2 回の PNG が同じになったものを使う（上限 5 秒。超えたら `NTK-STEP:alert` で失敗）。固定の待ちは入れていない。`CAPI_TRUSTED_FILES` の `CApiApp.swift` を固定し直した
+- 残る心配: 現れる途中の画像が 0.1 秒の間で変わらない形（全く描かれていない枠が 2 回続くなど）なら、それを読んでしまう。VM の 1 秒待ちの結果では、描き終わった後に安定していた。VM で CD3 を数回流して確かめる
+- 確かめ: `check-sources`（capi）、`test_mac_ui_runner` 230 件、`MacLibraryCApiUITestApp` の build-for-testing がエラー 0・警告 0
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
