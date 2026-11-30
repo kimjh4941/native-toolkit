@@ -827,6 +827,14 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 - 自己テスト（`test_run_mac_capi_smoke.py` の `PlanTest`）: 拒否がすべての GUI の段の後で最後にまとまること（arch の 3 通り）、各変種の load が steps の前で `hardened` は拒否だけであること、知らない arch、GUI の段が待ってから開き `ENV` を持つこと、ランナーが何も閉じない（`killall`・`pkill`・`osascript` などを持たない）こと
 - VM で確かめること: 26 の `run`（26.6 で組んだ物）で `hardened-dlv` arm64 の steps が PASS。Problem Reporter は `hardened` の拒否の後に開くので、続けて流す回の前には VM の係が片付ける（VM の中でも、閉じるのは smoke が起こした物だけ）
 
+### 13.14 `dist/1.15.0/mac` の組み直し（2026-12-01。親の指示）
+
+- 理由: 13.2 の dist（11-30 21:26）は、その後の `b0a5ad76`（22:45、`ClipboardReceiver.swift` の受け手の深さの管理と `.starting` の状態）を含まない。`MacLibrary` は変わっていない
+- `7f783ed9` の木（`mac/MacLibrary` と `mac/MacLibraryCApi` は HEAD と差なし）で、13.2 と同じ命令（Xcode 26.6、`-v 2.0.0`、`--output-dir dist/1.15.0/mac`、ビルドの場所は scratchpad、`--keep-project-versions`）で組み直した。コンパイラーの警告 0
+- HEAD のソースから組んだ印: capi のバイナリの両方の arch の `strings` に、`b0a5ad76` で足した状態の名前 `starting` がある（`b0a5ad76^` の `ClipboardReceiver.swift` には `case starting` が無い）
+- 照合: `check_mac_dist.py 1.15.0` 20 項目すべて OK、`check_c_abi_contract_mac.py --require-compile --require-complete --library <dist の capi> --architectures arm64,x86_64` FAIL 0（104 の記号、2 つの arch）、組んだ Mac のパス 0 件・許さない link 0 件。smoke の `build`（26.6・26.3）55 項目すべて PASS・警告 0、`interface`（26.3）4 項目 PASS
+- **決め: dist の mac のバイナリのファイルのモードは、ビルドの出力のまま（実行できる Mach-O は 100755）**。理由: `unity-native-plugin` の側も 100755 で持ち、向こうの記録の「ファイルのモードだけが違い木のハッシュが一致しない」を起こさないため（親の決め）
+
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
 対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
@@ -1357,3 +1365,95 @@ host から 5 秒おきに VM の中を見た。
   - 回の時間の残りの延びは、xcodebuild の呼び出しやランナーの準備の時間の揺れと読む。
 - **`waitSettled` の `NTK-STEP`**: 26 の Liquid Glass のボタンを含め、出なかった。
 - **片づけ**: VM の回のフォルダーと失敗の結果の束は空。Problem Reporter も開いていない。`sync` の後に VM を 2 台とも止め、worktree を消した。
+
+## 15. 2b を閉じる（2026-12-01）
+
+照らしたもの: 企画（`plans/2026-11-22-macos-c-abi-plan.md`）の 2a・2b の行と 7.3、DoD（`plans/2026-11-22-macos-c-abi-dod.md`）の段階 2、第 2 部の 13 章の完了の条件と 15 章、この記録、`reviews/` の 11-30 の記録。DoD の段階 2 の行はこの照らしで書き換えた（済みは `[x]`、済まない行は理由と行き先）。
+
+### 15.1 済んだこと
+
+**第 2 部 13 章の完了の条件**
+
+| ID | 状態 | 根拠 |
+|---|---|---|
+| TM-1 | 済み | `e75e49c1`、MP2-13 の決め直し `d916e946`（「TM-1」、第 2 部 17.2） |
+| TB-0 | 済み | `d74c9469`・`fb42bfeb`。両 VM の `MacLibraryTests` 511 件（「TB-0 の VM」）。`reviews/...-unit-audit-review-v6.md` |
+| TB-0b | 済み | `921551dc`・`eb848d00`（12.1・12.5）。`reviews/...-unit-audit-review-v8.md`。`MacLibraryTests` の全件は最後の基準の回で通った（下） |
+| TA-1・TA-2 | 済み | `9997ff97`・`e0ff4ebb`・`48ed796a`（2 章）。`reviews/...-stage2a-review.md` |
+| TB-1 | 済み | `93d4f4cc`（3 章） |
+| TB-2 | 済み | `cd28703e`・`8e4ed978`・`cd07efd0`（4 章、「TB-4 の VM」の `RegistryTests` 38 件）。`reviews/...-unit-audit-review-v7.md` |
+| TB-3〜TB-5 | 済み | `2e6e7d4d`・`8565a7b6`・`c60e8e19`、レビューの直し `b0a5ad76`（5・6・8・14 章）。`reviews/2026-11-30-macos-c-abi-stage2b-tb345-tb9-review.md`（v2 で A・B・C 0） |
+| TB-6 | 済み | `d79ba3e9`・`cc66887b`・`1253e7e3`、CP1 `9de385d4`、CC1 `70120aaf`（9・12.6・12.7 章）。`reviews/...-unit-audit-review-v9.md`・`-v10.md` |
+| TB-7 | 済み | `81d8f9fb`・`a59d4ac1`・`c69ba72d`（10・12.7 章） |
+| TB-8 | 済み | `fa9e0e71`（11 章）。`ThreadContractTests` を含む `--capi` の全件が両 VM で通った（下） |
+| TB-9 | 済み（dist の組み直しを除く。15.2 の 1） | `39e080df`・`67e5be6c`・`0c9b8d90`、レビューの直し `8d16a089`・`30a6a18c`・`6df46382`・`d2a2b41e`（13 章）。`reviews/2026-11-30-macos-c-abi-stage2b-tb345-tb9-review.md` |
+| TC-1 | 未・2b の外 | 2c の申し送り。利用者の指示で行わない（15.2 の 2） |
+
+**最後の回（「2b の最後の全件と基準」の 2 回目・3 回目）**
+
+| もの | 結果 |
+|---|---|
+| サンプルと `MacLibrary` の全件と基準（`6474110c`、`b624eed0`） | 26 は 665 件、15 は 662 件すべて通った。11-29 の基準との changed 0、added 197、意図して消した 10 件は許しの表（`6474110c`）。基準を取り直した |
+| `--capi`（`30a6a18c`、両 VM、通常・ASan・TSan・Rosetta の x86_64） | 4 つの型とも 309 件すべて通った。sanitizer の報告・`NTK-LATE-CALLBACK`・`AFTER-RELEASE` は 0 |
+| C ABI の XCTest の変異（26、6 つ） | どれも確実の欄の試験が落ちた。対照の木では同じ 11 件が通った |
+| `--capi-ui` と基準（`19a412fe`、`7f783ed9`） | 26 は 29 件、15 は 28 件（CH1 は 26 だけ）すべて通り、両 VM の基準を初めて取った |
+| smoke（`6474110c`、`dist/1.15.0`） | 両 VM で、26.6 と 26.3 で組んだ物とも 19 項目すべて PASS（`hardened` は Library Validation で拒まれるのが期待どおり） |
+| 照合（この Mac、2026-12-01 に取り直した） | `check_mac_dist.py 1.15.0` は 20 項目すべて OK、`check_c_abi_contract_mac.py --require-compile --require-complete --library`（dist の capi）は FAIL 0（`logs` は 28 ファイル・452 値、`objc` も OK。`a4564cf3`）、`test_check_mac_dist` は 67 件 OK |
+
+**第 2 部 15 章**
+
+| 項目 | 状態 |
+|---|---|
+| 15.1 43 の操作と 10 章、11 章の写し | 済み（`--require-complete`、`--capi` の 11 章の表の試験） |
+| 15.2 12.1・12.2 が両 VM で通る | 済み（上の表） |
+| 15.2 12.3 の照合と自己テスト | 済み |
+| 15.2 エラー・警告 0 | 済み。例外は 2 つ: TSan の試験の host の `duplicate -rpath`（4.3）と、dist のビルドの `appintentsmetadataprocessor` の「Metadata extraction skipped」2 件（コンパイラーの警告ではないので「警告 0」の例外とした。親の決め、2026-12-01） |
+| 15.3 `check_mac_dist.py` が最後の dist で通る、smoke が 26.6・26.3・arm64・x86_64 で通る | `dist/1.15.0` では済み。最後の dist にするには組み直しが要る（15.2 の 1） |
+| 15.3 C ABI の Doxygen が付録 A の宣言から作れる | 未・2b の外。ヘッダーに Doxygen はある（3.1・9.12・10.5）。生成と `publish_docs.sh` は段階 4 |
+
+**企画の 2b の行のほかのもの**: ビルドのスクリプトの capi・`include/`・symlink・署名（D-18）・Xcode（D-16）・版の書き換えの範囲（13.2）、`dist/1.15.0`（全 OS をそろえた。13.1）、`unity-native-plugin` の 4 つ（13.6）、リリースのワークフローに `check_mac_dist.py`（`cff294ec`）は済み。
+
+### 15.2 2b の外に残るもの・利用者に尋ねる事項
+
+1. **dist の組み直し（済み）**: `b0a5ad76` の前に組んだ `dist/1.15.0/mac` は、2026-12-01 に `7f783ed9` の木で組み直した（13.14）。`check_mac_dist.py` は 20 項目すべて OK、`--library` は 104 の記号で FAIL 0、capi の `strings` に `b0a5ad76` の状態の名前がある。smoke は 26.6・26.3 で組んで 55 項目 PASS、両 VM の `run` も 19 項目すべて PASS（「2b の最後の全件と基準」の 4 回目）
+2. **2c（`unity-native-plugin` への依頼、TC-1）**: 利用者の指示で行わない。依頼も、dist の名前（`dist/1.15.0/mac` の `mac-native-toolkit-2.0.0`・`-capi-2.0.0`）の知らせも送っていない。企画では 2c の成功がリリースの条件
+3. **段階 3・段階 4・リリース**: 段階 3 は `UnityMacPlugin` の削除。段階 4 はマニュアルの macOS の C ABI の節（3 言語）、2.0.0 の移行ガイド、C ABI の Doxygen と DocC（`check_android_dist.py 1.15.0` の `manual` の FAIL と、`check_manual_c_examples_mac.py` の SKIP もここで解ける）、確かめていない範囲（15.0〜15.8.2）と macOS 27 の記述。リリースはその後
+4. **dist の組んだ人のパス（13.9）**: `dist/1.15.0` に写した Android の prefab の `libntk.so`（4 件）と Windows の `.lib`・`.dll`・nupkg の中身（5 件）に組んだ人のパスがある。`dist/1.12.0`〜`1.14.0` と同じ物。その OS のツールで組み直さないと消えない。組み直しと照合器（`check_android_dist.py`・`check_windows_dist.py`）への照らしの追加を一緒にするのを推奨。`dist/1.14.0` 以前（iOS の `*.abi.json` を含む）の扱いも尋ねる
+5. **同じ Team の署名の正の例（13.8 の 1、TB-9 のレビューの B-4）**: 鍵束と証明書を使うので確かめていない。DoD の「確かめないと決めたもの」に足すか、利用者の許可を得てホストで 1 回だけ Apple Development の証明書で署名し直して VM で `run` するかを尋ねる（確かめるなら Team ID は記録に書かない）
+6. **panel・Share の人の手での通し（13.7 の 4、決定 8.6）**: リリースの前に回した。VM の中で `NTK_HOST=vm bash run_mac_capi_smoke.sh panel-share` を流し、合成のファイルを選んでピッカーを閉じる。VM を computer use で見るなら、この Mac の画面が写るので利用者の許可を得る
+7. **`unity-native-plugin` の 4 つ（13.6）**: 向こうの `feature/UNT-15` の `cbdf82c`・`3a337d8` にだけ入っていて、向こうの既定のブランチには無い。企画の「dist を置く前に済んでいる」をこれで満たすとしてよいかを尋ねる。2c をしないので、こちらからは頼まない
+8. **`dist/1.15.0/` は未コミット**（コミットは親が行う）。コミットすると mac の 2 つのバイナリは実行の bit つき（100755）で入る。`dist/1.14.0/mac` は 100644 で、`unity-native-plugin` 側が違いに気づいていた（README の「次にすること」の 2 の最後。「2b で dist を作るときに扱いを決める」）。扱いはまだ決めていない → **親が決めた**: mac のバイナリのモードはビルドの出力のまま 100755（`unity-native-plugin` 側と揃う。13.14）。`dist/1.15.0/` のコミットは、4 の Android・Windows の扱いを利用者が決めるまで待つ
+9. **DoD の段階 1 の行のうち 2b の分が済んだもの**（行の書き換えは 1b の分と合わせて親が決める）: `swiftinterface` を 26.3 で読む（13.4 の `interface` が `dist/1.15.0` で PASS。`MacLibrary` は dist の後に変わっていない）、ログに秘密の値が出ない（C の受け口は `a4564cf3` の `logs`）、bundle の無いプロセス（`HostlessProcessTests`）、前の delegate への転送とコールドスタート（CN4・CC1）、Dialog の間の配送（2b の後の C の入口。`DialogReceiverTests`・`ThreadContractTests`・CD4〜CD6）。「0e〜0g と 1b の前後で、サンプルの UI テストの結果が変わらない」も、11-29（1b の前）の基準と最後の基準の差が changed 0 だった
+
+### 15.3 段階 3 への申し送り
+
+- **CD1 の直しの Codex の B 2 件**（`19a412fe` に対して。A 0・B 2・C 0。全文は scratchpad の `review/cd1-codex-v1.md`）:
+  - B-1: `CApiApp.waitSettled` が、アラートでは押す要素でなくアラート全体の画像を読む（パネルの項目・OK・Cancel と Copy は押す要素だけ）。押す要素を取ってから、その要素で待つ形に直す
+  - B-2: 5 秒の期限の後に読み終わった画像が前と一致しても成功になる（一致の判定が期限の確かめより先）。読み終わった後、成功にする前に単調な時計で期限を確かめる（11-29 の settle のレビュー v1 と同じ扱い）
+  - どちらも、偽の成功や私物に触れる道は見つかっていない。直したら `CAPI_TRUSTED_FILES` を固定し直し、`--capi-ui` を流す
+- **README の macOS のビルドの例**（`README.md`・`README.ja.md`・`README.ko.md` の `-m UnityMacPlugin -v 1.1.0`。0e から動かない）: ブリッジの記述と一緒に直す（13.8 の 2）
+- **`build_ios_library_xcframework.sh` の守りの扱い**: 出力の物理パスの守り（`30a6a18c`）と `*.abi.json` を出力から消す処理（`67e5be6c`）は自己テストだけで、本物の iOS のビルドでは流していない。`dist/1.15.0/ios` は `dist/1.14.0` の写しから `*.abi.json` を手で消した物（13.9）。次に iOS を組むときに確かめる
+- **dist の Android・Windows の組み直し**: 15.2 の 4。組み直すと決めたら、照合器に組んだ人のパスの照らしを足す
+- **panel・Share の通し**: 15.2 の 6（リリースの前）
+- **同じ Team の署名**: 15.2 の 5（利用者の答え待ち）
+- **`unity-native-plugin` の 4 つは向こうの feature ブランチだけにある**: 15.2 の 7。2c は利用者の指示で行わない
+
+### 4 回目（組み直した dist の smoke。2026-12-01）
+
+- **組んだ物**: Clipboard の受け手の直し（`b0a5ad76`）の後の HEAD で組み直した `dist/1.15.0/mac`（`check_mac_dist.py` 20 項目 OK）に対して、親が組んだ smoke を使った。26.6 で組んだ物と 26.3 で組んだ物の 2 つで、どちらも `build` は 55 項目 PASS。
+- **流し方**: VM に `tar` で渡し、HEAD（`7f783ed9`）の `run_mac_capi_smoke.sh` で `NTK_HOST=vm bash run_mac_capi_smoke.sh run --work <作業の場所>`（`--arch both`。arm64 と Rosetta の x86_64）を流した。
+
+| VM | 26.6 で組んだ物 | 26.3 で組んだ物 |
+|---|---|---|
+| 26（26.6.2） | 19 項目すべて PASS | 19 項目すべて PASS |
+| 15（15.8.3） | 19 項目すべて PASS | 19 項目すべて PASS |
+
+- **19 項目の内訳**:
+  - 始めの「the app's gate refuses without NTK_HOST」
+  - `plain`・`hardened-dlv`・`sandbox`・`sandbox-hardened-dlv` の、arch ごとの「loads」と「steps」（16 steps）
+  - 最後の、`hardened` が Library Validation で拒まれること（arm64・x86_64 とも status 134）
+- `ENV` は出なかった。
+- **片づけ**:
+  - smoke を始めた時刻より後に起動した Problem Reporter（smoke が起こした物）だけを閉じた。26・15 とも 1 つずつ。始める前は、どちらの VM にも Problem Reporter と smoke の crash の記録は無かった。
+  - smoke の crash の記録（26・15 とも 4 つずつ）と作業の場所を消した。
+  - `sync` の後に VM を 2 台とも止めた。
