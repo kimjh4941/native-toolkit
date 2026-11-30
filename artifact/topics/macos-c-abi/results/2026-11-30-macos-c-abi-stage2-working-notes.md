@@ -200,6 +200,37 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - `MacLibraryCApiUITestApp` の起動（UI テストは TB-3 以降）
 - 監査表の `treeHash`（`f76762cf…`）の別のモデルのレビュー
 
+## 5. TB-3 Clipboard（OP-01〜OP-16。第 2 部 12.1 の Clipboard・所有権・受け手・取り消しの行。2026-11-30）
+
+この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
+
+### 5.1 足したもの
+
+| 所 | 中身 |
+|---|---|
+| `MacLibraryCApi/Clipboard/ClipboardEntry.swift` | `Clipboard.h` の 33 の関数の入口（`@c @implementation`）。`NOT_IMPLEMENTED_YET` は 92 から 59 になった |
+| `ClipboardMapping.swift` | C の入力の読み（scope・必要な scope・作る要求・content・options の予約の byte・所有権・型・型の絞り（NULL と 0 は無し、片方だけは INVALID）・間隔（0 は既定、負・NaN・60 超は INVALID））と、11.3 の表のエラーの写し（1501〜1599）、pattern の bit と access behavior の値 |
+| `ClipboardHandles.swift` | 読みの結果（item ごとの型は並べて渡す）・snapshot・変化の handle と、その読み出し（悪い入力は -1・0・NULL） |
+| `ClipboardValuesJson.swift` | 値の検出の JSON。1.x の bridge と同じ形（キーの並び、null を書く、ISO8601 の UTC で秒まで）。有限でない数は null、U+0000 は U+FFFD |
+| `ClipboardReceiver.swift` | 受け口。`MacClipboardManager.shared` を呼ぶ `Operations`（試験で差し替える）。非同期は既定の `Registry.accept`・`Registry.cancel` を使う（MP2-19 の opt-in は Dialog だけ）。OP-14 の取り消しは `cancelLoad` を任意のスレッドから library に届け、完了は CANCELED で 1 回。受け手は 6.1 の状態の表のとおり: 受付の後、main で hub に登録し、`done` を 1 回（成功のときは最初の event より前）、解除は任意のスレッドから待たずに戻り、release は解除の後か失敗の `done` の後に 1 回 |
+| 試験（`mac/MacLibraryCApiTests/`） | `ClipboardEntryTests`（入口の拒否、各入力の読み、11.3 の表、access behavior。18 件）、`ClipboardListenerTests`（6.1 の表の各行、2 つの受け手、別のスレッドの解除と NULL、OP-14 の取り消し、受付の直後の取り消し、知らない・終わった ID、完了は main で 1 回。12 件。manager の代わりに `FakeClipboard`）、`ClipboardPasteboardTests`（本物の名前付き・一意の pasteboard で MP2-7 の所有権と `OWNERSHIP_LOST`、読み・snapshot・clear、作成と削除、general の削除は `CANNOT_REMOVE_GENERAL`、値の JSON。5 件）、`ClipboardTestSupport` |
+| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` から `ntk_clipboard_*` の 33 を除いた（59） |
+
+### 5.2 確かめたこと
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile` | 0 で終わる。59 が未実装 |
+| Release の本体に `--library --architectures arm64,x86_64` | `symbols` が OK |
+| Xcode 26.6 の build-for-testing（scheme `MacLibraryCApi`。arm64、ASan）と Release の build | エラー 0、警告 0 |
+| 同 TSan | エラー 0、警告は 4.3 で認めた `duplicate -rpath` の 1 だけ |
+| ログの確かめ | 全引数のログは受け口（`ClipboardReceiver`）の各関数の先頭。pointer は有無だけ、`user_data` は private、ほかは数・種類・関数名だけで、pasteboard の中身や名前は出さない |
+| 監査表の木 | `MacLibrary` に触れていないので `f76762cf…` のまま |
+
+### 5.3 VM で流すべきテスト
+
+- `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `ClipboardEntryTests`・`ClipboardListenerTests`・`ClipboardPasteboardTests`。`ClipboardPasteboardTests` は名前付きと一意の pasteboard だけを使い、general の pasteboard の中身は読み書きしない（general は削除の拒否だけ）
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。
