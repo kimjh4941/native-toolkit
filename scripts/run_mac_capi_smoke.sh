@@ -35,8 +35,9 @@ set -euo pipefail
 # shared clipboard or folder, synthetic data only) is the VM keeper's check, as for test_mac.sh: the gate stops a
 # run on this Mac and on a machine nobody prepared. "vm-check" runs the gate alone (exit 0 or 96), for the
 # self-test; "entitlement --plist <file> --key <key>" prints how this script reads one entitlement (true, false,
-# missing or invalid), for the self-test too. The app itself does not check the gate (its Run in Xcode is not
-# refused); run it through this script only.
+# missing or invalid), for the self-test too. The app checks the same gate first in main (mac/MacLibraryCApiSmoke/
+# MacLibraryCApiSmoke/VMGate.h, a C port of VMGate.swift) and ends with status 3 elsewhere; this runner passes it
+# NTK_HOST=vm (open --env) once its own gate held.
 #
 # The variants (part 2, 12.4: Hardened Runtime and the sandbox, Library Validation's positive and negative case):
 #   plain                  no Hardened Runtime, no sandbox                          expected to run
@@ -359,7 +360,8 @@ run_variant() {
   fi
   # 1. Loading only: dyld and the two frameworks, no AppKit.
   # shellcheck disable=SC2046 # the prefix is two words
-  with_alarm $(arch_prefix "${arch}") "${app}/Contents/MacOS/${APP}" --load-only > "${log}-load.txt" 2>&1 || status=$?
+  # The app has the same gate (VMGate.h): this runner passed it, and says so to the app with NTK_HOST=vm.
+  NTK_HOST=vm with_alarm $(arch_prefix "${arch}") "${app}/Contents/MacOS/${APP}" --load-only > "${log}-load.txt" 2>&1 || status=$?
   if [[ "${variant}" == "hardened" ]]; then
     # Library Validation: an ad-hoc framework has no Team ID, so a hardened ad-hoc app may not load it.
     if [[ "${status}" -ne 0 ]] && grep -q -E 'different Team IDs|not valid for use in process' "${log}-load.txt"; then
@@ -379,7 +381,7 @@ run_variant() {
   status=0
   rm -f "${log}-app.txt"
   touch "${log}-app.txt"
-  with_alarm open -W -n --arch "${arch}" --stdout "${log}-app.txt" --stderr "${log}-app.txt" "${app}" || status=$?
+  with_alarm open -W -n --arch "${arch}" --env NTK_HOST=vm --stdout "${log}-app.txt" --stderr "${log}-app.txt" "${app}" || status=$?
   output="$(cat "${log}-app.txt")"
   grep -E '^SMOKE ' <<<"${output}" || true
   if [[ "${status}" -ne 0 ]]; then
@@ -393,6 +395,23 @@ run_variant() {
   fi
 }
 
+# The app's own gate refuses without the runner's word: run without NTK_HOST, it ends with status 3 before it
+# prints a version. Only when no run marker is there (with one, the app would rightly run).
+app_gate() {
+  local app status=0 log="${WORK}/logs/gate.txt"
+  app="$(app_path plain)"
+  if [[ -e "${VM_GATE_MARKER}" ]]; then
+    SUMMARY+=("SKIP the app's gate refuses without NTK_HOST: the run marker ${VM_GATE_MARKER} is there")
+    return
+  fi
+  env -u NTK_HOST "${app}/Contents/MacOS/${APP}" --load-only > "${log}" 2>&1 || status=$?
+  if [[ "${status}" -eq 3 ]] && grep -q '^SMOKE GATE ' "${log}" && ! grep -q '^SMOKE LOAD' "${log}"; then
+    record PASS "the app's gate refuses without NTK_HOST"
+  else
+    record FAIL "the app's gate refuses without NTK_HOST" "status ${status}; see ${log}"
+  fi
+}
+
 run_all() {
   require_vm
   local archs variant arch
@@ -402,6 +421,7 @@ run_all() {
     *) echo "Error: --arch is arm64, x86_64 or both." >&2; exit 2 ;;
   esac
   echo "[smoke] $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion)); built with $(cat "${WORK}/records/xcode.txt")"
+  app_gate
   for variant in "${VARIANTS[@]}"; do
     for arch in "${archs[@]}"; do
       run_variant "${variant}" "${arch}"
@@ -427,7 +447,7 @@ panel_share() {
   rm -f "${log}"
   touch "${log}"
   echo "[smoke] ${VARIANT}: choose one file in the open panel, then close the share picker without choosing a service."
-  LAUNCH_SECONDS=330 with_alarm open -W -n --stdout "${log}" --stderr "${log}" "${app}" --args --panel-share || status=$?
+  LAUNCH_SECONDS=330 with_alarm open -W -n --env NTK_HOST=vm --stdout "${log}" --stderr "${log}" "${app}" --args --panel-share || status=$?
   output="$(cat "${log}")"
   grep -E '^SMOKE ' <<<"${output}" || true
   if [[ "${status}" -eq 0 ]] && grep -q '^SMOKE RESULT PASS failures=0$' <<<"${output}" && ! grep -q '^SMOKE FAIL' <<<"${output}"; then

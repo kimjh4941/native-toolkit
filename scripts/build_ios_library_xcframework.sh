@@ -286,6 +286,102 @@ if [[ "${OUTPUT_PATH_SET}" == "false" && -z "${LIBRARY_VERSION}" ]]; then
   exit 1
 fi
 
+# Where this script may delete (the review v1 of macos-c-abi TB-9, A-1, applied to iOS). Every folder it replaces
+# (the archives, the xcframeworks, include/NativeToolkitC) is compared by its physical path, before anything is
+# written or deleted:
+# - never the repository, a folder that holds it, the home folder or a folder that holds it;
+# - inside the repository, only strictly inside dist/ or ios/Build/ (the sources, the projects, scripts/ and the
+#   rest are refused, symbolic links and .. included);
+# - an existing archive is replaced only when it is one (a folder with Info.plist, not a link), an existing output
+#   only when it is an xcframework, and an output's name ends in .xcframework.
+ROOT_PHYSICAL="$(cd -P -- "${ROOT_DIR}" && pwd -P)"
+
+guard_removal_target() {
+  local given=$1 what=$2 target area allowed=false
+  if ! target="$(physical_path "${given}")"; then
+    echo "Error: cannot resolve the ${what} ${given} to a physical path; give one without . or .. parts." >&2
+    exit 1
+  fi
+  if same_or_inside "${ROOT_PHYSICAL}" "${target}" || { [[ -n "${HOME:-}" && -d "${HOME}" ]] && same_or_inside "${HOME}" "${target}"; }; then
+    echo "Error: the ${what} ${given} is or holds the repository or the home folder; this script would delete it." >&2
+    exit 1
+  fi
+  if same_or_inside "${target}" "${ROOT_PHYSICAL}"; then
+    for area in "${ROOT_PHYSICAL}/dist" "${ROOT_PHYSICAL}/ios/Build"; do
+      if [[ -e "${area}" ]] && same_or_inside "${target}" "${area}" && ! [[ -e "${target}" && "${target}" -ef "${area}" ]]; then
+        allowed=true
+      elif [[ ! -e "${area}" && "${target}" == "${area}/"* ]]; then
+        allowed=true
+      fi
+    done
+    if [[ "${allowed}" != "true" ]]; then
+      echo "Error: the ${what} ${given} is inside the repository but not inside dist/ or ios/Build/; this script would delete it." >&2
+      exit 1
+    fi
+  fi
+}
+
+# A folder this script replaces: the name it must end in, and what an existing one must be (Info.plist in it).
+guard_bundle_target() {
+  local target=$1 suffix=$2 what=$3
+  if [[ "$(basename -- "${target}")" != *"${suffix}" ]]; then
+    echo "Error: the ${what} ${target} does not end in ${suffix}." >&2
+    exit 1
+  fi
+  guard_removal_target "${target}" "${what}"
+  if [[ -L "${target}" || ( -e "${target}" && ! -f "${target}/Info.plist" ) ]]; then
+    echo "Error: the ${what} ${target} exists and is not one this script made; it would be deleted." >&2
+    exit 1
+  fi
+}
+
+module_build_root() {
+  if [[ -n "${BUILD_DIR}" ]]; then
+    printf '%s' "$(resolve_root_path "${BUILD_DIR}")/$1"
+  else
+    printf '%s' "${ROOT_DIR}/ios/Build/$1"
+  fi
+}
+
+module_output_path() {
+  local prefix
+  prefix="$(resolve_xcframework_output_name "$1")"
+  if [[ "${OUTPUT_PATH_SET}" == "true" ]]; then
+    resolve_root_path "${OUTPUT_PATH}"
+  elif [[ -n "${OUTPUT_DIR}" ]]; then
+    printf '%s' "$(resolve_root_path "${OUTPUT_DIR}")/${prefix}-${LIBRARY_VERSION}.xcframework"
+  elif [[ "${CONFIGURATION}" == "debug" ]]; then
+    printf '%s' "${ROOT_DIR}/dist/${LIBRARY_VERSION}/ios/${prefix}-${LIBRARY_VERSION}-debug.xcframework"
+  else
+    printf '%s' "${ROOT_DIR}/dist/${LIBRARY_VERSION}/ios/${prefix}-${LIBRARY_VERSION}.xcframework"
+  fi
+}
+
+guard_archives() {
+  local root
+  root="$(module_build_root "$1")"
+  guard_bundle_target "${root}/$1-iOS.xcarchive" .xcarchive archive
+  guard_bundle_target "${root}/$1-Simulator.xcarchive" .xcarchive archive
+}
+
+# Checked before anything is written or deleted: every module that will be built (IosLibrary always when the capi
+# is, as its dependency) and every output.
+_GUARDED_MODULES=()
+for _m in "${MODULES[@]}"; do
+  _GUARDED_MODULES+=("${_m}")
+  [[ "${_m}" == "IosLibraryCApi" ]] && _GUARDED_MODULES+=("IosLibrary")
+done
+for _m in "${_GUARDED_MODULES[@]}"; do
+  guard_archives "${_m}"
+done
+for _m in "${MODULES[@]}"; do
+  _out="$(module_output_path "${_m}")"
+  guard_bundle_target "${_out}" .xcframework output
+  if [[ "${_m}" == "IosLibraryCApi" ]]; then
+    guard_removal_target "$(dirname -- "${_out}")/include/NativeToolkitC" "headers folder"
+  fi
+done
+
 XCODE_CONFIGURATION="Release"
 if [[ "${CONFIGURATION}" == "debug" ]]; then
   XCODE_CONFIGURATION="Debug"
@@ -475,6 +571,7 @@ for MODULE in "${BUILD_MODULES[@]}"; do
   fi
 
   echo "[clean] [${MODULE}] Cleaning previous archives"
+  guard_archives "${MODULE}"
   rm -rf "${MODULE_DEVICE_ARCHIVE_PATH}" "${MODULE_SIM_ARCHIVE_PATH}"
 
   echo "[archive] [${MODULE}] Building ${MODULE_SCHEME} (${XCODE_CONFIGURATION}) for iOS devices"
@@ -542,6 +639,7 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     exit 1
   fi
 
+  guard_bundle_target "${XCFRAMEWORK_TARGET}" .xcframework output
   mkdir -p "$(dirname -- "${XCFRAMEWORK_TARGET}")"
   rm -rf "${XCFRAMEWORK_TARGET}"
 
@@ -566,6 +664,7 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     # C ABI design part 1, 5.2). check_ios_dist.py compares it with the framework's Headers/.
     HEADERS_TARGET="$(dirname -- "${XCFRAMEWORK_TARGET}")/include/NativeToolkitC"
     guard_headers_target "${HEADERS_TARGET}"
+    guard_removal_target "${HEADERS_TARGET}" "headers folder"
     rm -rf "${HEADERS_TARGET:?}"
     mkdir -p "${HEADERS_TARGET}"
     cp "${HEADERS_SOURCE}/"*.h "${HEADERS_TARGET}/"

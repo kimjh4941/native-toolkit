@@ -10,6 +10,7 @@
 		AC5E00052F0B000100A1B2C3 /* MacLibrary.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AC5E001B2F0B000100A1B2C3 /* MacLibrary.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		AC5E00072F0B000100A1B2C3 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = AC5E00122F0B000100A1B2C3 /* main.m */; };
 		AC5E000A2F0B000100A1B2C3 /* Smoke.c in Sources */ = {isa = PBXBuildFile; fileRef = AC5E00142F0B000100A1B2C3 /* Smoke.c */; };
+		AC5E00F22F0B000100A1B2C3 /* VMGate.c in Sources */ = {isa = PBXBuildFile; fileRef = AC5E00F12F0B000100A1B2C3 /* VMGate.c */; };
 		AC5E000B2F0B000100A1B2C3 /* MacLibrary.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC5E001B2F0B000100A1B2C3 /* MacLibrary.xcframework */; };
 		AC5E00152F0B000100A1B2C3 /* MacLibraryCApi.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AC5E00062F0B000100A1B2C3 /* MacLibraryCApi.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		AC5E00162F0B000100A1B2C3 /* MacLibraryCApi.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC5E00062F0B000100A1B2C3 /* MacLibraryCApi.xcframework */; };
@@ -36,6 +37,8 @@
 		AC5E00082F0B000100A1B2C3 /* MacLibraryCApiSmoke.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacLibraryCApiSmoke.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AC5E00122F0B000100A1B2C3 /* main.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		AC5E00142F0B000100A1B2C3 /* Smoke.c */ = {isa = PBXFileReference; includeInIndex = 1; path = Smoke.c; sourceTree = "<group>"; };
+		AC5E00F12F0B000100A1B2C3 /* VMGate.c */ = {isa = PBXFileReference; includeInIndex = 1; path = VMGate.c; sourceTree = "<group>"; };
+		AC5E00F32F0B000100A1B2C3 /* VMGate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = VMGate.h; sourceTree = "<group>"; };
 		AC5E001B2F0B000100A1B2C3 /* MacLibrary.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; path = MacLibrary.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -85,6 +88,8 @@
 				AC5E00122F0B000100A1B2C3 /* main.m */,
 				AC5E00142F0B000100A1B2C3 /* Smoke.c */,
 				AC5E00042F0B000100A1B2C3 /* Smoke.h */,
+				AC5E00F12F0B000100A1B2C3 /* VMGate.c */,
+				AC5E00F32F0B000100A1B2C3 /* VMGate.h */,
 			);
 			name = MacLibraryCApiSmoke;
 			path = MacLibraryCApiSmoke;
@@ -157,6 +162,7 @@
 			files = (
 				AC5E00072F0B000100A1B2C3 /* main.m in Sources */,
 				AC5E000A2F0B000100A1B2C3 /* Smoke.c in Sources */,
+				AC5E00F22F0B000100A1B2C3 /* VMGate.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

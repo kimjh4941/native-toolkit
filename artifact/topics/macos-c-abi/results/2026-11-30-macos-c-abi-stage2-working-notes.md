@@ -803,6 +803,13 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 - smoke の app の関門（B-1 の後半）。`mac/` を変えてよくなった後に、`main` の通知の install と AppKit の前に、ランナーと同じ関門（`VMGate` の写し）を入れるのを推奨する
 - `build_ios_library_xcframework.sh` の `-o` も、出力を `rm -rf` で作り直す（A-1 と同じ種類。レビューの対象外）。同じ守りを入れるのを推奨する
 
+### 13.11 13.10 の残り 2 つ（親の指示。2026-11-30）
+
+- **smoke の app の関門**: `mac/MacLibraryCApiSmoke/MacLibraryCApiSmoke/VMGate.h`・`VMGate.c` を足し、`main` の最初（版の表示、`ntk_notification_install`、AppKit、引数の読みより前）で呼ぶ。VM でなければ 1 行を出して状態 3 で終わる（何もしない）。**`VMGate.swift` を byte で同じに入れることはしていない**: smoke は Swift のコードを持たない（第 2 部 12.4、企画 7 章。`build` の「needs no Swift library」もそれを照らす）ので、同じ規則の C の写しにした（事実の `kern.hv_vmm_present` が先で、1 でなければ印を開かない、`NTK_HOST=vm` か印、印は `O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC` の 1 つの記述子で `fstat`（普通のファイル・この利用者・128 バイトまで）、最大 129 バイト読む、1 行 `ntk-vm-gate <yyyymmddThhmmssZ-xxxxxx>`、最後の LF は 1 つまで・CR は断る）。ランナーの自己テスト（`test_run_mac_capi_smoke.py` の `SmokeGateTest`）で、5 つの Swift の写しが byte で同じことと、C の写しの定数・読み方・確かめの順・`main` で最初に呼ぶことを Swift の写しと比べる（コンパイルも実行もしない）。ランナーは自分の関門を通った後、app に `NTK_HOST=vm` を渡す（`--load-only` は環境、`open` は `--env`）。VM の `run` の始めに、印が無ければ、`NTK_HOST` なしで app が状態 3 で断ることも確かめる（印があれば SKIP と書く）
+- **`build_ios_library_xcframework.sh`**: A-1 と同じ守り。消して作り直す先（2 つの archive、xcframework、`include/NativeToolkitC`）を、書く・消す前に物理パスで照らす（リポジトリ・それを含む場所・ホームは断る、リポジトリの中は `dist/` と `ios/Build/` の厳密に内側だけ）。既にある archive と出力は、それであるとき（`Info.plist` を持つ、link でない）だけ消し、名前は `.xcarchive`・`.xcframework` で終わること。capi の依存の `IosLibrary` の archive も照らす。自己テストに 8 件
+- 確かめ: smoke の `build` を 26.6 と 26.3 で組み直し、どちらも 55 項目すべて PASS、警告 0（app が `sysctlbyname` を import する）。自己テスト `test_run_mac_capi_smoke` 15、`test_build_ios_library_xcframework` 17 が OK
+- VM で確かめること（13.7 に加えて）: `run` の始めの「the app's gate refuses without NTK_HOST」が PASS（印が無いとき）、`open --env` が効くこと（効かなければ「steps」が状態 3 で FAIL になる）
+
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
 対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
