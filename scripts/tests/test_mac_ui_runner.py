@@ -46,6 +46,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 
 # --- Guards: no real signal, process list, removal, LaunchServices or ssh from these tests -------------
@@ -1723,6 +1724,188 @@ class Baseline(unittest.TestCase):
 
     def test_the_estimate(self):
         self.assertEqual(r.estimate_seconds(["a", "b"], {"a": 10}, default=60, per_call=5), 80)
+
+
+class RemovedTests(unittest.TestCase):
+    """The table of tests removed on purpose (scripts/test_mac.baseline.removed.json): only a baseline being saved
+    reads it, only its tests may be missing, a listed test this tree has and any error of the table refuse the save,
+    for the sample's and the C ABI's profiles alike."""
+
+    OLD, GONE, KEPT = "MacLibraryTests/S/old", "MacLibraryTests/S/gone", "MacLibraryTests/S/kept"
+
+    def setUp(self):
+        self.addCleanup(r.apply_profile, "sample")
+        self.repo = pathlib.Path(tempfile.mkdtemp(prefix="ntk-removed."))
+        self.addCleanup(shutil.rmtree, self.repo, True)
+        (self.repo / "a.txt").write_text("a")
+        git(self.repo, "init", "-q")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "x")
+        self.head = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "HEAD"], capture_output=True,
+                                   text=True).stdout.strip()
+
+    def entry(self, test, **changes):
+        return dict({"test": test, "kind": "renamed", "reason": "renamed in 2.0.0", "replacement": self.KEPT,
+                     "commit": self.head}, **changes)
+
+    def write_table(self, folder, tests, name=None):
+        path = pathlib.Path(folder) / (name or r.removed_table_name())
+        path.write_text(json.dumps({"schema": 1, "tests": tests}) if isinstance(tests, list) else tests)
+        return path
+
+    def test_the_comparison_shows_an_allowed_removal_and_keeps_the_others_lost(self):
+        baseline = {self.OLD: "passed", self.GONE: "passed", self.KEPT: "passed"}
+        allowed = {self.OLD: self.entry(self.OLD)}
+        lines, lost = r.compare_with_baseline({self.KEPT: "passed"}, baseline, set(baseline), allowed_removed=allowed)
+        self.assertIn("removed=2", lines[0])
+        self.assertIn("removed allowed=1", lines[0])
+        self.assertIn(f"  REMOVED {self.OLD}: passed (did not run; allowed: renamed in {self.head[:8]}, now {self.KEPT})",
+                      lines)
+        self.assertEqual(lost, [self.GONE])
+        # Without the table (no --baseline) the removal is lost coverage, as before.
+        self.assertEqual(r.compare_with_baseline({self.KEPT: "passed"}, baseline, set(baseline))[1], [self.GONE, self.OLD])
+        # A listed test that skipped is still lost: the table allows a test that is not there, nothing else.
+        self.assertEqual(r.compare_with_baseline({self.KEPT: "passed", self.OLD: "skipped"}, baseline, set(baseline),
+                                                 allowed_removed=allowed)[1], [self.GONE, self.OLD])
+
+    def test_the_committed_table_is_well_formed(self):
+        table = r.load_removed_table(ROOT / "scripts" / "test_mac.baseline.removed.json")
+        self.assertEqual(len(table), 10)
+        for test, entry in table.items():
+            self.assertTrue(test.startswith("MacLibraryTests/"), test)
+            self.assertEqual(entry["replacement"] is None, entry["kind"] == "removed", test)
+
+    def test_a_malformed_table_is_refused_whole(self):
+        good = self.entry(self.OLD)
+        cases = {
+            "not json": "{",
+            "a list": "[]",
+            "no schema": json.dumps({"tests": [good]}),
+            "schema 2": json.dumps({"schema": 2, "tests": [good]}),
+            "another key": json.dumps({"schema": 1, "tests": [good], "x": 1}),
+            "entry not an object": [good, "x"],
+            "a key missing": [{k: v for k, v in good.items() if k != "reason"}],
+            "a key more": [dict(good, note="x")],
+            "kind": [self.entry(self.OLD, kind="deleted")],
+            "empty reason": [self.entry(self.OLD, reason=" ")],
+            "renamed without replacement": [self.entry(self.OLD, replacement=None)],
+            "moved without replacement": [self.entry(self.OLD, kind="moved", replacement=None)],
+            "replacement is the test": [self.entry(self.OLD, replacement=self.OLD)],
+            "replacement of another target": [self.entry(self.OLD, replacement="Other/S/t")],
+            "test of another target": [self.entry("Other/S/old")],
+            "test without a suite": [self.entry("MacLibraryTests")],
+            "short commit": [self.entry(self.OLD, commit=self.head[:8])],
+            "upper case commit": [self.entry(self.OLD, commit=self.head.upper())],
+            "listed twice": [good, self.entry(self.OLD, kind="moved")],
+        }
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(r.load_removed_table(pathlib.Path(d) / "none.json"), {})
+            for name, tests in cases.items():
+                with self.assertRaises(r.RunnerError, msg=name):
+                    r.load_removed_table(self.write_table(d, tests))
+            path = self.write_table(d, [good, self.entry(self.GONE, kind="removed", replacement=None)])
+            self.assertEqual(sorted(r.load_removed_table(path)), [self.GONE, self.OLD])
+            link = pathlib.Path(d) / "link.json"
+            link.symlink_to(path)
+            with self.assertRaises(r.RunnerError):
+                r.load_removed_table(link)
+
+    def test_a_listed_test_of_this_tree_a_missing_replacement_and_a_foreign_commit_are_problems(self):
+        baseline = {self.OLD: "passed", self.KEPT: "passed"}
+        table = {self.OLD: self.entry(self.OLD)}
+        self.assertEqual(r.removed_table_problems(table, {self.KEPT}, baseline, self.repo), [])
+        self.assertIn("is in this tree", " ".join(r.removed_table_problems(table, {self.KEPT, self.OLD}, baseline)))
+        self.assertIn("is not in this tree", " ".join(r.removed_table_problems(table, set(), baseline)))
+        foreign = {self.OLD: self.entry(self.OLD, commit="f" * 40)}
+        self.assertIn("not in HEAD's history", " ".join(r.removed_table_problems(foreign, {self.KEPT}, baseline, self.repo)))
+        # The plan's enumeration and the unit tests its calls expected are this tree too, not only the results.
+        plan = {"enumeration": [f"{r.UI_TARGET}/DialogUITests/testD1_x()"],
+                "unitInvocations": [{"target": "MacLibraryTests", "expected": [self.OLD]}]}
+        self.assertEqual(r.known_tests(plan, {self.KEPT: "passed"}),
+                         {self.KEPT, self.OLD, f"{r.UI_TARGET}/DialogUITests/testD1_x"})
+
+    def summary(self, profile, table, current, save=True):
+        """cmd_summary of a VM run of `profile` whose previous baseline passed OLD, GONE and KEPT (unit tests) and one UI
+        test; the checks of baseline_refusal but the lost and failed tests are out of the way."""
+        r.apply_profile(profile)
+        ui_key = "DialogUITests/testD1_x" if profile == "sample" else "DialogCApiUITests/testCD1_x"
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="ntk-removed-summary."))
+        self.addCleanup(shutil.rmtree, folder, True)
+        plan = {"schema": 1, "where": "vm26", "feature": None, "qualification": None, "allow": [], "excluded": [],
+                "unitExcluded": [], "enumeration": [f"{r.UI_TARGET}/{ui_key}()"], "selected": [],
+                "invocations": [{"stage": "ui", "expected": [ui_key]}],
+                "unitInvocations": [{"target": "MacLibraryTests", "onlyTesting": ["MacLibraryTests"],
+                                     "expected": sorted(current)}],
+                "head": self.head, "macTree": "b" * 64, "declarationsHash": None, "tablesHash": None,
+                "auditHash": None, "runnerFiles": {}}
+        if profile != "sample":
+            plan["profile"] = profile
+        records = [{"test": f"{r.UI_TARGET}/{ui_key}", "result": "passed"},
+                   {"test": f"{r.UI_TARGET}#fixture", "result": "passed"},
+                   {"test": f"{r.UI_TARGET}#buttonCoverage", "result": "passed"}] + \
+                  [{"test": t, "result": "passed"} for t in sorted(current)]
+        (folder / "plan.json").write_text(json.dumps(plan))
+        (folder / "environment.json").write_text(json.dumps({"os": "26.6.2"}))
+        (folder / "results.jsonl").write_text("".join(json.dumps(x) + "\n" for x in records))
+        baseline_path = folder / r.baseline_name("vm26", "26.6.2")
+        baseline_path.write_text(json.dumps({"createdAt": "2026-11-29T00:00:00+00:00", "results": {
+            f"{r.UI_TARGET}/{ui_key}": "passed", self.OLD: "passed", self.GONE: "passed", self.KEPT: "passed"}}))
+        if table is not None:
+            self.write_table(folder, table)
+        argv = ["--profile", profile, "summary", "--plan", str(folder / "plan.json"), "--environment",
+                str(folder / "environment.json"), "--results", str(folder / "results.jsonl"),
+                "--baseline-dir", str(folder), "--repo", str(self.repo)] + (["--save-baseline"] if save else [])
+        refusal = lambda env, plan, failed, dirty, executed, lost, records: "lost" if lost else ("failed" if failed else None)
+        out, self.err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.object(r, "baseline_refusal", refusal), \
+                unittest.mock.patch.object(r, "git_mac_changes", lambda repo: []), \
+                unittest.mock.patch.object(r, "snapshot_changed", lambda repo, plan: False), \
+                unittest.mock.patch.object(r, "runner_changed", lambda repo, plan: False), \
+                redirect_stdout(out), redirect_stderr(self.err):
+            code = r.main(argv)
+        saved = json.loads(baseline_path.read_text())
+        return code, out.getvalue(), saved
+
+    def test_the_save_allows_only_the_listed_tests_in_both_profiles(self):
+        for profile in ("sample", "capi"):
+            with self.subTest(profile=profile):
+                old, gone = self.entry(self.OLD), self.entry(self.GONE, kind="removed", replacement=None)
+                # Both missing tests listed: saved, the removals shown and named in the new baseline.
+                code, out, saved = self.summary(profile, [old, gone], {self.KEPT})
+                self.assertEqual(code, 0, out)
+                self.assertIn("[baseline] saved", out)
+                self.assertIn(f"  REMOVED {self.OLD}: passed (did not run; allowed: renamed", out)
+                self.assertEqual(sorted(saved["removedAllowed"]), [self.GONE, self.OLD])
+                self.assertNotIn(self.OLD, saved["results"])
+                # One missing test not listed: lost, refused as before.
+                code, out, saved = self.summary(profile, [old], {self.KEPT})
+                self.assertEqual(code, 1)
+                self.assertIn("[baseline] not saved: lost", out)
+                self.assertIn(f"  REMOVED {self.GONE}: passed (did not run)", out)
+                self.assertIn(self.GONE, saved["results"], "the previous baseline stays")
+                # No table: refused as before.
+                code, out, _ = self.summary(profile, None, {self.KEPT})
+                self.assertIn("[baseline] not saved: lost", out)
+                # A listed test that is in this tree: an error of the table.
+                code, out, _ = self.summary(profile, [old, gone], {self.KEPT, self.GONE})
+                self.assertEqual(code, 1)
+                self.assertIn("is listed as removed and is in this tree", out)
+                self.assertIn("[baseline] not saved: ", out)
+                # A malformed table: refused, nothing of it allowed.
+                code, out, _ = self.summary(profile, [old, dict(gone, kind="gone")], {self.KEPT})
+                self.assertEqual(code, 1)
+                self.assertIn("[baseline] not saved: ", out)
+                self.assertIn("kind must be one of", out)
+                self.assertNotIn("allowed:", out)
+                # Without --baseline the table is not read: the removals are lost coverage, as before.
+                code, out, _ = self.summary(profile, [old, gone], {self.KEPT}, save=False)
+                self.assertEqual(code, 1)
+                self.assertNotIn("allowed:", out)
+
+    def test_each_profile_reads_its_own_table(self):
+        self.assertEqual(r.removed_table_name(), "test_mac.baseline.removed.json")
+        r.apply_profile("capi")
+        self.assertEqual(r.removed_table_name(), "test_mac.capi-ui.baseline.removed.json")
 
 
 class Coverage(unittest.TestCase):

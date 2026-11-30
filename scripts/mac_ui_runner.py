@@ -2698,10 +2698,11 @@ def baseline_name(where, os_version):
 
 
 def compare_with_baseline(current, baseline_results, in_scope, current_excluded=None, baseline_excluded=None,
-                          current_runs=None, baseline_runs=None, baseline_totals=None):
+                          current_runs=None, baseline_runs=None, baseline_totals=None, allowed_removed=None):
     """(report lines, lost tests). changed / added / removed of the results, and the excluded set and
     reasons that changed (shown for review, never hidden: 6.3 "基準の条件"). A test of this run's
-    scope that passed in the baseline and now skipped or did not run is lost coverage."""
+    scope that passed in the baseline and now skipped or did not run is lost coverage, but for one
+    of `allowed_removed` (the table of removed tests, when a baseline is saved) that did not run."""
     lines, lost = [], []
     changed = sorted(t for t in current.keys() & baseline_results.keys() if current[t] != baseline_results[t])
     added = sorted(current.keys() - baseline_results.keys())
@@ -2712,9 +2713,17 @@ def compare_with_baseline(current, baseline_results, in_scope, current_excluded=
             lost.append(t)
     for t in added:
         lines.append(f"  ADDED {t}: {current[t]}")
-    out_of_scope = 0
+    out_of_scope = allowed = 0
     for t in removed:
         if t in in_scope:
+            entry = (allowed_removed or {}).get(t)
+            if entry is not None and baseline_results[t] == "passed":
+                # Removed on purpose, from the table of removed tests (`load_removed_table`): shown, not lost.
+                allowed += 1
+                now = f", now {entry['replacement']}" if entry["replacement"] else ""
+                lines.append(f"  REMOVED {t}: passed (did not run; allowed: {entry['kind']} in "
+                             f"{entry['commit'][:8]}{now})")
+                continue
             lines.append(f"  REMOVED {t}: {baseline_results[t]} (did not run)")
             if baseline_results[t] == "passed":
                 lost.append(t)
@@ -2751,8 +2760,109 @@ def compare_with_baseline(current, baseline_results, in_scope, current_excluded=
                     grown += 1
     header = (f"changed={len(changed)}, added={len(added)}, removed={len(removed) - out_of_scope}, "
               f"outside this run={out_of_scope}, excluded changed={len(excluded_changes)}, fewer runs={shrunk}, "
-              f"more runs={grown}")
+              f"more runs={grown}, removed allowed={allowed}")
     return [header] + lines, sorted(set(lost))
+
+
+# The tests removed on purpose since the previous baseline (renamed, moved or deleted with what they tested): when a
+# baseline is saved, and only then, a test of the table that passed in the previous baseline and is not in this tree
+# is not lost coverage. One table per profile, next to its baselines; a missing table is an empty one. Every entry
+# names the test, what happened to it, why, its replacement (none only for a test deleted with its subject) and the
+# commit that removed it, an ancestor of HEAD. A test of the table that is in this tree is an error of the table.
+REMOVED_KINDS = ("renamed", "moved", "removed")
+REMOVED_ENTRY_KEYS = {"test", "kind", "reason", "replacement", "commit"}
+_REMOVED_TEST = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(/[A-Za-z_][A-Za-z0-9_]*)+(\([A-Za-z0-9_:]*\))?")
+
+
+def removed_table_name():
+    return f"{BASELINE_PREFIX}.removed.json"
+
+
+def load_removed_table(path):
+    """{test: entry} of the table of removed tests at `path` ({} when there is none). Any error of its form raises
+    RunnerError: the whole table is refused, never the good entries kept."""
+    path = pathlib.Path(path)
+    if not os.path.lexists(path):
+        return {}
+    if path.is_symlink() or not path.is_file():
+        raise RunnerError(f"{path.name} is not a regular file")
+    try:
+        data = json.loads(_read(path))
+    except ValueError as error:
+        raise RunnerError(f"{path.name} is not JSON ({error})")
+    if not isinstance(data, dict) or set(data) != {"schema", "tests"} or data["schema"] != 1 \
+            or not isinstance(data["tests"], list):
+        raise RunnerError(f"{path.name} must be {{\"schema\": 1, \"tests\": [...]}}")
+    targets = (UI_TARGET,) + UNIT_TARGETS
+    table = {}
+    for number, entry in enumerate(data["tests"], 1):
+        where = f"{path.name} entry {number}"
+        if not isinstance(entry, dict) or set(entry) != REMOVED_ENTRY_KEYS:
+            raise RunnerError(f"{where}: the keys must be exactly {sorted(REMOVED_ENTRY_KEYS)}")
+        test, kind, replacement = entry["test"], entry["kind"], entry["replacement"]
+        if not isinstance(test, str) or not _REMOVED_TEST.fullmatch(test) or test.split("/", 1)[0] not in targets:
+            raise RunnerError(f"{where}: test must be a test of {', '.join(targets)}")
+        if test in table:
+            raise RunnerError(f"{where}: {test} is listed twice")
+        if kind not in REMOVED_KINDS:
+            raise RunnerError(f"{where}: kind must be one of {', '.join(REMOVED_KINDS)}")
+        if not isinstance(entry["reason"], str) or not entry["reason"].strip():
+            raise RunnerError(f"{where}: reason must be a non-empty string")
+        if replacement is None:
+            if kind != "removed":
+                raise RunnerError(f"{where}: a test {kind} names its replacement")
+        elif not isinstance(replacement, str) or not _REMOVED_TEST.fullmatch(replacement) \
+                or replacement.split("/", 1)[0] not in targets or replacement == test:
+            raise RunnerError(f"{where}: replacement must be null or another test of {', '.join(targets)}")
+        if not isinstance(entry["commit"], str) or not re.fullmatch(r"[0-9a-f]{40}", entry["commit"]):
+            raise RunnerError(f"{where}: commit must be a full commit hash")
+        table[test] = dict(entry)
+    return table
+
+
+def known_tests(plan, current):
+    """The tests this tree has, as far as the run knows them: its results, the UI enumeration and the unit tests
+    its calls expected."""
+    known = set(current)
+    known.update(f"{UI_TARGET}/{key_from_enumeration_id(i)}" for i in plan.get("enumeration", []))
+    for u in plan.get("unitInvocations", []):
+        known.update(u.get("expected", []))
+    return known
+
+
+def commit_in_history(repo, commit):
+    """Whether `commit` is HEAD or one of its ancestors in `repo`."""
+    return subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", commit, "HEAD"],
+                          capture_output=True).returncode == 0
+
+
+def removed_table_problems(table, known, baseline_results, repo=None):
+    """What is wrong with a table for this run: a listed test this tree has, the replacement of a test the table
+    allows now (one that was in the previous baseline and is not in this run) that this tree does not have, a
+    commit that is not in HEAD's history (`repo` None: not checked)."""
+    problems = []
+    for test, entry in sorted(table.items()):
+        if test in known:
+            problems.append(f"{test} is listed as removed and is in this tree")
+        if entry["replacement"] and test in baseline_results and test not in known \
+                and entry["replacement"] not in known:
+            problems.append(f"the replacement of {test}, {entry['replacement']}, is not in this tree")
+        if repo is not None and not commit_in_history(repo, entry["commit"]):
+            problems.append(f"the commit of {test}, {entry['commit'][:8]}, is not in HEAD's history")
+    return problems
+
+
+def removed_allowances(baseline_dir, plan, current, baseline_results, repo):
+    """(the table's entries a saved baseline allows, the table's refusal or None)."""
+    path = pathlib.Path(baseline_dir) / removed_table_name()
+    try:
+        table = load_removed_table(path)
+    except RunnerError as error:
+        return {}, str(error)
+    problems = removed_table_problems(table, known_tests(plan, current), baseline_results, repo)
+    if problems:
+        return {}, f"{path.name}: " + "; ".join(problems)
+    return table, None
 
 
 def in_run_scope(test, plan):
@@ -4125,15 +4235,19 @@ def cmd_summary(args):
     excluded_now = excluded_map(plan)
     baseline_path = pathlib.Path(args.baseline_dir) / baseline_name(plan["where"], env["os"])
     compare_path = baseline_path if baseline_path.is_file() else latest_baseline(args.baseline_dir, plan["where"])
-    lost = []
+    lost, allowed_removed, table_refusal = [], {}, None
     if compare_path is not None and compare_path != baseline_path:
         print(f"[baseline] none for this OS version; comparing with {compare_path.name} (another version)")
     if compare_path is not None:
         baseline = json.loads(_read(compare_path))
+        if args.save_baseline:
+            # Only a baseline being saved reads the table of removed tests; any error of it refuses the save.
+            allowed_removed, table_refusal = removed_allowances(args.baseline_dir, plan, current,
+                                                                baseline["results"], args.repo)
         in_scope = {t for t in baseline["results"] if in_run_scope(t, plan)}
         lines, lost = compare_with_baseline(current, baseline["results"], in_scope, excluded_now,
                                             baseline.get("excluded", {}) if plan["feature"] is None else None,
-                                            *runs_to_compare(results, baseline))
+                                            *runs_to_compare(results, baseline), allowed_removed=allowed_removed)
         print(f"[baseline] {compare_path.name}: {lines[0]}")
         for line in lines[1:]:
             print(line)
@@ -4145,7 +4259,8 @@ def cmd_summary(args):
     failed = failed or bool(lost)
     if args.save_baseline:
         executed = [t.split("/", 1)[1] for t in current if t.startswith(UI_TARGET + "/")]
-        refusal = baseline_refusal(env, plan, failed, bool(git_mac_changes(args.repo)), executed, lost, results)
+        refusal = table_refusal or baseline_refusal(env, plan, failed, bool(git_mac_changes(args.repo)), executed,
+                                                    lost, results)
         if refusal is None and snapshot_changed(args.repo, plan):
             refusal = "mac/ or HEAD changed after the run was planned (review v3: Codex A-4)"
         if refusal is None and runner_changed(args.repo, plan):
@@ -4162,7 +4277,12 @@ def cmd_summary(args):
             os.replace(baseline_path, dated)
             print(f"[baseline] the previous baseline is kept as {dated.name}")
         created = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-        _write_json(baseline_path, make_baseline(env, plan, current, durations, created, unit_runs(results)))
+        saved = make_baseline(env, plan, current, durations, created, unit_runs(results))
+        used = sorted(t for t in allowed_removed if t in baseline["results"] and t not in current)
+        if used:
+            # The removals this baseline accepted, named in it (the table may be trimmed later).
+            saved["removedAllowed"] = {t: allowed_removed[t] for t in used}
+        _write_json(baseline_path, saved)
         print(f"[baseline] saved {baseline_path.name}")
     return 1 if failed else 0
 

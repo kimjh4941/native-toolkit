@@ -221,6 +221,7 @@ a simulator it found shut down.
 |---|---|
 | `test_mac.sh` | The macOS unit tests and the sample's UI tests, in the qualified tart VM (`--where vm`) or, after the user approved the list, on this Mac (`--where mac`). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29) |
 | `test_mac.baseline.<vm\|mac>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (an earlier one is kept with its date) |
+| `test_mac.baseline.removed.json` | The tests removed on purpose since the previous baseline (renamed, moved, or deleted with what they tested): each with its reason, its replacement and the commit that removed it. Only `--baseline` reads it, and only these tests may be missing from the new run; a listed test that is still in the tree, or any error of the file, refuses the save (`test_mac.capi-ui.baseline.removed.json` for `--capi-ui`) |
 
 ```bash
 scripts/test_mac.sh --where vm                               # everything in the VM (no approval)
