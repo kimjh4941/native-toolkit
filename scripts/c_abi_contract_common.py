@@ -13,7 +13,10 @@ design part 2, 0.3). This module holds what does not depend on the OS:
               and the Common.h of any number of OSes against each other
               (Android C ABI design part 1, 5.2).
   dist        what every dist checker asks of the files it ships: none names
-              an absolute path of the machine that built it (builder_paths_in).
+              an absolute path of the machine that built it (builder_paths_in,
+              which says what it reads and so what it guarantees), no symbolic
+              link but the OS's own (link_problems), and a report that prints
+              no such path (redacted).
 
 Every function takes the paths it reads; nothing here knows where an OS keeps
 its files.
@@ -21,6 +24,8 @@ its files.
 
 import io
 import json
+import os
+import plistlib
 import re
 import zipfile
 from pathlib import Path
@@ -35,47 +40,171 @@ OS_ONLY_CONSTANTS = {"Windows": r"^NTK_SYSTEM_CODE_\w+$"}
 ENUM_VALUE = re.compile(r"(NTK_\w+)\s*=\s*(-?(?:0[xX][0-9A-Fa-f]+|\d+))[uU]?(?:\s*<<\s*(\d+))?")
 
 
-# The builder's machine in a shipped file: a home folder (whoever's: no user name is written here, on macOS
-# or on Windows), the temporary folders, as text and as a JSON string escapes them (the *.abi.json that library evolution
-# writes had the form \/Users\/<name>\/...). Read as bytes, so binaries count as strings would show them.
-BUILDER_PATHS = [re.compile(rb"/Users/[^/\s\"]"), re.compile(rb"\\/Users\\/"), re.compile(rb"/private/tmp/"),
-                 re.compile(rb"\\/private\\/tmp\\/"), re.compile(rb"/var/folders/"), re.compile(rb"\\/var\\/folders\\/"),
-                 # A Windows build's home folder (C:\Users\<name>\), and the same with JSON's doubled backslashes.
-                 re.compile(rb"[A-Za-z]:\\Users\\[^\\\s\"]"), re.compile(rb"[A-Za-z]:\\\\Users\\\\")]
+# What a shipped file must not name: an absolute path of the machine that built it. A home folder (whoever's:
+# no user name is written here), on macOS (/Users/<name>/) or on Windows (X:\Users\<name>\), and the temporary
+# folders (/private/tmp/, /var/folders/).
+#
+# What builder_paths_in reads (macos-c-abi TB-9 and its review v1, A-3), for every file and every archive entry:
+#   - the bytes as they are: UTF-8 or ASCII text, and the strings in binaries (Mach-O, ELF, PE, static
+#     libraries) as strings(1) would show them;
+#   - the same bytes as UTF-16 LE and BE (text with or without a BOM, and UTF-16 strings in binaries);
+#   - the text with its escapes undone: \/ and \uXXXX (JSON, full or mixed), and doubled backslashes;
+#   - the strings (keys and values) of a file that parses as JSON (UTF-8, UTF-8 with a BOM, UTF-16 with a
+#     BOM) or as a property list (XML or binary);
+#   - zip archives (AAR, JAR, NuGet) entry by entry, nested ones too, to _NESTED_DEPTH levels; an archive
+#     nested deeper, or one that cannot be read, fails rather than passes unread.
+# It does not decompress other formats (gzip, xz, compressed sections of a binary), decrypt, or decode other
+# text encodings: a path stored that way is outside what it guarantees.
+_TEXT_PATHS = [re.compile(r'/Users/[^/\s"]'), re.compile(r"/private/tmp/"), re.compile(r"/var/folders/"),
+               re.compile(r'[A-Za-z]:\\Users\\[^\\\s"]')]
+
+
+def _bytes_pattern(pattern, codec):
+    """A bytes pattern that finds the text pattern in one encoding (its literal parts encoded, its one
+    negated class as a negative lookahead of the encoded characters)."""
+    source = pattern.pattern
+    literal, negated = source, ""
+    if source.endswith("]") and "[^" in source:
+        literal, negated = source[:source.index("[^")], source[source.index("[^") + 2:-1]
+    text = re.sub(r"\\(.)", r"\1", literal)
+    encoded = b"".join(re.escape(ch.encode(codec)) for ch in text)
+    if negated:
+        excluded = {"/": "/", "\\\\": "\\", "\\s": None, '"': '"'}
+        alternatives = []
+        for token in re.findall(r'\\\\|\\s|.', negated):
+            value = excluded.get(token, token)
+            if value is None:
+                alternatives += [re.escape(ch.encode(codec)) for ch in " \t\r\n"]
+            else:
+                alternatives.append(re.escape(value.encode(codec)))
+        encoded += b"(?!" + b"|".join(alternatives) + b")" + (b".." if codec != "utf-8" else b".")
+    return re.compile(encoded, re.S)
+
+
+# The bytes patterns, as text and as JSON's escaped slashes, for the raw read (BUILDER_PATHS, kept for the
+# self-tests), and the same in UTF-16 LE and BE.
+BUILDER_PATHS = [_bytes_pattern(pattern, "utf-8") for pattern in _TEXT_PATHS] + [
+    re.compile(rb"\\/Users\\/"), re.compile(rb"\\/private\\/tmp\\/"), re.compile(rb"\\/var\\/folders\\/"),
+    re.compile(rb"[A-Za-z]:\\\\Users\\\\")]
+_UTF16_PATHS = [_bytes_pattern(pattern, codec) for pattern in _TEXT_PATHS for codec in ("utf-16-le", "utf-16-be")]
 # Archives a dist ships (AAR, JAR, NuGet): their entries are read too, as their compressed bytes hide them.
 _NESTED_DEPTH = 4
+# What one archive may expand to in all, so that a hostile archive cannot exhaust the memory; more fails.
+_EXPANDED_LIMIT = 2 * 1024 * 1024 * 1024
+
+
+def _names_in_text(text):
+    return any(pattern.search(text) for pattern in _TEXT_PATHS)
+
+
+def _unescaped(text):
+    """The text with JSON's escapes undone wherever they are (\\uXXXX, \\/) and doubled backslashes made one."""
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda match: chr(int(match.group(1), 16)), text)
+    previous = None
+    while previous != text:
+        previous, text = text, text.replace("\\/", "/").replace("\\\\", "\\")
+    return text
+
+
+def _strings_of(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, bytes):
+        return
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _strings_of(key)
+            yield from _strings_of(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _strings_of(item)
+
+
+def _structured_strings(data):
+    """The strings of data that parses as JSON or as a property list; [] otherwise."""
+    found = []
+    for codec in ("utf-8-sig", "utf-16"):
+        try:
+            text = data.decode(codec)
+        except UnicodeDecodeError:
+            continue
+        if codec == "utf-16" and not data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            continue
+        try:
+            found += list(_strings_of(json.loads(text)))
+            break
+        except ValueError:
+            pass
+    if data.startswith((b"bplist", b"<?xml", b"<!DOCTYPE plist", b"<plist", b"\xef\xbb\xbf<?xml")):
+        try:
+            found += list(_strings_of(plistlib.loads(data)))
+        except Exception:  # noqa: BLE001 - a file that looks like a plist and is not one is only text
+            pass
+    return found
 
 
 def names_builder_path(data):
-    """Whether bytes name an absolute path of the machine that built them."""
-    return any(pattern.search(data) for pattern in BUILDER_PATHS)
+    """Whether bytes name an absolute path of the machine that built them, in any of the readings above."""
+    if any(pattern.search(data) for pattern in BUILDER_PATHS) or any(pattern.search(data) for pattern in _UTF16_PATHS):
+        return True
+    if _names_in_text(_unescaped(data.decode("latin-1"))):
+        return True
+    for codec in ("utf-16-le", "utf-16-be"):
+        # Text in UTF-16 whose escapes are undone (a UTF-16 JSON with \/).
+        if b"\\\x00" in data or b"\x00\\" in data:
+            if _names_in_text(_unescaped(data[: len(data) // 2 * 2].decode(codec, errors="replace"))):
+                return True
+    return any(_names_in_text(_unescaped(text)) for text in _structured_strings(data))
 
 
-def _archive_hits(data, label, depth):
-    if depth > _NESTED_DEPTH or not zipfile.is_zipfile(io.BytesIO(data)):
+def _archive_hits(data, label, depth, budget):
+    if not zipfile.is_zipfile(io.BytesIO(data)):
         return []
+    if depth > _NESTED_DEPTH:
+        return [f"{label}: an archive nested deeper than {_NESTED_DEPTH} levels is not read"]
     hits = []
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             for entry in archive.infolist():
                 if entry.is_dir():
                     continue
+                budget[0] -= entry.file_size
+                if budget[0] < 0:
+                    return hits + [f"{label}: the archive expands to more than {_EXPANDED_LIMIT} bytes; not read"]
                 inner = archive.read(entry)
                 where = f"{label}!{entry.filename}"
                 if names_builder_path(inner):
                     hits.append(where)
-                hits += _archive_hits(inner, where, depth + 1)
-    except (zipfile.BadZipFile, OSError, RuntimeError) as error:
-        hits.append(f"{label}: cannot read the archive ({error})")
+                hits += _archive_hits(inner, where, depth + 1, budget)
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError, RuntimeError, NotImplementedError, EOFError, ValueError):
+        hits.append(f"{label}: cannot read the archive")
     return hits
 
 
+def _entries(folder):
+    """Every entry under folder, symbolic links not followed: (files, links) as paths."""
+    files, links = [], []
+    for directory, folders, names in os.walk(folder, followlinks=False):
+        for name in sorted(folders + names):
+            path = Path(directory) / name
+            if path.is_symlink():
+                links.append(path)
+            elif path.is_file():
+                files.append(path)
+    return sorted(files), sorted(links)
+
+
 def builder_paths_in(folder):
-    """(files, hits): the number of files read under folder (symbolic links are not followed) and the files,
-    or archive entries as <file>!<entry>, that name a path of the builder's machine. A hit names the file,
-    never the path found in it. A file that cannot be read is a hit too."""
-    files = sorted(path for path in folder.rglob("*") if path.is_file() and not path.is_symlink()) if folder.is_dir() else []
+    """(files, hits): the number of files read under folder (symbolic links are not followed: the text of each
+    link is read instead) and the files, links or archive entries (<file>!<entry>) that name a path of the
+    builder's machine. A hit names the file, never the path found in it. A file that cannot be read is a hit."""
+    if not folder.is_dir():
+        return 0, []
+    files, links = _entries(folder)
     hits = []
+    for path in links:
+        if names_builder_path(os.readlink(path).encode("utf-8", "surrogateescape")):
+            hits.append(f"{path.relative_to(folder)} (a symbolic link)")
     for path in files:
         label = str(path.relative_to(folder))
         try:
@@ -85,8 +214,43 @@ def builder_paths_in(folder):
             continue
         if names_builder_path(data):
             hits.append(label)
-        hits += _archive_hits(data, label, 1)
+        hits += _archive_hits(data, label, 1, [_EXPANDED_LIMIT])
     return len(files), hits
+
+
+def link_problems(folder, allowed):
+    """The symbolic links under folder that are not allowed: allowed(relative link, target text) says which are
+    (an OS's framework links). Any link whose target is absolute, leads out of folder, or is broken is a
+    problem whatever allowed says. Each problem names the link, never its target."""
+    if not folder.is_dir():
+        return [f"cannot read {folder.name}"]
+    root = folder.resolve()
+    problems = []
+    for path in _entries(folder)[1]:
+        relative = path.relative_to(folder)
+        target = os.readlink(path)
+        if os.path.isabs(target):
+            problems.append(f"{relative} is an absolute symbolic link")
+            continue
+        resolved = (path.parent / target).resolve()
+        if resolved != root and root not in resolved.parents:
+            problems.append(f"{relative} is a symbolic link out of the distributable")
+        elif not resolved.exists():
+            problems.append(f"{relative} is a broken symbolic link")
+        elif not allowed(relative, target):
+            problems.append(f"{relative} is a symbolic link the distributable does not have")
+    return problems
+
+
+def redacted(text, *named):
+    """text with each (path, label) of named replaced by its label, then any path of a builder's machine left
+    in it replaced by a placeholder: what a report prints when a check fails (review v1, B-5)."""
+    for path, label in named:
+        text = text.replace(str(path), label)
+    text = re.sub(r'/Users/[^/\s"\'),;]+', "/Users/<name>", text)
+    text = re.sub(r'[A-Za-z]:\\Users\\[^\\\s"\'),;]+', r"C:\\Users\\<name>", text)
+    text = re.sub(r'(/private/tmp|/var/folders)/[^\s"\'),;]+', r"\1/<...>", text)
+    return text
 
 
 class Report:

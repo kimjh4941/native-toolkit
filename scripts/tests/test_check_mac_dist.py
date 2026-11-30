@@ -15,6 +15,7 @@ to break, so the cases are skipped, unless NTK_REQUIRE_DIST_FIXTURE=1.
 Run: python3 -m unittest discover -s scripts/tests
 """
 
+import io
 import os
 import pathlib
 import plistlib
@@ -23,9 +24,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+import c_abi_contract_common as common  # noqa: E402
 import check_mac_dist  # noqa: E402
 
 CHECKER = ROOT / "scripts" / "check_mac_dist.py"
@@ -71,6 +74,99 @@ class BuilderPathReadingTest(unittest.TestCase):
         self.assertFalse(self.matches(b"/usr/lib/swift/libswiftCore.dylib @loader_path/../../.."))
         # A doc comment that names the folder in general is not a path of a machine.
         self.assertFalse(self.matches(b"the folder /Users/ holds the homes"))
+
+
+class BuilderPathFormsTest(unittest.TestCase):
+    """The readings of c_abi_contract_common.builder_paths_in (review v1 of TB-9, A-3 and B-2), on files in a
+    temporary folder: no build is needed."""
+
+    PATH = "/Users/someone/src/A.swift"
+
+    def hits(self, files):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name, data in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes(data)
+            return common.builder_paths_in(root)[1]
+
+    @staticmethod
+    def zipped(entries, compress=True):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED if compress else zipfile.ZIP_STORED) as archive:
+            for name, data in entries.items():
+                archive.writestr(name, data)
+        return buffer.getvalue()
+
+    def test_json_with_every_slash_escaped(self):
+        self.assertEqual(["a.json"], self.hits({"a.json": b'{"filePath":"\\u002fUsers\\u002fsomeone\\u002fA.swift"}'}))
+
+    def test_json_with_mixed_escapes(self):
+        self.assertEqual(["a.json"], self.hits({"a.json": b'{"filePath":"\\/Users/someone\\u002FA.swift"}'}))
+
+    def test_utf16_text_with_and_without_a_bom(self):
+        for codec, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff"), ("utf-16-le", b"")):
+            with self.subTest(codec=codec, bom=bool(bom)):
+                self.assertEqual(["a.txt"], self.hits({"a.txt": bom + self.PATH.encode(codec)}))
+
+    def test_utf16_json_with_escapes(self):
+        data = b"\xff\xfe" + '{"p": "\\/Users\\/someone\\/A.swift"}'.encode("utf-16-le")
+        self.assertEqual(["a.json"], self.hits({"a.json": data}))
+
+    def test_a_utf16_string_in_a_binary(self):
+        data = b"\xcf\xfa\xed\xfe" + bytes(64) + self.PATH.encode("utf-16-le") + bytes(8)
+        self.assertEqual(["a.bin"], self.hits({"a.bin": data}))
+
+    def test_binary_plists_ascii_and_not(self):
+        for path in (self.PATH, "/Users/s\u00f6meone/A.swift", "/Users/\u30b8\u30e7\u30f3/A.swift"):
+            with self.subTest(path=path):
+                data = plistlib.dumps({"BuildPath": path}, fmt=plistlib.FMT_BINARY)
+                self.assertEqual(["Build.plist"], self.hits({"Build.plist": data}))
+
+    def test_a_windows_home_folder(self):
+        self.assertEqual(["a.txt"], self.hits({"a.txt": b"C:\\Users\\someone\\src"}))
+        self.assertEqual(["b.json"], self.hits({"b.json": b'{"p": "C:\\\\Users\\\\someone"}'}))
+
+    def test_an_entry_of_a_compressed_zip(self):
+        data = self.zipped({"res/notes.json": b'{"p": "\\/Users\\/someone"}'})
+        self.assertEqual(["a.aar!res/notes.json"], self.hits({"a.aar": data}))
+
+    def test_a_nested_zip(self):
+        data = self.zipped({"classes.jar": self.zipped({"x/Build.plist": plistlib.dumps({"p": self.PATH},
+                                                                                         fmt=plistlib.FMT_BINARY)})})
+        self.assertEqual(["a.aar!classes.jar!x/Build.plist"], self.hits({"a.aar": data}))
+
+    def test_a_zip_nested_deeper_than_read_fails(self):
+        data = b"no path here"
+        for level in range(common._NESTED_DEPTH + 1):
+            data = self.zipped({f"level{level}.zip" if level else "notes.txt": data})
+        hits = self.hits({"a.zip": data})
+        self.assertEqual(1, len(hits), hits)
+        self.assertIn("nested deeper", hits[0])
+
+    def test_a_zip_that_cannot_be_read_fails(self):
+        data = bytearray(self.zipped({"notes.txt": b"x" * 4096}, compress=True))
+        start = data.index(b"notes.txt") + len(b"notes.txt")
+        data[start:start + 40] = b"\xff" * 40
+        hits = self.hits({"a.zip": bytes(data)})
+        self.assertTrue(hits and "cannot read" in hits[0], hits)
+
+    def test_a_symbolic_link_whose_text_names_a_home_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "link").symlink_to(self.PATH)
+            self.assertEqual(["link (a symbolic link)"], common.builder_paths_in(root)[1])
+
+    def test_what_is_not_a_builder_path(self):
+        files = {"a.txt": b"the folder /Users/ holds the homes; com.jonghyunkim.nativetoolkit; /usr/lib/swift",
+                 "b.txt": "the folder /Users/ holds".encode("utf-16-le"),
+                 "c.plist": plistlib.dumps({"k": "/System/Library/Frameworks"}, fmt=plistlib.FMT_BINARY)}
+        self.assertEqual([], self.hits(files))
+
+    def test_a_report_prints_no_builder_path(self):
+        text = common.redacted("missing in /Users/someone/x and C:\\Users\\someone\\y and /private/tmp/abc")
+        self.assertNotIn("someone", text)
+        self.assertNotIn("abc", text)
 
 
 @unittest.skipIf(VERSION is None and not REQUIRE_FIXTURE,
@@ -146,7 +242,7 @@ class MacDistCheckTest(unittest.TestCase):
         code, output = self.run_checker()
         self.assertEqual(0, code, output)
         self.assertEqual([], failures(output))
-        self.assertEqual(19, output.count("  OK   "), output)
+        self.assertEqual(20, output.count("  OK   "), output)
         self.assertIn("(104 symbols, 2 architectures)", output)
 
     def test_an_unknown_argument_is_a_usage_error(self):
@@ -221,7 +317,7 @@ class MacDistCheckTest(unittest.TestCase):
     def test_a_library_embedded_in_the_capi(self):
         # 1.x's UnityMacPlugin held its own MacLibrary.framework (plan 1.4); the capi must not (D-9).
         self.tool("ditto", str(self.framework(LIBRARY)), str(self.contents(CAPI) / "Frameworks" / "MacLibrary.framework"))
-        output = self.assert_only_among("dependencies", "swift", "signable")
+        output = self.assert_only_among("dependencies", "swift", "signable", "links")
         self.assertIn("it embeds", output)
 
     def test_an_import_that_runs_at_exit(self):
@@ -266,7 +362,7 @@ class MacDistCheckTest(unittest.TestCase):
         link = self.framework(CAPI) / "Modules"
         link.unlink()
         link.symlink_to("Versions/A/Modules")
-        self.assert_only_among("layout")
+        self.assert_only_among("layout", "links")
 
     def test_a_capi_whose_top_has_no_headers(self):
         (self.framework(CAPI) / "Headers").unlink()
@@ -357,6 +453,46 @@ class MacDistCheckTest(unittest.TestCase):
         sourceinfo.write_bytes(b"\x00\x01SOURCEINFO\x00/Users/someone/src/A.swift\x00")
         self.assert_only_among("paths")
 
+    def test_loose_headers_as_an_absolute_link_to_the_tree(self):
+        # Review v1, A-2: the same bytes, read through a link to the builder's tree.
+        shutil.rmtree(self.dist / "include" / "NativeToolkitC")
+        (self.dist / "include" / "NativeToolkitC").symlink_to(self.root / check_mac_dist.HEADERS_IN_TREE)
+        output = self.assert_only_among("links", "headers", "paths")
+        self.assertIn("FAIL links", output)
+        self.assertIn("FAIL headers", output)
+
+    def test_a_header_as_a_relative_link(self):
+        header = self.dist / "include" / "NativeToolkitC" / "Share.h"
+        header.unlink()
+        header.symlink_to("../../" + check_mac_dist.XCFRAMEWORK_NAME[CAPI] + f"-{VERSION}.xcframework/"
+                          + check_mac_dist.SLICE + "/MacLibraryCApi.framework/Headers/NativeToolkitC/Share.h")
+        self.assert_only_among("links", "headers")
+
+    def test_a_link_out_of_the_distributable(self):
+        (self.contents(LIBRARY) / "Resources" / "Notes").symlink_to("../../../../../../../outside")
+        output = self.assert_only_among("links", "signable")
+        self.assertIn("out of the distributable", output)
+
+    def test_a_broken_link_in_a_framework(self):
+        (self.contents(CAPI) / "Resources" / "Missing").symlink_to("Nothing")
+        output = self.assert_only_among("links", "signable")
+        self.assertIn("broken", output)
+
+    def test_a_resource_with_a_utf16_home_folder(self):
+        (self.contents(CAPI) / "Resources" / "Notes.txt").write_bytes(b"\xff\xfe" + "/Users/someone/src".encode("utf-16-le"))
+        self.assert_only_among("paths")
+
+    def test_a_binary_plist_resource_with_a_home_folder(self):
+        (self.contents(LIBRARY) / "Resources" / "Build.plist").write_bytes(
+            plistlib.dumps({"BuildRoot": "/Users/someone/src"}, fmt=plistlib.FMT_BINARY))
+        self.assert_only_among("paths")
+
+    def test_a_zip_resource_with_a_home_folder(self):
+        (self.contents(LIBRARY) / "Resources" / "Extra.zip").write_bytes(
+            BuilderPathFormsTest.zipped({"notes.json": b'{"p": "\\u002fUsers\\u002fsomeone"}'}))
+        output = self.assert_only_among("paths")
+        self.assertIn("Extra.zip!notes.json", output)
+
     def test_a_binary_that_names_a_home_folder(self):
         # A path inside the Mach-O (as strings would print it): here a run path, which the rpath check also fails.
         self.tool("install_name_tool", "-add_rpath", "/Users/someone/DerivedData/Build/Products/Release",
@@ -364,6 +500,9 @@ class MacDistCheckTest(unittest.TestCase):
         output = self.assert_only_among("paths", "rpath")
         self.assertIn("FAIL paths", output)
         self.assertIn("MacLibraryCApi.framework/Versions/A/MacLibraryCApi", output)
+        # Review v1, B-5: the rpath check's message does not print the path either.
+        self.assertNotIn("someone", output)
+        self.assertNotIn(str(self.root), output)
 
 
 if __name__ == "__main__":

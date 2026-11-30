@@ -17,8 +17,8 @@ set -euo pipefail
 #                --work is a folder that does not exist yet: the smoke's sources and the two xcframeworks are
 #                copied there and every variant is built there, ad hoc ("-", no key, no certificate, no team),
 #                so the build reaches nothing else of the repository. It runs nothing.
-#   run          in a VM that qualifies under agent-rules/device-testing.md (it refuses to run on a machine
-#                whose kern.hv_vmm_present is not 1), on a --work folder built by "build" and sent with tar over
+#   run          in a VM that qualifies under agent-rules/device-testing.md, on a --work folder built by "build"
+#                and sent with tar over
 #                ssh (scp -r would turn the frameworks' links into copies). It shows a window, an alert and
 #                writes a named pasteboard of its own; it reads no general pasteboard and sends nothing.
 #   panel-share  in the VM, the sandbox step of plan 7 (decisions 8.6): an open panel in which a person (or a
@@ -27,6 +27,16 @@ set -euo pipefail
 #   interface    on the host, builds only (part 2, 12.5): the Xcode DEVELOPER_DIR names (26.3) verifies the
 #                swiftinterface of the distributable's MacLibrary.framework for arm64 and x86_64, and compiles
 #                and links mac/MacLibraryCApiSmoke/InterfaceConsumer/consumer.swift against it. Runs nothing.
+#
+# The VM gate of run and panel-share (the form of the C ABI test apps' VMGate, and more): kern.hv_vmm_present is 1
+# and hw.model is a VirtualMac (facts; this Mac's are 0 and a Mac model), and the runner says so: NTK_HOST=vm, or
+# the run marker /private/tmp/ntk-vm-gate that scripts/test_mac.sh writes in the VM (a regular file of this user,
+# not a link, 128 bytes at most, its one line "ntk-vm-gate <run id>"). Which VM qualifies (no personal account, no
+# shared clipboard or folder, synthetic data only) is the VM keeper's check, as for test_mac.sh: the gate stops a
+# run on this Mac and on a machine nobody prepared. "vm-check" runs the gate alone (exit 0 or 96), for the
+# self-test; "entitlement --plist <file> --key <key>" prints how this script reads one entitlement (true, false,
+# missing or invalid), for the self-test too. The app itself does not check the gate (its Run in Xcode is not
+# refused); run it through this script only.
 #
 # The variants (part 2, 12.4: Hardened Runtime and the sandbox, Library Validation's positive and negative case):
 #   plain                  no Hardened Runtime, no sandbox                          expected to run
@@ -60,7 +70,7 @@ VARIANTS=(plain hardened hardened-dlv sandbox sandbox-hardened-dlv)
 LAUNCH_SECONDS="${NTK_SMOKE_LAUNCH_SECONDS:-120}"
 
 usage() {
-  sed -n '4,52p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '4,62p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 COMMAND="${1:-}"
@@ -69,12 +79,16 @@ DIST=""
 WORK=""
 ARCH="both"
 VARIANT="sandbox"
+PLIST=""
+KEY=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dist) DIST="${2:?--dist needs a value}"; shift 2 ;;
     --work) WORK="${2:?--work needs a value}"; shift 2 ;;
     --arch) ARCH="${2:?--arch needs a value}"; shift 2 ;;
     --variant) VARIANT="${2:?--variant needs a value}"; shift 2 ;;
+    --plist) PLIST="${2:?--plist needs a value}"; shift 2 ;;
+    --key) KEY="${2:?--key needs a value}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Error: unknown argument: $1" >&2; usage; exit 2 ;;
   esac
@@ -161,9 +175,13 @@ check_app() {
   else
     record FAIL "${variant} codesign --verify --deep --strict" "see records/${variant}/verify.txt"
   fi
-  # The effective entitlements and flags of the app (plan 7: what Library Validation was checked with).
-  entitlements="$(codesign -d --entitlements - --xml "${app}" 2>/dev/null || true)"
-  printf '%s\n' "${entitlements}" > "${records}/entitlements.plist"
+  # The effective entitlements and flags of the app (plan 7: what Library Validation was checked with). A value
+  # counts only when it is the boolean true (review v1, B-3); codesign's failure or a plist that cannot be read
+  # fails the check.
+  if ! codesign -d --entitlements - --xml "${app}" > "${records}/entitlements.plist" 2> /dev/null; then
+    record FAIL "${variant} entitlements and flags" "codesign -d --entitlements failed"
+    return
+  fi
   text="$(codesign -dv --verbose=4 "${app}" 2>&1 || true)"
   grep -E '^(Identifier|Format|CodeDirectory|Signature|TeamIdentifier|Runtime Version)' <<<"${text}" > "${records}/app-signature.txt" || true
   flags="$(grep -E '^CodeDirectory' <<<"${text}" | sed -E 's/.*flags=0x[0-9a-f]+\(([^)]*)\).*/\1/')"
@@ -172,12 +190,43 @@ check_app() {
   [[ "${variant}" == *-dlv ]] && want_dlv=1
   [[ "${variant}" == sandbox* ]] && want_sandbox=1
   [[ ",${flags}," == *",runtime,"* ]] && has_runtime=1
-  grep -q 'com.apple.security.cs.disable-library-validation' <<<"${entitlements}" && has_dlv=1
-  grep -q 'com.apple.security.app-sandbox' <<<"${entitlements}" && has_sandbox=1
-  if [[ "${want_runtime}${want_dlv}${want_sandbox}" == "${has_runtime}${has_dlv}${has_sandbox}" ]]; then
+  local dlv sandbox
+  dlv="$(entitlement_value "${records}/entitlements.plist" com.apple.security.cs.disable-library-validation)"
+  sandbox="$(entitlement_value "${records}/entitlements.plist" com.apple.security.app-sandbox)"
+  [[ "${dlv}" == "true" ]] && has_dlv=1
+  [[ "${sandbox}" == "true" ]] && has_sandbox=1
+  if [[ "${dlv}" == "invalid" || "${sandbox}" == "invalid" ]]; then
+    record FAIL "${variant} entitlements and flags" "the entitlements are not a property list of the expected types"
+  elif [[ "${want_runtime}${want_dlv}${want_sandbox}" == "${has_runtime}${has_dlv}${has_sandbox}" ]]; then
     record PASS "${variant} entitlements and flags" "runtime=${has_runtime} disable-library-validation=${has_dlv} sandbox=${has_sandbox}"
   else
     record FAIL "${variant} entitlements and flags" "runtime=${has_runtime} disable-library-validation=${has_dlv} sandbox=${has_sandbox}, wanted ${want_runtime}${want_dlv}${want_sandbox}"
+  fi
+}
+
+# One entitlement of a property list: true, false (a boolean false), missing (no such key, or an empty file:
+# codesign prints nothing for an app with no entitlements) or invalid (not a plist, or a value that is not a
+# boolean). The key is read whole (PlistBuddy separates key paths with ':', not with the key's dots).
+entitlement_value() {
+  local plist=$1 key=$2 value
+  if [[ ! -s "${plist}" ]]; then
+    echo missing
+    return
+  fi
+  if ! plutil -lint -s "${plist}" > /dev/null 2>&1; then
+    echo invalid
+    return
+  fi
+  if ! value="$(/usr/libexec/PlistBuddy -c "Print :${key}" "${plist}" 2> /dev/null)"; then
+    echo missing
+  elif [[ "${value}" == "true" || "${value}" == "false" ]]; then
+    if [[ "$(/usr/libexec/PlistBuddy -x -c "Print :${key}" "${plist}" 2> /dev/null)" == *"<${value}/>"* ]]; then
+      echo "${value}"
+    else
+      echo invalid
+    fi
+  else
+    echo invalid
   fi
 }
 
@@ -247,11 +296,34 @@ build() {
 
 # ---- run (VM only) -------------------------------------------------------------------------------
 
-require_vm() {
+VM_GATE_MARKER="/private/tmp/ntk-vm-gate"
+
+# The gate (see the top): the facts first, then the runner's word. Exits 96 when it does not hold.
+vm_gate() {
+  local refuse="Error: the smoke runs only in a VM that qualifies under agent-rules/device-testing.md"
   if [[ "$(/usr/sbin/sysctl -n kern.hv_vmm_present 2>/dev/null)" != "1" ]]; then
-    echo "Error: the smoke runs only in a VM that qualifies under agent-rules/device-testing.md (kern.hv_vmm_present is not 1)." >&2
+    echo "${refuse} (kern.hv_vmm_present is not 1)." >&2
     exit 96
   fi
+  case "$(/usr/sbin/sysctl -n hw.model 2>/dev/null)" in
+    VirtualMac*) ;;
+    *) echo "${refuse} (hw.model is not a VirtualMac)." >&2; exit 96 ;;
+  esac
+  if [[ "${NTK_HOST:-}" == "vm" ]]; then
+    return
+  fi
+  local marker="${VM_GATE_MARKER}" text
+  if [[ -f "${marker}" && ! -L "${marker}" && -O "${marker}" && "$(wc -c < "${marker}")" -le 128 ]] \
+      && text="$(cat "${marker}")" && [[ "${text}" =~ ^ntk-vm-gate\ [0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$ ]] \
+      && [[ "$(wc -l < "${marker}")" -le 1 ]]; then
+    return
+  fi
+  echo "${refuse} (neither NTK_HOST=vm nor the run marker ${marker})." >&2
+  exit 96
+}
+
+require_vm() {
+  vm_gate
   if [[ -z "${WORK}" || ! -f "${WORK}/summary-build.txt" ]]; then
     echo "Error: --work must be a folder that build made (no summary-build.txt)." >&2
     exit 2
@@ -427,6 +499,14 @@ case "${COMMAND}" in
   interface) interface ;;
   run) run_all ;;
   panel-share) panel_share ;;
+  vm-check) vm_gate; echo "the VM gate holds" ;;
+  entitlement)
+    if [[ -z "${PLIST}" || -z "${KEY}" ]]; then
+      echo "Error: entitlement needs --plist and --key." >&2
+      exit 2
+    fi
+    entitlement_value "${PLIST}" "${KEY}"
+    ;;
   -h|--help|"") usage; [[ -n "${COMMAND}" ]] && exit 0 || exit 2 ;;
   *) echo "Error: unknown command: ${COMMAND}" >&2; usage; exit 2 ;;
 esac

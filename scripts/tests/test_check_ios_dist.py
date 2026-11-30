@@ -219,7 +219,7 @@ class IosDistCheckTest(unittest.TestCase):
         code, output = self.run_checker()
         self.assertEqual(0, code, output)
         self.assertEqual([], failures(output))
-        self.assertEqual(19, output.count("  OK   "), output)
+        self.assertEqual(20, output.count("  OK   "), output)
         self.assertIn("(134 symbols, 2 architectures)", output)
 
     def test_an_unknown_argument_is_a_usage_error(self):
@@ -435,12 +435,36 @@ class IosDistCheckTest(unittest.TestCase):
         self.append(interface, "// built in /Users/someone/src\n")
         self.assert_only_among("paths")
 
+    def test_loose_headers_as_an_absolute_link_to_the_tree(self):
+        # macos-c-abi TB-9 review v1, A-2: the same bytes, read through a link to the builder's tree.
+        shutil.rmtree(self.dist / "include" / "NativeToolkitC")
+        (self.dist / "include" / "NativeToolkitC").symlink_to(self.root / check_ios_dist.HEADERS_IN_TREE)
+        self.assert_only_among("links", "paths")
+        self.assertIn("is an absolute symbolic link", self.run_checker()[1])
+
+    def test_a_header_as_a_relative_link(self):
+        header = self.dist / "include" / "NativeToolkitC" / "Share.h"
+        header.unlink()
+        header.symlink_to("Dialog.h")
+        self.assert_only_among("links", "headers")
+
+    def test_a_broken_link(self):
+        (self.framework("IosLibraryCApi", DEVICE) / "Missing").symlink_to("Nothing")
+        self.assert_only_among("links")
+
+    def test_a_resource_with_a_utf16_home_folder(self):
+        (self.framework("IosLibrary", DEVICE) / "Notes.txt").write_bytes(
+            b"\xff\xfe" + "/Users/someone/src".encode("utf-16-le"))
+        self.assert_only_among("paths")
+
     def test_a_binary_that_names_a_home_folder(self):
         # A path inside the Mach-O, as strings would print it.
         self.tool("install_name_tool", "-add_rpath", "/Users/someone/DerivedData/Build/Products/Release-iphoneos",
                   str(self.binary("IosLibraryCApi", DEVICE)))
         self.assert_only_among("paths")
-        self.assertIn("ios-arm64/IosLibraryCApi.framework/IosLibraryCApi", self.run_checker()[1])
+        output = self.run_checker()[1]
+        self.assertIn("ios-arm64/IosLibraryCApi.framework/IosLibraryCApi", output)
+        self.assertNotIn("someone", output)
 
 
 if __name__ == "__main__":

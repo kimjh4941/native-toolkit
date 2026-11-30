@@ -53,12 +53,22 @@ checks its own way:
               TeamIdentifier); no framework has a _CodeSignature folder
   headers     include/NativeToolkitC/, the capi's Headers/NativeToolkitC/ and
               the tree's headers are byte for byte the same
-  paths       no file names an absolute path of the machine that built it
-              (/Users/<any name>/, /private/tmp/, /var/folders/, as text or as
-              JSON escapes such as \/Users\/): every file is read as bytes,
-              binaries too (what strings would print), and interfaces, source
-              info and anything else that ships. The user name is not in this
-              file, and a failure names the file, never the path it found
+  links       every symbolic link in the folder is one a versioned framework
+              has (Versions/Current -> A, a top-level entry -> Versions/Current/
+              <same name>); an absolute link, a link out of the folder and a
+              broken one fail wherever they are, and the loose headers are files
+              (review v1 of TB-9, A-2)
+  paths       no file, link or archive entry names an absolute path of the
+              machine that built it (/Users/<any name>/, X:\Users\<any name>\,
+              /private/tmp/, /var/folders/). What is read, and so what is
+              guaranteed, is in c_abi_contract_common.builder_paths_in: the bytes
+              (binaries as strings would show them), the same as UTF-16 LE and
+              BE, the text with JSON's escapes undone, the strings of JSON and
+              property lists (XML and binary), and zip entries to a set depth
+              (deeper fails). No user name is in this file
+  report      a failure names files, never a path of the builder's machine: the
+              folder checked and the tree are printed as <dist> and <root>, and
+              any other such path as a placeholder (review v1, B-5)
 
 A file that cannot be read fails its check: a check that skips because its
 subject is missing reports agreement it never checked.
@@ -83,7 +93,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from c_abi_contract_common import BUILDER_PATHS, Report, builder_paths_in  # noqa: E402
+from c_abi_contract_common import BUILDER_PATHS, Report, builder_paths_in, link_problems, redacted  # noqa: E402
 from check_c_abi_contract_ios import check_symbols  # noqa: E402
 from check_ios_dist import (EXIT_REGISTRARS, SYSTEM_DEPENDENCY, architectures, build_version, dependencies,  # noqa: E402
                             folder_contents, imports, read_plist, run, signature_problems, version_key)
@@ -500,7 +510,7 @@ def check_headers(root, dist, version, rep):
         return
     copies = {"include/": dist / "include" / "NativeToolkitC",
               "Headers/": contents(dist, CAPI, version) / "Headers" / "NativeToolkitC"}
-    problems = []
+    problems = loose_header_links(dist)
     for label, folder in copies.items():
         copy = folder_contents(folder)
         if sorted(copy) != sorted(tree):
@@ -509,6 +519,35 @@ def check_headers(root, dist, version, rep):
             changed = [header for header in tree if copy[header] != tree[header]]
             if changed:
                 problems.append(f"{label} differs from the tree in {', '.join(changed)}")
+    rep.check(not problems, name, "; ".join(problems))
+
+
+def loose_header_links(dist):
+    """The loose headers must be files: include/, include/NativeToolkitC/ and each header (review v1, A-2)."""
+    include = dist / "include"
+    entries = [include, include / "NativeToolkitC"] + (sorted((include / "NativeToolkitC").iterdir())
+                                                       if (include / "NativeToolkitC").is_dir() else [])
+    return [f"{path.relative_to(dist)} is a symbolic link, not a file" for path in entries if path.is_symlink()]
+
+
+def framework_link(relative, target):
+    """Whether a link is one a versioned framework of this distributable has."""
+    parts = relative.parts
+    frameworks = [index for index, part in enumerate(parts) if part.endswith(".framework")]
+    if len(frameworks) != 1:
+        return False
+    module = parts[frameworks[0]][:-len(".framework")]
+    inside = parts[frameworks[0] + 1:]
+    if module not in TOP_LEVEL:
+        return False
+    if inside == ("Versions", "Current"):
+        return target == "A"
+    return len(inside) == 1 and inside[0] in TOP_LEVEL[module] and target == f"Versions/Current/{inside[0]}"
+
+
+def check_links(dist, rep):
+    name = "links: only the versioned frameworks' own relative links; none absolute, out of the folder or broken (A-2)"
+    problems = link_problems(dist, framework_link) + loose_header_links(dist)
     rep.check(not problems, name, "; ".join(problems))
 
 
@@ -560,7 +599,7 @@ def main(argv):
     # xcframework's name.
     versions = capi_versions(dist) if dist.is_dir() else []
     version = versions[0] if len(versions) == 1 else "?"
-    rep = Report(f"macOS distribution {label} (library {version})")
+    rep = Report(redacted(f"macOS distribution {label} (library {version})", (dist, "<dist>"), (root, "<root>")))
     rep.check(len(versions) == 1, f"files: one {XCFRAMEWORK_NAME[CAPI]}-<version>.xcframework tells the library version",
               f"found {versions} in {dist}")
     check_files(dist, version, rep)
@@ -577,7 +616,10 @@ def main(argv):
     check_version(root, dist, version, rep)
     check_signature(dist, version, rep)
     check_headers(root, dist, version, rep)
+    check_links(dist, rep)
     check_paths(dist, rep)
+    # No line prints a path of the builder's machine (B-5).
+    rep.lines = [redacted(line, (dist, "<dist>"), (root, "<root>")) for line in rep.lines]
     return 0 if rep.dump() else 1
 
 

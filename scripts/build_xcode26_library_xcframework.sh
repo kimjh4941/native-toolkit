@@ -275,6 +275,113 @@ for _m in "${MODULES[@]}"; do
   fi
 done
 
+# Where this script may delete (review v1 of TB-9, A-1). Every folder it replaces (the build roots, the
+# xcframeworks, include/NativeToolkitC) is compared by its physical path, before anything is written or deleted:
+# - never the repository, a folder that holds it, the home folder or a folder that holds it;
+# - inside the repository, only strictly inside dist/ or mac/Build/ (the sources, the projects, scripts/ and the
+#   rest are refused, symbolic links and .. included);
+# - an existing build root is replaced only when it carries this script's mark, or holds nothing but what this
+#   script writes there (DerivedData and the scheme's archive); an existing xcframework only when it is one.
+BUILD_ROOT_MARK=".ntk-xcframework-build-root"
+
+guard_removal_target() {
+  local given=$1 what=$2 target
+  if ! target="$(physical_path "${given}")"; then
+    echo "Error: cannot resolve the ${what} ${given} to a physical path; give one without . or .. parts." >&2
+    exit 1
+  fi
+  if same_or_inside "${ROOT_DIR}" "${target}" || { [[ -n "${HOME:-}" && -d "${HOME}" ]] && same_or_inside "${HOME}" "${target}"; }; then
+    echo "Error: the ${what} ${given} is or holds the repository or the home folder; this script would delete it." >&2
+    exit 1
+  fi
+  if same_or_inside "${target}" "${ROOT_DIR}"; then
+    local area allowed=false
+    for area in "${ROOT_DIR}/dist" "${ROOT_DIR}/mac/Build"; do
+      if [[ -e "${area}" ]] && same_or_inside "${target}" "${area}" && ! [[ -e "${target}" && "${target}" -ef "${area}" ]]; then
+        allowed=true
+      elif [[ ! -e "${area}" && "${target}" == "${area}/"* ]]; then
+        allowed=true
+      fi
+    done
+    if [[ "${allowed}" != "true" ]]; then
+      echo "Error: the ${what} ${given} is inside the repository but not inside dist/ or mac/Build/; this script would delete it." >&2
+      exit 1
+    fi
+  fi
+}
+
+guard_build_root() {
+  local root=$1 scheme=$2 entry
+  guard_removal_target "${root}" "build folder"
+  if [[ -L "${root}" || ( -e "${root}" && ! -d "${root}" ) ]]; then
+    echo "Error: the build folder ${root} is not a folder this script made." >&2
+    exit 1
+  fi
+  if [[ -d "${root}" && ! -f "${root}/${BUILD_ROOT_MARK}" ]]; then
+    while IFS= read -r entry; do
+      case "${entry}" in
+        DerivedData|"${scheme}-macOS.xcarchive"|.DS_Store) ;;
+        *)
+          echo "Error: the build folder ${root} holds ${entry}, which this script did not write; it would be deleted. Give an empty or new --build-dir." >&2
+          exit 1
+          ;;
+      esac
+    done < <(ls -A "${root}")
+  fi
+}
+
+guard_xcframework_target() {
+  local target=$1
+  if [[ "$(basename -- "${target}")" != *.xcframework ]]; then
+    echo "Error: the output ${target} does not end in .xcframework." >&2
+    exit 1
+  fi
+  guard_removal_target "${target}" "output"
+  if [[ -L "${target}" || ( -e "${target}" && ! -f "${target}/Info.plist" ) ]]; then
+    echo "Error: the output ${target} exists and is not an xcframework; it would be deleted." >&2
+    exit 1
+  fi
+}
+
+module_build_root() {
+  if [[ -n "${BUILD_DIR}" ]]; then
+    printf '%s' "$(resolve_root_path "${BUILD_DIR}")/$1"
+  else
+    printf '%s' "${ROOT_DIR}/mac/Build/$1"
+  fi
+}
+
+module_output_path() {
+  local prefix
+  prefix="$(resolve_xcframework_output_name "$1")"
+  if [[ "${OUTPUT_PATH_SET}" == "true" ]]; then
+    resolve_root_path "${OUTPUT_PATH}"
+  elif [[ -n "${OUTPUT_DIR}" ]]; then
+    printf '%s' "$(resolve_root_path "${OUTPUT_DIR}")/${prefix}-${LIBRARY_VERSION}.xcframework"
+  elif [[ "${CONFIGURATION}" == "debug" ]]; then
+    printf '%s' "${ROOT_DIR}/dist/${LIBRARY_VERSION}/mac/${prefix}-${LIBRARY_VERSION}-debug.xcframework"
+  else
+    printf '%s' "${ROOT_DIR}/dist/${LIBRARY_VERSION}/mac/${prefix}-${LIBRARY_VERSION}.xcframework"
+  fi
+}
+
+# Checked before anything is written or deleted: every module that will be built (MacLibrary always, as the
+# capi's dependency) and every output.
+_GUARDED_MODULES=("MacLibrary")
+for _m in "${MODULES[@]}"; do
+  [[ "${_m}" == "MacLibraryCApi" ]] && _GUARDED_MODULES+=("MacLibraryCApi")
+done
+for _m in "${_GUARDED_MODULES[@]}"; do
+  guard_build_root "$(module_build_root "${_m}")" "${_m}"
+done
+for _m in "${MODULES[@]}"; do
+  _out="$(module_output_path "${_m}")"
+  guard_xcframework_target "${_out}"
+  if [[ "${_m}" == "MacLibraryCApi" ]]; then
+    guard_removal_target "$(dirname -- "${_out}")/include/NativeToolkitC" "headers folder"
+  fi
+done
+
 # Map script configuration to Xcode configuration.
 XCODE_CONFIGURATION="Release"
 [[ "${CONFIGURATION}" == "debug" ]] && XCODE_CONFIGURATION="Debug"
@@ -428,12 +535,10 @@ for MODULE in "${BUILD_MODULES[@]}"; do
       exit 1
       ;;
   esac
-  MODULE_BUILD_ROOT="${ROOT_DIR}/mac/Build/${MODULE}"
-  if [[ -n "${BUILD_DIR}" ]]; then
-    MODULE_BUILD_ROOT="$(resolve_root_path "${BUILD_DIR}")/${MODULE}"
-  fi
+  MODULE_BUILD_ROOT="$(module_build_root "${MODULE}")"
 
-  # Implicit modules are built only as dependencies: no project change, no xcframework output.
+  # An implicit module is built only as a dependency: its build number is not incremented and it has no
+  # xcframework output. (MARKETING_VERSION is written into both projects above, implicit or not.)
   _is_implicit=false
   for _im in ${_IMPLICIT_MODULES[@]+"${_IMPLICIT_MODULES[@]}"}; do
     [[ "${_im}" == "${MODULE}" ]] && _is_implicit=true && break
@@ -472,8 +577,10 @@ for MODULE in "${BUILD_MODULES[@]}"; do
 
   # Clean previous build artifacts.
   echo "[clean] [${MODULE}] Cleaning previous build root"
+  guard_build_root "${MODULE_BUILD_ROOT}" "${MODULE_SCHEME}"
   rm -rf "${MODULE_BUILD_ROOT}"
   mkdir -p "${MODULE_BUILD_ROOT}"
+  : > "${MODULE_BUILD_ROOT}/${BUILD_ROOT_MARK}"
 
   # Archive the macOS framework (arm64 and x86_64: the Release default of generic/platform=macOS).
   echo "[archive] [${MODULE}] Building ${MODULE_SCHEME} (${XCODE_CONFIGURATION}) for macOS (min ${MINIMUM_MACOS})"
@@ -515,19 +622,8 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     exit 1
   fi
 
-  if [[ "${OUTPUT_PATH_SET}" == "true" ]]; then
-    MODULE_OUTPUT_PATH="${OUTPUT_PATH}"
-  elif [[ -n "${OUTPUT_DIR}" ]]; then
-    MODULE_OUTPUT_PATH="$(resolve_root_path "${OUTPUT_DIR}")/$(resolve_xcframework_output_name "${MODULE}")-${LIBRARY_VERSION}.xcframework"
-  else
-    OUTPUT_PREFIX="$(resolve_xcframework_output_name "${MODULE}")"
-    if [[ "${CONFIGURATION}" == "debug" ]]; then
-      MODULE_OUTPUT_PATH="dist/${LIBRARY_VERSION}/mac/${OUTPUT_PREFIX}-${LIBRARY_VERSION}-debug.xcframework"
-    else
-      MODULE_OUTPUT_PATH="dist/${LIBRARY_VERSION}/mac/${OUTPUT_PREFIX}-${LIBRARY_VERSION}.xcframework"
-    fi
-  fi
-  XCFRAMEWORK_TARGET="$(resolve_root_path "${MODULE_OUTPUT_PATH}")"
+  XCFRAMEWORK_TARGET="$(module_output_path "${MODULE}")"
+  guard_xcframework_target "${XCFRAMEWORK_TARGET}"
 
   # create-xcframework copies the framework with its symbolic links; the output is not copied again (the
   # rsync -aL of 1.x turned every link into a copy, and codesign --verify failed on the result).
@@ -553,6 +649,7 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     # compares it with the framework's Headers/NativeToolkitC/.
     HEADERS_TARGET="$(dirname -- "${XCFRAMEWORK_TARGET}")/include/NativeToolkitC"
     guard_headers_target "${HEADERS_TARGET}"
+    guard_removal_target "${HEADERS_TARGET}" "headers folder"
     rm -rf "${HEADERS_TARGET:?}"
     mkdir -p "${HEADERS_TARGET}"
     cp "${HEADERS_SOURCE}/"*.h "${HEADERS_TARGET}/"
