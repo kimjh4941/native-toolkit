@@ -619,6 +619,25 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 監査表: `treeHash` を `52a38708…` に取り直し、review は null。仮のレビューで問題 0、41 の suite
 - 確かめ: build-for-testing（`MacLibrary` と `MacLibraryExample` の 26.6 と 26.3、`MacLibraryCApi` の arm64・TSan）がエラー 0・警告 0。`test_mac_ui_runner` 232 件が通る
 
+### 12.6 TB-6・TB-7 の VM の回（「TB-6 の VM」）で見つかった 2 つ
+
+**CP1（ライブラリの誤り）**
+
+- 原因: system は「許可しない」を `granted == false` と `UNError.notificationsNotAllowed`（`UNErrorDomain` 1）の組で返す（MM-13 の測りのとおり）。`NotificationRepositoryImpl.requestAuthorization` が error を先に見るので、新しい口でも `permissionRequestFailed` になり、C では 20 だった
+- 1.x の確かめ: 1.x の repository（`0e78cb5f`）も error を先に見て、この組を `permissionRequestFailed` で返していた。今の口と deprecated の helper はこのまま（K-9）
+- 直し: repository の写しを純粋な `requestResult(granted:error:)`（internal）に切り出した（振る舞いは同じ）。新しい口の答えを `MacNotificationManager.newRequestAnswer`（internal）にし、`permissionDenied` と、`permissionRequestFailed` の `UNErrorDomain` 1 を `.success(false)` にする。ほかの失敗は今のまま。center は差し替えられない型なので、`granted == false` は「repository が error を返すのは system が error を付けたときだけ」で照らす（試験は純粋な関数と偽の repository）
+- Swift のテスト: 1b の期待（新しい口で `UNErrorDomain` 1 は失敗）を `false` に改め、ほかの error 2 つは失敗のまま。`theSystemsDenialIsFalseOnlyForTheNewRequest`: `requestResult` の 4 つの組と、その結果を偽の repository に入れた新しい口・今の口
+- swiftinterface: 26.3 の Release で組み直し、`MacLibrary-after-2-tb0b.swiftinterface` と差なし（公開の口は変わらない。新しいファイルは作っていない）
+- Swift の設計書の 8.5.7 の表と 20 章の履歴。監査表: `NotificationOperationTests` の理由に 1 文、`treeHash` を `d9ba601b…` に、review は null。仮のレビューで問題 0、41 の suite
+- VM で確かめる: `MacLibraryTests`、`--capi-ui` の CP1（`granted=0`、`status=1`、拒否の後の `showImmediate` が `error=10`）
+
+**UI テストのアプリの窓の幅**
+
+- 原因: 結果の行（`ResultLine.field`）が文字の長さで幅を決め、長い行で窓が 1167〜1200 に広がり、VM の 1024×768 の画面の外に出た
+- 直し: 結果の行の幅を 960 に決め、1 行で末尾を切る（`byTruncatingTail`。圧縮の抵抗を低く）。窓は `contentMinSize`・`contentMaxSize` を 1000×520 にして大きさを変えない。UI テストは結果の行のアクセシビリティの値（`value`）を読むので、`add` で `setAccessibilityValue` に全文を置く（画面で切れても値は全文）。Support と試験は変えていない
+- 確かめ: build-for-testing（`MacLibraryCApiUITestApp`、`MacLibraryCApi` の arm64・TSan、`MacLibrary` と `MacLibraryExample` の 26.6 と 26.3）がエラー 0・警告 0、`check-sources`（capi）、`test_mac_ui_runner` 232 件
+- VM で確かめる: `--capi-ui` の全件の間、窓が 1000 のままであること（長い行の CN1 の JSON、CC1、CP1）
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

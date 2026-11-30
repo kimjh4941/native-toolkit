@@ -63,6 +63,9 @@ final class UITestAppDelegate: NSObject, NSApplicationDelegate {
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "MacLibraryCApiUITestApp"
         window.contentView = stack
+        // The window keeps its size whatever a line says (TB-6's VM runs: a long result line widened it past the display).
+        window.contentMinSize = NSSize(width: 1000, height: 520)
+        window.contentMaxSize = NSSize(width: 1000, height: 520)
         window.center()
         window.makeKeyAndOrderFront(nil)
         self.window = window
