@@ -524,7 +524,7 @@ final class SupportRuleTests: SampleUITestCase {
         let banner = Self.g("R", 664, 46, 344, 73), lit = Self.g("", 658, 42, 350, 77)
         XCTAssertEqual(after(others + [banner], others + [lit], press: .body, os: 26), .clear)
         XCTAssertEqual(after(others + [banner], others + [lit], press: .menuItem, os: 26), .clear)
-        XCTAssertEqual(after(others + [banner], others + [lit], press: .body, os: 15), .cannotTell)
+        XCTAssertEqual(after(others + [banner], others + [lit], press: .body, os: 15), .clear)   // 15's closing root for a body press (6de3b529)
         XCTAssertEqual(after(others + [banner], others + [lit], press: .options, os: 26), .cannotTell)
         XCTAssertEqual(after(others + [banner], others + [Self.g("", 657, 42, 351, 77)], press: .body, os: 26), .cannotTell)
         XCTAssertEqual(after(others + [banner], others + [Self.g("", 658, 42, 350, 77, in: "X")], press: .body, os: 26), .cannotTell)
