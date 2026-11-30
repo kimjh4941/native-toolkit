@@ -71,7 +71,7 @@ MAC = {
     # Part 2 counts its behaviours itself; nothing is read from a README.
     "README": None,
     # The public API after TB-0 and its review v1, the baseline part 2 cites (12.3).
-    "SWIFT_INTERFACE": "artifact/topics/macos-c-abi/results/swiftinterface/MacLibrary-after-2-tb0-review-v1.swiftinterface",
+    "SWIFT_INTERFACE": "artifact/topics/macos-c-abi/results/swiftinterface/MacLibrary-after-2-tb0b.swiftinterface",
     "CAPI": _CAPI,
     "FRAMEWORK": "MacLibraryCApi",
     "INCLUDE": NUMBER_OSES["macOS"][0],

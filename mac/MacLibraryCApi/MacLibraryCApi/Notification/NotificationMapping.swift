@@ -217,22 +217,19 @@ enum NotificationMapping {
 
     /// 11.2. A failure that is not a `NotificationDomainError` is UNKNOWN. Only the value is logged: the payloads hold
     /// reasons and the system's detail.
-    static func error(for failure: any Error, categoryChange: Bool = false) -> ntk_notification_error {
+    static func error(for failure: any Error) -> ntk_notification_error {
         guard let failure = failure as? NotificationDomainError else {
             CApiLog.notification.error("[error] not a NotificationDomainError: UNKNOWN")
             return ntk_notification_error(NTK_NOTIFICATION_ERROR_UNKNOWN)
         }
-        return error(for: failure, categoryChange: categoryChange)
+        return error(for: failure)
     }
 
     /// The table of 11.2, by the case (`errorCode`), never by the reason's text.
     ///
-    /// `invalidCategory` is two rows (MP2-16 (4)): INVALID_PARAMETER for the check, STORAGE_FAILED for "not read
-    /// back". `categoryChange` is true for the completion of `register_category_async` and `remove_category_async`:
-    /// their entries refuse every category and identifier the library's check refuses (an id of 1 to 64 characters,
-    /// the same count as the library's), so an `invalidCategory` there is the read-back that did not show the change.
-    /// MP2-23's `isCategoryNotReadBack` (TB-0b) is not in `MacLibrary` yet; this is the receiver's stand-in until it is.
-    static func error(for failure: NotificationDomainError, categoryChange: Bool = false) -> ntk_notification_error {
+    /// `invalidCategory` is two rows (MP2-16 (4)): STORAGE_FAILED when the library says the change was written but not
+    /// read back (`isCategoryNotReadBack`, MP2-23), INVALID_PARAMETER for its check. The reason's text is not compared.
+    static func error(for failure: NotificationDomainError) -> ntk_notification_error {
         let value: Int
         switch failure.errorCode {
         case 1001: value = NTK_NOTIFICATION_ERROR_NOT_SUPPORTED            // unsupportedOS
@@ -244,7 +241,7 @@ enum NotificationMapping {
         case 1101: value = NTK_NOTIFICATION_ERROR_INVALID_PARAMETER        // invalidContent
         case 1102: value = NTK_NOTIFICATION_ERROR_INVALID_PARAMETER        // invalidTrigger
         case 1103:                                                         // invalidCategory
-            value = categoryChange ? NTK_NOTIFICATION_ERROR_STORAGE_FAILED : NTK_NOTIFICATION_ERROR_INVALID_PARAMETER
+            value = failure.isCategoryNotReadBack ? NTK_NOTIFICATION_ERROR_STORAGE_FAILED : NTK_NOTIFICATION_ERROR_INVALID_PARAMETER
         case 1105: value = NTK_NOTIFICATION_ERROR_INVALID_PARAMETER        // invalidUserInfo
         case 1201: value = NTK_NOTIFICATION_ERROR_ADD_REQUEST_FAILED       // addFailed
         case 1204: value = NTK_NOTIFICATION_ERROR_SET_BADGE_COUNT_FAILED   // setBadgeFailed
@@ -253,7 +250,7 @@ enum NotificationMapping {
             CApiLog.notification.error("[error] an errorCode this version does not know: \(failure.errorCode, privacy: .public)")
             value = NTK_NOTIFICATION_ERROR_UNKNOWN
         }
-        CApiLog.notification.debug("[error] errorCode: \(failure.errorCode, privacy: .public), categoryChange: \(categoryChange, privacy: .public), error: \(value, privacy: .public)")
+        CApiLog.notification.debug("[error] errorCode: \(failure.errorCode, privacy: .public), notReadBack: \(failure.isCategoryNotReadBack, privacy: .public), error: \(value, privacy: .public)")
         return ntk_notification_error(value)
     }
 

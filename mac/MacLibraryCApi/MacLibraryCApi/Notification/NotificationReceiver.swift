@@ -183,12 +183,12 @@ enum NotificationReceiver {
 
     @MainActor
     static func finishDone(_ registration: Registration<ntk_notification_done_fn>, _ result: Result<Void, NotificationDomainError>,
-                           categoryChange: Bool = false, function: String = #function) {
+                           function: String = #function) {
         switch result {
         case .success:
             finishDone(registration, none, function: function)
         case .failure(let failure):
-            finishDone(registration, NotificationMapping.error(for: failure, categoryChange: categoryChange), function: function)
+            finishDone(registration, NotificationMapping.error(for: failure), function: function)
         }
     }
 
@@ -399,14 +399,15 @@ enum NotificationReceiver {
     // MARK: - OP-35, OP-36, OP-37
 
     /// The completion comes after the library read the categories back (SW-22). An `invalidCategory` of the
-    /// completion is STORAGE_FAILED (MP2-16 (4); `NotificationMapping.error(for:categoryChange:)`).
+    /// completion is STORAGE_FAILED when it was not read back (MP2-16 (4), MP2-23: `isCategoryNotReadBack`), and
+    /// INVALID_PARAMETER for the library's check.
     static func registerCategory(_ category: UnsafePointer<ntk_notification_category>?, _ callback: ntk_notification_done_fn?,
                                  _ userData: UnsafeMutableRawPointer?, _ release: ntk_release_fn?) -> ntk_notification_error {
         CApiLog.notification.debug("[registerCategory] category: \(category == nil ? "nil" : "provided", privacy: .public), callback: \(callback == nil ? "nil" : "provided", privacy: .public), userData: \(String(describing: userData), privacy: .private), release: \(release == nil ? "nil" : "provided", privacy: .public)")
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(EntryError) in
             try NotificationMapping.category(category)
         }, start: { category, registration in
-            operations.registerCategory(category) { finishDone(registration, $0, categoryChange: true) }
+            operations.registerCategory(category) { finishDone(registration, $0) }
         })
     }
 
@@ -417,7 +418,7 @@ enum NotificationReceiver {
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(EntryError) in
             try NotificationMapping.categoryIdentifier(identifier)
         }, start: { identifier, registration in
-            operations.removeCategory(identifier) { finishDone(registration, $0, categoryChange: true) }
+            operations.removeCategory(identifier) { finishDone(registration, $0) }
         })
     }
 

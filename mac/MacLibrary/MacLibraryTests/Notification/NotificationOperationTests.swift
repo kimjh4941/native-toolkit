@@ -546,6 +546,8 @@ struct NotificationOperationTests {
                 return
             }
             #expect(reason == NotificationCategoryQueue.notReadBackReason)
+            // MP2-23: the public reading of the same.
+            #expect(error.isCategoryNotReadBack)
         }
         #expect(deaf.reads == 1 + NotificationCategoryQueue.readBackAttempts)
     }

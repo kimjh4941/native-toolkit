@@ -290,7 +290,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 - **install**: `installDelegate()` を呼ぶ（冪等、`NSApp` が無い時期も受け付ける。MP1-5）。転送と起動のきっかけの判定は `MacLibrary`（SW-17・SW-18）。戻り値は `NONE`（入れた・既に入っていた・入れ直した）、`NOT_SUPPORTED`（bundle なし）、`WRONG_THREAD`
 - **権限の要求**: 拒否は `NONE` で `granted` = 0（SW-26）
-- **category**: `MacLibrary` の FIFO（SW-22）。完了は読み直しで確かめた後。読み直しで見えないときは MP2-16 の (4)。**仮の形（TB-0b は未完了）**: `isCategoryNotReadBack`（MP2-23）は `MacLibrary` にまだ無い。受け口は、`register_category_async`・`remove_category_async` の完了の `invalidCategory` をすべて `STORAGE_FAILED` にする。入口が `MacLibrary` の検査で断る値（id の空と 65 文字以上。数え方は同じ `String.count`）をすべて先に断るので、この 2 つの完了の `invalidCategory` は読み直しで見えないときだけ、という推論による（理由の文字列は比べない）。TB-9 で版を上げるときに TB-0b を入れ、`isCategoryNotReadBack` に置き換える
+- **category**: `MacLibrary` の FIFO（SW-22）。完了は読み直しで確かめた後。読み直しで見えないときは MP2-16 の (4): 完了の `invalidCategory` は、`MacLibrary` の `isCategoryNotReadBack`（MP2-23。TB-0b で足した）が真なら `STORAGE_FAILED`、偽（検査の失敗）なら `INVALID_PARAMETER`。受け口は理由の文字列を比べない。入口が `MacLibrary` の検査で断る値（id の空と 65 文字以上。数え方は同じ `String.count`）を先に断るので、検査の失敗は入口の戻り値で返る（AP-19）
 - **入口の順**（TB-6）: 通知センターに届きうる関数は、bundle が無ければ、`callback` の `NULL` より先に `NOT_SUPPORTED`（`_create` と同じ）。そのあと `callback` の `NULL`、入力の検査の順。受け手の登録（OP-39・OP-40）は bundle → `callback`・出力の `NULL` → `NOT_INITIALIZED`。OP-38 は bundle → `callback` の `NULL` → `NOT_INITIALIZED`
 - **識別子**（TB-6）: `remove_category_async` の id は category の id と同じ 1〜64 文字（空と 65 文字以上は入口で `INVALID_PARAMETER`）。`cancel_scheduled_async`・`remove_delivered_async` の id は `NULL` だけを断り、空は通して何も消さずに `NONE`（iOS と同じ）。`update_async` の `identifier` は `MacLibrary` の `update(identifier:content:trigger:)` にそのまま渡す。`MacLibrary` は content の id で置き換え、`identifier` を使わないので、両者が違っても断らない（Swift と同じ）
 - **値**（TB-6）: `get_authorization_status_async` の失敗の完了の状態は `NOT_DETERMINED`（0。「失敗のときの値は 0」）。知らない状態は `UNSUPPORTED`。`_date_millis_at` は予約・範囲外のほか、負の日時と `int64_t` に入らない日時も -1
@@ -317,7 +317,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 |---|---|---|
 | `MacNotificationManager` | MP2-10: `cancelScheduled(identifier:completion:)`・`cancelAllScheduled(completion:)`・`removeDelivered(identifier:completion:)`・`removeAllDelivered(completion:)` を、**今の 4 つの口（完了なし）を残したまま別の overload として足す**。`completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void`（既定値なし。今の口の関数の参照 `let f: () -> Void = manager.cancelAllScheduled` を壊さない。K-9、TB-0 の Codex v1 A-1）。system の同期の削除を呼んだ後、main で 1 回。bundle が無ければ `unavailableInProcess`。MP2-22: `nonisolated public static var isDelegateInstalled: Bool` | TB-0 |
 | `NotificationTrigger` と repository の共通の検査 | MP2-21: `public var isValid: Bool`（落ちる入力だけ偽。6.3 の表の Swift の列）。repository が system の trigger を作る前にこれを確かめ、偽なら `invalidTrigger`（どの口からも通る）。今成功している呼び出しは変えない | TB-0 |
-| `NotificationDomainError` | MP2-23: `public var isCategoryNotReadBack: Bool`（TM-1 の後） | TB-0b |
+| `NotificationDomainError` | MP2-23: `public var isCategoryNotReadBack: Bool`（TM-1 の後。2026-11-30 に足した。発生元は `NotificationCategoryQueue` の読み直しの失敗） | TB-0b |
 | `MacShareManager` | MP2-20: `shareViaService(content:serviceName:presenter:completion:)` と `async` 版。今の `shareViaService(content:serviceName:)` と 1.x の完了の形 `share(content:serviceName:completion:)` は deprecated にし、DocC に違いを書く | TB-0 |
 | `MacLibraryCApi/Common/Registry.swift` | MP2-19 の B: 印を付けた追加の block（明示の選び方 2 つ。既定は今のまま）。iOS の `Common/` には触らない（D-1） | TB-2 |
 | Swift の設計書 | 付録 A に上の口。10.2 に MP2-16 の (4) の例外（1 つの case が理由で 2 つの番号に分かれる） | TB-0 |
@@ -553,7 +553,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | `invalidContent` | 1101 | `INVALID_PARAMETER` | 1 |
 | `invalidTrigger` | 1102 | `INVALID_PARAMETER` | 1 |
 | `invalidCategory`（検査の失敗） | 1103 | `INVALID_PARAMETER` | 1 |
-| `invalidCategory`（`isCategoryNotReadBack`） | 1103 | `STORAGE_FAILED`（MP2-16 の (4)、MP2-23。**仮の形、TB-0b は未完了**: 今は `register_category_async`・`remove_category_async` の完了の `invalidCategory` をすべてこの値にする（6.3）。TB-9 で `isCategoryNotReadBack` に置き換える） | 13 |
+| `invalidCategory`（`isCategoryNotReadBack`） | 1103 | `STORAGE_FAILED`（MP2-16 の (4)、MP2-23。`isCategoryNotReadBack` が真のとき。TB-0b で足した） | 13 |
 | `invalidUserInfo` | 1105 | `INVALID_PARAMETER` | 1 |
 | `addFailed` | 1201 | `ADD_REQUEST_FAILED` | 18 |
 | `setBadgeFailed` | 1204 | `SET_BADGE_COUNT_FAILED` | 19 |
@@ -813,7 +813,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 | 細部 | 決めたこと | 書いた所 |
 |---|---|---|
-| `invalidCategory` の写し | 仮の形（TB-0b は未完了）: category の 2 つの完了の `invalidCategory` は `STORAGE_FAILED`。TB-9 で `isCategoryNotReadBack` に置き換える（TB-6 の Codex v1 C-1） | 6.3、11.2 |
+| `invalidCategory` の写し | TB-6 では仮の形（category の 2 つの完了の `invalidCategory` をすべて `STORAGE_FAILED`）だった。TB-0b（`isCategoryNotReadBack`）を入れて、真なら `STORAGE_FAILED`、偽なら `INVALID_PARAMETER` に置き換えた（TB-6 の Codex v1 C-1） | 6.3、11.2 |
 | 入口の順 | bundle → `callback` の `NULL` → 入力。受け手の登録と OP-38 は最後に `NOT_INITIALIZED` | 6.3、付録 A.4 |
 | 状態の失敗の値 | `NOT_DETERMINED`（0）。知らない状態は `UNSUPPORTED` | 6.3、付録 A.4 |
 | 識別子 | `remove_category_async` は 1〜64 文字。`cancel_scheduled_async`・`remove_delivered_async` は空を通す。`update_async` の `identifier` は Swift に渡すだけ | 6.3、付録 A.4 |
@@ -1426,8 +1426,8 @@ ntk_notification_error NTK_CALL ntk_notification_get_scheduled_async(ntk_notific
 ntk_notification_error NTK_CALL ntk_notification_get_delivered_async(ntk_notification_list_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_remove_delivered_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_remove_all_delivered_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/* The completion's STORAGE_FAILED: the change was not seen when read back (provisional until TB-0b: every
-   invalidCategory of the library's completion; also remove_category). */
+/* The completion's STORAGE_FAILED: the change was not seen when read back (the library's isCategoryNotReadBack;
+   also remove_category). */
 ntk_notification_error NTK_CALL ntk_notification_register_category_async(const ntk_notification_category* category, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /* identifier: a category id of 1 to 64 characters ("" and above 64 are INVALID_PARAMETER). */
 ntk_notification_error NTK_CALL ntk_notification_remove_category_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);

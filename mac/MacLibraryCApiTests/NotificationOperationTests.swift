@@ -4,7 +4,7 @@
 //
 
 import Foundation
-import MacLibrary
+@testable import MacLibrary
 import UserNotifications
 import XCTest
 @testable import MacLibraryCApi
@@ -381,17 +381,24 @@ final class NotificationOperationTests: VMGatedTestCase {
         XCTAssertEqual(completion { ntk_notification_register_category_async(pointer, probeNotificationDone, $0.userData, probeRelease) }, done(0))
         XCTAssertEqual(fake.categories.first?.actions.first?.textInputPlaceholder, "Say")
         XCTAssertEqual(completion { ntk_notification_remove_category_async("cat", probeNotificationDone, $0.userData, probeRelease) }, done(0))
-        // The read-back did not show the change (MP2-16 (4)): STORAGE_FAILED, not the entry's INVALID_PARAMETER.
-        fake.result = .failure(.invalidCategory(reason: "not read back"))
+        // The read-back did not show the change (MP2-16 (4), MP2-23): STORAGE_FAILED.
+        fake.result = .failure(.invalidCategory(reason: NotificationCategoryQueue.notReadBackReason))
         XCTAssertEqual(completion { ntk_notification_register_category_async(pointer, probeNotificationDone, $0.userData, probeRelease) },
                        done(Int(NTK_NOTIFICATION_ERROR_STORAGE_FAILED)))
         XCTAssertEqual(completion { ntk_notification_remove_category_async("cat", probeNotificationDone, $0.userData, probeRelease) },
                        done(Int(NTK_NOTIFICATION_ERROR_STORAGE_FAILED)))
-        XCTAssertEqual(fake.calls, ["registerCategory cat 1", "removeCategory cat", "registerCategory cat 1", "removeCategory cat"])
+        // The library's check (before anything is written) is INVALID_PARAMETER, also in these completions.
+        fake.result = .failure(.invalidCategory(reason: "id must be 1-64 characters"))
+        XCTAssertEqual(completion { ntk_notification_register_category_async(pointer, probeNotificationDone, $0.userData, probeRelease) },
+                       done(Int(NTK_NOTIFICATION_ERROR_INVALID_PARAMETER)))
+        XCTAssertEqual(completion { ntk_notification_remove_category_async("cat", probeNotificationDone, $0.userData, probeRelease) },
+                       done(Int(NTK_NOTIFICATION_ERROR_INVALID_PARAMETER)))
+        XCTAssertEqual(fake.calls, ["registerCategory cat 1", "removeCategory cat", "registerCategory cat 1", "removeCategory cat",
+                                    "registerCategory cat 1", "removeCategory cat"])
     }
 
-    /// STORAGE_FAILED stands only because the entry refuses every category the library's check refuses: 64 characters
-    /// (as the library counts them) pass both, 65 neither.
+    /// The entry refuses every category the library's check refuses (64 characters, as the library counts them, pass
+    /// both; 65 neither), so the check's INVALID_PARAMETER comes at the entry, as AP-19 asks, and not in a completion.
     func testTheCategoryEntryRefusesWhatTheLibraryRefuses() throws {
         let edge = String(repeating: "é", count: 64)
         XCTAssertEqual(try NotificationMapping.categoryIdentifier(inputs.text(edge)), edge)
@@ -421,9 +428,9 @@ final class NotificationOperationTests: VMGatedTestCase {
         ]
         for (failure, expected) in rows {
             XCTAssertEqual(NotificationMapping.error(for: failure), ntk_notification_error(expected), "\(failure.errorCode)")
-            let changed = failure.errorCode == 1103 ? 13 : expected
-            XCTAssertEqual(NotificationMapping.error(for: failure, categoryChange: true), ntk_notification_error(changed), "\(failure.errorCode)")
         }
+        // The second row of invalidCategory (MP2-16 (4), MP2-23): written but not read back.
+        XCTAssertEqual(NotificationMapping.error(for: NotificationDomainError.invalidCategory(reason: NotificationCategoryQueue.notReadBackReason)), 13)
         XCTAssertEqual(NotificationMapping.error(for: CocoaError(.fileNoSuchFile) as any Error), ntk_notification_error(NTK_NOTIFICATION_ERROR_UNKNOWN))
         XCTAssertEqual(NotificationMapping.error(for: NotificationDomainError.addFailed(underlying: detail) as any Error), 18)
     }

@@ -569,6 +569,21 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 - `--capi`（15・26、4 つの型）で全件。新しいのは `ThreadContractTests`（7 件）。iOS と同じく、main を止めたまま待つ試験なので、1 件が数十秒かかりうる（各呼び出しの上限は 5 秒、8 × 25 は 30 秒）
 
+## 12. `MacLibrary` に触れるまとまり（TB-0b・版の 2.0.0・15 の N22・監査表。2026-11-30。親の指示で 1 回にまとめた）
+
+この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。この依頼に限り `mac/MacLibrary/` と `mac/MacLibraryExample/` に触れた。
+
+### 12.1 TB-0b（MP2-23）
+
+| 所 | 中身 |
+|---|---|
+| `MacLibrary/Notification/Domain/Error/NotificationDomainError.swift` | `public var isCategoryNotReadBack: Bool`: `invalidCategory` の理由が `NotificationCategoryQueue.notReadBackReason`（175 行の読み直しの失敗が投げる、ライブラリの内の定数）のときだけ真。ほかの case と検査の失敗は偽。比べるのはライブラリの中の同じ定数で、C ABI の受け口は理由の文字列を比べない |
+| Swift のテスト | `NotificationDomainErrorTests`: 読み直しの失敗だけが真（検査の 2 つの理由、ほかの case に同じ文字列を入れたもの、`invalidUserInfo`・`delegateNotInstalled` は偽）、`registerCategory`・`removeCategory` の検査の失敗（空の id）は偽。`NotificationOperationTests.aChangeIsReadBackBeforeItCompletes` に `isCategoryNotReadBack` が真であること |
+| C ABI | `NotificationMapping.error(for:)` は `invalidCategory` を `isCategoryNotReadBack` で分ける（真は 13、偽は 1）。TB-6 の仮の `categoryChange` を外した。`NotificationOperationTests`（C ABI）: 読み直しの失敗は 13、検査の失敗は 1（register・remove とも）、11.2 の表に読み直しの行 |
+| 文書 | 第 2 部 6.3・7 章・11.2・17.3・付録 A.4 の注から「仮の形」を外した。Swift の設計書の 3.3 の移行の表・付録 A・20 章の履歴に足した |
+| swiftinterface | `results/swiftinterface/MacLibrary-after-2-tb0b.swiftinterface`（Xcode 26.3、Release、`generic/platform=macOS`）、差は `2026-11-30-stage2-tb0b.diff`（`isCategoryNotReadBack` の 1 つだけ）。26.3 と 26.6 の `swift-frontend -typecheck-module-from-interface` で型検査が通った。`check_c_abi_contract_mac.py` の `SWIFT_INTERFACE` をこの interface にした |
+| 確かめ | build-for-testing（scheme `MacLibrary`、26.6 と 26.3）がエラー 0・警告 0。`MacLibraryCApi` の build-for-testing がエラー 0・警告 0。`check_c_abi_contract_mac.py --require-compile --require-complete` と自己テスト 79 件が通る |
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

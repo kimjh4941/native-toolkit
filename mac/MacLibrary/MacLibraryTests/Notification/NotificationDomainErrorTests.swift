@@ -36,6 +36,38 @@ struct NotificationDomainErrorTests {
         #expect(error.errorCode == 1102)
     }
 
+    /// MP2-23: only the read-back failure of a category change is `isCategoryNotReadBack`; a check that failed before
+    /// anything was written, and every other case, is not.
+    @Test func onlyTheReadBackFailureIsCategoryNotReadBack() {
+        #expect(NotificationDomainError.invalidCategory(reason: NotificationCategoryQueue.notReadBackReason).isCategoryNotReadBack)
+        #expect(!NotificationDomainError.invalidCategory(reason: "id must be 1-64 characters").isCategoryNotReadBack)
+        #expect(!NotificationDomainError.invalidCategory(reason: "identifier must not be empty").isCategoryNotReadBack)
+        #expect(!NotificationDomainError.invalidContent(reason: NotificationCategoryQueue.notReadBackReason).isCategoryNotReadBack)
+        #expect(!NotificationDomainError.invalidTrigger(reason: NotificationCategoryQueue.notReadBackReason).isCategoryNotReadBack)
+        #expect(!NotificationDomainError.invalidUserInfo.isCategoryNotReadBack)
+        #expect(!NotificationDomainError.delegateNotInstalled.isCategoryNotReadBack)
+    }
+
+    /// MP2-23: the check of `registerCategory` and `removeCategory` (before anything is written) is not the read-back.
+    @MainActor
+    @Test func aCategoryCheckIsNotTheReadBack() async {
+        let manager = MacNotificationManager(repository: MockNotificationRepository(), categoryCenter: FakeNotificationCategoryCenter())
+        do {
+            try await manager.registerCategory(NotificationCategory(id: "", actions: []))
+            Issue.record("expected invalidCategory")
+        } catch {
+            #expect(error.errorCode == 1103)
+            #expect(!error.isCategoryNotReadBack)
+        }
+        do {
+            try await manager.removeCategory(identifier: "")
+            Issue.record("expected invalidCategory")
+        } catch {
+            #expect(error.errorCode == 1103)
+            #expect(!error.isCategoryNotReadBack)
+        }
+    }
+
     @Test func invalidCategoryHasCode1103() {
         let error = NotificationDomainError.invalidCategory(reason: "test")
         #expect(error.errorCode == 1103)

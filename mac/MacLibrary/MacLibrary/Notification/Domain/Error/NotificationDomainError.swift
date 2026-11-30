@@ -64,6 +64,14 @@ public enum NotificationDomainError: Error {
         }
     }
 
+    /// Whether this is the ``invalidCategory(reason:)`` of a category change that was written but not seen when the
+    /// categories were read back (it may still be applied), as opposed to a check that failed before anything was
+    /// written (since 2.0.0; the C interface reports the two apart: C ABI design part 2, MP2-16 (4), MP2-23).
+    public var isCategoryNotReadBack: Bool {
+        guard case .invalidCategory(let reason) = self else { return false }
+        return reason == NotificationCategoryQueue.notReadBackReason
+    }
+
     /// Human-readable error message used in the C Bridge return contract.
     public var errorMessage: String {
         switch self {
