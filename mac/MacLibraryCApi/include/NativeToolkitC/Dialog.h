@@ -168,7 +168,12 @@ typedef struct ntk_dialog_icon {
 } ntk_dialog_icon;
 
 /** An alert: title, message, style, buttons (at least one), icon (NULL for none), and a suppression
-    checkbox when show_suppression is 1 (suppression_title NULL is the system's title). */
+    checkbox when show_suppression is 1 (suppression_title NULL is the system's title).
+    Rejected at the entry with INVALID_PARAMETER (no completion): no button, a button without a title,
+    a style or an icon value out of range (an icon kind of 0 included), a point_size that is negative
+    or not finite, and a suppression_title while show_suppression is 0 (it would be dropped).
+    A NULL title is passed as empty: an empty title, more than one default button and an icon that
+    does not hold together complete with INVALID_PARAMETER. */
 typedef struct ntk_dialog_alert_request {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -184,7 +189,8 @@ typedef struct ntk_dialog_alert_request {
 } ntk_dialog_alert_request;
 
 /** An open panel: choose files or directories, one or several, allowed_types filename extensions (NULL and
-    0 do not filter), directory (NULL is the default). Zero-filled chooses one file. */
+    0 do not filter), directory (NULL is the default; "" is INVALID_PARAMETER at the entry). Zero-filled
+    chooses one file. A NULL title is passed as empty, and an empty title completes with INVALID_PARAMETER. */
 typedef struct ntk_dialog_open_panel_request {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -199,7 +205,8 @@ typedef struct ntk_dialog_open_panel_request {
 } ntk_dialog_open_panel_request;
 
 /** A save panel: name_field the proposed name, allowed_types filename extensions (NULL and 0 do not
-    filter), directory (NULL is the default). */
+    filter), directory (NULL is the default; "" is INVALID_PARAMETER at the entry). A NULL title is passed
+    as empty, and an empty title completes with INVALID_PARAMETER. */
 typedef struct ntk_dialog_save_panel_request {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -232,9 +239,9 @@ ntk_dialog_error NTK_CALL ntk_dialog_show_save_panel_async(const ntk_dialog_save
     unknown ID or one whose completion came is NONE and does nothing. */
 ntk_dialog_error NTK_CALL ntk_dialog_cancel(uint64_t request_id);
 
-/** What the result holds. */
+/** What the result holds; UINT32_MAX for NULL (0 is BUTTON). */
 ntk_dialog_answer_kind NTK_CALL ntk_dialog_result_answer_kind(const ntk_dialog_result* result);
-/** The index of the button pressed, from 0; -1 when the result is not of a button. */
+/** The index of the button pressed, from 0; -1 when the result is not of a button, and for NULL. */
 int32_t     NTK_CALL ntk_dialog_result_button(const ntk_dialog_result* result);
 /** The title of the button pressed; NULL when the result is not of a button. */
 const char* NTK_CALL ntk_dialog_result_button_title(const ntk_dialog_result* result, size_t* out_size);

@@ -262,4 +262,29 @@ final class ClipboardEntryTests: XCTestCase {
                        [NTK_CLIPBOARD_ACCESS_DEFAULT, NTK_CLIPBOARD_ACCESS_ASK, NTK_CLIPBOARD_ACCESS_ALWAYS_ALLOW,
                         NTK_CLIPBOARD_ACCESS_ALWAYS_DENY, NTK_CLIPBOARD_ACCESS_UNAVAILABLE].map { ntk_clipboard_access_behavior($0) })
     }
+
+    /// The readers: NULL and a handle of another type read as nothing; where 0 is a value, the value is -1 or
+    /// UINT32_MAX (part 2, 6.1).
+    func testTheReadersOfNullAndAnotherHandle() {
+        let other = Handle.makeString("x")
+        defer { Handle.free(other) }
+        for handle in [nil, other] {
+            var size = 7
+            XCTAssertEqual(ntk_clipboard_read_result_change_count(handle), -1)
+            XCTAssertEqual(ntk_clipboard_read_result_item_count(handle), 0)
+            XCTAssertEqual(ntk_clipboard_read_result_type_count(handle, 0), 0)
+            XCTAssertNil(ntk_clipboard_read_result_type_at(handle, 0, 0, &size))
+            XCTAssertEqual(size, 0)
+            XCTAssertEqual(ntk_clipboard_snapshot_change_count(handle), -1)
+            XCTAssertEqual(ntk_clipboard_snapshot_item_count(handle), 0)
+            XCTAssertEqual(ntk_clipboard_snapshot_matching_count(handle), 0)
+            XCTAssertEqual(ntk_clipboard_snapshot_matching_at(handle, 0), -1)
+            XCTAssertEqual(ntk_clipboard_change_scope_kind(handle), .max, "0 would read as GENERAL")
+            XCTAssertNil(ntk_clipboard_change_scope_name(handle, nil))
+            XCTAssertEqual(ntk_clipboard_change_count(handle), -1)
+        }
+        ntk_clipboard_read_result_free(nil)
+        ntk_clipboard_snapshot_free(nil)
+        ntk_clipboard_change_free(nil)
+    }
 }

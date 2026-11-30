@@ -311,7 +311,7 @@ size_t         NTK_CALL ntk_clipboard_snapshot_matching_count(const ntk_clipboar
 int64_t        NTK_CALL ntk_clipboard_snapshot_matching_at(const ntk_clipboard_snapshot* snapshot, size_t index);
 /** Releases the snapshot. Does nothing for NULL. */
 void           NTK_CALL ntk_clipboard_snapshot_free(ntk_clipboard_snapshot* snapshot);
-/** The kind of the pasteboard that changed. */
+/** The kind of the pasteboard that changed; UINT32_MAX for NULL (0 is GENERAL). */
 ntk_clipboard_scope_kind NTK_CALL ntk_clipboard_change_scope_kind(const ntk_clipboard_change* change);
 /** The name of the pasteboard that changed; NULL for the general pasteboard. */
 const char*    NTK_CALL ntk_clipboard_change_scope_name(const ntk_clipboard_change* change, size_t* out_size);

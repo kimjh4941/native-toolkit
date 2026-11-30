@@ -241,6 +241,8 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 
 貼り付け板のプライバシーは第 1 部 5.15 の表のとおり。`detect_values` は内容を読み（確認が出うる）、拒否は `READ_NOT_ALLOWED`。`detect_patterns` と `detect_metadata` は内容を読まない。通常の `read` の拒否は空と見分けられない。
 
+ハンドルの読み取りは、`NULL`・種類の違うハンドル・範囲外の添字で、件数は 0、change count と添字は -1、文字列とデータは `NULL`（`out_size` は 0）、`ntk_clipboard_change_scope_kind` は `UINT32_MAX`（0 が `GENERAL` のため。6.2 の `_answer_kind` と同じ。TB-4 の後に直した）。
+
 ### 6.2 Dialog（`Dialog.h`）
 
 | 型 | 中身 |
@@ -1051,6 +1053,7 @@ const char*    NTK_CALL ntk_clipboard_snapshot_type_at(const ntk_clipboard_snaps
 size_t         NTK_CALL ntk_clipboard_snapshot_matching_count(const ntk_clipboard_snapshot* snapshot);
 int64_t        NTK_CALL ntk_clipboard_snapshot_matching_at(const ntk_clipboard_snapshot* snapshot, size_t index);
 void           NTK_CALL ntk_clipboard_snapshot_free(ntk_clipboard_snapshot* snapshot);
+/* UINT32_MAX for NULL and for a handle of another type (0 is GENERAL). */
 ntk_clipboard_scope_kind NTK_CALL ntk_clipboard_change_scope_kind(const ntk_clipboard_change* change);
 const char*    NTK_CALL ntk_clipboard_change_scope_name(const ntk_clipboard_change* change, size_t* out_size);
 int64_t        NTK_CALL ntk_clipboard_change_count(const ntk_clipboard_change* change);

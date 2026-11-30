@@ -160,8 +160,9 @@ enum ClipboardHandles {
 
     // MARK: - ntk_clipboard_change
 
+    /// `UINT32_MAX` for NULL: 0 is GENERAL (as `ntk_dialog_result_answer_kind`; iOS's -1, P2-29).
     static func changeScopeKind(_ handle: OpaquePointer?) -> ntk_clipboard_scope_kind {
-        Handle.borrow(handle, as: ClipboardChangeHandle.self)?.scopeKind ?? ntk_clipboard_scope_kind(NTK_CLIPBOARD_SCOPE_GENERAL)
+        Handle.borrow(handle, as: ClipboardChangeHandle.self)?.scopeKind ?? .max
     }
 
     static func changeScopeName(_ handle: OpaquePointer?, _ outSize: UnsafeMutablePointer<Int>?) -> UnsafePointer<CChar>? {
