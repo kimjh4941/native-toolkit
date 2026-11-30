@@ -133,7 +133,7 @@ iOS の設計書と同じ形のものは、写す元の節を書いて中身を�
 | Share の 2 つ目（同時の要求）は、同じ回でも `alreadyInProgress` で完了が 1 回来る。2 つの完了の順は保証しない | 順に頼らない | SW-13 |
 | ホストのモーダルが開いている間に始めた Share は、ピッカーを出さずに `noPresenter` で完了する | ホストのモーダルを閉じてから呼ぶ | 6.3.1 |
 | Share はサービスの結果を待つ（時間で切らない）。`ShareError.cancelledBySystem`（1412）は無い（C3 で足したが、作る合図が無いので C6b で消した。2.0.0 の前なので 1.x の利用者には関係ない）。弱点（契約の外）: 結果を報告しないサービスがあると、その Share は進んでいるままで以後の Share は `alreadyInProgress`。前のサービスの 2 度目の報告が次の Share のサービスが受けた後に来ると、次の Share の結果と見分けられない | 結果を待つ前提で書く。Share が長く終わらないときは、利用者に閉じてもらう | SW-12、20.5 |
-| 通知の `cancelScheduled`・`cancelAllScheduled`・`removeDelivered`・`removeAllDelivered` が完了を取る（既定は `nil`。C ABI の第 2 部 MP2-10。2.0.0 の前に TB-0 で足した） | 何もしなくてよい（今の呼び出しはそのまま組める）。順を繋ぐなら完了で | 第 2 部 MP2-10 |
+| 通知の `cancelScheduled`・`cancelAllScheduled`・`removeDelivered`・`removeAllDelivered` に、完了を取る形を別の overload として足した（C ABI の第 2 部 MP2-10。2.0.0 の前に TB-0 で足した）。今の 4 つの口はそのまま残る | 何もしなくてよい（今の呼び出しも、`let f: () -> Void = manager.cancelAllScheduled` のような関数の参照もそのまま組める）。順を繋ぐなら完了を渡す形で | 第 2 部 MP2-10 |
 | 時間の間隔の trigger で、0 以下・NaN・繰り返しの 60 秒未満は `invalidTrigger` で断る（前はシステムの例外でプロセスが止まった）。`NotificationTrigger.isValid` で前に確かめられる | 何もしなくてよい（今成功している呼び出しは変わらない） | 第 2 部 MP2-21 |
 | `MacNotificationManager.isDelegateInstalled` を足した（どのスレッドからでも読める） | 何もしなくてよい | 第 2 部 MP2-22 |
 | 名指しの Share に `shareViaService(content:serviceName:presenter:)`（と完了の形）を足し、前の 2 つの口（`async` の `shareViaService(content:serviceName:)` と、1.x の完了の形 `share(content:serviceName:completion:)`）を deprecated にした。新しい口は表示元を確かめ、ほかの Share が終わっていなければ `alreadyInProgress` | 新しい口に移る（表示元は `.keyOrMainWindow` か `.foreground`） | 第 2 部 MP2-20 |
@@ -762,13 +762,19 @@ public final class NotificationRepositoryImpl: NotificationRepository {
 // C ABI の第 2 部の TB-0 で足す（2026-11-30。第 2 部 7 章）
 extension MacNotificationManager {
     nonisolated public static var isDelegateInstalled: Bool { get }  // MP2-22。shared を作らない
-    // MP2-10: 今の 4 つの口に完了を足した（既定は nil。完了はシステムの同期の削除の呼び出しの後に main で 1 回）
+    // MP2-10: 今の 4 つの口（完了なし）は残し、完了を取る形を別に足した（既定値なし。関数の参照を壊さない。
+    // 完了を取る形は @_disfavoredOverload で、型の無い `manager.cancelAllScheduled` は今の口を指す。
+    // 完了はシステムの同期の削除の呼び出しが戻った後に main で 1 回）
+    @_disfavoredOverload
     public func cancelScheduled(identifier: String,
-                                completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil)
-    public func cancelAllScheduled(completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil)
+                                completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)
+    @_disfavoredOverload
+    public func cancelAllScheduled(completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)
+    @_disfavoredOverload
     public func removeDelivered(identifier: String,
-                                completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil)
-    public func removeAllDelivered(completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil)
+                                completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)
+    @_disfavoredOverload
+    public func removeAllDelivered(completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)
 }
 extension NotificationTrigger {
     public var isValid: Bool { get }  // MP2-21。落ちる時間の間隔（0 以下・NaN、繰り返しで 60 秒未満）だけ false
@@ -868,7 +874,7 @@ extension MacShareManager {
 | 2026-11-29（1b の C7 の VM の直し） | 通知の bundle の確かめに「main bundle が `.app`」を足し（`NotificationProcess`）、category の center も通知センターを取る直前に確かめる。テストの初期化が黙って本物の center を選ばないよう、category のテストは偽の center を渡す | 8.5.4、第 1 部 0.1 |
 | 2026-11-29（1b のレビュー v1） | Share はピッカーが閉じた時点で表示の枠を返す（Claude A-1）。起動のきっかけの判定は `didReceive` の lock の中で確定（Codex B-2）。category の確かめは全部の値で、未反映は `invalidCategory`（Codex B-1）。通知の公開の道すべてに bundle の確かめ（Codex A-2）。Clipboard の取り消しは task の始めにも確かめる（Codex A-3）、間隔の変更は見た数を保つ（Codex A-4）。ログ: pasteboard の名前は hash、UTI は `.private` か件数、Dialog のアイコンのパスは長さだけ（Codex A-1・B-3・B-4） | SW-13、SW-18、SW-22、8.5.4、8.6、SW-24、第 1 部 MP1-8・MP1-14・5.7 |
 | 2026-11-29（1b のレビュー v2） | 2 つ目の Share は枠とは別に「受け付けて完了していない Share」で受付の時点で断る（Codex A-1）。**枠をピッカーが閉じた時点で返す形は、測ってから決める**（Claude B-1）: サービスがアプリの中に作成の UI（シート・popover。Messages・Notes など）を出すとき、待っていた Dialog がその上に開いて作成中の UI を塞ぐか閉じるおそれがある。VM で測り（手順は作業の記録 11 章）、壊すと分かれば枠を完了まで持つ形に戻し、そのときの弱点（結果の来ないサービスがあると Dialog・パネルも開かず完了が来ない）を第 1 部 0.1 の契約の外の行に書く。category の読み直しが合わないときの失敗は `invalidCategory` の理由 `notReadBack: ...` で、書き込みの前の検査の失敗と見分ける（Claude B-2。DocC は N20 で OS が値を整えて返さないかを測ってから）。比べ方は型付きの値で（Codex B-1）。DI の category center は必須（Codex B-2） | SW-13、6.3.3、SW-22、第 1 部 MP1-15 |
-| 2026-11-30（C ABI の第 2 部の TB-0） | 第 2 部 7 章の口を足した: MP2-10（削除の 4 つの口に完了）、MP2-20（表示元つきの名指しの Share。前の 2 つの口（`async` と 1.x の完了の形）は deprecated）、MP2-21（`NotificationTrigger.isValid`。repository が trigger を作る前に確かめるので、Manager・deprecated の use case・repository のどの道でも断る）、MP2-22（`isDelegateInstalled`。installer の状態を `NotificationInstallState.process` に置き、`shared` を作らずに読む） | 3.3、10.2、付録 A。差は `results/swiftinterface/2026-11-30-stage2-tb0.diff` |
+| 2026-11-30（C ABI の第 2 部の TB-0） | 第 2 部 7 章の口を足した: MP2-10（削除の 4 つの口に、完了を取る overload。今の口は残す。TB-0 の Codex v1 A-1 で、既定値の付け足しから overload に直した）、MP2-20（表示元つきの名指しの Share。前の 2 つの口（`async` と 1.x の完了の形）は deprecated）、MP2-21（`NotificationTrigger.isValid`。repository が trigger を作る前に確かめるので、Manager・deprecated の use case・repository のどの道でも断る）、MP2-22（`isDelegateInstalled`。installer の状態を `NotificationInstallState.process` に置き、`shared` を作らずに読む） | 3.3、10.2、付録 A。差は `results/swiftinterface/2026-11-30-stage2-tb0.diff` |
 
 ### 20.5 SW-12 の決め直し（C6b、MM-6 の結果。2026-11-29。**A' に決定（親）**）
 

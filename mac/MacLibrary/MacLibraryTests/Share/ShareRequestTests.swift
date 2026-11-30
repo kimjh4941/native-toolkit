@@ -165,6 +165,134 @@ struct ShareRequestTests {
         }
     }
 
+    // MARK: the named service through the library's path (TB-0 Codex v1 B-1)
+
+    /// The presenter of `ShareRepositoryImpl`, standing in for the system's sharing service: a named service
+    /// waits until the test lets it finish. No picker is shown.
+    @MainActor
+    final class GatedServicePresenter: SharePickerPresenting {
+        private(set) var performed = 0
+        private var gates: [CheckedContinuation<Void, Never>] = []
+
+        func presentPicker(items: [Any], excludedServiceTitles: [String], target: ShareAnchorTarget,
+                           pickerClosed: @escaping @MainActor @Sendable () -> Void) async throws -> ShareResult {
+            Issue.record("no picker is presented by these tests")
+            throw ShareError.noPresenter
+        }
+
+        func performService(items: [Any], serviceName: String, recipients: [String], subject: String?) async throws -> ShareResult {
+            performed += 1
+            await withCheckedContinuation { gates.append($0) }
+            return ShareResult(completed: true, serviceName: serviceName)
+        }
+
+        func canPerform(items: [Any], serviceName: String) async -> Bool { true }
+
+        func release() {
+            let pending = gates
+            gates.removeAll()
+            for gate in pending { gate.resume() }
+        }
+    }
+
+    /// A manager on the library's named-service path (`ShareRepositoryImpl.performService` with
+    /// its presenter check and its `serviceStarting`), over a stand-in presenter, a fake app state
+    /// and a queue whose run-loop blocks the test runs.
+    @MainActor
+    private struct NamedServiceRig {
+        let presenter: GatedServicePresenter
+        let app: PresenterResolverTests.FakeEnvironment
+        let runLoop: ModalPresentationQueueTests.FakeEnvironment
+        let events = ModalPresentationQueueTests.EventLog()
+        let queue: ModalPresentationQueue
+        let manager: MacShareManager
+
+        init() {
+            let presenter = GatedServicePresenter()
+            let app = PresenterResolverTests.FakeEnvironment()
+            let runLoop = ModalPresentationQueueTests.FakeEnvironment()
+            let queue = ModalPresentationQueue(environment: runLoop)
+            app.keyWindow = app.window()
+            self.presenter = presenter
+            self.app = app
+            self.runLoop = runLoop
+            self.queue = queue
+            self.manager = MacShareManager(namedServiceRepository: ShareRepositoryImpl(presenter: presenter),
+                                           environment: { app }, queue: queue)
+        }
+
+        /// The main queue and the run-loop blocks, until `condition` holds (5 seconds at most).
+        func pump(until condition: @MainActor () -> Bool) async {
+            let deadline = Date().addingTimeInterval(5)
+            repeat {
+                await drainMainQueue()
+                runLoop.runBlocks()
+                try? await Task.sleep(nanoseconds: 5_000_000)
+            } while !condition() && Date() < deadline
+        }
+    }
+
+    private static var hi: ShareContent { ShareContent(items: [.text("hi")]) }
+
+    /// `.foreground` in the background: notForeground, and the service is never performed.
+    @Test func aNamedServiceForTheForegroundInTheBackgroundIsNotPerformed() async {
+        let rig = NamedServiceRig()
+        rig.app.isApplicationActive = false
+        let results = Results()
+        rig.manager.shareViaService(content: Self.hi, serviceName: "svc", presenter: .foreground) { results.add($0) }
+        await rig.pump { !results.all.isEmpty }
+        await drainMainQueue(times: 3)
+        #expect(results.all == ["notForeground"])
+        #expect(rig.presenter.performed == 0)
+        #expect(!rig.queue.isPresenting)
+    }
+
+    /// `.applicationModal` is not a presenter for sharing: noPresenter, nothing performed.
+    @Test func aNamedServiceForApplicationModalHasNoPresenter() async {
+        let rig = NamedServiceRig()
+        let results = Results()
+        rig.manager.shareViaService(content: Self.hi, serviceName: "svc", presenter: .applicationModal) { results.add($0) }
+        await rig.pump { !results.all.isEmpty }
+        #expect(results.all == ["noPresenter"])
+        #expect(rig.presenter.performed == 0)
+    }
+
+    /// Once the service starts, the slot is given back: a dialog queued behind it starts while the
+    /// service runs. The share stays accepted until its result, so another share is refused with
+    /// alreadyInProgress until then, and accepted afterwards.
+    @Test func aStartedNamedServiceLetsADialogRunButNotAnotherShare() async {
+        let rig = NamedServiceRig()
+        let first = Results()
+        rig.manager.shareViaService(content: Self.hi, serviceName: "svc", presenter: .foreground) { first.add($0) }
+        await rig.pump { rig.queue.isPresenting }
+        let dialog = ModalPresentationQueueTests.FakeItem("dialog", environment: rig.runLoop, events: rig.events)
+        #expect(rig.queue.enqueue(dialog) == .accepted)
+
+        await rig.pump { rig.presenter.performed == 1 && rig.events.all.contains("start dialog") }
+        #expect(rig.presenter.performed == 1)
+        #expect(rig.events.all == ["start dialog"], "the dialog starts while the service runs")
+        #expect(first.all.isEmpty)
+
+        let second = Results()
+        rig.manager.shareViaService(content: Self.hi, serviceName: "svc", presenter: .foreground) { second.add($0) }
+        await rig.pump { !second.all.isEmpty }
+        #expect(second.all == ["alreadyInProgress"])
+        #expect(rig.presenter.performed == 1)
+
+        rig.presenter.release()
+        await rig.pump { !first.all.isEmpty }
+        #expect(first.all == ["success(true)"])
+
+        dialog.end(with: "ok")
+        let third = Results()
+        rig.manager.shareViaService(content: Self.hi, serviceName: "svc", presenter: .foreground) { third.add($0) }
+        await rig.pump { rig.presenter.performed == 2 }
+        #expect(rig.presenter.performed == 2, "a share after the result is accepted")
+        rig.presenter.release()
+        await rig.pump { !third.all.isEmpty }
+        #expect(third.all == ["success(true)"])
+    }
+
     @Test func everyOutcomeHasItsShareError() {
         func name(_ outcome: RequestBoxOutcome) -> String { ShareItemResult.of(outcome).logName }
         #expect(name(.completed(ShareItemResult.success(ShareResult(completed: false, serviceName: nil)))) == "success(completed: false)")

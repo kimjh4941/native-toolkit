@@ -53,3 +53,55 @@
 - `MacLibraryExampleTests`（ST-05 など、サンプルの公開の操作の照らし）
 - UI テスト: Share の名指しのサービスの行（S11 など。サンプルが新しい口に移り、列と表示元の確かめを通るようになった）と Share の全件、通知の削除と取り消しの行（N 系。完了なしの呼び出しは今と同じ）
 - 監査表の `treeHash`（`72431635…`）の別のモデルのレビュー
+
+### 1.5 Codex のレビュー v1 の指摘と直し（2026-11-30。`d74c9469` に対して。A 1、B 3、C 2）
+
+親の判定: A-1 は致命的の 3 つの定義には当たらないが、K-9 に反するので直す。この Mac ではビルドと静的な確かめだけ（テストは流していない）。
+
+| 指摘 | 中身 | 直したこと |
+|---|---|---|
+| A-1 | 削除の 4 つの口に既定 `nil` の完了を足したため、`let f: () -> Void = manager.cancelAllScheduled` のような関数の参照が壊れた（K-9） | 元の 4 つの宣言を基点（`b02955f6`）と同じ形で戻し、完了を取る形を別の overload として足した（完了は `@escaping`、既定値なし）。完了を取る形には `@_disfavoredOverload` を付けた: 付けないと、型を書かない `let f = manager.cancelAllScheduled` が曖昧になり、これも今組める形を壊すため（小さな Swift のファイルで確かめた。親の指示に足した判断）。`NotificationOperationTests.theOneXRemovalsKeepTheirFunctionTypes` で 4 つの関数型の代入・型なしの参照・完了の形の参照を組む（呼ばない）。swiftinterface は `MacLibrary-after-2-tb0-review-v1.swiftinterface`、差は `2026-11-30-stage2-tb0-review-v1.diff`（今の 4 つの口が戻り、完了の 4 つの口が `@_disfavoredOverload` で既定値なし）。26.3 と 26.6 で型検査が通った。第 2 部 7 章、Swift の設計書の 3.3 の移行の行・付録 A・20 章の履歴を合わせた |
+| B-1 | 名指しの Share の試験が、本番の前面の判定と枠の返しを通っていない | `ShareRepositoryImpl.performService(...presenter:)` が表示元を確かめる app の状態（`PresenterEnvironment`）を引数で受けるようにし、窓の確かめは `PresenterResolver`（ピッカーの `.presenter` の窓の確かめと同じ。使える窓は内容の view を持つ）で行う。本番は `AppKitPresenterEnvironment.shared`。`MacShareManager` の本番の名指しの道を `namedService(_:environment:)` 1 つにまとめ、試験用の `init(namedServiceRepository:environment:queue:)` が同じ道を使う。`ShareRequestTests` に 3 件: 背景で `.foreground` は `notForeground` で実行 0 回、`.applicationModal` は `noPresenter` で実行 0 回、サービスが始まると後ろの Dialog（`FakeItem`）が始まり、結果までは次の Share が `alreadyInProgress`、結果の後は受け付ける。presenter・app の状態・run loop はすべて代わり（本物の画面とサービスに触れない） |
+| B-2 | 削除の完了の試験が background からの呼び出しで「戻った後」を見ていない | `MockNotificationRepository` に削除の途中で呼ぶ口（`duringRemoval`）を足し、試験は 4 つの口を global queue から呼び、semaphore で削除の中に止める。止めている間は main を空けても完了 0 回、戻した後に main で 1 回（完了の時点で削除が戻っていたことも見る）。前の main からの試験はこれに置き換えた |
+| B-3 | `isDelegateInstalled`・process の状態・本番の installer の結線を試験が通らない | 本番の installer を `MacNotificationManager.libraryInstaller(sink:)`（`.process` の状態）にまとめ、`shared` を作った回数 `libraryInstances`（`Atomic`）を足した。`NotificationInstallProcessStateTests` は exit test（子のプロセス）で: background の照会が偽で `shared` を作らない、`libraryInstaller` で `FakeNotificationCenter` に入れると照会が真、ほかの delegate に置き換えられても真、background でも真、最後まで `shared` は 0 回。単調な状態は子のプロセスだけで変わり、ほかの試験と隔離される。本物の通知センターは使わない |
+| C-1 | 第 2 部の「schedule の検査が `isValid` を使う」が実装（repository の共通の検査）と違う | 第 2 部 MP2-21 と 7 章を「repository が system の trigger を作る前の共通の検査で `isValid` を確かめる（どの口も通る）。schedule の use case の今の検査はそのまま」に直した |
+| C-2 | サンプル `ShareSampleView.swift:384` のログがエラー全体を public で出す | `errorCode` だけを出すようにした。同じファイルの `runShare`・`runCanPerform` などの前からある同じ形のログ（361・364・397・400 行など）は指摘の外なので残した |
+
+| 確かめ | 結果 |
+|---|---|
+| 2 つの scheme、Xcode 26.6 と 26.3、ふつうと whole-module（build-for-testing） | 8 回ともエラー 0、警告 0 |
+| ログの監査（Python の写し） | 101 ファイル、534 の値で違反 0 |
+| 監査表 | `ShareRequestTests`・`NotificationOperationTests` の理由を直し、`NotificationInstallProcessStateTests` の行を足した。`treeHash` を取り直した（`b6560fcb…`）。`review` は null。仮のレビューで 41 の suite が選ばれ問題 0。runner の自己テストは通る |
+
+VM で流すべきテスト（1.4 に足す）: `NotificationOperationTests`（4 つの background の削除、関数の参照）、`ShareRequestTests`（名指しの 3 件）、`NotificationInstallProcessStateTests`（exit test。子のプロセスを起こせること自体も確かめる）、監査表の `treeHash`（`b6560fcb…`）の別のモデルのレビュー。
+
+## 2. TA-1・TA-2 機械照合（第 2 部 12.3・13 章。2026-11-30）
+
+この Mac では Python の照合と自己テストだけを流した（Swift のテストは流していない）。
+
+### 2.1 形
+
+| もの | 中身 |
+|---|---|
+| `scripts/check_c_abi_contract_ios.py` | 照合の本体のまま、OS ごとの定数を 1 つの表 `IOS` にまとめた（道、framework の名前、Manager の名前、8.1 の列、8.2・10 章・11 章の読み方、エラーの表と Swift のソース、clang の target と SDK、スライス、layout の行、設定、Common.h を比べる相手、写し）。`configure(表)` がその表を照合の名前にし、`main(argv, 表)` が受ける。iOS の自己テストが使う名前（`NOT_IMPLEMENTED_YET`、`COMMON_INCLUDE` など）は今と同じ所にある |
+| `scripts/check_c_abi_contract_mac.py`（新） | macOS の表 `MAC` と `NOT_IMPLEMENTED_YET` を渡すだけ（D-1） |
+| `scripts/c_abi_contract_common.py` | 明示の読み取り 2 つ: `section_8_2_by_header`（8.2 の 3 列。`_` で始まる名前は、直前の完全な名前が始まる最も長い型の名前に足す。`（N）`、`の N`、行の数、`計`、見出しの数、行のヘッダーで宣言されていること）と `error_mapping_rows`（11 章の Swift の case が先の 4 列。注だけの行は errorCode が `-`）。読めない部分・数の合わない行は問題として落とし、飛ばさない。`check_functions` に読み取りを渡せるようにした。名前の規則に「関数と型の名前が重ならない」「X_free は X* を 1 つだけ取る」を足した（macOS だけで使う） |
+| 番号の表 | Clipboard に `WRITE_REJECTED`（30）・`OWNERSHIP_LOST`（31） |
+| 番号の照合（OS の数によらない形） | 表を共有する OS（iOS・Android・macOS）とそのヘッダーの場所を `NUMBER_OSES` に 1 つ持ち、各 OS の照合は自分と残りの全部を読む。ヘッダーがまだ無い OS（今の macOS）は設計書の付録 A から読む。どの OS も宣言しない名前は古い名前として落ちる |
+| 写しの照合 | `MacLibraryCApi/Common` = `IosLibraryCApi/Common`（`IosLibraryCApi`→`MacLibraryCApi`、`IosLibrary`→`MacLibrary`、`iOS`→`macOS` の置き換えの後、コメントを除いたコードで比べる）。許しの表は `Registry.swift` の MP2-19 だけで、`// BEGIN macOS only (MP2-19)`〜`// END macOS only (MP2-19)` の block を比べる前に除く。ほかの形の印、ほかのファイルの印、閉じない block は落ちる |
+| `Common/` が無いとき | 決めたこと: macOS の `Common/` が無い間（TB-2 の前）は SKIP。`--require-complete` で FAIL（TB-8 の完了の条件と同じ旗）。iOS の `Common/` が無いのは FAIL |
+| `scripts/check_manual_c_examples_mac.py`（新） | マニュアルの `## macOS` の `### C ABI` の C の例。例が無ければ SKIP（`--require-examples` で FAIL）。ヘッダーが 1 つも無い間は付録 A をヘッダーとして書き出して照らす（一部だけ書かれていれば FAIL） |
+
+macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いていないので、macOS の表では「行の Manager は C の関数の機能の Manager（`Mac{機能}Manager`）」とし、行が別の Manager を書けば落とす。呼び出しの形の行（`show(.alert(...), presenter: .foreground, requestBox:completion:)`、`show(.openPanel(...), ...)`）は selector に直して照らす（`...` は上の行の同じ関数のラベル）。
+
+### 2.2 結果
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --design-only` | 0 で終わる。104 関数、43 操作、42 の Swift の口、10 章 BH 9・CM 4・EV 3・RG 3・PR 3、52 case、番号 86 名。写しは SKIP |
+| `check_manual_c_examples_mac.py` | SKIP（1.14.0 に macOS の C ABI の節は無い） |
+| iOS の照合（引数なし、`--design-only`、`--require-compile`、`--require-complete`、dist/1.14.0 の 2 つのスライスに `--library`） | 前と同じ。違いは番号の行だけ: `the iOS and Android errors ... (84 names)` が `the macOS Appendix A reads whole` と `the iOS, Android and macOS errors ... (86 names)` の 2 行に。終わりの値も同じ |
+| Android の照合（引数なし、`--design-only`） | 番号の行の数が 84 から 86 になっただけ |
+| Windows の照合、iOS・Android のマニュアルの照合 | 前と同じ |
+| 自己テスト | 新: `test_check_c_abi_contract_mac.py` と `test_check_manual_c_examples_mac.py`。iOS の自己テストは 2 か所を直した（木に macOS の設計書を写す。11.5 の最後の番号の照らしに macOS 第 2 部 11.5 の足すものを入れる）と 1 件を足した（macOS だけの名前は macOS の付録 A が要る） |
+| 変異 | 足した規則 27 か所を 1 つずつ外して macOS の自己テストを流し、全部が落ちた（最初に落ちなかった 5 か所は試験を足した: 空の 2 列の行、表に 1 回だけの名前の番号、別の Manager の実在する口、本文の無い印の形違い、全部の case を残したままの余分な case） |

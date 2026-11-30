@@ -95,13 +95,25 @@ public final class MacNotificationManager: NSObject, Sendable {
 
     // MARK: - Init
 
+    /// How many times ``shared`` was made in this process (0 or 1): lets the tests see that a
+    /// query does not make it (MP2-22).
+    static let libraryInstances = Atomic<Int>(0)
+
+    /// The installer of the library's own manager: its flag is the process state that
+    /// ``isDelegateInstalled`` reads (MP2-22).
+    static func libraryInstaller(sink: any NotificationDelegateEventSink) -> NotificationDelegateInstaller {
+        logger.debug("[libraryInstaller]")
+        return NotificationDelegateInstaller(sink: sink, state: .process)
+    }
+
     /// Touches no notification center (SW-25): the repository reads it in each operation, after
     /// the app-bundle check.
     private override init() {
         logger.debug("[init]")
+        Self.libraryInstances.add(1, ordering: .relaxed)
         let repo = NotificationRepositoryImpl()
         let sink = LibraryNotificationEventSink()
-        let installer = NotificationDelegateInstaller(sink: sink, state: .process)
+        let installer = Self.libraryInstaller(sink: sink)
         sink.bind(isDelegateInstalled: { installer.isInstalled })
         self.eventSink = sink
         self.delegateInstaller = installer
@@ -466,39 +478,57 @@ public final class MacNotificationManager: NSObject, Sendable {
         try await awaitResult { schedule(content: content, trigger: trigger, completion: $0) }
     }
 
-    /// Cancels the pending notification with the given identifier.
+    /// Cancels the pending notification with the given identifier. Does nothing in a process
+    /// without an app bundle.
+    ///
+    /// - Parameter identifier: The notification identifier to cancel.
+    public func cancelScheduled(identifier: String) {
+        logger.debug("[cancelScheduled] identifier: \(identifier, privacy: .private)")
+        guard checkEntry("cancelScheduled") else { return }
+        scheduleUseCases.cancelScheduled(identifier: identifier)
+    }
+
+    /// Cancels all pending notifications. Does nothing in a process without an app bundle.
+    public func cancelAllScheduled() {
+        logger.debug("[cancelAllScheduled]")
+        guard checkEntry("cancelAllScheduled") else { return }
+        scheduleUseCases.cancelAllScheduled()
+    }
+
+    /// Cancels the pending notification with the given identifier, then calls `completion`
+    /// (since 2.0.0; C ABI design part 2, MP2-10).
+    ///
+    /// ``cancelScheduled(identifier:)`` stays as it was; this form is disfavoured so that an
+    /// unannotated reference to the name still means that one.
     ///
     /// - Parameters:
     ///   - identifier: The notification identifier to cancel.
-    ///   - completion: Called once on the main queue after the system's removal call returned
-    ///     (since 2.0.0; C ABI design part 2, MP2-10). It tells the order of the calls, not that the
-    ///     system has applied the removal. In a process without an app bundle nothing is done and it
-    ///     gets ``NotificationDomainError/unavailableInProcess``.
+    ///   - completion: Called once on the main queue after the system's removal call returned. It
+    ///     tells the order of the calls, not that the system has applied the removal. In a process
+    ///     without an app bundle nothing is done and it gets
+    ///     ``NotificationDomainError/unavailableInProcess``.
+    @_disfavoredOverload
     public func cancelScheduled(identifier: String,
-                                completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil) {
-        logger.debug("[cancelScheduled] identifier: \(identifier, privacy: .private), completion: \(completion != nil, privacy: .public)")
+                                completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void) {
+        logger.debug("[cancelScheduled] identifier: \(identifier, privacy: .private), completion: yes")
         runRemoval("cancelScheduled", completion) { scheduleUseCases.cancelScheduled(identifier: identifier) }
     }
 
-    /// Cancels all pending notifications.
+    /// Cancels all pending notifications, then calls `completion` (since 2.0.0; MP2-10).
     ///
     /// - Parameter completion: As for ``cancelScheduled(identifier:completion:)``.
-    public func cancelAllScheduled(completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil) {
-        logger.debug("[cancelAllScheduled] completion: \(completion != nil, privacy: .public)")
+    @_disfavoredOverload
+    public func cancelAllScheduled(completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void) {
+        logger.debug("[cancelAllScheduled] completion: yes")
         runRemoval("cancelAllScheduled", completion) { scheduleUseCases.cancelAllScheduled() }
     }
 
-    /// A removal without a result (MP2-10): the entry checks, the system's synchronous call, and the
-    /// completion, when given, once on the main queue after that call returned.
+    /// A removal with a completion (MP2-10): the entry checks, the system's synchronous call, and
+    /// the completion once on the main queue after that call returned.
     private func runRemoval(_ operation: StaticString,
-                            _ completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)?,
+                            _ completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void,
                             _ remove: () -> Void) {
-        logger.debug("[runRemoval] operation: \(operation, privacy: .public), completion: \(completion != nil, privacy: .public)")
-        guard let completion else {
-            guard checkEntry(operation) else { return }
-            remove()
-            return
-        }
+        logger.debug("[runRemoval] operation: \(operation, privacy: .public)")
         guard checkEntry(operation, completion) else { return }
         remove()
         DispatchQueue.main.async { completion(.success(())) }
@@ -544,22 +574,41 @@ public final class MacNotificationManager: NSObject, Sendable {
         return try await awaitResult { getDelivered(completion: $0) }
     }
 
-    /// Removes a delivered notification by identifier.
+    /// Removes a delivered notification by identifier. Does nothing in a process without an app
+    /// bundle.
+    ///
+    /// - Parameter identifier: The notification identifier.
+    public func removeDelivered(identifier: String) {
+        logger.debug("[removeDelivered] identifier: \(identifier, privacy: .private)")
+        guard checkEntry("removeDelivered") else { return }
+        queryUseCases.removeDelivered(identifier: identifier)
+    }
+
+    /// Removes all delivered notifications. Does nothing in a process without an app bundle.
+    public func removeAllDelivered() {
+        logger.debug("[removeAllDelivered]")
+        guard checkEntry("removeAllDelivered") else { return }
+        queryUseCases.removeAllDelivered()
+    }
+
+    /// Removes a delivered notification by identifier, then calls `completion` (since 2.0.0; MP2-10).
     ///
     /// - Parameters:
     ///   - identifier: The notification identifier.
     ///   - completion: As for ``cancelScheduled(identifier:completion:)``.
+    @_disfavoredOverload
     public func removeDelivered(identifier: String,
-                                completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil) {
-        logger.debug("[removeDelivered] identifier: \(identifier, privacy: .private), completion: \(completion != nil, privacy: .public)")
+                                completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void) {
+        logger.debug("[removeDelivered] identifier: \(identifier, privacy: .private), completion: yes")
         runRemoval("removeDelivered", completion) { queryUseCases.removeDelivered(identifier: identifier) }
     }
 
-    /// Removes all delivered notifications.
+    /// Removes all delivered notifications, then calls `completion` (since 2.0.0; MP2-10).
     ///
     /// - Parameter completion: As for ``cancelScheduled(identifier:completion:)``.
-    public func removeAllDelivered(completion: (@MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void)? = nil) {
-        logger.debug("[removeAllDelivered] completion: \(completion != nil, privacy: .public)")
+    @_disfavoredOverload
+    public func removeAllDelivered(completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void) {
+        logger.debug("[removeAllDelivered] completion: yes")
         runRemoval("removeAllDelivered", completion) { queryUseCases.removeAllDelivered() }
     }
 

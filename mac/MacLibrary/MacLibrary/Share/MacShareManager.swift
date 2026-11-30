@@ -82,11 +82,40 @@ public final class MacShareManager: NSObject, Sendable {
         self.presentPicker = { content, presenter, anchor, pickerClosed in
             await repo.presentPicker(content: content, presenter: presenter, anchor: anchor, pickerClosed: pickerClosed)
         }
-        self.performNamed = { content, serviceName, presenter, serviceStarting in
-            await repo.performService(content: content, serviceName: serviceName, presenter: presenter,
-                                      serviceStarting: serviceStarting)
-        }
+        self.performNamed = Self.namedService(repo) { AppKitPresenterEnvironment.shared }
         self.queue = { ModalPresentationQueue.shared }
+        super.init()
+    }
+
+    /// The named service of ``shareViaService(content:serviceName:presenter:completion:)`` over
+    /// `repository`: the presenter is checked against `environment` (`NSApp` in the library), then
+    /// the service runs. The library and the tests of this path build it here.
+    private static func namedService(
+        _ repository: ShareRepositoryImpl,
+        environment: @escaping @MainActor @Sendable () -> any PresenterEnvironment
+    ) -> @MainActor @Sendable (ShareContent, String, PresenterSelection, @escaping @MainActor @Sendable () -> Void) async -> ShareItemResult {
+        { content, serviceName, presenter, serviceStarting in
+            await repository.performService(content: content, serviceName: serviceName, presenter: presenter,
+                                            environment: environment(), serviceStarting: serviceStarting)
+        }
+    }
+
+    /// Internal initializer for the tests of the named service (MP2-20): the library's path of
+    /// ``shareViaService(content:serviceName:presenter:completion:)`` over `repository` (a
+    /// repository with a stand-in presenter), with the app state of `environment` and the
+    /// requests in `queue`. Pickers are not for this manager: they fail with
+    /// ``ShareError/presentationFailed``.
+    @MainActor
+    init(namedServiceRepository repository: ShareRepositoryImpl,
+         environment: @escaping @MainActor @Sendable () -> any PresenterEnvironment,
+         queue: ModalPresentationQueue) {
+        logger.debug("[init:namedService]")
+        self.repository = repository
+        self.serviceUseCase = ShareServiceUseCase(repository: repository)
+        self.queryUseCase = ShareServiceQueryUseCase(repository: repository)
+        self.presentPicker = { _, _, _, _ in .failure(.presentationFailed(FailureDetail(domain: "MacLibrary.Share", code: 0))) }
+        self.performNamed = Self.namedService(repository, environment: environment)
+        self.queue = { queue }
         super.init()
     }
 

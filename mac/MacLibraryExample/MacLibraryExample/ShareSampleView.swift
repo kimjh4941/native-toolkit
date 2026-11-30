@@ -381,7 +381,8 @@ struct ShareSampleView: View {
                 : "[\(label)] completed=false (cancelled)"
             updateResult(isSuccess: true, result: detail)
         } catch {
-            logger.error("[runDirect][error] label: \(label, privacy: .public), error: \(String(describing: error), privacy: .public)")
+            // The error code only: a ShareError can carry a URL or a path (mac.md, errors).
+            logger.error("[runDirect][error] label: \(label, privacy: .public), errorCode: \(error.errorCode, privacy: .public)")
             updateResult(isSuccess: false, result: "[\(label)] errorCode=\(error.errorCode), errorMessage=\(error.errorMessage)")
         }
     }

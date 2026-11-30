@@ -45,6 +45,13 @@ final class MockNotificationRepository: NotificationRepository {
     }
 
     private let state = Mutex(State())
+    /// Called by each removal after it counted, on the caller's thread, before it returns: a test
+    /// can hold the synchronous removal there (C ABI design part 2, MP2-10).
+    private let duringRemoval: (@Sendable () -> Void)?
+
+    init(duringRemoval: (@Sendable () -> Void)? = nil) {
+        self.duringRemoval = duringRemoval
+    }
 
     subscript<T: Sendable>(dynamicMember keyPath: WritableKeyPath<State, T>) -> T {
         get { state.withLock { $0[keyPath: keyPath] } }
@@ -93,10 +100,12 @@ final class MockNotificationRepository: NotificationRepository {
             $0.removePendingCallCount += 1
             $0.removePendingIdentifiers = identifiers
         }
+        duringRemoval?()
     }
 
     func removeAllPending() {
         state.withLock { $0.removeAllPendingCallCount += 1 }
+        duringRemoval?()
     }
 
     func removeDelivered(identifiers: [String]) {
@@ -104,10 +113,12 @@ final class MockNotificationRepository: NotificationRepository {
             $0.removeDeliveredCallCount += 1
             $0.removeDeliveredIdentifiers = identifiers
         }
+        duringRemoval?()
     }
 
     func removeAllDelivered() {
         state.withLock { $0.removeAllDeliveredCallCount += 1 }
+        duringRemoval?()
     }
 
     func getScheduled(

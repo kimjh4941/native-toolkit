@@ -62,13 +62,24 @@ final class ShareRepositoryImpl: ShareRepository {
     /// Checks the presenter as a picker does (Swift design 6.3.1; C ABI design part 2, MP2-20),
     /// converts the items and performs the named service. `serviceStarting` is called right
     /// before the service starts, when the request gives the presentation slot back.
+    /// `environment` is the app state the presenter is checked against (`NSApp`; a stand-in in
+    /// the tests).
     @MainActor
     func performService(content: ShareContent, serviceName: String, presenter selection: PresenterSelection,
+                        environment: any PresenterEnvironment,
                         serviceStarting: @escaping @MainActor @Sendable () -> Void) async -> Result<ShareResult, ShareError> {
         logger.debug("[performService] serviceName: \(serviceName, privacy: .public), items: \(content.items.count, privacy: .public), presenter: \(selection.logName, privacy: .public)")
-        if case .failure(let error) = ShareAnchorResolver.resolve(selection, .presenter) {
-            logger.error("[performService] not performed: \(error.logName, privacy: .public)")
-            return .failure(error)
+        // A named service needs no anchor view: only the window check of the picker's
+        // `.presenter` anchor (a usable window has a content view).
+        let failure: ShareError?
+        switch PresenterResolver.resolve(selection, for: .share, environment: environment) {
+        case .window: failure = nil
+        case .failed(let presenterFailure): failure = ShareError(presenterFailure)
+        case .applicationModal: failure = .noPresenter
+        }
+        if let failure {
+            logger.error("[performService] not performed: \(failure.logName, privacy: .public)")
+            return .failure(failure)
         }
         do {
             let items = try converter.convert(content.items)

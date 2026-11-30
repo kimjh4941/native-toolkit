@@ -5,7 +5,7 @@
   "auditedBy": "Claude (stage 2 TB-0 re-audit)",
   "auditedModel": "Claude",
   "review": null,
-  "treeHash": "72431635b9a4d412b0dfce624ca9df05e9fd880b36d7a8100042ee89864635a1",
+  "treeHash": "b6560fcb80fe91ed7bf53b8b62a7fc453f4704b231fd6f712872e34be2c562fb",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -202,7 +202,7 @@
     {
       "suite": "ShareRequestTests",
       "file": "Share/ShareRequestTests.swift",
-      "reason": "MacShareManager(repository:) over a repository stand-in in the file (its presentPicker waits on a continuation the test resumes, its performService returns a value at once (the named service of part 2 MP2-20, through the same queue); no ShareRepositoryImpl, SharePickerPresenter or window); the requests wait in the manager's own ModalPresentationQueue on the main run loop; nothing is shown",
+      "reason": "MacShareManager(repository:) over a repository stand-in in the file (its presentPicker waits on a continuation the test resumes, its performService returns a value at once); the named service of part 2 MP2-20 also through MacShareManager(namedServiceRepository:environment:queue:), the library's path over ShareRepositoryImpl(presenter:) with a stand-in SharePickerPresenting in the file (no picker, its performService waits on a continuation), PresenterResolverTests.FakeEnvironment for the app state (plain objects as windows) and a ModalPresentationQueue whose run-loop blocks the test runs (ModalPresentationQueueTests.FakeEnvironment, a FakeItem as the dialog); no NSSharingService, SharePickerPresenter or window; nothing is shown",
       "allowed": []
     },
     {
@@ -254,6 +254,12 @@
       "allowed": []
     },
     {
+      "suite": "NotificationInstallProcessStateTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "an exit test: the body runs in a child process of the test runner, where MacNotificationManager.libraryInstaller (the process NotificationInstallState) installs the proxy on a FakeNotificationCenter and isDelegateInstalled is read; the parent's process state is not touched; MacNotificationManager.shared is not made (checked) and UNUserNotificationCenter.current() is never called",
+      "allowed": []
+    },
+    {
       "suite": "LibraryNotificationEventSinkTests",
       "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
       "reason": "the library's sink handing plain response values to its hub and to closures standing for the deprecated receivers; nothing of the system is used",
@@ -268,7 +274,7 @@
     {
       "suite": "NotificationOperationTests",
       "file": "Notification/NotificationOperationTests.swift",
-      "reason": "MacNotificationManager(repository:categoryCenter:hasAppBundle:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, NotificationRepositoryImpl(centerProvider:hasAppBundle:) and ProvidedNotificationCategoryCenter whose provider is only counted (the tests expect it never to be called: no app bundle (injected, or the xctest process, which is not an .app), or a userInfo rejected before the center); UNUserNotificationCenter.current() is not reached; the removals with a completion (part 2 MP2-10) and the trigger check (MP2-21) go to MockNotificationRepository or to the counted provider, which they must not reach",
+      "reason": "MacNotificationManager(repository:categoryCenter:hasAppBundle:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, NotificationRepositoryImpl(centerProvider:hasAppBundle:) and ProvidedNotificationCategoryCenter whose provider is only counted (the tests expect it never to be called: no app bundle (injected, or the xctest process, which is not an .app), or a userInfo rejected before the center); UNUserNotificationCenter.current() is not reached; the removals with a completion (part 2 MP2-10; called from a global queue and held inside MockNotificationRepository on semaphores the test signals) and the trigger check (MP2-21) go to MockNotificationRepository or to the counted provider, which they must not reach",
       "allowed": [
         {
           "word": "UNUserNotificationCenter.current",

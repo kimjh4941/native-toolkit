@@ -283,3 +283,40 @@ struct NotificationEventHubTests {
         #expect(received.all.last == "39")
     }
 }
+
+/// The library's own installer and `MacNotificationManager.isDelegateInstalled` (C ABI design
+/// part 2, MP2-22; TB-0 Codex v1 B-3). The state they share, `NotificationInstallState.process`,
+/// only ever becomes true, so the test runs in a process of its own (an exit test) and leaves the
+/// other tests' process untouched. The delegate is installed on a `FakeNotificationCenter`; no
+/// notification center of the system is used, and the manager's shared instance is not made.
+struct NotificationInstallProcessStateTests {
+
+    @Test func theLibraryInstallerSetsTheStateThePublicQueryReads() async {
+        await #expect(processExitsWith: .success) {
+            func readInTheBackground() async -> Bool {
+                await withCheckedContinuation { continuation in
+                    DispatchQueue.global().async { continuation.resume(returning: MacNotificationManager.isDelegateInstalled) }
+                }
+            }
+            // Before any install: false, read off main, and reading makes no shared.
+            guard await !readInTheBackground() else { exit(1) }
+            guard MacNotificationManager.libraryInstances.load(ordering: .relaxed) == 0 else { exit(2) }
+            let installed = await MainActor.run { () -> Int32 in
+                let installer = MacNotificationManager.libraryInstaller(sink: IgnoringSink())
+                let center = FakeNotificationCenter()
+                defer { center.removeObserver(installer.proxy, forKeyPath: NotificationDelegateProxy.delegateKeyPath) }
+                guard installer.install(on: center, launchFinished: false) == .installed else { return 3 }
+                guard MacNotificationManager.isDelegateInstalled else { return 4 }
+                // Another object takes the delegate's place: the query stays true (monotonic).
+                let host = FullHostDelegate()
+                center.delegate = host
+                guard MacNotificationManager.isDelegateInstalled else { return 5 }
+                withExtendedLifetime(host) {}
+                return 0
+            }
+            guard installed == 0 else { exit(installed) }
+            guard await readInTheBackground() else { exit(6) }
+            guard MacNotificationManager.libraryInstances.load(ordering: .relaxed) == 0 else { exit(7) }
+        }
+    }
+}

@@ -335,36 +335,115 @@ struct NotificationOperationTests {
         func add(_ text: String) { all.append(text) }
     }
 
-    /// The removals take a completion: called once on the main thread after the repository's call
-    /// returned (the order of the calls, not the system's view).
-    @MainActor
-    @Test func theRemovalsCompleteOnceOnMainAfterTheCall() async {
-        let repository = MockNotificationRepository()
-        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
-        let completions = Completions()
-        func record(_ name: String, _ count: @escaping @MainActor () -> Int) -> @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void {
-            { result in
-                let calls = count()
-                if case .failure(let error) = result {
-                    completions.add("\(name) \(error.logName)")
-                } else {
-                    completions.add("\(name) success calls=\(calls) main=\(Thread.isMainThread)")
-                }
+    /// One of the four removals with a completion, called by name.
+    enum Removal: String, CaseIterable, Sendable {
+        case cancelScheduled, cancelAllScheduled, removeDelivered, removeAllDelivered
+
+        func run(on manager: MacNotificationManager,
+                 _ completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void) {
+            switch self {
+            case .cancelScheduled: manager.cancelScheduled(identifier: "a", completion: completion)
+            case .cancelAllScheduled: manager.cancelAllScheduled(completion: completion)
+            case .removeDelivered: manager.removeDelivered(identifier: "b", completion: completion)
+            case .removeAllDelivered: manager.removeAllDelivered(completion: completion)
             }
         }
-        manager.cancelScheduled(identifier: "a", completion: record("cancelScheduled") { repository.removePendingCallCount })
-        manager.cancelAllScheduled(completion: record("cancelAllScheduled") { repository.removeAllPendingCallCount })
-        manager.removeDelivered(identifier: "b", completion: record("removeDelivered") { repository.removeDeliveredCallCount })
-        manager.removeAllDelivered(completion: record("removeAllDelivered") { repository.removeAllDeliveredCallCount })
-        #expect(completions.all.isEmpty, "the completions are asynchronous")
-        let deadline = Date().addingTimeInterval(5)
-        while completions.all.count < 4, Date() < deadline { await drainMainQueue() }
-        await drainMainQueue(times: 3)
 
-        #expect(completions.all == ["cancelScheduled success calls=1 main=true", "cancelAllScheduled success calls=1 main=true",
-                                    "removeDelivered success calls=1 main=true", "removeAllDelivered success calls=1 main=true"])
-        #expect(repository.removePendingIdentifiers == ["a"])
-        #expect(repository.removeDeliveredIdentifiers == ["b"])
+        func calls(_ repository: MockNotificationRepository) -> Int {
+            switch self {
+            case .cancelScheduled: repository.removePendingCallCount
+            case .cancelAllScheduled: repository.removeAllPendingCallCount
+            case .removeDelivered: repository.removeDeliveredCallCount
+            case .removeAllDelivered: repository.removeAllDeliveredCallCount
+            }
+        }
+    }
+
+    /// Where the stand-in's synchronous removal waits: the test sees it enter, holds it there and
+    /// lets it return. `Sendable` without `@unchecked`: semaphores and an `Atomic`.
+    final class RemovalGate: Sendable {
+        private let entered = DispatchSemaphore(value: 0)
+        private let release = DispatchSemaphore(value: 0)
+        private let returned = Atomic<Bool>(false)
+
+        /// Whether the removal has finished waiting (it then returns to the manager).
+        var hasReturned: Bool { returned.load(ordering: .acquiring) }
+
+        /// Called by the removal, on the caller's thread.
+        func hold() {
+            entered.signal()
+            _ = release.wait(timeout: .now() + 10)
+            returned.store(true, ordering: .releasing)
+        }
+
+        /// Waits off the main thread until the removal is inside its call; false after 5 seconds.
+        func waitUntilEntered() async -> Bool {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global().async { continuation.resume(returning: self.entered.wait(timeout: .now() + 5) == .success) }
+            }
+        }
+
+        func letReturn() {
+            release.signal()
+        }
+    }
+
+    /// MP2-10, called from a background thread as the C entry points do: while the system's
+    /// synchronous removal has not returned, the completion is not called even with main free;
+    /// after it returned, the completion is called once, on main. The order of the calls is what
+    /// is promised, not the system's view.
+    @MainActor
+    @Test(arguments: Removal.allCases)
+    func aRemovalFromTheBackgroundCompletesOnMainOnlyAfterItsCallReturned(_ removal: Removal) async {
+        let gate = RemovalGate()
+        let repository = MockNotificationRepository(duringRemoval: { gate.hold() })
+        let manager = MacNotificationManager(repository: repository, categoryCenter: FakeNotificationCategoryCenter())
+        let completions = Completions()
+        let completion: @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void = { result in
+            if case .failure(let error) = result {
+                completions.add(error.logName)
+            } else {
+                completions.add("success returned=\(gate.hasReturned) main=\(Thread.isMainThread)")
+            }
+        }
+        DispatchQueue.global().async { removal.run(on: manager, completion) }
+
+        let entered = await gate.waitUntilEntered()
+        #expect(entered, "the removal did not reach the repository")
+        await drainMainQueue(times: 5)
+        #expect(completions.all.isEmpty, "a completion came before the removal returned")
+        #expect(!gate.hasReturned)
+
+        gate.letReturn()
+        let deadline = Date().addingTimeInterval(5)
+        while completions.all.isEmpty, Date() < deadline { await drainMainQueue() }
+        await drainMainQueue(times: 3)
+        #expect(completions.all == ["success returned=true main=true"])
+        #expect(removal.calls(repository) == 1)
+        switch removal {
+        case .cancelScheduled: #expect(repository.removePendingIdentifiers == ["a"])
+        case .removeDelivered: #expect(repository.removeDeliveredIdentifiers == ["b"])
+        case .cancelAllScheduled, .removeAllDelivered: break
+        }
+    }
+
+    /// K-9 (TB-0 Codex v1 A-1): the 1.x removals stay as they were, so references to them keep
+    /// their function types; the completion forms are separate overloads. This compiles the
+    /// references and calls none of them.
+    @MainActor
+    @Test func theOneXRemovalsKeepTheirFunctionTypes() {
+        let manager = MacNotificationManager(repository: MockNotificationRepository(), categoryCenter: FakeNotificationCategoryCenter())
+        let cancelAll: () -> Void = manager.cancelAllScheduled
+        let cancelOne: (String) -> Void = manager.cancelScheduled(identifier:)
+        let removeAll: () -> Void = manager.removeAllDelivered
+        let removeOne: (String) -> Void = manager.removeDelivered(identifier:)
+        // Without a type the name still means the 1.x form (the completion forms are disfavoured).
+        let unannotated = manager.cancelAllScheduled
+        let withCompletion: (@escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void) -> Void
+            = manager.cancelAllScheduled(completion:)
+        _ = (cancelAll, cancelOne, removeAll, removeOne, withCompletion)
+        let unannotatedType: () -> Void = unannotated
+        _ = unannotatedType
     }
 
     /// Without an app bundle the removals with a completion do nothing and fail once.
