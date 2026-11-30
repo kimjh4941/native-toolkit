@@ -597,12 +597,11 @@ vm_ui() {
     cp -R "${RES}/ui-${index}.xcresult" "${FAILED_KEEP}/"
     cp "${LOGS}/ui-${index}.log" "${FAILED_KEEP}/" 2>/dev/null || true
   fi
-  case "${class}" in
-    NotificationPermissionUITests|NotificationUITests|NotificationEventUITests|NotificationColdStartUITests|\
-    NotificationPermissionCApiUITests|NotificationCApiUITests|NotificationColdStartCApiUITests)
-      # 6b: a notification test that failed may leave a banner expanded in the list; restart before the next.
-      [[ "${failed}" == 1 ]] && vm_restart_notification_ui ;;
-  esac
+  # 6b: a notification test that failed may leave a banner expanded in the list; restart before the next. The classes
+  # are the profile's notification and permission classes (the runner's `notification-class`; TB-6 review v1 B-2).
+  if [[ "${failed}" == 1 ]] && vrunner notification-class --class "${class}"; then
+    vm_restart_notification_ui
+  fi
   case ",${after}," in *,stopMail,*) pkill -x Mail 2>/dev/null || true ;; esac
   vm_stop_sample || true
 }

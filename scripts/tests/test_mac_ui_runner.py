@@ -34,6 +34,7 @@ folder replaced by <home>:
 Run: python3 -m unittest scripts/tests/test_mac_ui_runner.py
 """
 
+import argparse
 import io
 import json
 import os
@@ -3031,6 +3032,24 @@ class CApiUIProfile(unittest.TestCase):
             self.assertIs(getattr(r, name), r.SAMPLE_PROFILE[name], name)
         with self.assertRaises(r.RunnerError):
             r.apply_profile("other")
+
+    def test_the_vm_restarts_notification_center_after_a_failed_notification_class_of_the_profile(self):
+        """TB-6 review v1 B-2: the classes come from the profile (its notification classes and its permission class);
+        the sample's are the four the script listed before."""
+        r.apply_profile("sample")
+        self.assertEqual(r.notification_restart_classes(), {"NotificationPermissionUITests", "NotificationUITests",
+                                                           "NotificationEventUITests", "NotificationColdStartUITests"})
+        r.apply_profile("capi")
+        self.assertEqual(r.notification_restart_classes(), {"NotificationPermissionCApiUITests", "NotificationCApiUITests",
+                                                           "NotificationColdStartCApiUITests"})
+        for name, expected in (("NotificationCApiUITests", 0), ("DialogCApiUITests", 1), ("NotificationUITests", 1)):
+            self.assertEqual(r.cmd_notification_class(argparse.Namespace(cls=name)), expected, name)
+        r.apply_profile("sample")
+        self.assertEqual(r.cmd_notification_class(argparse.Namespace(cls="NotificationUITests")), 0)
+        self.assertEqual(r.cmd_notification_class(argparse.Namespace(cls="NotificationCApiUITests")), 1)
+        ui = function_body(SCRIPT.read_text(), "vm_ui")
+        self.assertIn('if [[ "${failed}" == 1 ]] && vrunner notification-class --class "${class}"; then', ui)
+        self.assertNotIn("NotificationEventUITests", ui, "no fixed list of classes in the script")
 
     def test_the_capi_profile_has_its_own_names_and_no_sample_table(self):
         r.apply_profile("capi")

@@ -459,6 +459,13 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 残る心配: 現れる途中の画像が 0.1 秒の間で変わらない形（全く描かれていない枠が 2 回続くなど）なら、それを読んでしまう。VM の 1 秒待ちの結果では、描き終わった後に安定していた。VM で CD3 を数回流して確かめる
 - 確かめ: `check-sources`（capi）、`test_mac_ui_runner` 230 件、`MacLibraryCApiUITestApp` の build-for-testing がエラー 0・警告 0
 
+### 9.11 TB-6 の Codex のレビュー v1（A 0・B 2・C 1。親の判定で閉じる）の B-2 と、Dialog の試験の揃え
+
+- B-1（コールドスタート）は 9.7（`1253e7e3`）で対応済み。C-1（`invalidCategory` の仮の写し）は TB-9 の TB-0b で置き換え、それまで第 2 部に「仮の形、TB-0b は未完了」と書く（文書のまとまり）
+- **B-2**: `vm_ui` の、失敗の後に Notification Center を再起動する class を、組から決める形にした。ランナーに `notification-class --class <name>`（組の `NOTIFICATION_CLASSES` と `PERMISSION_CLASS` のどれかなら 0）を足し、`vm_ui` は `failed` が 1 でそれが 0 のときだけ再起動する。サンプルは今と同じ 4 つ、capi は 3 つ。自己テストを 1 件（両方の組の集まり、コマンドの終わりの値、シェルに固定の列挙が残らないこと）
+- `DialogEntryTests`・`DialogReceiverTests` の `async` の `tearDown` の `settleMain` を `settleMainAsync` にした（9.9 と同じ理由。親の決め）
+- 確かめ: `test_mac_ui_runner` 231 件（skipped 8）、`bash -n`、build-for-testing（`MacLibraryCApi`。arm64・TSan）がエラー 0
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

@@ -24,7 +24,9 @@ final class DialogEntryTests: VMGatedTestCase {
 
     override func tearDown() async throws {
         fake.cancelAll()
-        settleMain()
+        // Suspends so that the main queue runs what the cancels queued (an `async` tearDown does not drain it with a
+        // nested run of the run loop; 9.9 of the working notes).
+        await settleMainAsync()
         DialogReceiver.use(.manager)
         inputs.free()
     }

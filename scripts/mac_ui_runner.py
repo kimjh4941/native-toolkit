@@ -3495,6 +3495,17 @@ def cmd_fixture_compare(args):
     return 0
 
 
+def notification_restart_classes():
+    """The classes after whose failed call the VM restarts Notification Center (6b): the profile's notification classes
+    and its permission class (the sample's four, the C ABI's three; TB-6 review v1 B-2)."""
+    return set(NOTIFICATION_CLASSES) | ({PERMISSION_CLASS} if PERMISSION_CLASS else set())
+
+
+def cmd_notification_class(args):
+    """Exit 0 when `--class` is one of `notification_restart_classes()` of the profile, 1 otherwise."""
+    return 0 if args.cls in notification_restart_classes() else 1
+
+
 def cmd_copy_mark(args):
     print(copy_mark(args.app))
     return 0
@@ -4645,6 +4656,10 @@ def main(argv=None):
     p.add_argument("--before", required=True)
     p.add_argument("--after", required=True)
     p.set_defaults(func=cmd_fixture_compare)
+
+    p = sub.add_parser("notification-class")
+    p.add_argument("--class", dest="cls", required=True)
+    p.set_defaults(func=cmd_notification_class)
 
     p = sub.add_parser("copy-mark")
     p.add_argument("--app", required=True)
