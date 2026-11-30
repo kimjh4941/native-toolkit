@@ -638,6 +638,13 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 確かめ: build-for-testing（`MacLibraryCApiUITestApp`、`MacLibraryCApi` の arm64・TSan、`MacLibrary` と `MacLibraryExample` の 26.6 と 26.3）がエラー 0・警告 0、`check-sources`（capi）、`test_mac_ui_runner` 232 件
 - VM で確かめる: `--capi-ui` の全件の間、窓が 1000 のままであること（長い行の CN1 の JSON、CC1、CP1）
 
+### 12.7 26 の CC1（2 回中 2 回）と CH1（2 回中 1 回）
+
+- **CC1**（`NTK-STEP:launchCopy expected exactly one capi.launchCopy, found 0`。起こした後）: `adoptWokenProcess` が、窓を待つ前に印を読んでいた（前面になった時刻には窓の要素がまだ無く、0.2 秒後にはあった）。窓を待ち（画面の中を確かめ）、`capi.launchCopy` が 1 つになるまで上限つき（`launchTimeout` 10 秒）で待ってから、`checkLaunchCopy`（出した印と、PID の `bundleURL` の実パスの印の 2 つ）を必ず行う形にした。照らしは緩めていない
+- **CH1**（`NTK-STEP:copyMissing the share picker has no Copy`）: 原因は分からない。Copy を上限つき（`copyTimeout` 5 秒、0.2 秒ごとにピッカーを読み直す）で待ち、無ければ失敗の文にピッカーのボタンの数と、各ボタンの identifier と label を入れる。label は `CApiSystemLabels.serviceTitles`（system のサービスの題、英と日）のときだけ文字で出し、ほかは文字数だけ（ピッカーが出す人や機器は利用者のもの）
+- `CAPI_TRUSTED_FILES` を固定し直した（`CApiApp.swift`・`CApiOverlay.swift`）。確かめ: `check-sources`（capi）、`test_mac_ui_runner` 232 件、`MacLibraryCApiUITestApp` の build-for-testing がエラー 0・警告 0
+- VM で確かめる: 26 の CC1 と CH1 を数回
+
 ## 13. TB-9 配布物・`check_mac_dist.py`・smoke（第 2 部 12.4〜12.6、13 章。企画 2b の行・7.3。2026-11-30）
 
 この Mac ではビルド（xcframework・smoke の app・26.3 の利用側）、`check_*_dist.py` と `check_c_abi_contract_mac.py` の照合、Python の自己テスト、`codesign` の読むだけの確かめ（と ad-hoc の写しへの署名。鍵を使わない）だけ。テスト・smoke・アプリは一つも流していない。`mac/MacLibrary/` のソースと試験、project の版の行（2.0.0）には触れていない。

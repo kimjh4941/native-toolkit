@@ -10,7 +10,8 @@
 //  panel, by its view service) with no Notification Center window over it, waited for up to the
 //  sample's limits. A panel is driven only in the runner's fixture, after its location shows it (the
 //  sample's `Panels`). The rows of Notification and the app's state, focus and Notification Center
-//  (`CApiNotificationCenter.swift`) came with TB-6, the share rows and the picker (`CApiSharePicker`) with TB-7. Test classes use only what is here (closed source rule, UI test
+//  (`CApiNotificationCenter.swift`) came with TB-6, the share rows and the picker (`CApiSharePicker`) with TB-7 (Copy
+//  waited for, and the picker's buttons named on a failure, since the 26 VM runs). Test classes use only what is here (closed source rule, UI test
 //  design 6.1).
 //
 
@@ -235,12 +236,16 @@ final class CApiApp {
     /// runner's copy (`expected`): the mark it shows and its bundle's real path.
     func adoptWokenProcess(_ token: ColdStartToken, expected: String, timeout: TimeInterval) throws {
         try waitForState(.runningForeground, timeout: timeout, step: .coldStart)
-        try checkLaunchCopy(expected, at: "after the wake")
         let window = try waitForExactlyOne(app.windows, "window of the woken app", timeout: Self.launchTimeout, step: .coldStart)
         let frame = window.frame
         guard OverlayCheck.displays().contains(where: { $0.contains(frame) }) else {
             throw CApiUITestError(.coldStart, "the woken app's window is not inside a display: \(frame)")
         }
+        // The window first, then its copy mark once it is there (the 26 VM: at the foreground the window had no element
+        // yet, 0.2 s later it had); both marks are still checked, the shown one and the process's bundle path.
+        _ = try waitForExactlyOne(app.staticTexts.matching(identifier: Self.launchCopyIdentifier), Self.launchCopyIdentifier,
+                                  timeout: Self.launchTimeout, step: .launchCopy)
+        try checkLaunchCopy(expected, at: "after the wake")
     }
 
     /// Notification Center for this app's notifications (`notification`).
@@ -676,13 +681,33 @@ struct CApiSharePicker {
 
     /// Presses Copy (macOS 26 only; the sample's U-13). Fails without pressing when the picker has none. Copy writes
     /// the general pasteboard (`clipboard`).
+    /// How long the picker may take to list Copy (the 26 VM: once in two runs Copy was not there when first looked for).
+    static let copyTimeout: TimeInterval = 5
+
     func copy(_ clipboard: ClipboardToken) throws {
-        let picker = try app.exactlyOne(popovers, "share picker", step: .picker)
-        let query = picker.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.copy))
-        guard query.count > 0 else {
-            throw CApiUITestError(.copyMissing, "the share picker has no Copy")
+        var picker = try app.exactlyOne(popovers, "share picker", step: .picker)
+        let deadline = Date(timeIntervalSinceNow: Self.copyTimeout)
+        while picker.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.copy)).count == 0 {
+            guard Date() < deadline else {
+                throw CApiUITestError(.copyMissing, "the share picker has no Copy after \(Self.copyTimeout)s; its buttons: \(buttonsSeen(picker))")
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+            picker = try app.exactlyOne(popovers, "share picker", step: .picker)
         }
+        let query = picker.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.copy))
         let copy = try app.exactlyOne(query, "Copy", step: .copyMissing)
         try app.guardedClick(copy, .appWindow, name: "Copy")
+    }
+
+    /// The picker's buttons for a failure: each identifier (the system's), and its label only when it is a service title
+    /// of `CApiSystemLabels.serviceTitles`; any other label (a person the picker suggests, a device) is only its length.
+    private func buttonsSeen(_ picker: XCUIElement) -> String {
+        let buttons = picker.buttons.allElementsBoundByIndex
+        let seen = buttons.map { button -> String in
+            let label = button.label
+            let shown = CApiSystemLabels.serviceTitles.contains(label) ? label : "<\(label.count) chars>"
+            return "[\(button.identifier.isEmpty ? "-" : button.identifier) \(shown)]"
+        }
+        return "\(buttons.count): " + seen.joined(separator: " ")
     }
 }

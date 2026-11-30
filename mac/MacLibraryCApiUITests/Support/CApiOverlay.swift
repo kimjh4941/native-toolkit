@@ -55,6 +55,13 @@ enum CApiSystemLabels {
 
     /// Copy of the share picker (macOS 26 only; the sample's `SystemLabels.copy`, TB-7).
     static let copy = ["Copy", "コピー"]
+    /// The titles of the system's share services that a failure may name (the rest of a picker's labels are given by
+    /// their length only: a suggested person or device is the user's).
+    static let serviceTitles: Set<String> = [
+        "Copy", "コピー", "Mail", "メール", "Messages", "メッセージ", "AirDrop", "Notes", "メモ", "Reminders", "リマインダー",
+        "Freeform", "Add to Reading List", "リーディングリストに追加", "Photos", "写真", "Preview", "プレビュー",
+        "Journal", "ジャーナル", "Edit Extensions…", "機能拡張を編集…", "More…", "その他…",
+    ]
 }
 
 /// One on-screen window as the check reads it: owner, layer, alpha and bounds only.

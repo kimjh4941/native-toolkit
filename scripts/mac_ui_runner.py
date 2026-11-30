@@ -4450,15 +4450,17 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # `CApiApp.swift` the `showLater` row and the sample's cold start steps, `CApiNotificationRules.swift` its banner.
 # Again for CD3: `CApiApp.swift` reads the alert's icon until two screenshots in a row are the same (the VM runs: the
 # alert was still appearing right after it was found). `CApiNotificationRules.swift` again for the closing root of 15
-# (the sample's NotificationRules, N22). Again for TB-7 review v1: `VMGate.swift` (B-1 the whole marker
+# (the sample's NotificationRules, N22). `CApiApp.swift` and `CApiOverlay.swift` again for the 26 VM runs (CC1: the
+# woken app's copy mark read after its window and once it is there; CH1: Copy waited for, the picker's buttons named on a
+# failure, service titles only). Again for TB-7 review v1: `VMGate.swift` (B-1 the whole marker
 # matched, CR refused; B-2 one descriptor with O_NOFOLLOW, fstat, a bounded read, the fact before the file), the copy
 # mark of the cold start (A-1: `LaunchCopy` and `SHA256Digest` in `CApiNotificationRules.swift`, `expectedLaunchCopy`
 # in `CApiUITestCase.swift`, `checkLaunchCopy` in `CApiApp.swift`).
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "3797f298141187dbbbf0f8088033de6b204bce6f8d7b3b0287d42a5eef9962a2",
+    "Support/CApiApp.swift": "0b4752d501e29df71e6a74b08a450cc32b513aa388cb785df57f26316de1fea2",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
     "Support/CApiNotificationRules.swift": "6c9c14b0728757353fd7a9cac94188bb5b098447b576e0dfb87f3a370aec1eff",
-    "Support/CApiOverlay.swift": "ee795e541365cdc8098d4aef05ef71fbebca2b47eb1adb3d8f8def026e9fb99b",
+    "Support/CApiOverlay.swift": "7f60a47add1d26cb6303776a1e32b3c1e59a3f2befaa898411b221e7196e0e1a",
     "Support/CApiUITestCase.swift": "490da4a89d1d6cc466dfef410f44fd0b527422aa201ca40b4977b80d9d734774",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",
