@@ -4452,15 +4452,16 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # alert was still appearing right after it was found). `CApiNotificationRules.swift` again for the closing root of 15
 # (the sample's NotificationRules, N22). `CApiApp.swift` and `CApiOverlay.swift` again for the 26 VM runs (CC1: the
 # woken app's copy mark read after its window and once it is there; CH1: Copy waited for, the picker's buttons named on a
-# failure, service titles only). Again for TB-7 review v1: `VMGate.swift` (B-1 the whole marker
+# failure, service titles only), and for that review's B-1 (identifiers too only from a fixed table). Again for TB-7
+# review v1: `VMGate.swift` (B-1 the whole marker
 # matched, CR refused; B-2 one descriptor with O_NOFOLLOW, fstat, a bounded read, the fact before the file), the copy
 # mark of the cold start (A-1: `LaunchCopy` and `SHA256Digest` in `CApiNotificationRules.swift`, `expectedLaunchCopy`
 # in `CApiUITestCase.swift`, `checkLaunchCopy` in `CApiApp.swift`).
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "0b4752d501e29df71e6a74b08a450cc32b513aa388cb785df57f26316de1fea2",
+    "Support/CApiApp.swift": "e38e42be1f30b96b4e938551ef18f6bab15fff320e519865ad5aea7815a8730b",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
     "Support/CApiNotificationRules.swift": "6c9c14b0728757353fd7a9cac94188bb5b098447b576e0dfb87f3a370aec1eff",
-    "Support/CApiOverlay.swift": "7f60a47add1d26cb6303776a1e32b3c1e59a3f2befaa898411b221e7196e0e1a",
+    "Support/CApiOverlay.swift": "11bfa61db853f179fb181825174db3eed94125eea308d4b16cc652ec9adab972",
     "Support/CApiUITestCase.swift": "490da4a89d1d6cc466dfef410f44fd0b527422aa201ca40b4977b80d9d734774",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",

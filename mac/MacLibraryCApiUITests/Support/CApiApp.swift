@@ -699,14 +699,18 @@ struct CApiSharePicker {
         try app.guardedClick(copy, .appWindow, name: "Copy")
     }
 
-    /// The picker's buttons for a failure: each identifier (the system's), and its label only when it is a service title
-    /// of `CApiSystemLabels.serviceTitles`; any other label (a person the picker suggests, a device) is only its length.
+    /// The picker's buttons for a failure: an identifier only when it is one of the system's fixed ones
+    /// (`CApiSystemLabels.serviceIdentifiers`), a label only when it is a service title (`serviceTitles`); anything else
+    /// (a person the picker suggests, a device, whatever an identifier may carry) is only its length (CC1/CH1 review
+    /// v1 B-1). An empty identifier is "-".
     private func buttonsSeen(_ picker: XCUIElement) -> String {
+        func shown(_ value: String, _ known: Set<String>) -> String {
+            if value.isEmpty { return "-" }
+            return known.contains(value) ? value : "<\(value.count) chars>"
+        }
         let buttons = picker.buttons.allElementsBoundByIndex
-        let seen = buttons.map { button -> String in
-            let label = button.label
-            let shown = CApiSystemLabels.serviceTitles.contains(label) ? label : "<\(label.count) chars>"
-            return "[\(button.identifier.isEmpty ? "-" : button.identifier) \(shown)]"
+        let seen = buttons.map { button in
+            "[\(shown(button.identifier, CApiSystemLabels.serviceIdentifiers)) \(shown(button.label, CApiSystemLabels.serviceTitles))]"
         }
         return "\(buttons.count): " + seen.joined(separator: " ")
     }

@@ -62,6 +62,12 @@ enum CApiSystemLabels {
         "Freeform", "Add to Reading List", "リーディングリストに追加", "Photos", "写真", "Preview", "プレビュー",
         "Journal", "ジャーナル", "Edit Extensions…", "機能拡張を編集…", "More…", "その他…",
     ]
+    /// The fixed identifiers a failure may name: the system's share services by AppKit's own names, and the copy
+    /// service's (the rest of a picker's identifiers are given by their length only).
+    static let serviceIdentifiers: Set<String> = Set([
+        NSSharingService.Name.composeEmail, .composeMessage, .sendViaAirDrop, .addToSafariReadingList, .useAsDesktopPicture,
+        .cloudSharing,
+    ].map(\.rawValue) + ["com.apple.share.CopyToPasteboard", "com.apple.share.System.add-to-safari-reading-list"])
 }
 
 /// One on-screen window as the check reads it: owner, layer, alpha and bounds only.

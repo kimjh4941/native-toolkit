@@ -644,6 +644,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - **CH1**（`NTK-STEP:copyMissing the share picker has no Copy`）: 原因は分からない。Copy を上限つき（`copyTimeout` 5 秒、0.2 秒ごとにピッカーを読み直す）で待ち、無ければ失敗の文にピッカーのボタンの数と、各ボタンの identifier と label を入れる。label は `CApiSystemLabels.serviceTitles`（system のサービスの題、英と日）のときだけ文字で出し、ほかは文字数だけ（ピッカーが出す人や機器は利用者のもの）
 - `CAPI_TRUSTED_FILES` を固定し直した（`CApiApp.swift`・`CApiOverlay.swift`）。確かめ: `check-sources`（capi）、`test_mac_ui_runner` 232 件、`MacLibraryCApiUITestApp` の build-for-testing がエラー 0・警告 0
 - VM で確かめる: 26 の CC1 と CH1 を数回
+- Codex の確かめ（A 0・B 1）の B-1: CH1 の失敗の文で、ボタンの identifier も既知の固定の値（`CApiSystemLabels.serviceIdentifiers`: AppKit の `NSSharingService.Name` の定数と、コピーとリーディングリストのサービスの名前）のときだけ文字で出し、ほかは文字数だけ（空は `-`）にした。`CAPI_TRUSTED_FILES`（`CApiApp.swift`・`CApiOverlay.swift`）を固定し直した。`check-sources`（capi）、`test_mac_ui_runner` 232 件、UI のスキームの build-for-testing がエラー 0・警告 0
 
 ## 13. TB-9 配布物・`check_mac_dist.py`・smoke（第 2 部 12.4〜12.6、13 章。企画 2b の行・7.3。2026-11-30）
 
