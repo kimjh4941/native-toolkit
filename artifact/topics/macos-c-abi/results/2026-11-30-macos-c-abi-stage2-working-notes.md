@@ -441,6 +441,11 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 - VM で流すもの: `--capi-ui` で CS4 と CC1 が増える（CC1 は通知の段の最後、1 件で `ncui` の後）。ボタンの網羅は 21 行。`--capi` の 4 つの型は `VMGate` が変わったので全件（ゲートの形の確かめ）
 
+### 9.8 CD8 の直し（親の決め。VM の回の「`/tmp` と `/private/tmp`」）
+
+- `DialogCApiUITests.testCD8_savePanel` の保存の答えを、行の形（`directory=`・`save=` の前まで）は文字で、フォルダーは両方の symlink を解いて（`NSString.resolvingSymlinksInPath`）比べる形にした。ファイルの名前は文字で比べ、`save` の親が `directory` と同じ文字であることも見る。C ABI が返す path の形は変えていない（パネルの答えのまま）。閉じた回の期待は今のまま
+- 確かめ: `check-sources`（capi）が通る、`MacLibraryCApiUITestApp` の build-for-testing がエラー 0・警告 0。VM で CD8 を流して確かめる
+
 ## TB-0 の VM（2026-11-30）
 
 木は worktree（作業ツリーは使っていない）。単体テストは `git archive` を VM に写して `xcodebuild test`（`MacLibrary` のスキーム、`MacLibraryExample` のスキームの `MacLibraryExampleTests`）、UI テストはランナーの `--feature Share` と `--feature Notification`。基準（0g の後）と比べた。基準は取り直していない。

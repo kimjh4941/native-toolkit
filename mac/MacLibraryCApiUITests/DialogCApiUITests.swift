@@ -146,8 +146,16 @@ final class DialogCApiUITests: CApiUITestCase {
         try app.assertQuiet(after: before + 1)
     }
 
+    /// The same folder whatever its form: `/tmp` is a link to `/private/tmp`, and the save panel reports the form it
+    /// was given or the other (the VM runs of TB-4: `/tmp/ntk-uitest-...` for the runner's `/private/tmp/...`). Both
+    /// sides with their links resolved.
+    private func sameFolder(_ shown: String, _ expected: String) -> Bool {
+        (shown as NSString).resolvingSymlinksInPath == (expected as NSString).resolvingSymlinksInPath
+    }
+
     /// CD8: the save panel, in the runner's fixture. Saved with the proposed name gives the path and its folder (the
-    /// panel writes nothing: the runner's fixture comparison shows it); closed without saving is NONE with no path.
+    /// panel writes nothing: the runner's fixture comparison shows it); closed without saving is NONE with no path. The
+    /// folders are compared with their links resolved; the file name exactly (the file does not exist).
     func testCD8_savePanel() throws {
         let token = try panelsToken()
         var before = try app.currentResult().number
@@ -157,8 +165,21 @@ final class DialogCApiUITests: CApiUITestCase {
         try panel.confirm()
         try panel.waitGone()
         let fixture = panel.fixture.path
-        XCTAssertEqual(try app.nextResult(after: before),
-                       "savePanel error=0 kind=2 button=-1 title=nil suppression=0 paths= directory=\(fixture) save=\(fixture)/ntk-capi-saved.txt")
+        let saved = try app.nextResult(after: before)
+        let head = "savePanel error=0 kind=2 button=-1 title=nil suppression=0 paths= directory="
+        let separator = " save="
+        XCTAssertTrue(saved.hasPrefix(head), saved)
+        let rest = saved.dropFirst(head.count)
+        let parts = rest.components(separatedBy: separator)
+        XCTAssertEqual(parts.count, 2, saved)
+        if parts.count == 2 {
+            let directory = parts[0]
+            let path = parts[1] as NSString
+            XCTAssertTrue(sameFolder(directory, fixture), "directory \(directory), fixture \(fixture)")
+            XCTAssertEqual(path.lastPathComponent, "ntk-capi-saved.txt", saved)
+            XCTAssertTrue(sameFolder(path.deletingLastPathComponent, fixture), "save \(path), fixture \(fixture)")
+            XCTAssertEqual(path.deletingLastPathComponent, directory, "the save path lies in the directory reported")
+        }
 
         before += 1
         try app.press(.savePanel, token)
