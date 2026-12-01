@@ -257,17 +257,16 @@ enum NotificationMapping {
 
     // MARK: - Lists (OP-31, OP-32)
 
-    /// Unix milliseconds, rounded down; -1 (the header's "no date") for a date that `Int64` cannot hold or that is
-    /// negative.
+    /// Unix milliseconds, rounded down; 0 (the header's "no date", as on iOS: AP-5, 2026-12-01) for a date that
+    /// `Int64` cannot hold. A date before 1970 is negative, as on iOS.
     static func millis(of date: Date) -> Int64 {
         let value = (date.timeIntervalSince1970 * 1000).rounded(.down)
-        guard let millis = Int64(exactly: value), millis >= 0 else { return -1 }
-        return millis
+        return Int64(exactly: value) ?? 0
     }
 
     static func entries(of notifications: [ScheduledNotification]) -> [NotificationListEntry] {
         CApiLog.notification.debug("[entries] scheduled count: \(notifications.count, privacy: .public)")
-        return notifications.map { NotificationListEntry(identifier: $0.identifier, title: $0.title, body: $0.body, dateMillis: -1) }
+        return notifications.map { NotificationListEntry(identifier: $0.identifier, title: $0.title, body: $0.body, dateMillis: 0) }
     }
 
     static func entries(of notifications: [ActiveNotification]) -> [NotificationListEntry] {

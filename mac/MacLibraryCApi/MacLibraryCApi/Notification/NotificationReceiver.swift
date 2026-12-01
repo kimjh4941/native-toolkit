@@ -295,14 +295,18 @@ enum NotificationReceiver {
         })
     }
 
-    /// `identifier` is handed to the library as it is; the library replaces the notification with the content's id
-    /// (its `update`).
+    /// The notification of `identifier` is replaced, or added: as on iOS, the content's id is not used. The library's
+    /// `update` adds the content under its id, so the receiver gives the content `identifier` as its id (part 2, 6.3;
+    /// AP-5, 2026-12-01).
     static func update(_ identifier: UnsafePointer<CChar>?, _ content: OpaquePointer?, _ trigger: UnsafePointer<ntk_notification_trigger>?,
                        _ callback: ntk_notification_done_fn?, _ userData: UnsafeMutableRawPointer?,
                        _ release: ntk_release_fn?) -> ntk_notification_error {
         CApiLog.notification.debug("[update] identifier: \(identifier == nil ? "nil" : "provided", privacy: .public), content: \(content == nil ? "nil" : "provided", privacy: .public), trigger: \(trigger == nil ? "nil" : "provided", privacy: .public), callback: \(callback == nil ? "nil" : "provided", privacy: .public), userData: \(String(describing: userData), privacy: .private), release: \(release == nil ? "nil" : "provided", privacy: .public)")
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(EntryError) in
-            (try NotificationMapping.requiredIdentifier(identifier), try Self.content(content), try NotificationMapping.trigger(trigger))
+            let identifier = try NotificationMapping.requiredIdentifier(identifier)
+            var value = try Self.content(content)
+            value.id = identifier
+            return (identifier, value, try NotificationMapping.trigger(trigger))
         }, start: { input, registration in
             add(registration) { calls, done in calls.update(input.0, input.1, input.2, done) }
         })
@@ -411,13 +415,19 @@ enum NotificationReceiver {
         })
     }
 
-    /// The identifier is a category's id (1 to 64 characters).
+    /// The identifier is a category's id (up to 64 characters). "" removes nothing and completes with NONE without
+    /// reaching the library, as on iOS (AP-5, 2026-12-01).
     static func removeCategory(_ identifier: UnsafePointer<CChar>?, _ callback: ntk_notification_done_fn?, _ userData: UnsafeMutableRawPointer?,
                                _ release: ntk_release_fn?) -> ntk_notification_error {
         CApiLog.notification.debug("[removeCategory] identifier: \(identifier == nil ? "nil" : "provided", privacy: .public), callback: \(callback == nil ? "nil" : "provided", privacy: .public), userData: \(String(describing: userData), privacy: .private), release: \(release == nil ? "nil" : "provided", privacy: .public)")
-        return accept(callback, userData, release, failure: doneFailure, input: { () throws(EntryError) in
-            try NotificationMapping.categoryIdentifier(identifier)
+        return accept(callback, userData, release, failure: doneFailure, input: { () throws(EntryError) -> String? in
+            guard try CApiString.required(identifier).isEmpty else { return try NotificationMapping.categoryIdentifier(identifier) }
+            return nil
         }, start: { identifier, registration in
+            guard let identifier else {
+                finishDone(registration, none)
+                return
+            }
             operations.removeCategory(identifier) { finishDone(registration, $0) }
         })
     }

@@ -52,7 +52,9 @@ own way:
               enumeration that shares a prefix with another OS's, the same
               name for the same number. Where those OSes differ among
               themselves, macOS follows the first that declares the name,
-              iOS first. No table lets a name differ.
+              iOS first. No table lets a name differ. The parameters of a
+              function are not compared: twelve functions and two callbacks
+              are declared per OS on purpose (part 2, chapter 16; 2026-12-01).
 
 Usage:
     python3 scripts/check_c_abi_contract_mac.py [--root <tree>] [--design-only]

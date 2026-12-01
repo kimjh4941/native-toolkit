@@ -231,8 +231,8 @@ typedef void (NTK_CALL *ntk_clipboard_values_fn)(void* user_data, uint64_t reque
 typedef void (NTK_CALL *ntk_clipboard_metadata_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_metadata_types types, ntk_string* content_type);
 /** Completes ntk_clipboard_get_access_behavior_async. */
 typedef void (NTK_CALL *ntk_clipboard_access_behavior_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_access_behavior behavior);
-/** Completes ntk_clipboard_check_foreground_change_async: changed is 1 when the pasteboard changed while
-    the app was in the background. */
+/** Completes ntk_clipboard_check_foreground_change_async: changed is 1 when the change count differs from the
+    last check. */
 typedef void (NTK_CALL *ntk_clipboard_bool_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, int32_t changed);
 /** An event of a change listener. Free change with ntk_clipboard_change_free. */
 typedef void (NTK_CALL *ntk_clipboard_change_fn)(void* user_data, ntk_clipboard_change* change);
@@ -269,7 +269,8 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_detect_values_async(ntk_clipboard_pat
 ntk_clipboard_error NTK_CALL ntk_clipboard_detect_metadata_async(const ntk_clipboard_scope* scope, ntk_clipboard_metadata_fn callback, void* user_data, ntk_release_fn release, uint64_t* out_request_id);
 /** Reads how the system lets this app read the general pasteboard. scope may be NULL. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_access_behavior_async(const ntk_clipboard_scope* scope, ntk_clipboard_access_behavior_fn callback, void* user_data, ntk_release_fn release);
-/** Tells whether the pasteboard changed while the app was in the background. scope may be NULL. */
+/** Compares the change count of the pasteboard with the last check (this function's, or a change listener's of
+    the same scope); it does not look at the foreground. The first check of a scope gives 1. scope may be NULL. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_check_foreground_change_async(const ntk_clipboard_scope* scope, ntk_clipboard_bool_fn callback, void* user_data, ntk_release_fn release);
 /** Cancels a detection: its completion comes once with CANCELED. An unknown ID or one whose completion came
     is NONE and does nothing. */

@@ -1519,7 +1519,7 @@ host から 5 秒おきに VM の中を見た。
 | 10 | `ntk_notification_interaction_is_launch`・`ntk_share_result_completed` が `int`（iOS は `int32_t`） | `int32_t`。macOS だけの真偽値（`_suppression_checked`、2 つの `_bool_fn` の値）も `int32_t` |
 | 11 | 第 1 部 1.4 の `ntk_notification_error_t` | `ntk_notification_error` |
 | 12 | 同じ名前で引数・欄が違う関数・コールバック・構造体（iOS と 12 の関数、2 つのコールバック、7 つの構造体） | 直さない。設計（v2 の Claude C-1、Android の AP-5・RP-5）どおり OS ごとに宣言する物で、第 2 部 16 章の表に書いた |
-| 13 | 同じ名前・同じ宣言で振る舞いの約束が違うもの: `_list_date_millis_at` の予約の値（macOS -1、iOS 0）、`_content_set_badge` の -1（iOS は「設定しない」、macOS は `INVALID_PARAMETER`）、`_remove_category_async` の `""`（iOS は `NONE`、macOS は `INVALID_PARAMETER`）、`_update_async` の id（iOS は `identifier`、macOS は content の id）、`_user_info_json` の中身、`cancel_load` の取り消す相手、`check_foreground_change_async` | 直さない（それぞれ TB-6 などの決めに理由がある）。16 章の表に書き、親に尋ねる |
+| 13 | 同じ名前・同じ宣言で振る舞いの約束が違うもの: `_list_date_millis_at` の予約の値、`_content_set_badge` の -1、`_remove_category_async` の `""`、`_update_async` の id、`_user_info_json` の中身、`cancel_load` の取り消す相手、`check_foreground_change_async` | 最初は直さず親に尋ねた。親の決め（揃える）で 16.8 のとおり直した |
 | 14 | Android・Windows との違い（`ntk_notification_content_create`・`_open_settings_async`・`ntk_clipboard_change_fn` の引数、`_interaction_notification_id` の戻り値、Windows のエラーの番号） | 直さない。iOS と Android（または Windows）が既に違い、macOS は iOS と同じ |
 
 ### 16.3 照合（`cross`）
@@ -1560,3 +1560,19 @@ host から 5 秒おきに VM の中を見た。
 ### 16.7 作業の前からあった変更
 
 作業を始めたとき作業ツリーにあった `xcuserdata` の 3 つ、2 つの UI テストのアプリの `.xcscheme`、`MacLibraryExample` の `project.pbxproj` は、22:38:10 に一斉に HEAD と同じ内容に戻っていた（この作業の最初の編集とビルドより前。この作業では触れていない）。`android/.idea` には触れていない。
+
+### 16.8 振る舞いの約束を揃える（2026-12-01、親の決め。`81e5a057` の後）
+
+親の決め: 同じ名前の関数で振る舞いの約束だけが違った 7 項目も iOS に揃える（AP-5）。関数の引数は照合で照らさない（理由を照合の説明に 1 行書いた）。受け口の中だけで直し、`mac/MacLibrary/` は変えていない。設計は第 2 部 17.6・16 章・6.3・17.3・付録 A。
+
+| 関数 | 直したこと | 試験 |
+|---|---|---|
+| `ntk_notification_list_date_millis_at` | 予約・範囲外・`NULL`・`int64_t` に入らない日時は 0、1970 年より前は負（前は -1） | `NotificationOperationTests` の一覧の 3 つ、`HostlessProcessTests` |
+| `ntk_notification_content_set_badge` | -1 は「設定しない」（前の値を取り消す）、-2 以下は `INVALID_PARAMETER` | `NotificationContentBuilderTests.testMinusOneIsABadgeNotSet` ほか |
+| `ntk_notification_remove_category_async` | `""` はライブラリに渡さず完了で `NONE` | `testRemovingTheEmptyCategoryIsNone`（入口の拒否の表から外した） |
+| `ntk_notification_update_async` | content の id を `identifier` にして `MacLibrary` の `update` に渡す（`identifier` の通知を置き換える） | `testTheUpdateGivesTheContentItsIdentifier`、事前の確かめの表の `update old old immediate` |
+| `ntk_notification_interaction_user_info_json` | 説明だけ（同じ意味。macOS のライブラリは文字列の値だけを書く） | - |
+| `ntk_clipboard_check_foreground_change_async` | 説明を実際の意味に直した。**揃えられない**: 最初の確かめは macOS 1・iOS 0（`MacLibrary` の `ClipboardChangeTracker` が決める。変化の監視と共有で、受け口から「最初」を見分けられない） | - |
+| `ntk_clipboard_cancel_load` | **揃えられない**: iOS が取り消す `load_item_async` は macOS に無い | - |
+
+結果（この Mac。テストは流していない）: `check_c_abi_contract_mac.py --require-compile --require-complete`（scratchpad の capi を `--library` で渡して）は FAIL 0。iOS・Android・Windows の照合の出力は直す前と同じ。照合の自己テストは 509 件 OK。Xcode 26.6 の build-for-testing（arm64・ASan・TSan・x86_64）、UI のスキーム、Release はエラー 0・警告 0（TSan の `duplicate -rpath` 1 件は認めた例外）。scratchpad に組み直した配布物は `check_mac_dist.py --dist` で 20 項目 OK、smoke の `build` は 55 項目 PASS。VM では 16.6 のものに加え、`NotificationContentBuilderTests`・`NotificationOperationTests`・`HostlessProcessTests` の新しい試験を流す。

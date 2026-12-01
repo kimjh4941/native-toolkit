@@ -144,12 +144,14 @@ enum NotificationContentBuilders {
         }
     }
 
-    /// 0 or more; negative is INVALID_PARAMETER. Without a call the badge does not change.
+    /// 0 or more; -1 is "not set" (the badge does not change, as without a call); below -1 is INVALID_PARAMETER. As on
+    /// iOS (AP-5, 2026-12-01).
     static func setBadge(_ handle: OpaquePointer?, _ badge: Int32) -> ntk_notification_error {
         CApiLog.notification.debug("[setBadge] content: \(handle == nil ? "nil" : "provided", privacy: .public), badge: \(badge, privacy: .public)")
         return set(handle) { () throws(EntryError) in
-            guard badge >= 0 else { throw .invalidParameter }
-            return { $0.badge = Int(badge) }
+            guard badge >= -1 else { throw .invalidParameter }
+            let value = badge == -1 ? nil : Int(badge)
+            return { $0.badge = value }
         }
     }
 }

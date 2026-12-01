@@ -219,10 +219,10 @@ ntk_notification_error NTK_CALL ntk_notification_open_settings_async(ntk_notific
     INVALID_PARAMETER). Without the permission (authorized or provisional) the completion is PERMISSION_DENIED
     and nothing is added. */
 ntk_notification_error NTK_CALL ntk_notification_show_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/** Replaces the notification with identifier by content. identifier (NULL or "" is INVALID_PARAMETER) is handed to
-    the library as it is, which replaces the notification with the content's id. trigger is as for
-    ntk_notification_show_async (NULL is IMMEDIATE). Without the permission (authorized or provisional) the
-    completion is PERMISSION_DENIED and nothing is replaced. */
+/** Replaces the notification of identifier with content, or adds it: identifier (NULL or "" is INVALID_PARAMETER)
+    is its identifier, and the id of content is not used. trigger is as for ntk_notification_show_async (NULL is
+    IMMEDIATE). Without the permission (authorized or provisional) the completion is PERMISSION_DENIED and nothing
+    is replaced. */
 ntk_notification_error NTK_CALL ntk_notification_update_async(const char* identifier, const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Schedules a notification. trigger must be TIME_INTERVAL or CALENDAR (IMMEDIATE, NULL and zero-filled are
     INVALID_PARAMETER). Without the permission the completion is PERMISSION_DENIED, as for show. */
@@ -245,8 +245,9 @@ ntk_notification_error NTK_CALL ntk_notification_remove_all_delivered_async(ntk_
 /** Registers a category, replacing one with the same id; the others stay. The completion comes after the
     categories were read back: STORAGE_FAILED when the change was not seen there (it may still be applied). */
 ntk_notification_error NTK_CALL ntk_notification_register_category_async(const ntk_notification_category* category, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/** Removes a category; the others stay. identifier is a category id of 1 to 64 characters ("" and above 64 are
-    INVALID_PARAMETER). STORAGE_FAILED as for ntk_notification_register_category_async. */
+/** Removes a category; the others stay. identifier is a category id of up to 64 characters (above 64 is
+    INVALID_PARAMETER); "" removes nothing and completes with NONE. STORAGE_FAILED as for
+    ntk_notification_register_category_async. */
 ntk_notification_error NTK_CALL ntk_notification_remove_category_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Sets the badge of the app's icon; 0 removes it, a negative count is INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_set_badge_count_async(int32_t count, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
@@ -273,7 +274,8 @@ ntk_notification_error NTK_CALL ntk_notification_content_set_subtitle(ntk_notifi
 ntk_notification_error NTK_CALL ntk_notification_content_set_category(ntk_notification_content* content, const char* category_id);
 /** Adds a userInfo entry, replacing one with the same key. A key the library uses is INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_add_user_info(ntk_notification_content* content, const char* key, const char* value);
-/** Sets the badge the notification gives the app's icon (0 or more). Without it the badge does not change. */
+/** Sets the badge the notification gives the app's icon: 0 or more; -1 means not set (the badge does not change, as
+    without a call). Below -1 is INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_set_badge(ntk_notification_content* content, int32_t badge);
 /** Releases the content. Does nothing for NULL. */
 void                   NTK_CALL ntk_notification_content_free(ntk_notification_content* content);
@@ -286,8 +288,8 @@ const char* NTK_CALL ntk_notification_list_identifier_at(const ntk_notification_
 const char* NTK_CALL ntk_notification_list_title_at(const ntk_notification_list* list, size_t index, size_t* out_size);
 /** The body of a notification; NULL for none or an index out of range. */
 const char* NTK_CALL ntk_notification_list_body_at(const ntk_notification_list* list, size_t index, size_t* out_size);
-/** When a delivered notification was delivered, in milliseconds since 1970; -1 for a scheduled one, an index out
-    of range, and a date before 1970 or beyond int64_t. */
+/** When a delivered notification was delivered, in milliseconds since 1970 (negative before 1970); 0 for a
+    scheduled one, an index out of range, NULL and a date beyond int64_t. */
 int64_t     NTK_CALL ntk_notification_list_date_millis_at(const ntk_notification_list* list, size_t index);
 /** Releases the list. Does nothing for NULL. */
 void        NTK_CALL ntk_notification_list_free(ntk_notification_list* list);
@@ -297,7 +299,8 @@ const char* NTK_CALL ntk_notification_interaction_notification_id(const ntk_noti
 const char* NTK_CALL ntk_notification_interaction_action_id(const ntk_notification_interaction* interaction, size_t* out_size);
 /** The text the user entered; NULL unless the action asks for text. */
 const char* NTK_CALL ntk_notification_interaction_user_text(const ntk_notification_interaction* interaction, size_t* out_size);
-/** The string values of the notification's userInfo as a JSON object, without the library's own keys. */
+/** The notification's userInfo as a JSON object, without the library's own key. On macOS every value is a string:
+    the library writes string values only (ntk_notification_content_add_user_info). */
 const char* NTK_CALL ntk_notification_interaction_user_info_json(const ntk_notification_interaction* interaction, size_t* out_size);
 /** 1 when this response launched the app; 0 when it did not, and for NULL. */
 int32_t     NTK_CALL ntk_notification_interaction_is_launch(const ntk_notification_interaction* interaction);

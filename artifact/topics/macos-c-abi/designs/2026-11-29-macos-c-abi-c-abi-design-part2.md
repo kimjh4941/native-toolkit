@@ -264,13 +264,13 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 
 | 型 | 中身 |
 |---|---|
-| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の空と 65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 1〜64 文字）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。負は `INVALID_PARAMETER`。呼ばなければバッジを変えない）、`_free` |
+| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の空と 65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 1〜64 文字）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。-1 は「設定しない」（呼ばないのと同じでバッジを変えない。iOS と同じ。17.6）。-2 以下は `INVALID_PARAMETER`）、`_free` |
 | `ntk_notification_trigger` | `kind`（`TIME_INTERVAL` 0・`CALENDAR` 1・`IMMEDIATE` 3。値は iOS と同じで、2 は iOS の `LOCATION` なので使わない。MP2-21、17.5）、`repeats`、`seconds`、`calendar_fields` と年・月・日・時・分・秒・曜日。`NULL` は `IMMEDIATE`。0 で埋めたものは秒数 0 の `TIME_INTERVAL` なので、下の表の「0・負」の行で入口の `INVALID_PARAMETER` |
 | `ntk_notification_action` | `id`（`NULL`・空は `INVALID_PARAMETER`）、`title`（必須）、`is_foreground`、`is_text_input`、`text_input_placeholder`（文字入力でない（`is_text_input` が 0）のに `NULL` でなければ `INVALID_PARAMETER`: 黙って捨てない） |
 | `ntk_notification_category` | `id`（1〜64 文字）、`actions`・`action_count`（0 可） |
 | 権限の要求の選択肢 | ビット（`ALERT`・`SOUND`・`BADGE`・`PROVISIONAL`・`PROVIDES_APP_SETTINGS`）。0 は既定（alert・sound・badge）。知らないビットは `INVALID_PARAMETER` |
-| 一覧のハンドル | `_count`、`_identifier_at`、`_title_at`、`_body_at`、`_date_millis_at`（配信済みだけ。予約は -1） |
-| 応答のハンドル | `_notification_id`、`_action_id`（本文は `com.apple.UNNotificationDefaultActionIdentifier`）、`_user_text`（テキスト入力だけ）、`_user_info_json`（印を除いた文字列の値）、`_is_launch`（`int32_t`。`NULL` は 0） |
+| 一覧のハンドル | `_count`、`_identifier_at`、`_title_at`、`_body_at`、`_date_millis_at`（配信済みだけ。予約・範囲外・`NULL`・`int64_t` に入らない日時は 0、1970 年より前は負。iOS と同じ。17.6） |
+| 応答のハンドル | `_notification_id`、`_action_id`（本文は `com.apple.UNNotificationDefaultActionIdentifier`）、`_user_text`（テキスト入力だけ）、`_user_info_json`（印を除いた userInfo の JSON。iOS と同じ意味。macOS のライブラリは文字列の値だけを書くので、値はすべて文字列）、`_is_launch`（`int32_t`。`NULL` は 0） |
 
 trigger の検査（MP2-21。iOS P2-26 の写し。v2 の Claude A-1・Codex B-3）:
 
@@ -292,8 +292,8 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 - **権限の要求**: 拒否は `NONE` で `granted` = 0（SW-26）
 - **category**: `MacLibrary` の FIFO（SW-22）。完了は読み直しで確かめた後。読み直しで見えないときは MP2-16 の (4): 完了の `invalidCategory` は、`MacLibrary` の `isCategoryNotReadBack`（MP2-23。TB-0b で足した）が真なら `STORAGE_FAILED`、偽（検査の失敗）なら `INVALID_PARAMETER`。受け口は理由の文字列を比べない。入口が `MacLibrary` の検査で断る値（id の空と 65 文字以上。数え方は同じ `String.count`）を先に断るので、検査の失敗は入口の戻り値で返る（AP-19）
 - **入口の順**（TB-6）: 通知センターに届きうる関数は、bundle が無ければ、`callback` の `NULL` より先に `NOT_SUPPORTED`（`_create` と同じ）。そのあと `callback` の `NULL`、入力の検査の順。受け手の登録（OP-39・OP-40）は bundle → `callback`・出力の `NULL` → `NOT_INITIALIZED`。OP-38 は bundle → `callback` の `NULL` → `NOT_INITIALIZED`
-- **識別子**（TB-6）: `remove_category_async` の id は category の id と同じ 1〜64 文字（空と 65 文字以上は入口で `INVALID_PARAMETER`）。`cancel_scheduled_async`・`remove_delivered_async` の id は `NULL` だけを断り、空は通して何も消さずに `NONE`（iOS と同じ）。`update_async` の `identifier` は `MacLibrary` の `update(identifier:content:trigger:)` にそのまま渡す。`MacLibrary` は content の id で置き換え、`identifier` を使わないので、両者が違っても断らない（Swift と同じ）
-- **値**（TB-6）: `get_authorization_status_async` の失敗の完了の状態は `NOT_DETERMINED`（0。「失敗のときの値は 0」）。知らない状態は `UNSUPPORTED`（6。4・5 は iOS の `EPHEMERAL`・`UNKNOWN` なので使わない。2026-12-01、17.5）。`_date_millis_at` は予約・範囲外のほか、負の日時と `int64_t` に入らない日時も -1
+- **識別子**（TB-6。17.6 で直した）: `remove_category_async` の id は category の id と同じ 64 文字まで（65 文字以上は入口で `INVALID_PARAMETER`）。空はライブラリに渡さず、何も消さずに `NONE`（iOS と同じ）。`cancel_scheduled_async`・`remove_delivered_async` の id は `NULL` だけを断り、空は通して何も消さずに `NONE`（iOS と同じ）。`update_async` は `identifier` の通知を置き換える（無ければ足す）。content の id は使わない（iOS と同じ）。`MacLibrary` の `update(identifier:content:trigger:)` は content の id で足すので、受け口が content の id を `identifier` に置き換えて渡す（`MacLibrary` は変えない。Swift の口は今のまま content の id）
+- **値**（TB-6）: `get_authorization_status_async` の失敗の完了の状態は `NOT_DETERMINED`（0。「失敗のときの値は 0」）。知らない状態は `UNSUPPORTED`（6。4・5 は iOS の `EPHEMERAL`・`UNKNOWN` なので使わない。2026-12-01、17.5）。`_date_millis_at` は予約・範囲外・`NULL` と `int64_t` に入らない日時で 0、1970 年より前は負（iOS と同じ。17.6 で -1 から直した）
 - **バッジ**: `set_badge_count_async` の負は `INVALID_PARAMETER`、0 で消す
 - **権限の事前の確かめ**（MP2-13）: `show_async`・`update_async`・`schedule_async` は、入口の検査の後、main で `add` の前に権限の状態を読み、`authorized`・`provisional` でなければ `add` を呼ばずに完了で `PERMISSION_DENIED`（10）。入口の戻り値ではない（状態を読むのは非同期のため）。確かめた後の状態の変化は守らない。Swift の `show`・`update`・`schedule` は確かめない（K-9）
 
@@ -661,7 +661,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
   - 11 章の値 = ヘッダーの列挙、`scripts/c_abi_error_numbers.json` = macOS・iOS・Android のヘッダー
   - `ClipboardError`・`ShareError`・`DialogError`・`NotificationDomainError` の全 case が 11 章の表にある（順は見ない）
   - 4 つの OS の `Common.h` の一致（コメントを除く）
-  - **OS をまたぐ同じ名前**（`cross`。2026-12-01、17.5）: macOS のヘッダー（`--design-only` では付録 A）が iOS・Android・Windows の公開ヘッダーと同じ名前で宣言するものの、宣言の種類（構造体・typedef・コールバック・関数・定数。不透明なハンドルと構造体も別）、定数の値、typedef の型、関数とコールバックの戻り値の型。列挙は、定数の共通の接頭辞（`NTK_NOTIFICATION_TRIGGER_` など）が同じものどうしで、同じ値が同じ名前であること（iOS の `LOCATION` 2 があるので、macOS の trigger の種類に別の名前の 2 を置けない）。他の OS どうしが既に違うところ（Windows のエラーの番号、Android の通知の id の型）は、iOS・Android・Windows の順で最初に宣言する OS に従う。**同じ名前で違ってよいものの表は作らない**（AP-5）。関数の引数と構造体の欄は OS ごとなので照らさない（16 章）。他の OS のヘッダーが読めない・読めない宣言があれば落ちる
+  - **OS をまたぐ同じ名前**（`cross`。2026-12-01、17.5）: macOS のヘッダー（`--design-only` では付録 A）が iOS・Android・Windows の公開ヘッダーと同じ名前で宣言するものの、宣言の種類（構造体・typedef・コールバック・関数・定数。不透明なハンドルと構造体も別）、定数の値、typedef の型、関数とコールバックの戻り値の型。列挙は、定数の共通の接頭辞（`NTK_NOTIFICATION_TRIGGER_` など）が同じものどうしで、同じ値が同じ名前であること（iOS の `LOCATION` 2 があるので、macOS の trigger の種類に別の名前の 2 を置けない）。他の OS どうしが既に違うところ（Windows のエラーの番号、Android の通知の id の型）は、iOS・Android・Windows の順で最初に宣言する OS に従う。**同じ名前で違ってよいものの表は作らない**（AP-5）。関数の引数と構造体の欄は OS ごとに宣言するので照らさない（16 章。照らすと、OS ごとと決めた 12 の関数と 2 つのコールバックが落ちる。親の決め、2026-12-01）。他の OS のヘッダーが読めない・読めない宣言があれば落ちる
   - **`IosLibraryCApi/Common/` と `MacLibraryCApi/Common/` の写しの一致**（名前の置き換えのあとで同じ。`Registry.swift` は MP2-19 の印の block を除いて同じ。許しの表は理由つき）
   - 名前の規則（`ntk_<機能>_`、`_async`、`_free`、型と関数の名前が重ならない）、ASCII
   - 8.1 の「Swift の口」が swiftinterface にある（7 章の口は TB-0 の後の基準で）
@@ -745,7 +745,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 8.3 の対応表（ブリッジの 44 関数 → C の関数と振る舞いの差）、11 章の番号、付録 A のヘッダー、起動の終わりまでに main から `ntk_notification_install` を呼ぶ形（第 1 部 1.4、10 章）。受け手のハンドルと解除の型は iOS と同じ（MP2-24）。EditMode と JSON のテストの数は、`unity-native-plugin` の実物で数えてから申し送りに書く（第 1 部 8 章）。
 
-**同じ名前は同じ意味（AP-5）、同じ型（MP2-24）**。2026-12-01 に、iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせた（17.5）。いまは、macOS が iOS・Android・Windows と同じ名前で宣言するものは、宣言の種類（構造体か typedef か、不透明なハンドルか）、定数の値、typedef の型、関数とコールバックの戻り値の型が同じで、同じ接頭辞の列挙の同じ値は同じ名前（12.3 の `cross` が照らす。他の OS どうしが既に違うところは iOS に従う）。C# は、名前が同じ列挙・定数・typedef を OS で共有してよい。
+**同じ名前は同じ意味（AP-5）、同じ型（MP2-24）**。2026-12-01 に、iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせた（17.5）。いまは、macOS が iOS・Android・Windows と同じ名前で宣言するものは、宣言の種類（構造体か typedef か、不透明なハンドルか）、定数の値、typedef の型、関数とコールバックの戻り値の型が同じで、同じ接頭辞の列挙の同じ値は同じ名前（12.3 の `cross` が照らす。他の OS どうしが既に違うところは iOS に従う）。同じ名前の関数の振る舞いの約束も iOS に揃えた（17.6。揃えられない 2 つは表に書いた）。C# は、名前が同じ列挙・定数・typedef を OS で共有してよい。
 
 ただし、**関数の引数と構造体の欄は OS ごとに宣言する**（照合しない。v2 の Claude C-1、Android の AP-5・RP-5 と同じ）。C# は次を OS ごとに持つ（2026-12-01 の直しの後の状態）:
 
@@ -754,12 +754,11 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Notification | trigger の構造体 `ntk_notification_trigger` の欄 | `kind`・`repeats`（`uint8_t`）・`seconds`・`calendar_fields`（`ntk_notification_calendar_fields`、曜日のビットあり）・年〜秒・`weekday` | `repeats`（`int32_t`）・`interval_seconds`・位置の欄。種類の値（`TIME_INTERVAL` 0・`CALENDAR` 1）は同じ。iOS の `LOCATION` 2 は macOS に無く、macOS の `IMMEDIATE` 3 は iOS に無い |
 | Notification | `ntk_notification_action`・`ntk_notification_category` の欄 | `id`・`is_foreground`・`is_text_input`・`text_input_placeholder`。テキスト入力は action の欄 | `identifier`・`sf_symbol_name`・`options` のビット。テキスト入力は別の配列 `ntk_notification_text_input_action` |
 | Notification | `ntk_notification_schedule_async` の引数 | `(content, trigger, ...)`。通知の id は content の id | `(identifier, content, trigger, ...)`。content の id は使わない |
-| Notification | `ntk_notification_update_async` の id | `identifier` は渡すだけで、置き換えは content の id（Swift と同じ。6.3） | `identifier` の要求を置き換える（content の id は使わない） |
 | Notification | 許可の要求のビット | `ntk_notification_permission_options` の `NTK_NOTIFICATION_PERMISSION_*`（`ALERT` 1<<0・`SOUND` 1<<1・`BADGE` 1<<2・`PROVISIONAL` 1<<3・`PROVIDES_APP_SETTINGS` 1<<4） | `uint32_t` の `NTK_NOTIFICATION_AUTH_*`（`UNAuthorizationOptions` の値。`BADGE` 1<<0・`SOUND` 1<<1・`ALERT` 1<<2…）。**名前が違うので混ぜない**: 同じ 1 が macOS では `ALERT`、iOS では `BADGE` |
 | Notification | 許可の完了のコールバック | `ntk_notification_bool_fn`（`has_permission`・`request_permission`） | `ntk_notification_permission_fn` |
 | Notification | 許可の状態 `ntk_notification_authorization_status` の値 | 0〜3 は同じ。`UNSUPPORTED` 6（知らない状態） | 0〜3 は同じ。`EPHEMERAL` 4・`UNKNOWN` 5。**4・5 は macOS には来ない**（17.5 で macOS の `UNSUPPORTED` を 4 から 6 に） |
 | Notification | 配信済みの削除の名前 | `ntk_notification_remove_delivered_async`・`ntk_notification_remove_all_delivered_async` | `ntk_notification_remove_async`・`ntk_notification_remove_all_async` |
-| Notification | 読み取りの値 | `_list_date_millis_at` は予約・範囲外で -1。`_content_set_badge` の負は `INVALID_PARAMETER`（呼ばなければ変えない）。`_remove_category_async` の `""` は `INVALID_PARAMETER`。`_interaction_user_info_json` は文字列の値だけ | `_list_date_millis_at` は 0。`_content_set_badge(-1)` は「設定しない」。`_remove_category_async` の `""` は何も消さず `NONE`。`_user_info_json` は日付・データも |
+| Notification | userInfo の値の型 | `_content_add_user_info` の文字列だけ（`MacLibrary` の `NotificationContent.userInfo` が `[String: String]`）。`_interaction_user_info_json` は同じ意味（印を除いた userInfo の JSON）で、値はすべて文字列 | `_content_set_user_info_json` で数・真偽・配列など。`_user_info_json` は日付・データも |
 | Clipboard | 書き込みの内容 `ntk_clipboard_write_content` の欄 | 項目（`ntk_clipboard_item`）の配列、各項目は表現（`ntk_clipboard_representation`）の配列 | `kind`（`ntk_clipboard_content_kind`）と、種類ごとの欄 |
 | Clipboard | `ntk_clipboard_representation` の欄 | `type`・`data`・`size` | `ut_type`・`data`・`data_size` |
 | Clipboard | `copy_async`・`clear_async` の完了の型、選択肢 | `ntk_clipboard_change_count_fn`（書いた後の change count。`append_async` の `ntk_clipboard_ownership` に渡す）、選択肢は `ntk_clipboard_write_options` | `ntk_clipboard_done_fn`、選択肢は `ntk_clipboard_copy_options` |
@@ -767,9 +766,9 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Clipboard | `create_pasteboard_async` | `(const ntk_clipboard_create_request*, ntk_clipboard_scope_fn, ...)`。完了は種類と名前 | `(kind, name, ntk_clipboard_name_fn, ...)`。完了は名前 |
 | Clipboard | `read_data_async` の完了の型 | `ntk_clipboard_bytes_fn` | `ntk_clipboard_data_fn` |
 | Clipboard | 項目の型の読み取り | `ntk_clipboard_read_result_item_type_count`・`_item_type_at`、`ntk_clipboard_snapshot_item_type_count`・`_item_type_at`（iOS と同じ名前と引数。17.5 で `_type_count`・`_type_at` から改名） | 同じ名前のほかに、最初の項目の型を読む `ntk_clipboard_snapshot_type_count(snapshot)`・`_type_at`（macOS に無い） |
-| Clipboard | 検出の取り消しと完了 | `detect_patterns_async`・`detect_values_async`・`detect_metadata_async` が `out_request_id` を出し、`ntk_clipboard_patterns_fn`・`ntk_clipboard_values_fn` は `request_id` を持つ。`ntk_clipboard_cancel_load` は**検出**を取り消す | 検出に ID は無い。`ntk_clipboard_cancel_load` は `ntk_clipboard_load_item_async` の**読み込み**を取り消す（どちらも「出した ID の要求を `CANCELED` で終える」） |
+| Clipboard | 検出の取り消しと完了（17.6: 揃えられない） | `detect_patterns_async`・`detect_values_async`・`detect_metadata_async` が `out_request_id` を出し、`ntk_clipboard_patterns_fn`・`ntk_clipboard_values_fn` は `request_id` を持つ。`ntk_clipboard_cancel_load` は**検出**を取り消す | 検出に ID は無い。`ntk_clipboard_cancel_load` は `ntk_clipboard_load_item_async` の**読み込み**を取り消す（どちらも「出した ID の要求を `CANCELED` で終える」） |
 | Clipboard | 検出のパターンのビット | iOS と同じ 11 の名前とビット（17.5 で macOS の名前と順を iOS に合わせた） | 同じ |
-| Clipboard | 前面の変化の確かめ | `check_foreground_change_async` の完了は `ntk_clipboard_bool_fn`（背景にいる間に変わったか） | `ntk_clipboard_foreground_change_fn`（前の確かめからの change count の変化） |
+| Clipboard | 前面の変化の確かめ | 意味は同じ（前の確かめからの change count の変化。前面は見ない）。完了は `ntk_clipboard_bool_fn`。**その scope の最初の確かめは 1**（`MacLibrary` の `ClipboardChangeTracker` の決め。17.6: 揃えられない） | 完了は `ntk_clipboard_foreground_change_fn`。最初の確かめは 0 |
 | Clipboard | 受け手の登録 | `ntk_clipboard_add_change_listener_async`（完了で開始の成否。MP2-8） | 同期の `ntk_clipboard_add_change_listener` と、監視の開始・停止 |
 | Dialog | 要求と結果 | alert・開くパネル・保存のパネル。alert のボタンは `ntk_dialog_alert_button` の配列、`show_alert_async` は `help` を取る。結果は `_answer_kind` と `_button_index`（押したボタンの番号） | 6 つの種類の要求。結果の `ntk_dialog_result_button` はボタンの種類（`ntk_dialog_button`） |
 | Share | 要求と結果 | `ntk_share_request` は除くサービスの題、名指しの `ntk_share_with_service_async`、結果は `_completed` と `_service_name` | `ntk_share_request` は件名・題・除く activity、結果は `_completed` と `_activity_type` |
@@ -848,8 +847,8 @@ Android・Windows とは、`Common.h` のほかは機能の関数・構造体を
 | `invalidCategory` の写し | TB-6 では仮の形（category の 2 つの完了の `invalidCategory` をすべて `STORAGE_FAILED`）だった。TB-0b（`isCategoryNotReadBack`）を入れて、真なら `STORAGE_FAILED`、偽なら `INVALID_PARAMETER` に置き換えた（TB-6 の Codex v1 C-1） | 6.3、11.2 |
 | 入口の順 | bundle → `callback` の `NULL` → 入力。受け手の登録と OP-38 は最後に `NOT_INITIALIZED` | 6.3、付録 A.4 |
 | 状態の失敗の値 | `NOT_DETERMINED`（0）。知らない状態は `UNSUPPORTED`（17.5 で 4 から 6 に） | 6.3、付録 A.4 |
-| 識別子 | `remove_category_async` は 1〜64 文字。`cancel_scheduled_async`・`remove_delivered_async` は空を通す。`update_async` の `identifier` は Swift に渡すだけ | 6.3、付録 A.4 |
-| 日時 | `_date_millis_at` は負と `int64_t` に入らない日時も -1 | 6.3、付録 A.4 |
+| 識別子 | `remove_category_async` は 1〜64 文字。`cancel_scheduled_async`・`remove_delivered_async` は空を通す。`update_async` の `identifier` は Swift に渡すだけ（17.6 で、`remove_category_async` の空は `NONE`、`update_async` は `identifier` の通知を置き換える形に直した） | 6.3、付録 A.4 |
+| 日時 | `_date_millis_at` は負と `int64_t` に入らない日時も -1（17.6 で iOS と同じ 0 に直した） | 6.3、付録 A.4 |
 | hub への登録 | 2 つの帳簿のどちらの最初の挿入からも一度だけ。拒まれたらログだけ | 5.4 |
 | コールドスタートの UI テスト | `VMGate` の印のファイルで通す | 12.2 |
 | 設定の要求のイベント | 単体テストだけ | 12.2 |
@@ -885,7 +884,21 @@ AP-5（同じ名前は同じ意味）と MP2-24（同じ名前は OS で同じ�
 
 合わせて直したこと（`unity-native-plugin` の問いの 4・5）: 16 章に OS ごとに持つ宣言の表を足した。6.3 の bundle の確かめの範囲から、戻り値の無い `ntk_notification_listener_remove`（OP-41）を外した。`ntk_dialog_result_suppression_checked` と `_path_count` の `NULL` のときの値（0）をヘッダーの Doxygen に書いた。
 
-直さず 16 章に書いたもの（同じ名前で、引数・欄・振る舞いの約束が OS で違う。名前の意味は同じ）: `schedule_async` の引数と `update_async` の id の使い方、許可のビット（名前が違う）、`copy_async`・`clear_async`・`append_async` の完了の型と引数、`create_pasteboard_async`、`cancel_load` の取り消す相手、`check_foreground_change_async`、`_list_date_millis_at` の予約の値（macOS -1、iOS 0）、`_content_set_badge` の -1、`_remove_category_async` の `""`、`_user_info_json` の中身。
+直さず 16 章に書いたもの（同じ名前で、引数・欄が OS で違う。名前の意味は同じ）: `schedule_async` の引数、許可のビット（名前が違う）、`copy_async`・`clear_async`・`append_async` の完了の型と引数、`create_pasteboard_async`。振る舞いの約束が違ったものは 17.6 で揃えた。
+
+### 17.6 同じ名前の関数の振る舞いの約束を揃える（2026-12-01。親の決め）
+
+17.5 の後に、同じ名前・同じ宣言で振る舞いの約束が iOS と違ったものを、AP-5 に従って iOS に合わせた。受け口の中で揃え、`MacLibrary` は変えていない。照合は関数の引数を照らさない（親の決め。12.3）。
+
+| 関数 | 前 | 後 | どこで |
+|---|---|---|---|
+| `ntk_notification_list_date_millis_at` | 予約・範囲外・`NULL`・1970 年より前・`int64_t` に入らない日時で -1 | 予約・範囲外・`NULL`・`int64_t` に入らない日時で 0。1970 年より前は負（iOS と同じ） | 受け口の `millis(of:)`・一覧の写し・読み取り |
+| `ntk_notification_content_set_badge` | 負は `INVALID_PARAMETER` | -1 は「設定しない」（前の値を取り消し、バッジを変えない）。-2 以下は `INVALID_PARAMETER` | ビルダー |
+| `ntk_notification_remove_category_async` | `""` は入口で `INVALID_PARAMETER` | `""` はライブラリに渡さず、何も消さずに完了で `NONE`（bundle と callback の確かめは先）。65 文字以上は今のまま `INVALID_PARAMETER` | 受け口 |
+| `ntk_notification_update_async` | `identifier` は渡すだけで、置き換えは content の id | `identifier` の通知を置き換える（無ければ足す）。content の id は使わない。受け口が content の id を `identifier` にして `MacLibrary` の `update` に渡す | 受け口 |
+| `ntk_notification_interaction_user_info_json` | 説明は「文字列の値だけ」 | 説明を iOS と同じ意味（印を除いた userInfo の JSON）に。macOS のライブラリは文字列の値だけを書くので、ライブラリの通知で落ちる値は無い。iOS と同じ型の値（数・日付・データ）を持たせるには `MacLibrary` の `NotificationContent.userInfo`（`[String: String]`）を変える必要があり、しない | ヘッダーの説明 |
+| `ntk_clipboard_check_foreground_change_async` | 説明は「背景にいる間に変わったか」 | 説明を実際の意味（前の確かめからの change count の変化。前面は見ない。iOS と同じ）に直した。**揃えられない**: scope の最初の確かめは macOS 1、iOS 0。決めているのは `MacLibrary` の `ClipboardChangeTracker.hasChanged`（変化の監視と共有）で、受け口からは「最初」を見分けられない | ヘッダーの説明 |
+| `ntk_clipboard_cancel_load` | 検出を取り消す | **揃えられない**: iOS が取り消す `ntk_clipboard_load_item_async`（項目の読み込み）は macOS の C ABI に無い。どちらも「出した ID の要求を `CANCELED` で終える」 | - |
 
 ## 付録 A. 公開ヘッダーの宣言
 
@@ -1476,8 +1489,8 @@ ntk_notification_error NTK_CALL ntk_notification_get_authorization_status_async(
 ntk_notification_error NTK_CALL ntk_notification_has_permission_async(ntk_notification_bool_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_open_settings_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_show_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/* identifier (NULL or "" is INVALID_PARAMETER) is handed to the library as it is; the library replaces the
-   notification with the content's id. */
+/* identifier (NULL or "" is INVALID_PARAMETER): the notification of identifier is replaced, or added; the id of
+   content is not used (as on iOS). */
 ntk_notification_error NTK_CALL ntk_notification_update_async(const char* identifier, const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_schedule_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /* NULL identifier is INVALID_PARAMETER; "" removes nothing and completes with NONE (also remove_delivered). */
@@ -1490,7 +1503,7 @@ ntk_notification_error NTK_CALL ntk_notification_remove_all_delivered_async(ntk_
 /* The completion's STORAGE_FAILED: the change was not seen when read back (the library's isCategoryNotReadBack;
    also remove_category). */
 ntk_notification_error NTK_CALL ntk_notification_register_category_async(const ntk_notification_category* category, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/* identifier: a category id of 1 to 64 characters ("" and above 64 are INVALID_PARAMETER). */
+/* identifier: a category id of up to 64 characters (above 64 is INVALID_PARAMETER); "" removes nothing: NONE. */
 ntk_notification_error NTK_CALL ntk_notification_remove_category_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_set_badge_count_async(int32_t count, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 ntk_notification_error NTK_CALL ntk_notification_get_launch_response_async(ntk_notification_launch_fn callback, void* user_data, ntk_release_fn release);
@@ -1508,6 +1521,7 @@ ntk_notification_error NTK_CALL ntk_notification_content_set_subtitle(ntk_notifi
 /* "" and a category id above 64 characters are INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_set_category(ntk_notification_content* content, const char* category_id);
 ntk_notification_error NTK_CALL ntk_notification_content_add_user_info(ntk_notification_content* content, const char* key, const char* value);
+/* 0 or more; -1 is not set; below -1 is INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_set_badge(ntk_notification_content* content, int32_t badge);
 void                   NTK_CALL ntk_notification_content_free(ntk_notification_content* content);
 
@@ -1515,7 +1529,7 @@ size_t      NTK_CALL ntk_notification_list_count(const ntk_notification_list* li
 const char* NTK_CALL ntk_notification_list_identifier_at(const ntk_notification_list* list, size_t index, size_t* out_size);
 const char* NTK_CALL ntk_notification_list_title_at(const ntk_notification_list* list, size_t index, size_t* out_size);
 const char* NTK_CALL ntk_notification_list_body_at(const ntk_notification_list* list, size_t index, size_t* out_size);
-/* -1 also for a date before 1970 or beyond int64_t. */
+/* 0 for a scheduled one, an index out of range, NULL and a date beyond int64_t; negative before 1970. */
 int64_t     NTK_CALL ntk_notification_list_date_millis_at(const ntk_notification_list* list, size_t index);
 void        NTK_CALL ntk_notification_list_free(ntk_notification_list* list);
 const char* NTK_CALL ntk_notification_interaction_notification_id(const ntk_notification_interaction* interaction, size_t* out_size);

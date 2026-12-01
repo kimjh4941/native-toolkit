@@ -102,7 +102,7 @@ final class HostlessProcessTests: VMGatedTestCase {
         XCTAssertEqual(ntk_notification_list_count(nil), 0)
         XCTAssertNil(ntk_notification_list_identifier_at(nil, 0, &size))
         XCTAssertEqual(size, 0)
-        XCTAssertEqual(ntk_notification_list_date_millis_at(nil, 0), -1)
+        XCTAssertEqual(ntk_notification_list_date_millis_at(nil, 0), 0)
         XCTAssertNil(ntk_notification_interaction_notification_id(nil, nil))
         XCTAssertEqual(ntk_notification_interaction_is_launch(nil), 0)
         XCTAssertNil(ntk_notification_settings_request_notification_id(nil, nil))

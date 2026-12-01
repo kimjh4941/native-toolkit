@@ -153,7 +153,6 @@ final class NotificationOperationTests: VMGatedTestCase {
             ("remove_delivered NULL", { ntk_notification_remove_delivered_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("register_category NULL", { ntk_notification_register_category_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("remove_category NULL", { ntk_notification_remove_category_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
-            ("remove_category empty", { ntk_notification_remove_category_async("", probeNotificationDone, $0.userData, probeRelease) }),
             ("remove_category 65", { ntk_notification_remove_category_async(longId, probeNotificationDone, $0.userData, probeRelease) }),
             ("set_badge_count -1", { ntk_notification_set_badge_count_async(-1, probeNotificationDone, $0.userData, probeRelease) }),
             ("request_permission unknown bit", {
@@ -194,7 +193,8 @@ final class NotificationOperationTests: VMGatedTestCase {
         let interval = fiveSeconds
         return [
             ("show", "show n1 immediate", { ntk_notification_show_async(content, nil, probeNotificationDone, $0.userData, probeRelease) }),
-            ("update", "update old n1 immediate", {
+            // The notification of the identifier, as on iOS: the content's id is not used (AP-5, 2026-12-01).
+            ("update", "update old old immediate", {
                 ntk_notification_update_async("old", content, nil, probeNotificationDone, $0.userData, probeRelease)
             }),
             ("schedule", "schedule n1 interval 5.0 repeats=false", {
@@ -328,13 +328,13 @@ final class NotificationOperationTests: VMGatedTestCase {
                        done(Int(NTK_NOTIFICATION_ERROR_NOT_SUPPORTED)))
     }
 
-    /// The lists through C: identifier, title, body (NULL for none), and the date (-1 for a scheduled one).
+    /// The lists through C: identifier, title, body (NULL for none), and the date (0 for a scheduled one, as on iOS).
     func testTheLists() {
-        fake.scheduled = .success([NotificationListEntry(identifier: "s1", title: "Later", body: nil, dateMillis: -1)])
+        fake.scheduled = .success([NotificationListEntry(identifier: "s1", title: "Later", body: nil, dateMillis: 0)])
         fake.delivered = .success([NotificationListEntry(identifier: "d1", title: "Now", body: "Body", dateMillis: 1_700_000_000_123),
                                    NotificationListEntry(identifier: "d2", title: "Ünïcode ✓", body: "", dateMillis: 0)])
         XCTAssertEqual(completion { ntk_notification_get_scheduled_async(probeNotificationList, $0.userData, probeRelease) },
-                       "list error=0 system=0 items=s1|Later|nil|-1")
+                       "list error=0 system=0 items=s1|Later|nil|0")
         XCTAssertEqual(completion { ntk_notification_get_delivered_async(probeNotificationList, $0.userData, probeRelease) },
                        "list error=0 system=0 items=d1|Now|Body|1700000000123;d2|Ünïcode ✓||0")
         fake.delivered = .success([])
@@ -348,11 +348,13 @@ final class NotificationOperationTests: VMGatedTestCase {
     /// The library's lists as the C list holds them: a scheduled one has no date, a delivered one its milliseconds.
     func testTheListEntriesOfTheLibrary() {
         let scheduled = NotificationMapping.entries(of: [ScheduledNotification(identifier: "s", title: "T", body: nil, trigger: .immediate)])
-        XCTAssertEqual(scheduled, [NotificationListEntry(identifier: "s", title: "T", body: nil, dateMillis: -1)])
+        XCTAssertEqual(scheduled, [NotificationListEntry(identifier: "s", title: "T", body: nil, dateMillis: 0)])
         let delivered = NotificationMapping.entries(of: [ActiveNotification(identifier: "d", title: "T", body: "B",
                                                                             date: Date(timeIntervalSince1970: 1.5))])
         XCTAssertEqual(delivered, [NotificationListEntry(identifier: "d", title: "T", body: "B", dateMillis: 1500)])
-        XCTAssertEqual(NotificationMapping.millis(of: Date(timeIntervalSince1970: -1)), -1)
+        // As on iOS (AP-5, 2026-12-01): before 1970 is negative, and what Int64 cannot hold is 0.
+        XCTAssertEqual(NotificationMapping.millis(of: Date(timeIntervalSince1970: -1)), -1000)
+        XCTAssertEqual(NotificationMapping.millis(of: Date(timeIntervalSince1970: 1e300)), 0)
         XCTAssertEqual(NotificationMapping.millis(of: .distantFuture), 64_092_211_200_000)
     }
 
@@ -372,7 +374,7 @@ final class NotificationOperationTests: VMGatedTestCase {
             XCTAssertEqual(notificationText { ntk_notification_list_identifier_at(handle, index, $0) }, "nil")
             XCTAssertEqual(notificationText { ntk_notification_list_title_at(handle, index, $0) }, "nil")
             XCTAssertEqual(notificationText { ntk_notification_list_body_at(handle, index, $0) }, "nil")
-            XCTAssertEqual(ntk_notification_list_date_millis_at(handle, index), -1)
+            XCTAssertEqual(ntk_notification_list_date_millis_at(handle, index), 0)
         }
         ntk_notification_list_free(nil)
     }
@@ -407,6 +409,27 @@ final class NotificationOperationTests: VMGatedTestCase {
                        done(Int(NTK_NOTIFICATION_ERROR_INVALID_PARAMETER)))
         XCTAssertEqual(fake.calls, ["registerCategory cat 1", "removeCategory cat", "registerCategory cat 1", "removeCategory cat",
                                     "registerCategory cat 1", "removeCategory cat"])
+    }
+
+    /// "" removes nothing and completes with NONE, without reaching the library (as on iOS; AP-5, 2026-12-01). Above
+    /// 64 characters is still INVALID_PARAMETER at the entry.
+    func testRemovingTheEmptyCategoryIsNone() {
+        fake.result = .failure(.invalidCategory(reason: "id must be 1-64 characters"))
+        XCTAssertEqual(completion { ntk_notification_remove_category_async("", probeNotificationDone, $0.userData, probeRelease) }, done(0))
+        XCTAssertEqual(fake.calls, [])
+    }
+
+    /// The update replaces the notification of its identifier: the content goes to the library with that id.
+    func testTheUpdateGivesTheContentItsIdentifier() {
+        fake.status = .success(.authorized)
+        var out: OpaquePointer?
+        XCTAssertEqual(ntk_notification_content_create("content-id", "Title", &out), notificationNone)
+        let content = out
+        defer { ntk_notification_content_free(content) }
+        XCTAssertEqual(completion { ntk_notification_update_async("target", content, nil, probeNotificationDone, $0.userData, probeRelease) },
+                       done(0))
+        XCTAssertEqual(fake.calls, ["status", "update target target immediate"])
+        XCTAssertEqual(fake.contents.map(\.id), ["target"])
     }
 
     /// The entry refuses every category the library's check refuses (64 characters, as the library counts them, pass

@@ -3,8 +3,8 @@
 //  MacLibraryCApi
 //
 
-/// One notification of a listing (OP-31, OP-32): what `ntk_notification_list_*_at` read. `dateMillis` is -1 for a
-/// scheduled one (part 2, 6.3).
+/// One notification of a listing (OP-31, OP-32): what `ntk_notification_list_*_at` read. `dateMillis` is 0 for a
+/// scheduled one (part 2, 6.3; as on iOS).
 struct NotificationListEntry: Sendable, Equatable {
     var identifier: String
     var title: String
@@ -72,7 +72,7 @@ final class NotificationSettingsRequestHandle {
 }
 
 /// The readers of the handles of Notification.h (part 2, 6.3). NULL, a handle of another type and an index out of
-/// range read as nothing: NULL with an `out_size` of 0, 0 for a count and `_is_launch`, -1 for a date (0 is a date).
+/// range read as nothing: NULL with an `out_size` of 0, 0 for a count, `_is_launch` and a date (as on iOS).
 /// Reads and frees are not logged (part 1, 5.15), and the values never are: titles, bodies, replies and userInfo may
 /// be secrets.
 enum NotificationHandles {
@@ -112,9 +112,9 @@ enum NotificationHandles {
         Handle.text(of: item(handle, index)?.body, outSize)
     }
 
-    /// -1 for a scheduled notification and for an index out of range.
+    /// 0 for a scheduled notification and for an index out of range (as on iOS).
     static func dateMillis(_ handle: OpaquePointer?, _ index: Int) -> Int64 {
-        item(handle, index)?.dateMillis ?? -1
+        item(handle, index)?.dateMillis ?? 0
     }
 
     // MARK: - Events

@@ -87,10 +87,22 @@ final class NotificationContentBuilderTests: VMGatedTestCase {
         XCTAssertEqual(ntk_notification_content_add_user_info(content, "", "1"), invalid)
         XCTAssertEqual(ntk_notification_content_add_user_info(content, nil, "1"), invalid)
         XCTAssertEqual(ntk_notification_content_add_user_info(content, "k", nil), invalid)
-        XCTAssertEqual(ntk_notification_content_set_badge(content, -1), invalid)
+        XCTAssertEqual(ntk_notification_content_set_badge(content, -2), invalid)
+        XCTAssertEqual(ntk_notification_content_set_badge(content, Int32.min), invalid)
         XCTAssertEqual(ntk_notification_content_set_category(content, ""), invalid)
         XCTAssertEqual(ntk_notification_content_set_category(content, String(repeating: "c", count: 65)), invalid)
         XCTAssertEqual(NotificationContentBuilders.snapshot(content), NotificationContentValue(id: "n1", title: "Title"))
+    }
+
+    /// -1 is "not set", as on iOS (AP-5, 2026-12-01): it takes back a badge set before, and the content changes no badge.
+    func testMinusOneIsABadgeNotSet() throws {
+        let content = try make()
+        defer { ntk_notification_content_free(content) }
+        XCTAssertEqual(ntk_notification_content_set_badge(content, 3), none)
+        XCTAssertEqual(NotificationContentBuilders.snapshot(content)?.badge, 3)
+        XCTAssertEqual(ntk_notification_content_set_badge(content, -1), none)
+        XCTAssertEqual(NotificationContentBuilders.snapshot(content), NotificationContentValue(id: "n1", title: "Title"))
+        XCTAssertNil(NotificationContentBuilders.snapshot(content)?.makeContent().badge)
     }
 
     /// The reserved key is the library's own marker (MP2-11; `NotificationMarker` is internal to `MacLibrary`).
