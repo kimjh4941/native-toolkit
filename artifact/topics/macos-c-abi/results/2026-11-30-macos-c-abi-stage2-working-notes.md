@@ -1695,3 +1695,8 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 
 - 両方の VM で、回のフォルダー、失敗の結果の束、smoke と変異の仕組みの作業の場所、smoke の crash の記録を消した。
 - `sync` の後に VM を 2 台とも止め、排他を手放した（`status` は free）。
+
+### 段階 3 への申し送りの追加（2026-12-02、unity-native-plugin からの報告）
+
+- **1.x のブリッジの message の NULL**: `UnityMacPlugin` の `UnityMacDialogManagerBridge.m` の `[NSString stringWithUTF8String:message]` が NULL を確かめず、`showFileDialog` に message の NULL を渡すと落ちる（unity-native-plugin が 15 の VM で実測）。UnityMacPlugin は段階 3 で消すので 1.x は直さない（パッチ版も出さない）と判断し、向こうに伝えた。2.0.0 の C ABI は message を `CApiString.optional` で読み、NULL は「message なし」で落ちない（`DialogMapping.swift` の 89・195・201 行）
+- **Dialog.h の message の NULL の説明**: ヘッダーに「NULL は message なし」が書かれていない。段階 3 でヘッダーを変えるときに書き足す（宣言と振る舞いは変わらない）
