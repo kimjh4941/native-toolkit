@@ -63,7 +63,7 @@ enum {
 };
 
 /** The style of an alert. */
-typedef uint32_t ntk_dialog_style;
+typedef int32_t ntk_dialog_style;
 /** The values of ntk_dialog_style. */
 enum {
     NTK_DIALOG_STYLE_INFORMATIONAL = 0,
@@ -72,7 +72,7 @@ enum {
 };
 
 /** Where the icon of an alert comes from. */
-typedef uint32_t ntk_dialog_icon_kind;
+typedef int32_t ntk_dialog_icon_kind;
 /** The values of ntk_dialog_icon_kind. */
 enum {
     NTK_DIALOG_ICON_SYSTEM_SYMBOL = 1,
@@ -83,7 +83,7 @@ enum {
 };
 
 /** How a symbol icon is drawn; 0 is the default. */
-typedef uint32_t ntk_dialog_icon_rendering;
+typedef int32_t ntk_dialog_icon_rendering;
 /** The values of ntk_dialog_icon_rendering. */
 enum {
     NTK_DIALOG_ICON_RENDERING_DEFAULT = 0,
@@ -94,7 +94,7 @@ enum {
 };
 
 /** The weight of a symbol icon; 0 is the default. */
-typedef uint32_t ntk_dialog_icon_weight;
+typedef int32_t ntk_dialog_icon_weight;
 /** The values of ntk_dialog_icon_weight. */
 enum {
     NTK_DIALOG_ICON_WEIGHT_DEFAULT = 0,
@@ -110,7 +110,7 @@ enum {
 };
 
 /** The scale of a symbol icon; 0 is the default. */
-typedef uint32_t ntk_dialog_icon_scale;
+typedef int32_t ntk_dialog_icon_scale;
 /** The values of ntk_dialog_icon_scale. */
 enum {
     NTK_DIALOG_ICON_SCALE_DEFAULT = 0,
@@ -120,7 +120,7 @@ enum {
 };
 
 /** What an open panel chooses: files or directories. */
-typedef uint32_t ntk_dialog_choose;
+typedef int32_t ntk_dialog_choose;
 /** The values of ntk_dialog_choose. */
 enum {
     NTK_DIALOG_CHOOSE_FILES = 0,
@@ -128,12 +128,12 @@ enum {
 };
 
 /** What a dialog result holds: a button, the paths of an open panel or the path of a save panel. */
-typedef uint32_t ntk_dialog_answer_kind;
-/** The values of ntk_dialog_answer_kind. */
+typedef int32_t ntk_dialog_answer_kind;
+/** The values of ntk_dialog_answer_kind. 1 is Android's DISMISSED, which macOS does not have. */
 enum {
     NTK_DIALOG_ANSWER_BUTTON = 0,
-    NTK_DIALOG_ANSWER_OPEN_PANEL = 1,
-    NTK_DIALOG_ANSWER_SAVE_PANEL = 2
+    NTK_DIALOG_ANSWER_OPEN_PANEL = 2,
+    NTK_DIALOG_ANSWER_SAVE_PANEL = 3
 };
 
 /** The result of a dialog. Owned by the receiver: free it with ntk_dialog_result_free. */
@@ -142,14 +142,14 @@ typedef struct ntk_dialog_result ntk_dialog_result;
 #pragma pack(push, 8)
 /** A button of an alert. title is required; key_equivalent NULL is none; is_default 1 makes it the default
     button. */
-typedef struct ntk_dialog_button {
+typedef struct ntk_dialog_alert_button {
     uint32_t struct_size;
     uint32_t reserved0;
     const char* title;
     const char* key_equivalent;
     uint8_t is_default;
     uint8_t reserved1[7];
-} ntk_dialog_button;
+} ntk_dialog_alert_button;
 
 /** The icon of an alert: kind (not 0) and value (a symbol name, a file path, an image name), and for a
     symbol its rendering mode, colors (strings such as #RRGGBB), point size, weight and scale (0 for each
@@ -182,7 +182,7 @@ typedef struct ntk_dialog_alert_request {
     ntk_dialog_style style;
     uint8_t show_suppression;
     uint8_t reserved1[3];
-    const ntk_dialog_button* buttons;
+    const ntk_dialog_alert_button* buttons;
     size_t button_count;
     const ntk_dialog_icon* icon;
     const char* suppression_title;
@@ -239,16 +239,18 @@ ntk_dialog_error NTK_CALL ntk_dialog_show_save_panel_async(const ntk_dialog_save
     unknown ID or one whose completion came is NONE and does nothing. */
 ntk_dialog_error NTK_CALL ntk_dialog_cancel(uint64_t request_id);
 
-/** What the result holds; UINT32_MAX for NULL (0 is BUTTON). */
+/** What the result holds; -1 for NULL (0 is BUTTON). */
 ntk_dialog_answer_kind NTK_CALL ntk_dialog_result_answer_kind(const ntk_dialog_result* result);
-/** The index of the button pressed, from 0; -1 when the result is not of a button, and for NULL. */
-int32_t     NTK_CALL ntk_dialog_result_button(const ntk_dialog_result* result);
+/** The index of the button pressed, from 0 in the order of the request's buttons; -1 when the result is not of
+    a button, and for NULL. */
+int32_t     NTK_CALL ntk_dialog_result_button_index(const ntk_dialog_result* result);
 /** The title of the button pressed; NULL when the result is not of a button. */
 const char* NTK_CALL ntk_dialog_result_button_title(const ntk_dialog_result* result, size_t* out_size);
-/** 1 when the suppression checkbox was checked. */
-int         NTK_CALL ntk_dialog_result_suppression_checked(const ntk_dialog_result* result);
-/** The number of paths an open panel chose; 0 when it was closed without choosing or the result is of
-    another kind. */
+/** 1 when the suppression checkbox was checked; 0 when it was not, when the result is not of a button, and for
+    NULL. */
+int32_t     NTK_CALL ntk_dialog_result_suppression_checked(const ntk_dialog_result* result);
+/** The number of paths an open panel chose; 0 when it was closed without choosing, when the result is of
+    another kind, and for NULL. */
 size_t      NTK_CALL ntk_dialog_result_path_count(const ntk_dialog_result* result);
 /** A path an open panel chose; NULL for an index out of range. The app can read and write it while the
     process lives, sandboxed or not. */

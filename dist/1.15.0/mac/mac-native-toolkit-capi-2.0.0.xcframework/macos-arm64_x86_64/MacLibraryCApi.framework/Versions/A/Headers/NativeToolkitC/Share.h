@@ -74,7 +74,7 @@ enum {
 };
 
 /** What an item is. */
-typedef uint32_t ntk_share_item_kind;
+typedef int32_t ntk_share_item_kind;
 /** The values of ntk_share_item_kind. */
 enum {
     NTK_SHARE_ITEM_TEXT = 0,
@@ -135,8 +135,8 @@ ntk_share_error NTK_CALL ntk_share_content_async(const ntk_share_request* reques
     the request; an unknown name completes with NO_SHARE_TARGET. recipients may be NULL when recipient_count is
     0. */
 ntk_share_error NTK_CALL ntk_share_with_service_async(const char* service_name, const ntk_share_service_request* request, ntk_share_result_fn callback, void* user_data, ntk_release_fn release);
-/** 1 when the share completed, 0 when the user closed the picker or cancelled the service. */
-int             NTK_CALL ntk_share_result_completed(const ntk_share_result* result);
+/** 1 when the share completed, 0 when the user closed the picker or cancelled the service, and for NULL. */
+int32_t         NTK_CALL ntk_share_result_completed(const ntk_share_result* result);
 /** The title of the service chosen; NULL when none. */
 const char*     NTK_CALL ntk_share_result_service_name(const ntk_share_result* result, size_t* out_size);
 /** Releases the result. Does nothing for NULL. */

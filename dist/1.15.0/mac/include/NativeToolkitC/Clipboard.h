@@ -84,7 +84,7 @@ enum {
 };
 
 /** Which pasteboard: the general one, a named one, or a unique one the library created. */
-typedef uint32_t ntk_clipboard_scope_kind;
+typedef int32_t ntk_clipboard_scope_kind;
 /** The values of ntk_clipboard_scope_kind. */
 enum {
     NTK_CLIPBOARD_SCOPE_GENERAL = 0,
@@ -92,22 +92,22 @@ enum {
     NTK_CLIPBOARD_SCOPE_UNIQUE = 2
 };
 
-/** A set of detection patterns: bits of NTK_CLIPBOARD_PATTERN_*. 0 is EMPTY_PATTERNS and an unknown bit
-    INVALID_PARAMETER. */
+/** A set of detection patterns: bits of NTK_CLIPBOARD_PATTERN_* (the names and bits of iOS). 0 is
+    EMPTY_PATTERNS and an unknown bit INVALID_PARAMETER. */
 typedef uint32_t ntk_clipboard_patterns;
 /** The values of ntk_clipboard_patterns. */
 enum {
     NTK_CLIPBOARD_PATTERN_PROBABLE_WEB_URL = 1u << 0,
     NTK_CLIPBOARD_PATTERN_PROBABLE_WEB_SEARCH = 1u << 1,
     NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2,
-    NTK_CLIPBOARD_PATTERN_LINKS = 1u << 3,
-    NTK_CLIPBOARD_PATTERN_PHONE_NUMBERS = 1u << 4,
-    NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESSES = 1u << 5,
-    NTK_CLIPBOARD_PATTERN_POSTAL_ADDRESSES = 1u << 6,
-    NTK_CLIPBOARD_PATTERN_CALENDAR_EVENTS = 1u << 7,
-    NTK_CLIPBOARD_PATTERN_SHIPMENT_TRACKING_NUMBERS = 1u << 8,
-    NTK_CLIPBOARD_PATTERN_FLIGHT_NUMBERS = 1u << 9,
-    NTK_CLIPBOARD_PATTERN_MONEY_AMOUNTS = 1u << 10
+    NTK_CLIPBOARD_PATTERN_LINK = 1u << 3,
+    NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESS = 1u << 4,
+    NTK_CLIPBOARD_PATTERN_PHONE_NUMBER = 1u << 5,
+    NTK_CLIPBOARD_PATTERN_POSTAL_ADDRESS = 1u << 6,
+    NTK_CLIPBOARD_PATTERN_CALENDAR_EVENT = 1u << 7,
+    NTK_CLIPBOARD_PATTERN_FLIGHT_NUMBER = 1u << 8,
+    NTK_CLIPBOARD_PATTERN_MONEY_AMOUNT = 1u << 9,
+    NTK_CLIPBOARD_PATTERN_SHIPMENT_TRACKING_NUMBER = 1u << 10
 };
 
 /** What ntk_clipboard_detect_metadata_async found: bits of NTK_CLIPBOARD_METADATA_*. */
@@ -118,7 +118,7 @@ enum {
 };
 
 /** How the system lets this app read the general pasteboard (macOS 15.4 and later; UNAVAILABLE before). */
-typedef uint32_t ntk_clipboard_access_behavior;
+typedef int32_t ntk_clipboard_access_behavior;
 /** The values of ntk_clipboard_access_behavior. */
 enum {
     NTK_CLIPBOARD_ACCESS_DEFAULT = 0,
@@ -169,12 +169,12 @@ typedef struct ntk_clipboard_item {
 } ntk_clipboard_item;
 
 /** What to write: the items, at least one (0 is EMPTY_CONTENT). */
-typedef struct ntk_clipboard_content {
+typedef struct ntk_clipboard_write_content {
     uint32_t struct_size;
     uint32_t reserved0;
     const ntk_clipboard_item* items;
     size_t item_count;
-} ntk_clipboard_content;
+} ntk_clipboard_write_content;
 
 /** How to write. not_local_only 0 keeps the content on this Mac (the default). NULL and zero-filled are the
     defaults. */
@@ -220,7 +220,7 @@ typedef void (NTK_CALL *ntk_clipboard_snapshot_fn)(void* user_data, ntk_clipboar
     NULL unless error is NONE; free it with ntk_string_free. */
 typedef void (NTK_CALL *ntk_clipboard_scope_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_scope_kind kind, ntk_string* name);
 /** Completes ntk_clipboard_detect_patterns_async: the patterns found. request_id is the one written to
-    out_request_id. CANCELED after ntk_clipboard_cancel_load. */
+    out_request_id. CANCELED after ntk_clipboard_cancel_detection. */
 typedef void (NTK_CALL *ntk_clipboard_patterns_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_patterns patterns);
 /** Completes ntk_clipboard_detect_values_async: the values found, as JSON (the keys of C ABI design part 2,
     6.1; sorted). values_json is NULL unless error is NONE; free it with ntk_string_free. READ_NOT_ALLOWED
@@ -231,19 +231,19 @@ typedef void (NTK_CALL *ntk_clipboard_values_fn)(void* user_data, uint64_t reque
 typedef void (NTK_CALL *ntk_clipboard_metadata_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_metadata_types types, ntk_string* content_type);
 /** Completes ntk_clipboard_get_access_behavior_async. */
 typedef void (NTK_CALL *ntk_clipboard_access_behavior_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_access_behavior behavior);
-/** Completes ntk_clipboard_check_foreground_change_async: changed is 1 when the pasteboard changed while
-    the app was in the background. */
-typedef void (NTK_CALL *ntk_clipboard_bool_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, int changed);
+/** Completes ntk_clipboard_check_foreground_change_async: changed is 1 when the change count differs from the
+    last check. */
+typedef void (NTK_CALL *ntk_clipboard_bool_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, int32_t changed);
 /** An event of a change listener. Free change with ntk_clipboard_change_free. */
 typedef void (NTK_CALL *ntk_clipboard_change_fn)(void* user_data, ntk_clipboard_change* change);
 
 /** Replaces the content of a pasteboard. options and scope may be NULL (local only; the general
     pasteboard). The completion gets the change count, to pass to ntk_clipboard_append_async in
     ntk_clipboard_ownership. */
-ntk_clipboard_error NTK_CALL ntk_clipboard_copy_async(const ntk_clipboard_content* content, const ntk_clipboard_write_options* options, const ntk_clipboard_scope* scope, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
+ntk_clipboard_error NTK_CALL ntk_clipboard_copy_async(const ntk_clipboard_write_content* content, const ntk_clipboard_write_options* options, const ntk_clipboard_scope* scope, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
 /** Adds items to what this app wrote. ownership is required; when another write came after the one its
     change count is from, the completion gets OWNERSHIP_LOST. */
-ntk_clipboard_error NTK_CALL ntk_clipboard_append_async(const ntk_clipboard_content* content, const ntk_clipboard_ownership* ownership, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
+ntk_clipboard_error NTK_CALL ntk_clipboard_append_async(const ntk_clipboard_write_content* content, const ntk_clipboard_ownership* ownership, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
 /** Reads every item and type of a pasteboard. scope may be NULL (the general pasteboard). */
 ntk_clipboard_error NTK_CALL ntk_clipboard_read_async(const ntk_clipboard_scope* scope, ntk_clipboard_read_fn callback, void* user_data, ntk_release_fn release);
 /** Reads the data of one type (required) from the first item that has it. scope may be NULL. */
@@ -259,7 +259,7 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_create_pasteboard_async(const ntk_cli
     CANNOT_REMOVE_GENERAL. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_remove_pasteboard_async(const ntk_clipboard_scope* scope, ntk_clipboard_done_fn callback, void* user_data, ntk_release_fn release);
 /** Detects which patterns the content has, without reading it. patterns is not 0. *out_request_id (may be
-    NULL) is the ID ntk_clipboard_cancel_load takes, written before the function returns. */
+    NULL) is the ID ntk_clipboard_cancel_detection takes, written before the function returns. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_detect_patterns_async(ntk_clipboard_patterns patterns, const ntk_clipboard_scope* scope, ntk_clipboard_patterns_fn callback, void* user_data, ntk_release_fn release, uint64_t* out_request_id);
 /** Detects the values of the patterns: this reads the content, and the system may ask the user. As
     ntk_clipboard_detect_patterns_async for patterns and out_request_id. */
@@ -269,11 +269,13 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_detect_values_async(ntk_clipboard_pat
 ntk_clipboard_error NTK_CALL ntk_clipboard_detect_metadata_async(const ntk_clipboard_scope* scope, ntk_clipboard_metadata_fn callback, void* user_data, ntk_release_fn release, uint64_t* out_request_id);
 /** Reads how the system lets this app read the general pasteboard. scope may be NULL. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_access_behavior_async(const ntk_clipboard_scope* scope, ntk_clipboard_access_behavior_fn callback, void* user_data, ntk_release_fn release);
-/** Tells whether the pasteboard changed while the app was in the background. scope may be NULL. */
+/** Compares the change count of the pasteboard with the last check (this function's, or a change listener's of
+    the same scope); it does not look at the foreground. The first check of a scope gives 1. scope may be NULL. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_check_foreground_change_async(const ntk_clipboard_scope* scope, ntk_clipboard_bool_fn callback, void* user_data, ntk_release_fn release);
-/** Cancels a detection: its completion comes once with CANCELED. An unknown ID or one whose completion came
-    is NONE and does nothing. */
-ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);
+/** Cancels a detection of ntk_clipboard_detect_patterns_async, _detect_values_async or _detect_metadata_async by
+    the ID written to out_request_id: its completion comes once with CANCELED. An unknown ID or one whose
+    completion came is NONE and does nothing. */
+ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_detection(uint64_t request_id);
 /** Starts watching a pasteboard. interval_seconds 0 is the default (0.5); a negative value, NaN or above 60
     is INVALID_PARAMETER. done is called once for an accepted registration, before the first event, with
     whether watching started; release comes after done on a failure, after the removal on a success.
@@ -289,9 +291,9 @@ int64_t        NTK_CALL ntk_clipboard_read_result_change_count(const ntk_clipboa
 /** The number of items. */
 size_t         NTK_CALL ntk_clipboard_read_result_item_count(const ntk_clipboard_read_result* result);
 /** The number of types of item; 0 for an index out of range. */
-size_t         NTK_CALL ntk_clipboard_read_result_type_count(const ntk_clipboard_read_result* result, size_t item);
+size_t         NTK_CALL ntk_clipboard_read_result_item_type_count(const ntk_clipboard_read_result* result, size_t item);
 /** A type of item; NULL for an index out of range. Valid until the result is freed. */
-const char*    NTK_CALL ntk_clipboard_read_result_type_at(const ntk_clipboard_read_result* result, size_t item, size_t index, size_t* out_size);
+const char*    NTK_CALL ntk_clipboard_read_result_item_type_at(const ntk_clipboard_read_result* result, size_t item, size_t index, size_t* out_size);
 /** The data of type in item, *out_size its size; NULL when the item has no such type. Valid until the
     result is freed. */
 const uint8_t* NTK_CALL ntk_clipboard_read_result_data(const ntk_clipboard_read_result* result, size_t item, const char* type, size_t* out_size);
@@ -302,16 +304,16 @@ int64_t        NTK_CALL ntk_clipboard_snapshot_change_count(const ntk_clipboard_
 /** The number of items. */
 size_t         NTK_CALL ntk_clipboard_snapshot_item_count(const ntk_clipboard_snapshot* snapshot);
 /** The number of types of item; 0 for an index out of range. */
-size_t         NTK_CALL ntk_clipboard_snapshot_type_count(const ntk_clipboard_snapshot* snapshot, size_t item);
+size_t         NTK_CALL ntk_clipboard_snapshot_item_type_count(const ntk_clipboard_snapshot* snapshot, size_t item);
 /** A type of item; NULL for an index out of range. Valid until the snapshot is freed. */
-const char*    NTK_CALL ntk_clipboard_snapshot_type_at(const ntk_clipboard_snapshot* snapshot, size_t item, size_t index, size_t* out_size);
+const char*    NTK_CALL ntk_clipboard_snapshot_item_type_at(const ntk_clipboard_snapshot* snapshot, size_t item, size_t index, size_t* out_size);
 /** The number of items that have one of the matching types. */
 size_t         NTK_CALL ntk_clipboard_snapshot_matching_count(const ntk_clipboard_snapshot* snapshot);
 /** The index of a matching item; -1 for an index out of range. */
 int64_t        NTK_CALL ntk_clipboard_snapshot_matching_at(const ntk_clipboard_snapshot* snapshot, size_t index);
 /** Releases the snapshot. Does nothing for NULL. */
 void           NTK_CALL ntk_clipboard_snapshot_free(ntk_clipboard_snapshot* snapshot);
-/** The kind of the pasteboard that changed; UINT32_MAX for NULL (0 is GENERAL). */
+/** The kind of the pasteboard that changed; -1 for NULL (0 is GENERAL). */
 ntk_clipboard_scope_kind NTK_CALL ntk_clipboard_change_scope_kind(const ntk_clipboard_change* change);
 /** The name of the pasteboard that changed; NULL for the general pasteboard. */
 const char*    NTK_CALL ntk_clipboard_change_scope_name(const ntk_clipboard_change* change, size_t* out_size);
