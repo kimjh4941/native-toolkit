@@ -268,7 +268,7 @@ IOS = {
     "COPY_OF": None,
     # The OSes whose public headers the declarations of this one are compared with by name, in the
     # order they are followed where they differ among themselves (macOS part 2, 12.3: AP-5, MP2-24;
-    # check_shared_names), as (OS, the folder of its public headers), or None.
+    # check_shared_names), as (OS, the folder of its public headers, the headers it must have), or None.
     "CROSS_OS": None,
     # The audit of the capi's log lines with the rules of a unit test of the library (macOS part 2,
     # 12.1 "ログ"; check_logs), or None.
@@ -894,13 +894,23 @@ def other_os_values(os_name, rep):
 
 def check_shared_names(own, rep):
     """own: this OS's headers, {name: text}, from the headers or Appendix A. Every other OS of
-    CROSS_OS is read from its public headers; a folder with none fails."""
-    others = [(os_name, {path.name: path.read_text(encoding="utf-8") for path in sorted(at(include).glob("*.h"))}
-               if at(include).is_dir() else {}) for os_name, include in CROSS_OS]
-    names = [os_name for os_name, _ in CROSS_OS]
+    CROSS_OS is read from its public headers: each header it must have, and any other there. One
+    that is missing or cannot be read fails, so that a comparison cannot go quiet with a header."""
+    others, unread = [], []
+    for os_name, include, required in CROSS_OS:
+        folder = at(include)
+        texts = {}
+        for header in sorted(set(required) | ({path.name for path in folder.glob("*.h")} if folder.is_dir() else set())):
+            try:
+                texts[header] = (folder / header).read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as error:
+                unread.append(f"the {os_name} {header} cannot be read ({type(error).__name__})")
+        others.append((os_name, texts))
+    names = [entry[0] for entry in CROSS_OS]
     listed = " and ".join(names) if len(names) < 3 else f"{', '.join(names[:-1])} and {names[-1]}"
     name = f"cross: what {OS} declares under a name {listed} also declare means the same there (AP-5, MP2-24)"
     problems, compared = common.shared_name_problems((OS, own), others)
+    problems = unread + problems
     rep.check(not problems and compared > 0, f"{name} ({compared} comparisons)",
               "; ".join(problems) or "nothing was compared")
 

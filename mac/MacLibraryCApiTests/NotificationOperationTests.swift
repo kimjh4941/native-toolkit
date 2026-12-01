@@ -153,6 +153,7 @@ final class NotificationOperationTests: VMGatedTestCase {
             ("remove_delivered NULL", { ntk_notification_remove_delivered_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("register_category NULL", { ntk_notification_register_category_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("remove_category NULL", { ntk_notification_remove_category_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
+            // A limit of macOS, kept on purpose (part 2, 16 章: the input limits that differ from iOS).
             ("remove_category 65", { ntk_notification_remove_category_async(longId, probeNotificationDone, $0.userData, probeRelease) }),
             ("set_badge_count -1", { ntk_notification_set_badge_count_async(-1, probeNotificationDone, $0.userData, probeRelease) }),
             ("request_permission unknown bit", {

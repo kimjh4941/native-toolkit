@@ -264,7 +264,7 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 
 | 型 | 中身 |
 |---|---|
-| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の空と 65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 1〜64 文字）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。-1 は「設定しない」（呼ばないのと同じでバッジを変えない。iOS と同じ。17.6）。-2 以下は `INVALID_PARAMETER`）、`_free` |
+| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の `""` も外す（iOS と同じ。17.6）。65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 64 文字まで。macOS の制限として 16 章の表に）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。-1 は「設定しない」（呼ばないのと同じでバッジを変えない。iOS と同じ。17.6）。-2 以下は `INVALID_PARAMETER`）、`_free` |
 | `ntk_notification_trigger` | `kind`（`TIME_INTERVAL` 0・`CALENDAR` 1・`IMMEDIATE` 3。値は iOS と同じで、2 は iOS の `LOCATION` なので使わない。MP2-21、17.5）、`repeats`、`seconds`、`calendar_fields` と年・月・日・時・分・秒・曜日。`NULL` は `IMMEDIATE`。0 で埋めたものは秒数 0 の `TIME_INTERVAL` なので、下の表の「0・負」の行で入口の `INVALID_PARAMETER` |
 | `ntk_notification_action` | `id`（`NULL`・空は `INVALID_PARAMETER`）、`title`（必須）、`is_foreground`、`is_text_input`、`text_input_placeholder`（文字入力でない（`is_text_input` が 0）のに `NULL` でなければ `INVALID_PARAMETER`: 黙って捨てない） |
 | `ntk_notification_category` | `id`（1〜64 文字）、`actions`・`action_count`（0 可） |
@@ -661,7 +661,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
   - 11 章の値 = ヘッダーの列挙、`scripts/c_abi_error_numbers.json` = macOS・iOS・Android のヘッダー
   - `ClipboardError`・`ShareError`・`DialogError`・`NotificationDomainError` の全 case が 11 章の表にある（順は見ない）
   - 4 つの OS の `Common.h` の一致（コメントを除く）
-  - **OS をまたぐ同じ名前**（`cross`。2026-12-01、17.5）: macOS のヘッダー（`--design-only` では付録 A）が iOS・Android・Windows の公開ヘッダーと同じ名前で宣言するものの、宣言の種類（構造体・typedef・コールバック・関数・定数。不透明なハンドルと構造体も別）、定数の値、typedef の型、関数とコールバックの戻り値の型。列挙は、定数の共通の接頭辞（`NTK_NOTIFICATION_TRIGGER_` など）が同じものどうしで、同じ値が同じ名前であること（iOS の `LOCATION` 2 があるので、macOS の trigger の種類に別の名前の 2 を置けない）。他の OS どうしが既に違うところ（Windows のエラーの番号、Android の通知の id の型）は、iOS・Android・Windows の順で最初に宣言する OS に従う。**同じ名前で違ってよいものの表は作らない**（AP-5）。関数の引数と構造体の欄は OS ごとに宣言するので照らさない（16 章。照らすと、OS ごとと決めた 12 の関数と 2 つのコールバックが落ちる。親の決め、2026-12-01）。他の OS のヘッダーが読めない・読めない宣言があれば落ちる
+  - **OS をまたぐ同じ名前**（`cross`。2026-12-01、17.5）: macOS のヘッダー（`--design-only` では付録 A）が iOS・Android・Windows の公開ヘッダーと同じ名前で宣言するものの、宣言の種類（構造体・typedef・コールバック・関数・定数。不透明なハンドルと構造体も別）、定数の値、typedef の型、関数とコールバックの戻り値の型。列挙は、定数の共通の接頭辞（`NTK_NOTIFICATION_TRIGGER_` など）が同じものどうしで、同じ値が同じ名前であること（iOS の `LOCATION` 2 があるので、macOS の trigger の種類に別の名前の 2 を置けない）。他の OS どうしが既に違うところ（Windows のエラーの番号、Android の通知の id の型）は、iOS・Android・Windows の順で最初に宣言する OS に従う。**同じ名前で違ってよいものの表は作らない**（AP-5）。関数の引数と構造体の欄は OS ごとに宣言するので照らさない（16 章。照らすと、OS ごとと決めた 12 の関数と 2 つのコールバックが落ちる。親の決め、2026-12-01）。他の OS ごとに必須の公開ヘッダーの一覧（iOS 5、Android 6、Windows 4）を持ち、1 つでも欠ける・読めない、または読めない宣言があれば落ちる（Codex v1 B-1）
   - **`IosLibraryCApi/Common/` と `MacLibraryCApi/Common/` の写しの一致**（名前の置き換えのあとで同じ。`Registry.swift` は MP2-19 の印の block を除いて同じ。許しの表は理由つき）
   - 名前の規則（`ntk_<機能>_`、`_async`、`_free`、型と関数の名前が重ならない）、ASCII
   - 8.1 の「Swift の口」が swiftinterface にある（7 章の口は TB-0 の後の基準で）
@@ -745,7 +745,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 8.3 の対応表（ブリッジの 44 関数 → C の関数と振る舞いの差）、11 章の番号、付録 A のヘッダー、起動の終わりまでに main から `ntk_notification_install` を呼ぶ形（第 1 部 1.4、10 章）。受け手のハンドルと解除の型は iOS と同じ（MP2-24）。EditMode と JSON のテストの数は、`unity-native-plugin` の実物で数えてから申し送りに書く（第 1 部 8 章）。
 
-**同じ名前は同じ意味（AP-5）、同じ型（MP2-24）**。2026-12-01 に、iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせた（17.5）。いまは、macOS が iOS・Android・Windows と同じ名前で宣言するものは、宣言の種類（構造体か typedef か、不透明なハンドルか）、定数の値、typedef の型、関数とコールバックの戻り値の型が同じで、同じ接頭辞の列挙の同じ値は同じ名前（12.3 の `cross` が照らす。他の OS どうしが既に違うところは iOS に従う）。同じ名前の関数の振る舞いの約束も iOS に揃え、取り消す相手の違う `ntk_clipboard_cancel_load` は `ntk_clipboard_cancel_detection` に改名した（17.6。揃えられない `check_foreground_change_async` の最初の確かめの値は表に書いた）。C# は、名前が同じ列挙・定数・typedef を OS で共有してよい。
+**同じ名前は同じ意味（AP-5）、同じ型（MP2-24）**。2026-12-01 に、iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせた（17.5）。いまは、macOS が iOS・Android・Windows と同じ名前で宣言するものは、宣言の種類（構造体か typedef か、不透明なハンドルか）、定数の値、typedef の型、関数とコールバックの戻り値の型が同じで、同じ接頭辞の列挙の同じ値は同じ名前（12.3 の `cross` が照らす。他の OS どうしが既に違うところは iOS に従う）。同じ名前の関数の振る舞いの約束も、受け口で揃えられるものは iOS に揃え、取り消す相手の違う `ntk_clipboard_cancel_load` は `ntk_clipboard_cancel_detection` に改名した（17.6）。ただし、すべてが揃ったのではない: `MacLibrary` が持つ入力の制限と、`check_foreground_change_async` の最初の確かめの値は OS で違い、下の「同じ名前で同じ意味だが、入力の制限が OS で違うもの」と表に書いた。C# は、名前が同じ列挙・定数・typedef を OS で共有してよい。
 
 ただし、**関数の引数と構造体の欄は OS ごとに宣言する**（照合しない。v2 の Claude C-1、Android の AP-5・RP-5 と同じ）。C# は次を OS ごとに持つ（2026-12-01 の直しの後の状態）:
 
@@ -774,6 +774,17 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Share | 要求と結果 | `ntk_share_request` は除くサービスの題、名指しの `ntk_share_with_service_async`、結果は `_completed` と `_service_name` | `ntk_share_request` は件名・題・除く activity、結果は `_completed` と `_activity_type` |
 
 Android・Windows とは、`Common.h` のほかは機能の関数・構造体を共有しない（Android 第 2 部 16 章）。同じ名前で引数が違うもの（`ntk_notification_content_create`、`ntk_notification_open_settings_async`、`ntk_clipboard_change_fn`）と戻り値が違うもの（`ntk_notification_interaction_notification_id` は Android では `int32_t`）は、iOS と Android が既に違い、macOS は iOS と同じ。Windows のエラーの番号は Windows だけの並び（`scripts/c_abi_error_numbers.json` の外）で、macOS は iOS・Android と同じ。
+
+**同じ名前で同じ意味だが、入力の制限が OS で違うもの**（Codex v1 A-1。親の決め、2026-12-01）: 次は `MacLibrary` が持つ制限（または `MacLibrary` の category の制限に合わせた受け口の制限）で、iOS には無い。揃えるには `MacLibrary` を変える必要があり（監査表が失効する）、揃えずに残す。どれも macOS では `INVALID_PARAMETER` になるので、iOS で通る入力を共通の呼び出し側が渡すときはこの表で確かめる。公開ヘッダーの Doxygen にも書いた。
+
+| 関数 | 入力 | macOS | iOS | 制限の出どころ |
+|---|---|---|---|---|
+| `ntk_notification_content_create` | 題（title）の空 | 入口で `INVALID_PARAMETER` | 受ける（`NONE`） | `MacLibrary` の `NotificationDispatchUseCases` の内容の検査（題 1〜128 文字）を入口で先に |
+| `ntk_notification_show_async`・`_update_async`・`_schedule_async` | content の id の文字種と長さ（`update_async` では `identifier`） | `A-Z`・`a-z`・`0-9`・`-`・`_` の 1〜128 文字でなければ、完了で `INVALID_PARAMETER` | 空でなければ受ける | 同上（id の検査） |
+| 同上 | 題の長さ | 129 文字以上は完了で `INVALID_PARAMETER` | 制限なし | 同上（題の検査） |
+| 同上 | 本文の長さ | 1025 文字以上は完了で `INVALID_PARAMETER` | 制限なし | 同上（本文の検査） |
+| `ntk_notification_content_set_category` | category の id の長さ | 65 文字以上は `INVALID_PARAMETER`（`NULL` と `""` は外す。iOS と同じ） | 制限なし | `MacLibrary` の `NotificationCategoryUseCases` の category の id（1〜64 文字）に合わせた受け口の検査 |
+| `ntk_notification_remove_category_async` | id の長さ | 65 文字以上は入口で `INVALID_PARAMETER`（`""` は `NONE`。iOS と同じ） | 制限なし | 同上 |
 
 ## 17. レビュー v1 の指摘と直したこと
 
@@ -888,7 +899,7 @@ AP-5（同じ名前は同じ意味）と MP2-24（同じ名前は OS で同じ�
 
 ### 17.6 同じ名前の関数の振る舞いの約束を揃える（2026-12-01。親の決め）
 
-17.5 の後に、同じ名前・同じ宣言で振る舞いの約束が iOS と違ったものを、AP-5 に従って iOS に合わせた。揃えられなかった 2 つのうち `ntk_clipboard_cancel_load` は、親の決めで `ntk_clipboard_cancel_detection` に改名した（同じ名前で取り消す相手が違うため）。`check_foreground_change_async` の最初の確かめの値は `MacLibrary` を変えないと揃えられないので、16 章の違いに残し、段階 3 に申し送る。受け口の中で揃え、`MacLibrary` は変えていない。照合は関数の引数を照らさない（親の決め。12.3）。
+17.5 の後に、同じ名前・同じ宣言で振る舞いの約束が iOS と違ったものを、AP-5 に従って iOS に合わせた。Codex のレビュー v1 の A-1 で、入力の約束の違いが残っていると分かった: `set_category("")` は iOS に揃え、`MacLibrary` が持つ入力の制限（題の空と長さ、id の文字種と長さ、本文の長さ、category の id の 65 文字以上）は揃えずに、16 章の「入力の制限が OS で違うもの」の表とヘッダーに書いた。揃えられなかった 2 つのうち `ntk_clipboard_cancel_load` は、親の決めで `ntk_clipboard_cancel_detection` に改名した（同じ名前で取り消す相手が違うため）。`check_foreground_change_async` の最初の確かめの値は `MacLibrary` を変えないと揃えられないので、16 章の違いに残し、段階 3 に申し送る。受け口の中で揃え、`MacLibrary` は変えていない。照合は関数の引数を照らさない（親の決め。12.3）。
 
 | 関数 | 前 | 後 | どこで |
 |---|---|---|---|
@@ -898,6 +909,7 @@ AP-5（同じ名前は同じ意味）と MP2-24（同じ名前は OS で同じ�
 | `ntk_notification_update_async` | `identifier` は渡すだけで、置き換えは content の id | `identifier` の通知を置き換える（無ければ足す）。content の id は使わない。受け口が content の id を `identifier` にして `MacLibrary` の `update` に渡す | 受け口 |
 | `ntk_notification_interaction_user_info_json` | 説明は「文字列の値だけ」 | 説明を iOS と同じ意味（印を除いた userInfo の JSON）に。macOS のライブラリは文字列の値だけを書くので、ライブラリの通知で落ちる値は無い。iOS と同じ型の値（数・日付・データ）を持たせるには `MacLibrary` の `NotificationContent.userInfo`（`[String: String]`）を変える必要があり、しない | ヘッダーの説明 |
 | `ntk_clipboard_check_foreground_change_async` | 説明は「背景にいる間に変わったか」 | 説明を実際の意味（前の確かめからの change count の変化。前面は見ない。iOS と同じ）に直した。**揃えられない**: scope の最初の確かめは macOS 1、iOS 0。決めているのは `MacLibrary` の `ClipboardChangeTracker.hasChanged`（変化の監視と共有）で、受け口からは「最初」を見分けられない | ヘッダーの説明 |
+| `ntk_notification_content_set_category` | `""` は `INVALID_PARAMETER` | `NULL` と同じく category を外して `NONE`（iOS と同じ。Codex v1 A-1）。65 文字以上は macOS の制限として残す（16 章の入力の制限の表） | ビルダー |
 | `ntk_clipboard_cancel_load` | 検出を取り消す | **`ntk_clipboard_cancel_detection` に改名**（親の決め）。iOS の同じ名前は `ntk_clipboard_load_item_async` の読み込みを取り消し、macOS にはその関数が無いので、名前を分けた。名前は他の OS の `ntk_<機能>_cancel_<相手>`（Android の `ntk_notification_cancel_permission_request`・`ntk_share_cancel_selection`、Windows の `ntk_clipboard_cancel_request`）に倣う。宣言（`uint64_t request_id` を取り `ntk_clipboard_error` を返す）と振る舞いは変えない | ヘッダー・受け口・8.1・8.2・16 章・付録 A |
 
 ## 付録 A. 公開ヘッダーの宣言

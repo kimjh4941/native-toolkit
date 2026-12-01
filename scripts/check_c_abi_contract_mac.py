@@ -52,7 +52,8 @@ own way:
               enumeration that shares a prefix with another OS's, the same
               name for the same number. Where those OSes differ among
               themselves, macOS follows the first that declares the name,
-              iOS first. No table lets a name differ. The parameters of a
+              iOS first. No table lets a name differ. Each OS has a list of
+              the headers it must have; one missing or unreadable fails. The parameters of a
               function are not compared: twelve functions and two callbacks
               are declared per OS on purpose (part 2, chapter 16; 2026-12-01).
 
@@ -154,7 +155,11 @@ MAC = {
         },
     },
     # Part 2, 12.3: iOS first, as macOS follows it where the others differ among themselves (2026-12-01).
-    "CROSS_OS": (("iOS", NUMBER_OSES["iOS"][0]), ("Android", NUMBER_OSES["Android"][0]), ("Windows", WINDOWS_INCLUDE)),
+    # Each with the public headers it must have: one missing or unreadable fails (Codex review v1, B-1).
+    "CROSS_OS": (("iOS", NUMBER_OSES["iOS"][0], ("Clipboard.h", "Common.h", "Dialog.h", "Notification.h", "Share.h")),
+                 ("Android", NUMBER_OSES["Android"][0],
+                  ("Android.h", "Clipboard.h", "Common.h", "Dialog.h", "Notification.h", "Share.h")),
+                 ("Windows", WINDOWS_INCLUDE, ("Clipboard.h", "Common.h", "Dialog.h", "Notification.h"))),
     # Part 2, 12.1 "ログ" (and 4.2): the capi's sources by the rules of LibraryLogAuditTests, read from it.
     "LOG_AUDIT": {
         "rules": "mac/MacLibrary/MacLibraryTests/Common/LibraryLogAuditTests.swift",

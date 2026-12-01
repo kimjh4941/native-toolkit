@@ -126,7 +126,12 @@ enum NotificationContentBuilders {
     static func setCategory(_ handle: OpaquePointer?, _ text: UnsafePointer<CChar>?) -> ntk_notification_error {
         CApiLog.notification.debug("[setCategory] content: \(handle == nil ? "nil" : "provided", privacy: .public), categoryId: \(text == nil ? "nil" : "provided", privacy: .public)")
         return set(handle) { () throws(EntryError) in
-            let value = try text.map { pointer throws(EntryError) in try NotificationMapping.categoryIdentifier(pointer) }
+            // NULL and "" take the category off, as on iOS (AP-5, 2026-12-01). Above 64 characters stays
+            // INVALID_PARAMETER: a limit of macOS, the library's for category ids (part 2, 16 章).
+            var value: String?
+            if let text, !(try CApiString.required(text)).isEmpty {
+                value = try NotificationMapping.categoryIdentifier(text)
+            }
             return { $0.categoryIdentifier = value }
         }
     }

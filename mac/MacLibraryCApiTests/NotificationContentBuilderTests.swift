@@ -62,6 +62,7 @@ final class NotificationContentBuilderTests: VMGatedTestCase {
         XCTAssertNil(NotificationContentValue(id: "x", title: "y").makeContent().badge, "no call keeps the badge")
     }
 
+    /// The empty title is a limit of macOS, kept on purpose (part 2, 16 章); iOS takes it.
     func testWhatCreateRefuses() {
         var content: OpaquePointer? = OpaquePointer(bitPattern: 8)
         for (id, title) in [(nil, "t"), ("", "t"), ("i", nil), ("i", "")] as [(String?, String?)] {
@@ -89,9 +90,21 @@ final class NotificationContentBuilderTests: VMGatedTestCase {
         XCTAssertEqual(ntk_notification_content_add_user_info(content, "k", nil), invalid)
         XCTAssertEqual(ntk_notification_content_set_badge(content, -2), invalid)
         XCTAssertEqual(ntk_notification_content_set_badge(content, Int32.min), invalid)
-        XCTAssertEqual(ntk_notification_content_set_category(content, ""), invalid)
+        // A limit of macOS, kept on purpose (part 2, 16 章: the input limits that differ from iOS).
         XCTAssertEqual(ntk_notification_content_set_category(content, String(repeating: "c", count: 65)), invalid)
         XCTAssertEqual(NotificationContentBuilders.snapshot(content), NotificationContentValue(id: "n1", title: "Title"))
+    }
+
+    /// "" takes the category off, as NULL does and as on iOS (AP-5, 2026-12-01).
+    func testTheEmptyCategoryTakesItOff() throws {
+        let content = try make()
+        defer { ntk_notification_content_free(content) }
+        XCTAssertEqual(ntk_notification_content_set_category(content, "reply"), none)
+        XCTAssertEqual(NotificationContentBuilders.snapshot(content)?.categoryIdentifier, "reply")
+        XCTAssertEqual(ntk_notification_content_set_category(content, ""), none)
+        XCTAssertNil(NotificationContentBuilders.snapshot(content)?.categoryIdentifier)
+        XCTAssertNil(NotificationContentBuilders.snapshot(content)?.makeContent().categoryIdentifier)
+        XCTAssertEqual(ntk_notification_content_set_category(content, String(repeating: "c", count: 64)), none)
     }
 
     /// -1 is "not set", as on iOS (AP-5, 2026-12-01): it takes back a badge set before, and the content changes no badge.

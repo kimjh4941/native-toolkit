@@ -246,7 +246,7 @@ ntk_notification_error NTK_CALL ntk_notification_remove_all_delivered_async(ntk_
     categories were read back: STORAGE_FAILED when the change was not seen there (it may still be applied). */
 ntk_notification_error NTK_CALL ntk_notification_register_category_async(const ntk_notification_category* category, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Removes a category; the others stay. identifier is a category id of up to 64 characters (above 64 is
-    INVALID_PARAMETER); "" removes nothing and completes with NONE. STORAGE_FAILED as for
+    INVALID_PARAMETER: a limit of macOS); "" removes nothing and completes with NONE. STORAGE_FAILED as for
     ntk_notification_register_category_async. */
 ntk_notification_error NTK_CALL ntk_notification_remove_category_async(const char* identifier, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Sets the badge of the app's icon; 0 removes it, a negative count is INVALID_PARAMETER. */
@@ -264,13 +264,18 @@ ntk_notification_error NTK_CALL ntk_notification_add_settings_request_listener(n
     removing a listener of another kind, is outside the contract. */
 void                   NTK_CALL ntk_notification_listener_remove(ntk_notification_listener* listener);
 
-/** Creates a content with id and title (neither empty). */
+/** Creates a content with id and title. Limits of macOS (iOS has none of them but the empty id): an empty id or
+    title is INVALID_PARAMETER here; an id that is not 1 to 128 characters of A-Z, a-z, 0-9, - and _, a title above
+    128 characters and a body above 1024 characters complete show, update and schedule with INVALID_PARAMETER
+    (the library's checks). */
 ntk_notification_error NTK_CALL ntk_notification_content_create(const char* id, const char* title, ntk_notification_content** out_content);
-/** Sets the body; NULL removes it. */
+/** Sets the body; NULL removes it. Above 1024 characters completes show, update and schedule with
+    INVALID_PARAMETER (a limit of macOS). */
 ntk_notification_error NTK_CALL ntk_notification_content_set_body(ntk_notification_content* content, const char* body);
 /** Sets the subtitle; NULL removes it. */
 ntk_notification_error NTK_CALL ntk_notification_content_set_subtitle(ntk_notification_content* content, const char* subtitle);
-/** Sets the category; NULL removes it. "" and an id above 64 characters are INVALID_PARAMETER. */
+/** Sets the category; NULL and "" remove it. An id above 64 characters is INVALID_PARAMETER (a limit of macOS: the
+    library's limit for category ids). */
 ntk_notification_error NTK_CALL ntk_notification_content_set_category(ntk_notification_content* content, const char* category_id);
 /** Adds a userInfo entry, replacing one with the same key. A key the library uses is INVALID_PARAMETER. */
 ntk_notification_error NTK_CALL ntk_notification_content_add_user_info(ntk_notification_content* content, const char* key, const char* value);

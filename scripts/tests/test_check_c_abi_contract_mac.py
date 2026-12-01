@@ -401,6 +401,10 @@ class MacCAbiContractChecker(unittest.TestCase):
 
     def test_another_os_whose_headers_cannot_be_read_for_cross(self):
         self.assert_catches("cross", removed=(WINDOWS_INCLUDE,))
+        # One header alone (Codex review v1, B-1): the others still give names to compare.
+        output = self.assert_catches("cross", removed=(f"{WINDOWS_INCLUDE}/Dialog.h",))
+        self.assertIn("the Windows Dialog.h cannot be read", output)
+        self.assert_catches("cross", removed=(f"{IOS_INCLUDE}/Share.h",))
         self.assert_catches("cross", (f"{WINDOWS_INCLUDE}/Dialog.h", "#ifdef __cplusplus\nextern \"C\" {\n#endif",
                                       "#ifdef __cplusplus\nextern \"C\" {\n#endif\nenum { NTK_DIALOG_UNREAD = 1 + 1 };"))
 
