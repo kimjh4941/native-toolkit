@@ -275,7 +275,7 @@ final class CInputs {
     }
 
     /// One item with the given types and texts.
-    func content(_ items: [[(type: String, text: String)]]) -> UnsafePointer<ntk_clipboard_content> {
+    func content(_ items: [[(type: String, text: String)]]) -> UnsafePointer<ntk_clipboard_write_content> {
         let made = items.map { item -> ntk_clipboard_item in
             let representations = item.map { entry -> ntk_clipboard_representation in
                 var representation = ntk_clipboard_representation()
@@ -292,8 +292,8 @@ final class CInputs {
             value.representation_count = representations.count
             return value
         }
-        var content = ntk_clipboard_content()
-        content.struct_size = UInt32(MemoryLayout<ntk_clipboard_content>.size)
+        var content = ntk_clipboard_write_content()
+        content.struct_size = UInt32(MemoryLayout<ntk_clipboard_write_content>.size)
         content.items = array(made)
         content.item_count = made.count
         return one(content)

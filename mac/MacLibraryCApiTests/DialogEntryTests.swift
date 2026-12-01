@@ -300,7 +300,7 @@ final class DialogEntryTests: VMGatedTestCase {
 
         let open = DialogHandles.makeResult(DialogMapping.result(of: .openPanel(paths: ["/a/b", "/a/c"], directory: "/a"))!)
         defer { ntk_dialog_result_free(open) }
-        XCTAssertEqual(describeDialogResult(open), "kind=1 button=-1 title=nil(0) suppression=0 paths=[\"/a/b\", \"/a/c\"] directory=/a save=nil(0)")
+        XCTAssertEqual(describeDialogResult(open), "kind=2 button=-1 title=nil(0) suppression=0 paths=[\"/a/b\", \"/a/c\"] directory=/a save=nil(0)")
         var size = 9
         XCTAssertNil(ntk_dialog_result_path_at(open, 2, &size))
         XCTAssertEqual(size, 0)
@@ -308,21 +308,23 @@ final class DialogEntryTests: VMGatedTestCase {
 
         let closed = DialogHandles.makeResult(DialogMapping.result(of: .openPanel(paths: [], directory: ""))!)
         defer { ntk_dialog_result_free(closed) }
-        XCTAssertEqual(describeDialogResult(closed), "kind=1 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)")
+        XCTAssertEqual(describeDialogResult(closed), "kind=2 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)")
 
         let saved = DialogHandles.makeResult(DialogMapping.result(of: .savePanel(path: "/a/b.txt"))!)
         defer { ntk_dialog_result_free(saved) }
-        XCTAssertEqual(describeDialogResult(saved), "kind=2 button=-1 title=nil(0) suppression=0 paths=[] directory=/a save=/a/b.txt")
+        XCTAssertEqual(describeDialogResult(saved), "kind=3 button=-1 title=nil(0) suppression=0 paths=[] directory=/a save=/a/b.txt")
 
         let notSaved = DialogHandles.makeResult(DialogMapping.result(of: .savePanel(path: nil))!)
         defer { ntk_dialog_result_free(notSaved) }
-        XCTAssertEqual(describeDialogResult(notSaved), "kind=2 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)")
+        XCTAssertEqual(describeDialogResult(notSaved), "kind=3 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)")
     }
 
     /// NULL and a handle of another type read as nothing, and the free of NULL does nothing.
     func testNullAndAnotherHandle() {
-        XCTAssertEqual(ntk_dialog_result_answer_kind(nil), .max)
-        XCTAssertEqual(ntk_dialog_result_button(nil), -1)
+        XCTAssertEqual(ntk_dialog_result_answer_kind(nil), -1, "0 would read as BUTTON (iOS's rule; 2026-12-01)")
+        // 1 is Android's DISMISSED in the same enumeration: the panels take 2 and 3 (2026-12-01).
+        XCTAssertEqual([NTK_DIALOG_ANSWER_BUTTON, NTK_DIALOG_ANSWER_OPEN_PANEL, NTK_DIALOG_ANSWER_SAVE_PANEL], [0, 2, 3])
+        XCTAssertEqual(ntk_dialog_result_button_index(nil), -1)
         XCTAssertEqual(ntk_dialog_result_suppression_checked(nil), 0)
         XCTAssertEqual(ntk_dialog_result_path_count(nil), 0)
         var size = 5
@@ -335,8 +337,10 @@ final class DialogEntryTests: VMGatedTestCase {
 
         let other = Handle.makeString("x")
         defer { Handle.free(other) }
-        XCTAssertEqual(ntk_dialog_result_answer_kind(other), .max)
-        XCTAssertEqual(ntk_dialog_result_button(other), -1)
+        XCTAssertEqual(ntk_dialog_result_answer_kind(other), -1)
+        XCTAssertEqual(ntk_dialog_result_button_index(other), -1)
+        XCTAssertEqual(ntk_dialog_result_suppression_checked(other), 0)
+        XCTAssertEqual(ntk_dialog_result_path_count(other), 0)
         XCTAssertNil(ntk_dialog_result_save_path(other, nil))
     }
 }

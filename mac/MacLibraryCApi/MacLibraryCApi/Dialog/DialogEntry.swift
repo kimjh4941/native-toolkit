@@ -40,7 +40,7 @@ public func ntk_dialog_result_answer_kind(_ result: OpaquePointer?) -> ntk_dialo
 }
 
 @c @implementation
-public func ntk_dialog_result_button(_ result: OpaquePointer?) -> Int32 {
+public func ntk_dialog_result_button_index(_ result: OpaquePointer?) -> Int32 {
     DialogHandles.button(result)
 }
 

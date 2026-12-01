@@ -131,7 +131,7 @@ final class DialogCApiUITests: CApiUITestCase {
         try panel.cancel()
         try panel.waitGone()
         let closed = try app.nextResult(after: before)
-        XCTAssertTrue(closed.hasPrefix("openPanel error=0 kind=1 button=-1 title=nil suppression=0 paths= directory="), closed)
+        XCTAssertTrue(closed.hasPrefix("openPanel error=0 kind=2 button=-1 title=nil suppression=0 paths= directory="), closed)
         XCTAssertTrue(closed.hasSuffix(" save=nil"), closed)
 
         before += 1
@@ -142,7 +142,7 @@ final class DialogCApiUITests: CApiUITestCase {
         try panel.waitGone()
         let fixture = panel.fixture.path
         XCTAssertEqual(try app.nextResult(after: before),
-                       "openPanel error=0 kind=1 button=-1 title=nil suppression=0 paths=\(fixture)/a.txt directory=\(fixture) save=nil")
+                       "openPanel error=0 kind=2 button=-1 title=nil suppression=0 paths=\(fixture)/a.txt directory=\(fixture) save=nil")
         try app.assertQuiet(after: before + 1)
     }
 
@@ -166,7 +166,7 @@ final class DialogCApiUITests: CApiUITestCase {
         try panel.waitGone()
         let fixture = panel.fixture.path
         let saved = try app.nextResult(after: before)
-        let head = "savePanel error=0 kind=2 button=-1 title=nil suppression=0 paths= directory="
+        let head = "savePanel error=0 kind=3 button=-1 title=nil suppression=0 paths= directory="
         let separator = " save="
         XCTAssertTrue(saved.hasPrefix(head), saved)
         let rest = saved.dropFirst(head.count)
@@ -186,7 +186,7 @@ final class DialogCApiUITests: CApiUITestCase {
         try panel.waitShown()
         try panel.cancel()
         try panel.waitGone()
-        XCTAssertEqual(try app.nextResult(after: before), "savePanel error=0 kind=2 button=-1 title=nil suppression=0 paths= directory= save=nil")
+        XCTAssertEqual(try app.nextResult(after: before), "savePanel error=0 kind=3 button=-1 title=nil suppression=0 paths= directory= save=nil")
         try app.assertQuiet(after: before + 1)
     }
 }

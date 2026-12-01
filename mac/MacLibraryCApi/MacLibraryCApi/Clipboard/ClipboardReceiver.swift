@@ -170,7 +170,7 @@ enum ClipboardReceiver {
 
     // MARK: - OP-01, OP-02, OP-06
 
-    static func copy(_ content: UnsafePointer<ntk_clipboard_content>?, _ options: UnsafePointer<ntk_clipboard_write_options>?,
+    static func copy(_ content: UnsafePointer<ntk_clipboard_write_content>?, _ options: UnsafePointer<ntk_clipboard_write_options>?,
                      _ scope: UnsafePointer<ntk_clipboard_scope>?, _ callback: ntk_clipboard_change_count_fn?,
                      _ userData: UnsafeMutableRawPointer?, _ release: ntk_release_fn?) -> ntk_clipboard_error {
         CApiLog.clipboard.debug("[copy] content: \(content == nil ? "nil" : "provided", privacy: .public), options: \(options == nil ? "nil" : "provided", privacy: .public), scope: \(scope == nil ? "nil" : "provided", privacy: .public), callback: \(callback == nil ? "nil" : "provided", privacy: .public), userData: \(String(describing: userData), privacy: .private), release: \(release == nil ? "nil" : "provided", privacy: .public)")
@@ -185,7 +185,7 @@ enum ClipboardReceiver {
         })
     }
 
-    static func append(_ content: UnsafePointer<ntk_clipboard_content>?, _ ownership: UnsafePointer<ntk_clipboard_ownership>?,
+    static func append(_ content: UnsafePointer<ntk_clipboard_write_content>?, _ ownership: UnsafePointer<ntk_clipboard_ownership>?,
                        _ callback: ntk_clipboard_change_count_fn?, _ userData: UnsafeMutableRawPointer?,
                        _ release: ntk_release_fn?) -> ntk_clipboard_error {
         CApiLog.clipboard.debug("[append] content: \(content == nil ? "nil" : "provided", privacy: .public), ownership: \(ownership == nil ? "nil" : "provided", privacy: .public), callback: \(callback == nil ? "nil" : "provided", privacy: .public), userData: \(String(describing: userData), privacy: .private), release: \(release == nil ? "nil" : "provided", privacy: .public)")

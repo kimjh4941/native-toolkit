@@ -128,22 +128,37 @@ final class NotificationInputTests: VMGatedTestCase {
                        "calendar y-3 repeats=false", "the year has no range in 6.3")
     }
 
-    /// Row 7: IMMEDIATE for `schedule_async`, NULL and zero-filled included, is rejected at the entry (AP-19); for
-    /// `show_async` and `update_async` the three are IMMEDIATE (MP2-6).
+    /// Row 7: IMMEDIATE and NULL for `schedule_async` are rejected at the entry (AP-19); for `show_async` and
+    /// `update_async` both are IMMEDIATE (MP2-6).
     func testImmediateIsTheDefaultAndRefusedForSchedule() {
-        var zero = ntk_notification_trigger()
-        zero.struct_size = UInt32(MemoryLayout<ntk_notification_trigger>.size)
-        let zeroFilled = inputs.one(zero)
         let explicit = trigger(kind: Int(NTK_NOTIFICATION_TRIGGER_IMMEDIATE))
-        for pointer in [nil, zeroFilled, explicit] {
+        for pointer in [nil, explicit] {
             XCTAssertEqual(read(pointer), "immediate")
             XCTAssertEqual(read(pointer, scheduled: true), rejected)
         }
         XCTAssertEqual(read(trigger(kind: interval, seconds: 120), scheduled: true), "interval 120.0 repeats=false")
     }
 
+    /// The kinds are those of iOS, and IMMEDIATE is 3, a value iOS does not use (2 is its LOCATION; 2026-12-01). So a
+    /// zero-filled trigger is TIME_INTERVAL with 0 seconds, INVALID_PARAMETER for show, update and schedule alike; a
+    /// NULL trigger stays IMMEDIATE.
+    func testAZeroFilledTriggerIsAnIntervalOfNoSeconds() {
+        XCTAssertEqual(NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL, 0)
+        XCTAssertEqual(NTK_NOTIFICATION_TRIGGER_CALENDAR, 1)
+        XCTAssertEqual(NTK_NOTIFICATION_TRIGGER_IMMEDIATE, 3)
+        XCTAssertEqual(MemoryLayout<ntk_notification_trigger_kind>.size, 4)
+        XCTAssertEqual(ntk_notification_trigger_kind(-1), -1, "a signed type, as on iOS")
+        var zero = ntk_notification_trigger()
+        zero.struct_size = UInt32(MemoryLayout<ntk_notification_trigger>.size)
+        let zeroFilled = inputs.one(zero)
+        XCTAssertEqual(read(zeroFilled), rejected)
+        XCTAssertEqual(read(zeroFilled, scheduled: true), rejected)
+        XCTAssertEqual(read(trigger(kind: 2, seconds: 120)), rejected, "2 is iOS's LOCATION, no kind of macOS")
+    }
+
     func testTheStructRulesOfTheTrigger() {
-        XCTAssertEqual(read(trigger(kind: 3)), rejected, "an unknown kind")
+        XCTAssertEqual(read(trigger(kind: 4)), rejected, "an unknown kind")
+        XCTAssertEqual(read(trigger(kind: -1)), rejected, "an unknown kind")
         XCTAssertEqual(read(trigger(kind: interval, seconds: 5) { $0.reserved1.2 = 1 }), rejected)
         XCTAssertEqual(read(trigger(kind: interval, seconds: 5) { $0.reserved0 = 1 }), rejected)
         XCTAssertEqual(read(trigger(kind: interval, seconds: 5) { $0.struct_size = 8 }), rejected)

@@ -180,7 +180,7 @@ static void cancel_dialog(void* context) {
 
 static void show_dialog(void) {
     g_used[DIALOG] = 1;
-    ntk_dialog_button button;
+    ntk_dialog_alert_button button;
     memset(&button, 0, sizeof button);
     button.struct_size = sizeof button;
     button.title = "OK";
@@ -253,7 +253,7 @@ static void NTK_CALL created(void* user_data, ntk_clipboard_error error, uint32_
     const char* given = ntk_string_data(name);
     report(error == NTK_CLIPBOARD_ERROR_NONE && kind == NTK_CLIPBOARD_SCOPE_NAMED && given != NULL &&
                strcmp(given, g_pasteboard_name) == 0,
-           "clipboard create", "completion %d (system code %u), kind %u", (int)error, system_code, (unsigned)kind);
+           "clipboard create", "completion %d (system code %u), kind %d", (int)error, system_code, (int)kind);
     ntk_string_free(name);
     ntk_clipboard_representation representation;
     memset(&representation, 0, sizeof representation);
@@ -266,7 +266,7 @@ static void NTK_CALL created(void* user_data, ntk_clipboard_error error, uint32_
     item.struct_size = sizeof item;
     item.representations = &representation;
     item.representation_count = 1;
-    ntk_clipboard_content content;
+    ntk_clipboard_write_content content;
     memset(&content, 0, sizeof content);
     content.struct_size = sizeof content;
     content.items = &item;

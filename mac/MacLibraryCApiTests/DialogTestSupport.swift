@@ -32,7 +32,7 @@ func describeDialogResult(_ result: OpaquePointer?) -> String {
         return string.utf8.count == size ? string : "\(string)(size \(size))"
     }
     let paths = (0..<ntk_dialog_result_path_count(result)).map { index in text { ntk_dialog_result_path_at(result, index, $0) } }
-    return "kind=\(ntk_dialog_result_answer_kind(result)) button=\(ntk_dialog_result_button(result))"
+    return "kind=\(ntk_dialog_result_answer_kind(result)) button=\(ntk_dialog_result_button_index(result))"
         + " title=\(text { ntk_dialog_result_button_title(result, $0) }) suppression=\(ntk_dialog_result_suppression_checked(result))"
         + " paths=\(paths) directory=\(text { ntk_dialog_result_directory(result, $0) }) save=\(text { ntk_dialog_result_save_path(result, $0) })"
 }
@@ -132,16 +132,16 @@ final class FakeDialogManager: @unchecked Sendable {
 
 /// Builds the C requests of Dialog.h. What it allocates lives until `free`.
 extension CInputs {
-    func button(_ title: String?, key: String? = nil, isDefault: Bool = false) -> ntk_dialog_button {
-        var button = ntk_dialog_button()
-        button.struct_size = UInt32(MemoryLayout<ntk_dialog_button>.size)
+    func button(_ title: String?, key: String? = nil, isDefault: Bool = false) -> ntk_dialog_alert_button {
+        var button = ntk_dialog_alert_button()
+        button.struct_size = UInt32(MemoryLayout<ntk_dialog_alert_button>.size)
         button.title = title.map(text)
         button.key_equivalent = key.map(text)
         button.is_default = isDefault ? 1 : 0
         return button
     }
 
-    func alert(title: String? = "Title", buttons: [ntk_dialog_button]? = nil,
+    func alert(title: String? = "Title", buttons: [ntk_dialog_alert_button]? = nil,
                edit: (inout ntk_dialog_alert_request) -> Void = { _ in }) -> UnsafePointer<ntk_dialog_alert_request> {
         var request = ntk_dialog_alert_request()
         request.struct_size = UInt32(MemoryLayout<ntk_dialog_alert_request>.size)

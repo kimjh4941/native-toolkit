@@ -117,14 +117,14 @@ final class ClipboardPasteboardTests: VMGatedTestCase {
         XCTAssertEqual(ntk_clipboard_read_result_change_count(result), count)
         XCTAssertEqual(ntk_clipboard_read_result_item_count(result), 2)
         var size = 0
-        let types = (0..<ntk_clipboard_read_result_type_count(result, 0)).map { String(cString: ntk_clipboard_read_result_type_at(result, 0, $0, &size)) }
+        let types = (0..<ntk_clipboard_read_result_item_type_count(result, 0)).map { String(cString: ntk_clipboard_read_result_item_type_at(result, 0, $0, &size)) }
         XCTAssertTrue(types.contains("public.utf8-plain-text") && types.contains("public.html"), "\(types)")
         let data = try XCTUnwrap(ntk_clipboard_read_result_data(result, 0, "public.utf8-plain-text", &size))
         XCTAssertEqual(String(decoding: UnsafeBufferPointer(start: data, count: size), as: UTF8.self), "hello")
         XCTAssertNil(ntk_clipboard_read_result_data(result, 0, "public.png", &size))
         XCTAssertEqual(size, 0)
-        XCTAssertNil(ntk_clipboard_read_result_type_at(result, 5, 0, &size), "an index out of range")
-        XCTAssertEqual(ntk_clipboard_read_result_type_count(result, 5), 0)
+        XCTAssertNil(ntk_clipboard_read_result_item_type_at(result, 5, 0, &size), "an index out of range")
+        XCTAssertEqual(ntk_clipboard_read_result_item_type_count(result, 5), 0)
 
         let filter = inputs.array([Optional(inputs.text("public.html"))])
         let (snapshotProbe, snapshot) = completed { ntk_clipboard_get_snapshot_async(filter, 1, scope, probeSnapshot, $0.userData, probeRelease) }
@@ -138,7 +138,7 @@ final class ClipboardPasteboardTests: VMGatedTestCase {
         XCTAssertEqual(ntk_clipboard_snapshot_matching_count(handle), 1)
         XCTAssertEqual(ntk_clipboard_snapshot_matching_at(handle, 0), 0)
         XCTAssertEqual(ntk_clipboard_snapshot_matching_at(handle, 1), -1)
-        XCTAssertGreaterThan(ntk_clipboard_snapshot_type_count(handle, 1), 0)
+        XCTAssertGreaterThan(ntk_clipboard_snapshot_item_type_count(handle, 1), 0)
 
         // read_data reads the pasteboard's data for the type, which the system makes of every item that has it (the
         // TB-4 VM run read "hello\nsecond" from the two items above): one item here, so that the bytes are its own.

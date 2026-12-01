@@ -1492,3 +1492,71 @@ host から 5 秒おきに VM の中を見た。
   - smoke を始めた時刻より後に起動した Problem Reporter（smoke が起こした物）だけを閉じた。26・15 とも 1 つずつ。始める前は、どちらの VM にも Problem Reporter と smoke の crash の記録は無かった。
   - smoke の crash の記録（26・15 とも 4 つずつ）と作業の場所を消した。
   - `sync` の後に VM を 2 台とも止めた。
+
+## 16. iOS と同じ名前の宣言を揃える（2026-12-01）
+
+利用者の決め。macOS の C ABI の公開の宣言のうち、iOS の C ABI と同じ名前なのに値・型・意味が違うものを iOS に合わせた（AP-5「同じ名前は同じ意味」、MP2-24「同じ名前は OS で同じ型」。リリースの前で main に入っていない）。木は HEAD `774fd45e` の作業ツリー。この Mac ではテストを流していない（ビルド・照合・Python の自己テストだけ）。`mac/MacLibrary/` と `dist/` には触れていない。設計は第 2 部 17.5（表）・16 章・12.3・6.1〜6.4・MP2-21・付録 A と第 1 部 1.4。
+
+### 16.1 探し方
+
+- 親が両 OS のヘッダーで確かめた 4 つ（trigger の値、4 つの typedef の符号、`ntk_dialog_button`、`ntk_dialog_result_button`）のほかを、`c_abi_contract_common.declarations` で macOS・iOS・Android・Windows の公開ヘッダーを読み、同じ名前の宣言の種類・値・typedef・関数の宣言を総当たりで比べた。列挙は、同じ接頭辞の列挙の同じ値の名前も比べた
+- 同じ名前で宣言の文字が同じ関数は、iOS と macOS のヘッダーの説明（Doxygen）を並べて読み、意味の違いを探した
+- 設計書（第 2 部の本文と付録 A、第 1 部）の値・名前の記述も、直した名前と値で探し直した
+
+### 16.2 見つけたものと扱い
+
+| # | 見つけたもの | 扱い |
+|---|---|---|
+| 1 | `NTK_NOTIFICATION_TRIGGER_*` の値（親の 1） | iOS の値（`TIME_INTERVAL` 0・`CALENDAR` 1）。`IMMEDIATE` は iOS の `LOCATION`（2）と重ならない 3 |
+| 2 | 4 つの typedef が `uint32_t`（親の 2） | `int32_t`。macOS だけの列挙 8 つも同じ規則で `int32_t`（ビットの組は `uint32_t` のまま）。0 が値になる読み取りの `NULL`（`UINT32_MAX` だった 2 つ）は -1 |
+| 3 | `ntk_dialog_button`（親の 3） | `ntk_dialog_alert_button` |
+| 4 | `ntk_dialog_result_button`（親の 4） | `ntk_dialog_result_button_index` |
+| 5 | `ntk_clipboard_content`: macOS は構造体、Android は読んだ内容の不透明なハンドル | `ntk_clipboard_write_content`（iOS の書き込みの内容と同じ名前） |
+| 6 | `NTK_CLIPBOARD_PATTERN_*`: 同じ `ntk_clipboard_patterns` で、名前（`LINKS`/`LINK` など）と順が違い、1<<4 が iOS は電子メール、macOS は電話番号 | iOS の 11 の名前とビットに合わせた |
+| 7 | `NTK_NOTIFICATION_STATUS_UNSUPPORTED` = 4: iOS の同じ型で 4 は `EPHEMERAL` | 6（iOS の 0〜5 と重ならない） |
+| 8 | `NTK_DIALOG_ANSWER_OPEN_PANEL` = 1: Android の `NTK_DIALOG_ANSWER_*` で 1 は `DISMISSED` | `OPEN_PANEL` 2・`SAVE_PANEL` 3（`BUTTON` 0 は同じ名前で同じ意味） |
+| 9 | `ntk_clipboard_snapshot_type_count`・`_type_at`: macOS は項目ごと（`item` を取る）、iOS は最初の項目（`item` を取らない） | iOS の項目ごとの名前 `ntk_clipboard_snapshot_item_type_count`・`_item_type_at` に。`ntk_clipboard_read_result_type_*` も iOS の `_item_type_*` に揃えた |
+| 10 | `ntk_notification_interaction_is_launch`・`ntk_share_result_completed` が `int`（iOS は `int32_t`） | `int32_t`。macOS だけの真偽値（`_suppression_checked`、2 つの `_bool_fn` の値）も `int32_t` |
+| 11 | 第 1 部 1.4 の `ntk_notification_error_t` | `ntk_notification_error` |
+| 12 | 同じ名前で引数・欄が違う関数・コールバック・構造体（iOS と 12 の関数、2 つのコールバック、7 つの構造体） | 直さない。設計（v2 の Claude C-1、Android の AP-5・RP-5）どおり OS ごとに宣言する物で、第 2 部 16 章の表に書いた |
+| 13 | 同じ名前・同じ宣言で振る舞いの約束が違うもの: `_list_date_millis_at` の予約の値（macOS -1、iOS 0）、`_content_set_badge` の -1（iOS は「設定しない」、macOS は `INVALID_PARAMETER`）、`_remove_category_async` の `""`（iOS は `NONE`、macOS は `INVALID_PARAMETER`）、`_update_async` の id（iOS は `identifier`、macOS は content の id）、`_user_info_json` の中身、`cancel_load` の取り消す相手、`check_foreground_change_async` | 直さない（それぞれ TB-6 などの決めに理由がある）。16 章の表に書き、親に尋ねる |
+| 14 | Android・Windows との違い（`ntk_notification_content_create`・`_open_settings_async`・`ntk_clipboard_change_fn` の引数、`_interaction_notification_id` の戻り値、Windows のエラーの番号） | 直さない。iOS と Android（または Windows）が既に違い、macOS は iOS と同じ |
+
+### 16.3 照合（`cross`）
+
+- `c_abi_contract_common.shared_name_problems` と、`check_c_abi_contract_ios.py` の `check_shared_names`・表の `CROSS_OS`（iOS は `None`、macOS は iOS・Android・Windows の公開ヘッダー）を足した。照らすのは、同じ名前の宣言の種類、定数の値、typedef の型、関数とコールバックの戻り値の型、同じ接頭辞の列挙の同じ値の名前。他の OS どうしが違うところは、iOS・Android・Windows の順で最初に宣言する OS に従う。違ってよい名前の表は作っていない
+- 関数の引数と構造体の欄は照らしていない（12 の物が OS ごとの宣言のため。照らすと iOS とだけで 12 の関数と 2 つのコールバックが落ちる）
+- 直す前の木では 24 件で落ちた（親の 4 つと 5〜8・10。9 は引数の違いなので照らしに当たらず、説明を読み比べて見つけた）。直した後は 588 件の比べで通る
+- 自己テストに変異の試験 8 つ（13 の壊し方: 値、同じ値の別の名前（trigger・status・answer）、ビットの入れ替え、typedef、構造体と typedef・ハンドル、戻り値、iOS に従わない Windows のエラーの番号、他の OS のヘッダーが無い・読めない）と、小さなヘッダーの読み取りの試験 2 件を足した
+
+### 16.4 実装と試験の直し
+
+- 受け口: 改名した型と関数（`@c @implementation` の宣言）、`ClipboardMapping.patternBits` を iOS のビットの順に、`_change_scope_kind`・`_answer_kind` の `NULL` を -1 に。trigger の読み方は変えていない（0 は `TIME_INTERVAL` として秒数 0 で断られ、`NULL` は `IMMEDIATE`）
+- C ABI の試験: 0 で埋めた trigger が show・update・schedule の入口で `INVALID_PARAMETER`、`IMMEDIATE` が 3、種類 2・4・-1 は断る、`UNSUPPORTED` が 6、answer の値 0・2・3、int32 の読み取りの `NULL`（-1 と 0）、パターンのビットが iOS の名前と順。結果の文字の `kind=` を 2・3 に。`StructLayoutTests`・`ThreadContractTests`（104 関数の表）の名前
+- UI テストのアプリ（`DialogRows`・`NotificationRows`）と UI テスト（`DialogCApiUITests` の `kind=2`・`kind=3`。固定の Support のファイルには触れていない）、smoke（`Smoke.c` の名前と `kind %d`）
+
+### 16.5 結果（この Mac。テストは流していない）
+
+| 確かめ | 結果 |
+|---|---|
+| `check_c_abi_contract_mac.py --require-compile --require-complete` | FAIL 0（`cross` は 588 件の比べ。`symbols` は SKIP） |
+| 同じ照合に scratchpad に組んだ capi を `--library` で | `symbols` OK（104、2 つの arch） |
+| iOS・Android・Windows の照合 | 出力が直す前と同じ（`diff` で差 0） |
+| 照合の自己テスト（4 つの OS。`python3 -I -B -m unittest`） | 509 件 OK（macOS は 113 件） |
+| `test_check_manual_c_examples_mac`・`test_run_mac_capi_smoke`・`test_check_design_consistency` | OK |
+| `test_check_mac_dist` | `dist/1.15.0/mac`（直す前の物）を素材にすると 46 件落ちる（記号と headers の違いだけ）。scratchpad に組んだ物を `NTK_MAC_DIST` で渡すと 67 件 OK。`dist/` の組み直しは親が別に頼む |
+| Xcode 26.6 の build-for-testing（`MacLibraryCApi`。arm64・ASan・TSan・x86_64） | 4 つともエラー 0、警告 0（TSan の試験の host の `duplicate -rpath` 1 件は認めた例外。`appintentsmetadataprocessor` の行は 15.1 の例外） |
+| UI のスキーム（`MacLibraryCApiUITestApp`）の build-for-testing | エラー 0、警告 0 |
+| Release の build（`MacLibraryCApi`） | エラー 0、警告 0 |
+| scratchpad への配布物（`build_xcode26_library_xcframework.sh --keep-project-versions --output-dir`）と `check_mac_dist.py --dist` | 組めた。20 項目 OK |
+| `run_mac_capi_smoke.sh build`（上の配布物、26.6） | 55 項目 PASS、FAIL 0 |
+
+### 16.6 VM で流すもの
+
+- `MacLibraryCApiTests`（通常・ASan・TSan、arm64。x86_64 は Rosetta のある 15 で）と `MacLibraryCApiHostlessTests` を 15 と 26 の VM で全件。特に `NotificationInputTests`・`NotificationOperationTests`・`DialogEntryTests`・`DialogReceiverTests`・`ClipboardEntryTests`・`ClipboardPasteboardTests`・`ThreadContractTests`・`StructLayoutTests`・`ShareTests`
+- `--capi-ui`（15 と 26）。`DialogCApiUITests` の開く・保存のパネルの `kind=` が変わった。基準の名前は変わらない
+- 組み直した `dist` で `check_mac_dist.py`（`--library` を含む）と smoke の `build`（26.6・26.3）と両 VM の `run`（arm64・x86_64）
+
+### 16.7 作業の前からあった変更
+
+作業を始めたとき作業ツリーにあった `xcuserdata` の 3 つ、2 つの UI テストのアプリの `.xcscheme`、`MacLibraryExample` の `project.pbxproj` は、22:38:10 に一斉に HEAD と同じ内容に戻っていた（この作業の最初の編集とビルドより前。この作業では触れていない）。`android/.idea` には触れていない。

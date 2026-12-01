@@ -76,14 +76,15 @@ enum {
 };
 
 /** The notification permission of the app. */
-typedef uint32_t ntk_notification_authorization_status;
-/** The values of ntk_notification_authorization_status. */
+typedef int32_t ntk_notification_authorization_status;
+/** The values of ntk_notification_authorization_status. 4 and 5 are iOS's EPHEMERAL and UNKNOWN, which macOS
+    does not have. */
 enum {
     NTK_NOTIFICATION_STATUS_NOT_DETERMINED = 0,
     NTK_NOTIFICATION_STATUS_DENIED = 1,
     NTK_NOTIFICATION_STATUS_AUTHORIZED = 2,
     NTK_NOTIFICATION_STATUS_PROVISIONAL = 3,
-    NTK_NOTIFICATION_STATUS_UNSUPPORTED = 4
+    NTK_NOTIFICATION_STATUS_UNSUPPORTED = 6
 };
 
 /** What to ask permission for: bits of NTK_NOTIFICATION_PERMISSION_*. 0 is alert, sound and badge; an
@@ -99,12 +100,13 @@ enum {
 };
 
 /** When a notification is delivered. */
-typedef uint32_t ntk_notification_trigger_kind;
-/** The values of ntk_notification_trigger_kind. */
+typedef int32_t ntk_notification_trigger_kind;
+/** The values of ntk_notification_trigger_kind: those of iOS, and IMMEDIATE, which iOS does not have. 2 is
+    iOS's LOCATION, which macOS does not have. */
 enum {
-    NTK_NOTIFICATION_TRIGGER_IMMEDIATE = 0,
-    NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL = 1,
-    NTK_NOTIFICATION_TRIGGER_CALENDAR = 2
+    NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL = 0,
+    NTK_NOTIFICATION_TRIGGER_CALENDAR = 1,
+    NTK_NOTIFICATION_TRIGGER_IMMEDIATE = 3
 };
 
 /** Which fields of a calendar trigger are set: bits of NTK_NOTIFICATION_CALENDAR_*. */
@@ -134,11 +136,11 @@ typedef struct ntk_notification_settings_request ntk_notification_settings_reque
 typedef struct ntk_notification_listener ntk_notification_listener;
 
 #pragma pack(push, 8)
-/** When to deliver: IMMEDIATE, TIME_INTERVAL (seconds above 0, at least 1 without repeating and at least 60
-    when repeats is 1, finite) or CALENDAR (calendar_fields not 0, each field set in range: month 1-12, day
-    1-31, hour 0-23, minute and second 0-59, weekday 1-7; the year has no range; a field whose bit is not set
-    is not read). NULL and zero-filled are IMMEDIATE, which ntk_notification_schedule_async refuses. Any other
-    trigger is INVALID_PARAMETER. */
+/** When to deliver: TIME_INTERVAL (seconds above 0, at least 1 without repeating and at least 60 when repeats
+    is 1, finite), CALENDAR (calendar_fields not 0, each field set in range: month 1-12, day 1-31, hour 0-23,
+    minute and second 0-59, weekday 1-7; the year has no range; a field whose bit is not set is not read) or
+    IMMEDIATE, which ntk_notification_schedule_async refuses. A NULL trigger is IMMEDIATE. A zero-filled trigger
+    is TIME_INTERVAL with 0 seconds, so INVALID_PARAMETER: set kind. Any other trigger is INVALID_PARAMETER. */
 typedef struct ntk_notification_trigger {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -184,7 +186,7 @@ typedef struct ntk_notification_category {
 typedef void (NTK_CALL *ntk_notification_done_fn)(void* user_data, ntk_notification_error error, uint32_t system_code);
 /** Completes an operation with a yes or no: value is 1 for yes. A permission request the user declined is
     NONE with value 0. */
-typedef void (NTK_CALL *ntk_notification_bool_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, int value);
+typedef void (NTK_CALL *ntk_notification_bool_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, int32_t value);
 /** Completes ntk_notification_get_authorization_status_async. */
 typedef void (NTK_CALL *ntk_notification_status_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, ntk_notification_authorization_status status);
 /** Completes a listing. list is NULL unless error is NONE. */
@@ -213,12 +215,14 @@ ntk_notification_error NTK_CALL ntk_notification_get_authorization_status_async(
 ntk_notification_error NTK_CALL ntk_notification_has_permission_async(ntk_notification_bool_fn callback, void* user_data, ntk_release_fn release);
 /** Opens the notification settings of the app. */
 ntk_notification_error NTK_CALL ntk_notification_open_settings_async(ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
-/** Delivers a notification. content is required; trigger may be NULL (IMMEDIATE). Without the permission
-    (authorized or provisional) the completion is PERMISSION_DENIED and nothing is added. */
+/** Delivers a notification. content is required; trigger may be NULL (IMMEDIATE; a zero-filled trigger is
+    INVALID_PARAMETER). Without the permission (authorized or provisional) the completion is PERMISSION_DENIED
+    and nothing is added. */
 ntk_notification_error NTK_CALL ntk_notification_show_async(const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Replaces the notification with identifier by content. identifier (NULL or "" is INVALID_PARAMETER) is handed to
-    the library as it is, which replaces the notification with the content's id. Without the permission
-    (authorized or provisional) the completion is PERMISSION_DENIED and nothing is replaced. */
+    the library as it is, which replaces the notification with the content's id. trigger is as for
+    ntk_notification_show_async (NULL is IMMEDIATE). Without the permission (authorized or provisional) the
+    completion is PERMISSION_DENIED and nothing is replaced. */
 ntk_notification_error NTK_CALL ntk_notification_update_async(const char* identifier, const ntk_notification_content* content, const ntk_notification_trigger* trigger, ntk_notification_done_fn callback, void* user_data, ntk_release_fn release);
 /** Schedules a notification. trigger must be TIME_INTERVAL or CALENDAR (IMMEDIATE, NULL and zero-filled are
     INVALID_PARAMETER). Without the permission the completion is PERMISSION_DENIED, as for show. */
@@ -295,8 +299,8 @@ const char* NTK_CALL ntk_notification_interaction_action_id(const ntk_notificati
 const char* NTK_CALL ntk_notification_interaction_user_text(const ntk_notification_interaction* interaction, size_t* out_size);
 /** The string values of the notification's userInfo as a JSON object, without the library's own keys. */
 const char* NTK_CALL ntk_notification_interaction_user_info_json(const ntk_notification_interaction* interaction, size_t* out_size);
-/** 1 when this response launched the app. */
-int         NTK_CALL ntk_notification_interaction_is_launch(const ntk_notification_interaction* interaction);
+/** 1 when this response launched the app; 0 when it did not, and for NULL. */
+int32_t     NTK_CALL ntk_notification_interaction_is_launch(const ntk_notification_interaction* interaction);
 /** Releases the response. Does nothing for NULL. */
 void        NTK_CALL ntk_notification_interaction_free(ntk_notification_interaction* interaction);
 /** The identifier of the notification the request came from; NULL when it came from the settings. */

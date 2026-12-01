@@ -8,7 +8,7 @@
 | 対象段階 | 段階 2（2a の機械照合、2b の実装、2c に渡す対応表）の前 |
 | 対象 OS | macOS 15.0 以降（D-15）。スライスは `macos-arm64_x86_64` の 1 つ（D-11） |
 | 作成日 | 2026-11-29（第 3 版、2026-11-30。レビュー v1・v2 を反映。17 章） |
-| 状態 | **決定（2026-11-30）**。MP2-1〜MP2-24 はすべて推奨のとおり（親の判断。v2 のレビューの後、v3 は回さない。`reviews/2026-11-30-macos-c-abi-c-abi-design-part2-review-v2.md`）。測ってから確かめるもの（MP2-10・MP2-13・MP2-16 の (4)・MP2-21・MP2-23 と Share の枠）は TM-1 の結果で見直す。**TM-1 の後（2026-11-30）: MP2-13 を iOS P2-10 の形に決め直した（17.2）** |
+| 状態 | **決定（2026-11-30）**。MP2-1〜MP2-24 はすべて推奨のとおり（親の判断。v2 のレビューの後、v3 は回さない。`reviews/2026-11-30-macos-c-abi-c-abi-design-part2-review-v2.md`）。測ってから確かめるもの（MP2-10・MP2-13・MP2-16 の (4)・MP2-21・MP2-23 と Share の枠）は TM-1 の結果で見直す。**TM-1 の後（2026-11-30）: MP2-13 を iOS P2-10 の形に決め直した（17.2）**。**2026-12-01: iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせ、OS をまたぐ照らしを足した（17.5、16 章、12.3）** |
 | ブランチ | `feature/NTKIT-19` |
 | 前段階 | 第 1 部（`designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`。以下「第 1 部」。提案は MP1-n）、段階 1b（Swift の API の補完。Swift の設計書 `designs/2026-11-30-macos-c-abi-swift-api-design.md`。以下「Swift の設計書」。提案は SW-n。作業の記録は `results/2026-11-30-macos-c-abi-stage1b-working-notes.md`。以下「1b の記録」。レビューは `reviews/2026-11-29-macos-c-abi-stage1b-review.md`） |
 | 手本 | iOS の C ABI の設計書の第 2 部（`artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md`。以下「iOS 第 2 部」。提案は「iOS P2-n」）と、実物の `ios/IosLibraryCApi/`（ヘッダー、`IosLibraryCApi/Common/`、`IosLibraryCApi.exp`） |
@@ -45,7 +45,7 @@ ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `
 | MP2-18 | 前面でないときの番号 | **推奨: 機能ごとの `NOT_FOREGROUND`**（Dialog 8、Share 6）。Dialog の `noPresenter` は `SHOW_FAILED`（10） | 第 1 部 5.13.1 |
 | MP2-19 | Dialog の取り消しの届き方と `Common/` の写し（第 1 部 MP1-8 の例外、1b の D21） | **推奨: B**: macOS の `MacLibraryCApi/Common/Registry.swift` だけに、**印を付けた追加の block**として 2 つの明示の選び方（opt-in）を足す: (1) 受け付けを main に積まず呼び出し元で始める（`MacDialogManager.show(_:presenter:requestBox:completion:)` は main を要らず、箱をその場で結ぶ。**箱を結んでから要求の ID を公開する**）、(2) ライブラリの完了を待つ（`cancel` は `MacDialogManager.cancel(_:)` を呼ぶだけで、`Registry` の状態を変えない＝`cancelRequested` に進めず、削除も積まない）。この登録では完了と `release` は `complete` の `.active` の行だけを通り、取り消しの完了（`CANCELED`、run loop の block）もその行で届く。既定は今のまま（main で開始、`Registry` が削除を積む）で、既存の呼び出しは変わらない。2a の照合は、印の block を除いて iOS の `Registry.swift` と一致することを照らす / A: 同じ選び方を iOS の `Common/` にも足し、写しを全部同じに保つ（iOS は使わない） | **B を推奨する理由**: 決定の文書 D-1 は「iOS の出荷済みの土台に触らない」ことを写しの理由にし、OS ごとの理由つきの差を許している。A は 1.14.0 で出した `IosLibraryCApi` の `Registry`（全部の要求の寿命の心臓部）を変え、iOS の回帰（シミュレーターの全件・ASan・TSan、照合、配布物、版）を TB-0 に足すことになる。B は iOS に触らず、差は追加の block だけで照合できる。**状態を変えない理由**（v2 の Codex A-1）: iOS の `Registry.cancel` は完了のコールバックの最中でも `cancelRequested` に進め、そのとき `complete` の後の `tryRelease(expected: .active)`（コピー元 `Registry.swift` の 190 行）は失敗し、`release` は取り消しが積んだ削除（282 行の `enqueueRemoval`、212 行の `runRemoval`）が行う。削除を積まないなら状態も変えないことで、`release` は `complete` の 1 つの道に残り、完了中・完了と並ぶ・結ぶ前の取り消しのどれでも 1 回になる（`startIfActive`（155 行）はこの登録では使わない） |
 | MP2-20 | 名指しの Share の道（Codex A-6） | **推奨: `MacShareManager` に `shareViaService(content:serviceName:presenter:completion:)` と `async` 版を足す**（7 章）。表示元を解き（`.foreground` で前面）、ピッカーと同じ受付の規則（受け付けて完了していない Share があれば `alreadyInProgress`）で列に入り、サービスを始めた時点で枠を返す。OP-43 はこの口を呼ぶ。**今の名指しの 2 つの口（`shareViaService(content:serviceName:) async throws` と 1.x の完了の形 `share(content:serviceName:completion:)`）は deprecated にし**（後者は TB-0 で親が決めた）、DocC に「列に入らず前面も見ない」違いを書く（v2 の Claude C-5） / B: 名指しの Share は前面を求めず列にも入らない、と例外として書く | 今の `shareViaService(content:serviceName:)` は表示元が無く列に入らないので、第 2 部の前面・受付の契約が通らない。前面の判定を C に写すのは避ける |
-| MP2-21 | 通知の trigger の落ちる入力（Codex v1 A-8、iOS P2-26） | **推奨: iOS P2-26 を写す**: `MacLibrary` に公開の `NotificationTrigger.isValid` を足し、**偽になるのはプロセスが落ちる入力だけ**（NaN、繰り返しで 60 秒未満。macOS でも落ちることを TM-1 で確かめる）。`.calendar` はいつも真。Swift の口は、repository が system の trigger を作る前の共通の検査でこの `isValid` を確かめる（show・update・schedule と deprecated の use case のどの道も通る。TB-0 の Codex v1 C-1）。schedule の use case の今の検査（`immediate`、1 秒未満）はそのまま。**今成功している Swift の呼び出しは失敗に変えない**（K-9）。落ちないが C の入力の形として誤りのもの（無限大、項目なしの calendar、範囲外の値、知らないビット、`schedule` の `IMMEDIATE`）は **C の入口だけ**で `INVALID_PARAMETER`（6.3 の表。Swift と C で結果が違う行がある） | system が例外で止まりうる入力は Swift と C の両方で止め、それ以外は Swift の利用者の今の振る舞いを変えない（v2 の Claude A-1。iOS の `isValid` も calendar を拒まない） |
+| MP2-21 | 通知の trigger の落ちる入力（Codex v1 A-8、iOS P2-26） | **推奨: iOS P2-26 を写す**: `MacLibrary` に公開の `NotificationTrigger.isValid` を足し、**偽になるのはプロセスが落ちる入力だけ**（NaN、繰り返しで 60 秒未満。macOS でも落ちることを TM-1 で確かめる）。`.calendar` はいつも真。Swift の口は、repository が system の trigger を作る前の共通の検査でこの `isValid` を確かめる（show・update・schedule と deprecated の use case のどの道も通る。TB-0 の Codex v1 C-1）。schedule の use case の今の検査（`immediate`、1 秒未満）はそのまま。**今成功している Swift の呼び出しは失敗に変えない**（K-9）。落ちないが C の入力の形として誤りのもの（無限大、項目なしの calendar、範囲外の値、知らないビット、`schedule` の `IMMEDIATE`）は **C の入口だけ**で `INVALID_PARAMETER`（6.3 の表。Swift と C で結果が違う行がある）。**trigger の種類の値は iOS と同じ**（`TIME_INTERVAL` 0・`CALENDAR` 1。iOS の `LOCATION` の 2 は使わず、macOS だけの `IMMEDIATE` は 3。2026-12-01、17.5）。0 で埋めた trigger は「秒数 0 の時間の間隔」なので入口で `INVALID_PARAMETER`、`NULL` の trigger は show・update で `IMMEDIATE`、schedule で `INVALID_PARAMETER` | system が例外で止まりうる入力は Swift と C の両方で止め、それ以外は Swift の利用者の今の振る舞いを変えない（v2 の Claude A-1。iOS の `isValid` も calendar を拒まない） |
 | MP2-22 | install の照会（Codex A-5） | **推奨: `MacNotificationManager.isDelegateInstalled`（`nonisolated static`、このプロセスで一度でも入ったか）を足す**。値は installer と共有する static の `Atomic`（単調）から読み、`MacNotificationManager.shared` の初期化を main 以外で起こさない（SW-25。v2 の Claude C-4）。C の通知の受け手の登録（OP-39・OP-40）と OP-38 は入口でこれを読み、まだなら `NOT_INITIALIZED` を戻り値で返す。Swift の口で入れた場合も C の install と同じ状態を読む | iOS の `IosNotificationManager.isDelegateInstalled` と同じ。受け口だけの印では Swift で入れたホストを拒む |
 | MP2-23 | `notReadBack` の見分け（Claude B-3） | **推奨: `NotificationDomainError` に公開の読み取り `isCategoryNotReadBack` を足す**（TM-1 の N20 の測りの後）。受け口は理由の文字列を比べない | 文字列の一致は `MacLibrary` の文言の変更で黙って崩れる |
 | MP2-24 | 受け手の登録の形（Claude B-2、Codex B-8） | **推奨: iOS と同じ不透明なポインター**（`ntk_clipboard_listener*`・`ntk_notification_listener*` と `void ntk_*_listener_remove(...)`）。エラーの型も iOS と同じ `int32_t`。**解除は iOS と同じ契約: `NULL` だけ何もしない。解除の後の同じポインターの再利用と、種類の違う解除は契約の外**（コピー元 `Registry.removeListener` は渡されたアドレスを読むので、安全に何もしないことは約束できない。v2 の Codex A-2） / B: `uint64_t` の番号 | 同じ名前の関数を OS で同じ型にし、`unity-native-plugin` の解除の宣言を分けない。`Common/Registry` の listener の扱いをそのまま使える |
@@ -190,11 +190,11 @@ iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`�
 | `ntk_clipboard_scope` | `kind`（`GENERAL` 0・`NAMED` 1・`UNIQUE` 2）、`name`（`GENERAL` では `NULL` でなければ `INVALID_PARAMETER`）。`NULL` の scope と 0 で埋めた scope は一般の貼り付け板 |
 | `ntk_clipboard_representation` | `type`（UTI。`ClipboardTypeIdentifierValidator` の規則）、`data`、`size`（0 は空のデータ。`data` は `size` が 0 なら `NULL` でよい） |
 | `ntk_clipboard_item` | `representations`、`representation_count`（0 は入口で `EMPTY_ITEMS`。同じ項目の中の同じ `type` は `INVALID_PARAMETER`） |
-| `ntk_clipboard_content` | `items`、`item_count`（0 は入口で `EMPTY_CONTENT`） |
+| `ntk_clipboard_write_content` | `items`、`item_count`（0 は入口で `EMPTY_CONTENT`）。名前は iOS の書き込みの内容の構造体と同じ（中身は OS ごと。Android の `ntk_clipboard_content` は読んだ内容の不透明なハンドルで意味が違うので、その名前は使わない。17.5） |
 | `ntk_clipboard_write_options` | `not_local_only`（0 なら端末の外へ出さない。`NULL` と 0 で埋めたものは Swift の `ClipboardCopyOptions.default`） |
 | `ntk_clipboard_ownership` | `scope`（`copy` に渡したもの）、`change_count`（`copy`・`append` の完了で受けた値） |
 | `ntk_clipboard_create_request` | `kind`（`NAMED`・`UNIQUE`）、`name`（`NAMED` だけ。`UNIQUE` で `NULL` でなければ `INVALID_PARAMETER`） |
-| `ntk_clipboard_patterns` | ビットの組（`ClipboardDetectionPattern` の宣言の順の 11）。0 は入口で `EMPTY_PATTERNS`。知らないビットは `INVALID_PARAMETER` |
+| `ntk_clipboard_patterns` | ビットの組。11 の名前とビットは iOS と同じ（`PROBABLE_WEB_URL` 1<<0・`PROBABLE_WEB_SEARCH` 1<<1・`NUMBER` 1<<2・`LINK` 1<<3・`EMAIL_ADDRESS` 1<<4・`PHONE_NUMBER` 1<<5・`POSTAL_ADDRESS` 1<<6・`CALENDAR_EVENT` 1<<7・`FLIGHT_NUMBER` 1<<8・`MONEY_AMOUNT` 1<<9・`SHIPMENT_TRACKING_NUMBER` 1<<10。`ClipboardDetectionPattern` の宣言の順とは違う。17.5）。0 は入口で `EMPTY_PATTERNS`。知らないビットは `INVALID_PARAMETER` |
 | `ntk_clipboard_access_behavior` | `DEFAULT` 0・`ASK` 1・`ALWAYS_ALLOW` 2・`ALWAYS_DENY` 3・`UNAVAILABLE` 4 |
 
 | 操作 | `NULL`・空・未指定の扱い | 完了の値 |
@@ -241,23 +241,23 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 
 貼り付け板のプライバシーは第 1 部 5.15 の表のとおり。`detect_values` は内容を読み（確認が出うる）、拒否は `READ_NOT_ALLOWED`。`detect_patterns` と `detect_metadata` は内容を読まない。通常の `read` の拒否は空と見分けられない。
 
-ハンドルの読み取りは、`NULL`・種類の違うハンドル・範囲外の添字で、件数は 0、change count と添字は -1、文字列とデータは `NULL`（`out_size` は 0）、`ntk_clipboard_change_scope_kind` は `UINT32_MAX`（0 が `GENERAL` のため。6.2 の `_answer_kind` と同じ。TB-4 の後に直した）。
+ハンドルの読み取りは、`NULL`・種類の違うハンドル・範囲外の添字で、件数は 0、change count と添字は -1、文字列とデータは `NULL`（`out_size` は 0）、`ntk_clipboard_change_scope_kind` は -1（0 が `GENERAL` のため。iOS の「0 が値になる読み取りの `NULL` は -1」（iOS P2-29）。6.2 の `_answer_kind` と同じ。TB-4 の後に `UINT32_MAX` にし、型を `int32_t` にした 2026-12-01 に -1 に直した。17.5）。
 
 ### 6.2 Dialog（`Dialog.h`）
 
 | 型 | 中身 |
 |---|---|
-| `ntk_dialog_button` | `title`（必須）、`key_equivalent`（`NULL` は無し）、`is_default` |
+| `ntk_dialog_alert_button` | `title`（必須）、`key_equivalent`（`NULL` は無し）、`is_default`。iOS・Android の `ntk_dialog_button` はボタンの種類の列挙で意味が違うので、その名前は使わない（17.5） |
 | `ntk_dialog_icon` | `kind`（`SYSTEM_SYMBOL` 1・`FILE_PATH` 2・`NAMED_IMAGE` 3・`APP_ICON` 4・`SYSTEM_IMAGE` 5）、`value`、`rendering_mode`（0 は既定・`MONOCHROME`・`HIERARCHICAL`・`PALETTE`・`MULTICOLOR`）、`colors`・`color_count`（`#RRGGBB` などの文字列。1.x の JSON と同じ書き方）、`point_size`（0 は既定）、`weight`（0 は既定・`ULTRALIGHT`〜`BLACK`）、`scale`（0 は既定・`SMALL`・`MEDIUM`・`LARGE`）。1.x のブリッジの `icon` の全項目（Codex A-3）。`icon` を渡して `kind` が 0（0 で埋めた構造体）なら `INVALID_PARAMETER`（v2 の Claude C-3） |
 | `ntk_dialog_alert_request` | `title`（`NULL` は空として渡す。空の題は `MacLibrary` が完了で `INVALID_PARAMETER`）、`message`、`style`（`INFORMATIONAL` 0・`WARNING` 1・`CRITICAL` 2）、`buttons`・`button_count`（0 は入口で `INVALID_PARAMETER`。1.x は `noButtons`）、`icon`（`NULL` はアイコンなし）、`show_suppression`（0 は抑止の欄なし）、`suppression_title`（欄があるとき `NULL` はシステムの既定の題。欄が無い（`show_suppression` が 0）のに `NULL` でなければ入口で `INVALID_PARAMETER`: 題を黙って捨てない） |
 | `ntk_dialog_open_panel_request` | `title`、`message`、`choose`（`FILES` 0・`DIRECTORIES` 1）、`allows_multiple`、`allowed_types`・`allowed_type_count`（拡張子。`NULL` と 0 は絞らない）、`directory`（`NULL` は既定。空の文字列は入口で `INVALID_PARAMETER`）。0 で埋めた要求は「ファイルを 1 つ」（MP2-4） |
 | `ntk_dialog_save_panel_request` | `title`、`message`、`name_field`、`allowed_types`・`allowed_type_count`、`directory`（開くパネルと同じ: `NULL` は既定、空は入口で `INVALID_PARAMETER`）。`title` の `NULL` はどちらのパネルも alert と同じ |
-| `ntk_dialog_result` | `_answer_kind`（`BUTTON` 0・`OPEN_PANEL` 1・`SAVE_PANEL` 2。`NULL` と種類の違うハンドルは `UINT32_MAX`: 0 が `BUTTON` なので、iOS の `ntk_dialog_result_button(NULL)` の -1（iOS P2-29）と同じ考えで、符号の無い型の -1 にする）、`_button`（0 始まり。種類が違えば -1）、`_button_title`、`_suppression_checked`、`_path_count`・`_path_at`、`_directory`、`_save_path`（選ばずに閉じたら `NULL`） |
+| `ntk_dialog_result` | `_answer_kind`（`BUTTON` 0・`OPEN_PANEL` 2・`SAVE_PANEL` 3。1 は Android の同じ列挙の `DISMISSED` なので使わない。`NULL` と種類の違うハンドルは -1: 0 が `BUTTON` なので、iOS の `ntk_dialog_result_button(NULL)` の -1（iOS P2-29）と同じ。17.5）、`_button_index`（押したボタンの、要求の `buttons` の中の番号。0 始まり。種類が違えば・`NULL` は -1。iOS・Android の `ntk_dialog_result_button` はボタンの種類を返すので、その名前は使わない。17.5）、`_button_title`、`_suppression_checked`（ボタンの結果でなければ・`NULL` は 0）、`_path_count`・`_path_at`（`_path_count` は開くパネルの結果でなければ・`NULL` は 0）、`_directory`、`_save_path`（選ばずに閉じたら `NULL`） |
 
 - パネルの「選ばずに閉じた」は失敗でなく `NONE` で、開くパネルは `_path_count` = 0、保存のパネルは `_save_path` = `NULL`（Swift の `DialogAnswer`。1.x の `fileCount = -1` は写さない）
 - 戻り値と箱の状態の表は Swift の設計書 8.1.5。ホストの `abortModal`・`stopModal` は `CANCELED_BY_SYSTEM`（7）
 - パスは sandbox のホストでもプロセスの間は読み書きできる（MP1-16）
-- 結果の読み取りは、種類の違うハンドルと範囲外の添字で `NULL`・0・-1 を返す（`_answer_kind` だけは `UINT32_MAX`）
+- 結果の読み取りは、`NULL`・種類の違うハンドル・範囲外の添字で `NULL`・0・-1 を返す（`_answer_kind` と `_button_index` は -1、`_suppression_checked` と `_path_count` は 0）
 - 受け口の作り（TB-4）: C の `help` の関数ポインターを main へ運ぶ小さな型だけを `@unchecked Sendable` にする（`Registration` の callback と同じ P1-17 (1) の理由: C の値で、main で呼ぶだけ）
 
 ### 6.3 Notification（`Notification.h`）
@@ -265,12 +265,12 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 | 型 | 中身 |
 |---|---|
 | ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の空と 65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 1〜64 文字）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。負は `INVALID_PARAMETER`。呼ばなければバッジを変えない）、`_free` |
-| `ntk_notification_trigger` | `kind`、`repeats`、`seconds`、`calendar_fields` と年・月・日・時・分・秒・曜日。`NULL` と 0 で埋めたものは `IMMEDIATE` |
+| `ntk_notification_trigger` | `kind`（`TIME_INTERVAL` 0・`CALENDAR` 1・`IMMEDIATE` 3。値は iOS と同じで、2 は iOS の `LOCATION` なので使わない。MP2-21、17.5）、`repeats`、`seconds`、`calendar_fields` と年・月・日・時・分・秒・曜日。`NULL` は `IMMEDIATE`。0 で埋めたものは秒数 0 の `TIME_INTERVAL` なので、下の表の「0・負」の行で入口の `INVALID_PARAMETER` |
 | `ntk_notification_action` | `id`（`NULL`・空は `INVALID_PARAMETER`）、`title`（必須）、`is_foreground`、`is_text_input`、`text_input_placeholder`（文字入力でない（`is_text_input` が 0）のに `NULL` でなければ `INVALID_PARAMETER`: 黙って捨てない） |
 | `ntk_notification_category` | `id`（1〜64 文字）、`actions`・`action_count`（0 可） |
 | 権限の要求の選択肢 | ビット（`ALERT`・`SOUND`・`BADGE`・`PROVISIONAL`・`PROVIDES_APP_SETTINGS`）。0 は既定（alert・sound・badge）。知らないビットは `INVALID_PARAMETER` |
 | 一覧のハンドル | `_count`、`_identifier_at`、`_title_at`、`_body_at`、`_date_millis_at`（配信済みだけ。予約は -1） |
-| 応答のハンドル | `_notification_id`、`_action_id`（本文は `com.apple.UNNotificationDefaultActionIdentifier`）、`_user_text`（テキスト入力だけ）、`_user_info_json`（印を除いた文字列の値）、`_is_launch` |
+| 応答のハンドル | `_notification_id`、`_action_id`（本文は `com.apple.UNNotificationDefaultActionIdentifier`）、`_user_text`（テキスト入力だけ）、`_user_info_json`（印を除いた文字列の値）、`_is_launch`（`int32_t`。`NULL` は 0） |
 
 trigger の検査（MP2-21。iOS P2-26 の写し。v2 の Claude A-1・Codex B-3）:
 
@@ -278,22 +278,22 @@ trigger の検査（MP2-21。iOS P2-26 の写し。v2 の Claude A-1・Codex B-3
 |---|---|---|
 | `TIME_INTERVAL` の `seconds` が NaN | 断る（`isValid` が偽。落ちる） | 断る |
 | `TIME_INTERVAL` の繰り返しで 60 秒未満（59.9 を含む） | 断る（`isValid` が偽。system が例外で止まる） | 断る |
-| `TIME_INTERVAL` の `seconds` が 0・負、繰り返しなしで 1 秒未満 | 断る（今の検査と同じ） | 断る |
+| `TIME_INTERVAL` の `seconds` が 0・負、繰り返しなしで 1 秒未満（0 で埋めた trigger を含む。show・update・schedule のどれでも） | 断る（今の検査と同じ） | 断る |
 | `TIME_INTERVAL` の `seconds` が無限大 | 通す（落ちない。今と同じ） | 断る（C だけ） |
 | `CALENDAR` の `calendar_fields` が 0 | 通す（今と同じ） | 断る（C だけ） |
 | `CALENDAR` の知らないビット、範囲外の値（月 1〜12、日 1〜31、時 0〜23、分・秒 0〜59、曜日 1〜7。年は範囲を付けない） | 通す（今と同じ） | 断る（C だけ） |
-| `schedule` の `IMMEDIATE`（`NULL` と 0 で埋めた trigger を含む） | 断る（今の検査と同じ。完了で `invalidTrigger`） | 断る（C だけ入口で。AP-19） |
+| `schedule` の `IMMEDIATE`（`NULL` の trigger を含む。show・update の `NULL` は `IMMEDIATE` として通す） | 断る（今の検査と同じ。完了で `invalidTrigger`） | 断る（C だけ入口で。AP-19） |
 
 「落ちる」の 2 行は iOS の測り（iOS P2-26）による。macOS でも落ちることを TM-1 で確かめ、落ちないと分かった行は C の入口だけに移す。
 
-bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関数（OP-21〜OP-41 と `ntk_notification_content_create`）は、bundle が無ければ戻り値で `NOT_SUPPORTED`。結果の読み取りと `_free`、ビルダーの `_create` のほかの setter（ハンドルが無ければ作れない）は通知センターに触れないので、bundle によらず契約どおり動く。
+bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関数（OP-21〜OP-40 と `ntk_notification_content_create`）は、bundle が無ければ戻り値で `NOT_SUPPORTED`。OP-41 の `ntk_notification_listener_remove` は戻り値の無い `void` なので外す（`NULL` は何もしない。bundle の無いプロセスでは受け手を作れないので、渡せるのは `NULL` だけ。2026-12-01）。結果の読み取りと `_free`、ビルダーの `_create` のほかの setter（ハンドルが無ければ作れない）は通知センターに触れないので、bundle によらず契約どおり動く。
 
 - **install**: `installDelegate()` を呼ぶ（冪等、`NSApp` が無い時期も受け付ける。MP1-5）。転送と起動のきっかけの判定は `MacLibrary`（SW-17・SW-18）。戻り値は `NONE`（入れた・既に入っていた・入れ直した）、`NOT_SUPPORTED`（bundle なし）、`WRONG_THREAD`
 - **権限の要求**: 拒否は `NONE` で `granted` = 0（SW-26）
 - **category**: `MacLibrary` の FIFO（SW-22）。完了は読み直しで確かめた後。読み直しで見えないときは MP2-16 の (4): 完了の `invalidCategory` は、`MacLibrary` の `isCategoryNotReadBack`（MP2-23。TB-0b で足した）が真なら `STORAGE_FAILED`、偽（検査の失敗）なら `INVALID_PARAMETER`。受け口は理由の文字列を比べない。入口が `MacLibrary` の検査で断る値（id の空と 65 文字以上。数え方は同じ `String.count`）を先に断るので、検査の失敗は入口の戻り値で返る（AP-19）
 - **入口の順**（TB-6）: 通知センターに届きうる関数は、bundle が無ければ、`callback` の `NULL` より先に `NOT_SUPPORTED`（`_create` と同じ）。そのあと `callback` の `NULL`、入力の検査の順。受け手の登録（OP-39・OP-40）は bundle → `callback`・出力の `NULL` → `NOT_INITIALIZED`。OP-38 は bundle → `callback` の `NULL` → `NOT_INITIALIZED`
 - **識別子**（TB-6）: `remove_category_async` の id は category の id と同じ 1〜64 文字（空と 65 文字以上は入口で `INVALID_PARAMETER`）。`cancel_scheduled_async`・`remove_delivered_async` の id は `NULL` だけを断り、空は通して何も消さずに `NONE`（iOS と同じ）。`update_async` の `identifier` は `MacLibrary` の `update(identifier:content:trigger:)` にそのまま渡す。`MacLibrary` は content の id で置き換え、`identifier` を使わないので、両者が違っても断らない（Swift と同じ）
-- **値**（TB-6）: `get_authorization_status_async` の失敗の完了の状態は `NOT_DETERMINED`（0。「失敗のときの値は 0」）。知らない状態は `UNSUPPORTED`。`_date_millis_at` は予約・範囲外のほか、負の日時と `int64_t` に入らない日時も -1
+- **値**（TB-6）: `get_authorization_status_async` の失敗の完了の状態は `NOT_DETERMINED`（0。「失敗のときの値は 0」）。知らない状態は `UNSUPPORTED`（6。4・5 は iOS の `EPHEMERAL`・`UNKNOWN` なので使わない。2026-12-01、17.5）。`_date_millis_at` は予約・範囲外のほか、負の日時と `int64_t` に入らない日時も -1
 - **バッジ**: `set_badge_count_async` の負は `INVALID_PARAMETER`、0 で消す
 - **権限の事前の確かめ**（MP2-13）: `show_async`・`update_async`・`schedule_async` は、入口の検査の後、main で `add` の前に権限の状態を読み、`authorized`・`provisional` でなければ `add` を呼ばずに完了で `PERMISSION_DENIED`（10）。入口の戻り値ではない（状態を読むのは非同期のため）。確かめた後の状態の変化は守らない。Swift の `show`・`update`・`schedule` は確かめない（K-9）
 
@@ -304,7 +304,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | `ntk_share_item` | `kind`（`TEXT` 0・`URL` 1・`IMAGE_FILE` 2・`FILE` 3）、`value`（必須） |
 | `ntk_share_request` | `items`・`item_count`（0 は入口で `EMPTY_CONTENT`）、`excluded_service_titles`・`excluded_service_title_count`（`NULL` と 0 は除かない） |
 | `ntk_share_service_request` | `items`・`item_count`、`recipients`・`recipient_count`、`subject`（`NULL` は無し） |
-| `ntk_share_result` | `_completed`（利用者が閉じたら 0）、`_service_name`（`NSSharingService.title`、無ければ `NULL`） |
+| `ntk_share_result` | `_completed`（`int32_t`。利用者が閉じたら・`NULL` は 0）、`_service_name`（`NSSharingService.title`、無ければ `NULL`） |
 
 - 結果は要求の段階で受ける（A'）。結果を報告しないサービスは契約の外で、以後の Share は受付の時点で `SHOW_FAILED`（MP1-15、MP1-19）。名指しのサービスも同じ規則（MP2-20）
 - 基点はいつも前面の window の contentView（MP1-18）
@@ -383,8 +383,8 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 |---|---|---|
 | `Common.h` | 11 | `ntk_version`、`ntk_last_system_code`、`ntk_string_data`、`ntk_string_size`、`ntk_string_free`、`ntk_bytes_data`、`ntk_bytes_size`、`ntk_bytes_free`、`ntk_string_list_count`、`ntk_string_list_at`、`ntk_string_list_free` |
 | `Clipboard.h`（操作） | 16 | OP-01〜OP-16 の関数 |
-| `Clipboard.h`（読み取り） | 17 | `ntk_clipboard_read_result_change_count`、`_item_count`、`_type_count`、`_type_at`、`_data`、`_free`（6）。`ntk_clipboard_snapshot_change_count`、`_item_count`、`_type_count`、`_type_at`、`_matching_count`、`_matching_at`、`_free`（7）。`ntk_clipboard_change_scope_kind`、`ntk_clipboard_change_scope_name`、`ntk_clipboard_change_count`、`ntk_clipboard_change_free`（4） |
-| `Dialog.h` | 13 | OP-17〜OP-20 の 4 と、`ntk_dialog_result_answer_kind`、`_button`、`_button_title`、`_suppression_checked`、`_path_count`、`_path_at`、`_directory`、`_save_path`、`_free`（9） |
+| `Clipboard.h`（読み取り） | 17 | `ntk_clipboard_read_result_change_count`、`_item_count`、`_item_type_count`、`_item_type_at`、`_data`、`_free`（6）。`ntk_clipboard_snapshot_change_count`、`_item_count`、`_item_type_count`、`_item_type_at`、`_matching_count`、`_matching_at`、`_free`（7）。`ntk_clipboard_change_scope_kind`、`ntk_clipboard_change_scope_name`、`ntk_clipboard_change_count`、`ntk_clipboard_change_free`（4） |
+| `Dialog.h` | 13 | OP-17〜OP-20 の 4 と、`ntk_dialog_result_answer_kind`、`_button_index`、`_button_title`、`_suppression_checked`、`_path_count`、`_path_at`、`_directory`、`_save_path`、`_free`（9） |
 | `Notification.h`（操作） | 21 | OP-21〜OP-41 の関数 |
 | `Notification.h`（ビルダー） | 7 | `ntk_notification_content_create`、`_set_body`、`_set_subtitle`、`_set_category`、`_add_user_info`、`_set_badge`、`_free` |
 | `Notification.h`（読み取り） | 14 | `ntk_notification_list_count`、`_identifier_at`、`_title_at`、`_body_at`、`_date_millis_at`、`_free`（6）。`ntk_notification_interaction_notification_id`、`_action_id`、`_user_text`、`_user_info_json`、`_is_launch`、`_free`（6）。`ntk_notification_settings_request_notification_id`、`_free`（2） |
@@ -622,7 +622,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | 観点 | 中身 |
 |---|---|
 | 入口の検査 | 8.2 のすべての関数で、`NULL`（`callback` を含む）、厳密な UTF-8 の拒否、`struct_size`（小さい、上限、知らない部分の 0 と 0 以外、`reserved`）、配列の要素の `struct_size`、範囲（列挙とビット）、6.x の表の `NULL`・空・未指定。出力の引数に入口で `NULL` を書くこと。網羅は 2a で照らす |
-| 0 で埋めた構造体と `NULL`（MP2-6） | 写しの関数で Swift の値と比べる: 書き込みの選択肢が local only、開くパネルが「ファイルを 1 つ」、抑止の欄の有無と既定の題、アイコンの既定、trigger の `IMMEDIATE` |
+| 0 で埋めた構造体と `NULL`（MP2-6） | 写しの関数で Swift の値と比べる: 書き込みの選択肢が local only、開くパネルが「ファイルを 1 つ」、抑止の欄の有無と既定の題、アイコンの既定、trigger の `NULL` が `IMMEDIATE`、0 で埋めた trigger が秒数 0 の `TIME_INTERVAL` で `INVALID_PARAMETER`（17.5） |
 | 入口と完了の分け方（AP-19） | 件数 0（`EMPTY_ITEMS`・`EMPTY_PATTERNS`・`EMPTY_CONTENT`）、ボタン 0、6.3 の表の C の入口の列（`schedule_async` の `IMMEDIATE` を含む）が戻り値で返り、完了は呼ばれず、`release` が戻る前に 1 回。**プロセスが落ちない**。Swift の列だけで断る行（Swift の口で `invalidTrigger`）は Swift の単体テストで |
 | 写しの表 | 受け口の純粋な関数（Swift の case → C の名前）を `@testable import MacLibraryCApi` で、11 章の全行と比べる |
 | 完了 | 非同期の OP がちょうど 1 回、main で、main から呼んだときは戻った後。`release` がちょうど 1 回 |
@@ -661,6 +661,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
   - 11 章の値 = ヘッダーの列挙、`scripts/c_abi_error_numbers.json` = macOS・iOS・Android のヘッダー
   - `ClipboardError`・`ShareError`・`DialogError`・`NotificationDomainError` の全 case が 11 章の表にある（順は見ない）
   - 4 つの OS の `Common.h` の一致（コメントを除く）
+  - **OS をまたぐ同じ名前**（`cross`。2026-12-01、17.5）: macOS のヘッダー（`--design-only` では付録 A）が iOS・Android・Windows の公開ヘッダーと同じ名前で宣言するものの、宣言の種類（構造体・typedef・コールバック・関数・定数。不透明なハンドルと構造体も別）、定数の値、typedef の型、関数とコールバックの戻り値の型。列挙は、定数の共通の接頭辞（`NTK_NOTIFICATION_TRIGGER_` など）が同じものどうしで、同じ値が同じ名前であること（iOS の `LOCATION` 2 があるので、macOS の trigger の種類に別の名前の 2 を置けない）。他の OS どうしが既に違うところ（Windows のエラーの番号、Android の通知の id の型）は、iOS・Android・Windows の順で最初に宣言する OS に従う。**同じ名前で違ってよいものの表は作らない**（AP-5）。関数の引数と構造体の欄は OS ごとなので照らさない（16 章）。他の OS のヘッダーが読めない・読めない宣言があれば落ちる
   - **`IosLibraryCApi/Common/` と `MacLibraryCApi/Common/` の写しの一致**（名前の置き換えのあとで同じ。`Registry.swift` は MP2-19 の印の block を除いて同じ。許しの表は理由つき）
   - 名前の規則（`ntk_<機能>_`、`_async`、`_free`、型と関数の名前が重ならない）、ASCII
   - 8.1 の「Swift の口」が swiftinterface にある（7 章の口は TB-0 の後の基準で）
@@ -742,7 +743,38 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 ## 16. `unity-native-plugin` に渡す範囲
 
-8.3 の対応表（ブリッジの 44 関数 → C の関数と振る舞いの差）、11 章の番号、付録 A のヘッダー、起動の終わりまでに main から `ntk_notification_install` を呼ぶ形（第 1 部 1.4、10 章）。受け手のハンドルと解除の型は iOS と同じ（MP2-24）。ただし OS で違う宣言があるので、C# は次を OS ごとに持つ（v2 の Claude C-1）: `ntk_clipboard_patterns_fn`・`ntk_clipboard_values_fn`（macOS は `request_id` を持つ）、Clipboard の受け手の登録（macOS は `ntk_clipboard_add_change_listener_async`、iOS は同期の `ntk_clipboard_add_change_listener` と監視の開始・停止）、Clipboard の内容と結果の型（macOS は表現の配列、iOS は `kind`）、Dialog と Share の要求と結果。EditMode と JSON のテストの数は、`unity-native-plugin` の実物で数えてから申し送りに書く（第 1 部 8 章）。
+8.3 の対応表（ブリッジの 44 関数 → C の関数と振る舞いの差）、11 章の番号、付録 A のヘッダー、起動の終わりまでに main から `ntk_notification_install` を呼ぶ形（第 1 部 1.4、10 章）。受け手のハンドルと解除の型は iOS と同じ（MP2-24）。EditMode と JSON のテストの数は、`unity-native-plugin` の実物で数えてから申し送りに書く（第 1 部 8 章）。
+
+**同じ名前は同じ意味（AP-5）、同じ型（MP2-24）**。2026-12-01 に、iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせた（17.5）。いまは、macOS が iOS・Android・Windows と同じ名前で宣言するものは、宣言の種類（構造体か typedef か、不透明なハンドルか）、定数の値、typedef の型、関数とコールバックの戻り値の型が同じで、同じ接頭辞の列挙の同じ値は同じ名前（12.3 の `cross` が照らす。他の OS どうしが既に違うところは iOS に従う）。C# は、名前が同じ列挙・定数・typedef を OS で共有してよい。
+
+ただし、**関数の引数と構造体の欄は OS ごとに宣言する**（照合しない。v2 の Claude C-1、Android の AP-5・RP-5 と同じ）。C# は次を OS ごとに持つ（2026-12-01 の直しの後の状態）:
+
+| 機能 | OS ごとに持つもの | macOS | iOS |
+|---|---|---|---|
+| Notification | trigger の構造体 `ntk_notification_trigger` の欄 | `kind`・`repeats`（`uint8_t`）・`seconds`・`calendar_fields`（`ntk_notification_calendar_fields`、曜日のビットあり）・年〜秒・`weekday` | `repeats`（`int32_t`）・`interval_seconds`・位置の欄。種類の値（`TIME_INTERVAL` 0・`CALENDAR` 1）は同じ。iOS の `LOCATION` 2 は macOS に無く、macOS の `IMMEDIATE` 3 は iOS に無い |
+| Notification | `ntk_notification_action`・`ntk_notification_category` の欄 | `id`・`is_foreground`・`is_text_input`・`text_input_placeholder`。テキスト入力は action の欄 | `identifier`・`sf_symbol_name`・`options` のビット。テキスト入力は別の配列 `ntk_notification_text_input_action` |
+| Notification | `ntk_notification_schedule_async` の引数 | `(content, trigger, ...)`。通知の id は content の id | `(identifier, content, trigger, ...)`。content の id は使わない |
+| Notification | `ntk_notification_update_async` の id | `identifier` は渡すだけで、置き換えは content の id（Swift と同じ。6.3） | `identifier` の要求を置き換える（content の id は使わない） |
+| Notification | 許可の要求のビット | `ntk_notification_permission_options` の `NTK_NOTIFICATION_PERMISSION_*`（`ALERT` 1<<0・`SOUND` 1<<1・`BADGE` 1<<2・`PROVISIONAL` 1<<3・`PROVIDES_APP_SETTINGS` 1<<4） | `uint32_t` の `NTK_NOTIFICATION_AUTH_*`（`UNAuthorizationOptions` の値。`BADGE` 1<<0・`SOUND` 1<<1・`ALERT` 1<<2…）。**名前が違うので混ぜない**: 同じ 1 が macOS では `ALERT`、iOS では `BADGE` |
+| Notification | 許可の完了のコールバック | `ntk_notification_bool_fn`（`has_permission`・`request_permission`） | `ntk_notification_permission_fn` |
+| Notification | 許可の状態 `ntk_notification_authorization_status` の値 | 0〜3 は同じ。`UNSUPPORTED` 6（知らない状態） | 0〜3 は同じ。`EPHEMERAL` 4・`UNKNOWN` 5。**4・5 は macOS には来ない**（17.5 で macOS の `UNSUPPORTED` を 4 から 6 に） |
+| Notification | 配信済みの削除の名前 | `ntk_notification_remove_delivered_async`・`ntk_notification_remove_all_delivered_async` | `ntk_notification_remove_async`・`ntk_notification_remove_all_async` |
+| Notification | 読み取りの値 | `_list_date_millis_at` は予約・範囲外で -1。`_content_set_badge` の負は `INVALID_PARAMETER`（呼ばなければ変えない）。`_remove_category_async` の `""` は `INVALID_PARAMETER`。`_interaction_user_info_json` は文字列の値だけ | `_list_date_millis_at` は 0。`_content_set_badge(-1)` は「設定しない」。`_remove_category_async` の `""` は何も消さず `NONE`。`_user_info_json` は日付・データも |
+| Clipboard | 書き込みの内容 `ntk_clipboard_write_content` の欄 | 項目（`ntk_clipboard_item`）の配列、各項目は表現（`ntk_clipboard_representation`）の配列 | `kind`（`ntk_clipboard_content_kind`）と、種類ごとの欄 |
+| Clipboard | `ntk_clipboard_representation` の欄 | `type`・`data`・`size` | `ut_type`・`data`・`data_size` |
+| Clipboard | `copy_async`・`clear_async` の完了の型、選択肢 | `ntk_clipboard_change_count_fn`（書いた後の change count。`append_async` の `ntk_clipboard_ownership` に渡す）、選択肢は `ntk_clipboard_write_options` | `ntk_clipboard_done_fn`、選択肢は `ntk_clipboard_copy_options` |
+| Clipboard | `append_async` の引数 | `(content, ownership, change_count_fn, ...)` | `(content, scope, done_fn, ...)` |
+| Clipboard | `create_pasteboard_async` | `(const ntk_clipboard_create_request*, ntk_clipboard_scope_fn, ...)`。完了は種類と名前 | `(kind, name, ntk_clipboard_name_fn, ...)`。完了は名前 |
+| Clipboard | `read_data_async` の完了の型 | `ntk_clipboard_bytes_fn` | `ntk_clipboard_data_fn` |
+| Clipboard | 項目の型の読み取り | `ntk_clipboard_read_result_item_type_count`・`_item_type_at`、`ntk_clipboard_snapshot_item_type_count`・`_item_type_at`（iOS と同じ名前と引数。17.5 で `_type_count`・`_type_at` から改名） | 同じ名前のほかに、最初の項目の型を読む `ntk_clipboard_snapshot_type_count(snapshot)`・`_type_at`（macOS に無い） |
+| Clipboard | 検出の取り消しと完了 | `detect_patterns_async`・`detect_values_async`・`detect_metadata_async` が `out_request_id` を出し、`ntk_clipboard_patterns_fn`・`ntk_clipboard_values_fn` は `request_id` を持つ。`ntk_clipboard_cancel_load` は**検出**を取り消す | 検出に ID は無い。`ntk_clipboard_cancel_load` は `ntk_clipboard_load_item_async` の**読み込み**を取り消す（どちらも「出した ID の要求を `CANCELED` で終える」） |
+| Clipboard | 検出のパターンのビット | iOS と同じ 11 の名前とビット（17.5 で macOS の名前と順を iOS に合わせた） | 同じ |
+| Clipboard | 前面の変化の確かめ | `check_foreground_change_async` の完了は `ntk_clipboard_bool_fn`（背景にいる間に変わったか） | `ntk_clipboard_foreground_change_fn`（前の確かめからの change count の変化） |
+| Clipboard | 受け手の登録 | `ntk_clipboard_add_change_listener_async`（完了で開始の成否。MP2-8） | 同期の `ntk_clipboard_add_change_listener` と、監視の開始・停止 |
+| Dialog | 要求と結果 | alert・開くパネル・保存のパネル。alert のボタンは `ntk_dialog_alert_button` の配列、`show_alert_async` は `help` を取る。結果は `_answer_kind` と `_button_index`（押したボタンの番号） | 6 つの種類の要求。結果の `ntk_dialog_result_button` はボタンの種類（`ntk_dialog_button`） |
+| Share | 要求と結果 | `ntk_share_request` は除くサービスの題、名指しの `ntk_share_with_service_async`、結果は `_completed` と `_service_name` | `ntk_share_request` は件名・題・除く activity、結果は `_completed` と `_activity_type` |
+
+Android・Windows とは、`Common.h` のほかは機能の関数・構造体を共有しない（Android 第 2 部 16 章）。同じ名前で引数が違うもの（`ntk_notification_content_create`、`ntk_notification_open_settings_async`、`ntk_clipboard_change_fn`）と戻り値が違うもの（`ntk_notification_interaction_notification_id` は Android では `int32_t`）は、iOS と Android が既に違い、macOS は iOS と同じ。Windows のエラーの番号は Windows だけの並び（`scripts/c_abi_error_numbers.json` の外）で、macOS は iOS・Android と同じ。
 
 ## 17. レビュー v1 の指摘と直したこと
 
@@ -815,7 +847,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 |---|---|---|
 | `invalidCategory` の写し | TB-6 では仮の形（category の 2 つの完了の `invalidCategory` をすべて `STORAGE_FAILED`）だった。TB-0b（`isCategoryNotReadBack`）を入れて、真なら `STORAGE_FAILED`、偽なら `INVALID_PARAMETER` に置き換えた（TB-6 の Codex v1 C-1） | 6.3、11.2 |
 | 入口の順 | bundle → `callback` の `NULL` → 入力。受け手の登録と OP-38 は最後に `NOT_INITIALIZED` | 6.3、付録 A.4 |
-| 状態の失敗の値 | `NOT_DETERMINED`（0）。知らない状態は `UNSUPPORTED` | 6.3、付録 A.4 |
+| 状態の失敗の値 | `NOT_DETERMINED`（0）。知らない状態は `UNSUPPORTED`（17.5 で 4 から 6 に） | 6.3、付録 A.4 |
 | 識別子 | `remove_category_async` は 1〜64 文字。`cancel_scheduled_async`・`remove_delivered_async` は空を通す。`update_async` の `identifier` は Swift に渡すだけ | 6.3、付録 A.4 |
 | 日時 | `_date_millis_at` は負と `int64_t` に入らない日時も -1 | 6.3、付録 A.4 |
 | hub への登録 | 2 つの帳簿のどちらの最初の挿入からも一度だけ。拒まれたらログだけ | 5.4 |
@@ -829,6 +861,31 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | 同時の 2 つ目 | `SHOW_FAILED` は受付の後の完了で返す | 6.4、11.4、付録 A.5 |
 | サービスの名前 | `NULL` と空は入口で `INVALID_PARAMETER` | 6.4、付録 A.5 |
 | 入口の順 | `callback` → サービスの名前 → 要求（項目 0 は読む前に `EMPTY_CONTENT`） | 6.4、付録 A.5 |
+
+### 17.5 iOS と同じ名前の宣言を揃える（2026-12-01。利用者の決め）
+
+AP-5（同じ名前は同じ意味）と MP2-24（同じ名前は OS で同じ型）に反していた宣言を、iOS に合わせた（リリースの前、main に入る前）。親が挙げた 4 つ（1〜4）と、ヘッダーと設計書を OS をまたいで総当たりで照らして見つけたもの（5〜11）。12.3 に `cross` の照らしを足し、同じことが起きれば照合で落ちる。作業の記録は `results/2026-11-30-macos-c-abi-stage2-working-notes.md` の 16 章。
+
+| # | 宣言 | 前 | 後 | 理由 | 書いた所 |
+|---|---|---|---|---|---|
+| 1 | `NTK_NOTIFICATION_TRIGGER_*` | `IMMEDIATE` 0・`TIME_INTERVAL` 1・`CALENDAR` 2 | `TIME_INTERVAL` 0・`CALENDAR` 1・`IMMEDIATE` 3 | iOS は `TIME_INTERVAL` 0・`CALENDAR` 1・`LOCATION` 2。`IMMEDIATE` は iOS の値と重ならない 3。0 で埋めた trigger は秒数 0 の `TIME_INTERVAL` で入口の `INVALID_PARAMETER`（show・update・schedule）。`NULL` は show・update で `IMMEDIATE`、schedule で `INVALID_PARAMETER`（変えない） | MP2-21、6.3、12.1、付録 A.4 |
+| 2 | `ntk_notification_authorization_status`・`ntk_notification_trigger_kind`・`ntk_clipboard_scope_kind`・`ntk_share_item_kind` | `uint32_t` | `int32_t` | iOS と同じ型。列挙は `typedef int32_t`（Windows 1.1・Android 第 1 部 1.1 の名前の規則） | 付録 A |
+| 2' | macOS だけの列挙 `ntk_clipboard_access_behavior`・`ntk_dialog_style`・`ntk_dialog_icon_kind`・`ntk_dialog_icon_rendering`・`ntk_dialog_icon_weight`・`ntk_dialog_icon_scale`・`ntk_dialog_choose`・`ntk_dialog_answer_kind` | `uint32_t` | `int32_t` | 同じ規則（列挙は `int32_t`。ビットの組 `ntk_clipboard_patterns`・`ntk_clipboard_metadata_types`・`ntk_notification_permission_options`・`ntk_notification_calendar_fields` は iOS と同じく `uint32_t` のまま）。1 つのヘッダーに符号の違う列挙を混ぜない | 付録 A |
+| 2'' | 0 が値になる読み取りの `NULL` | `ntk_clipboard_change_scope_kind`・`ntk_dialog_result_answer_kind` が `UINT32_MAX` | -1 | iOS の決まり（iOS P2-29） | 6.1、6.2、付録 A |
+| 3 | `ntk_dialog_button` | alert のボタンの構造体 | `ntk_dialog_alert_button` | iOS・Android の `ntk_dialog_button` はボタンの種類の列挙（`typedef int32_t`）。Windows の部品の名前（`ntk_dialog_alert_icon` など）に倣い `alert_` を付けた（Windows の `ntk_dialog_alert_buttons` はボタンの組の列挙で、単数と複数で別の名前） | 6.2、付録 A.3 |
+| 4 | `ntk_dialog_result_button` | 押したボタンの番号 | `ntk_dialog_result_button_index` | iOS・Android の同じ名前はボタンの種類を返す。`_button_title` と対になる名前 | 6.2、8.2、付録 A.3 |
+| 5 | `ntk_clipboard_content` | 書き込みの内容の構造体 | `ntk_clipboard_write_content` | Android の `ntk_clipboard_content` は読んだ内容の不透明なハンドル（種類も意味も違う）。iOS の書き込みの内容と同じ名前（欄は OS ごと。16 章） | 6.1、付録 A.2 |
+| 6 | `NTK_CLIPBOARD_PATTERN_*` | `LINKS` 1<<3・`PHONE_NUMBERS` 1<<4・`EMAIL_ADDRESSES` 1<<5・…・`SHIPMENT_TRACKING_NUMBERS` 1<<8・`FLIGHT_NUMBERS` 1<<9・`MONEY_AMOUNTS` 1<<10 | iOS と同じ名前とビット（`LINK` 1<<3・`EMAIL_ADDRESS` 1<<4・`PHONE_NUMBER` 1<<5・`POSTAL_ADDRESS` 1<<6・`CALENDAR_EVENT` 1<<7・`FLIGHT_NUMBER` 1<<8・`MONEY_AMOUNT` 1<<9・`SHIPMENT_TRACKING_NUMBER` 1<<10） | 同じ typedef `ntk_clipboard_patterns` で、1<<4 が iOS では電子メール、macOS では電話番号だった | 6.1、付録 A.2 |
+| 7 | `NTK_NOTIFICATION_STATUS_UNSUPPORTED` | 4 | 6 | 同じ typedef で、4 は iOS の `EPHEMERAL`（5 は `UNKNOWN`） | 6.3、17.3、付録 A.4 |
+| 8 | `NTK_DIALOG_ANSWER_OPEN_PANEL`・`_SAVE_PANEL` | 1・2 | 2・3 | Android の `NTK_DIALOG_ANSWER_*` で 1 は `DISMISSED`（`BUTTON` 0 は同じ名前で同じ意味） | 6.2、付録 A.3 |
+| 9 | `ntk_clipboard_snapshot_type_count`・`_type_at` | 項目 `item` の型（引数に `item`） | `ntk_clipboard_snapshot_item_type_count`・`_item_type_at` | iOS の `_type_count`・`_type_at` は最初の項目の型（引数に `item` が無い）。iOS の `_item_type_*` と同じ名前・引数・意味 | 8.2、付録 A.2 |
+| 9' | `ntk_clipboard_read_result_type_count`・`_type_at` | 同上 | `ntk_clipboard_read_result_item_type_count`・`_item_type_at` | iOS と同じ名前。9 と揃える | 8.2、付録 A.2 |
+| 10 | `ntk_notification_interaction_is_launch`・`ntk_share_result_completed` の戻り値、`ntk_dialog_result_suppression_checked` の戻り値、`ntk_notification_bool_fn`・`ntk_clipboard_bool_fn` の値 | `int` | `int32_t` | 真偽値は `int32_t`（iOS と共通の規則。前の 2 つは iOS と同じ名前） | 付録 A |
+| 11 | 第 1 部 1.4 の `ntk_notification_error_t` | `_t` 付き | `ntk_notification_error` | ヘッダーと同じ名前 | 第 1 部 1.4 |
+
+合わせて直したこと（`unity-native-plugin` の問いの 4・5）: 16 章に OS ごとに持つ宣言の表を足した。6.3 の bundle の確かめの範囲から、戻り値の無い `ntk_notification_listener_remove`（OP-41）を外した。`ntk_dialog_result_suppression_checked` と `_path_count` の `NULL` のときの値（0）をヘッダーの Doxygen に書いた。
+
+直さず 16 章に書いたもの（同じ名前で、引数・欄・振る舞いの約束が OS で違う。名前の意味は同じ）: `schedule_async` の引数と `update_async` の id の使い方、許可のビット（名前が違う）、`copy_async`・`clear_async`・`append_async` の完了の型と引数、`create_pasteboard_async`、`cancel_load` の取り消す相手、`check_foreground_change_async`、`_list_date_millis_at` の予約の値（macOS -1、iOS 0）、`_content_set_badge` の -1、`_remove_category_async` の `""`、`_user_info_json` の中身。
 
 ## 付録 A. 公開ヘッダーの宣言
 
@@ -936,7 +993,7 @@ enum {
     NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST = 31
 };
 
-typedef uint32_t ntk_clipboard_scope_kind;
+typedef int32_t ntk_clipboard_scope_kind;
 enum {
     NTK_CLIPBOARD_SCOPE_GENERAL = 0,
     NTK_CLIPBOARD_SCOPE_NAMED = 1,
@@ -948,14 +1005,14 @@ enum {
     NTK_CLIPBOARD_PATTERN_PROBABLE_WEB_URL = 1u << 0,
     NTK_CLIPBOARD_PATTERN_PROBABLE_WEB_SEARCH = 1u << 1,
     NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2,
-    NTK_CLIPBOARD_PATTERN_LINKS = 1u << 3,
-    NTK_CLIPBOARD_PATTERN_PHONE_NUMBERS = 1u << 4,
-    NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESSES = 1u << 5,
-    NTK_CLIPBOARD_PATTERN_POSTAL_ADDRESSES = 1u << 6,
-    NTK_CLIPBOARD_PATTERN_CALENDAR_EVENTS = 1u << 7,
-    NTK_CLIPBOARD_PATTERN_SHIPMENT_TRACKING_NUMBERS = 1u << 8,
-    NTK_CLIPBOARD_PATTERN_FLIGHT_NUMBERS = 1u << 9,
-    NTK_CLIPBOARD_PATTERN_MONEY_AMOUNTS = 1u << 10
+    NTK_CLIPBOARD_PATTERN_LINK = 1u << 3,
+    NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESS = 1u << 4,
+    NTK_CLIPBOARD_PATTERN_PHONE_NUMBER = 1u << 5,
+    NTK_CLIPBOARD_PATTERN_POSTAL_ADDRESS = 1u << 6,
+    NTK_CLIPBOARD_PATTERN_CALENDAR_EVENT = 1u << 7,
+    NTK_CLIPBOARD_PATTERN_FLIGHT_NUMBER = 1u << 8,
+    NTK_CLIPBOARD_PATTERN_MONEY_AMOUNT = 1u << 9,
+    NTK_CLIPBOARD_PATTERN_SHIPMENT_TRACKING_NUMBER = 1u << 10
 };
 
 typedef uint32_t ntk_clipboard_metadata_types;
@@ -963,7 +1020,7 @@ enum {
     NTK_CLIPBOARD_METADATA_CONTENT_TYPE = 1u << 0
 };
 
-typedef uint32_t ntk_clipboard_access_behavior;
+typedef int32_t ntk_clipboard_access_behavior;
 enum {
     NTK_CLIPBOARD_ACCESS_DEFAULT = 0,
     NTK_CLIPBOARD_ACCESS_ASK = 1,
@@ -1001,12 +1058,12 @@ typedef struct ntk_clipboard_item {
     size_t representation_count;
 } ntk_clipboard_item;
 
-typedef struct ntk_clipboard_content {
+typedef struct ntk_clipboard_write_content {
     uint32_t struct_size;
     uint32_t reserved0;
     const ntk_clipboard_item* items;
     size_t item_count;
-} ntk_clipboard_content;
+} ntk_clipboard_write_content;
 
 typedef struct ntk_clipboard_write_options {
     uint32_t struct_size;
@@ -1041,11 +1098,11 @@ typedef void (NTK_CALL *ntk_clipboard_patterns_fn)(void* user_data, uint64_t req
 typedef void (NTK_CALL *ntk_clipboard_values_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_string* values_json);
 typedef void (NTK_CALL *ntk_clipboard_metadata_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_metadata_types types, ntk_string* content_type);
 typedef void (NTK_CALL *ntk_clipboard_access_behavior_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_access_behavior behavior);
-typedef void (NTK_CALL *ntk_clipboard_bool_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, int changed);
+typedef void (NTK_CALL *ntk_clipboard_bool_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, int32_t changed);
 typedef void (NTK_CALL *ntk_clipboard_change_fn)(void* user_data, ntk_clipboard_change* change);
 
-ntk_clipboard_error NTK_CALL ntk_clipboard_copy_async(const ntk_clipboard_content* content, const ntk_clipboard_write_options* options, const ntk_clipboard_scope* scope, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
-ntk_clipboard_error NTK_CALL ntk_clipboard_append_async(const ntk_clipboard_content* content, const ntk_clipboard_ownership* ownership, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
+ntk_clipboard_error NTK_CALL ntk_clipboard_copy_async(const ntk_clipboard_write_content* content, const ntk_clipboard_write_options* options, const ntk_clipboard_scope* scope, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
+ntk_clipboard_error NTK_CALL ntk_clipboard_append_async(const ntk_clipboard_write_content* content, const ntk_clipboard_ownership* ownership, ntk_clipboard_change_count_fn callback, void* user_data, ntk_release_fn release);
 ntk_clipboard_error NTK_CALL ntk_clipboard_read_async(const ntk_clipboard_scope* scope, ntk_clipboard_read_fn callback, void* user_data, ntk_release_fn release);
 ntk_clipboard_error NTK_CALL ntk_clipboard_read_data_async(const char* type, const ntk_clipboard_scope* scope, ntk_clipboard_bytes_fn callback, void* user_data, ntk_release_fn release);
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_snapshot_async(const char* const* matching_types, size_t matching_type_count, const ntk_clipboard_scope* scope, ntk_clipboard_snapshot_fn callback, void* user_data, ntk_release_fn release);
@@ -1068,18 +1125,18 @@ void                NTK_CALL ntk_clipboard_listener_remove(ntk_clipboard_listene
 
 int64_t        NTK_CALL ntk_clipboard_read_result_change_count(const ntk_clipboard_read_result* result);
 size_t         NTK_CALL ntk_clipboard_read_result_item_count(const ntk_clipboard_read_result* result);
-size_t         NTK_CALL ntk_clipboard_read_result_type_count(const ntk_clipboard_read_result* result, size_t item);
-const char*    NTK_CALL ntk_clipboard_read_result_type_at(const ntk_clipboard_read_result* result, size_t item, size_t index, size_t* out_size);
+size_t         NTK_CALL ntk_clipboard_read_result_item_type_count(const ntk_clipboard_read_result* result, size_t item);
+const char*    NTK_CALL ntk_clipboard_read_result_item_type_at(const ntk_clipboard_read_result* result, size_t item, size_t index, size_t* out_size);
 const uint8_t* NTK_CALL ntk_clipboard_read_result_data(const ntk_clipboard_read_result* result, size_t item, const char* type, size_t* out_size);
 void           NTK_CALL ntk_clipboard_read_result_free(ntk_clipboard_read_result* result);
 int64_t        NTK_CALL ntk_clipboard_snapshot_change_count(const ntk_clipboard_snapshot* snapshot);
 size_t         NTK_CALL ntk_clipboard_snapshot_item_count(const ntk_clipboard_snapshot* snapshot);
-size_t         NTK_CALL ntk_clipboard_snapshot_type_count(const ntk_clipboard_snapshot* snapshot, size_t item);
-const char*    NTK_CALL ntk_clipboard_snapshot_type_at(const ntk_clipboard_snapshot* snapshot, size_t item, size_t index, size_t* out_size);
+size_t         NTK_CALL ntk_clipboard_snapshot_item_type_count(const ntk_clipboard_snapshot* snapshot, size_t item);
+const char*    NTK_CALL ntk_clipboard_snapshot_item_type_at(const ntk_clipboard_snapshot* snapshot, size_t item, size_t index, size_t* out_size);
 size_t         NTK_CALL ntk_clipboard_snapshot_matching_count(const ntk_clipboard_snapshot* snapshot);
 int64_t        NTK_CALL ntk_clipboard_snapshot_matching_at(const ntk_clipboard_snapshot* snapshot, size_t index);
 void           NTK_CALL ntk_clipboard_snapshot_free(ntk_clipboard_snapshot* snapshot);
-/* UINT32_MAX for NULL and for a handle of another type (0 is GENERAL). */
+/* -1 for NULL and for a handle of another type (0 is GENERAL). */
 ntk_clipboard_scope_kind NTK_CALL ntk_clipboard_change_scope_kind(const ntk_clipboard_change* change);
 const char*    NTK_CALL ntk_clipboard_change_scope_name(const ntk_clipboard_change* change, size_t* out_size);
 int64_t        NTK_CALL ntk_clipboard_change_count(const ntk_clipboard_change* change);
@@ -1122,14 +1179,14 @@ enum {
     NTK_DIALOG_ERROR_SHOW_FAILED = 10
 };
 
-typedef uint32_t ntk_dialog_style;
+typedef int32_t ntk_dialog_style;
 enum {
     NTK_DIALOG_STYLE_INFORMATIONAL = 0,
     NTK_DIALOG_STYLE_WARNING = 1,
     NTK_DIALOG_STYLE_CRITICAL = 2
 };
 
-typedef uint32_t ntk_dialog_icon_kind;
+typedef int32_t ntk_dialog_icon_kind;
 enum {
     NTK_DIALOG_ICON_SYSTEM_SYMBOL = 1,
     NTK_DIALOG_ICON_FILE_PATH = 2,
@@ -1138,7 +1195,7 @@ enum {
     NTK_DIALOG_ICON_SYSTEM_IMAGE = 5
 };
 
-typedef uint32_t ntk_dialog_icon_rendering;
+typedef int32_t ntk_dialog_icon_rendering;
 enum {
     NTK_DIALOG_ICON_RENDERING_DEFAULT = 0,
     NTK_DIALOG_ICON_RENDERING_MONOCHROME = 1,
@@ -1147,7 +1204,7 @@ enum {
     NTK_DIALOG_ICON_RENDERING_MULTICOLOR = 4
 };
 
-typedef uint32_t ntk_dialog_icon_weight;
+typedef int32_t ntk_dialog_icon_weight;
 enum {
     NTK_DIALOG_ICON_WEIGHT_DEFAULT = 0,
     NTK_DIALOG_ICON_WEIGHT_ULTRALIGHT = 1,
@@ -1161,7 +1218,7 @@ enum {
     NTK_DIALOG_ICON_WEIGHT_BLACK = 9
 };
 
-typedef uint32_t ntk_dialog_icon_scale;
+typedef int32_t ntk_dialog_icon_scale;
 enum {
     NTK_DIALOG_ICON_SCALE_DEFAULT = 0,
     NTK_DIALOG_ICON_SCALE_SMALL = 1,
@@ -1169,30 +1226,30 @@ enum {
     NTK_DIALOG_ICON_SCALE_LARGE = 3
 };
 
-typedef uint32_t ntk_dialog_choose;
+typedef int32_t ntk_dialog_choose;
 enum {
     NTK_DIALOG_CHOOSE_FILES = 0,
     NTK_DIALOG_CHOOSE_DIRECTORIES = 1
 };
 
-typedef uint32_t ntk_dialog_answer_kind;
+typedef int32_t ntk_dialog_answer_kind;
 enum {
     NTK_DIALOG_ANSWER_BUTTON = 0,
-    NTK_DIALOG_ANSWER_OPEN_PANEL = 1,
-    NTK_DIALOG_ANSWER_SAVE_PANEL = 2
+    NTK_DIALOG_ANSWER_OPEN_PANEL = 2,
+    NTK_DIALOG_ANSWER_SAVE_PANEL = 3
 };
 
 typedef struct ntk_dialog_result ntk_dialog_result;
 
 #pragma pack(push, 8)
-typedef struct ntk_dialog_button {
+typedef struct ntk_dialog_alert_button {
     uint32_t struct_size;
     uint32_t reserved0;
     const char* title;
     const char* key_equivalent;
     uint8_t is_default;
     uint8_t reserved1[7];
-} ntk_dialog_button;
+} ntk_dialog_alert_button;
 
 typedef struct ntk_dialog_icon {
     uint32_t struct_size;
@@ -1217,7 +1274,7 @@ typedef struct ntk_dialog_alert_request {
     ntk_dialog_style style;
     uint8_t show_suppression;
     uint8_t reserved1[3];
-    const ntk_dialog_button* buttons;
+    const ntk_dialog_alert_button* buttons;
     size_t button_count;
     const ntk_dialog_icon* icon;
     const char* suppression_title;
@@ -1257,11 +1314,14 @@ ntk_dialog_error NTK_CALL ntk_dialog_show_open_panel_async(const ntk_dialog_open
 ntk_dialog_error NTK_CALL ntk_dialog_show_save_panel_async(const ntk_dialog_save_panel_request* request, ntk_dialog_result_fn callback, void* user_data, ntk_release_fn release, uint64_t* out_request_id);
 ntk_dialog_error NTK_CALL ntk_dialog_cancel(uint64_t request_id);
 
-/* UINT32_MAX for NULL and for a handle of another type (0 is BUTTON). */
+/* -1 for NULL and for a handle of another type (0 is BUTTON). */
 ntk_dialog_answer_kind NTK_CALL ntk_dialog_result_answer_kind(const ntk_dialog_result* result);
-int32_t     NTK_CALL ntk_dialog_result_button(const ntk_dialog_result* result);
+/* The index of the button pressed, from 0; -1 when the result is not of a button, and for NULL. */
+int32_t     NTK_CALL ntk_dialog_result_button_index(const ntk_dialog_result* result);
 const char* NTK_CALL ntk_dialog_result_button_title(const ntk_dialog_result* result, size_t* out_size);
-int         NTK_CALL ntk_dialog_result_suppression_checked(const ntk_dialog_result* result);
+/* 0 when the result is not of a button, and for NULL. */
+int32_t     NTK_CALL ntk_dialog_result_suppression_checked(const ntk_dialog_result* result);
+/* 0 when the result is not of an open panel, and for NULL. */
 size_t      NTK_CALL ntk_dialog_result_path_count(const ntk_dialog_result* result);
 const char* NTK_CALL ntk_dialog_result_path_at(const ntk_dialog_result* result, size_t index, size_t* out_size);
 const char* NTK_CALL ntk_dialog_result_directory(const ntk_dialog_result* result, size_t* out_size);
@@ -1315,13 +1375,13 @@ enum {
     NTK_NOTIFICATION_ERROR_AUTHORIZATION_FAILED = 20
 };
 
-typedef uint32_t ntk_notification_authorization_status;
+typedef int32_t ntk_notification_authorization_status;
 enum {
     NTK_NOTIFICATION_STATUS_NOT_DETERMINED = 0,
     NTK_NOTIFICATION_STATUS_DENIED = 1,
     NTK_NOTIFICATION_STATUS_AUTHORIZED = 2,
     NTK_NOTIFICATION_STATUS_PROVISIONAL = 3,
-    NTK_NOTIFICATION_STATUS_UNSUPPORTED = 4
+    NTK_NOTIFICATION_STATUS_UNSUPPORTED = 6
 };
 
 typedef uint32_t ntk_notification_permission_options;
@@ -1333,11 +1393,11 @@ enum {
     NTK_NOTIFICATION_PERMISSION_PROVIDES_APP_SETTINGS = 1u << 4
 };
 
-typedef uint32_t ntk_notification_trigger_kind;
+typedef int32_t ntk_notification_trigger_kind;
 enum {
-    NTK_NOTIFICATION_TRIGGER_IMMEDIATE = 0,
-    NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL = 1,
-    NTK_NOTIFICATION_TRIGGER_CALENDAR = 2
+    NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL = 0,
+    NTK_NOTIFICATION_TRIGGER_CALENDAR = 1,
+    NTK_NOTIFICATION_TRIGGER_IMMEDIATE = 3
 };
 
 typedef uint32_t ntk_notification_calendar_fields;
@@ -1358,7 +1418,8 @@ typedef struct ntk_notification_settings_request ntk_notification_settings_reque
 typedef struct ntk_notification_listener ntk_notification_listener;
 
 #pragma pack(push, 8)
-/* The year of a calendar trigger has no range. */
+/* The year of a calendar trigger has no range. A NULL trigger is IMMEDIATE; a zero-filled one is TIME_INTERVAL with
+   0 seconds, so INVALID_PARAMETER (0 is TIME_INTERVAL, as on iOS). */
 typedef struct ntk_notification_trigger {
     uint32_t struct_size;
     uint32_t reserved0;
@@ -1399,7 +1460,7 @@ typedef struct ntk_notification_category {
 #pragma pack(pop)
 
 typedef void (NTK_CALL *ntk_notification_done_fn)(void* user_data, ntk_notification_error error, uint32_t system_code);
-typedef void (NTK_CALL *ntk_notification_bool_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, int value);
+typedef void (NTK_CALL *ntk_notification_bool_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, int32_t value);
 typedef void (NTK_CALL *ntk_notification_status_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, ntk_notification_authorization_status status);
 typedef void (NTK_CALL *ntk_notification_list_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, ntk_notification_list* list);
 typedef void (NTK_CALL *ntk_notification_launch_fn)(void* user_data, ntk_notification_error error, uint32_t system_code, ntk_notification_interaction* interaction);
@@ -1461,7 +1522,7 @@ const char* NTK_CALL ntk_notification_interaction_notification_id(const ntk_noti
 const char* NTK_CALL ntk_notification_interaction_action_id(const ntk_notification_interaction* interaction, size_t* out_size);
 const char* NTK_CALL ntk_notification_interaction_user_text(const ntk_notification_interaction* interaction, size_t* out_size);
 const char* NTK_CALL ntk_notification_interaction_user_info_json(const ntk_notification_interaction* interaction, size_t* out_size);
-int         NTK_CALL ntk_notification_interaction_is_launch(const ntk_notification_interaction* interaction);
+int32_t     NTK_CALL ntk_notification_interaction_is_launch(const ntk_notification_interaction* interaction);
 void        NTK_CALL ntk_notification_interaction_free(ntk_notification_interaction* interaction);
 const char* NTK_CALL ntk_notification_settings_request_notification_id(const ntk_notification_settings_request* request, size_t* out_size);
 void        NTK_CALL ntk_notification_settings_request_free(ntk_notification_settings_request* request);
@@ -1514,7 +1575,7 @@ enum {
     NTK_SHARE_ERROR_ACTIVITY_FAILED = 21
 };
 
-typedef uint32_t ntk_share_item_kind;
+typedef int32_t ntk_share_item_kind;
 enum {
     NTK_SHARE_ITEM_TEXT = 0,
     NTK_SHARE_ITEM_URL = 1,
@@ -1560,7 +1621,7 @@ typedef void (NTK_CALL *ntk_share_result_fn)(void* user_data, ntk_share_error er
    INVALID_PARAMETER), then the request (no item is EMPTY_CONTENT, before the items are read). */
 ntk_share_error NTK_CALL ntk_share_content_async(const ntk_share_request* request, ntk_share_result_fn callback, void* user_data, ntk_release_fn release);
 ntk_share_error NTK_CALL ntk_share_with_service_async(const char* service_name, const ntk_share_service_request* request, ntk_share_result_fn callback, void* user_data, ntk_release_fn release);
-int             NTK_CALL ntk_share_result_completed(const ntk_share_result* result);
+int32_t         NTK_CALL ntk_share_result_completed(const ntk_share_result* result);
 const char*     NTK_CALL ntk_share_result_service_name(const ntk_share_result* result, size_t* out_size);
 void            NTK_CALL ntk_share_result_free(ntk_share_result* result);
 

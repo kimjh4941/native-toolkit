@@ -166,6 +166,7 @@ NUMBER_OSES = {
               "artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md"),
 }
 WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
+WINDOWS_INCLUDE = "windows/WindowsLibraryCApi/include/NativeToolkitC"
 ANDROID_INCLUDE = NUMBER_OSES["Android"][0]
 
 # ---------------------------------------------------------------------------
@@ -265,6 +266,10 @@ IOS = {
     "HANDLE_NAMES": False,
     # A copy of another OS's sources the capi keeps (macOS D-1), or None.
     "COPY_OF": None,
+    # The OSes whose public headers the declarations of this one are compared with by name, in the
+    # order they are followed where they differ among themselves (macOS part 2, 12.3: AP-5, MP2-24;
+    # check_shared_names), as (OS, the folder of its public headers), or None.
+    "CROSS_OS": None,
     # The audit of the capi's log lines with the rules of a unit test of the library (macOS part 2,
     # 12.1 "ログ"; check_logs), or None.
     "LOG_AUDIT": None,
@@ -885,6 +890,19 @@ def other_os_values(os_name, rep):
         unread += [f"{label}: '{item}'" for item in found["unread"]]
     rep.check(not unread, name, "; ".join(unread))
     return values
+
+
+def check_shared_names(own, rep):
+    """own: this OS's headers, {name: text}, from the headers or Appendix A. Every other OS of
+    CROSS_OS is read from its public headers; a folder with none fails."""
+    others = [(os_name, {path.name: path.read_text(encoding="utf-8") for path in sorted(at(include).glob("*.h"))}
+               if at(include).is_dir() else {}) for os_name, include in CROSS_OS]
+    names = [os_name for os_name, _ in CROSS_OS]
+    listed = " and ".join(names) if len(names) < 3 else f"{', '.join(names[:-1])} and {names[-1]}"
+    name = f"cross: what {OS} declares under a name {listed} also declare means the same there (AP-5, MP2-24)"
+    problems, compared = common.shared_name_problems((OS, own), others)
+    rep.check(not problems and compared > 0, f"{name} ({compared} comparisons)",
+              "; ".join(problems) or "nothing was compared")
 
 
 def check_async_names(functions, rep):
@@ -1852,6 +1870,8 @@ def main(argv, profile=None):
     common.check_names(named, FEATURE_OF, COMMON_FUNCTIONS, rep,
                        "names: every function, type and constant follows the naming rules", HANDLE_NAMES)
     check_async_names(merged(named)["function"], rep)
+    if CROSS_OS is not None:
+        check_shared_names(texts if texts is not None else appendix, rep)
     if texts is not None:
         common.check_ascii(texts, rep, "the public headers")
     else:

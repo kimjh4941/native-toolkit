@@ -189,8 +189,8 @@ final class ThreadContractTests: VMGatedTestCase {
         var alertValue = ntk_dialog_alert_request()
         alertValue.struct_size = UInt32(MemoryLayout<ntk_dialog_alert_request>.size)
         alertValue.title = inputs.text("Thread")
-        var button = ntk_dialog_button()
-        button.struct_size = UInt32(MemoryLayout<ntk_dialog_button>.size)
+        var button = ntk_dialog_alert_button()
+        button.struct_size = UInt32(MemoryLayout<ntk_dialog_alert_button>.size)
         button.title = inputs.text("OK")
         alertValue.buttons = inputs.one(button)
         alertValue.button_count = 1
@@ -334,14 +334,14 @@ final class ThreadContractTests: VMGatedTestCase {
             },
             sync("ntk_clipboard_read_result_change_count") { _ = ntk_clipboard_read_result_change_count(nil) },
             sync("ntk_clipboard_read_result_item_count") { _ = ntk_clipboard_read_result_item_count(nil) },
-            sync("ntk_clipboard_read_result_type_count") { _ = ntk_clipboard_read_result_type_count(nil, 0) },
-            sync("ntk_clipboard_read_result_type_at") { _ = ntk_clipboard_read_result_type_at(nil, 0, 0, nil) },
+            sync("ntk_clipboard_read_result_item_type_count") { _ = ntk_clipboard_read_result_item_type_count(nil, 0) },
+            sync("ntk_clipboard_read_result_item_type_at") { _ = ntk_clipboard_read_result_item_type_at(nil, 0, 0, nil) },
             sync("ntk_clipboard_read_result_data") { _ = ntk_clipboard_read_result_data(nil, 0, "public.utf8-plain-text", nil) },
             sync("ntk_clipboard_read_result_free") { ntk_clipboard_read_result_free(nil) },
             sync("ntk_clipboard_snapshot_change_count") { _ = ntk_clipboard_snapshot_change_count(nil) },
             sync("ntk_clipboard_snapshot_item_count") { _ = ntk_clipboard_snapshot_item_count(nil) },
-            sync("ntk_clipboard_snapshot_type_count") { _ = ntk_clipboard_snapshot_type_count(nil, 0) },
-            sync("ntk_clipboard_snapshot_type_at") { _ = ntk_clipboard_snapshot_type_at(nil, 0, 0, nil) },
+            sync("ntk_clipboard_snapshot_item_type_count") { _ = ntk_clipboard_snapshot_item_type_count(nil, 0) },
+            sync("ntk_clipboard_snapshot_item_type_at") { _ = ntk_clipboard_snapshot_item_type_at(nil, 0, 0, nil) },
             sync("ntk_clipboard_snapshot_matching_count") { _ = ntk_clipboard_snapshot_matching_count(nil) },
             sync("ntk_clipboard_snapshot_matching_at") { _ = ntk_clipboard_snapshot_matching_at(nil, 0) },
             sync("ntk_clipboard_snapshot_free") { ntk_clipboard_snapshot_free(nil) },
@@ -356,7 +356,7 @@ final class ThreadContractTests: VMGatedTestCase {
             cancelledDialog("ntk_dialog_show_save_panel_async") { ntk_dialog_show_save_panel_async(save, probeDialogResult, $0, probeRelease, $1) },
             cancelledDialog("ntk_dialog_cancel") { ntk_dialog_show_alert_async(alert, nil, probeDialogResult, $0, probeRelease, $1) },
             sync("ntk_dialog_result_answer_kind") { _ = ntk_dialog_result_answer_kind(nil) },
-            sync("ntk_dialog_result_button") { _ = ntk_dialog_result_button(nil) },
+            sync("ntk_dialog_result_button_index") { _ = ntk_dialog_result_button_index(nil) },
             sync("ntk_dialog_result_button_title") { _ = ntk_dialog_result_button_title(nil, nil) },
             sync("ntk_dialog_result_suppression_checked") { _ = ntk_dialog_result_suppression_checked(nil) },
             sync("ntk_dialog_result_path_count") { _ = ntk_dialog_result_path_count(nil) },
@@ -552,8 +552,8 @@ final class ThreadContractTests: VMGatedTestCase {
         var alertValue = ntk_dialog_alert_request()
         alertValue.struct_size = UInt32(MemoryLayout<ntk_dialog_alert_request>.size)
         alertValue.title = inputs.text("Thread")
-        var button = ntk_dialog_button()
-        button.struct_size = UInt32(MemoryLayout<ntk_dialog_button>.size)
+        var button = ntk_dialog_alert_button()
+        button.struct_size = UInt32(MemoryLayout<ntk_dialog_alert_button>.size)
         button.title = inputs.text("OK")
         alertValue.buttons = inputs.one(button)
         alertValue.button_count = 1

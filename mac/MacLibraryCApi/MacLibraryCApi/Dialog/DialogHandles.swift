@@ -41,9 +41,9 @@ enum DialogHandles {
         Handle.borrow(handle, as: DialogResultHandle.self)
     }
 
-    /// `UINT32_MAX` for NULL: 0 is BUTTON.
+    /// -1 for NULL: 0 is BUTTON (iOS's rule, P2-29).
     static func answerKind(_ handle: OpaquePointer?) -> ntk_dialog_answer_kind {
-        result(handle)?.kind ?? .max
+        result(handle)?.kind ?? -1
     }
 
     static func button(_ handle: OpaquePointer?) -> Int32 {

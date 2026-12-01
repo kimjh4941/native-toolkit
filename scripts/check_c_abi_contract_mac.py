@@ -44,6 +44,15 @@ own way:
               capi, each with its reason. print, NSLog, os_log and dump fail.
   objc        D-11: no @objc(Name) in the Swift of MacLibraryCApi and
               MacLibrary, no class written in Objective-C there.
+  cross       what the macOS headers (or Appendix A) declare under a name the
+              iOS, Android or Windows headers also declare means the same
+              there (AP-5, MP2-24; c_abi_contract_common.shared_name_problems):
+              the kind of the declaration, a constant's number, a typedef's
+              type, what a function or a callback returns, and in an
+              enumeration that shares a prefix with another OS's, the same
+              name for the same number. Where those OSes differ among
+              themselves, macOS follows the first that declares the name,
+              iOS first. No table lets a name differ.
 
 Usage:
     python3 scripts/check_c_abi_contract_mac.py [--root <tree>] [--design-only]
@@ -59,7 +68,7 @@ is 1 when any check fails.
 import sys
 
 import check_c_abi_contract_ios as engine
-from check_c_abi_contract_ios import NUMBER_OSES, WINDOWS_COMMON
+from check_c_abi_contract_ios import NUMBER_OSES, WINDOWS_COMMON, WINDOWS_INCLUDE
 
 # The functions of the headers that have no entry yet. TB-1 listed every function it
 # declared without an entry, TB-2 took out Common.h's, TB-3 Clipboard.h's, TB-4 Dialog.h's, TB-5 the
@@ -142,6 +151,8 @@ MAC = {
                                          "library's completion, without changing the state (part 2, 5.3)"),
         },
     },
+    # Part 2, 12.3: iOS first, as macOS follows it where the others differ among themselves (2026-12-01).
+    "CROSS_OS": (("iOS", NUMBER_OSES["iOS"][0]), ("Android", NUMBER_OSES["Android"][0]), ("Windows", WINDOWS_INCLUDE)),
     # Part 2, 12.1 "ログ" (and 4.2): the capi's sources by the rules of LibraryLogAuditTests, read from it.
     "LOG_AUDIT": {
         "rules": "mac/MacLibrary/MacLibraryTests/Common/LibraryLogAuditTests.swift",

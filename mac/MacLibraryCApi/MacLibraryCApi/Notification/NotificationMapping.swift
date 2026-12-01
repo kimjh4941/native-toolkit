@@ -35,15 +35,16 @@ enum NotificationMapping {
 
     // MARK: - Trigger (the table of 6.3, MP2-21)
 
-    /// NULL and zero-filled are IMMEDIATE (`show_async`, `update_async`).
+    /// NULL is IMMEDIATE (`show_async`, `update_async`). Zero-filled is TIME_INTERVAL with 0 seconds, which `trigger(from:)`
+    /// refuses: 0 is TIME_INTERVAL, as on iOS, and IMMEDIATE is 3 (part 2, 6.3, MP2-21; 2026-12-01).
     static func trigger(_ pointer: UnsafePointer<ntk_notification_trigger>?) throws(EntryError) -> NotificationTrigger {
         CApiLog.notification.debug("[trigger] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
         guard let raw = try StructReader.readIfPresent(pointer, reserved: []) else { return .immediate }
         return try trigger(from: raw)
     }
 
-    /// The trigger of `schedule_async`: IMMEDIATE, NULL and zero-filled among it, is INVALID_PARAMETER at the entry
-    /// (AP-19), where Swift's `schedule` completes with `invalidTrigger`.
+    /// The trigger of `schedule_async`: IMMEDIATE and NULL are INVALID_PARAMETER at the entry (AP-19), where Swift's
+    /// `schedule` completes with `invalidTrigger`; zero-filled is too, as a TIME_INTERVAL of 0 seconds.
     static func scheduledTrigger(_ pointer: UnsafePointer<ntk_notification_trigger>?) throws(EntryError) -> NotificationTrigger {
         CApiLog.notification.debug("[scheduledTrigger] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
         let value = try trigger(pointer)

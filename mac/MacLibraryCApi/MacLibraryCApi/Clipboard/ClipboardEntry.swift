@@ -9,14 +9,14 @@
 // MARK: - Operations
 
 @c @implementation
-public func ntk_clipboard_copy_async(_ content: UnsafePointer<ntk_clipboard_content>?, _ options: UnsafePointer<ntk_clipboard_write_options>?,
+public func ntk_clipboard_copy_async(_ content: UnsafePointer<ntk_clipboard_write_content>?, _ options: UnsafePointer<ntk_clipboard_write_options>?,
                                      _ scope: UnsafePointer<ntk_clipboard_scope>?, _ callback: ntk_clipboard_change_count_fn?,
                                      _ userData: UnsafeMutableRawPointer?, _ release: ntk_release_fn?) -> ntk_clipboard_error {
     ClipboardReceiver.copy(content, options, scope, callback, userData, release)
 }
 
 @c @implementation
-public func ntk_clipboard_append_async(_ content: UnsafePointer<ntk_clipboard_content>?, _ ownership: UnsafePointer<ntk_clipboard_ownership>?,
+public func ntk_clipboard_append_async(_ content: UnsafePointer<ntk_clipboard_write_content>?, _ ownership: UnsafePointer<ntk_clipboard_ownership>?,
                                        _ callback: ntk_clipboard_change_count_fn?, _ userData: UnsafeMutableRawPointer?,
                                        _ release: ntk_release_fn?) -> ntk_clipboard_error {
     ClipboardReceiver.append(content, ownership, callback, userData, release)
@@ -124,12 +124,12 @@ public func ntk_clipboard_read_result_item_count(_ result: OpaquePointer?) -> In
 }
 
 @c @implementation
-public func ntk_clipboard_read_result_type_count(_ result: OpaquePointer?, _ item: Int) -> Int {
+public func ntk_clipboard_read_result_item_type_count(_ result: OpaquePointer?, _ item: Int) -> Int {
     ClipboardHandles.readTypeCount(result, item)
 }
 
 @c @implementation
-public func ntk_clipboard_read_result_type_at(_ result: OpaquePointer?, _ item: Int, _ index: Int,
+public func ntk_clipboard_read_result_item_type_at(_ result: OpaquePointer?, _ item: Int, _ index: Int,
                                               _ outSize: UnsafeMutablePointer<Int>?) -> UnsafePointer<CChar>? {
     ClipboardHandles.readTypeAt(result, item, index, outSize)
 }
@@ -158,12 +158,12 @@ public func ntk_clipboard_snapshot_item_count(_ snapshot: OpaquePointer?) -> Int
 }
 
 @c @implementation
-public func ntk_clipboard_snapshot_type_count(_ snapshot: OpaquePointer?, _ item: Int) -> Int {
+public func ntk_clipboard_snapshot_item_type_count(_ snapshot: OpaquePointer?, _ item: Int) -> Int {
     ClipboardHandles.snapshotTypeCount(snapshot, item)
 }
 
 @c @implementation
-public func ntk_clipboard_snapshot_type_at(_ snapshot: OpaquePointer?, _ item: Int, _ index: Int,
+public func ntk_clipboard_snapshot_item_type_at(_ snapshot: OpaquePointer?, _ item: Int, _ index: Int,
                                            _ outSize: UnsafeMutablePointer<Int>?) -> UnsafePointer<CChar>? {
     ClipboardHandles.snapshotTypeAt(snapshot, item, index, outSize)
 }

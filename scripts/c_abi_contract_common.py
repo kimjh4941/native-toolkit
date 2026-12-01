@@ -1070,6 +1070,102 @@ def check_names(headers, feature_of, common_functions, rep,
     rep.check(not problems, name, "; ".join(problems))
 
 
+def enumerations(text):
+    """The constants of each enum block of a header, {NAME: value} per block, in order. What
+    declarations leaves unread is left out here too."""
+    blocks = []
+    for body in re.findall(r"enum \{(.*?)\};", strip_comments(text), re.S):
+        block = {}
+        for item in (part.strip() for part in body.split(",")):
+            match = ENUM_VALUE.fullmatch(item)
+            if match:
+                block[match.group(1)] = int(match.group(2), 0) << int(match.group(3) or 0)
+        if block:
+            blocks.append(block)
+    return blocks
+
+
+def enumeration_prefix(names):
+    """What the constants of one enumeration share: their common prefix, cut after its last _
+    (NTK_NOTIFICATION_TRIGGER_ for TIME_INTERVAL, CALENDAR and LOCATION)."""
+    prefix = os.path.commonprefix(sorted(names))
+    return prefix[:prefix.rfind("_") + 1]
+
+
+def _shared_answers(texts):
+    """key -> answer of every declaration a set of headers gives a name to, and what cannot be read.
+
+    ("kind", name): function, callback, struct, typedef or value. ("value", NAME): the number.
+    ("number", prefix, number): the NAME of an enumeration with that prefix that has the number.
+    ("typedef", name): the type. ("returns", name): what a function or a callback returns."""
+    answers, unread = {}, []
+    for label, text in texts.items():
+        found = declarations(text)
+        unread += [f"{label}: '{item}'" for item in found["unread"]]
+        for kind in ("function", "callback", "struct", "typedef", "value"):
+            for name in found[kind]:
+                answers[("kind", name)] = kind
+        for name, value in found["value"].items():
+            answers[("value", name)] = value
+        for name, written in found["typedef"].items():
+            answers[("typedef", name)] = written
+        for kind in ("function", "callback"):
+            for name, signature in found[kind].items():
+                answers[("returns", name)] = signature.split(" (", 1)[0]
+        for block in enumerations(text):
+            prefix = enumeration_prefix(block)
+            for name, value in block.items():
+                answers[("number", prefix, value)] = name
+    return answers, unread
+
+
+def shared_name_problems(own, others):
+    """Where what one OS declares under a name the other OSes also declare differs from them (macOS
+    part 2, 12.3: the same name means the same, AP-5; and has the same type on every OS, MP2-24).
+
+    own: (label, {header: text}); others: [(label, {header: text})], the order the OSes are followed
+    in. Compared, for every name own shares with one of them: the kind of the declaration (a struct
+    is not a typedef, an opaque handle not a struct), a constant's number, a typedef's type, and what a
+    function or a callback returns; and, in an enumeration whose constants share a prefix with one of
+    another OS, that the same number has the same name there (2 is LOCATION on iOS, so a macOS trigger
+    kind cannot be 2 under another name). The parameters of a function and the fields of a struct are
+    not compared: each OS declares those itself (part 2, chapter 16), and the types they name are
+    compared here by their own names.
+
+    Where the other OSes already differ among themselves (Windows numbers its errors its own way, iOS
+    and Android name a notification differently), own follows the first of them that declares the
+    name. There is no table of names allowed to differ.
+
+    Returns (problems, the number of comparisons)."""
+    own_label, own_texts = own
+    mine, problems = _shared_answers(own_texts)
+    problems = [f"{own_label} {item} cannot be read" for item in problems]
+    theirs = []
+    for label, texts in others:
+        if not texts:
+            problems.append(f"no {label} header was read")
+            continue
+        answers, unread = _shared_answers(texts)
+        problems += [f"{label} {item} cannot be read" for item in unread]
+        theirs.append((label, answers))
+    compared = 0
+    for key, answer in sorted(mine.items(), key=lambda item: tuple(map(str, item[0]))):
+        given = [(label, answers[key]) for label, answers in theirs if key in answers]
+        if not given:
+            continue
+        compared += 1
+        if all(other == answer for _, other in given):
+            continue
+        if len({other for _, other in given}) > 1 and given[0][1] == answer:
+            continue
+        differ = ", ".join(f"{label} {other!r}" for label, other in given if other != answer)
+        if key[0] == "number":
+            problems.append(f"{answer} = {key[2]}: {differ} has that number in the enumeration {key[1]}*")
+        else:
+            problems.append(f"{key[0]} of {key[1]}: {own_label} {answer!r}, {differ}")
+    return problems, compared
+
+
 def non_ascii_lines(label, data):
     return [f"{label}:{number}" for number, line in enumerate(data.splitlines(), 1)
             if any(byte > 127 for byte in line)]

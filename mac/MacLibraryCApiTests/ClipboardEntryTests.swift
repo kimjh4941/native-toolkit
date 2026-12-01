@@ -69,8 +69,8 @@ final class ClipboardEntryTests: VMGatedTestCase {
     // MARK: - Content (6.1)
 
     func testEmptyContentAndEmptyItemsAreTheirOwnErrors() {
-        var content = ntk_clipboard_content()
-        content.struct_size = UInt32(MemoryLayout<ntk_clipboard_content>.size)
+        var content = ntk_clipboard_write_content()
+        content.struct_size = UInt32(MemoryLayout<ntk_clipboard_write_content>.size)
         let empty = inputs.one(content)
         assertRejected(NTK_CLIPBOARD_ERROR_EMPTY_CONTENT) { ntk_clipboard_copy_async(empty, nil, nil, probeChangeCount, $0.userData, probeRelease) }
 
@@ -96,8 +96,8 @@ final class ClipboardEntryTests: VMGatedTestCase {
         item.struct_size = UInt32(MemoryLayout<ntk_clipboard_item>.size)
         item.representations = inputs.array([representation])
         item.representation_count = 1
-        var content = ntk_clipboard_content()
-        content.struct_size = UInt32(MemoryLayout<ntk_clipboard_content>.size)
+        var content = ntk_clipboard_write_content()
+        content.struct_size = UInt32(MemoryLayout<ntk_clipboard_write_content>.size)
         content.items = inputs.array([item])
         content.item_count = 1
         let pointer = inputs.one(content)
@@ -105,7 +105,7 @@ final class ClipboardEntryTests: VMGatedTestCase {
     }
 
     func testAStructSizeBelowTheStructOrAReservedFieldIsRejected() {
-        var content = ntk_clipboard_content()
+        var content = ntk_clipboard_write_content()
         content.struct_size = 8
         let small = inputs.one(content)
         assertRejected(NTK_CLIPBOARD_ERROR_INVALID_PARAMETER) { ntk_clipboard_copy_async(small, nil, nil, probeChangeCount, $0.userData, probeRelease) }
@@ -203,7 +203,15 @@ final class ClipboardEntryTests: VMGatedTestCase {
         assertRejected(NTK_CLIPBOARD_ERROR_INVALID_PARAMETER) { ntk_clipboard_detect_values_async(1 << 11, nil, probeValues, $0.userData, probeRelease, nil) }
         let every = ClipboardMapping.patternBits.reduce(UInt32(0)) { $0 | $1.bit }
         XCTAssertEqual(try ClipboardMapping.patterns(every), Set(ClipboardDetectionPattern.allCases))
-        XCTAssertEqual(ClipboardMapping.patternBits.map(\.pattern), ClipboardDetectionPattern.allCases, "the order of the header is the declaration's")
+        XCTAssertEqual(ClipboardMapping.patternBits.map(\.pattern),
+                       [.probableWebURL, .probableWebSearch, .number, .links, .emailAddresses, .phoneNumbers, .postalAddresses,
+                        .calendarEvents, .flightNumbers, .moneyAmounts, .shipmentTrackingNumbers],
+                       "the names and bits of iOS (2026-12-01)")
+        XCTAssertEqual(ClipboardMapping.patternBits.map(\.bit), (0..<11).map { UInt32(1) << $0 })
+        XCTAssertEqual(Set(ClipboardMapping.patternBits.map(\.pattern)), Set(ClipboardDetectionPattern.allCases))
+        XCTAssertEqual(NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESS, 1 << 4)
+        XCTAssertEqual(NTK_CLIPBOARD_PATTERN_PHONE_NUMBER, 1 << 5)
+        XCTAssertEqual(NTK_CLIPBOARD_PATTERN_SHIPMENT_TRACKING_NUMBER, 1 << 10)
         for (bit, pattern) in ClipboardMapping.patternBits {
             XCTAssertEqual(ClipboardMapping.bits(of: [pattern]), bit)
         }
@@ -263,8 +271,8 @@ final class ClipboardEntryTests: VMGatedTestCase {
                         NTK_CLIPBOARD_ACCESS_ALWAYS_DENY, NTK_CLIPBOARD_ACCESS_UNAVAILABLE].map { ntk_clipboard_access_behavior($0) })
     }
 
-    /// The readers: NULL and a handle of another type read as nothing; where 0 is a value, the value is -1 or
-    /// UINT32_MAX (part 2, 6.1).
+    /// The readers: NULL and a handle of another type read as nothing; where 0 is a value, the value is -1 (part 2,
+    /// 6.1; iOS's rule since 2026-12-01).
     func testTheReadersOfNullAndAnotherHandle() {
         let other = Handle.makeString("x")
         defer { Handle.free(other) }
@@ -272,14 +280,14 @@ final class ClipboardEntryTests: VMGatedTestCase {
             var size = 7
             XCTAssertEqual(ntk_clipboard_read_result_change_count(handle), -1)
             XCTAssertEqual(ntk_clipboard_read_result_item_count(handle), 0)
-            XCTAssertEqual(ntk_clipboard_read_result_type_count(handle, 0), 0)
-            XCTAssertNil(ntk_clipboard_read_result_type_at(handle, 0, 0, &size))
+            XCTAssertEqual(ntk_clipboard_read_result_item_type_count(handle, 0), 0)
+            XCTAssertNil(ntk_clipboard_read_result_item_type_at(handle, 0, 0, &size))
             XCTAssertEqual(size, 0)
             XCTAssertEqual(ntk_clipboard_snapshot_change_count(handle), -1)
             XCTAssertEqual(ntk_clipboard_snapshot_item_count(handle), 0)
             XCTAssertEqual(ntk_clipboard_snapshot_matching_count(handle), 0)
             XCTAssertEqual(ntk_clipboard_snapshot_matching_at(handle, 0), -1)
-            XCTAssertEqual(ntk_clipboard_change_scope_kind(handle), .max, "0 would read as GENERAL")
+            XCTAssertEqual(ntk_clipboard_change_scope_kind(handle), -1, "0 would read as GENERAL")
             XCTAssertNil(ntk_clipboard_change_scope_name(handle, nil))
             XCTAssertEqual(ntk_clipboard_change_count(handle), -1)
         }

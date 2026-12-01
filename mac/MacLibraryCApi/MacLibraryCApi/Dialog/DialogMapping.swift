@@ -102,7 +102,7 @@ enum DialogMapping {
     }
 
     /// The buttons, in order: the answer's index counts in this order. Each title is required.
-    static func buttons(_ pointer: UnsafePointer<ntk_dialog_button>?, count: Int) throws(EntryError) -> [DialogButton] {
+    static func buttons(_ pointer: UnsafePointer<ntk_dialog_alert_button>?, count: Int) throws(EntryError) -> [DialogButton] {
         CApiLog.dialog.debug("[buttons] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), count: \(count, privacy: .public)")
         var buttons: [DialogButton] = []
         for raw in try StructReader.readArray(pointer, count: count, reserved: []) {

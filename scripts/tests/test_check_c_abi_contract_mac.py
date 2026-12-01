@@ -38,7 +38,8 @@ DESIGN = MAC["DESIGN"]
 SWIFT = MAC["SWIFT_INTERFACE"]
 SOURCES = {enumeration: path for _, enumeration, path in MAC["ERRORS"].values()}
 NUMBERS = "scripts/c_abi_error_numbers.json"
-WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
+WINDOWS_INCLUDE = "windows/WindowsLibraryCApi/include/NativeToolkitC"
+WINDOWS_COMMON = f"{WINDOWS_INCLUDE}/Common.h"
 IOS_INCLUDE = "ios/IosLibraryCApi/include/NativeToolkitC"
 ANDROID_INCLUDE = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
 INCLUDE = MAC["INCLUDE"]
@@ -86,11 +87,11 @@ class MacCAbiContractChecker(unittest.TestCase):
     def run_tree(edits=(), removed=(), arguments=("--design-only",), before=None):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            for fragment in (DESIGN, SWIFT, NUMBERS, WINDOWS_COMMON, *SOURCES.values()):
+            for fragment in (DESIGN, SWIFT, NUMBERS, *SOURCES.values()):
                 destination = root / fragment
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / fragment, destination)
-            for folder in (IOS_INCLUDE, ANDROID_INCLUDE, IOS_COMMON):
+            for folder in (IOS_INCLUDE, ANDROID_INCLUDE, WINDOWS_INCLUDE, IOS_COMMON):
                 shutil.copytree(ROOT / folder, root / folder)
             for fragment in removed:
                 path = root / fragment
@@ -131,6 +132,7 @@ class MacCAbiContractChecker(unittest.TestCase):
                      "behaviours: chapter 10 maps every behaviour to operations of 8.1 (BH 9, CM 4, EV 3, RG 3, PR 3;",
                      "numbers: the macOS, iOS and Android errors match",
                      "common: the Common.h of macOS, iOS, Android and Windows",
+                     "OK   cross: what macOS declares under a name iOS, Android and Windows also declare means the same there",
                      "SKIP copy:"):
             self.assertIn(line, output)
 
@@ -360,6 +362,47 @@ class MacCAbiContractChecker(unittest.TestCase):
 
     def test_a_header_that_is_not_ascii(self):
         self.assert_catches("ascii", (DESIGN, "uint32_t NTK_CALL ntk_version(void);", "uint32_t NTK_CALL ntk_version(void); /* é */"))
+
+    # --- cross: the same name on every OS (part 2, 12.3; 17.5, 2026-12-01) -----------------
+
+    def test_a_constant_whose_number_differs_from_ios(self):
+        self.assert_catches("cross", (DESIGN, "NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL = 0,", "NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL = 4,"))
+
+    def test_a_number_another_os_gives_another_name(self):
+        # 2 is iOS's LOCATION; 4 is iOS's EPHEMERAL; 1 is Android's DISMISSED.
+        self.assert_catches("cross", (DESIGN, "NTK_NOTIFICATION_TRIGGER_IMMEDIATE = 3", "NTK_NOTIFICATION_TRIGGER_IMMEDIATE = 2"))
+        self.assert_catches("cross", (DESIGN, "NTK_NOTIFICATION_STATUS_UNSUPPORTED = 6", "NTK_NOTIFICATION_STATUS_UNSUPPORTED = 4"))
+        self.assert_catches("cross", (DESIGN, "NTK_DIALOG_ANSWER_OPEN_PANEL = 2,", "NTK_DIALOG_ANSWER_OPEN_PANEL = 1,"))
+
+    def test_bits_in_another_order_than_ios(self):
+        self.assert_catches("cross", (DESIGN, "NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESS = 1u << 4,", "NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESS = 1u << 5,"),
+                            (DESIGN, "NTK_CLIPBOARD_PATTERN_PHONE_NUMBER = 1u << 5,", "NTK_CLIPBOARD_PATTERN_PHONE_NUMBER = 1u << 4,"))
+
+    def test_a_typedef_of_another_type(self):
+        self.assert_catches("cross", (DESIGN, "typedef int32_t ntk_share_item_kind;", "typedef uint32_t ntk_share_item_kind;"))
+
+    def test_a_struct_under_the_name_of_another_oss_typedef_or_handle(self):
+        # iOS and Android declare ntk_dialog_button as typedef int32_t; Android's ntk_clipboard_content is a handle.
+        self.assert_catches("cross", (DESIGN, "typedef struct ntk_dialog_alert_button {", "typedef struct ntk_dialog_button {"),
+                            (DESIGN, "} ntk_dialog_alert_button;", "} ntk_dialog_button;"),
+                            (DESIGN, "    const ntk_dialog_alert_button* buttons;", "    const ntk_dialog_button* buttons;"))
+        self.assert_catches("cross", (DESIGN, "typedef struct ntk_clipboard_write_content {", "typedef struct ntk_clipboard_content {"),
+                            (DESIGN, "} ntk_clipboard_write_content;", "} ntk_clipboard_content;"))
+
+    def test_a_function_that_returns_another_type(self):
+        self.assert_catches("cross", (DESIGN, "int32_t         NTK_CALL ntk_share_result_completed(",
+                                      "int             NTK_CALL ntk_share_result_completed("))
+        self.assert_catches("cross", (DESIGN, "int32_t     NTK_CALL ntk_dialog_result_button_index(",
+                                      "int32_t     NTK_CALL ntk_dialog_result_button("))
+
+    def test_where_the_others_differ_macos_follows_ios(self):
+        """Windows numbers its errors its own way: macOS agreeing with Windows against iOS fails."""
+        self.assert_catches("cross", (DESIGN, "NTK_DIALOG_ERROR_CANCELED = 6,", "NTK_DIALOG_ERROR_CANCELED = 2,"))
+
+    def test_another_os_whose_headers_cannot_be_read_for_cross(self):
+        self.assert_catches("cross", removed=(WINDOWS_INCLUDE,))
+        self.assert_catches("cross", (f"{WINDOWS_INCLUDE}/Dialog.h", "#ifdef __cplusplus\nextern \"C\" {\n#endif",
+                                      "#ifdef __cplusplus\nextern \"C\" {\n#endif\nenum { NTK_DIALOG_UNREAD = 1 + 1 };"))
 
     # --- copy: MacLibraryCApi/Common ------------------------------------------
 
@@ -612,6 +655,37 @@ class Readers(unittest.TestCase):
         self.assertIsNone(selector("show(.panel(...), ...)", None))
         self.assertEqual(selector("share(content:presenter: .x, anchor: .y, completion:)", None),
                          "share(content:presenter:anchor:completion:)")
+
+    def test_shared_names_on_small_headers(self):
+        own = {"A.h": "typedef int32_t ntk_a_kind;\nenum {\n    NTK_A_KIND_ONE = 0,\n    NTK_A_KIND_THREE = 3\n};\n"
+                      "typedef struct ntk_a_thing { uint32_t struct_size; } ntk_a_thing;\n"
+                      "int32_t NTK_CALL ntk_a_read(const ntk_a_thing* thing, size_t at);\n"}
+        same = {"A.h": "typedef int32_t ntk_a_kind;\nenum {\n    NTK_A_KIND_ONE = 0,\n    NTK_A_KIND_TWO = 2\n};\n"
+                       "typedef struct ntk_a_thing { double other; } ntk_a_thing;\n"
+                       "int32_t NTK_CALL ntk_a_read(const ntk_a_thing* thing);\n"}
+        problems, compared = c_abi_contract_common.shared_name_problems(("own", own), [("other", same)])
+        # Fields and parameters are each OS's own; a number of the same enumeration the other gives no name is free.
+        self.assertEqual(problems, [])
+        self.assertGreater(compared, 0)
+        for old, new, word in (("NTK_A_KIND_THREE = 3", "NTK_A_KIND_THREE = 2", "NTK_A_KIND_THREE = 2"),
+                               ("typedef int32_t ntk_a_kind;", "typedef uint32_t ntk_a_kind;", "typedef of ntk_a_kind"),
+                               ("int32_t NTK_CALL ntk_a_read", "int NTK_CALL ntk_a_read", "returns of ntk_a_read"),
+                               ("typedef struct ntk_a_thing { uint32_t struct_size; } ntk_a_thing;",
+                                "typedef struct ntk_a_thing ntk_a_thing;", "kind of ntk_a_thing")):
+            with self.subTest(new=new):
+                broken = {"A.h": own["A.h"].replace(old, new)}
+                problems, _ = c_abi_contract_common.shared_name_problems(("own", broken), [("other", same)])
+                self.assertTrue(any(word in p for p in problems), problems)
+
+    def test_others_that_differ_among_themselves(self):
+        own = {"A.h": "enum {\n    NTK_A_ERROR_NONE = 0,\n    NTK_A_ERROR_CANCELED = 6\n};\n"}
+        first = {"A.h": "enum {\n    NTK_A_ERROR_NONE = 0,\n    NTK_A_ERROR_CANCELED = 6\n};\n"}
+        second = {"A.h": "enum {\n    NTK_A_ERROR_NONE = 0,\n    NTK_A_ERROR_CANCELED = 2\n};\n"}
+        self.assertEqual(c_abi_contract_common.shared_name_problems(("own", own), [("first", first), ("second", second)])[0], [])
+        problems, _ = c_abi_contract_common.shared_name_problems(("own", own), [("second", second), ("first", first)])
+        self.assertTrue(problems, "own follows the first that declares the name")
+        problems, _ = c_abi_contract_common.shared_name_problems(("own", own), [("first", first), ("none", {})])
+        self.assertEqual(problems, ["no none header was read"])
 
     def test_the_mac_table_is_used_only_while_configured(self):
         self.assertEqual(check_c_abi_contract_ios.OS, "iOS")

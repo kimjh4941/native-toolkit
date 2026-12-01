@@ -68,7 +68,7 @@ enum DialogRows {
         guard result != nil else { return "result=nil" }
         func text(_ value: UnsafePointer<CChar>?) -> String { value.map { String(cString: $0) } ?? "nil" }
         let paths = (0..<ntk_dialog_result_path_count(result)).map { text(ntk_dialog_result_path_at(result, $0, nil)) }
-        return "kind=\(ntk_dialog_result_answer_kind(result)) button=\(ntk_dialog_result_button(result))"
+        return "kind=\(ntk_dialog_result_answer_kind(result)) button=\(ntk_dialog_result_button_index(result))"
             + " title=\(text(ntk_dialog_result_button_title(result, nil))) suppression=\(ntk_dialog_result_suppression_checked(result))"
             + " paths=\(paths.joined(separator: "|")) directory=\(text(ntk_dialog_result_directory(result, nil)))"
             + " save=\(text(ntk_dialog_result_save_path(result, nil)))"
@@ -92,9 +92,9 @@ enum DialogRows {
             return UnsafePointer(copy)
         }
         defer { keep.forEach { free($0) } }
-        var made = buttons.map { title, key, isDefault -> ntk_dialog_button in
-            var button = ntk_dialog_button()
-            button.struct_size = UInt32(MemoryLayout<ntk_dialog_button>.size)
+        var made = buttons.map { title, key, isDefault -> ntk_dialog_alert_button in
+            var button = ntk_dialog_alert_button()
+            button.struct_size = UInt32(MemoryLayout<ntk_dialog_alert_button>.size)
             button.title = c(title)
             button.key_equivalent = key.map(c)
             button.is_default = isDefault ? 1 : 0

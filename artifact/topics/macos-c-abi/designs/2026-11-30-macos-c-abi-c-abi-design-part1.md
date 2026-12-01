@@ -82,7 +82,7 @@ iOS 第 1 部 1.3.1（ハンドルごとの約束）・1.3.2（コールバッ�
 
 ```c
 /* Installs the library's notification delegate. Main thread only, synchronous. Idempotent. */
-ntk_notification_error_t ntk_notification_install(void);
+ntk_notification_error ntk_notification_install(void);
 ```
 
 | 項目 | 約束 |

@@ -43,11 +43,11 @@ LAYOUT_FIELD(ntk_clipboard_item, reserved0, 4);
 LAYOUT_FIELD(ntk_clipboard_item, representations, 8);
 LAYOUT_FIELD(ntk_clipboard_item, representation_count, 16);
 
-LAYOUT_SIZE(ntk_clipboard_content, 24);
-LAYOUT_FIELD(ntk_clipboard_content, struct_size, 0);
-LAYOUT_FIELD(ntk_clipboard_content, reserved0, 4);
-LAYOUT_FIELD(ntk_clipboard_content, items, 8);
-LAYOUT_FIELD(ntk_clipboard_content, item_count, 16);
+LAYOUT_SIZE(ntk_clipboard_write_content, 24);
+LAYOUT_FIELD(ntk_clipboard_write_content, struct_size, 0);
+LAYOUT_FIELD(ntk_clipboard_write_content, reserved0, 4);
+LAYOUT_FIELD(ntk_clipboard_write_content, items, 8);
+LAYOUT_FIELD(ntk_clipboard_write_content, item_count, 16);
 
 LAYOUT_SIZE(ntk_clipboard_write_options, 16);
 LAYOUT_FIELD(ntk_clipboard_write_options, struct_size, 0);
@@ -70,13 +70,13 @@ LAYOUT_FIELD(ntk_clipboard_create_request, name, 16);
 
 // Dialog.h
 
-LAYOUT_SIZE(ntk_dialog_button, 32);
-LAYOUT_FIELD(ntk_dialog_button, struct_size, 0);
-LAYOUT_FIELD(ntk_dialog_button, reserved0, 4);
-LAYOUT_FIELD(ntk_dialog_button, title, 8);
-LAYOUT_FIELD(ntk_dialog_button, key_equivalent, 16);
-LAYOUT_FIELD(ntk_dialog_button, is_default, 24);
-LAYOUT_FIELD(ntk_dialog_button, reserved1, 25);
+LAYOUT_SIZE(ntk_dialog_alert_button, 32);
+LAYOUT_FIELD(ntk_dialog_alert_button, struct_size, 0);
+LAYOUT_FIELD(ntk_dialog_alert_button, reserved0, 4);
+LAYOUT_FIELD(ntk_dialog_alert_button, title, 8);
+LAYOUT_FIELD(ntk_dialog_alert_button, key_equivalent, 16);
+LAYOUT_FIELD(ntk_dialog_alert_button, is_default, 24);
+LAYOUT_FIELD(ntk_dialog_alert_button, reserved1, 25);
 
 LAYOUT_SIZE(ntk_dialog_icon, 56);
 LAYOUT_FIELD(ntk_dialog_icon, struct_size, 0);

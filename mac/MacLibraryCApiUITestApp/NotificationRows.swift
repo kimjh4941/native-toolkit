@@ -52,7 +52,7 @@ private let stepBool: ntk_notification_bool_fn = { userData, error, _, value in
 
 private let stepStatus: ntk_notification_status_fn = { userData, error, _, status in
     let step = NotificationStep.from(userData)
-    MainActor.assumeIsolated { step?.run(error, Int32(bitPattern: status), nil) }
+    MainActor.assumeIsolated { step?.run(error, status, nil) }
 }
 
 /// The step reads the list (passed by its address); it is freed here after.

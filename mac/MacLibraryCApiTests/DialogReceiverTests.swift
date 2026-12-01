@@ -83,9 +83,9 @@ final class DialogReceiverTests: VMGatedTestCase {
     /// Each answer as the result says it, and each failure as its 11.1 value, with no result.
     func testAnswersAndFailures() {
         let answers: [(Result<DialogAnswer, DialogError>, String)] = [
-            (.success(.openPanel(paths: ["/x/a"], directory: "/x")), "error=0 system=0 kind=1 button=-1 title=nil(0) suppression=0 paths=[\"/x/a\"] directory=/x save=nil(0)"),
-            (.success(.openPanel(paths: [], directory: "")), "error=0 system=0 kind=1 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)"),
-            (.success(.savePanel(path: nil)), "error=0 system=0 kind=2 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)"),
+            (.success(.openPanel(paths: ["/x/a"], directory: "/x")), "error=0 system=0 kind=2 button=-1 title=nil(0) suppression=0 paths=[\"/x/a\"] directory=/x save=nil(0)"),
+            (.success(.openPanel(paths: [], directory: "")), "error=0 system=0 kind=2 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)"),
+            (.success(.savePanel(path: nil)), "error=0 system=0 kind=3 button=-1 title=nil(0) suppression=0 paths=[] directory= save=nil(0)"),
             (.failure(.notForeground), "error=\(NTK_DIALOG_ERROR_NOT_FOREGROUND) system=0 result=nil"),
             (.failure(.cancelledBySystem), "error=\(NTK_DIALOG_ERROR_CANCELED_BY_SYSTEM) system=0 result=nil"),
             (.failure(.invalidConfiguration("empty")), "error=\(NTK_DIALOG_ERROR_INVALID_PARAMETER) system=0 result=nil"),

@@ -127,6 +127,8 @@ final class NotificationOperationTests: VMGatedTestCase {
         let other = Handle.makeString("not a content")
         defer { ntk_string_free(other) }
         let immediate = trigger(kind: Int(NTK_NOTIFICATION_TRIGGER_IMMEDIATE))
+        // 0 is TIME_INTERVAL, as on iOS: a zero-filled trigger is an interval of 0 seconds (2026-12-01).
+        let zeroFilled = trigger(kind: 0)
         let nan = trigger(kind: Int(NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL), seconds: .nan)
         let shortRepeat = trigger(kind: Int(NTK_NOTIFICATION_TRIGGER_TIME_INTERVAL), seconds: 59.9, repeats: true)
         let longId = String(repeating: "c", count: 65)
@@ -135,11 +137,18 @@ final class NotificationOperationTests: VMGatedTestCase {
             ("show another handle", { ntk_notification_show_async(other, nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("show NaN", { ntk_notification_show_async(content, nan, probeNotificationDone, $0.userData, probeRelease) }),
             ("show a repeat below 60 s", { ntk_notification_show_async(content, shortRepeat, probeNotificationDone, $0.userData, probeRelease) }),
+            ("show zero-filled trigger", { ntk_notification_show_async(content, zeroFilled, probeNotificationDone, $0.userData, probeRelease) }),
+            ("update zero-filled trigger", {
+                ntk_notification_update_async("n1", content, zeroFilled, probeNotificationDone, $0.userData, probeRelease)
+            }),
             ("update NULL identifier", { ntk_notification_update_async(nil, content, nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("update empty identifier", { ntk_notification_update_async("", content, nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("update NULL content", { ntk_notification_update_async("n1", nil, nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("schedule NULL trigger", { ntk_notification_schedule_async(content, nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("schedule IMMEDIATE", { ntk_notification_schedule_async(content, immediate, probeNotificationDone, $0.userData, probeRelease) }),
+            ("schedule zero-filled trigger", {
+                ntk_notification_schedule_async(content, zeroFilled, probeNotificationDone, $0.userData, probeRelease)
+            }),
             ("cancel_scheduled NULL", { ntk_notification_cancel_scheduled_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("remove_delivered NULL", { ntk_notification_remove_delivered_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
             ("register_category NULL", { ntk_notification_register_category_async(nil, probeNotificationDone, $0.userData, probeRelease) }),
@@ -273,6 +282,9 @@ final class NotificationOperationTests: VMGatedTestCase {
     }
 
     func testTheStatus() {
+        // 4 and 5 are iOS's EPHEMERAL and UNKNOWN: UNSUPPORTED takes a value of its own (2026-12-01), in a signed type.
+        XCTAssertEqual(NTK_NOTIFICATION_STATUS_UNSUPPORTED, 6)
+        XCTAssertEqual(ntk_notification_authorization_status(-1), -1)
         let rows: [(NotificationAuthorizationStatus, Int)] = [(.notDetermined, Int(NTK_NOTIFICATION_STATUS_NOT_DETERMINED)),
                                                               (.denied, Int(NTK_NOTIFICATION_STATUS_DENIED)),
                                                               (.authorized, Int(NTK_NOTIFICATION_STATUS_AUTHORIZED)),

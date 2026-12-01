@@ -109,9 +109,9 @@ enum ClipboardMapping {
 
     // MARK: - Content
 
-    /// `ntk_clipboard_content`: at least one item (0 is EMPTY_CONTENT), each with at least one representation (0
+    /// `ntk_clipboard_write_content`: at least one item (0 is EMPTY_CONTENT), each with at least one representation (0
     /// is EMPTY_ITEMS) and each type once in its item.
-    static func content(_ pointer: UnsafePointer<ntk_clipboard_content>?) throws(ClipboardRejection) -> ClipboardContent {
+    static func content(_ pointer: UnsafePointer<ntk_clipboard_write_content>?) throws(ClipboardRejection) -> ClipboardContent {
         CApiLog.clipboard.debug("[content] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
         let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, reserved: []) }
         guard raw.item_count != 0 else { throw .emptyContent }
@@ -188,19 +188,21 @@ enum ClipboardMapping {
 
     // MARK: - Patterns and metadata
 
-    /// Bit by bit, in the order of the header (the order `ClipboardDetectionPattern` declares).
+    /// Bit by bit, in the order of the header: the names and bits of iOS (part 2, 6.1; 2026-12-01). They are not
+    /// in the order `ClipboardDetectionPattern` declares: EMAIL_ADDRESS comes before PHONE_NUMBER, and
+    /// SHIPMENT_TRACKING_NUMBER is last.
     static let patternBits: [(bit: UInt32, pattern: ClipboardDetectionPattern)] = [
         (UInt32(NTK_CLIPBOARD_PATTERN_PROBABLE_WEB_URL), .probableWebURL),
         (UInt32(NTK_CLIPBOARD_PATTERN_PROBABLE_WEB_SEARCH), .probableWebSearch),
         (UInt32(NTK_CLIPBOARD_PATTERN_NUMBER), .number),
-        (UInt32(NTK_CLIPBOARD_PATTERN_LINKS), .links),
-        (UInt32(NTK_CLIPBOARD_PATTERN_PHONE_NUMBERS), .phoneNumbers),
-        (UInt32(NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESSES), .emailAddresses),
-        (UInt32(NTK_CLIPBOARD_PATTERN_POSTAL_ADDRESSES), .postalAddresses),
-        (UInt32(NTK_CLIPBOARD_PATTERN_CALENDAR_EVENTS), .calendarEvents),
-        (UInt32(NTK_CLIPBOARD_PATTERN_SHIPMENT_TRACKING_NUMBERS), .shipmentTrackingNumbers),
-        (UInt32(NTK_CLIPBOARD_PATTERN_FLIGHT_NUMBERS), .flightNumbers),
-        (UInt32(NTK_CLIPBOARD_PATTERN_MONEY_AMOUNTS), .moneyAmounts),
+        (UInt32(NTK_CLIPBOARD_PATTERN_LINK), .links),
+        (UInt32(NTK_CLIPBOARD_PATTERN_EMAIL_ADDRESS), .emailAddresses),
+        (UInt32(NTK_CLIPBOARD_PATTERN_PHONE_NUMBER), .phoneNumbers),
+        (UInt32(NTK_CLIPBOARD_PATTERN_POSTAL_ADDRESS), .postalAddresses),
+        (UInt32(NTK_CLIPBOARD_PATTERN_CALENDAR_EVENT), .calendarEvents),
+        (UInt32(NTK_CLIPBOARD_PATTERN_FLIGHT_NUMBER), .flightNumbers),
+        (UInt32(NTK_CLIPBOARD_PATTERN_MONEY_AMOUNT), .moneyAmounts),
+        (UInt32(NTK_CLIPBOARD_PATTERN_SHIPMENT_TRACKING_NUMBER), .shipmentTrackingNumbers),
     ]
 
     /// 0 is EMPTY_PATTERNS and an unknown bit INVALID_PARAMETER, at the entry (part 2, 6.1).
