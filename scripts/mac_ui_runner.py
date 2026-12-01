@@ -2691,6 +2691,21 @@ def classify_reply_state(root_before, windows_before, windows_after, fields_afte
 BASELINE_PREFIX = "test_mac.baseline"
 
 
+def dated_baseline_name(name, created_at):
+    """The name the previous baseline is kept under: its createdAt in UTC to the second
+    (`<name>.2026-11-30T153012Z.json`), so that a baseline can be taken again on the same day (2026-12-02; the
+    older names kept only the date, `<name>.2026-11-30.json`, and stay as they are). A createdAt that does not
+    read as a time with its offset is `undated`. latest_baseline never takes either form."""
+    stamp = "undated"
+    try:
+        moment = datetime.datetime.fromisoformat(str(created_at).replace("Z", "+00:00"))
+        if moment.tzinfo is not None:
+            stamp = moment.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
+    except ValueError:
+        pass
+    return name[:-len(".json")] + "." + stamp + ".json"
+
+
 def baseline_name(where, os_version):
     if where not in WHERE_VALUES or not re.fullmatch(r"\d+(\.\d+)*", str(os_version)):
         raise RunnerError("a baseline name needs vm|vm26|mac and an OS version")
@@ -4270,8 +4285,7 @@ def cmd_summary(args):
             return 1
         if baseline_path.is_file():
             old = json.loads(_read(baseline_path))
-            dated = baseline_path.with_name(baseline_path.name[:-len(".json")] + "." +
-                                            str(old.get("createdAt", "undated"))[:10] + ".json")
+            dated = baseline_path.with_name(dated_baseline_name(baseline_path.name, old.get("createdAt")))
             if dated.exists():
                 return _fail(f"{dated.name} exists; not overwriting an earlier baseline")
             os.replace(baseline_path, dated)

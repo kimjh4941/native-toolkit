@@ -1611,3 +1611,7 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 ほかの口: `status`（`free` で 0、持ち主の中身で 75）、Python の `with ntk_vm_lock.held("unity-native-plugin", run_id): ...`（持てなければ `ntk_vm_lock.Busy`、`.owner` が中身）。Python が無ければ Perl の `flock($fh, LOCK_EX | LOCK_NB)` を回の間ずっと開いたまま持てば同じ排他（同じ中身を書く）。`--lock <file>` は自己テストのためだけ。
 
 `test_mac.sh` の変更: `vm_lock_take`（`main` で、選択肢の確かめと EXIT の trap の後、どの道（`run_vm_capi`・`run_vm`・`run_mac`）より前）と `vm_lock_release`（`on_exit` で VM の finish の後、私的なフォルダーを消す前）。自己テスト `scripts/tests/test_ntk_vm_lock.py`（9 件）: 持てたら進む、持てなければ止まって持ち主を出す、古い持ち主（`-9` で死んだ持ち主・手で書いた中身）は取り上げる、異常で終わっても手放す（`set -e` の失敗で trap、`kill -9 $$` で trap なし）、`test_mac.sh` の中の順（trap の後・どの道より前に持ち、finish の後に手放す）。どれも一時フォルダーの排他で、本物の `~/.tart/ntk-vm.lock` には触れない。`mac_ui_runner_mutations.py` は VM の中だけで動く決まりなので、次の VM の回で流す。
+
+### 16.12 基準の取り直しの改名（2026-12-02、親の依頼）
+
+26 の `--capi-ui --baseline` は 29 件すべて通り、前の基準との差も 0 だった。ところが、前の基準を `.<createdAt の日付>.json` に改名するとき、同じ日に取り直した `test_mac.capi-ui.baseline.vm26-26.6.2.2026-11-30.json` が既にあり、`exists; not overwriting an earlier baseline` で止まって保存されなかった。そこで `mac_ui_runner.py` の `dated_baseline_name` を直し、改名先に createdAt の UTC の時刻を秒まで入れた（例 `.2026-11-30T184501Z.json`）。サンプルの組と capi の組は同じ道を通る。時刻まで同じ名前があれば、今までどおり止まって上書きしない。既にある日付だけの名前はそのまま残る（`latest_baseline` は版の数字だけの名前しか候補にしないので、どちらの形も読まない）。自己テスト: 同じ日の 2 回目が保存できる（日付だけの名前は残る）こと、時刻まで同じなら止まること（両方の組で）と、名前の作り（UTC への変換、読めない createdAt は `undated`、`latest_baseline` が読まないこと）。

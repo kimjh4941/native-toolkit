@@ -1824,7 +1824,7 @@ class RemovedTests(unittest.TestCase):
         self.assertEqual(r.known_tests(plan, {self.KEPT: "passed"}),
                          {self.KEPT, self.OLD, f"{r.UI_TARGET}/DialogUITests/testD1_x"})
 
-    def summary(self, profile, table, current, save=True):
+    def summary(self, profile, table, current, save=True, existing=(), created="2026-11-29T00:00:00+00:00"):
         """cmd_summary of a VM run of `profile` whose previous baseline passed OLD, GONE and KEPT (unit tests) and one UI
         test; the checks of baseline_refusal but the lost and failed tests are out of the way."""
         r.apply_profile(profile)
@@ -1848,7 +1848,10 @@ class RemovedTests(unittest.TestCase):
         (folder / "environment.json").write_text(json.dumps({"os": "26.6.2"}))
         (folder / "results.jsonl").write_text("".join(json.dumps(x) + "\n" for x in records))
         baseline_path = folder / r.baseline_name("vm26", "26.6.2")
-        baseline_path.write_text(json.dumps({"createdAt": "2026-11-29T00:00:00+00:00", "results": {
+        for name in existing:
+            (folder / name).write_text("{}")
+        self.folder = folder
+        baseline_path.write_text(json.dumps({"createdAt": created, "results": {
             f"{r.UI_TARGET}/{ui_key}": "passed", self.OLD: "passed", self.GONE: "passed", self.KEPT: "passed"}}))
         if table is not None:
             self.write_table(folder, table)
@@ -1901,6 +1904,45 @@ class RemovedTests(unittest.TestCase):
                 code, out, _ = self.summary(profile, [old, gone], {self.KEPT}, save=False)
                 self.assertEqual(code, 1)
                 self.assertNotIn("allowed:", out)
+
+    def test_the_previous_baseline_is_kept_under_its_time_so_a_day_can_take_two(self):
+        """2026-12-02: the 26 VM's --capi-ui --baseline of the day stopped on the .2026-11-30.json an earlier save of
+        the same day left. The kept name now has the UTC time to the second; the old date-only names stay."""
+        old, gone = self.entry(self.OLD), self.entry(self.GONE, kind="removed", replacement=None)
+        for profile in ("sample", "capi"):
+            with self.subTest(profile=profile):
+                r.apply_profile(profile)
+                name = r.baseline_name("vm26", "26.6.2")[:-len(".json")]
+                code, out, _ = self.summary(profile, [old, gone], {self.KEPT}, existing=(f"{name}.2026-11-30.json",),
+                                            created="2026-11-30T18:45:01+00:00")
+                self.assertEqual(code, 0, out)
+                self.assertIn(f"[baseline] the previous baseline is kept as {name}.2026-11-30T184501Z.json", out)
+                self.assertTrue((self.folder / f"{name}.2026-11-30.json").is_file(), "the date-only name stays")
+                self.assertIn("[baseline] saved", out)
+                # The same second already kept: stopped, nothing overwritten, the baseline as it was.
+                code, out, saved = self.summary(profile, [old, gone], {self.KEPT},
+                                                existing=(f"{name}.2026-11-30T184501Z.json",),
+                                                created="2026-11-30T18:45:01+00:00")
+                self.assertEqual(code, 1)
+                self.assertIn(f"{name}.2026-11-30T184501Z.json exists; not overwriting an earlier baseline", self.err.getvalue() + out)
+                self.assertEqual(saved["createdAt"], "2026-11-30T18:45:01+00:00")
+                self.assertEqual((self.folder / f"{name}.2026-11-30T184501Z.json").read_text(), "{}")
+
+    def test_the_kept_name_of_a_baseline(self):
+        base = "test_mac.capi-ui.baseline.vm26-26.6.2.json"
+        self.assertEqual(r.dated_baseline_name(base, "2026-11-30T18:45:01+00:00"),
+                         "test_mac.capi-ui.baseline.vm26-26.6.2.2026-11-30T184501Z.json")
+        self.assertEqual(r.dated_baseline_name(base, "2026-12-01T09:00:00+09:00"),
+                         "test_mac.capi-ui.baseline.vm26-26.6.2.2026-12-01T000000Z.json", "UTC")
+        self.assertEqual(r.dated_baseline_name(base, "2026-11-30T15:30:12Z"),
+                         "test_mac.capi-ui.baseline.vm26-26.6.2.2026-11-30T153012Z.json")
+        for bad in (None, "", "yesterday", "2026-11-30T00:00:00"):
+            self.assertEqual(r.dated_baseline_name(base, bad), "test_mac.capi-ui.baseline.vm26-26.6.2.undated.json", bad)
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("test_mac.baseline.vm26-26.6.2.json", "test_mac.baseline.vm26-26.6.2.2026-11-30T184501Z.json",
+                         "test_mac.baseline.vm26-26.6.2.2026-11-30.json"):
+                (pathlib.Path(d) / name).write_text("{}")
+            self.assertEqual(r.latest_baseline(d, "vm26").name, "test_mac.baseline.vm26-26.6.2.json")
 
     def test_each_profile_reads_its_own_table(self):
         self.assertEqual(r.removed_table_name(), "test_mac.baseline.removed.json")
