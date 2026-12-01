@@ -134,6 +134,47 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([step for step in steps if step[1] == "hardened"],
                          [("refusal", "hardened", "arm64"), ("refusal", "hardened", "x86_64")])
 
+    def test_the_team_signed_variant_runs_before_the_refusal(self):
+        # team-sign's variant (the positive case of Library Validation) is a variant that runs, when it is there.
+        with tempfile.TemporaryDirectory() as work:
+            app = pathlib.Path(work) / "dd-hardened-team/Build/Products/Release/MacLibraryCApiSmoke.app"
+            app.mkdir(parents=True)
+            steps = self.plan("--work", work)
+        kinds = [step[0] for step in steps]
+        self.assertLess(steps.index(("load", "hardened-team", "arm64")), steps.index(("gui", "hardened-team", "arm64")))
+        self.assertLess(steps.index(("gui", "hardened-team", "x86_64")), kinds.index("refusal"))
+        self.assertNotIn(("load", "hardened-team", "arm64"), self.plan())
+
+    def test_team_sign_needs_a_build_and_an_identity_by_its_hash(self):
+        with tempfile.TemporaryDirectory() as work:
+            finished = run("team-sign", "--work", work)
+            self.assertEqual(2, finished.returncode)
+            self.assertIn("no summary-build.txt", finished.stderr)
+            (pathlib.Path(work) / "summary-build.txt").write_text("== built\n")
+            env = {key: value for key, value in os.environ.items() if key != "NTK_SMOKE_SIGN_IDENTITY"}
+            for identity in (None, "Apple Development: someone", "abc"):
+                with self.subTest(identity=identity):
+                    if identity is not None:
+                        env["NTK_SMOKE_SIGN_IDENTITY"] = identity
+                    finished = run("team-sign", "--work", work, env=env)
+                    self.assertEqual(2, finished.returncode)
+                    self.assertIn("40 hex digits", finished.stderr)
+            self.assertEqual(["summary-build.txt"], os.listdir(work))
+
+    def test_team_sign_writes_no_team_or_certificate(self):
+        runner = RUNNER.read_text()
+        body = runner[runner.index("team_sign() {"):]
+        body = body[:body.index("\n}\n")]
+        facts = runner[runner.index("signature_facts() {"):]
+        facts = facts[:facts.index("\n}\n")]
+        self.assertNotIn("Authority", facts.replace("Never the Authority", ""))
+        self.assertIn('echo "Team=set"', facts)
+        self.assertNotIn('echo "${team}"', body)
+        # The identity is only checked for its form and given to codesign: never printed or written.
+        self.assertEqual(2, body.count("${identity}"))
+        self.assertIn('--sign "${identity}"', body)
+        self.assertIn('"hardened-team same Team: yes"', body)
+
     def test_an_unknown_architecture(self):
         self.assertEqual(2, run("plan", "--arch", "ppc").returncode)
 

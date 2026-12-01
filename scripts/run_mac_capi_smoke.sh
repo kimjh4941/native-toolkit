@@ -9,6 +9,7 @@ set -euo pipefail
 #   ./scripts/run_mac_capi_smoke.sh run --work <folder> [--arch arm64|x86_64|both]        (in the VM only)
 #   ./scripts/run_mac_capi_smoke.sh panel-share --work <folder> [--variant <name>]         (in the VM only)
 #   DEVELOPER_DIR=<Xcode 26.3>/Contents/Developer ./scripts/run_mac_capi_smoke.sh interface --dist <folder> --work <new folder>
+#   NTK_SMOKE_SIGN_IDENTITY=<sha1> ./scripts/run_mac_capi_smoke.sh team-sign --work <folder>               (host, once, approved)
 #
 #   build        on the host, with the Xcode DEVELOPER_DIR names (part 2, 12.5: 26.6, the one that builds
 #                the distributable, and 26.3, the lowest a user may have; this script never switches Xcode).
@@ -50,8 +51,14 @@ set -euo pipefail
 #   sandbox                App Sandbox (user-selected files read-only)              expected to run
 #   sandbox-hardened-dlv   App Sandbox and Hardened Runtime with disable-library-validation
 #                                                                                   expected to run
-# The positive case of Library Validation (the app and the frameworks signed by the same Team) needs a signing
-# certificate, which this script never uses: it is not built here (see the TB-9 notes).
+# The positive case of Library Validation (the app and the frameworks signed by the same Team): "team-sign --work
+# <folder>" copies the hardened variant's app to the variant hardened-team and signs its two frameworks and the app
+# again, with Hardened Runtime, with the identity NTK_SMOKE_SIGN_IDENTITY names (the 40 hex digits of its SHA-1, as
+# "security find-identity" lists it; never the name). Only with the user's own approval, once: it uses a key of
+# the keychain, and the keychain may ask the user (the script waits up to 10 minutes and never answers for them).
+# It checks codesign --verify --deep --strict and that the app and both frameworks carry one and the same Team,
+# writing only "same Team: yes" or "no": never the Team ID, the certificate's name or its fingerprint. "run" then
+# runs hardened-team like the variants that run (expected: it loads and its steps pass, Library Validation on).
 #
 # What "build" checks per variant: the app is arm64 and x86_64; it embeds exactly MacLibrary.framework and
 # MacLibraryCApi.framework, both with their links (Versions/Current); its own binary needs no Swift library,
@@ -76,7 +83,7 @@ VARIANTS=(plain hardened hardened-dlv sandbox sandbox-hardened-dlv)
 LAUNCH_SECONDS="${NTK_SMOKE_LAUNCH_SECONDS:-120}"
 
 usage() {
-  sed -n '4,68p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '4,75p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 COMMAND="${1:-}"
@@ -469,9 +476,13 @@ refusal_step() {
 # load, then its steps), and the hardened variant's refusal last of all (review of the 26 VM's run). "plan" prints
 # it without running anything.
 step_plan() {
-  local variant arch
+  local variant arch variants=("${VARIANTS[@]}")
+  # The positive case of Library Validation, when team-sign made it in this --work folder.
+  if [[ -n "${WORK}" && -d "$(app_path hardened-team)" ]]; then
+    variants+=(hardened-team)
+  fi
   echo "gate plain -"
-  for variant in "${VARIANTS[@]}"; do
+  for variant in "${variants[@]}"; do
     [[ "${variant}" == "hardened" ]] && continue
     for arch in "$@"; do
       echo "load ${variant} ${arch}"
@@ -481,6 +492,93 @@ step_plan() {
   for arch in "$@"; do
     echo "refusal hardened ${arch}"
   done
+}
+
+# ---- team-sign (host, once, with the user's approval) -------------------------------------------------------------
+
+# A signature's facts that may be written down: the identifier, the format, the CodeDirectory flags, the kind of
+# signature and whether a Team is set. Never the Authority (the certificate's name) or the Team ID.
+signature_facts() {
+  local text=$1
+  grep -E '^(Identifier|Format|CodeDirectory)' <<<"${text}" || true
+  if grep -q '^Signature=adhoc$' <<<"${text}"; then echo "Signature=adhoc"; else echo "Signature=certificate"; fi
+  if grep -q '^TeamIdentifier=not set$' <<<"${text}" || ! grep -q '^TeamIdentifier=' <<<"${text}"; then
+    echo "Team=not set"
+  else
+    echo "Team=set"
+  fi
+}
+
+team_sign() {
+  if [[ -z "${WORK}" || ! -f "${WORK}/summary-build.txt" ]]; then
+    echo "Error: --work must be a folder that build made (no summary-build.txt)." >&2
+    exit 2
+  fi
+  local identity="${NTK_SMOKE_SIGN_IDENTITY:-}"
+  if [[ ! "${identity}" =~ ^[0-9A-F]{40}$ ]]; then
+    echo "Error: set NTK_SMOKE_SIGN_IDENTITY to the 40 hex digits of the signing identity (security find-identity -v -p codesigning)." >&2
+    exit 2
+  fi
+  local source destination records="${WORK}/records/hardened-team" fw text status=0 team="" teams=() part
+  source="$(app_path hardened)"
+  destination="$(app_path hardened-team)"
+  if [[ ! -d "${source}" ]]; then
+    echo "Error: the hardened variant is not built in ${WORK}." >&2
+    exit 2
+  fi
+  rm -rf "${WORK}/dd-hardened-team"
+  mkdir -p "$(dirname -- "${destination}")" "${records}"
+  ditto "${source}" "${destination}"
+  # Inside out: the frameworks first, then the app with Hardened Runtime (Library Validation on), no
+  # disable-library-validation. A keychain prompt waits for the user; the alarm ends a wait of 10 minutes.
+  for part in "${destination}/Contents/Frameworks/MacLibrary.framework" "${destination}/Contents/Frameworks/MacLibraryCApi.framework" \
+      "${destination}"; do
+    local options=()
+    [[ "${part}" == "${destination}" ]] && options=(--options runtime)
+    status=0
+    LAUNCH_SECONDS=600 with_alarm codesign --force --sign "${identity}" --timestamp=none ${options[@]+"${options[@]}"} "${part}" \
+      > "${records}/sign.log" 2>&1 || status=$?
+    if [[ "${status}" -ne 0 ]]; then
+      record FAIL "hardened-team signed" "codesign ended with status ${status}$([[ "${status}" -eq 142 ]] && echo " (no answer to the keychain in 10 minutes)")"
+      break
+    fi
+  done
+  rm -f "${records}/sign.log"
+  if [[ "${status}" -eq 0 ]]; then
+    record PASS "hardened-team signed"
+    if codesign --verify --deep --strict "${destination}" > /dev/null 2>&1; then
+      record PASS "hardened-team codesign --verify --deep --strict"
+    else
+      record FAIL "hardened-team codesign --verify --deep --strict" "it does not verify"
+    fi
+    for part in app MacLibrary MacLibraryCApi; do
+      if [[ "${part}" == app ]]; then fw="${destination}"; else fw="${destination}/Contents/Frameworks/${part}.framework"; fi
+      text="$(codesign -dv --verbose=4 "${fw}" 2>&1 || true)"
+      signature_facts "${text}" > "${records}/${part}-signature.txt"
+      teams+=("$(sed -n 's/^TeamIdentifier=//p' <<<"${text}")")
+    done
+    team="${teams[0]}"
+    if [[ -n "${team}" && "${team}" != "not set" && "${teams[1]}" == "${team}" && "${teams[2]}" == "${team}" ]]; then
+      record PASS "hardened-team same Team: yes" "the app and both frameworks"
+    else
+      record FAIL "hardened-team same Team: no" "the app and the frameworks do not carry one Team"
+    fi
+    text="$(codesign -dv --verbose=4 "${destination}" 2>&1 || true)"
+    if codesign -d --entitlements - --xml "${destination}" > "${records}/entitlements.plist" 2> /dev/null \
+        && [[ ",$(grep -E '^CodeDirectory' <<<"${text}" | sed -E 's/.*flags=0x[0-9a-f]+\(([^)]*)\).*/\1/')," == *",runtime,"* ]] \
+        && [[ "$(entitlement_value "${records}/entitlements.plist" com.apple.security.cs.disable-library-validation)" != "true" ]]; then
+      record PASS "hardened-team Hardened Runtime on, no disable-library-validation"
+    else
+      record FAIL "hardened-team Hardened Runtime on, no disable-library-validation" "see records/hardened-team"
+    fi
+  fi
+  unset teams team
+  {
+    echo "== macOS C ABI smoke team-sign (the positive case of Library Validation)"
+    for line in "${SUMMARY[@]}"; do
+      echo "  ${line}"
+    done
+  } | tee "${WORK}/summary-team-sign.txt"
 }
 
 # The app's own gate refuses without the runner's word: run without NTK_HOST, it ends with status 3 before it
@@ -626,6 +724,7 @@ case "${COMMAND}" in
   run) run_all ;;
   panel-share) panel_share ;;
   vm-check) vm_gate; echo "the VM gate holds" ;;
+  team-sign) team_sign ;;
   plan)
     _archs_text="$(run_archs)" || exit 2
     read -r -a _archs <<<"${_archs_text}"

@@ -835,6 +835,17 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 - 照合: `check_mac_dist.py 1.15.0` 20 項目すべて OK、`check_c_abi_contract_mac.py --require-compile --require-complete --library <dist の capi> --architectures arm64,x86_64` FAIL 0（104 の記号、2 つの arch）、組んだ Mac のパス 0 件・許さない link 0 件。smoke の `build`（26.6・26.3）55 項目すべて PASS・警告 0、`interface`（26.3）4 項目 PASS
 - **決め: dist の mac のバイナリのファイルのモードは、ビルドの出力のまま（実行できる Mach-O は 100755）**。理由: `unity-native-plugin` の側も 100755 で持ち、向こうの記録の「ファイルのモードだけが違い木のハッシュが一致しない」を起こさないため（親の決め）
 
+### 13.15 同じ Team の正の例（Library Validation が効いたまま読み込める。2026-12-01）
+
+- 利用者が、この Mac の Apple Development の証明書を 1 回だけ使うことを許した（親から）。署名し直すのは scratchpad の写しだけで、`dist/` には触れない
+- **ランナーに足したもの**: `team-sign --work <場所>`（ホストで 1 回、許可を得て）。`hardened` の app を変種 `hardened-team` に写し、中の 2 つの framework、次に app（Hardened Runtime、`disable-library-validation` なし）を、`NTK_SMOKE_SIGN_IDENTITY`（`security find-identity` の SHA-1 の 40 桁。名前は使わない）の証明書で署名し直す。鍵束の確認は利用者が答える（スクリプトは 10 分まで待ち、自分では答えない）。`codesign --verify --deep --strict` と、app と 2 つの framework が同じ Team を持つことを確かめ、記録には「同じ Team：はい／いいえ」と、署名の種類・Team の有無だけを書く（Team ID・証明書の名前・指紋は書かない）。`run` は `hardened-team` があれば、走る変種として load と steps を流す（拒否の段より前）。自己テスト 3 件（順番、識別の形と build の無い場所を断る、Team と証明書を書かない）
+- **止まったこと**: この Mac の鍵束に、**有効な code signing の identity が無い**。`security find-identity -p codesigning` の 4 つはどれも Apple Development で、1 つは失効（revoked）、3 つは期限切れ（expired）。有効なものだけの一覧は 0 件。そのため署名し直しはしていない（鍵は使っていない）。作業の場所（`hardened` を含む 5 つの変種、26.6、`dist/1.15.0` に対して組んだ物。55 項目すべて PASS）は scratchpad にある
+- 続けるには（利用者に尋ねる事項）: Xcode の Settings → Accounts で、利用者の Apple アカウントの Apple Development の証明書を作り直す（利用者の操作）。作り直した後は、次の手順で続けられる
+  1. ホスト: `NTK_SMOKE_SIGN_IDENTITY=<有効な Apple Development の SHA-1> scripts/run_mac_capi_smoke.sh team-sign --work <作業の場所>`（鍵束の確認が出たら利用者が「許可」を押す）。`summary-team-sign.txt` が「signed」「verify」「same Team: yes」「Hardened Runtime on, no disable-library-validation」の 4 つとも PASS
+  2. 作業の場所を、`test_mac.sh` の資格を通った VM に `tar` を `ssh` に流す形で渡す（13.7 の 2）
+  3. VM: `bash run_mac_capi_smoke.sh run --work <作業の場所>`。期待: `hardened-team` の arm64・x86_64 の「loads」と「steps」が PASS（同じ Team なので Library Validation が通す）、`hardened` の拒否も PASS。`plan --work <作業の場所>` で順番を先に見られる
+- 確かめない場合は、DoD の「確かめない範囲」に「同じ Team の正の例（有効な証明書が無い）」と書く（13.8 の 1）
+
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
 対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
