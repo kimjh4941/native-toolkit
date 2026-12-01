@@ -41,6 +41,9 @@
 #                       check, notification preparation, records, button coverage, summary); only the profile differs
 #                       (mac_ui_runner.py --profile capi): its target, scheme, app, trusted files and tables. Built with
 #                       the VM's Xcode 26.6 (as --capi). No unit test, no --feature, --qualification or --skip-unit
+# The VMs are shared with unity-native-plugin: every run holds the lock of the shared VMs (~/.tart/ntk-vm.lock,
+# scripts/ntk_vm_lock.py) from before it touches a VM to its end, and stops at once, showing the holder, when
+# another run holds it.
 set -euo pipefail
 
 # The VM half's prelude (review v1: Codex A-1, Claude B-1; v2: Codex A-1). Before anything else, in
@@ -1187,6 +1190,38 @@ PY
   return "${code}"
 }
 
+# The lock of the shared VMs (scripts/ntk_vm_lock.py; macos-c-abi stage 2 working notes 16.11): unity-native-plugin
+# drives the same two VMs, and a run logs in, stops xcodebuild and clears notification records there. The helper
+# holds flock(2) on ~/.tart/ntk-vm.lock for the whole run, from before the first tart or ssh to after the VM's
+# finish; the kernel lets it go however the helper ends, and the helper ends when this shell is gone. Refused:
+# the holder is shown and the run stops before it starts, boots or logs into anything. No signal is sent: the
+# helper answers in a file and stops on a stop file, as the waiter of this Mac's runs does.
+vm_lock_take() {
+  local answer="${PRIVATE}/vm-lock.answer" waited=0
+  VM_LOCK_STOP="${PRIVATE}/vm-lock.stop"
+  python3 -I -B "${ROOT_DIR}/scripts/ntk_vm_lock.py" hold --repo native-toolkit --run-id "${RUN_ID}" --pid "$$" \
+    --answer "${answer}" --stop "${VM_LOCK_STOP}" &
+  VM_LOCK_PID=$!
+  while [[ ! -s "${answer}" ]]; do
+    waited=$((waited + 1))
+    [[ "${waited}" -le 150 ]] || fail "the lock of the shared VMs did not answer in 30 seconds"
+    sleep 0.2
+  done
+  if [[ "$(cat "${answer}")" != held ]]; then
+    wait "${VM_LOCK_PID}" 2>/dev/null || true
+    VM_LOCK_PID=""
+    fail "the shared VMs are in use by another run (above); nothing was started or logged into"
+  fi
+  echo "[vm-lock] held for ${RUN_ID}"
+}
+
+vm_lock_release() {
+  [[ -n "${VM_LOCK_PID}" ]] || return 0
+  : > "${VM_LOCK_STOP}"
+  wait "${VM_LOCK_PID}" 2>/dev/null || true
+  VM_LOCK_PID=""
+}
+
 # The one EXIT trap of a run (set in main).
 on_exit() {
   local code=$?
@@ -1198,6 +1233,8 @@ on_exit() {
     VM_FINISHED=1
     vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" 2>/dev/null | grep '^NTK-VM' | sed 's/^/  /' || true
   fi
+  # After the VM's finish: the lock covers everything this run did in a VM.
+  vm_lock_release
   rm -rf "${PRIVATE}"
   exit "${code}"
 }
@@ -1300,6 +1337,7 @@ main() {
   SCAN_ROOT="${TMPDIR:-/tmp}"; SCAN_ROOT="${SCAN_ROOT%/}"
   PRIVATE="$(umask 077; mktemp -d "${SCAN_ROOT}/ntk-test-mac-private.XXXXXX")"
   MAC_TMP=""; MAC_WAITER=""; VM_UUID=""; VM_BOOT=""; VM_SESSION=""; VM_IP=""; VM_FINISHED=0
+  VM_LOCK_PID=""; VM_LOCK_STOP=""
   trap on_exit EXIT
   trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
   # A run killed without its trap leaves its private folder; the next run removes the ones whose owner (the
@@ -1314,6 +1352,8 @@ main() {
   RESULTS="${OUT}/results.jsonl"
   : > "${RESULTS}"
   echo "[run] ${RUN_ID} (${WHERE})"
+  # Every way below uses a VM (this Mac's enumerates in the macOS 15 VM): the lock first (16.11).
+  vm_lock_take
   if [[ "${CAPI}" == 1 ]]; then
     CAPI_RESULTS="${OUT}/capi-results.jsonl"
     : > "${CAPI_RESULTS}"

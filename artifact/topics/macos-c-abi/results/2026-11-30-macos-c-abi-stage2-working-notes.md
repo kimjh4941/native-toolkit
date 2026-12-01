@@ -1581,3 +1581,33 @@ host から 5 秒おきに VM の中を見た。
 
 - `ntk_clipboard_cancel_load` を `ntk_clipboard_cancel_detection` に改名した（iOS の同じ名前は `load_item_async` の読み込みを取り消し、macOS は検出を取り消す。AP-5）。名前は他の OS の `ntk_<機能>_cancel_<相手>` に倣った。宣言と振る舞いは変えていない。ヘッダー・受け口・`ClipboardListenerTests`・`ThreadContractTests`（104 関数の表）・`test_check_manual_c_examples_mac.py` の素材・第 2 部（8.1、5 章の表、16 章、17.6、付録 A）。smoke と番号の表は名前を持たないので変わらない
 - **段階 3 への申し送り**: `ntk_clipboard_check_foreground_change_async` の scope の最初の確かめは macOS 1・iOS 0（`MacLibrary` の `ClipboardChangeTracker.hasChanged` の決め。変化の監視と共有）。揃えるには `MacLibrary` を変える（監査表の取り直しが要る）ので、今は第 2 部 16 章の違いに残す
+
+### 16.10 Codex のレビュー v1 の直し（2026-12-01、`5b6b43ff` の後。親の判定: A-1 は致命的でない、直して閉じる）
+
+- **A-1（通知の入力の約束の違い）**: `ntk_notification_content_set_category(content, "")` を、iOS と同じく category を外して `NONE` にした（試験 `testTheEmptyCategoryTakesItOff`）。`MacLibrary` が持つ入力の制限（題の空と長さ、id の文字種と長さ、本文の長さ、category の id の 65 文字以上、`remove_category_async` の 65 文字以上）は揃えずに残し、第 2 部 16 章の新しい節「同じ名前で同じ意味だが、入力の制限が OS で違うもの」の表（macOS と iOS の値）・公開ヘッダーの Doxygen・17.6 に書いた。16 章の「揃えた」の言い切りはこの節を指す形に直した。今ある拒否の試験には「macOS の制限として残す」の注を付けた
+- **B-1（照合の穴）**: `check_shared_names` が OS ごとの必須の公開ヘッダーの一覧（表の `CROSS_OS` の 3 つ目。iOS 5、Android 6、Windows 4）を持ち、1 つでも欠ける・読めなければ `cross` が落ちる。自己テストに Windows の `Dialog.h` だけ・iOS の `Share.h` だけを欠けさせる壊し方を足した
+
+### 16.11 共有の VM の排他（2026-12-01、親の依頼。unity-native-plugin からの連絡）
+
+unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を自分の実行役（`verify_unity_mac.sh`）で使い始める。`test_mac.sh` は `tart ip` で乗り、VM の xcodebuild を `pkill -x` で止め、自分のアプリ以外の通知の記録を消すので、両方が同時に乗ると互いを壊す。そこで、この Mac に共有の排他を 1 つ置いた。英語の同じ仕様が `scripts/README.md` の「The lock of the shared VMs」にある（向こうへはそれを送る）。
+
+| 項目 | 決まり |
+|---|---|
+| 名前と置き場所 | `~/.tart/ntk-vm.lock`（`~` はアカウントのホーム（`pwd`）。`$HOME` ではない）。最初に持つ側が `0600` で作る（フォルダーは `0700`） |
+| 排他 | そのファイルへの `flock(2)` の `LOCK_EX \| LOCK_NB`。VM を使う間ずっと、1 つのプロセスが持つ。macOS に `flock(1)` は無いが、Python の `fcntl.flock` と Perl の `flock` は `flock(2)` |
+| 中身 | 排他を持った後に持ち主が書く、JSON の 1 行: `{"pid": 123, "repo": "native-toolkit", "runId": "20261201T140000Z-a1b2c3", "started": "2026-12-01T14:00:00Z", "version": 1}`。`repo` は名前（`[A-Za-z0-9._-]{1,64}`）でパスではない。`runId` は `[A-Za-z0-9._:-]{1,80}`、`started` は UTC。手放すときに空にする |
+| 誰が持つか | `flock` だけで決まる。中身は、断られた側に持ち主を見せるためだけで、判断には使わない |
+| 古い持ち主 | 生じない: 持つプロセスがどう終わっても（exit・シグナル・`kill -9`）カーネルが `flock` を外す。`-9` で死んだ持ち主の中身は残るが意味が無く、次の持ち主が上書きする |
+| 断られたら | VM を起こさず・乗らず・止めず、持ち主（中身）を出して止まる |
+| 持つ範囲 | 最初の `tart`・`ssh` の前から、VM の後始末（finish）の後まで（`--capi`・`--capi-ui`・単体・UI・基準、この Mac の回も VM で列挙するので含む）。どう終わっても EXIT の trap で手放す |
+
+持ち方（シェル。bash 3.2 でよい）: `scripts/ntk_vm_lock.py`（Python 3 の標準ライブラリだけ。そのまま写してよい）を裏で起こす。
+
+1. `python3 -I -B ntk_vm_lock.py hold --repo <名前> --run-id <id> --pid $$ --answer <file> --stop <file> &`
+2. 答えのファイルが中身を持つまで待つ（期限つき）。`held` なら進む。`busy` なら `wait` して止まる（持ち主は補助が stderr に出す。終了コード 75）
+3. EXIT の trap で、VM の後始末の後に停止のファイルを作り、`wait` する（PID の番号にシグナルを送らない。`test_mac.sh` はこの Mac で番号にシグナルを送らない決まりがある）
+4. trap が走らずにシェルが死んでも、補助は `--pid` のプロセスが消えたこと（または親が変わったこと）に 0.5 秒以内に気づいて手放す。補助が死ねばカーネルが外す
+
+ほかの口: `status`（`free` で 0、持ち主の中身で 75）、Python の `with ntk_vm_lock.held("unity-native-plugin", run_id): ...`（持てなければ `ntk_vm_lock.Busy`、`.owner` が中身）。Python が無ければ Perl の `flock($fh, LOCK_EX | LOCK_NB)` を回の間ずっと開いたまま持てば同じ排他（同じ中身を書く）。`--lock <file>` は自己テストのためだけ。
+
+`test_mac.sh` の変更: `vm_lock_take`（`main` で、選択肢の確かめと EXIT の trap の後、どの道（`run_vm_capi`・`run_vm`・`run_mac`）より前）と `vm_lock_release`（`on_exit` で VM の finish の後、私的なフォルダーを消す前）。自己テスト `scripts/tests/test_ntk_vm_lock.py`（9 件）: 持てたら進む、持てなければ止まって持ち主を出す、古い持ち主（`-9` で死んだ持ち主・手で書いた中身）は取り上げる、異常で終わっても手放す（`set -e` の失敗で trap、`kill -9 $$` で trap なし）、`test_mac.sh` の中の順（trap の後・どの道より前に持ち、finish の後に手放す）。どれも一時フォルダーの排他で、本物の `~/.tart/ntk-vm.lock` には触れない。`mac_ui_runner_mutations.py` は VM の中だけで動く決まりなので、次の VM の回で流す。

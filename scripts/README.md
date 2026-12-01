@@ -219,7 +219,7 @@ a simulator it found shut down.
 
 | Script | Runs |
 |---|---|
-| `test_mac.sh` | The macOS unit tests and the sample's UI tests, in the qualified tart VM (`--where vm`) or, after the user approved the list, on this Mac (`--where mac`). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29) |
+| `test_mac.sh` | The macOS unit tests and the sample's UI tests, in the qualified tart VM (`--where vm`) or, after the user approved the list, on this Mac (`--where mac`). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29). Every run holds the lock of the shared VMs (`ntk_vm_lock.py`; [below](#the-lock-of-the-shared-vms)) and stops at once when another run holds it |
 | `test_mac.baseline.<vm\|mac>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (an earlier one is kept with its date) |
 | `test_mac.baseline.removed.json` | The tests removed on purpose since the previous baseline (renamed, moved, or deleted with what they tested): each with its reason, its replacement and the commit that removed it. Only `--baseline` reads it, and only these tests may be missing from the new run; a listed test that is still in the tree, or any error of the file, refuses the save (`test_mac.capi-ui.baseline.removed.json` for `--capi-ui`) |
 
@@ -295,6 +295,49 @@ reports SKIP without it, unless `--require-compile` is given.
 `publish_docs.sh` also moves `docs/latest/`, so it belongs to a release rather
 than to day-to-day work. The workflows that call these two are
 `agent-rules/workflows/write-manual/` and `.../verify-manual/`.
+
+## The lock of the shared VMs
+
+The two tart VMs (`ntk-macos-15-new`, `ntk-macos-26`) are driven by this repository
+(`test_mac.sh`) and by unity-native-plugin (`verify_unity_mac.sh`). A run logs in with
+`tart ip`, stops the VM's `xcodebuild` with `pkill -x` and clears other apps'
+notification records, so two runs at once break each other. Whoever starts, boots,
+logs into or stops one of the VMs holds one lock for the whole time.
+
+| Item | Rule |
+|---|---|
+| Name and place | `~/.tart/ntk-vm.lock`, `~` the account's home (`pwd`), not `$HOME`. Created `0600` (its folder `0700`) by the first holder. |
+| The lock | `flock(2)` `LOCK_EX \| LOCK_NB` on that file, held by one process for as long as the run uses a VM. macOS has no `flock(1)`: Python's `fcntl.flock` and Perl's `flock` are `flock(2)`. |
+| Contents | One JSON object and a newline, written by the holder after it got the lock: `{"pid": 123, "repo": "native-toolkit", "runId": "20261201T140000Z-a1b2c3", "started": "2026-12-01T14:00:00Z", "version": 1}`. `repo` is a name (`[A-Za-z0-9._-]{1,64}`), never a path; `runId` is `[A-Za-z0-9._:-]{1,80}`; `started` is UTC. The holder empties the file when it lets go. |
+| Who holds it | Only the flock decides. The contents say who holds it, for the message of the one refused; they are never read to decide. |
+| A stale holder | None can exist: the kernel releases a flock when the process holding it ends in any way (exit, a signal, `kill -9`). Contents left by a holder killed with `-9` mean nothing, and the next holder overwrites them. |
+| Refused | Do not start, boot, log into or stop a VM. Show the holder (the contents) and stop. |
+| How long | From before the first `tart` or `ssh` to after the VM's finish (`--capi`, `--capi-ui`, the unit and UI runs, the baseline, and this Mac's runs, which enumerate in the macOS 15 VM). Let go on every exit (an EXIT trap). |
+
+`ntk_vm_lock.py` (Python 3, standard library only; copy it as it is) holds it for a shell:
+
+```bash
+answer="${PRIVATE}/vm-lock.answer"; stop="${PRIVATE}/vm-lock.stop"
+python3 -I -B ntk_vm_lock.py hold --repo unity-native-plugin --run-id "${RUN_ID}" --pid "$$" \
+  --answer "${answer}" --stop "${stop}" &
+lock_pid=$!
+trap ': > "${stop}"; wait "${lock_pid}" 2>/dev/null || true' EXIT   # let go after the VM's finish
+until [[ -s "${answer}" ]]; do sleep 0.2; done                     # with a timeout in real use
+[[ "$(cat "${answer}")" == held ]] || { wait "${lock_pid}" || true; echo "the VMs are in use" >&2; exit 1; }
+# ... start, boot, log into and stop the VMs ...
+```
+
+- `hold` writes `held` to the answer file (whole, by a rename) once it has the lock, or
+  `busy` with the holder on stderr and exits 75 at once. Held, it lets go when the stop file
+  exists, when the process `--pid` is gone or its own parent changes (the shell was killed
+  without its trap), or on TERM, INT or HUP.
+- `status` prints `free` (exit 0) or the holder's contents (exit 75).
+- From Python: `with ntk_vm_lock.held("unity-native-plugin", run_id): ...` raises
+  `ntk_vm_lock.Busy` (its `.owner` is the contents) when another holds it.
+- Without Python, Perl's `flock($fh, LOCK_EX | LOCK_NB)` on the same file, kept open by a
+  process for the whole run, is the same lock; it must write the same contents.
+
+`--lock <file>` names another file, for self-tests only (`tests/test_ntk_vm_lock.py`).
 
 ## Other entries
 
