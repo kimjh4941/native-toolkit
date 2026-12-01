@@ -846,6 +846,30 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
   3. VM: `bash run_mac_capi_smoke.sh run --work <作業の場所>`。期待: `hardened-team` の arm64・x86_64 の「loads」と「steps」が PASS（同じ Team なので Library Validation が通す）、`hardened` の拒否も PASS。`plan --work <作業の場所>` で順番を先に見られる
 - 確かめない場合は、DoD の「確かめない範囲」に「同じ Team の正の例（有効な証明書が無い）」と書く（13.8 の 1）
 
+#### VM での確かめ（2026-12-01）
+
+- **組んだ物**: 親がこの Mac で `team-sign` を済ませた作業の場所を使った（26.6 で組んだ物。`summary-team-sign.txt` は「signed」「verify」「same Team: yes」「Hardened Runtime on, no disable-library-validation」の 4 つとも PASS）。
+- **流し方**:
+  - 作業の場所を、VM に `tar` を `ssh` に流す形で渡した。
+  - HEAD（`3f0f2fe0`）の `run_mac_capi_smoke.sh` で、`NTK_HOST=vm bash run_mac_capi_smoke.sh run --work <場所>`（`--arch both`）を流した。
+  - 順番は `plan` のとおり: 関門 → 4 つの変種 → `hardened-team` → 最後に `hardened` の拒否。
+
+| VM | 結果 |
+|---|---|
+| 26（26.6.2） | 23 項目すべて PASS（exit 0） |
+| 15（15.8.3） | 23 項目すべて PASS（exit 0） |
+
+- **`hardened-team`**: arm64 と Rosetta の x86_64 の両方で、「loads」と「steps」（16 steps）が PASS。Hardened Runtime と Library Validation が効いたまま、same Team: yes の framework を読み込めた。
+- **最後の `hardened`（ad-hoc）**: arm64・x86_64 とも、Library Validation で拒まれた（status 134、期待どおり）。
+- **ほかの項目**: 始めの「the app's gate refuses without NTK_HOST」と、`plain`・`hardened-dlv`・`sandbox`・`sandbox-hardened-dlv` の arch ごとの「loads」「steps」も PASS。
+- `ENV` は出なかった。
+- 記録と報告には、Team ID・証明書の名前・指紋は書いていない。VM から読んだのは PASS/FAIL の行だけ。
+- **片づけ**:
+  - smoke が起こした Problem Reporter を閉じ、smoke の crash の記録と、VM に渡した作業の場所を消した。
+  - 26 は、片づけのスクリプトが無くなっていたため、一度止めた後にもう一度起動して片づけた。Problem Reporter は再起動で閉じていた。
+  - `sync` の後に VM を 2 台とも止めた。
+- **気づいたこと**: 15 の VM のディスクの空きは 5.2 GB（41 GB 中）。26 は 12 GB。
+
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
 対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
@@ -1430,7 +1454,7 @@ host から 5 秒おきに VM の中を見た。
 2. **2c（`unity-native-plugin` への依頼、TC-1）**: 利用者の指示で行わない。依頼も、dist の名前（`dist/1.15.0/mac` の `mac-native-toolkit-2.0.0`・`-capi-2.0.0`）の知らせも送っていない。企画では 2c の成功がリリースの条件
 3. **段階 3・段階 4・リリース**: 段階 3 は `UnityMacPlugin` の削除。段階 4 はマニュアルの macOS の C ABI の節（3 言語）、2.0.0 の移行ガイド、C ABI の Doxygen と DocC（`check_android_dist.py 1.15.0` の `manual` の FAIL と、`check_manual_c_examples_mac.py` の SKIP もここで解ける）、確かめていない範囲（15.0〜15.8.2）と macOS 27 の記述。リリースはその後
 4. **dist の組んだ人のパス（13.9）**: `dist/1.15.0` に写した Android の prefab の `libntk.so`（4 件）と Windows の `.lib`・`.dll`・nupkg の中身（5 件）に組んだ人のパスがある。`dist/1.12.0`〜`1.14.0` と同じ物。その OS のツールで組み直さないと消えない。組み直しと照合器（`check_android_dist.py`・`check_windows_dist.py`）への照らしの追加を一緒にするのを推奨。`dist/1.14.0` 以前（iOS の `*.abi.json` を含む）の扱いも尋ねる → **利用者が決めた（2026-12-01）**: 既にある dist（1.0.0〜1.14.0）はそのまま残す（組んだ Mac のパスは、名前が bundle id などで公開されていることもあり、残しても大きな問題は無いとした）。`dist/1.15.0` の Android・Windows は 1.14.0 の写しのまま置く（組み直さない）。mac は組み直して 0 件、iOS の写しは `*.abi.json` を消して 0 件、これから組む iOS・mac はビルドのスクリプトが `*.abi.json` を出さない
-5. **同じ Team の署名の正の例（13.8 の 1、TB-9 のレビューの B-4）**: 鍵束と証明書を使うので確かめていない。DoD の「確かめないと決めたもの」に足すか、利用者の許可を得てホストで 1 回だけ Apple Development の証明書で署名し直して VM で `run` するかを尋ねる（確かめるなら Team ID は記録に書かない）
+5. **同じ Team の署名の正の例（13.8 の 1、TB-9 のレビューの B-4）**: 鍵束と証明書を使うので確かめていない。DoD の「確かめないと決めたもの」に足すか、利用者の許可を得てホストで 1 回だけ Apple Development の証明書で署名し直して VM で `run` するかを尋ねる（確かめるなら Team ID は記録に書かない） → **済み（2026-12-01）**: 利用者が許し、証明書を作り直してもらって、写しを 1 回だけ署名し直した。両 VM で `hardened-team` が PASS（13.15）
 6. **panel・Share の人の手での通し（13.7 の 4、決定 8.6）**: リリースの前に回した。VM の中で `NTK_HOST=vm bash run_mac_capi_smoke.sh panel-share` を流し、合成のファイルを選んでピッカーを閉じる。VM を computer use で見るなら、この Mac の画面が写るので利用者の許可を得る
 7. **`unity-native-plugin` の 4 つ（13.6）**: 向こうの `feature/UNT-15` の `cbdf82c`・`3a337d8` にだけ入っていて、向こうの既定のブランチには無い。企画の「dist を置く前に済んでいる」をこれで満たすとしてよいかを尋ねる。2c をしないので、こちらからは頼まない
 8. **`dist/1.15.0/` は未コミット**（コミットは親が行う）。コミットすると mac の 2 つのバイナリは実行の bit つき（100755）で入る。`dist/1.14.0/mac` は 100644 で、`unity-native-plugin` 側が違いに気づいていた（README の「次にすること」の 2 の最後。「2b で dist を作るときに扱いを決める」）。扱いはまだ決めていない → **親が決めた**: mac のバイナリのモードはビルドの出力のまま 100755（`unity-native-plugin` 側と揃う。13.14）。4 が決まったので `dist/1.15.0/` をコミットした
