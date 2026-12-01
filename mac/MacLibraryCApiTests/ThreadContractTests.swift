@@ -247,7 +247,7 @@ final class ThreadContractTests: VMGatedTestCase {
             Call(name: name, after: Self.completes) { probe in
                 var id: UInt64 = 0
                 let error = start(probe.userData, &id)
-                if error == 0 { _ = ntk_clipboard_cancel_load(id) }
+                if error == 0 { _ = ntk_clipboard_cancel_detection(id) }
                 return error
             }
         }
@@ -316,7 +316,7 @@ final class ThreadContractTests: VMGatedTestCase {
             Call(name: "ntk_clipboard_check_foreground_change_async", after: Self.completes) {
                 ntk_clipboard_check_foreground_change_async(scope, probeBool, $0.userData, probeRelease)
             },
-            cancelledLoad("ntk_clipboard_cancel_load") {
+            cancelledLoad("ntk_clipboard_cancel_detection") {
                 ntk_clipboard_detect_patterns_async(number, scope, probePatterns, $0, probeRelease, $1)
             },
             // Added and removed in the call: the done comes once (CANCELED, 6.1) and then the release.
@@ -581,7 +581,7 @@ final class ThreadContractTests: VMGatedTestCase {
             ("detection", true, { probe in
                 var id: UInt64 = 0
                 let error = ntk_clipboard_detect_patterns_async(number, scope, probePatterns, probe.userData, probeRelease, &id)
-                _ = ntk_clipboard_cancel_load(id)
+                _ = ntk_clipboard_cancel_detection(id)
                 return (error, id)
             }),
             ("check", true, { (ntk_clipboard_check_foreground_change_async(scope, probeBool, $0.userData, probeRelease), 0) }),
@@ -677,7 +677,7 @@ final class ThreadContractTests: VMGatedTestCase {
             Thread.detachNewThread {
                 start.wait()
                 for round in 0..<rounds {
-                    _ = ntk_clipboard_cancel_load(cancelIDs[thread * rounds + round])
+                    _ = ntk_clipboard_cancel_detection(cancelIDs[thread * rounds + round])
                     usleep(1_000)
                 }
                 done.leave()

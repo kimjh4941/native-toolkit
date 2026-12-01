@@ -220,7 +220,7 @@ typedef void (NTK_CALL *ntk_clipboard_snapshot_fn)(void* user_data, ntk_clipboar
     NULL unless error is NONE; free it with ntk_string_free. */
 typedef void (NTK_CALL *ntk_clipboard_scope_fn)(void* user_data, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_scope_kind kind, ntk_string* name);
 /** Completes ntk_clipboard_detect_patterns_async: the patterns found. request_id is the one written to
-    out_request_id. CANCELED after ntk_clipboard_cancel_load. */
+    out_request_id. CANCELED after ntk_clipboard_cancel_detection. */
 typedef void (NTK_CALL *ntk_clipboard_patterns_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_patterns patterns);
 /** Completes ntk_clipboard_detect_values_async: the values found, as JSON (the keys of C ABI design part 2,
     6.1; sorted). values_json is NULL unless error is NONE; free it with ntk_string_free. READ_NOT_ALLOWED
@@ -259,7 +259,7 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_create_pasteboard_async(const ntk_cli
     CANNOT_REMOVE_GENERAL. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_remove_pasteboard_async(const ntk_clipboard_scope* scope, ntk_clipboard_done_fn callback, void* user_data, ntk_release_fn release);
 /** Detects which patterns the content has, without reading it. patterns is not 0. *out_request_id (may be
-    NULL) is the ID ntk_clipboard_cancel_load takes, written before the function returns. */
+    NULL) is the ID ntk_clipboard_cancel_detection takes, written before the function returns. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_detect_patterns_async(ntk_clipboard_patterns patterns, const ntk_clipboard_scope* scope, ntk_clipboard_patterns_fn callback, void* user_data, ntk_release_fn release, uint64_t* out_request_id);
 /** Detects the values of the patterns: this reads the content, and the system may ask the user. As
     ntk_clipboard_detect_patterns_async for patterns and out_request_id. */
@@ -272,9 +272,10 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_get_access_behavior_async(const ntk_c
 /** Compares the change count of the pasteboard with the last check (this function's, or a change listener's of
     the same scope); it does not look at the foreground. The first check of a scope gives 1. scope may be NULL. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_check_foreground_change_async(const ntk_clipboard_scope* scope, ntk_clipboard_bool_fn callback, void* user_data, ntk_release_fn release);
-/** Cancels a detection: its completion comes once with CANCELED. An unknown ID or one whose completion came
-    is NONE and does nothing. */
-ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);
+/** Cancels a detection of ntk_clipboard_detect_patterns_async, _detect_values_async or _detect_metadata_async by
+    the ID written to out_request_id: its completion comes once with CANCELED. An unknown ID or one whose
+    completion came is NONE and does nothing. */
+ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_detection(uint64_t request_id);
 /** Starts watching a pasteboard. interval_seconds 0 is the default (0.5); a negative value, NaN or above 60
     is INVALID_PARAMETER. done is called once for an accepted registration, before the first event, with
     whether watching started; release comes after done on a failure, after the removal on a success.

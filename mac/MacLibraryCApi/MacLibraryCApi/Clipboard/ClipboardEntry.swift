@@ -94,7 +94,7 @@ public func ntk_clipboard_check_foreground_change_async(_ scope: UnsafePointer<n
 }
 
 @c @implementation
-public func ntk_clipboard_cancel_load(_ requestID: UInt64) -> ntk_clipboard_error {
+public func ntk_clipboard_cancel_detection(_ requestID: UInt64) -> ntk_clipboard_error {
     ClipboardReceiver.cancelLoad(requestID)
 }
 

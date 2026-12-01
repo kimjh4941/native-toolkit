@@ -140,7 +140,7 @@ iOS 第 2 部 5.1 を写す（MP1-1）。機能ごとに `<機能>Entry.swift`�
 | 操作 | 取り消し | 届き方 |
 |---|---|---|
 | Dialog（OP-17〜OP-19） | `ntk_dialog_cancel(request_id)` → `MacDialogManager.cancel(_:)` だけ（どのスレッドからでも。SW-4）。`Registry` は状態を変えず、削除も積まず、ライブラリの完了を待つ（MP2-19） | 完了は `CANCELED`（6）で 1 回、main の run loop の block で。始まる前（main キューの開始の block がホストのモーダルで止まっていても）、列の中、表示中のどれでも届く。UI は `MacLibrary` が閉じる |
-| Clipboard の検出（OP-09〜OP-11） | `ntk_clipboard_cancel_load(request_id)` → `MacClipboardManager.cancelLoad(_:)`（`nonisolated`。SW-15） | `CANCELED`（27）で 1 回（main キュー）。受付の直後の取り消しでは検出を始めない |
+| Clipboard の検出（OP-09〜OP-11） | `ntk_clipboard_cancel_detection(request_id)` → `MacClipboardManager.cancelLoad(_:)`（`nonisolated`。SW-15） | `CANCELED`（27）で 1 回（main キュー）。受付の直後の取り消しでは検出を始めない |
 | ほかの操作 | 無い | - |
 
 知らない ID と完了の後の ID は `NONE` で何もしない（iOS と同じ）。
@@ -346,7 +346,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | OP-11 | `ntk_clipboard_detect_metadata_async` | 非同期 | `detectMetadata(scope:requestBox:completion:)` | OP-14 |
 | OP-12 | `ntk_clipboard_get_access_behavior_async` | 非同期 | `accessBehavior(scope:)` | - |
 | OP-13 | `ntk_clipboard_check_foreground_change_async` | 非同期 | `checkForegroundChange(scope:)` | - |
-| OP-14 | `ntk_clipboard_cancel_load` | 同期 | `cancelLoad(_:)` | - |
+| OP-14 | `ntk_clipboard_cancel_detection` | 同期 | `cancelLoad(_:)` | - |
 | OP-15 | `ntk_clipboard_add_change_listener_async` | 非同期 | `changes.add(scope:interval:handler:)` | - |
 | OP-16 | `ntk_clipboard_listener_remove` | 同期 | `changes.remove(_:)` | - |
 | OP-17 | `ntk_dialog_show_alert_async` | 非同期 | `MacDialogManager.show(.alert(...), presenter: .foreground, requestBox:completion:)` | OP-20 |
@@ -745,7 +745,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 8.3 の対応表（ブリッジの 44 関数 → C の関数と振る舞いの差）、11 章の番号、付録 A のヘッダー、起動の終わりまでに main から `ntk_notification_install` を呼ぶ形（第 1 部 1.4、10 章）。受け手のハンドルと解除の型は iOS と同じ（MP2-24）。EditMode と JSON のテストの数は、`unity-native-plugin` の実物で数えてから申し送りに書く（第 1 部 8 章）。
 
-**同じ名前は同じ意味（AP-5）、同じ型（MP2-24）**。2026-12-01 に、iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせた（17.5）。いまは、macOS が iOS・Android・Windows と同じ名前で宣言するものは、宣言の種類（構造体か typedef か、不透明なハンドルか）、定数の値、typedef の型、関数とコールバックの戻り値の型が同じで、同じ接頭辞の列挙の同じ値は同じ名前（12.3 の `cross` が照らす。他の OS どうしが既に違うところは iOS に従う）。同じ名前の関数の振る舞いの約束も iOS に揃えた（17.6。揃えられない 2 つは表に書いた）。C# は、名前が同じ列挙・定数・typedef を OS で共有してよい。
+**同じ名前は同じ意味（AP-5）、同じ型（MP2-24）**。2026-12-01 に、iOS と同じ名前で値・型・意味が違った宣言を iOS に合わせた（17.5）。いまは、macOS が iOS・Android・Windows と同じ名前で宣言するものは、宣言の種類（構造体か typedef か、不透明なハンドルか）、定数の値、typedef の型、関数とコールバックの戻り値の型が同じで、同じ接頭辞の列挙の同じ値は同じ名前（12.3 の `cross` が照らす。他の OS どうしが既に違うところは iOS に従う）。同じ名前の関数の振る舞いの約束も iOS に揃え、取り消す相手の違う `ntk_clipboard_cancel_load` は `ntk_clipboard_cancel_detection` に改名した（17.6。揃えられない `check_foreground_change_async` の最初の確かめの値は表に書いた）。C# は、名前が同じ列挙・定数・typedef を OS で共有してよい。
 
 ただし、**関数の引数と構造体の欄は OS ごとに宣言する**（照合しない。v2 の Claude C-1、Android の AP-5・RP-5 と同じ）。C# は次を OS ごとに持つ（2026-12-01 の直しの後の状態）:
 
@@ -766,7 +766,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Clipboard | `create_pasteboard_async` | `(const ntk_clipboard_create_request*, ntk_clipboard_scope_fn, ...)`。完了は種類と名前 | `(kind, name, ntk_clipboard_name_fn, ...)`。完了は名前 |
 | Clipboard | `read_data_async` の完了の型 | `ntk_clipboard_bytes_fn` | `ntk_clipboard_data_fn` |
 | Clipboard | 項目の型の読み取り | `ntk_clipboard_read_result_item_type_count`・`_item_type_at`、`ntk_clipboard_snapshot_item_type_count`・`_item_type_at`（iOS と同じ名前と引数。17.5 で `_type_count`・`_type_at` から改名） | 同じ名前のほかに、最初の項目の型を読む `ntk_clipboard_snapshot_type_count(snapshot)`・`_type_at`（macOS に無い） |
-| Clipboard | 検出の取り消しと完了（17.6: 揃えられない） | `detect_patterns_async`・`detect_values_async`・`detect_metadata_async` が `out_request_id` を出し、`ntk_clipboard_patterns_fn`・`ntk_clipboard_values_fn` は `request_id` を持つ。`ntk_clipboard_cancel_load` は**検出**を取り消す | 検出に ID は無い。`ntk_clipboard_cancel_load` は `ntk_clipboard_load_item_async` の**読み込み**を取り消す（どちらも「出した ID の要求を `CANCELED` で終える」） |
+| Clipboard | 検出の取り消しと完了 | `detect_patterns_async`・`detect_values_async`・`detect_metadata_async` が `out_request_id` を出し、`ntk_clipboard_patterns_fn`・`ntk_clipboard_values_fn` は `request_id` を持つ。取り消しは `ntk_clipboard_cancel_detection`（17.6 で `ntk_clipboard_cancel_load` から改名） | 検出に ID は無い。`ntk_clipboard_cancel_load` は `ntk_clipboard_load_item_async` の読み込みを取り消す（macOS に同じ名前の関数は無い） |
 | Clipboard | 検出のパターンのビット | iOS と同じ 11 の名前とビット（17.5 で macOS の名前と順を iOS に合わせた） | 同じ |
 | Clipboard | 前面の変化の確かめ | 意味は同じ（前の確かめからの change count の変化。前面は見ない）。完了は `ntk_clipboard_bool_fn`。**その scope の最初の確かめは 1**（`MacLibrary` の `ClipboardChangeTracker` の決め。17.6: 揃えられない） | 完了は `ntk_clipboard_foreground_change_fn`。最初の確かめは 0 |
 | Clipboard | 受け手の登録 | `ntk_clipboard_add_change_listener_async`（完了で開始の成否。MP2-8） | 同期の `ntk_clipboard_add_change_listener` と、監視の開始・停止 |
@@ -888,7 +888,7 @@ AP-5（同じ名前は同じ意味）と MP2-24（同じ名前は OS で同じ�
 
 ### 17.6 同じ名前の関数の振る舞いの約束を揃える（2026-12-01。親の決め）
 
-17.5 の後に、同じ名前・同じ宣言で振る舞いの約束が iOS と違ったものを、AP-5 に従って iOS に合わせた。受け口の中で揃え、`MacLibrary` は変えていない。照合は関数の引数を照らさない（親の決め。12.3）。
+17.5 の後に、同じ名前・同じ宣言で振る舞いの約束が iOS と違ったものを、AP-5 に従って iOS に合わせた。揃えられなかった 2 つのうち `ntk_clipboard_cancel_load` は、親の決めで `ntk_clipboard_cancel_detection` に改名した（同じ名前で取り消す相手が違うため）。`check_foreground_change_async` の最初の確かめの値は `MacLibrary` を変えないと揃えられないので、16 章の違いに残し、段階 3 に申し送る。受け口の中で揃え、`MacLibrary` は変えていない。照合は関数の引数を照らさない（親の決め。12.3）。
 
 | 関数 | 前 | 後 | どこで |
 |---|---|---|---|
@@ -898,7 +898,7 @@ AP-5（同じ名前は同じ意味）と MP2-24（同じ名前は OS で同じ�
 | `ntk_notification_update_async` | `identifier` は渡すだけで、置き換えは content の id | `identifier` の通知を置き換える（無ければ足す）。content の id は使わない。受け口が content の id を `identifier` にして `MacLibrary` の `update` に渡す | 受け口 |
 | `ntk_notification_interaction_user_info_json` | 説明は「文字列の値だけ」 | 説明を iOS と同じ意味（印を除いた userInfo の JSON）に。macOS のライブラリは文字列の値だけを書くので、ライブラリの通知で落ちる値は無い。iOS と同じ型の値（数・日付・データ）を持たせるには `MacLibrary` の `NotificationContent.userInfo`（`[String: String]`）を変える必要があり、しない | ヘッダーの説明 |
 | `ntk_clipboard_check_foreground_change_async` | 説明は「背景にいる間に変わったか」 | 説明を実際の意味（前の確かめからの change count の変化。前面は見ない。iOS と同じ）に直した。**揃えられない**: scope の最初の確かめは macOS 1、iOS 0。決めているのは `MacLibrary` の `ClipboardChangeTracker.hasChanged`（変化の監視と共有）で、受け口からは「最初」を見分けられない | ヘッダーの説明 |
-| `ntk_clipboard_cancel_load` | 検出を取り消す | **揃えられない**: iOS が取り消す `ntk_clipboard_load_item_async`（項目の読み込み）は macOS の C ABI に無い。どちらも「出した ID の要求を `CANCELED` で終える」 | - |
+| `ntk_clipboard_cancel_load` | 検出を取り消す | **`ntk_clipboard_cancel_detection` に改名**（親の決め）。iOS の同じ名前は `ntk_clipboard_load_item_async` の読み込みを取り消し、macOS にはその関数が無いので、名前を分けた。名前は他の OS の `ntk_<機能>_cancel_<相手>`（Android の `ntk_notification_cancel_permission_request`・`ntk_share_cancel_selection`、Windows の `ntk_clipboard_cancel_request`）に倣う。宣言（`uint64_t request_id` を取り `ntk_clipboard_error` を返す）と振る舞いは変えない | ヘッダー・受け口・8.1・8.2・16 章・付録 A |
 
 ## 付録 A. 公開ヘッダーの宣言
 
@@ -1127,7 +1127,7 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_detect_values_async(ntk_clipboard_pat
 ntk_clipboard_error NTK_CALL ntk_clipboard_detect_metadata_async(const ntk_clipboard_scope* scope, ntk_clipboard_metadata_fn callback, void* user_data, ntk_release_fn release, uint64_t* out_request_id);
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_access_behavior_async(const ntk_clipboard_scope* scope, ntk_clipboard_access_behavior_fn callback, void* user_data, ntk_release_fn release);
 ntk_clipboard_error NTK_CALL ntk_clipboard_check_foreground_change_async(const ntk_clipboard_scope* scope, ntk_clipboard_bool_fn callback, void* user_data, ntk_release_fn release);
-ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);
+ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_detection(uint64_t request_id);
 /* done is called once for an accepted registration, before the first event; release comes after done on a
    failure, after the removal on a success. *out_listener stays valid until ntk_clipboard_listener_remove,
    which must be called once for every non-NULL *out_listener. */

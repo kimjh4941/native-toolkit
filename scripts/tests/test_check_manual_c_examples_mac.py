@@ -42,7 +42,7 @@ static void NTK_CALL on_result(void* user_data, ntk_share_error error, uint32_t 
     ntk_share_result_free(result);
 }
 
-ntk_clipboard_error error = ntk_clipboard_cancel_load(1);
+ntk_clipboard_error error = ntk_clipboard_cancel_detection(1);
 if (error == NTK_CLIPBOARD_ERROR_NONE) {
     ntk_share_result_free(NULL);
 }
@@ -149,7 +149,7 @@ class MacManualChecker(unittest.TestCase):
 
     def test_a_name_appendix_a_does_not_declare(self):
         for suffix in ("", ".ja", ".ko"):
-            self.edit(f"{PAGE}{suffix}.md", "ntk_clipboard_cancel_load(1)", "ntk_clipboard_cancel_all(1)")
+            self.edit(f"{PAGE}{suffix}.md", "ntk_clipboard_cancel_detection(1)", "ntk_clipboard_cancel_all(1)")
         self.assertFails("symbols")
 
     def test_a_constant_appendix_a_does_not_declare(self):
@@ -158,7 +158,7 @@ class MacManualChecker(unittest.TestCase):
         self.assertFails("symbols")
 
     def test_a_translation_with_other_code(self):
-        self.edit(f"{PAGE}.ja.md", "ntk_clipboard_cancel_load(1)", "ntk_clipboard_cancel_load(2)")
+        self.edit(f"{PAGE}.ja.md", "ntk_clipboard_cancel_detection(1)", "ntk_clipboard_cancel_detection(2)")
         self.assertFails("parity")
 
     def test_a_heading_that_nearly_reads_the_chapter(self):

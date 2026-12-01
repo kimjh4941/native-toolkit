@@ -242,7 +242,7 @@ final class ClipboardListenerTests: VMGatedTestCase {
         XCTAssertEqual(ntk_clipboard_detect_patterns_async(UInt32(NTK_CLIPBOARD_PATTERN_NUMBER), nil, probePatterns, probe.userData, probeRelease, id), clipboardNone)
         XCTAssertNotEqual(id.pointee, 0)
         runMainUntil { fake.pendingDetections == 1 }
-        XCTAssertEqual(ntk_clipboard_cancel_load(id.pointee), clipboardNone)
+        XCTAssertEqual(ntk_clipboard_cancel_detection(id.pointee), clipboardNone)
         XCTAssertEqual(fake.cancelLoads, 1)
         runMainUntil { probe.releases.count == 1 }
         // The library's own completion of the cancelled detection comes later and changes nothing.
@@ -257,7 +257,7 @@ final class ClipboardListenerTests: VMGatedTestCase {
         let id = UnsafeMutablePointer<UInt64>.allocate(capacity: 1)
         defer { id.deallocate() }
         XCTAssertEqual(ntk_clipboard_detect_metadata_async(nil, probeMetadata, probe.userData, probeRelease, id), clipboardNone)
-        XCTAssertEqual(ntk_clipboard_cancel_load(id.pointee), clipboardNone)
+        XCTAssertEqual(ntk_clipboard_cancel_detection(id.pointee), clipboardNone)
         runMainUntil { probe.releases.count == 1 }
         settleMain()
         XCTAssertEqual(fake.calls, [], "the detection never started")
@@ -266,8 +266,8 @@ final class ClipboardListenerTests: VMGatedTestCase {
 
     /// 知らない ID と完了の後の ID は NONE で何もしない.
     func testAnUnknownOrFinishedIDIsNoneAndDoesNothing() {
-        XCTAssertEqual(ntk_clipboard_cancel_load(0), clipboardNone)
-        XCTAssertEqual(ntk_clipboard_cancel_load(UInt64.max), clipboardNone)
+        XCTAssertEqual(ntk_clipboard_cancel_detection(0), clipboardNone)
+        XCTAssertEqual(ntk_clipboard_cancel_detection(UInt64.max), clipboardNone)
         let probe = ClipboardProbe()
         let id = UnsafeMutablePointer<UInt64>.allocate(capacity: 1)
         defer { id.deallocate() }
@@ -275,7 +275,7 @@ final class ClipboardListenerTests: VMGatedTestCase {
         runMainUntil { fake.pendingDetections == 1 }
         fake.finishDetections()
         runMainUntil { probe.releases.count == 1 }
-        XCTAssertEqual(ntk_clipboard_cancel_load(id.pointee), clipboardNone)
+        XCTAssertEqual(ntk_clipboard_cancel_detection(id.pointee), clipboardNone)
         settleMain()
         XCTAssertEqual(fake.cancelLoads, 0)
         XCTAssertEqual(probe.calls, ["metadata id=\(id.pointee) error=0 system=0 types=\(NTK_CLIPBOARD_METADATA_CONTENT_TYPE) type=public.utf8-plain-text", "release"])

@@ -1576,3 +1576,8 @@ host から 5 秒おきに VM の中を見た。
 | `ntk_clipboard_cancel_load` | **揃えられない**: iOS が取り消す `load_item_async` は macOS に無い | - |
 
 結果（この Mac。テストは流していない）: `check_c_abi_contract_mac.py --require-compile --require-complete`（scratchpad の capi を `--library` で渡して）は FAIL 0。iOS・Android・Windows の照合の出力は直す前と同じ。照合の自己テストは 509 件 OK。Xcode 26.6 の build-for-testing（arm64・ASan・TSan・x86_64）、UI のスキーム、Release はエラー 0・警告 0（TSan の `duplicate -rpath` 1 件は認めた例外）。scratchpad に組み直した配布物は `check_mac_dist.py --dist` で 20 項目 OK、smoke の `build` は 55 項目 PASS。VM では 16.6 のものに加え、`NotificationContentBuilderTests`・`NotificationOperationTests`・`HostlessProcessTests` の新しい試験を流す。
+
+### 16.9 `cancel_load` の改名と段階 3 への申し送り（2026-12-01、親の決め。`5025579f` の後）
+
+- `ntk_clipboard_cancel_load` を `ntk_clipboard_cancel_detection` に改名した（iOS の同じ名前は `load_item_async` の読み込みを取り消し、macOS は検出を取り消す。AP-5）。名前は他の OS の `ntk_<機能>_cancel_<相手>` に倣った。宣言と振る舞いは変えていない。ヘッダー・受け口・`ClipboardListenerTests`・`ThreadContractTests`（104 関数の表）・`test_check_manual_c_examples_mac.py` の素材・第 2 部（8.1、5 章の表、16 章、17.6、付録 A）。smoke と番号の表は名前を持たないので変わらない
+- **段階 3 への申し送り**: `ntk_clipboard_check_foreground_change_async` の scope の最初の確かめは macOS 1・iOS 0（`MacLibrary` の `ClipboardChangeTracker.hasChanged` の決め。変化の監視と共有）。揃えるには `MacLibrary` を変える（監査表の取り直しが要る）ので、今は第 2 部 16 章の違いに残す
