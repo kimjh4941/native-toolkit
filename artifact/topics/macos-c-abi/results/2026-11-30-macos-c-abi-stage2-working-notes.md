@@ -1700,3 +1700,28 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 
 - **1.x のブリッジの message の NULL**: `UnityMacPlugin` の `UnityMacDialogManagerBridge.m` の `[NSString stringWithUTF8String:message]` が NULL を確かめず、`showFileDialog` に message の NULL を渡すと落ちる（unity-native-plugin が 15 の VM で実測）。UnityMacPlugin は段階 3 で消すので 1.x は直さない（パッチ版も出さない）と判断し、向こうに伝えた。2.0.0 の C ABI は message を `CApiString.optional` で読み、NULL は「message なし」で落ちない（`DialogMapping.swift` の 89・195・201 行）
 - **Dialog.h の message の NULL の説明**: ヘッダーに「NULL は message なし」が書かれていない。段階 3 でヘッダーを変えるときに書き足す（宣言と振る舞いは変わらない）
+
+## Dialog の icon の weight の負の値（2026-12-02、unity-native-plugin からのバグの連絡）
+
+- **連絡**: unity-native-plugin の Codex の設計のレビュー（静的な読み。実機では再現していない）で見つかった。`ntk_dialog_show_alert_async` に負の `ntk_dialog_icon.weight` を渡すと、アプリが落ちる。
+- **原因**: `DialogMapping.weight(_:)` は 0 を既定（nil）にし、上の端（`Int(value) <= weights.count`）しか照らしていなかった。そのため -1 が `weights[Int(value) - 1]`（`weights[-2]`）に届き、Swift の配列の範囲外で trap していた。Dialog.h の「範囲の外の値は受け口で INVALID_PARAMETER」に反する。
+- **直し**: `guard (1...weights.count).contains(Int(value))` で両端を照らしてから添字にする。`DialogEntryTests.testTheRangesOfTheAlert` の断る icon に、weight = -1 と `Int32.min` を足した。公開ヘッダーは変わらない。
+- **同じ形の探し**: ios・mac で、C から来た整数を添字にする形を検索した。この 1 か所だけだった。
+- **Codex のレビュー**: A 0・B 0・C 1。
+  - int32 のどの値でも正しい。ほかの機能（Notification・Clipboard・Share・Common）にも、呼ぶ側の整数で trap する道は無い。
+  - C-1（1 → ULTRALIGHT、9 → BLACK の成功の試験を足す）は足さなかった。VM で流した試験と木がずれるため。既定の 0、有効な 7、断る 10・-1・`Int32.min` は試験にある。
+- **15 の VM の `--capi`**: 4 つの型（通常・ASan・TSan・x86_64）とも 314 件すべて通った。ランナーは作業の木（`git ls-files -co`）を渡すので、未コミットの直しを含む。
+  - 1 回目は ssh の時間切れ（exit 255）で、何も流れずに止まった。VM を起動しないまま流したため（`tart ip` が止まった VM の古い番地を返した）。
+  - 起動（`--no-graphics --no-clipboard`）してから流し直した。この起動は排他を持たずにした。unity-native-plugin には使うことを先に知らせ、向こうは 1 時間以上 VM を使わないと返していた。smoke の回からは、起動・片づけ・停止の間も排他を持った。
+- **`dist/1.15.0/mac` の組み直し 3**: 13.16 と同じ命令（Xcode 26.6、`-v 2.0.0`、`--keep-project-versions`）で、scratchpad に組んでから写した。
+  - コンパイラーの警告は 0。変わったのは、capi と `MacLibrary` の 2 つのバイナリだけ（ヘッダーは byte で同じ、モードも同じ）。
+  - `check_mac_dist.py 1.15.0` は 20 項目すべて OK。`check_c_abi_contract_mac.py --require-compile --require-complete --library <capi> --architectures arm64,x86_64` は FAIL 0・SKIP 0。
+- **smoke**: `build` は 26.6・26.3 とも 55 項目 PASS。`run`（`NTK_HOST=vm`、`--arch both`）の結果:
+
+  | VM | 26.6 で組んだ物 | 26.3 で組んだ物 |
+  |---|---|---|
+  | 15 | 19 項目すべて PASS | 19 項目すべて PASS |
+  | 26 | FAIL 0（PASS 以外の行なし） | FAIL 0（PASS 以外の行なし） |
+
+  - 26 は PASS の行を数えずに表示を絞ったので、件数は控えていない。
+- **片づけ**: smoke の作業の場所と crash の記録を消し、`sync` の後に VM を 2 台とも止めた。排他は free。

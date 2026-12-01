@@ -110,6 +110,8 @@ final class DialogEntryTests: VMGatedTestCase {
             inputs.icon(kind: 6, value: "star"),
             inputs.icon(kind: Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL), value: "star") { $0.rendering_mode = 5 },
             inputs.icon(kind: Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL), value: "star") { $0.weight = 10 },
+            inputs.icon(kind: Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL), value: "star") { $0.weight = -1 },
+            inputs.icon(kind: Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL), value: "star") { $0.weight = .min },
             inputs.icon(kind: Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL), value: "star") { $0.scale = 4 },
             inputs.icon(kind: Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL), value: "star") { $0.point_size = -1 },
             inputs.icon(kind: Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL), value: "star") { $0.point_size = .nan },

@@ -157,7 +157,8 @@ enum DialogMapping {
     static func weight(_ value: ntk_dialog_icon_weight) throws(EntryError) -> IconConfiguration.Weight? {
         CApiLog.dialog.debug("[weight] value: \(value, privacy: .public)")
         guard value != NTK_DIALOG_ICON_WEIGHT_DEFAULT else { return nil }
-        guard Int(value) <= weights.count else { return try rejected("an unknown weight") }
+        // A negative value is out of range too: index only after both ends are checked.
+        guard (1...weights.count).contains(Int(value)) else { return try rejected("an unknown weight") }
         return weights[Int(value) - 1]
     }
 
