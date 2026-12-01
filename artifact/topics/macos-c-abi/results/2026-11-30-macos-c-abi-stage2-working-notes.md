@@ -870,6 +870,14 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
   - `sync` の後に VM を 2 台とも止めた。
 - **気づいたこと**: 15 の VM のディスクの空きは 5.2 GB（41 GB 中）。26 は 12 GB。
 
+### 13.16 `dist/1.15.0/mac` の組み直し 2（2026-12-01。C ABI の宣言を iOS に揃えた後）
+
+- 理由: `81e5a057`・`5025579f`・`5b6b43ff`・`52faf1e7` で、C ABI の宣言（ヘッダーの値・型・名前）を iOS に揃えた。`dist/1.15.0/mac`（`cc4221ac`）はその前の物
+- `88d5b87e` の木で、13.14 と同じ命令（Xcode 26.6、`-v 2.0.0`、`--output-dir dist/1.15.0/mac`、ビルドの場所は scratchpad、`--keep-project-versions`）で組み直した。コンパイラーの警告 0。変わったのは、capi のバイナリ、4 つのヘッダー（`include/` と framework の中）と、`MacLibrary` のバイナリ（`MacLibrary` のソースは `cc4221ac` から変わっていない。Xcode のビルドは byte で同じにはならない）。ファイルのモードは変わっていない（13.14 の決めのとおり 100755）
+- HEAD のソースから組んだ印: capi の両方の arch の `nm -gU` に `_ntk_clipboard_cancel_detection` があり、`_ntk_clipboard_cancel_load` が無い（`_ntk_*` は 104）
+- 照合: `check_mac_dist.py 1.15.0` 20 項目すべて OK。`check_c_abi_contract_mac.py --require-compile --require-complete --library <dist の capi> --architectures arm64,x86_64` は FAIL 0・SKIP 0（35 項目。新しい `cross` は 590 の比べで OK、`symbols` は 104 の記号・2 つの arch）。組んだ Mac のパス 0 件・許さない link 0 件
+- smoke の `build`（`dist/1.15.0/mac` に対して）: 26.6・26.3 とも 55 項目すべて PASS・警告 0。VM に渡す物は scratchpad の `smoke-dist4-26.6` と `smoke-dist4-26.3`（13.7 の手順で `run`）。同じ Team の正の例（`hardened-team`）は今回は組み直していない（13.15）
+
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
 対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
@@ -1615,3 +1623,75 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 ### 16.12 基準の取り直しの改名（2026-12-02、親の依頼）
 
 26 の `--capi-ui --baseline` は 29 件すべて通り、前の基準との差も 0 だった。ところが、前の基準を `.<createdAt の日付>.json` に改名するとき、同じ日に取り直した `test_mac.capi-ui.baseline.vm26-26.6.2.2026-11-30.json` が既にあり、`exists; not overwriting an earlier baseline` で止まって保存されなかった。そこで `mac_ui_runner.py` の `dated_baseline_name` を直し、改名先に createdAt の UTC の時刻を秒まで入れた（例 `.2026-11-30T184501Z.json`）。サンプルの組と capi の組は同じ道を通る。時刻まで同じ名前があれば、今までどおり止まって上書きしない。既にある日付だけの名前はそのまま残る（`latest_baseline` は版の数字だけの名前しか候補にしないので、どちらの形も読まない）。自己テスト: 同じ日の 2 回目が保存できる（日付だけの名前は残る）こと、時刻まで同じなら止まること（両方の組で）と、名前の作り（UTC への変換、読めない createdAt は `undated`、`latest_baseline` が読まないこと）。
+
+## 宣言の揃えの VM（2026-12-01〜02、木は `88d5b87e` と `36687c09` の worktree。26 → 15）
+
+`--capi` は `88d5b87e` で流した。`--capi-ui --baseline` と smoke は、基準の改名の直しが入った後の `36687c09` で流した。`mac/` は 2 つの木で同じ。VM の起動・片づけ・停止の間は、私が共有の排他（repo `native-toolkit`、run-id `vmcheck-…`・`vmsmoke-…`）を持った。`test_mac.sh` の回の間だけ手放して、ランナーに持たせた。始める前は、VM は 2 台とも stopped で、排他は free（0）だった。
+
+### `--capi`（4 つの型）
+
+| VM | 結果 |
+|---|---|
+| 26 | 1 回目は通常の型と x86_64 がビルドで落ちた（`0 tests (build)`。ASan・TSan は 314 件すべて通った）。流し直しは 4 つの型とも 314 件すべて通った |
+| 15 | 4 つの型とも 314 件すべて通った |
+
+- **`ThreadContractTests` 7 件は、両方の VM で通った**: `testTheTableIsEveryFunction`（104 関数の表）、`testNoFunctionWaitsForTheMainThread`、`testEightThreadsTimesTwentyFiveCalls`、`testCancelsFromEightThreadsAgainstTheMainThreadsCompletions` ほか。
+- `NTK-LATE-CALLBACK`・`AFTER-RELEASE`・`DURING-CALLBACK` は 0 行で、sanitizer の報告も無い。suite で落ちたものは 0。
+- **26 の 1 回目のビルドの落ち**: 流し直しでは、同じ木が 4 つの型とも警告 0 で組めた（`appintentsmetadataprocessor` の注意と、TSan の `duplicate -rpath` の警告 1 だけ）。そのため、コードの誤りではなく、そのときの VM の中の環境によるものと読む。
+  - 1 回目のビルドのログは読めていない。続けて流した `--capi-ui` が始めに前の回のフォルダーを消したため（こちらの順番の誤り）。そのため原因は分からない。
+  - 流し直しの回からは、`--capi` の直後に回のフォルダーを読んでから消す順に直した。
+
+### `--capi-ui --baseline`（`36687c09`）
+
+| VM | 結果 | 基準 |
+|---|---|---|
+| 26 | 29 件すべて通った（27 件、除外 0、xcodebuild 12 回） | 保存した。前の基準は `test_mac.capi-ui.baseline.vm26-26.6.2.2026-11-30T184501Z.json` として控えられた |
+| 15 | 28 件すべて通った（26 件、除外は CH1 の 1 件、xcodebuild 12 回） | 保存した。前の基準は `test_mac.capi-ui.baseline.vm-15.8.3.2026-11-30T185403Z.json` として控えられた |
+
+- 前の基準との差は、両方とも changed 0・added 0・removed 0。
+- 控えの 2 つは、HEAD の基準と byte で同じことを確かめた。4 つのファイルを作業の木の `scripts/` に写した。
+- **`88d5b87e` での 26 の 1 回目**: 29 件すべて通ったが、基準は保存されなかった（`test_mac.capi-ui.baseline.vm26-26.6.2.2026-11-30.json exists; not overwriting an earlier baseline`）。同じ日の基準を 2 回取り直す道が無かったため。改名の名前に UTC の時刻を入れる直し（`36687c09`）の後に流し直した。
+
+### smoke の `run`（組み直した dist（`88d5b87e`、未コミット）に対する組んだ物。`NTK_HOST=vm`、`--arch both`）
+
+| VM | 26.6 で組んだ物 | 26.3 で組んだ物 |
+|---|---|---|
+| 26 | 19 項目すべて PASS | 19 項目すべて PASS |
+| 15 | 19 項目すべて PASS | 19 項目すべて PASS |
+
+- 始めの関門、4 つの変種の arm64・x86_64 の「loads」「steps」、最後の `hardened` の拒否（status 134）が、すべて PASS。`ENV` は出なかった。
+- smoke の回の間も排他を持った。
+- smoke の crash の記録（26 は 3 つ、15 は 4 つ）と作業の場所を消した。どちらの VM でも、片づけの時に Problem Reporter は開いていなかった。
+
+### 排他の確かめ
+
+`test_mac.sh` の回の間、別のプロセスから 20 秒おきに `python3 -I -B scripts/ntk_vm_lock.py status` を見た。
+
+- 回の間は 75（持たれている）だった:
+
+  | 回 | 見た回数（すべて 75） |
+  |---|---|
+  | 26 の `--capi` | 25 |
+  | 26 の `--capi-ui` | 21 |
+  | 15 の `--capi` | 20 |
+  | 15 の `--capi-ui` | 18 |
+
+- どの回でも、回の始めの前の 2 回と、回の後は 0（free）だった。
+- smoke の回では、私が持った直後に 75 を返した。
+- 全部が終わった後も 0（free）。
+- 最初の 26 の回では、見張りが `status` の終了コードの代わりに `date` の終了コードを記録していて、使えなかった。直した形で、上の回で確かめ直した。
+
+### 申し送り（段階 3）: ランナーの変異の仕組み
+
+`scripts/tests/mac_ui_runner_mutations.py` を 26 の VM の中で `36687c09` の写しから流すと、変異の無い最初の回（baseline）が `BASELINE FAILED` になった（自己テスト 240 件中、失敗 2・エラー 3）。仕組みが写すファイルの一覧（`COPIED`）が古く、今の自己テストが読む次の 3 つが、写しの中に無いため。
+
+- `mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj`: FileNotFoundError。
+- capi の UI テストのアプリの `*Rows.swift`: `CApiUIProfile.test_the_rows_of_the_app_are_the_rows_the_tests_press` が `[] != ['DialogRows.swift', 'NotificationRows.swift', 'ShareRows.swift']`。
+- 消した試験の許しの表: `RemovedTests.test_the_committed_table_is_well_formed` が `0 != 10`。
+
+親の決めで、今回は流さない（今回の止める所に要るのは C ABI の確かめだけで、unity-native-plugin も VM を待っているため）。写す一覧を直したうえで、全件（変異 271 個、1 つ約 30 秒で約 2 時間 15 分）を段階 3 で流す。
+
+### 片づけ
+
+- 両方の VM で、回のフォルダー、失敗の結果の束、smoke と変異の仕組みの作業の場所、smoke の crash の記録を消した。
+- `sync` の後に VM を 2 台とも止め、排他を手放した（`status` は free）。

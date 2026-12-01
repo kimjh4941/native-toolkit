@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "createdAt": "2026-11-30T18:45:01+00:00",
+  "createdAt": "2026-12-01T15:19:15+00:00",
   "where": "vm26",
   "os": "26.6.2",
   "osBuild": "25G83",
@@ -38,15 +38,15 @@
     "coldstart"
   ],
   "source": {
-    "head": "19a412fecdcecaa64e1453f932ca11f7df27cf30",
-    "macTree": "b4e7a193fabb69e10756626284edd4ddf836c2243e38f545f301028b3cc9f035",
+    "head": "36687c0923e25a4924f64e3e4d933be56ecd2858",
+    "macTree": "3e64eb94b43c626c062c4d9bdaeea0848a142b1743af818e843b17c987f0b1ce",
     "declarations": "57e06f1d7a5decc77393a52af8e35dc6229b9706f0f3313ad6fb57aaa3accbee",
     "tables": "376e6880dd43cc1dbd566fea2fbd5136c543ebcec0b614d2c2e9166906ac4c49",
     "audit": null,
     "runnerFiles": {
-      "scripts/mac_ui_runner.py": "3477f310a2df03b0614a1ac2a3487c244f52ba99502bc3d563f39b95c22a736f",
+      "scripts/mac_ui_runner.py": "2cc260518324f8131c82504f98ddaf9d7a5bdd14d176ca5a2ec4c71c9be57a35",
       "scripts/mac_unit_audit.json": "17cc759c44a00c8af716528284bc3667ee9030b7984db5e40ff6c4927b152bcd",
-      "scripts/test_mac.sh": "3916fb60666e51d1340ef02ff037ca20f6ecfea0bb563406313618d302d66076"
+      "scripts/test_mac.sh": "a6d75d2a3c2e08fad9446bf0eb6830709d13331897ad2d4fd8a7f60c65ada57a"
     }
   },
   "eligible": [
@@ -161,27 +161,27 @@
     "CApiSupportRuleTests/testCS4_theMarkerOfTheRunTakesOnlyTheVM": 0.1,
     "CApiSupportRuleTests/testCS5_anotherCopyIsAlwaysRefused": 0.1,
     "CApiSupportRuleTests/testCS6_theClosingRootOf15": 0.1,
-    "DialogCApiUITests/testCD1_alertButtonAndSuppression": 7.7,
+    "DialogCApiUITests/testCD1_alertButtonAndSuppression": 7.8,
     "DialogCApiUITests/testCD2_helpIsAnEventBeforeTheCompletion": 7.8,
-    "DialogCApiUITests/testCD3_iconColourAndSize": 11.5,
-    "DialogCApiUITests/testCD4_cancelWhileShown": 7.2,
+    "DialogCApiUITests/testCD3_iconColourAndSize": 11.4,
+    "DialogCApiUITests/testCD4_cancelWhileShown": 7.4,
     "DialogCApiUITests/testCD5_cancelInTheQueue": 6.9,
-    "DialogCApiUITests/testCD6_cancelUnderTheHostsModal": 7.8,
+    "DialogCApiUITests/testCD6_cancelUnderTheHostsModal": 8.1,
     "DialogCApiUITests/testCD7_openPanel": 16.3,
-    "DialogCApiUITests/testCD8_savePanel": 9.8,
+    "DialogCApiUITests/testCD8_savePanel": 10.3,
     "NotificationCApiUITests/testCN0_showImmediateBanner": 15.4,
-    "NotificationCApiUITests/testCN1_bodyClickIsAnInteraction": 17.0,
-    "NotificationCApiUITests/testCN2_openActionIsAnInteraction": 19.0,
+    "NotificationCApiUITests/testCN1_bodyClickIsAnInteraction": 17.1,
+    "NotificationCApiUITests/testCN2_openActionIsAnInteraction": 19.1,
     "NotificationCApiUITests/testCN3_replyIsAnInteractionWithItsText": 20.4,
     "NotificationCApiUITests/testCN4_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore": 14.7,
-    "NotificationCApiUITests/testCN5_aScheduleInTheCompletionOfCancelAllStays": 20.2,
-    "NotificationColdStartCApiUITests/testCC1_bodyClickLaunchesTheApp": 28.0,
-    "NotificationPermissionCApiUITests/testCP1_requestPermissionDontAllow": 24.6,
+    "NotificationCApiUITests/testCN5_aScheduleInTheCompletionOfCancelAllStays": 20.6,
+    "NotificationColdStartCApiUITests/testCC1_bodyClickLaunchesTheApp": 27.9,
+    "NotificationPermissionCApiUITests/testCP1_requestPermissionDontAllow": 24.2,
     "NotificationPermissionCApiUITests/testCP2_requestPermissionAllow": 13.8,
-    "ShareCApiUITests/testCH1_pickerCopyCompletes": 7.9,
-    "ShareCApiUITests/testCH2_aSecondShareWhileThePickerIsShownIsShowFailed": 6.3,
-    "ShareCApiUITests/testCH3_pickerClosedIsNotCompleted": 6.2,
-    "ShareCApiUITests/testCH4_aNamedServiceInTheBackgroundIsNotForeground": 5.5
+    "ShareCApiUITests/testCH1_pickerCopyCompletes": 8.0,
+    "ShareCApiUITests/testCH2_aSecondShareWhileThePickerIsShownIsShowFailed": 6.1,
+    "ShareCApiUITests/testCH3_pickerClosedIsNotCompleted": 6.3,
+    "ShareCApiUITests/testCH4_aNamedServiceInTheBackgroundIsNotForeground": 5.6
   },
   "expandedRuns": {}
 }
