@@ -1762,3 +1762,12 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
   - 15: 26.6・26.3 とも FAIL 0。PASS 以外の行が無いことだけを見て、件数は控えていない。
   - 26: 26.6・26.3 とも 19 項目すべて PASS（計 38）。
 - **片づけ**: smoke の作業の場所、残した回のフォルダー、crash の記録を消し、`sync` の後に VM を 2 台とも止めた。排他は free。
+
+## Notification.h の userInfo の空のキー（2026-12-02、unity-native-plugin からの報告）
+
+- **報告**: `ntk_notification_content_add_user_info` のヘッダーの説明は「A key the library uses is INVALID_PARAMETER」だけ。一方、`NotificationContentBuilder.addUserInfo` は空のキーも INVALID_PARAMETER で断る。unity-native-plugin の設計レビューで見つかり、向こうがコードで確かめた。
+- **決め（推奨で決めた）**: 振る舞いは変えない。空のキーは INVALID_PARAMETER のまま。
+  - 受け口のコメントが前から「The key must not be empty」と言っている。
+  - unity-native-plugin も、空のキーを 1101 の失敗にする設計にしている。
+  - 設計書（第 2 部の表の `_add_user_info`）に、空のキーを書き足した。
+- **段階 3 への申し送り**: Notification.h の `_add_user_info` の説明に「空のキー」を書き足す。Dialog.h の message の NULL、Clipboard.h の型の名前の規則と一緒に、ヘッダーを変える直しとしてまとめる。宣言と振る舞いは変わらず、dist の組み直しはそのときに 1 回する。

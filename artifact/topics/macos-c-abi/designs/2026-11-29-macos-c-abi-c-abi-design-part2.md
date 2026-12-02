@@ -264,7 +264,7 @@ Clipboard の受け手の登録（OP-15）の状態（MP2-8。v2 の Codex B-2�
 
 | 型 | 中身 |
 |---|---|
-| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の `""` も外す（iOS と同じ。17.6）。65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 64 文字まで。macOS の制限として 16 章の表に）、`_add_user_info(key, value)`（同じキーは置き換え。予約のキーは `INVALID_PARAMETER`）、`_set_badge`（0 以上。-1 は「設定しない」（呼ばないのと同じでバッジを変えない。iOS と同じ。17.6）。-2 以下は `INVALID_PARAMETER`）、`_free` |
+| ビルダー `ntk_notification_content` | `_create(id, title, out)`（`id`・`title` は空で `INVALID_PARAMETER`）、`_set_body`・`_set_subtitle`・`_set_category`（`NULL` で外す。category の `""` も外す（iOS と同じ。17.6）。65 文字以上は `INVALID_PARAMETER`: `registerCategory` と同じ 64 文字まで。macOS の制限として 16 章の表に）、`_add_user_info(key, value)`（同じキーは置き換え。空のキーと予約のキーは `INVALID_PARAMETER`。空のキーはヘッダーの説明に無かった（2026-12-02、unity-native-plugin の報告）。段階 3 でヘッダーに書き足す）、`_set_badge`（0 以上。-1 は「設定しない」（呼ばないのと同じでバッジを変えない。iOS と同じ。17.6）。-2 以下は `INVALID_PARAMETER`）、`_free` |
 | `ntk_notification_trigger` | `kind`（`TIME_INTERVAL` 0・`CALENDAR` 1・`IMMEDIATE` 3。値は iOS と同じで、2 は iOS の `LOCATION` なので使わない。MP2-21、17.5）、`repeats`、`seconds`、`calendar_fields` と年・月・日・時・分・秒・曜日。`NULL` は `IMMEDIATE`。0 で埋めたものは秒数 0 の `TIME_INTERVAL` なので、下の表の「0・負」の行で入口の `INVALID_PARAMETER` |
 | `ntk_notification_action` | `id`（`NULL`・空は `INVALID_PARAMETER`）、`title`（必須）、`is_foreground`、`is_text_input`、`text_input_placeholder`（文字入力でない（`is_text_input` が 0）のに `NULL` でなければ `INVALID_PARAMETER`: 黙って捨てない） |
 | `ntk_notification_category` | `id`（1〜64 文字）、`actions`・`action_count`（0 可） |
