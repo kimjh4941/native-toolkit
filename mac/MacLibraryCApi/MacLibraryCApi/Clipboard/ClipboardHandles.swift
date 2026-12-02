@@ -19,10 +19,21 @@ final class ClipboardReadResultHandle {
 
     init(_ result: ClipboardReadResult) {
         changeCount = Int64(result.changeCount)
+        // Every type is listed under the name the C ABI gives out (U+0000 becomes U+FFFD, part 1, 5.9), as on iOS, and
+        // its data is kept under that same name, so that ntk_clipboard_read_result_data finds every type the result
+        // lists. When two names become the same, both are listed and the name finds the data of the type whose own
+        // name it is (as ntk_clipboard_read_data_async would read it), or else of the first in the sorted order of the
+        // pasteboard's names.
         items = result.items.map { item in
-            let names = item.representations.keys.sorted()
-            return Item(types: names.map(ClipboardHandles.buffer),
-                        data: item.representations.mapValues { HandleBuffer($0) })
+            var types: [HandleBuffer] = []
+            var data: [String: HandleBuffer] = [:]
+            for (name, value) in item.representations.sorted(by: { $0.key < $1.key }) {
+                let bytes = CApiString.outputUTF8(name)
+                types.append(HandleBuffer(bytes))
+                let given = String(decoding: bytes, as: UTF8.self)
+                if data[given] == nil || name == given { data[given] = HandleBuffer(value) }
+            }
+            return Item(types: types, data: data)
         }
     }
 }

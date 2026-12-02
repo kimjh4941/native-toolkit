@@ -295,4 +295,37 @@ final class ClipboardEntryTests: VMGatedTestCase {
         ntk_clipboard_snapshot_free(nil)
         ntk_clipboard_change_free(nil)
     }
+
+    /// Every type a read result lists finds its data by the name it was given out as, also a name with U+0000 (given
+    /// out as U+FFFD, part 1, 5.9) or with an unpaired surrogate. Two names that become the same are both listed, as on
+    /// iOS, and the name finds the data of the type whose own name it is (as `ntk_clipboard_read_data_async` would read
+    /// it), whichever comes first (report from unity-native-plugin, 2026-12-02).
+    func testEveryListedTypeFindsItsData() {
+        let unpaired = NSString(characters: [0x61, 0xD800], length: 2) as String
+        let items = [
+            ClipboardItemData(representations: ["a\u{0}b": Data([1]), unpaired: Data([3]), "public.utf8-plain-text": Data([4])]),
+            ClipboardItemData(representations: ["a\u{0}b": Data([1]), "a\u{FFFD}b": Data([2])]),
+            // Neither name is the one given out: the first in the sorted order wins.
+            ClipboardItemData(representations: ["a\u{FFFD}\u{0}": Data([6]), "a\u{0}\u{FFFD}": Data([5])]),
+        ]
+        let handle = ClipboardHandles.makeReadResult(ClipboardReadResult(items: items, changeCount: 1))
+        defer { ntk_clipboard_read_result_free(handle) }
+        XCTAssertEqual(listed(handle, 0), [["a\u{FFFD}", "3"], ["a\u{FFFD}b", "1"], ["public.utf8-plain-text", "4"]])
+        XCTAssertEqual(listed(handle, 1), [["a\u{FFFD}b", "2"], ["a\u{FFFD}b", "2"]])
+        XCTAssertEqual(listed(handle, 2), [["a\u{FFFD}\u{FFFD}", "5"], ["a\u{FFFD}\u{FFFD}", "5"]])
+    }
+
+    /// Each listed type of `item` with the first byte of its data, read back by the listed name.
+    private func listed(_ handle: OpaquePointer, _ item: Int) -> [[String]] {
+        (0..<ntk_clipboard_read_result_item_type_count(handle, item)).map { index -> [String] in
+            var nameSize = 0
+            guard let name = ntk_clipboard_read_result_item_type_at(handle, item, index, &nameSize) else { return ["type \(index) missing"] }
+            XCTAssertEqual(strlen(name), nameSize, "no U+0000 cuts the name short")
+            var size = 7
+            guard let bytes = ntk_clipboard_read_result_data(handle, item, name, &size), size == 1 else {
+                return [String(cString: name), "no data"]
+            }
+            return [String(cString: name), String(bytes[0])]
+        }.sorted { $0[0] < $1[0] }
+    }
 }
