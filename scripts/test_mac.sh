@@ -12,6 +12,7 @@
 #        scripts/test_mac.sh --where mac (--dry-run | --approved <file>) [--vm <name>]
 #        scripts/test_mac.sh --where vm|vm26 --capi [--vm <name>] [--keep-vm-run]
 #        scripts/test_mac.sh --where vm|vm26 --capi-ui [--vm <name>] [--keep-vm-run] [--name-each-test] [--baseline]
+#        scripts/test_mac.sh --where vm|vm26 --upgrade [--vm <name>] [--group A|B|C] [--keep-vm-run]
 #   --where             vm (the macOS 15 VM), vm26 (the macOS 26 VM) or mac; required. The VM must pass the
 #                       qualification of its own profile (6.3 step 0) every time; when it does not, the
 #                       runner stops and never falls back to another VM or to this Mac. mac: no UI test, no
@@ -41,6 +42,15 @@
 #                       check, notification preparation, records, button coverage, summary); only the profile differs
 #                       (mac_ui_runner.py --profile capi): its target, scheme, app, trusted files and tables. Built with
 #                       the VM's Xcode 26.6 (as --capi). No unit test, no --feature, --qualification or --skip-unit
+#   --upgrade           vm and vm26 only: the upgrade test from the 1.14.0 sample to 2.0.0 (UpgradeUITests;
+#                       artifact/topics/macos-c-abi/designs/2026-12-05-macos-c-abi-upgrade-test-design.md, chapter 8).
+#                       The 1.x sample is built in the VM from the fixed commit's mac/ (git archive), placed in the run
+#                       folder and replaced there by the run's 2.0.0 build between the two halves of each group (A, B,
+#                       C). Its own plan and summary (no unit test, no baseline, no button coverage) and upgrade.json in
+#                       the results. No --capi, --capi-ui, --feature, --skip-unit, --baseline, --qualification or
+#                       --name-each-test
+#   --group             with --upgrade: only that group (to look into one, and for the mutations); the record of the
+#                       done criteria is a run of all three groups
 # The VMs are shared with unity-native-plugin: every run holds the lock of the shared VMs (~/.tart/ntk-vm.lock,
 # scripts/ntk_vm_lock.py) from before it touches a VM to its end, and stops at once, showing the holder, when
 # another run holds it.
@@ -75,7 +85,7 @@ fi
 # projects' settings, another toolchain or Xcode, a TEST_RUNNER_ or SIMCTL_CHILD_ variable (Codex A-3).
 unset XCODE_XCCONFIG_FILE TOOLCHAINS DEVELOPER_DIR
 for __name in $(compgen -e); do
-  case "${__name}" in TEST_RUNNER_*|SIMCTL_CHILD_*|NTK_HOST|NTK_ALLOW|NTK_FIXTURE_DIR|NTK_EXPECTED_COPY) unset "${__name}" ;; esac
+  case "${__name}" in TEST_RUNNER_*|SIMCTL_CHILD_*|NTK_HOST|NTK_ALLOW|NTK_FIXTURE_DIR|NTK_EXPECTED_COPY|NTK_UPGRADE_STEP|NTK_UPGRADE_INSTALLED_AT|NTK_UPGRADE_FIRE_AT) unset "${__name}" ;; esac
 done
 unset __name
 
@@ -183,6 +193,13 @@ in_vm_main() {
   DD_UI="${RUN_DIR}/dd-ui"
   DD_LIB="${RUN_DIR}/dd-lib"
   DD_CAPI="${RUN_DIR}/dd-capi"
+  # The upgrade test (--upgrade): the 1.x build, the place of the app the halves run, the .xctestrun copies, the facts
+  # of upgrade.json.
+  DD_LEGACY="${RUN_DIR}/dd-legacy"
+  INSTALL="${RUN_DIR}/install"
+  PLACE="${INSTALL}/MacLibraryExample.app"
+  UPGRADE_DIR="${RUN_DIR}/upgrade"
+  FACTS="${RUN_DIR}/upgrade-facts.jsonl"
   RES="${RUN_DIR}/results"
   LOGS="${RUN_DIR}/logs"
   FX="/private/tmp/ntk-uitest-${run_id}"
@@ -222,7 +239,7 @@ in_vm_main() {
     runner-hashes) printf '{"scripts/mac_ui_runner.py": "%s", "scripts/test_mac.sh": "%s"}\n' \
       "$(/usr/bin/shasum -a 256 "${RUN_DIR}/runner/mac_ui_runner.py" | /usr/bin/awk '{print $1}')" \
       "$(/usr/bin/shasum -a 256 "${RUN_DIR}/runner/test_mac.sh" | /usr/bin/awk '{print $1}')" ;;
-    build) vm_build ;;
+    build) vm_build "${1:-}" ;;
     enumerate) vm_enumerate "${DD_UI}" enumeration ;;
     enumerate-lib) vm_enumerate "${DD_LIB}" unit-enumeration ;;
     check-build) vm_check_build ;;
@@ -235,6 +252,20 @@ in_vm_main() {
     privacy-end) vm_privacy_end ;;
     coverage) vm_coverage ;;
     finish) vm_finish "${1:-0}" ;;
+    upgrade-tree-hash)
+      [[ "${1:-}" =~ ^[0-9a-f]{64}$ ]] || { echo "Error: malformed tree hash" >&2; exit 2; }
+      vrunner upgrade-tree-hash "${RUN_DIR}/legacy" --expected "$1" ;;
+    upgrade-legacy-build) vm_upgrade_legacy_build ;;
+    upgrade-check) vrunner upgrade-check --enumeration "${RUN_DIR}/enumeration.json" \
+      --declarations "${TESTS_DIR}/Support/DeviceRequirements.json" ;;
+    upgrade-xctestrun) vm_upgrade_xctestrun ;;
+    upgrade-group)
+      case "${1:-}" in A|B|C) ;; *) echo "Error: unknown group" >&2; exit 2 ;; esac
+      vm_upgrade_group "$1" ;;
+    upgrade-restore) vm_upgrade_restore ;;
+    upgrade-json)
+      case "${1:-}" in vm|vm26) ;; *) echo "Error: unknown VM" >&2; exit 2 ;; esac
+      vm_upgrade_json "$1" ;;
     *) echo "Error: unknown op ${op}" >&2; exit 2 ;;
   esac
 }
@@ -316,6 +347,18 @@ vm_clean() {  # the previous runs: their processes, the preview setting they may
     rm -f "${STATE}/privacy-original"
     echo "NTK-VM restored the paste privacy setting a stopped run left"
   fi
+  if [[ -f "${STATE}/upgrade-active" ]]; then
+    # A stopped upgrade run (UG-18): its placed app unregistered, the sample's notification state as before it (the 1.x
+    # category and the permission would change the premises of the next run, here or unity-native-plugin's).
+    local left_id
+    left_id="$(cat "${STATE}/upgrade-active")"
+    if [[ "${left_id}" =~ ${RUN_ID_PATTERN} && -e "${RUNS}/${left_id}/install/${APP_NAME}.app" ]]; then
+      "${LSREGISTER}" -u "${RUNS}/${left_id}/install/${APP_NAME}.app" > /dev/null 2>&1 || true
+    fi
+    vm_upgrade_reset || { echo "NTK-VM clean failed (the notification state a stopped upgrade run left)"; exit 1; }
+    rm -f "${STATE}/upgrade-active"
+    echo "NTK-VM restored the notification state a stopped upgrade run left"
+  fi
   for folder in "${RUNS}"/*; do
     [[ -d "${folder}" && "$(basename "${folder}")" != "${current}" ]] || continue
     rm -rf "${folder}"
@@ -326,8 +369,9 @@ vm_clean() {  # the previous runs: their processes, the preview setting they may
   echo "NTK-VM clean"
 }
 
-vm_build() {
+vm_build() {  # [upgrade]: the upgrade test builds the sample's scheme only (no unit test runs)
   local scheme dd log
+  [[ "${1:-}" != upgrade ]] || UI_SCHEMES=MacLibraryExample
   cd "${SRC}"
   [[ "${PROFILE}" != capi ]] || echo "NTK-VM ui xcode $(xcodebuild -version 2>/dev/null | sed -n '1s/^Xcode //p')"
   for scheme in ${UI_SCHEMES}; do
@@ -692,8 +736,10 @@ vm_finish() {
   fi
   vm_stop_sample || true
   pkill -x Mail 2>/dev/null || true
+  # The upgrade test's placed app and its 1.x build too (UG-18); none of them is there in another run.
   for app in "${DD_UI}/Build/Products/Debug/${APP_NAME}.app" \
-             "${DD_UI}/Build/Products/Debug/${UI_TARGET_NAME}-Runner.app"; do
+             "${DD_UI}/Build/Products/Debug/${UI_TARGET_NAME}-Runner.app" "${PLACE}" \
+             "${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"; do
     [[ -d "${app}" ]] && "${LSREGISTER}" -u "${app}" >/dev/null 2>&1 || true
   done
   rm -rf "${FX}"
@@ -704,6 +750,272 @@ vm_finish() {
     rm -rf "${RUN_DIR}"
     echo "NTK-VM removed the run folder"
   fi
+}
+
+# --- The upgrade test in the VM (--upgrade) ------------------------------------------------------
+# artifact/topics/macos-c-abi/designs/2026-12-05-macos-c-abi-upgrade-test-design.md, chapter 8 (the VM). The app each
+# half runs sits at ${PLACE} in the run folder and is replaced there (UG-3: rm -rf, ditto, lsregister -f); the 1.x half
+# runs the 1.14.0 sample built from <run>/legacy/mac, the 2.0.0 half the run's own build. Each group (A, B, C) starts
+# from the sample's notification state removed (UG-10, R-10) and runs in one call, so that no ssh round trip eats the
+# time before the 1.x request fires (UG-6).
+UPGRADE_ALLOW="notification,ncsettings,settings,badge,clipboard,pasteprivacy,sharepicker,realservice,panels,coldstart"
+NC_DB="Library/Group Containers/group.com.apple.usernoted/db2/db"
+
+vm_upgrade_drop_settings() {  # the sample's entry gone from the notification settings (15: ncprefs; 26: the group's)
+  if [[ "$(vm_os_major)" -ge 26 ]]; then
+    vm_nc_group drop "${SAMPLE_ID}"
+    return
+  fi
+  /usr/bin/python3 - "${SAMPLE_ID}" <<'PY' || return 1
+import os, plistlib, sys
+p = os.path.expanduser("~/Library/Preferences/com.apple.ncprefs.plist")
+d = plistlib.load(open(p, "rb"))
+d["apps"] = [a for a in d.get("apps", []) if a.get("bundle-id") != sys.argv[1]]
+plistlib.dump(d, open(p, "wb"), fmt=plistlib.FMT_BINARY)
+PY
+  killall cfprefsd 2>/dev/null || true
+}
+
+vm_upgrade_settings_gone() {  # 0 when the settings were read and hold no entry of the sample
+  local found=0 apps
+  if [[ "$(vm_os_major)" -ge 26 ]]; then
+    vm_nc_group has "${SAMPLE_ID}" || found=$?
+    [[ "${found}" == 1 ]]
+    return
+  fi
+  apps="$(defaults read com.apple.ncprefs apps 2>/dev/null)" || apps=""
+  [[ "${apps}" != *"${SAMPLE_ID}"* ]]
+}
+
+# One try of the start state (UQ-6 and R-10 in the design): the sample stopped; its settings entry gone; its rows gone
+# from usernoted's database (the trigger app_deleted takes its records, requests, delivered, displayed and categories
+# with them) while usernoted, NotificationCenter and (26) usernotificationsd are stopped, so that none of them writes
+# the database meanwhile (a row taken from under a working usernoted made it re-create the database); then the three
+# started again and 5 s. 0 when the settings and the database were read afterwards and hold nothing of the sample.
+vm_upgrade_reset_once() {
+  local db="${HOME}/${NC_DB}" procs="usernoted NotificationCenter" deleted=0 left i
+  [[ "$(vm_os_major)" -lt 26 ]] || procs="usernoted NotificationCenter usernotificationsd"
+  vm_stop_sample || return 1
+  vm_upgrade_drop_settings || return 1
+  # shellcheck disable=SC2086
+  killall -STOP ${procs} 2>/dev/null || true
+  if [[ ! -f "${db}" ]] || /usr/bin/sqlite3 -cmd '.timeout 10000' "${db}" \
+      "delete from app where identifier = '${SAMPLE_ID}';" > /dev/null 2>&1; then
+    deleted=1
+  fi
+  # shellcheck disable=SC2086
+  killall -KILL ${procs} 2>/dev/null || true
+  for i in $(seq 1 60); do
+    pgrep -x NotificationCenter >/dev/null && pgrep -x usernoted >/dev/null && break
+    sleep 0.5
+  done
+  sleep 5
+  [[ "${deleted}" == 1 ]] || { echo "NTK-VM upgrade reset: the sample's notification records could not be removed"; return 1; }
+  vm_upgrade_settings_gone || { echo "NTK-VM upgrade reset: the notification settings still hold the sample"; return 1; }
+  if [[ -f "${db}" ]]; then
+    left="$(/usr/bin/sqlite3 -readonly -cmd '.timeout 10000' "${db}" \
+      "select count(*) from app where identifier = '${SAMPLE_ID}';" 2>/dev/null)" || left=unread
+    [[ "${left}" == 0 ]] || { echo "NTK-VM upgrade reset: the notification records still hold the sample (${left})"; return 1; }
+  fi
+  return 0
+}
+
+vm_upgrade_reset() {  # UG-10: the start state, up to 3 tries
+  local attempt
+  for attempt in 1 2 3; do
+    if vm_upgrade_reset_once; then
+      echo "NTK-VM upgrade reset attempt=${attempt}"
+      return 0
+    fi
+  done
+  echo "NTK-VM upgrade reset failed"
+  return 1
+}
+
+vm_upgrade_db_recreations() {  # R-10: how many times usernoted re-created its database since the first group, or "?"
+  [[ -f "${RUN_DIR}/upgrade-log-start" ]] || { echo 0; return 0; }
+  if ! /usr/bin/log show --start "$(cat "${RUN_DIR}/upgrade-log-start")" --style compact \
+      --predicate 'process == "usernoted" AND eventMessage CONTAINS "Database failure"' > "${LOGS}/usernoted-db.txt" 2>/dev/null; then
+    echo "?"
+    return 0
+  fi
+  grep -c 'Database failure' "${LOGS}/usernoted-db.txt" || true
+}
+
+vm_upgrade_legacy_build() {  # UQ-1 and UG-2 v4: the 1.14.0 sample built ad-hoc, its outer app re-signed, unregistered
+  local log="${LOGS}/build-legacy.log" app="${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app" requirement
+  cd "${RUN_DIR}/legacy/mac"
+  if ! capped_group 2400 - xcodebuild build -workspace MacWorkspace.xcworkspace -scheme MacLibraryExample \
+      -configuration Debug -destination "${DESTINATION}" -derivedDataPath "${DD_LEGACY}" CODE_SIGN_IDENTITY=- \
+      CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > "${log}" 2>&1; then
+    echo "NTK-VM upgrade legacy build failed errors=$(grep -c ' error: ' "${log}" || true)"
+    exit 1
+  fi
+  [[ -d "${app}" ]] || { echo "NTK-VM upgrade legacy build failed: no app"; exit 1; }
+  echo "NTK-VM upgrade legacy build ok warnings=$(grep ' warning: ' "${log}" | grep -v appintentsmetadataprocessor | sort -u | wc -l | tr -d ' ')"
+  # UG-2 v4 (15 in the design): usernoted checks the scheduled and the delivered notifications against the requirement
+  # it saved when the 1.x app registered; with the cdhash requirement of an ad-hoc build the 2.0.0 app never sees them.
+  # Only the outer app, no --deep: the framework stays as it was built.
+  /usr/bin/codesign --force --sign - --preserve-metadata=entitlements,identifier,flags \
+    -r="designated => identifier \"${SAMPLE_ID}\"" "${app}" > "${LOGS}/legacy-sign.log" 2>&1 \
+    || { echo "NTK-VM upgrade legacy re-sign failed"; exit 1; }
+  requirement="$(/usr/bin/codesign -d -r- "${app}" 2>&1 | sed -n 's/^designated => //p')"
+  [[ "${requirement}" == "identifier \"${SAMPLE_ID}\"" ]] \
+    || { echo "NTK-VM upgrade legacy re-sign failed: the requirement is not the identifier only"; exit 1; }
+  echo "NTK-VM upgrade legacy re-signed (designated => identifier)"
+  "${LSREGISTER}" -u "${app}" > /dev/null 2>&1 || true
+}
+
+vm_upgrade_xctestrun() {  # UX-3, and both built samples unregistered (UG-3: the placed app is the one registered copy)
+  local code=0 app
+  mkdir -p "${INSTALL}" "${UPGRADE_DIR}"
+  vrunner upgrade-xctestrun --source "$(xctestrun_of "${DD_UI}")" --place "${PLACE}" \
+    --legacy-products "${DD_LEGACY}/Build/Products/Debug" --upgraded-products "${DD_UI}/Build/Products/Debug" \
+    --out-dir "${UPGRADE_DIR}" || code=$?
+  for app in "${DD_UI}/Build/Products/Debug/${APP_NAME}.app" "${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"; do
+    [[ ! -d "${app}" ]] || "${LSREGISTER}" -u "${app}" > /dev/null 2>&1 || true
+  done
+  return "${code}"
+}
+
+vm_upgrade_place() {  # <app>: UG-3, the app at the place
+  rm -rf "${PLACE}" || return 1
+  /usr/bin/ditto "$1" "${PLACE}" || return 1
+  "${LSREGISTER}" -f "${PLACE}" > /dev/null 2>&1
+}
+
+vm_upgrade_checks() {  # <group> <half> <placed 1|0>: UX-4 and UX-5 before a half (a mismatch never stops it; 6.1)
+  local dump="${LOGS}/lsregister-upgrade.txt"
+  if [[ "$3" != 1 ]]; then
+    vrunner upgrade-framework --group "$1" --half "$2" --not-placed --facts "${FACTS}" || true
+    return 0
+  fi
+  vrunner upgrade-framework --group "$1" --half "$2" --app "${PLACE}" --facts "${FACTS}" || true
+  if "${LSREGISTER}" -dump > "${dump}" 2>/dev/null && [[ -s "${dump}" ]]; then
+    vrunner upgrade-copies --group "$1" --half "$2" --dump "${dump}" --place "${PLACE}" --run-root "${RUN_DIR}" \
+      --facts "${FACTS}" || true
+  else
+    echo "{\"test\": \"${UI_TARGET_NAME}/$1/$2#upgradeCopies\", \"result\": \"failed\", \"codes\": []}"
+  fi
+  rm -f "${dump}"
+}
+
+# One half (8, the VM steps 4.3 and 4.5): the copy of the .xctestrun of that half, its one test, the run's variables and
+# the step's; then `record` and `upgrade-half-log` (fireAt of a 1.x half, the running copy's mark). Its records go to
+# stdout; 0 when they all passed (and a 1.x half's fireAt was read).
+vm_upgrade_half() {  # <index> <half> <step> [<TEST_RUNNER_NTK_UPGRADE_...=value>...]
+  local index="$1" half="$2" step="$3" code=0 timed_out=0 rc=0 args expected started ended log_args; shift 3
+  args="$(vrunner only-testing --plan "${RUN_DIR}/plan.json" --index "${index}")" || return 1
+  [[ -n "${args}" ]] || return 1
+  expected="$(vrunner copy-mark --app "${PLACE}")" || return 1
+  rm -rf "${RES}/ui-${index}.xcresult" "${RUN_DIR}/fire-at-${index}"
+  started="$(date +%s)"
+  # shellcheck disable=SC2086
+  capped_group 900 - /usr/bin/env TEST_RUNNER_NTK_HOST=vm TEST_RUNNER_NTK_ALLOW="${UPGRADE_ALLOW}" \
+    TEST_RUNNER_NTK_FIXTURE_DIR="${FX}" TEST_RUNNER_NTK_EXPECTED_COPY="${expected}" \
+    TEST_RUNNER_NTK_UPGRADE_STEP="${step}" ${1+"$@"} \
+    xcodebuild test-without-building -xctestrun "${UPGRADE_DIR}/${half}.xctestrun" -destination "${DESTINATION}" \
+    ${args} -resultBundlePath "${RES}/ui-${index}.xcresult" "${TIME_FLAGS[@]}" > "${LOGS}/ui-${index}.log" 2>&1 || code=$?
+  ended="$(date +%s)"
+  [[ "${code}" != 142 ]] || timed_out=1
+  vm_xcresult_json "${RES}/ui-${index}.xcresult" "${RES}/ui-${index}"
+  vrunner record --plan "${RUN_DIR}/plan.json" --index "${index}" --tests-json "${RES}/ui-${index}-tests.json" \
+    --summary-json "${RES}/ui-${index}-summary.json" --exit-code "${code}" --timed-out "${timed_out}" \
+    --tests-dir "${TESTS_DIR}" > "${RES}/ui-${index}.records" || true
+  log_args=(--plan "${RUN_DIR}/plan.json" --index "${index}" --log "${LOGS}/ui-${index}.log"
+    --records "${RES}/ui-${index}.records" --facts "${FACTS}")
+  [[ "${half}" != legacy ]] || log_args+=(--started "${started}" --ended "${ended}" --fire-at-out "${RUN_DIR}/fire-at-${index}")
+  vrunner upgrade-half-log "${log_args[@]}" > "${RES}/ui-${index}.final" || rc=1
+  cat "${RES}/ui-${index}.final"
+  grep -q '"result": "passed"' "${RES}/ui-${index}.final" || rc=1
+  if grep -q '"result": "failed"' "${RES}/ui-${index}.final"; then
+    rc=1
+    if [[ -d "${RES}/ui-${index}.xcresult" ]]; then
+      mkdir -p "${FAILED_KEEP}"
+      cp -R "${RES}/ui-${index}.xcresult" "${FAILED_KEEP}/"
+      cp "${LOGS}/ui-${index}.log" "${FAILED_KEEP}/" 2>/dev/null || true
+    fi
+  fi
+  return "${rc}"
+}
+
+vm_upgrade_group() {  # <group>: 8, the VM step 4: the reset (UX-6), the 1.x half and the 2.0.0 half; records on stdout
+  local group="$1" index step half legacy_index="" legacy_step="" upgraded_index="" upgraded_step="" placed fire_at
+  local installed_at plan="${RUN_DIR}/plan.json"
+  local legacy_app="${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"
+  local upgraded_app="${DD_UI}/Build/Products/Debug/${APP_NAME}.app"
+  while IFS=$'\t' read -r index step half; do
+    if [[ "${half}" == legacy ]]; then legacy_index="${index}"; legacy_step="${step}"; else upgraded_index="${index}"; upgraded_step="${step}"; fi
+  done < <(/usr/bin/python3 -c 'import json, sys
+for i in json.load(open(sys.argv[1]))["invocations"]:
+    if i["group"] == sys.argv[2]:
+        print(i["index"], i["step"], i["half"], sep="\t")' "${plan}" "${group}")
+  [[ -n "${legacy_index}" && -n "${upgraded_index}" ]] || { echo "NTK-VM upgrade group ${group} is not in the plan"; exit 1; }
+  # UG-18: a run stopped from here on leaves the marker, and the next run's clean puts the state back first.
+  ( umask 077; printf '%s\n' "${run_id}" > "${STATE}/upgrade-active" )
+  [[ -f "${RUN_DIR}/upgrade-log-start" ]] || date '+%Y-%m-%d %H:%M:%S' > "${RUN_DIR}/upgrade-log-start"
+  if vm_upgrade_reset; then
+    echo "{\"test\": \"${UI_TARGET_NAME}/${group}#upgradeReset\", \"result\": \"passed\", \"codes\": []}"
+  else
+    echo "{\"test\": \"${UI_TARGET_NAME}/${group}#upgradeReset\", \"result\": \"failed\", \"codes\": []}"
+    vrunner not-run --plan "${plan}" --index "${legacy_index}" --index "${upgraded_index}" --kind runStopped
+    vm_restart_notification_ui
+    return 0
+  fi
+  # The 1.x half.
+  placed=1
+  vm_upgrade_place "${legacy_app}" || placed=0
+  vm_upgrade_checks "${group}" legacy "${placed}"
+  if [[ "${placed}" != 1 ]]; then
+    vrunner not-run --plan "${plan}" --index "${legacy_index}" --index "${upgraded_index}" --kind runStopped
+    return 0
+  fi
+  if ! vm_upgrade_half "${legacy_index}" legacy "${legacy_step}"; then
+    vm_stop_sample || true
+    vrunner not-run --plan "${plan}" --index "${upgraded_index}" --kind runStopped
+    vm_restart_notification_ui
+    return 0
+  fi
+  vm_stop_sample || true
+  fire_at="$(cat "${RUN_DIR}/fire-at-${legacy_index}")"
+  # The 2.0.0 half: the same place, the time the replacement ended, then its checks.
+  placed=1
+  vm_upgrade_place "${upgraded_app}" || placed=0
+  installed_at="$(date +%s)"
+  vm_upgrade_checks "${group}" upgraded "${placed}"
+  if [[ "${placed}" != 1 ]]; then
+    vrunner not-run --plan "${plan}" --index "${upgraded_index}" --kind runStopped
+    return 0
+  fi
+  if ! vm_upgrade_half "${upgraded_index}" upgraded "${upgraded_step}" "TEST_RUNNER_NTK_UPGRADE_FIRE_AT=${fire_at}" \
+      "TEST_RUNNER_NTK_UPGRADE_INSTALLED_AT=${installed_at}"; then
+    vm_stop_sample || true
+    vm_restart_notification_ui
+    return 0
+  fi
+  vm_stop_sample || true
+}
+
+vm_upgrade_restore() {  # UX-7 (UG-18): the start state, the placed app unregistered and removed, then the marker gone
+  local ok=1
+  vm_upgrade_reset || ok=0
+  if [[ -e "${PLACE}" ]]; then
+    "${LSREGISTER}" -u "${PLACE}" > /dev/null 2>&1 || true
+    rm -rf "${PLACE}" || ok=0
+  fi
+  echo "NTK-VM upgrade database re-created $(vm_upgrade_db_recreations)"
+  if [[ "${ok}" == 1 ]]; then
+    rm -f "${STATE}/upgrade-active"
+    echo "{\"test\": \"${UI_TARGET_NAME}#upgradeRestore\", \"result\": \"passed\", \"codes\": []}"
+  else
+    echo "{\"test\": \"${UI_TARGET_NAME}#upgradeRestore\", \"result\": \"failed\", \"codes\": []}"
+  fi
+}
+
+vm_upgrade_json() {  # <where>: upgrade.json (UG-20) on stdout, written only of its closed vocabulary
+  rm -f "${RUN_DIR}/upgrade.json"
+  vrunner upgrade-json --where "$1" --facts "${FACTS}" --out "${RUN_DIR}/upgrade.json" > /dev/null || exit 1
+  cat "${RUN_DIR}/upgrade.json"
 }
 
 
@@ -1007,6 +1319,133 @@ run_vm_capi() {
   return "${code}"
 }
 
+# The upgrade test (--upgrade; the upgrade test design 2026-12-05, chapter 8 this Mac): nothing starts on this Mac (git,
+# tar, ssh and the runner's pure functions only). The VM steps are called one by one; each group runs whole in one call.
+run_vm_upgrade() {
+  local head mac_tree expected_tree legacy_commit rc group groups plan="${OUT}/plan.json" stop="" restarts=0 recreated="?"
+  local out="${PRIVATE}/upgrade.out"
+  # UX-1 (this Mac, reads only): a tag that moved stops the run before the VM is touched.
+  rc=0; runner upgrade-tag --repo "${ROOT_DIR}" > "${out}" || rc=$?
+  json_lines "${out}" | runner accept --results "${RESULTS}"
+  [[ "${rc}" == 0 ]] || fail "the tag of the 1.x sample does not name the fixed commit (UX-1); nothing was handed to the VM"
+  runner check-sources --tests-dir "${TESTS_DIR}" --pbxproj "${PBXPROJ}"
+  head="$(git -C "${ROOT_DIR}" rev-parse HEAD)"
+  mac_tree="$(runner tree-hash --repo "${ROOT_DIR}")"
+  legacy_commit="$(python3 -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import mac_ui_runner; print(mac_ui_runner.LEGACY_COMMIT)' "${ROOT_DIR}/scripts")"
+  expected_tree="$(runner legacy-tree-hash --repo "${ROOT_DIR}" --commit "${legacy_commit}")"
+  vm_qualify
+  vm_push
+  # The 1.x sources as git hands over the fixed commit's mac/ (UG-2).
+  vm_ssh "mkdir -p \"\$HOME/ntk/runs/${RUN_ID}/legacy\""
+  git -C "${ROOT_DIR}" archive --format=tar "${legacy_commit}" mac | vm_ssh "tar -xf - -C \"\$HOME/ntk/runs/${RUN_ID}/legacy\""
+  echo "[vm] handed over the 1.x sample's mac/ (${legacy_commit:0:8})"
+  [[ "$(vm_op tree-hash "${RUN_ID}")" == "${mac_tree}" && "$(git -C "${ROOT_DIR}" rev-parse HEAD)" == "${head}" ]] \
+    || fail "mac/ changed while it was handed to the VM; run again"
+  runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")" --snapshot "${PRIVATE}/runner-files.json" \
+    || fail "the VM's copy of the runner is not the snapshot handed over; run again"
+  vm_op clean "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
+  # UX-2.
+  rc=0; vm_op upgrade-tree-hash "${RUN_ID}" "${expected_tree}" > "${out}" || rc=$?
+  [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+  json_lines "${out}" | runner accept --results "${RESULTS}"
+  [[ "${rc}" == 0 ]] || stop=upgradeLegacyTree
+  echo "[vm] building (${VM_WHERE}: Xcode $(printf '%s' "${VM_OS}" | cut -f5), ad-hoc): the sample, then the 1.x sample"
+  vm_op build "${RUN_ID}" upgrade | sed 's/^/  /'
+  if [[ -z "${stop}" ]]; then
+    rc=0; vm_op upgrade-legacy-build "${RUN_ID}" > "${out}" || rc=$?
+    [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+    grep '^NTK-VM' "${out}" | sed 's/^/  /' || true
+    [[ "${rc}" == 0 ]] || stop=legacyBuild
+  fi
+  vm_op enumerate "${RUN_ID}" > "${OUT}/enumeration.json"
+  vm_op check-build "${RUN_ID}" | sed 's/^/  /'
+  rc=0; vm_op upgrade-check "${RUN_ID}" > "${out}" || rc=$?
+  [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+  json_lines "${out}" | runner accept --results "${RESULTS}"
+  [[ "${rc}" == 0 ]] || fail "the steps, the declarations and the enumeration disagree (upgradeTables); no plan can be made"
+  IFS=$'\t' read -r VM_OS_VERSION VM_OS_BUILD VM_ARCH VM_LANGUAGE VM_XCODE <<< "${VM_OS}"
+  runner upgrade-plan --where "${WHERE}" --enumeration "${OUT}/enumeration.json" \
+    --declarations "${TESTS_DIR}/Support/DeviceRequirements.json" ${GROUP:+--group "${GROUP}"} --plan "${plan}" \
+    --head "${head}" --mac-tree "${mac_tree}" --runner-files "${PRIVATE}/runner-files.json" \
+    --os-version "${VM_OS_VERSION}" --os-build "${VM_OS_BUILD}" --xcode "${VM_XCODE}"
+  vm_send_plan "${plan}"
+  vm_op prepare "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
+  # UX-3.
+  rc=0; vm_op upgrade-xctestrun "${RUN_ID}" > "${out}" || rc=$?
+  [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+  json_lines "${out}" | runner accept --results "${RESULTS}"
+  [[ "${rc}" == 0 || -n "${stop}" ]] || stop=upgradeXctestrun
+  groups="$(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["groups"]))' "${plan}")"
+  if [[ -n "${stop}" ]]; then
+    # 6.1: no group runs after UX-2, UX-3 or the 1.x build failed.
+    echo "[stop] ${stop} failed; no group is run"
+    runner not-run --plan "${plan}" --from-index 0 --kind runStopped | runner accept --results "${RESULTS}"
+  else
+    for group in ${groups}; do
+      echo "[upgrade ${group}] the reset, the 1.x half and the 2.0.0 half"
+      rc=0; vm_op upgrade-group "${RUN_ID}" "${group}" > "${out}" || rc=$?
+      grep '^NTK-VM' "${out}" | sed 's/^/  /' || true
+      restarts=$((restarts + $(grep -c '^NTK-VM restart' "${out}" || true)))
+      json_lines "${out}" | runner accept --results "${RESULTS}"
+      [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+      if [[ "${rc}" != 0 ]]; then
+        # The call gave no whole result: its halves without a record and every later group count as not run.
+        echo "[stop] group ${group} returned no whole result; the remaining groups are not run"
+        python3 - "${plan}" "${RESULTS}" "${group}" > "${PRIVATE}/missing" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1]))
+seen = {json.loads(l)["test"] for l in open(sys.argv[2]) if l.strip()}
+groups = plan["groups"][plan["groups"].index(sys.argv[3]):]
+for inv in plan["invocations"]:
+    if inv["group"] in groups and f"MacLibraryExampleUITests/{inv['name']}" not in seen:
+        print(inv["index"])
+PY
+        if [[ -s "${PRIVATE}/missing" ]]; then
+          runner not-run --plan "${plan}" $(sed 's/^/--index /' "${PRIVATE}/missing") --kind runStopped \
+            | runner accept --results "${RESULTS}"
+        fi
+        break
+      fi
+    done
+  fi
+  # UX-7, then upgrade.json (UG-20) before the finish removes the run folder.
+  UPGRADE_RESTORED=1
+  rc=0; vm_op upgrade-restore "${RUN_ID}" > "${out}" || rc=$?
+  [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+  grep '^NTK-VM' "${out}" | sed 's/^/  /' || true
+  recreated="$(sed -n 's/^NTK-VM upgrade database re-created //p' "${out}" | head -1)"
+  json_lines "${out}" | runner accept --results "${RESULTS}"
+  if [[ -z "$(json_lines "${out}")" ]]; then
+    echo '{"test": "MacLibraryExampleUITests#upgradeRestore", "result": "failed", "codes": []}' | runner accept --results "${RESULTS}"
+  fi
+  rc=0; vm_op upgrade-json "${RUN_ID}" "${WHERE}" > "${OUT}/upgrade.json" || rc=$?
+  if [[ "${rc}" != 0 ]] || ! runner upgrade-json-check --file "${OUT}/upgrade.json"; then
+    echo "[upgrade] upgrade.json was not kept: the VM did not write it of its closed vocabulary"
+    rm -f "${OUT}/upgrade.json"
+  fi
+  VM_FINISHED=1
+  vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" > "${PRIVATE}/finish.out" || true
+  grep '^NTK-VM' "${PRIVATE}/finish.out" | sed 's/^/  /' || true
+  json_lines "${PRIVATE}/finish.out" | runner accept --results "${RESULTS}"
+  python3 - "${OUT}/environment.json" "${OUT}/vm-qualification.json" "${VM_OS_VERSION}" "${VM_OS_BUILD}" "${VM_ARCH}" \
+    "${VM_LANGUAGE}" "${VM_XCODE}" "${restarts}" "${WHERE}" "${recreated:-?}" <<'PY'
+import json, sys
+q = json.load(open(sys.argv[2]))
+q["notificationUIRestarts"] = int(sys.argv[8])
+# R-10: how many times usernoted re-created its database during the groups ("?" when the log could not be read).
+q["notificationDatabaseRecreations"] = int(sys.argv[10]) if sys.argv[10].isdigit() else None
+env = {"where": sys.argv[9], "os": sys.argv[3], "osBuild": sys.argv[4], "arch": sys.argv[5], "language": sys.argv[6],
+       "xcode": sys.argv[7], "signing": "adhoc", "mode": "upgrade", "vm": q}
+json.dump(env, open(sys.argv[1], "w"), indent=2)
+PY
+  echo "[vm] notification UI restarts: ${restarts}; notification database re-created: ${recreated:-?}"
+  local code=0
+  runner summary --plan "${plan}" --environment "${OUT}/environment.json" --results "${RESULTS}" \
+    --baseline-dir "${BASELINE_DIR}" --repo "${ROOT_DIR}" --upgrade-json "${OUT}/upgrade.json" || code=$?
+  echo "[out] the public results: mac/MacLibraryExample/build/test_mac/${RUN_ID}-${WHERE}/"
+  return "${code}"
+}
+
 # --- This Mac ------------------------------------------------------------------------------------
 
 MAC_PIDFILE=""; MAC_STOPFILE=""
@@ -1234,6 +1673,11 @@ on_exit() {
     mac_cleanup || code=1
   fi
   if [[ -n "${VM_UUID}" && "${VM_FINISHED}" != 1 ]]; then
+    # UG-18: a stopped upgrade run puts the sample's notification state back before the finish removes the run folder.
+    if [[ "${UPGRADE}" == 1 && "${UPGRADE_RESTORED}" != 1 ]]; then
+      UPGRADE_RESTORED=1
+      vm_op upgrade-restore "${RUN_ID}" 2>/dev/null | grep '^NTK-VM' | sed 's/^/  /' || true
+    fi
     VM_FINISHED=1
     vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" 2>/dev/null | grep '^NTK-VM' | sed 's/^/  /' || true
   fi
@@ -1260,7 +1704,7 @@ main() {
   fail() { echo "Error: $*" >&2; exit 1; }
 
   WHERE=""; VM_NAME=""; FEATURE=""; SKIP_UNIT=0; ALLOW=""; ALLOW_LSREGISTER=0; DRY_RUN=0; APPROVED=""
-  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0; CAPI=0; CAPI_UI=0
+  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0; CAPI=0; CAPI_UI=0; UPGRADE=0; GROUP=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --where) WHERE="${2:-}"; shift 2 ;;
@@ -1277,6 +1721,8 @@ main() {
       --keep-vm-run) KEEP_VM_RUN=1; shift ;;
       --capi) CAPI=1; shift ;;
       --capi-ui) CAPI_UI=1; shift ;;
+      --upgrade) UPGRADE=1; shift ;;
+      --group) GROUP="${2:-}"; shift 2 ;;
       *) fail "unknown option $1 (see the header of scripts/test_mac.sh)" ;;
     esac
   done
@@ -1297,6 +1743,16 @@ main() {
     PROFILE=capi
     TESTS_DIR="${MAC_DIR}/MacLibraryCApiUITests"
     PBXPROJ="${MAC_DIR}/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj"
+  fi
+  if [[ "${UPGRADE}" == 1 ]]; then
+    # The upgrade test (the upgrade test design 2026-12-05, chapter 8): the sample's, in a VM only, no unit test.
+    [[ "${WHERE}" != mac ]] || fail "--upgrade runs in a VM only (the upgrade test design, chapter 8): use --where vm or vm26"
+    [[ "${CAPI}" == 0 && "${CAPI_UI}" == 0 && -z "${FEATURE}" && "${SKIP_UNIT}" == 0 && "${BASELINE}" == 0 \
+       && -z "${QUALIFICATION}" && "${NAME_EACH_TEST}" == 0 ]] || \
+      fail "--upgrade takes no --capi, --capi-ui, --feature, --skip-unit, --baseline, --qualification or --name-each-test"
+    case "${GROUP}" in ""|A|B|C) ;; *) fail "--group must be A, B or C" ;; esac
+  else
+    [[ -z "${GROUP}" ]] || fail "--group goes with --upgrade only"
   fi
   # The VM of the run: vm26 is the macOS 26 VM; vm and this Mac's enumeration are the macOS 15 VM (D-21 revised
   # 2026-11-28). The runner qualifies it by that profile (its UUID, OS and Xcode), whatever --vm names.
@@ -1334,13 +1790,14 @@ main() {
   UNIT=1; [[ "${SKIP_UNIT}" == 1 ]] && UNIT=0
   [[ -n "${QUALIFICATION}" ]] && UNIT=0
   [[ "${CAPI_UI}" == 1 ]] && UNIT=0
+  [[ "${UPGRADE}" == 1 ]] && UNIT=0
 
   # The raw things of this run on this Mac (the VM's facts, LaunchServices dumps, the tart arguments are
   # never written at all) stay in a private temporary folder outside the repository, removed on every
   # exit (Codex A-9, Claude A-2, B-7). One EXIT trap for everything the run may leave.
   SCAN_ROOT="${TMPDIR:-/tmp}"; SCAN_ROOT="${SCAN_ROOT%/}"
   PRIVATE="$(umask 077; mktemp -d "${SCAN_ROOT}/ntk-test-mac-private.XXXXXX")"
-  MAC_TMP=""; MAC_WAITER=""; VM_UUID=""; VM_BOOT=""; VM_SESSION=""; VM_IP=""; VM_FINISHED=0
+  MAC_TMP=""; MAC_WAITER=""; VM_UUID=""; VM_BOOT=""; VM_SESSION=""; VM_IP=""; VM_FINISHED=0; UPGRADE_RESTORED=0
   VM_LOCK_PID=""; VM_LOCK_STOP=""
   trap on_exit EXIT
   trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
@@ -1363,6 +1820,8 @@ main() {
     : > "${CAPI_RESULTS}"
     CAPI_VARIANTS="normal asan tsan x86_64"
     run_vm_capi
+  elif [[ "${UPGRADE}" == 1 ]]; then
+    run_vm_upgrade
   elif [[ "${WHERE}" != mac ]]; then
     run_vm
   else

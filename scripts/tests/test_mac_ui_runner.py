@@ -2967,7 +2967,9 @@ class ShellOrder(unittest.TestCase):
         self.assertNotIn("vrunner", vm_op)
         self.assertNotIn("python3", vm_op)
         self.assertNotIn("mac_ui_runner.py runner-hashes", vm_op)
-        self.assertEqual(self.text.count('--runner-files "${PRIVATE}/runner-files.json"'), 2)
+        # preflight, this Mac's preflight and the upgrade test's upgrade-plan (2026-12-05)
+        self.assertEqual(self.text.count('--runner-files "${PRIVATE}/runner-files.json"'), 3)
+        self.assertIn('--runner-files "${PRIVATE}/runner-files.json"', function_body(self.text, "run_vm_upgrade"))
 
     def test_the_cleanup_stops_writers_before_anything_goes(self):
         self.assertIn('runner stop-current --root "${MAC_TMP}"', function_body(self.text, "mac_cleanup"))
@@ -4600,6 +4602,71 @@ class UpgradeJson(unittest.TestCase):
             (d / "upgrade.json").write_text(json.dumps(dict(upgrade_document_of(plan), vm="vm26")))
             code, _, _ = run_cli("upgrade-json-check", "--file", d / "upgrade.json", "--plan", d / "plan.json")
             self.assertEqual(code, 1)
+
+
+class UpgradeShell(unittest.TestCase):
+    """test_mac.sh --upgrade (the upgrade test design, chapter 8 and UG-18): read, never run."""
+
+    def setUp(self):
+        self.text = SCRIPT.read_text()
+
+    def test_the_upgrade_variables_never_come_from_outside(self):
+        top = self.text[self.text.index("# What a test may touch reaches it only"):self.text.index("unset __name")]
+        for name in ("NTK_UPGRADE_STEP", "NTK_UPGRADE_INSTALLED_AT", "NTK_UPGRADE_FIRE_AT", "TEST_RUNNER_*"):
+            self.assertIn(name, top)
+        self.assertNotIn("NTK_UPGRADE", function_body(self.text, "vm_ui"))   # the normal halves never pass them
+
+    def test_a_stopped_run_restores_before_the_finish_and_the_next_clean_restores_first(self):
+        on_exit = function_body(self.text, "on_exit")
+        self.assertLess(on_exit.index('vm_op upgrade-restore "${RUN_ID}"'), on_exit.index('vm_op finish "${RUN_ID}"'))
+        run = function_body(self.text, "run_vm_upgrade")
+        self.assertLess(run.index('vm_op upgrade-restore "${RUN_ID}"'), run.index('vm_op upgrade-json "${RUN_ID}"'))
+        self.assertLess(run.index('vm_op upgrade-json "${RUN_ID}"'), run.index('vm_op finish "${RUN_ID}"'))
+        clean = function_body(self.text, "vm_clean")
+        self.assertLess(clean.index('if [[ -f "${STATE}/upgrade-active" ]]; then'), clean.index('for folder in "${RUNS}"/*; do'))
+        self.assertIn('${RUN_ID_PATTERN}', clean[clean.index("upgrade-active"):])
+        group = function_body(self.text, "vm_upgrade_group")
+        self.assertLess(group.index('"${STATE}/upgrade-active"'), group.index("if vm_upgrade_reset; then"))
+        restore = function_body(self.text, "vm_upgrade_restore")
+        self.assertLess(restore.index("vm_upgrade_reset || ok=0"), restore.index('rm -f "${STATE}/upgrade-active"'))
+        finish = function_body(self.text, "vm_finish")
+        self.assertIn('"${PLACE}"', finish)
+        self.assertIn('"${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"', finish)
+
+    def test_the_reset_takes_the_rows_only_while_the_three_processes_are_stopped(self):
+        once = function_body(self.text, "vm_upgrade_reset_once")
+        stop, delete, kill = (once.index("killall -STOP ${procs}"), once.index("delete from app where identifier"),
+                              once.index("killall -KILL ${procs}"))
+        self.assertLess(stop, delete)
+        self.assertLess(delete, kill)
+        self.assertIn('procs="usernoted NotificationCenter usernotificationsd"', once)
+        self.assertLess(kill, once.index("sleep 5"))
+        self.assertLess(once.index("sleep 5"), once.index("vm_upgrade_settings_gone"))
+
+    def test_the_legacy_app_is_re_signed_with_an_identifier_only_requirement(self):
+        build = function_body(self.text, "vm_upgrade_legacy_build")
+        self.assertIn("--preserve-metadata=entitlements,identifier,flags", build)
+        self.assertIn('-r="designated => identifier \\"${SAMPLE_ID}\\""', build)
+        self.assertNotIn("--deep", "\n".join(l for l in build.splitlines() if not l.lstrip().startswith("#")))
+        self.assertLess(build.index("/usr/bin/codesign --force"), build.index("/usr/bin/codesign -d -r-"))
+
+    def test_each_half_gets_only_its_own_variables(self):
+        half = function_body(self.text, "vm_upgrade_half")
+        self.assertEqual(half.count("TEST_RUNNER_NTK_UPGRADE_STEP="), 1)
+        self.assertIn('-xctestrun "${UPGRADE_DIR}/${half}.xctestrun"', half)
+        group = function_body(self.text, "vm_upgrade_group")
+        upgraded = group[group.index('vm_upgrade_half "${upgraded_index}"'):]
+        self.assertIn('"TEST_RUNNER_NTK_UPGRADE_FIRE_AT=${fire_at}"', upgraded)
+        self.assertIn('"TEST_RUNNER_NTK_UPGRADE_INSTALLED_AT=${installed_at}"', upgraded)
+        legacy = group[group.index('vm_upgrade_half "${legacy_index}"'):group.index('vm_upgrade_half "${upgraded_index}"')]
+        self.assertNotIn("TEST_RUNNER_NTK_UPGRADE_FIRE_AT", legacy)
+
+    def test_the_options_of_an_upgrade_run(self):
+        main = function_body(self.text, "main")
+        self.assertIn('fail "--upgrade runs in a VM only', main)
+        self.assertIn('fail "--group goes with --upgrade only"', main)
+        self.assertLess(main.index('elif [[ "${UPGRADE}" == 1 ]]; then\n    run_vm_upgrade'),
+                        main.index('elif [[ "${WHERE}" != mac ]]; then\n    run_vm'))
 
 
 class StdinText:
