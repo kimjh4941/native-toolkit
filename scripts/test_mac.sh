@@ -329,7 +329,7 @@ vm_clean() {  # the previous runs: their processes, the preview setting they may
 vm_build() {
   local scheme dd log
   cd "${SRC}"
-  [[ "${PROFILE}" != capi ]] || echo "NTK-VM ui xcode $(xcodebuild -version 2>/dev/null | head -1 | sed 's/^Xcode //')"
+  [[ "${PROFILE}" != capi ]] || echo "NTK-VM ui xcode $(xcodebuild -version 2>/dev/null | sed -n '1s/^Xcode //p')"
   for scheme in ${UI_SCHEMES}; do
     if [[ "${scheme}" == MacLibrary ]]; then dd="${DD_LIB}"; else dd="${DD_UI}"; fi
     log="${LOGS}/build-${scheme}.log"
@@ -362,7 +362,9 @@ capi_developer_dir() {  # the developer dir of Xcode 26.6 in the VM on stdout, o
   local dir version
   for dir in ${CAPI_DEVELOPER_DIRS}; do
     [[ -x "${dir}/usr/bin/xcodebuild" ]] || continue
-    version="$(/usr/bin/env DEVELOPER_DIR="${dir}" xcodebuild -version 2>/dev/null | head -1)"
+    # sed reads to the end: with head, xcodebuild could die of SIGPIPE and pipefail fail the line (3 in 40 in the
+    # macOS 26 VM, 2026-12-05).
+    version="$(/usr/bin/env DEVELOPER_DIR="${dir}" xcodebuild -version 2>/dev/null | sed -n 1p)" || version=""
     if vrunner capi-xcode-check --version "${version}" > /dev/null; then
       echo "${dir}"
       return 0
@@ -387,7 +389,9 @@ vm_capi_build() {  # <variant>
   [[ ${#args[@]} -gt 0 ]] || exit 2
   developer="$(capi_developer_dir)" || { echo "NTK-VM capi build failed ${variant}: no Xcode 26.6 in the VM"; exit 1; }
   # The Xcode checked and used, apart from the VM's default, for this Mac's display and summary (TB-2 review v2 B).
-  version="$(/usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild -version 2>/dev/null | head -1)"
+  # Not head: SIGPIPE and pipefail made errexit end this step before any output (see capi_developer_dir). A failed
+  # read leaves it empty, which this Mac reports as no build with Xcode 26.6.
+  version="$(/usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild -version 2>/dev/null | sed -n 1p)" || version=""
   echo "NTK-VM capi xcode ${version#Xcode }"
   cd "${SRC}"
   log="${LOGS}/capi-build-${variant}.log"

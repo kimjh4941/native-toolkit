@@ -3196,6 +3196,10 @@ class CApiRuns(unittest.TestCase):
         build = function_body(text, "vm_capi_build")
         self.assertLess(build.index('developer="$(capi_developer_dir)"'), build.index('echo "NTK-VM capi xcode ${version#Xcode }"'))
         self.assertIn('version="$(/usr/bin/env DEVELOPER_DIR="${developer}" xcodebuild -version', build)
+        # head after xcodebuild -version let SIGPIPE and pipefail end the step silently (3 in 40 in the macOS 26
+        # VM, 2026-12-05): no xcodebuild -version is read through head anywhere in the script.
+        self.assertNotRegex(text, r"xcodebuild -version[^\n]*\| *head")
+        self.assertIn('xcodebuild -version 2>/dev/null | sed -n 1p)" || version=""', build)
         body = function_body(text, "run_vm_capi")
         self.assertIn('runner capi-xcode-check --version "Xcode ${used}"', body)
         self.assertLess(body.index('capi-xcode-check --version "Xcode ${used}"'), body.index('capi_xcodes+=(--capi-xcode "${used}")'))
