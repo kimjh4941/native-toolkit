@@ -2268,7 +2268,7 @@ Swift API と同じく、iOS が通知するのは、このアプリがフォア
 ```c
 static void NTK_CALL on_clipboard_changed(void* user_data, ntk_clipboard_change* change)
 {
-    /* メインスレッドで呼ばれます。change は呼び出し側のものです。 */
+    /* メインスレッドで呼ばれます。change は受け取った側のものです。 */
     if (ntk_clipboard_change_kind(change) == NTK_CLIPBOARD_CHANGE_CHANGED) {
         size_t added = ntk_clipboard_change_types_added_count(change);
         size_t removed = ntk_clipboard_change_types_removed_count(change);
@@ -2524,7 +2524,7 @@ macOS 15.4 以降では、ほかのアプリが一般ペーストボードに置
 import MacLibrary
 ```
 
-初期化も entitlement も必要ありません。
+初期化もエンタイトルメントも必要ありません。
 
 ### スコープ
 
@@ -3009,7 +3009,7 @@ MacClipboardManager.shared.stopObserving()
 
 #### 複数の受け手（changes）
 
-`startObserving` は `MacClipboardManager.shared.changes` の 1 つの登録を管理します。`changes` は必要なだけ登録を受け付けるハブで、登録ごとに独自のスコープと間隔を持ちます。スコープは、その登録の中で最も短い間隔でポーリングされます。`stopObserving` が削除するのは `startObserving` の登録だけです。ほかの登録は引き続き受け取り、両方を使うコンポーネントには 1 つの変化が 2 回届きます。
+`startObserving` は `MacClipboardManager.shared.changes` の 1 つの登録を管理します。`changes` は必要なだけ登録を受け付けるハブで、登録ごとに独自のスコープと間隔を持ちます。スコープは、そのスコープの登録の中で最も短い間隔でポーリングされます。`stopObserving` が削除するのは `startObserving` の登録だけです。ほかの登録は引き続き受け取り、両方を使うコンポーネントには 1 つの変化が 2 回届きます。
 
 ```swift
 let observation = try MacClipboardManager.shared.changes.add(scope: scope) { event in
@@ -3160,7 +3160,7 @@ Task {
 
 #### ビルド
 
-両方の xcframework をアプリのターゲットに追加し、両方を "Embed & Sign" に設定します。`MacLibraryCApi.framework` は `MacLibrary.framework` に依存しており、この 2 つは同じバージョンの 1 組です。アプリ自身に Swift のコードは必要ありません。最小デプロイメントターゲットは macOS 15.0 です。手順は [対応プラットフォーム: macOS](index.ja.md#対応プラットフォーム-macos-arm64-x86_64) を、すべての機能に共通する規則は [C ABI](index.ja.md#c-abi-2) を参照してください。完了はメインキューを通じて届くため、AppKit アプリと同じく、アプリのメインスレッドはラン ループを回している必要があります。
+両方の xcframework をアプリのターゲットに追加し、両方を "Embed & Sign" に設定します。`MacLibraryCApi.framework` は `MacLibrary.framework` に依存しており、この 2 つは同じバージョンの 1 組です。アプリ自身に Swift のコードは必要ありません。最小デプロイメントターゲットは macOS 15.0 です。手順は [対応プラットフォーム: macOS](index.ja.md#対応プラットフォーム-macos-arm64-x86_64) を、すべての機能に共通する規則は [C ABI](index.ja.md#c-abi-2) を参照してください。完了はメインキューを通じて届くため、AppKit アプリと同じく、アプリのメインスレッドはランループを回している必要があります。
 
 `<MacLibraryCApi/NativeToolkitC/Clipboard.h>` をインクルードします。このヘッダーが `Common.h` をインクルードします。代わりに `<NativeToolkitC/Clipboard.h>` をインクルードするには、`dist/1.15.0/mac/include` をヘッダー検索パスに加えます。バインディング生成ツール（ClangSharp、bindgen、ffigen）向けに、同じヘッダーがそこにあります。モジュールを有効にした Objective-C では `@import MacLibraryCApi;` と書けます。ヘッダーは C99 で ASCII だけで書かれており、インクルードするのは `<stddef.h>` と `<stdint.h>` だけです。クリップボードに初期化の関数はありません。以降の例では `#include` の行を省略しています。
 
@@ -3305,7 +3305,7 @@ static void copy_png(const uint8_t* png, size_t png_size, const ntk_clipboard_sc
     (void)ntk_clipboard_copy_async(&content, NULL, scope, &on_copied, NULL, NULL);
 }
 
-/* 一般ペーストボード（スコープは NULL）へのテキストです。NULL のオプションは、この Mac のみ、です。release は NULL でも構いません。 */
+/* 一般ペーストボード（スコープは NULL）へのテキストです。NULL のオプションでは、内容はこの Mac の中だけに置かれます。release は NULL でも構いません。 */
 const char* text = "Copied from MacLibraryExample.";
 ntk_clipboard_representation representation;
 ntk_clipboard_item item;
@@ -3350,7 +3350,7 @@ error = ntk_clipboard_copy_async(&content, NULL, NULL, &on_copied, NULL, NULL);
 
 #### コピーオプション、追記、クリア
 
-`ntk_clipboard_write_options` は `ClipboardCopyOptions` の C 版です。`NULL` または 0 で埋めた構造体が既定値で、この Mac のみ、です。フィールドは `not_local_only` なので、0 のままなら既定値が保たれます。
+`ntk_clipboard_write_options` は `ClipboardCopyOptions` の C 版です。`NULL` または 0 で埋めた構造体が既定値で、内容はこの Mac の中だけに置かれます。フィールドは `not_local_only` なので、0 のままなら既定値が保たれます。
 
 `ntk_clipboard_append_async` は `ntk_clipboard_ownership` を受け取ります。コピーに渡したスコープ（一般ペーストボードなら `NULL`）と、そのコールバックが受け取った変更回数です。そのコピーの後にほかの何かがペーストボードに書き込んだ場合、コールバックは `NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST` を受け取り、何も書き込まれません。追記はオプションを受け取りません。
 
@@ -3594,7 +3594,7 @@ error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL
 
 #### 変更イベント
 
-`ntk_clipboard_add_change_listener_async` は 1 つのペーストボードの監視を始めます。これは `changes.add` の C 版です。リスナーはそれぞれが独自のスコープと間隔を持つ独立した登録で、スコープは、そのリスナーの中で最も短い間隔でポーリングされます。間隔の 0 は既定値（0.5 秒）で、負の値、NaN、60 を超える値は `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` です。Swift API と同じく、アプリが非アクティブの間はポーリングが止まり、その間の変化は、アプリが戻ったときに 1 つのイベントとして届きます。
+`ntk_clipboard_add_change_listener_async` は 1 つのペーストボードの監視を始めます。これは `changes.add` の C 版です。リスナーはそれぞれが独自のスコープと間隔を持つ独立した登録で、スコープは、そのスコープのリスナーの中で最も短い間隔でポーリングされます。間隔の 0 は既定値（0.5 秒）で、負の値、NaN、60 を超える値は `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` です。Swift API と同じく、アプリが非アクティブの間はポーリングが止まり、その間の変化は、アプリが戻ったときに 1 つのイベントとして届きます。
 
 受け付けられた呼び出しは、リスナーを `out_listener` に書き込み、後で最初のイベントの前にメインスレッドで `done` を 1 回呼びます。
 
@@ -3611,7 +3611,7 @@ error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL
 ```c
 static void NTK_CALL on_clipboard_changed(void* user_data, ntk_clipboard_change* change)
 {
-    /* メインスレッドで呼ばれます。change は呼び出し側のものです。 */
+    /* メインスレッドで呼ばれます。change は受け取った側のものです。 */
     ntk_clipboard_scope_kind kind = ntk_clipboard_change_scope_kind(change);   /* NULL なら -1 */
     const char* name = ntk_clipboard_change_scope_name(change, NULL);           /* 一般ペーストボードなら NULL */
     int64_t change_count = ntk_clipboard_change_count(change);

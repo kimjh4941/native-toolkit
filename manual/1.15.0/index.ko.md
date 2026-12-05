@@ -625,7 +625,7 @@ Team 없이 개발하는 동안에는 Hardened Runtime을 끄거나 `com.apple.s
 알림 이벤트(클릭, 액션 버튼, 텍스트 입력 응답, 앱 자체의 알림 설정을 표시해 달라는 시스템의 요청)와 앱이 활성 상태일 때 표시하는 알림에는 라이브러리의 `UNUserNotificationCenter` delegate가 필요합니다. 앱 시작이 끝나기 전에 메인 스레드에서 설치해 주세요. `main`, SwiftUI의 `App.init`, 또는 애플리케이션 delegate의 `applicationWillFinishLaunching(_:)`까지가 그 시점입니다.
 
 - Swift API: `MacNotificationManager.shared.installDelegate()`
-- C ABI: 앱의 네이티브 코드에서 `ntk_notification_install()`을 호출합니다. 앱 시작 후에 자체 코드를 실행하기 시작하는 런타임(게임 엔진의 스크립트, Dart isolate 등)에서는 앱을 실행한 응답에 대해 너무 늦습니다. 그 응답은 실행 응답이 아니라 일반 이벤트로 전달됩니다
+- C ABI: 앱의 네이티브 코드에서 `ntk_notification_install()`을 호출합니다. 앱 시작 후에 자체 코드를 실행하기 시작하는 런타임(게임 엔진의 스크립트, Dart isolate 등)에서는 앱을 실행한 응답에 대해 너무 늦습니다. 그 응답은 실행 시 응답이 아니라 일반 이벤트로 전달됩니다
 
 라이브러리는 이전에 설정되어 있던 delegate를 보관하고 그쪽으로 전달합니다. 라이브러리가 만들지 않은 알림은, 그 delegate가 해당 메서드를 구현하고 있으면 그 delegate로 전달됩니다. 자체 delegate는 라이브러리의 delegate를 설치하기 전에 설정하고, 그 뒤에 다른 `UNUserNotificationCenter` delegate를 설정하지 마세요. 설정하면 라이브러리가 이벤트를 받지 못하게 됩니다. [알림 기능](notification.ko.md#delegate-설치-1)의 macOS 절을 참조해 주세요.
 

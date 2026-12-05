@@ -2895,7 +2895,7 @@ logger.info("behavior=\(behavior.rawValue, privacy: .public)")
 
 #### 패턴 감지
 
-내용을 읽지 않고, 내용에 어떤 패턴이 있는지 보고합니다. 샘플 앱은 화면을 떠날 때 아직 기다리는 감지가 취소되도록 `RequestBox`를 넘깁니다. 그 밖의 결과는 같습니다.
+내용을 읽지 않고, 내용에 어떤 패턴이 있는지 보고합니다. 샘플 앱은 화면을 떠날 때 아직 기다리는 감지가 취소되도록 `RequestBox`를 넘깁니다. 그 밖에는 결과가 같습니다.
 
 ```swift
 let box = RequestBox()
@@ -3030,7 +3030,7 @@ let changed = try MacClipboardManager.shared.checkForegroundChange(scope: scope)
 logger.info("changed=\(changed)")
 ```
 
-**감시와 함께가 아니라 감시 대신 사용해 주세요.** 둘은 같은 표시를 움직이므로, 감시가 실행 중이면 이 함수는 거의 항상 `false`를 반환합니다. 폴링이 이미 변경을 보고 보고했기 때문입니다. 이 함수는 변경 횟수만 비교하며, 앱이 포그라운드에 있는지는 보지 않습니다.
+**감시와 함께가 아니라 감시 대신 사용해 주세요.** 둘은 같은 표시를 움직이므로, 감시가 실행 중이면 이 함수는 거의 항상 `false`를 반환합니다. 폴링이 이미 변경을 감지해 보고했기 때문입니다. 이 함수는 변경 횟수만 비교하며, 앱이 포그라운드에 있는지는 보지 않습니다.
 
 ### 붙여넣기 컨트롤
 
@@ -3661,7 +3661,7 @@ error = ntk_clipboard_check_foreground_change_async(NULL, &on_foreground_change,
 | 6 | `NTK_CLIPBOARD_ERROR_EMPTY_CONTENT` | 반환 값 | `item_count`가 0 | 1501 |
 | 7 | `NTK_CLIPBOARD_ERROR_EMPTY_ITEMS` | 반환 값 | 어떤 항목의 `representation_count`가 0 | 1502 |
 | 9 | `NTK_CLIPBOARD_ERROR_UNAVAILABLE` | 콜백 | 이름 있는 페이스트보드 또는 고유 페이스트보드를 해석할 수 없습니다 | 1507 |
-| 10 | `NTK_CLIPBOARD_ERROR_READ_NOT_ALLOWED` | 콜백 | `ntk_clipboard_detect_values_async`에서 사용자가 붙여넣기를 거부했습니다. `ntk_clipboard_detect_metadata_async`가 설명할 수 없는 내용입니다 | 1514 |
+| 10 | `NTK_CLIPBOARD_ERROR_READ_NOT_ALLOWED` | 콜백 | `ntk_clipboard_detect_values_async`에서 사용자가 붙여넣기를 거부했습니다. `ntk_clipboard_detect_metadata_async`가 설명할 수 없는 내용인 경우 | 1514 |
 | 12 | `NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS` | 반환 값 | `patterns`가 0 | 1503 |
 | 13 | `NTK_CLIPBOARD_ERROR_INVALID_TYPE` | 콜백 | 형식이 올바르지 않은 타입 식별자 | 1504 |
 | 14 | `NTK_CLIPBOARD_ERROR_INVALID_NAME` | 콜백 | 라이브러리가 사용할 수 없는 페이스트보드 이름 | 1505 |

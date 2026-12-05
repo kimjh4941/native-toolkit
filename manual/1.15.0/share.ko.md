@@ -1913,7 +1913,7 @@ Task {
         )
         logger.debug("completed: \(result.completed, privacy: .public)")
     } catch {
-        // 2.0.0 형태는 ShareError만 던집니다. 코드를 로그에 남깁니다. 일부 케이스의 값에는 URL, 경로, 이름이 들어 있습니다.
+        // 2.0.0 형식은 ShareError만 던집니다. 코드를 로그에 남깁니다. 일부 케이스의 값에는 URL, 경로, 이름이 들어 있습니다.
         logger.error("errorCode: \(error.errorCode, privacy: .public)")
     }
 }
@@ -1977,7 +1977,7 @@ Task {
             // 콘텐츠를 공유할 수 없으므로 아무것도 표시되지 않음
             break
         case .noAnchorView, .noPresenter, .notForeground:
-            // 피커를 표시할 윈도가 없음
+            // 피커를 표시할 윈도우가 없음
             break
         case .alreadyInProgress:
             // 다른 공유가 아직 완료되지 않음
@@ -2039,13 +2039,13 @@ MacShareManager.shared.share(
 윈도우는 콘텐츠 뷰가 있고, 패널도 아니며 열려 있는 모달 세션의 윈도우도 아닐 때 대상이 됩니다. 앱에 윈도우가 여러 개 있으면 사용자가 작업 중인 윈도우를 전달하십시오.
 
 ```swift
-// NSWindowController나 자신의 윈도를 아는 뷰에서: 약하게 캡처합니다.
+// NSWindowController나 자신의 윈도우를 아는 뷰에서: 약하게 캡처합니다.
 let presenter: PresenterSelection = .window { [weak window] in window }
 ```
 
 #### 뷰를 앵커로 공유
 
-`ShareAnchor.view(_:rect:)`는 피커를 앱의 뷰(예: 공유를 시작한 버튼)에 붙이며, 위치는 그 뷰의 좌표계에서 `rect`입니다(`nil`이면 뷰의 bounds). 클로저는 피커가 표시되기 직전에 메인 스레드에서 한 번 호출됩니다. 뷰는 약하게(weak) 캡처하십시오. 클로저가 `nil`을 반환하면 공유는 `noAnchorView`로 실패합니다. 이때 `presenter`가 검사하는 윈도우는 그 뷰의 윈도우입니다. 샘플은 표시용 뷰의 오른쪽 절반에 피커를 붙입니다.
+`ShareAnchor.view(_:rect:)`는 피커를 앱의 뷰(예: 공유를 시작한 버튼)에 붙이며, 위치는 그 뷰의 좌표계에서 `rect`입니다(`nil`이면 뷰의 bounds). 클로저는 피커가 표시되기 직전에 메인 스레드에서 한 번 호출됩니다. 뷰는 약하게(weak) 캡처하십시오. 클로저가 `nil`을 반환하면 공유는 `noAnchorView`로 실패합니다. 뷰를 앵커로 지정하면 `presenter`가 검사하는 윈도우는 그 뷰의 윈도우가 됩니다. 샘플은 표시용 뷰의 오른쪽 절반에 피커를 붙입니다.
 
 ```swift
 let bounds = holder.view?.bounds ?? .zero
@@ -2126,7 +2126,7 @@ MacShareManager.shared.share(content: ShareContent(items: [.text("Shared from Ma
 static void NTK_CALL on_share_result(void* user_data, ntk_share_error error, uint32_t system_code,
                                      ntk_share_result* result)
 {
-    /* 메인 스레드에서, 접수된 호출마다 정확히 한 번. error가 NONE이 아니면 result는 NULL입니다. */
+    /* 메인 스레드에서, 수락된 호출마다 정확히 한 번. error가 NONE이 아니면 result는 NULL입니다. */
     (void)user_data; (void)system_code;   /* macOS에서 system_code는 항상 0 */
     if (error == NTK_SHARE_ERROR_NONE) {
         if (ntk_share_result_completed(result)) {
@@ -2134,21 +2134,21 @@ static void NTK_CALL on_share_result(void* user_data, ntk_share_error error, uin
             const char* service = ntk_share_result_service_name(result, &size);   /* "Mail" 등. 없으면 NULL */
             (void)service;
         } else {
-            /* 사용자가 피커를 닫았거나 서비스를 취소했습니다. 오류가 아닙니다. */
+            /* 사용자가 피커를 닫았거나 서비스를 취소했습니다. 에러가 아닙니다. */
         }
         ntk_share_result_free(result);   /* 여기서 또는 나중에, 어느 스레드에서든 */
         return;
     }
     switch (error) {
-    case NTK_SHARE_ERROR_NOT_FOREGROUND:    /* 포그라운드에 윈도가 없으므로 아무것도 표시되지 않음 */
-    case NTK_SHARE_ERROR_SHOW_FAILED:       /* 다른 공유가 진행 중이거나, 모달 윈도가 열려 있거나, 앵커가 없음 */
+    case NTK_SHARE_ERROR_NOT_FOREGROUND:    /* 포그라운드에 윈도우가 없으므로 아무것도 표시되지 않음 */
+    case NTK_SHARE_ERROR_SHOW_FAILED:       /* 다른 공유가 진행 중이거나, 모달 윈도우가 열려 있거나, 앵커가 없음 */
         break;
     case NTK_SHARE_ERROR_INVALID_URI:
     case NTK_SHARE_ERROR_FILE_NOT_FOUND:
     case NTK_SHARE_ERROR_IMAGE_LOAD_FAILED: /* 항목을 공유할 수 없으므로 아무것도 표시되지 않음 */
         break;
     case NTK_SHARE_ERROR_NO_SHARE_TARGET:   /* 이름 지정 서비스를 알 수 없거나 항목을 공유할 수 없음 */
-    case NTK_SHARE_ERROR_ACTIVITY_FAILED:   /* 서비스가 오류를 보고함 */
+    case NTK_SHARE_ERROR_ACTIVITY_FAILED:   /* 서비스가 에러를 보고함 */
         break;
     default:
         break;
@@ -2222,7 +2222,7 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 
 #### 이름으로 지정한 서비스로 공유
 
-`service_name`은 `NSSharingService.Name`의 원시 값입니다. `NULL`과 `""`는 `NTK_SHARE_ERROR_INVALID_PARAMETER`를 반환합니다(콜백 다음, 요청 전에 검사합니다). 알 수 없는 이름이거나 그 항목을 공유할 수 없는 서비스이면 `NTK_SHARE_ERROR_NO_SHARE_TARGET`으로 완료됩니다. 피커의 규칙(포그라운드, 한 번에 하나의 공유, 다이얼로그와 같은 큐)이 적용됩니다.
+`service_name`은 `NSSharingService.Name`의 원시 값입니다. `NULL`과 `""`는 `NTK_SHARE_ERROR_INVALID_PARAMETER`를 반환합니다(`callback` 인수를 검사한 다음, `request`를 검사하기 전에 검사합니다). 알 수 없는 이름이거나 그 항목을 공유할 수 없는 서비스이면 `NTK_SHARE_ERROR_NO_SHARE_TARGET`으로 완료됩니다. 피커의 규칙(포그라운드, 한 번에 하나의 공유, 다이얼로그와 같은 큐)이 적용됩니다.
 
 ```c
 static void NTK_CALL on_mail_result(void* user_data, ntk_share_error error, uint32_t system_code,

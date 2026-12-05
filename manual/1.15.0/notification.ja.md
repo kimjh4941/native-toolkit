@@ -3872,7 +3872,7 @@ MacNotificationManager.shared.registerCategory(category) { result in
         break
     case .failure(let error):
         // .invalidCategory: id が 1〜64 文字でない、またはカテゴリを読み戻したときに変更が見えなかった
-        // （error.isCategoryNotReadBack。変更は後で適用されることがあります）。
+        // （error.isCategoryNotReadBack。変更はそれでも反映されている可能性があります）。
         logger.error("[registerCategory] errorCode=\(error.errorCode), errorMessage=\(error.errorMessage, privacy: .public)")
     }
 }
@@ -3943,7 +3943,7 @@ do throws(NotificationDomainError) {
 }
 ```
 
-- 起動時の応答は、プロセスの最初の応答のうち、アプリが初めてアクティブになる前に届き、（以前の delegate ではなく）ライブラリが処理したものです。
+- 起動時の応答は、プロセスの最初の応答です。ただし、その応答がアプリが初めてアクティブになる前に届き、（以前の delegate ではなく）ライブラリが処理した場合に限ります。
 - 分類されるのは、`installDelegate()` を `main` の中か `applicationWillFinishLaunching(_:)` までに呼んだ場合だけです。それ以外では `launchResponse()` は常に `nil` です。起動の直後でも、応答が届く前は `nil` のことがあります。`events` のハンドラーと `isLaunchResponse` に頼ってください。
 
 ---
@@ -4328,7 +4328,7 @@ static void NTK_CALL on_done(void* user_data, ntk_notification_error error, uint
     if (error == NTK_NOTIFICATION_ERROR_SET_BADGE_COUNT_FAILED) {
         /* システムがバッジ数を設定しなかった。 */
     } else if (error == NTK_NOTIFICATION_ERROR_STORAGE_FAILED) {
-        /* カテゴリを読み戻したときに変更が見えなかった。変更は後で適用されることがあります。 */
+        /* カテゴリを読み戻したときに変更が見えなかった。変更はそれでも反映されている可能性があります。 */
     }
     (void)user_data; (void)system_code;
 }
@@ -4382,7 +4382,7 @@ error = ntk_notification_remove_category_async("mac-sample-category", &on_done, 
 | 3 | `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED` | アプリバンドルのないプロセス、macOS 15.0 より古い OS、またはこのバージョンが知らない部分に 0 以外の値を持つ構造体 |
 | 4 | `NTK_NOTIFICATION_ERROR_UNKNOWN` | その他の失敗（詳細はログにあります） |
 | 10 | `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` | 権限がない状態での `show`、`update`、`schedule` |
-| 13 | `NTK_NOTIFICATION_ERROR_STORAGE_FAILED` | カテゴリを読み戻したときにカテゴリの変更が見えなかった（後で適用されることがある） |
+| 13 | `NTK_NOTIFICATION_ERROR_STORAGE_FAILED` | カテゴリを読み戻したときにカテゴリの変更が見えなかった（それでも反映されている可能性がある） |
 | 15 | `NTK_NOTIFICATION_ERROR_SETTINGS_NOT_OPENED` | システムが設定ページを開かなかった |
 | 16 | `NTK_NOTIFICATION_ERROR_WRONG_THREAD` | メインスレッド以外での `ntk_notification_install`（その戻り値でのみ） |
 | 18 | `NTK_NOTIFICATION_ERROR_ADD_REQUEST_FAILED` | システムがリクエストを追加しなかった |

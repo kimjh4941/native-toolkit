@@ -3449,11 +3449,11 @@ macOS 15.0 이상의 로컬 알림입니다. macOS 라이브러리 2.0.0은 하�
 `installDelegate()`는 라이브러리의 `UNUserNotificationCenter` delegate를 설치합니다. 라이브러리는 앱이 활성 상태인 동안 자신의 알림을 표시하고 사용자의 응답을 받기 위해 이 delegate가 필요합니다.
 
 - **메인 액터에서 호출합니다.** 동기식이며 기다리지 않고, `NSApp`이 필요하지 않으며, 여러 번 호출해도 됩니다. 처음에는 `.installed`, 바뀐 것이 없으면 `.alreadyInstalled`, 다른 객체가 라이브러리의 delegate를 대체한 경우에는 `.reinstalled`, 앱 번들이 없는 프로세스에서는 `.unavailable`을 반환합니다.
-- **실행이 끝나기 전에 호출합니다.** `main` 안, SwiftUI의 `App.init` 안, 또는 애플리케이션 delegate(`@NSApplicationDelegateAdaptor`로 지정한 것도 포함)의 `applicationWillFinishLaunching(_:)`까지 호출해 주십시오. 그러면 앱을 실행한 응답이 실행 시 응답으로 분류됩니다([실행 시 응답](#실행-시-응답-1) 참조). `applicationDidFinishLaunching(_:)` 이후에 나중에 설치해도 응답은 전달되지만, 어느 것도 실행 시 응답이 되지 않습니다.
+- **실행이 끝나기 전에 호출합니다.** `main` 안, SwiftUI의 `App.init` 안, 또는 애플리케이션 delegate(`@NSApplicationDelegateAdaptor`로 지정한 것도 포함)의 `applicationWillFinishLaunching(_:)`까지 호출해 주십시오. 그러면 앱을 실행한 응답이 실행 시 응답으로 분류됩니다([실행 시 응답](#실행-시-응답-1) 참조). `applicationDidFinishLaunching(_:)` 안이나 그보다 나중에 설치해도 응답은 전달되지만, 어느 것도 실행 시 응답이 되지 않습니다.
 - **설치하지 않으면** 이벤트가 전달되지 않습니다. `events.add(_:)`와 `launchResponse()`는 `NotificationDomainError.delegateNotInstalled`를 던집니다.
 - **앱이 활성 상태인 동안** 라이브러리는 자신이 처리하는 알림을 `[.list, .banner, .sound, .badge]`로 표시합니다.
 - **그보다 먼저 설정된 delegate**(앱 자신의 것이나 다른 컴포넌트의 것)는 이전 delegate가 되며, 라이브러리의 것이 아닌 알림을 받습니다([다른 알림과 이전 delegate](#다른-알림과-이전-delegate-1) 참조). 앱 자신의 delegate는 `installDelegate()`를 호출하기 전에 설정해 주십시오. `UNUserNotificationCenter`가 delegate를 보관하는 것과 마찬가지로 라이브러리는 이전 delegate를 약한 참조로 보관합니다. 앱에서 그 delegate에 대한 강한 참조를 유지해 주십시오.
-- **나중에 `UNUserNotificationCenter.current().delegate`를 바꾸지 마십시오.** 라이브러리는 이를 감지해 경고를 로그에 남기며, 이벤트와 표시가 멈춥니다. `installDelegate()`를 다시 호출하면 `.reinstalled`를 반환하고 라이브러리를 바꾼 객체의 앞에 다시 두며, 그 객체가 유일한 이전 delegate가 됩니다.
+- **나중에 `UNUserNotificationCenter.current().delegate`를 바꾸지 마십시오.** 라이브러리는 이를 감지해 경고를 로그에 남기며, 이벤트와 표시가 멈춥니다. `installDelegate()`를 다시 호출하면 `.reinstalled`를 반환하고 라이브러리의 delegate를 대체한 객체 앞에 라이브러리를 다시 두며, 그 객체가 유일한 이전 delegate가 됩니다.
 - `MacNotificationManager.isDelegateInstalled`는 이 프로세스에서 delegate가 설치되었는지를 어느 스레드에서든 알려 줍니다.
 
 샘플 앱은 앱 자신의 delegate를 설정한 뒤 `App.init`에서 설치합니다.
@@ -3768,7 +3768,7 @@ MacNotificationManager.shared.removeAllDelivered()
 
 ```swift
 MacNotificationManager.shared.cancelScheduled(identifier: notificationId) { result in
-    // 제거 호출 뒤에 .success(())가 옵니다. 다음 요청은 여기서 추가해 주세요.
+    // 제거 호출 뒤에 .success(())가 옵니다. 다음 요청은 여기서 추가해 주십시오.
 }
 ```
 
@@ -4049,7 +4049,7 @@ Task {
 ```c
 static void NTK_CALL on_interaction(void* user_data, ntk_notification_interaction* event)
 {
-    /* 메인 스레드에서. 이벤트는 받는 쪽의 것이므로 지금이든 나중이든 해제해 주세요. */
+    /* 메인 스레드에서. 이벤트는 받는 쪽의 것이므로 지금이든 나중이든 해제해 주십시오. */
     size_t id_size = 0;
     const char* notification_id = ntk_notification_interaction_notification_id(event, &id_size);
     const char* action_id = ntk_notification_interaction_action_id(event, NULL);
@@ -4118,7 +4118,7 @@ if (error == NTK_NOTIFICATION_ERROR_NOT_INITIALIZED) {
     /* ntk_notification_install이 delegate를 설치하지 않았습니다. */
 }
 
-/* 아직 리스너를 등록할 수 없는 곳에서는 대신 실행 응답을 요청합니다. */
+/* 아직 리스너를 등록할 수 없는 곳에서는 대신 실행 시 응답을 요청합니다. */
 error = ntk_notification_get_launch_response_async(&on_launch_response, NULL, &release_user_data);
 
 /* 더 이상 필요 없음. 메인 스레드에서 호출하면 이후 이벤트가 콜백에 오지 않습니다. 다른
@@ -4280,7 +4280,7 @@ if (ntk_notification_content_create("mac-sample-notification", "Updated Notifica
 static void NTK_CALL on_list(void* user_data, ntk_notification_error error, uint32_t system_code,
                              ntk_notification_list* list)
 {
-    /* error가 NONE이 아니면 list는 NULL입니다. 목록은 받는 쪽의 것이므로 해제해 주세요. */
+    /* error가 NONE이 아니면 list는 NULL입니다. 목록은 받는 쪽의 것이므로 해제해 주십시오. */
     size_t count = (error == NTK_NOTIFICATION_ERROR_NONE) ? ntk_notification_list_count(list) : 0;
     size_t i;
     for (i = 0; i < count; ++i) {
@@ -4296,7 +4296,7 @@ static void NTK_CALL on_list(void* user_data, ntk_notification_error error, uint
 
 static void NTK_CALL on_removed(void* user_data, ntk_notification_error error, uint32_t system_code)
 {
-    /* 시스템의 제거 호출이 반환된 뒤입니다. 제거한 뒤에 요청을 추가하려면 여기서 추가해 주세요. */
+    /* 시스템의 제거 호출이 반환된 뒤입니다. 제거한 뒤에 요청을 추가하려면 여기서 추가해 주십시오. */
     (void)user_data; (void)error; (void)system_code;
 }
 
@@ -4363,7 +4363,7 @@ category.actions = actions;
 category.action_count = 2;
 
 /* 호출한 순서대로 적용되며, 같은 id의 카테고리를 대체합니다. 다른 카테고리는 남습니다.
-   콜백은 카테고리를 다시 읽은 뒤에 옵니다. 그 카테고리를 사용하는 알림은 여기서 보내 주세요. */
+   콜백은 카테고리를 다시 읽은 뒤에 옵니다. 그 카테고리를 사용하는 알림은 여기서 보내 주십시오. */
 error = ntk_notification_register_category_async(&category, &on_done, NULL, &release_user_data);
 
 /* ""는 아무것도 제거하지 않고 NONE으로 완료됩니다. 64자를 넘으면 INVALID_PARAMETER입니다. */
