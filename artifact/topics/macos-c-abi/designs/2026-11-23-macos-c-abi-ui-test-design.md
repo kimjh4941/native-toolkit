@@ -44,7 +44,7 @@
 | 範囲 | 内容 |
 |---|---|
 | 対象 | Dialog・Notification・Share の UI テストの新規作成。Share の今の 17 件の置き換え。Clipboard の今の 17 件の載せ替えと 6 件の追加。コールドスタート 3 件。メニューと識別子の一覧のテスト。テストの基盤（`Support/`）。人の確認の手順書。サンプルへの識別子、結果の行の番号、最後のイベントの追加（0b）。`scripts/test_mac.sh` と基準（0d） |
-| 対象外 | 実在の共有のサービスへ送ること（U-13）。位置や時刻を変える操作。通知の音（HC2）。複数の画面・Space・全画面。C ABI と Unity（`MacLibraryCApiUITests` は第 2 部で別に設計する）。**1.x から 2.0.0 への更新のテスト**（DoD の更新のテスト。`scripts/test_mac_upgrade.sh` として 1b の後に別に設計する。iOS の更新のテストの設計書と同じ扱い）。`UnityMacPluginTests` の 1 回の実行（D-22。0d の手順で VM で流す） |
+| 対象外 | 実在の共有のサービスへ送ること（U-13）。位置や時刻を変える操作。通知の音（HC2）。複数の画面・Space・全画面。C ABI と Unity（`MacLibraryCApiUITests` は第 2 部で別に設計する）。**1.x から 2.0.0 への更新のテスト**（DoD の更新のテスト。`scripts/test_mac.sh --upgrade` として別に設計した（`2026-12-05-macos-c-abi-upgrade-test-design.md`。UG-11 で別のスクリプトにせず `test_mac.sh` の型にした）。iOS の更新のテストの設計書と同じ扱い）。`UnityMacPluginTests` の 1 回の実行（D-22。0d の手順で VM で流す） |
 
 **今の動作を基準にする。** 気になる動作（9.4）を見つけても段階 0 では直さず、今の動作を期待値にする。直すのは 1b 以降で、そのとき期待値を変えた理由を記録する。例外は 0b のサンプルの変更（4.4）で、テストから読めるようにするためと、私物を守るため（返信の placeholder）だけに行う。
 

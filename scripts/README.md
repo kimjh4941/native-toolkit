@@ -255,6 +255,43 @@ supervisor perl with its own sh and sleep children. `tests/mac_ui_runner_mutatio
 copy the runner, its tests and fixtures, the UI test folder, the sample's sources and the project file
 there and run it with `/usr/bin/python3`.
 
+### `test_mac.sh --upgrade`
+
+The upgrade test from the 1.14.0 sample (`MacLibrary` 1.3.0) to 2.0.0, in the macOS 15 or 26 VM only
+(`artifact/topics/macos-c-abi/designs/2026-12-05-macos-c-abi-upgrade-test-design.md`, chapter 8):
+
+```bash
+scripts/test_mac.sh --where vm --upgrade                     # groups A, B and C in the macOS 15 VM
+scripts/test_mac.sh --where vm26 --upgrade --group B         # one group (to look into it, and for the mutations)
+```
+
+It runs the seven tests of `UpgradeUITests` (six in each VM: `UC2` replies on 15, `UC2b` opens on 26), which
+the normal runs leave out as `scriptOnly`. On this Mac it only reads: the tag `1.14.0` must name the fixed
+commit (`#upgradeTag`), and the fixed commit's `mac/` goes to the VM by `git archive`. In the VM the 1.x
+sample is built ad hoc from it, and its outer app is re-signed with an identifier-only designated requirement
+(`usernoted` checks the scheduled and delivered notifications against the requirement it saved when the
+1.x app registered). Each group starts from the sample's notification state removed (its settings entry,
+then its rows of `usernoted`'s database while `usernoted`, `NotificationCenter` and, on 26,
+`usernotificationsd` are stopped), places the 1.x app at `install/MacLibraryExample.app` in the run folder,
+runs the 1.x half, replaces the app there with the run's 2.0.0 build and runs the 2.0.0 half. The 1.x half
+presses `ScheduleCalendar(+1m)` in seconds 1 to 4 and prints the fire time; the 2.0.0 half gets it and
+fails as `NTK-PRECONDITION:upgradeTiming` when it is too late. A failed half restarts the notification UI
+before the next group; there is no retry.
+
+It takes `--vm`, `--group` and `--keep-vm-run`, and refuses `--where mac`, `--capi`, `--capi-ui`,
+`--feature`, `--skip-unit`, `--baseline`, `--qualification` and `--name-each-test`. Its plan has
+`"mode": "upgrade"`; its summary reads no baseline and needs no button coverage, but needs every record
+of the design's 5.5 exactly once. The results folder also holds `upgrade.json` (the placed copy's mark,
+the registered copies and the framework of each half) and, in `environment.json`, how many times the
+notification UI was restarted and how many times `usernoted` re-created its database. Every exit puts
+the sample's notification state back before the VM's finish; a run that was killed leaves
+`~/ntk/state/upgrade-active` in the VM, and the next run's clean puts it back first.
+
+Its mutations UM-1 to UM-5 break `test_mac.sh` in a throwaway clone, never in the repository:
+`python3 scripts/tests/mac_ui_runner_mutations.py --apply-upgrade UM-1 --to <clone>`, then
+`<clone>/scripts/test_mac.sh --where vm --upgrade --group <group>` and
+`python3 scripts/tests/mac_ui_runner_mutations.py --judge-upgrade UM-1 --results <results.jsonl>`.
+
 ## `tests/` is not the test suite
 
 `scripts/tests/` holds the **self-tests of the `check_` scripts** and of the
