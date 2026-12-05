@@ -682,6 +682,8 @@ C ABI は、C、C++、Objective-C、その他の言語からライブラリを�
 
 1.x がスケジュールまたは表示した通知と、1.x が登録したカテゴリは、更新後も残ります。一覧に含まれ、識別子で取り消しや削除ができます。それらの応答は、以前の delegate が処理しない場合、ライブラリのイベントに届きます。
 
+これは、更新後のアプリが 1.x のアプリの署名の要件を満たす場合です。macOS は、スケジュールまたは表示した通知を、それを追加したアプリの署名ごとに保持します。署名の仕方が違う更新（たとえば 1.x を ad hoc で署名し、更新も ad hoc で署名し直した場合や、別の証明書で署名した場合）では、1.x がスケジュールまたは表示した通知は更新後のアプリの一覧に 1 件も含まれません。通知の許可とカテゴリは、macOS がバンドル ID ごとに保持するため残ります。これはライブラリではなく macOS の動作です（macOS 15.8.3 と 26.6 で確認）。通知を残すには、更新を 1.x と同じ証明書で署名してください。
+
 2.0.0 のフレームワークの署名はアドホック署名だけで、Embed & Sign で署名されます。Hardened Runtime と Library Validation を有効にしたアドホック署名のアプリは、これらを読み込めません。[コード署名と Library Validation](#コード署名と-library-validation) を参照してください。
 
 2.0.0 で加わったもの: ダイアログ、Share、通知権限のリクエストの presenter 引数（`PresenterSelection`）、`DialogRequest` を受け取る `MacDialogManager.show(_:presenter:requestBox:completion:)`、ダイアログやクリップボードの検出をキャンセルするためのリクエストボックス、共有のアンカー、クリップボードの変更の複数の受け手、`MacNotificationManager.isDelegateInstalled`、そして 2 つ目の XCFramework にある C ABI（上の [C ABI](#c-abi-2) を参照）です。操作ごとの変更は、各機能ページの macOS の節に記載しています。

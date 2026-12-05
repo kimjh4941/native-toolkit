@@ -682,6 +682,8 @@ Each feature page's macOS section has a C ABI part with the functions, the threa
 
 Notifications scheduled or shown by 1.x, and the categories it registered, stay after the update: they are listed and can be canceled or removed by identifier, and their responses reach the library's events when the previous delegate does not handle them.
 
+This holds when the updated app meets the code signing requirement of the 1.x app: macOS keeps scheduled and shown notifications by the signature of the app that added them. If the update is signed in another way (for example, 1.x was signed ad hoc and the update is signed ad hoc again, or with another certificate), the updated app lists none of the notifications 1.x scheduled or showed. The notification permission and the categories stay, because macOS keeps them by bundle identifier. This is the behavior of macOS, not of the library (seen on macOS 15.8.3 and 26.6). To keep the notifications, sign the update with the same certificate as 1.x.
+
 The 2.0.0 frameworks carry only an ad-hoc signature and are signed by Embed & Sign: an app signed ad hoc with the Hardened Runtime and Library Validation on cannot load them; see [Code signing and Library Validation](#code-signing-and-library-validation).
 
 New in 2.0.0: a presenter argument (`PresenterSelection`) for dialogs, Share and the notification permission request, `MacDialogManager.show(_:presenter:requestBox:completion:)` with a `DialogRequest`, a request box to cancel a dialog or a clipboard detection, a share anchor, several clipboard change receivers, `MacNotificationManager.isDelegateInstalled`, and a C ABI in a second XCFramework (see [C ABI](#c-abi-2) above). The per-operation changes are in each feature page's macOS section.

@@ -682,6 +682,8 @@ C ABI는 C, C++, Objective-C, 그리고 다른 언어에서 라이브러리를 �
 
 1.x가 예약하거나 표시한 알림과 1.x가 등록한 카테고리는 업데이트 후에도 남습니다. 목록에 포함되며 식별자로 취소하거나 제거할 수 있고, 그 응답은 이전 delegate가 처리하지 않으면 라이브러리의 이벤트에 전달됩니다.
 
+이는 업데이트 후의 앱이 1.x 앱의 코드 서명 요건을 충족하는 경우입니다. macOS는 예약하거나 표시한 알림을 그 알림을 추가한 앱의 서명별로 보관합니다. 다른 방식으로 서명한 업데이트(예를 들어 1.x를 ad hoc으로 서명하고 업데이트도 ad hoc으로 다시 서명한 경우나, 다른 인증서로 서명한 경우)에서는 1.x가 예약하거나 표시한 알림이 업데이트 후의 앱 목록에 하나도 포함되지 않습니다. 알림 권한과 카테고리는 macOS가 번들 ID별로 보관하므로 남습니다. 이는 라이브러리가 아니라 macOS의 동작입니다(macOS 15.8.3과 26.6에서 확인). 알림을 남기려면 업데이트를 1.x와 같은 인증서로 서명하십시오.
+
 2.0.0 프레임워크에는 애드혹 서명만 있으며 Embed & Sign으로 서명됩니다. 애드혹 서명이고 Hardened Runtime과 Library Validation을 켠 앱은 이 프레임워크를 로드할 수 없습니다. [코드 서명과 Library Validation](#코드-서명과-library-validation)을 참조해 주세요.
 
 2.0.0에서 추가된 것: 다이얼로그, Share, 알림 권한 요청의 presenter 인수(`PresenterSelection`), `DialogRequest`를 받는 `MacDialogManager.show(_:presenter:requestBox:completion:)`, 다이얼로그나 클립보드 감지를 취소하기 위한 요청 박스, 공유 앵커, 여러 개의 클립보드 변경 수신자, `MacNotificationManager.isDelegateInstalled`, 그리고 두 번째 XCFramework의 C ABI(위의 [C ABI](#c-abi-2) 참조). 작업별 변경 사항은 각 기능 페이지의 macOS 절에 있습니다.
