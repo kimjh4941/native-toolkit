@@ -216,20 +216,27 @@ class UpgradeMutations(unittest.TestCase):
         stopped = ["NTK-STOP:noResult"]
         caught = harness.upgrade_mutation_caught
         legacy_framework, upgraded_framework = f"{ut}/A/legacy#upgradeFramework", f"{ut}/A/upgraded#upgradeFramework"
-        um1 = [reset(), rec(legacy_framework), rec(ua1, codes=["NTK-STEP:legacyApp", "NTK-RUNNER:upgradeFireAt"], kind="failed")]
+        # UM-1 and UM-2: the half fails at XCTest's launch (dyld), with no code of a step (the 15 VM's records).
+        fire_at = ["NTK-RUNNER:upgradeFireAt"]
+        um1 = [reset(), rec(legacy_framework), rec(ua1, codes=fire_at, kind="failed")]
         self.assertTrue(caught("UM-1", um1)[0])
         self.assertFalse(caught("UM-1", um1[1:])[0])                                      # no reset record
         self.assertFalse(caught("UM-1", [reset(result="failed")] + um1[1:])[0])           # a failed reset
         self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework), rec(ua1, "passed")])[0])
         self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework), rec(ua1, codes=stopped, kind="runStopped")])[0])
-        self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework), rec(ua1, codes=["NTK-STEP:notificationRoot"])])[0])
+        self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework),
+                                         rec(ua1, codes=["NTK-STEP:notificationRoot"] + fire_at)])[0])   # a later step
+        self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework), rec(ua1)])[0])   # UA1 always lacks fireAt here
         self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework, codes=["NTK-RUNNER:upgradeInstall"]),
-                                         rec(ua1, codes=["NTK-STEP:legacyApp"])])[0])   # not placed is not the mismatch
-        self.assertFalse(caught("UM-1", [reset(), rec(ua1, codes=["NTK-STEP:legacyApp"])])[0])
-        um2 = [reset(), rec(upgraded_framework), rec(ua2, codes=["NTK-STEP:openScreen"])]
+                                         rec(ua1, codes=fire_at)])[0])                    # not placed is not the mismatch
+        self.assertFalse(caught("UM-1", [reset(), rec(ua1, codes=fire_at)])[0])           # no framework record
+        um2 = [reset(), rec(upgraded_framework), rec(ua2)]
         self.assertTrue(caught("UM-2", um2)[0])
         self.assertFalse(caught("UM-2", [reset(), rec(upgraded_framework), rec(ua2, codes=stopped, kind="runStopped")])[0])
         self.assertFalse(caught("UM-2", [reset(), rec(upgraded_framework), rec(ua2, codes=["NTK-STEP:notificationList"])])[0])
+        self.assertFalse(caught("UM-2", [reset(), rec(upgraded_framework),
+                                         rec(ua2, codes=["NTK-PRECONDITION:upgradeTiming"])])[0])
+        self.assertFalse(caught("UM-2", [reset(), rec(ua2)])[0])                         # no framework record
         self.assertTrue(caught("UM-3", [reset("B"), rec(f"{ut}/B/upgraded#upgradeCopies")])[0])
         self.assertFalse(caught("UM-3", [reset("B"), rec(f"{ut}/B/upgraded#upgradeCopies", "passed")])[0])
         self.assertFalse(caught("UM-3", [reset(), rec(f"{ut}/B/upgraded#upgradeCopies")])[0])   # another group's reset

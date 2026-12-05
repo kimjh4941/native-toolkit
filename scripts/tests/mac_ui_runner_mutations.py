@@ -761,12 +761,16 @@ UPGRADE_MUTATIONS = {
 UA1 = f"{UT}/UpgradeUITests/testUA1_legacySchedulesAndShows"
 UA2 = f"{UT}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves"
 UPGRADE_MUTATION_EXPECTED = {
-    # The 1.x half got 2.0.0: the framework check, and UA1 at the 2.0.0 identifiers on the 1.x screen (UG-5 (3)).
+    # UM-1 and UM-2 put one half's app beside the other half's framework (each half's copy of the .xctestrun names
+    # its own framework folder, UG-4), so dyld stops the app at its launch (a missing symbol; seen in the 15 VM on
+    # 2026-12-06): the half fails at XCTest's launch, which carries no code, before any step of the test. The check
+    # that tells the mix-up is the framework check (UX-4); the half must fail with no step, precondition or stop code.
+    # The 1.x half got 2.0.0: the framework check, and UA1 at the launch (so it printed no fireAt).
     "UM-1": ("A", ({"test": f"{UT}/A/legacy#upgradeFramework", "codes": (), "only": True},
-                   {"test": UA1, "codes": ("NTK-STEP:legacyApp",)})),
-    # The 2.0.0 half got 1.x: the framework check, and UA2 at the wait for `menu.notification`.
+                   {"test": UA1, "codes": ("NTK-RUNNER:upgradeFireAt",), "only": True})),
+    # The 2.0.0 half got 1.x: the framework check, and UA2 at the launch.
     "UM-2": ("A", ({"test": f"{UT}/A/upgraded#upgradeFramework", "codes": (), "only": True},
-                   {"test": UA2, "codes": ("NTK-STEP:openScreen",)})),
+                   {"test": UA2, "codes": (), "only": True})),
     "UM-3": ("B", ({"test": f"{UT}/B/upgraded#upgradeCopies", "codes": (), "only": True},)),
     "UM-4": ("A", ({"test": UA2, "codes": ("NTK-PRECONDITION:upgradeTiming",)},)),
     # No step named: UA1 skipped at its gate (NTK-STEP:upgradeStep in the skip) and so printed no fireAt
