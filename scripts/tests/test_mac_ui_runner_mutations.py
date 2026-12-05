@@ -1,0 +1,171 @@
+"""The copy of the mutation harness (scripts/tests/mac_ui_runner_mutations.py) holds what the self-tests read.
+
+The harness copies `COPIED` into a temporary folder and runs scripts/tests/test_mac_ui_runner.py there. When
+the self-tests began to read more (the capi profile, the table of removed tests), the list stayed as it was
+and the harness's baseline failed in the VM (stage 3 of the macOS C ABI); a folder the self-tests only glob
+would not even fail, it would just check nothing. This case runs those self-tests in a child Python, the way
+the harness does (`-m unittest scripts/tests/test_mac_ui_runner.py` from the repository's root), with an audit
+hook installed before anything is imported, records every file and folder they open or list in the
+repository, and checks that each one is in `COPIED`. Nothing of the harness runs: only its list is read.
+
+The child keeps the self-tests' guards (subprocess, os.kill) inside it: this module never imports them, so
+other modules of a discover run are not affected by this one (review of the stage 3 fix: B-3).
+
+Run: python3 -m unittest discover -s scripts/tests -p test_mac_ui_runner_mutations.py
+"""
+
+import json
+import pathlib
+import posix
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import unittest.mock
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import mac_ui_runner_mutations as harness  # noqa: E402
+
+CHILD_TIMEOUT = 600
+
+# The child: the hook first, then the self-tests as the harness runs them. A path is taken when it is absolute, or
+# relative and found from the working folder at the time of the call. Only a name opened by shutil.rmtree's walk on
+# descriptors (`_rmtree_safe_fd`, `_rmtree_safe_fd_step` from 3.13) is relative to a descriptor (dir_fd) and is
+# counted apart; every other relative path, shutil's copies included, is taken from the working folder, and one not
+# found there is reported as unresolved, never dropped (review of the stage 3 fix, v2 B-1).
+CHILD = r'''
+import json, os, sys
+out, root = sys.argv[1], sys.argv[2]
+seen, unresolved, removal = set(), set(), [0]
+def hook(event, args):
+    if event not in ("open", "os.scandir", "os.listdir") or not args:
+        return
+    path = args[0]
+    if path is None:
+        path = "."
+    if not isinstance(path, (str, bytes, os.PathLike)):
+        return  # a descriptor itself
+    path = os.fsdecode(path)
+    if not os.path.isabs(path):
+        caller = sys._getframe(1).f_code
+        if caller.co_filename.endswith(os.sep + "shutil.py") and caller.co_name.startswith("_rmtree_safe_fd"):
+            removal[0] += 1
+            return
+        absolute = os.path.join(os.getcwd(), path)
+        if not os.path.lexists(absolute):
+            unresolved.add(path)
+            return
+        path = absolute
+    seen.add(os.path.normpath(path))
+sys.addaudithook(hook)
+os.chdir(root)
+sys.path.insert(0, root)
+import unittest
+program = unittest.main(module=None, argv=["python -m unittest", "-q", "scripts/tests/test_mac_ui_runner.py"], exit=False)
+runner = sys.modules.get("mac_ui_runner")
+with open(out, "w", encoding="utf-8") as f:
+    json.dump({"ok": program.result.wasSuccessful(), "seen": sorted(seen), "unresolved": sorted(unresolved),
+               "removal": removal[0], "auditTree": list(getattr(runner, "AUDIT_TREE_PATHS", ()))}, f)
+'''
+
+
+def _plain_popen():
+    """subprocess.Popen itself. In a discover run, test_mac_ui_runner (imported first) has replaced it with its guard
+    for its own cases; the one child here is those same cases, which install the same guard in the child before any
+    of them runs, so the parent's guard is passed over for this call only."""
+    return next(c for c in subprocess.Popen.__mro__ if c.__module__ == "subprocess" and c.__name__ == "Popen")
+
+
+def _stop_own_child(process):
+    """Stops the child this module started, and everything it started, and reaps it (review v2 B-2). In a discover run
+    test_mac_ui_runner has replaced os.kill and os.killpg with guards that raise, so Popen.kill cannot. The child was
+    started in a session of its own, so its process group is its own PID, and that group cannot be another's while
+    the child is not reaped yet: posix.killpg (the function the guard stands in front of) signals only that group."""
+    try:
+        posix.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.communicate()
+
+
+def run_child():
+    with tempfile.TemporaryDirectory(prefix="ntk-mutation-copy.") as folder:
+        out = pathlib.Path(folder) / "reads.json"
+        process = _plain_popen()([sys.executable, "-I", "-B", "-c", CHILD, str(out), str(ROOT)], cwd=folder,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        try:
+            _, stderr = process.communicate(timeout=CHILD_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            _stop_own_child(process)
+            raise
+        if process.returncode != 0 or not out.is_file():
+            raise AssertionError(f"the child stopped ({process.returncode}): {stderr[-2000:]}")
+        return json.loads(out.read_text(encoding="utf-8")), stderr
+
+
+def within(relative, prefixes):
+    return any(relative == p or relative.startswith(p + "/") for p in prefixes)
+
+
+def holds(relative, prefixes):
+    """A folder above an entry: it is there in the copy as well (the import system lists scripts/ and scripts/tests)."""
+    return any(p.startswith(relative + "/") for p in prefixes)
+
+
+class CopiedFiles(unittest.TestCase):
+
+    def test_every_listed_path_exists(self):
+        self.assertEqual([p for p in harness.COPIED if not (ROOT / p).exists()], [])
+
+    def test_every_path_the_self_tests_read_is_copied(self):
+        reads, stderr = run_child()
+        self.assertTrue(reads["ok"], f"the self-tests failed in the child: {stderr[-2000:]}")
+        self.assertEqual(reads["unresolved"], [], "relative paths that are neither found from the working folder "
+                                                  "nor shutil's removal")
+        self.assertGreater(reads["removal"], 0, "the self-tests remove temporary folders; the count must see them")
+        root = str(ROOT)
+        relative = {p[len(root) + 1:] for p in reads["seen"] if p.startswith(root + "/")}
+        # Read by the self-tests only where the copy cannot have them, each behind its own check: the records under
+        # artifact/ only when that folder is there (prerequisite_status), and the audited tree only in a git checkout
+        # (test_the_repository_table_is_bound_to_the_tree skips first in the copy).
+        on_purpose = ("artifact",) + tuple(reads["auditTree"])
+        self.assertIn("mac/MacLibrary/MacLibrary", on_purpose)
+        missing = sorted(p for p in relative if "__pycache__" not in p.split("/")
+                         and not within(p, harness.COPIED) and not within(p, on_purpose) and not holds(p, harness.COPIED))
+        self.assertEqual(missing, [], "the self-tests read these, but the mutation harness does not copy them (COPIED)")
+        # The check sees what it must: the files and globs that were missing before stage 3.
+        for path in ("mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj", "mac/MacLibraryCApiUITestApp",
+                     "scripts/test_mac.baseline.removed.json"):
+            self.assertIn(path, relative)
+
+    def test_a_child_over_its_time_is_stopped_with_the_guards_on(self):
+        # The guards of test_mac_ui_runner as a discover run has them (os.kill and os.killpg raise): the child, a
+        # Python that would sleep for a minute, is still stopped with its group and reaped at once (review v2 B-2).
+        def refuse(*args, **kwargs):
+            raise AssertionError("os.kill / os.killpg reached")
+        global CHILD, CHILD_TIMEOUT
+        saved = CHILD, CHILD_TIMEOUT
+        CHILD, CHILD_TIMEOUT = "import time\ntime.sleep(60)\n", 1
+        started = time.monotonic()
+        try:
+            with unittest.mock.patch("os.kill", refuse), unittest.mock.patch("os.killpg", refuse):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    run_child()
+        finally:
+            CHILD, CHILD_TIMEOUT = saved
+        self.assertLess(time.monotonic() - started, 30)
+
+    def test_a_path_outside_the_list_is_found(self):
+        self.assertTrue(within("mac/MacLibraryCApiUITestApp/DialogRows.swift", harness.COPIED))
+        self.assertFalse(within("mac/MacLibraryCApiUITestAppX/DialogRows.swift", harness.COPIED))
+        self.assertFalse(within("mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/other", harness.COPIED))
+        self.assertTrue(holds("scripts/tests", harness.COPIED))
+        self.assertFalse(holds("scripts/tests/fixtures/mac_ui_runner/x.json", harness.COPIED))
+
+
+if __name__ == "__main__":
+    unittest.main()

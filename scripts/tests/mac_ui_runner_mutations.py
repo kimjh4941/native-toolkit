@@ -1,11 +1,12 @@
 """Mutation runs of the macOS UI test runner (macOS UI test design, chapter 7: the runner's rows).
 
 Breaks one decision at a time in a copy of the runner (scripts/mac_ui_runner.py, scripts/test_mac.sh,
-the self-tests and their fixtures, the UI test folder, the sample's sources and the project file) and
-runs scripts/tests/test_mac_ui_runner.py there. Every mutation must be caught; the first entry
-changes nothing and must survive. Nothing runs on this Mac at all, and nothing uses the VM's screen
-(no UI test, no xcodebuild); the self-tests use temporary ledgers only, and the real ledger folder is
-compared before and after.
+the self-tests and their fixtures, the UI test folder, the sample's sources and the project file, the
+capi UI tests, their app, the C ABI's test folders, the capi project file and the table of removed
+tests: `COPIED`) and runs scripts/tests/test_mac_ui_runner.py there. Every mutation must be caught;
+the first entry changes nothing and must survive. Nothing runs on this Mac at all, and nothing uses the
+VM's screen (no UI test, no xcodebuild); the self-tests use temporary ledgers only, and the real ledger
+folder is compared before and after.
 
 It runs only in the VM (it checks kern.hv_vmm_present and hw.model first and refuses elsewhere): the
 broken copies are never run on this Mac (design 7; review v1: Claude A-3, Codex B-4). Not a unit test.
@@ -27,10 +28,19 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 M = "scripts/mac_ui_runner.py"
 S = "scripts/test_mac.sh"
 NC = "mac/MacLibraryExample/MacLibraryExampleUITests/Support/NotificationCenterUI.swift"
+# Everything the self-tests read. Since the capi profile (TB-4 to TB-7) and the table of removed tests (6474110c),
+# they also read the capi UI tests, their app (its `*Rows.swift` and gate), the gates of the unit tests and their host,
+# the capi project file and the committed table; without them the baseline failed in the copy (stage 3). The
+# self-test test_mac_ui_runner_mutations.py runs the self-tests, records every path in the repository they open or
+# list, and checks that each is under an entry here.
 COPIED = ("scripts/mac_ui_runner.py", "scripts/test_mac.sh", "scripts/mac_unit_audit.json",
+          "scripts/test_mac.baseline.removed.json",
           "scripts/tests/test_mac_ui_runner.py", "scripts/tests/fixtures/mac_ui_runner",
           "mac/MacLibraryExample/MacLibraryExampleUITests", "mac/MacLibraryExample/MacLibraryExample",
-          "mac/MacLibraryExample/MacLibraryExample.xcodeproj/project.pbxproj")
+          "mac/MacLibraryExample/MacLibraryExample.xcodeproj/project.pbxproj",
+          "mac/MacLibraryCApiUITests", "mac/MacLibraryCApiUITestApp", "mac/MacLibraryCApiTestHost",
+          "mac/MacLibraryCApiTests", "mac/MacLibraryCApiHostlessTests",
+          "mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj")
 REAL_LEDGER_DIR = pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Application Support" / "native-toolkit"
 
 MUTATIONS = [
