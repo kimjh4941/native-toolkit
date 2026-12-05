@@ -866,19 +866,28 @@ vm_upgrade_legacy_build() {  # UQ-1 and UG-2 v4: the 1.14.0 sample built ad-hoc,
   "${LSREGISTER}" -u "${app}" > /dev/null 2>&1 || true
 }
 
-vm_upgrade_xctestrun() {  # UX-3, and both built samples unregistered (UG-3: the placed app is the one registered copy)
-  local code=0 app
+# Both built samples unregistered (UG-3: the placed app is the one registered copy). Again before each placing: in the
+# macOS 15 VM (2026-12-05) the run's 2.0.0 build was registered again during the groups (UQ-5 had not seen it), and UX-5
+# failed for every half after the first.
+vm_upgrade_unregister_builds() {
+  local app
+  for app in "${DD_UI}/Build/Products/Debug/${APP_NAME}.app" "${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"; do
+    [[ ! -d "${app}" ]] || "${LSREGISTER}" -u "${app}" > /dev/null 2>&1 || true
+  done
+}
+
+vm_upgrade_xctestrun() {  # UX-3, and both built samples unregistered
+  local code=0
   mkdir -p "${INSTALL}" "${UPGRADE_DIR}"
   vrunner upgrade-xctestrun --source "$(xctestrun_of "${DD_UI}")" --place "${PLACE}" \
     --legacy-products "${DD_LEGACY}/Build/Products/Debug" --upgraded-products "${DD_UI}/Build/Products/Debug" \
     --out-dir "${UPGRADE_DIR}" || code=$?
-  for app in "${DD_UI}/Build/Products/Debug/${APP_NAME}.app" "${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"; do
-    [[ ! -d "${app}" ]] || "${LSREGISTER}" -u "${app}" > /dev/null 2>&1 || true
-  done
+  vm_upgrade_unregister_builds
   return "${code}"
 }
 
 vm_upgrade_place() {  # <app>: UG-3, the app at the place
+  vm_upgrade_unregister_builds
   rm -rf "${PLACE}" || return 1
   /usr/bin/ditto "$1" "${PLACE}" || return 1
   "${LSREGISTER}" -f "${PLACE}" > /dev/null 2>&1
