@@ -1770,9 +1770,9 @@ class RemovedTests(unittest.TestCase):
 
     def test_the_committed_table_is_well_formed(self):
         table = r.load_removed_table(ROOT / "scripts" / "test_mac.baseline.removed.json")
-        self.assertEqual(len(table), 10)
+        self.assertEqual(len(table), 11)
         for test, entry in table.items():
-            self.assertTrue(test.startswith("MacLibraryTests/"), test)
+            self.assertTrue(test.startswith(("MacLibraryTests/", "MacLibraryExampleTests/")), test)
             self.assertEqual(entry["replacement"] is None, entry["kind"] == "removed", test)
 
     def test_a_malformed_table_is_refused_whole(self):

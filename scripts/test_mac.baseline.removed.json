@@ -70,6 +70,13 @@
       "reason": "ShareError lost the case unknown (1499) in 2.0.0 (1b C3; nothing made it); the 2.0.0 cases are checked by ShareErrorTests/theCasesOf2HaveCodes1409To1411",
       "replacement": null,
       "commit": "c97ed1f6cda39001c6a4c7bedb50afaef61c06ea"
+    },
+    {
+      "test": "MacLibraryExampleTests/ClipboardSampleTests/sampleDoesNotDependOnTheUnityPlugin",
+      "kind": "renamed",
+      "reason": "UnityMacPlugin, the 1.x Unity bridge, was removed in 2.0.0 (C ABI stage 3); ST-06 now checks that no sample file imports MacLibraryCApi, the module that took its place",
+      "replacement": "MacLibraryExampleTests/ClipboardSampleTests/sampleDoesNotDependOnTheCApi",
+      "commit": "a54f61ab2ef4cd874f711aa519bac8e48364e3ce"
     }
   ]
 }
