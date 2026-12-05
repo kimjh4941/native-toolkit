@@ -745,6 +745,9 @@ CAPI_SOURCES = LOG_AUDIT["sources"]
 LIBRARY_SOURCES = "mac/MacLibrary/MacLibrary"
 SNAPSHOT_FILE = f"{CAPI_SOURCES}/Clipboard/ClipboardHandles.swift"
 SNAPSHOT_LOG = 'CApiLog.clipboard.debug("[makeSnapshot] items: \\(snapshot.itemTypes.count, privacy: .public)")'
+# The line the snapshot's log is on, read from the file, so that the expected places follow the source (6044c685 moved it).
+SNAPSHOT_LINE = next(n for n, line in enumerate((ROOT / SNAPSHOT_FILE).read_text(encoding="utf-8").splitlines(), 1)
+                     if SNAPSHOT_LOG in line)
 
 
 def run_in_tree(function, edits=(), added=(), removed=(), table=None):
@@ -811,7 +814,7 @@ class LogAudit(unittest.TestCase):
     def test_an_interpolation_without_privacy(self):
         for value in ("\\(snapshot.itemTypes.count)", "\\(snapshot.itemTypes.count, privacy: .sensitive)"):
             with self.subTest(value=value):
-                self.assert_catches(f"Clipboard/ClipboardHandles.swift:76 {value[2:-1]} (no privacy)",
+                self.assert_catches(f"Clipboard/ClipboardHandles.swift:{SNAPSHOT_LINE} {value[2:-1]} (no privacy)",
                                     self.snapshot(f'CApiLog.clipboard.debug("[makeSnapshot] items: {value}")'))
 
     def test_a_users_value_logged_public(self):
@@ -832,7 +835,7 @@ class LogAudit(unittest.TestCase):
         self.assert_passes(self.snapshot('CApiLog.clipboard.debug("[x] \\(utType, privacy: .private)")'))
 
     def test_a_continuation_line_of_a_call(self):
-        self.assert_catches("Clipboard/ClipboardHandles.swift:78 identifier, privacy: .public",
+        self.assert_catches(f"Clipboard/ClipboardHandles.swift:{SNAPSHOT_LINE + 2} identifier, privacy: .public",
                             self.snapshot('CApiLog.clipboard.debug(\n            "[makeSnapshot] items: "\n'
                                           '            + "\\(identifier, privacy: .public)")'))
 
