@@ -167,5 +167,56 @@ class CopiedFiles(unittest.TestCase):
         self.assertFalse(holds("scripts/tests/fixtures/mac_ui_runner/x.json", harness.COPIED))
 
 
+class UpgradeMutations(unittest.TestCase):
+    """The upgrade test's mutations UM-1 to UM-5 (the upgrade test design, chapter 7): the texts they replace are in
+    test_mac.sh exactly once, they go only into a clone, and the judge needs every expected failure."""
+
+    def test_each_text_to_replace_is_in_the_script_once(self):
+        self.assertEqual(sorted(harness.UPGRADE_MUTATIONS), ["UM-1", "UM-2", "UM-3", "UM-4", "UM-5"])
+        self.assertEqual(sorted(harness.UPGRADE_MUTATION_EXPECTED), sorted(harness.UPGRADE_MUTATIONS))
+        for mutation, (group, _title, path, old, new) in harness.UPGRADE_MUTATIONS.items():
+            self.assertIn(group, ("A", "B", "C"))
+            self.assertEqual((ROOT / path).read_text().count(old), 1, mutation)
+            self.assertNotEqual(old, new)
+
+    def test_a_mutation_goes_into_a_clone_only(self):
+        with self.assertRaises(SystemExit):
+            harness.apply_upgrade_mutation("UM-2", ROOT)
+        with self.assertRaises(SystemExit):
+            harness.apply_upgrade_mutation("UM-2", ROOT / "scripts")
+        with tempfile.TemporaryDirectory() as d:
+            clone = pathlib.Path(d)
+            with self.assertRaises(SystemExit):
+                harness.apply_upgrade_mutation("UM-2", clone)        # not a clone
+            (clone / ".git").mkdir()
+            (clone / "scripts").mkdir()
+            (clone / "scripts" / "test_mac.sh").write_text((ROOT / "scripts" / "test_mac.sh").read_text())
+            harness.apply_upgrade_mutation("UM-2", clone)
+            text = (clone / "scripts" / "test_mac.sh").read_text()
+            self.assertIn('  : vm_upgrade_place "${upgraded_app}" || placed=0\n', text)
+            with self.assertRaises(SystemExit):
+                harness.apply_upgrade_mutation("UM-2", clone)        # applied once only
+
+    def test_the_judge_needs_every_expected_failure(self):
+        ut = harness.UT
+        ua1 = f"{ut}/UpgradeUITests/testUA1_legacySchedulesAndShows"
+        ua2 = f"{ut}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves"
+
+        def rec(name, result="failed", codes=()):
+            return {"test": name, "result": result, "codes": list(codes)}
+
+        caught = harness.upgrade_mutation_caught
+        self.assertTrue(caught("UM-1", [rec(f"{ut}/A/legacy#upgradeFramework"), rec(ua1)])[0])
+        self.assertFalse(caught("UM-1", [rec(f"{ut}/A/legacy#upgradeFramework"), rec(ua1, "passed")])[0])
+        self.assertFalse(caught("UM-1", [rec(ua1)])[0])
+        self.assertTrue(caught("UM-2", [rec(f"{ut}/A/upgraded#upgradeFramework"), rec(ua2)])[0])
+        self.assertTrue(caught("UM-3", [rec(f"{ut}/B/upgraded#upgradeCopies")])[0])
+        self.assertFalse(caught("UM-3", [rec(f"{ut}/B/upgraded#upgradeCopies", "passed")])[0])
+        self.assertTrue(caught("UM-4", [rec(ua2, codes=["NTK-PRECONDITION:upgradeTiming"])])[0])
+        self.assertFalse(caught("UM-4", [rec(ua2, codes=["NTK-STEP:notificationRoot"])])[0])
+        self.assertTrue(caught("UM-5", [rec(ua1)])[0])
+        self.assertFalse(caught("UM-5", [rec(ua1), rec(ua1)])[0])   # exactly once
+
+
 if __name__ == "__main__":
     unittest.main()

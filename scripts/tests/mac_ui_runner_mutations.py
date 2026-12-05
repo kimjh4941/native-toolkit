@@ -729,6 +729,74 @@ MUTATIONS = [
 ]
 
 
+# The upgrade test's mutations (the upgrade test design 2026-12-05, chapter 7): each breaks test_mac.sh --upgrade so that
+# a broken upgrade could pass, and one run of one group in the macOS 15 VM must fail where the table says. They are not
+# self-test mutations: `--apply-upgrade <id> --to <clone>` writes one into a throwaway clone of the repository (never the
+# repository itself) on this Mac, which only edits that file; the run is `<clone>/scripts/test_mac.sh --where vm --upgrade
+# --group <group>`, which starts nothing on this Mac. `--judge-upgrade <id> --results <results.jsonl>` then says whether
+# the run's records show the failure the table expects (upgrade_mutation_caught).
+UT = "MacLibraryExampleUITests"
+UPGRADE_MUTATIONS = {
+    "UM-1": ("A", "the 1.x half gets the 2.0.0 app (no replacement at all)", S,
+             '  local legacy_app="${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"\n',
+             '  local legacy_app="${DD_UI}/Build/Products/Debug/${APP_NAME}.app"\n'),
+    "UM-2": ("A", "the replacement before the 2.0.0 half is skipped", S,
+             '  vm_upgrade_place "${upgraded_app}" || placed=0\n',
+             '  : vm_upgrade_place "${upgraded_app}" || placed=0\n'),
+    "UM-3": ("B", "a 2.0.0 copy outside the place (the DerivedData one) stays registered", S,
+             '  vm_upgrade_place "${upgraded_app}" || placed=0\n',
+             '  vm_upgrade_place "${upgraded_app}" && "${LSREGISTER}" -f "${upgraded_app}" > /dev/null 2>&1 || placed=0\n'),
+    "UM-4": ("A", "70 seconds between the halves (the 2.0.0 half is too late for the fire)", S,
+             '  installed_at="$(date +%s)"\n',
+             '  sleep 70\n  installed_at="$(date +%s)"\n'),
+    "UM-5": ("A", "NTK_UPGRADE_STEP is not passed (the halves skip at their gate)", S,
+             '    TEST_RUNNER_NTK_UPGRADE_STEP="${step}" ${1+"$@"} \\\n',
+             '    TEST_RUNNER_NTK_UPGRADE_STEP="" ${1+"$@"} \\\n'),
+}
+# Where each must fail (chapter 7 with 6.1): every one of these records failed; with a code, that code among its codes.
+UPGRADE_MUTATION_EXPECTED = {
+    "UM-1": ((f"{UT}/A/legacy#upgradeFramework", None),
+             (f"{UT}/UpgradeUITests/testUA1_legacySchedulesAndShows", None)),
+    "UM-2": ((f"{UT}/A/upgraded#upgradeFramework", None),
+             (f"{UT}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves", None)),
+    "UM-3": ((f"{UT}/B/upgraded#upgradeCopies", None),),
+    "UM-4": ((f"{UT}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves", "NTK-PRECONDITION:upgradeTiming"),),
+    "UM-5": ((f"{UT}/UpgradeUITests/testUA1_legacySchedulesAndShows", None),),
+}
+
+
+def upgrade_mutation_caught(mutation, records):
+    """(caught, why) of an upgrade mutation's run from its records (results.jsonl as dicts): caught when every expected
+    record is there exactly once, failed, and holds the expected code."""
+    by_name = {}
+    for record in records:
+        by_name.setdefault(record.get("test"), []).append(record)
+    for name, code in UPGRADE_MUTATION_EXPECTED[mutation]:
+        found = by_name.get(name, [])
+        if len(found) != 1:
+            return False, f"{len(found)} records of {name}"
+        if found[0].get("result") != "failed":
+            return False, f"{name} {found[0].get('result')}"
+        if code and code not in found[0].get("codes", []):
+            return False, f"{name} failed without {code}"
+    return True, "every expected record failed"
+
+
+def apply_upgrade_mutation(mutation, clone):
+    """Writes the mutation into the clone's test_mac.sh; refuses the repository itself and a folder that is not a clone."""
+    clone = pathlib.Path(clone).resolve()
+    if clone == REPO or REPO in clone.parents or clone in REPO.parents:
+        raise SystemExit("Refusing: an upgrade mutation goes into a throwaway clone, never the repository")
+    if not (clone / ".git").is_dir():
+        raise SystemExit("Refusing: not a clone (no .git folder)")
+    _group, _title, path, old, new = UPGRADE_MUTATIONS[mutation]
+    target = clone / path
+    text = target.read_text(encoding="utf-8")
+    if text.count(old) != 1:
+        raise SystemExit(f"BROKEN: the text to replace appears {text.count(old)} times")
+    target.write_text(text.replace(old, new), encoding="utf-8")
+
+
 def ledger_snapshot():
     if not REAL_LEDGER_DIR.exists():
         return None
@@ -774,7 +842,33 @@ def in_the_vm():
     return read("kern.hv_vmm_present") == "1" and read("hw.model").startswith("VirtualMac")
 
 
+def upgrade_main(argv):
+    """The upgrade mutations' two steps on this Mac: neither runs anything (one edits the clone, one reads records)."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--apply-upgrade", choices=sorted(UPGRADE_MUTATIONS))
+    parser.add_argument("--to")
+    parser.add_argument("--judge-upgrade", choices=sorted(UPGRADE_MUTATIONS))
+    parser.add_argument("--results")
+    args = parser.parse_args(argv)
+    if args.apply_upgrade:
+        if not args.to:
+            parser.error("--apply-upgrade needs --to <clone>")
+        apply_upgrade_mutation(args.apply_upgrade, args.to)
+        group, title, _, _, _ = UPGRADE_MUTATIONS[args.apply_upgrade]
+        print(f"{args.apply_upgrade} applied ({title}); run: <clone>/scripts/test_mac.sh --where vm --upgrade --group {group}")
+        return 0
+    if not args.results:
+        parser.error("--judge-upgrade needs --results <results.jsonl>")
+    import json
+    records = [json.loads(line) for line in open(args.results, encoding="utf-8") if line.strip()]
+    caught, why = upgrade_mutation_caught(args.judge_upgrade, records)
+    print(f"{'CAUGHT' if caught else 'SURVIVED'} {args.judge_upgrade}: {why}")
+    return 0 if caught else 1
+
+
 def main():
+    if any(a.startswith(("--apply-upgrade", "--judge-upgrade")) for a in sys.argv[1:]):
+        return upgrade_main(sys.argv[1:])
     if not in_the_vm():
         print("Refusing: the mutation harness runs only in the VM (copy the files there and run it with /usr/bin/python3)")
         return 2
