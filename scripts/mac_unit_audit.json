@@ -2,17 +2,10 @@
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
   "auditedAt": "2026-12-05",
-  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit; stage 4 DocC re-audit; stage 4 nil completion and notification id re-audit)",
+  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit; stage 4 DocC re-audit; stage 4 nil completion and notification id re-audit); stage 4 correction of the id comments",
   "auditedModel": "Claude",
-  "review": {
-    "by": "Codex",
-    "model": "GPT-6",
-    "file": "artifact/topics/macos-c-abi/reviews/2026-12-05-macos-c-abi-unit-audit-review-v11.md",
-    "date": "2026-12-05",
-    "treeHash": "d99e26ef46beaabcb2b3446dab261b2cf9ae5dcd320b271127e87ee0a10a08e7",
-    "tableDigest": "b0ae345c58201b8e6951403c727803421168b6d368c7ceb02dc35e866cfa2d95"
-  },
-  "treeHash": "d99e26ef46beaabcb2b3446dab261b2cf9ae5dcd320b271127e87ee0a10a08e7",
+  "review": null,
+  "treeHash": "658ede5f557b8a888ebdd7d9345e0b13ad83d5956ef87e60399846980a3f41a9",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -101,7 +94,7 @@
     {
       "suite": "NotificationDispatchUseCasesTests",
       "file": "Notification/NotificationDispatchUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added) use the same mock",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added; they pin the behaviour, since the 1.x pattern rejected these ids too) use the same mock",
       "allowed": []
     },
     {
@@ -119,7 +112,7 @@
     {
       "suite": "NotificationScheduleUseCasesTests",
       "file": "Notification/NotificationScheduleUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added) use the same mock",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added; they pin the behaviour, since the 1.x pattern rejected these ids too) use the same mock",
       "allowed": []
     },
     {

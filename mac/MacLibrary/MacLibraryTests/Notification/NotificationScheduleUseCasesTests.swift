@@ -43,8 +43,8 @@ struct NotificationScheduleUseCasesTests {
 
     // MARK: - schedule: the id must be the whole string
 
-    /// A line break before or after a valid id is rejected (`$` also matched before a final
-    /// line break, so "abc\n" passed until 2.0.0).
+    /// A line break before or after a valid id is rejected. This pins the behaviour; the `^...$`
+    /// pattern of 1.x rejected these ids too (VM, 2026-12-05).
     @Test(arguments: ["abc\n", "abc\r\n", "\nabc"])
     func scheduleFailsOnIdWithLineBreak(id: String) {
         let repo = MockNotificationRepository()

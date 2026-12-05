@@ -33,8 +33,9 @@ public final class NotificationScheduleUseCases: Sendable {
     // MARK: - Validation
 
     private func validateContent(_ content: NotificationContent) -> NotificationDomainError? {
-        // `\A` and `\z`, not `^` and `$`: `$` also matches before a final line break, which
-        // would let "abc\n" through.
+        // `\A` and `\z` say that the id is the whole string. `^` and `$` already rejected "abc\n"
+        // with this API on macOS 15.8.3 and 26.6 (checked in the VMs, 2026-12-05); `\z` does not
+        // depend on how `$` treats a final line break.
         let idPattern = "\\A[A-Za-z0-9\\-_]{1,128}\\z"
         guard content.id.range(of: idPattern, options: .regularExpression) != nil else {
             return .invalidContent(reason: "id must be 1-128 chars using [A-Za-z0-9\\-_]")
