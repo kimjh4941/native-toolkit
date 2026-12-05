@@ -93,6 +93,10 @@ enum SystemLabels {
     /// The items of the permission prompt's menu. `’` is U+2019.
     static let permissionAllow = ["Allow", "許可"]
     static let permissionDontAllow = ["Don\u{2019}t Allow", "許可しない"]
+    /// The reply field's placeholder of the 1.x sample's category (`Type message`; 1.14.0's `NotificationSampleView`).
+    /// The 2.0.0 sample's is `NotificationCenterUI.replyPlaceholder`. Compared only where the tree shows a placeholder
+    /// (upgrade test design F-4).
+    static let legacyReplyPlaceholder = "Type message"
 
     // MARK: Clipboard screen
 

@@ -404,22 +404,25 @@ struct NotificationCenterUI {
 
     // MARK: Reply (text input)
 
-    /// The reply field inside the root: exactly one text view, with the keyboard focus.
-    private func replyField(_ root: NotificationRoot) throws -> XCUIElement {
+    /// The reply field inside the root: exactly one text view, with the keyboard focus. `placeholder`: the one the
+    /// category gave (the 1.x sample's differs. Upgrade test design UG-15).
+    private func replyField(_ root: NotificationRoot, placeholder expected: String) throws -> XCUIElement {
         let field = try exactlyOne(try element(root).textViews, "reply field in the root", step: .notificationReply)
         guard sample.hasKeyboardFocus(field) == true else {
             throw SampleUITestError(.notificationReply, "the reply field does not have the keyboard focus")
         }
         // The placeholder is empty in the 15.8.3 tree (stage 0b); compared only when it is shown.
-        if let placeholder = field.placeholderValue, !placeholder.isEmpty, placeholder != Self.replyPlaceholder {
+        if let placeholder = field.placeholderValue, !placeholder.isEmpty, placeholder != expected {
             throw SampleUITestError(.notificationReply, "the reply field has another placeholder")
         }
         return field
     }
 
     /// Waits for the reply field in the root, types `text` and sends it with Return. The root and the
-    /// field are found again before typing and before Return (U-5).
-    func reply(_ text: String, in root: NotificationRoot) throws {
+    /// field are found again before typing and before Return (U-5). `placeholder`: the category's, compared only when
+    /// the tree shows one (the 2.0.0 sample's by default).
+    func reply(_ text: String, in root: NotificationRoot,
+               placeholder: String = NotificationCenterUI.replyPlaceholder) throws {
         let deadline = Date().addingTimeInterval(Self.menuTimeout)
         while try element(root).textViews.count == 0 {
             guard Date() < deadline else {
@@ -427,11 +430,11 @@ struct NotificationCenterUI {
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
-        let field = try replyField(root)
+        let field = try replyField(root, placeholder: placeholder)
         try checkCenterInFront(name: "reply text")
         field.typeText(text)
         try session.checkInterruption()
-        let again = try replyField(root)
+        let again = try replyField(root, placeholder: placeholder)
         try checkCenterInFront(name: "reply Return")
         again.typeKey(XCUIKeyboardKey.return.rawValue, modifierFlags: [])
         try session.checkInterruption()

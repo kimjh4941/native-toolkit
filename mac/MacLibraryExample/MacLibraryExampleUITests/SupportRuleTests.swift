@@ -763,4 +763,85 @@ final class SupportRuleTests: SampleUITestCase {
         let l = Self.g(Self.list, 658, 40, 350, 136), t = Self.g("T", 664, 40, 344, 57, in: Self.list)
         XCTAssertEqual(after([l, t, Self.g("R", 664, 103, 344, 73, in: Self.list)], [Self.g("T", 658, 40, 350, 136)]), .clear)
     }
+
+    // MARK: - The upgrade test (upgrade test design UG-6, UG-12, 5.1)
+
+    func testUpgradeWindowIsSecondsOneToFourAndFiresAtTheNextMinute() {
+        XCTAssertFalse(UpgradeWindow.contains(second: 0.99))
+        XCTAssertTrue(UpgradeWindow.contains(second: 1.0))
+        XCTAssertTrue(UpgradeWindow.contains(second: 4.99))
+        XCTAssertFalse(UpgradeWindow.contains(second: 5.0))
+        XCTAssertEqual(UpgradeWindow.delay(fromSecond: 0.2), 1.3, accuracy: 0.0001)
+        XCTAssertEqual(UpgradeWindow.delay(fromSecond: 1.0), 0)
+        XCTAssertEqual(UpgradeWindow.delay(fromSecond: 2.9), 0)
+        // Too close to the end for the press: the next minute.
+        XCTAssertEqual(UpgradeWindow.delay(fromSecond: 3.0), 58.5, accuracy: 0.0001)
+        XCTAssertEqual(UpgradeWindow.delay(fromSecond: 59.9), 1.6, accuracy: 0.0001)
+        for second in stride(from: 0.0, to: 60.0, by: 0.1) {
+            XCTAssertLessThanOrEqual(UpgradeWindow.delay(fromSecond: second), UpgradeWindow.deadline)
+        }
+        // A click at second 1.2 of the minute starting at 1_796_478_840 fires at the next minute's 0 second.
+        XCTAssertEqual(UpgradeWindow.fireAt(clickedAt: 1_796_478_841.2), 1_796_478_900)
+        XCTAssertEqual(UpgradeWindow.fireAt(clickedAt: 1_796_478_844.99), 1_796_478_900)
+        XCTAssertEqual(UpgradeWindow.fireAt(clickedAt: 1_796_478_840.0), 1_796_478_900)
+    }
+
+    func testUpgradeTimingTakesOnlyTenDigitSecondsAndCountsFiveSecondsBeforeTheFire() throws {
+        let environment = [UpgradeStep.fireAtVariable: "1796478900", UpgradeStep.installedAtVariable: "1796478844"]
+        let timing = try UpgradeTiming.read(environment: environment)
+        XCTAssertEqual(timing, UpgradeTiming(fireAt: 1_796_478_900, installedAt: 1_796_478_844))
+        for broken in [[UpgradeStep.installedAtVariable: "1796478844"],
+                       [UpgradeStep.fireAtVariable: "1796478901", UpgradeStep.installedAtVariable: "1796478844"],
+                       [UpgradeStep.fireAtVariable: "179647890", UpgradeStep.installedAtVariable: "1796478844"],
+                       [UpgradeStep.fireAtVariable: "1796478900"],
+                       [UpgradeStep.fireAtVariable: "1796478900", UpgradeStep.installedAtVariable: " 796478844"],
+                       [UpgradeStep.fireAtVariable: "1796478900", UpgradeStep.installedAtVariable: "\u{FF11}796478844"]] {
+            XCTAssertThrowsError(try UpgradeTiming.read(environment: broken), "\(broken)")
+        }
+        let fire = Date(timeIntervalSince1970: 1_796_478_900)
+        XCTAssertNil(timing.lateness(of: "a step", doneAt: fire.addingTimeInterval(-5.1)))
+        XCTAssertNotNil(timing.lateness(of: "a step", doneAt: fire.addingTimeInterval(-5.0)))
+        XCTAssertNotNil(timing.lateness(of: "a step", doneAt: fire.addingTimeInterval(3)))
+        XCTAssertTrue(timing.lateness(of: "a step", doneAt: fire)?.hasPrefix("NTK-PRECONDITION:upgradeTiming ") == true)
+        XCTAssertNoThrow(try timing.requireInstalled(before: Date(timeIntervalSince1970: 1_796_478_844)))
+        XCTAssertThrowsError(try timing.requireInstalled(before: Date(timeIntervalSince1970: 1_796_478_843.9)))
+        let late = UpgradeTiming(fireAt: 1_796_478_900, installedAt: 1_796_478_895)
+        XCTAssertThrowsError(try late.requireInstalled(before: Date(timeIntervalSince1970: 1_796_478_896)))
+        // The gate: only the exact step name.
+        XCTAssertTrue(UpgradeStep.isEntered(.uc2b, environment: [UpgradeStep.stepVariable: "UC2b"]))
+        XCTAssertFalse(UpgradeStep.isEntered(.uc2, environment: [UpgradeStep.stepVariable: "UC2b"]))
+        XCTAssertFalse(UpgradeStep.isEntered(.ua1, environment: [UpgradeStep.stepVariable: "ua1"]))
+        XCTAssertFalse(UpgradeStep.isEntered(.ua1, environment: [:]))
+        XCTAssertThrowsError(try UpgradeStep.ua1.enter(environment: [UpgradeStep.stepVariable: "UA2"]))
+        XCTAssertEqual(UpgradeStep.allCases.filter(\.isLegacy), [.ua1, .ub1, .uc1])
+    }
+
+    func testLegacyResultIsReadWholeAndNoStepRepeatsTheTextBeforeIt() {
+        let before = ResultLine.expected(success: true, "[getScheduled] count=0, ids=[]")
+        let expected = ResultLine.expected(success: true, "[getDelivered] count=0, ids=[]")
+        XCTAssertEqual(LegacyResultRule.verdict(now: before, before: before, expected: expected), .pending)
+        XCTAssertEqual(LegacyResultRule.verdict(now: expected, before: before, expected: expected), .done)
+        XCTAssertEqual(LegacyResultRule.verdict(now: expected + " ", before: before, expected: expected), .other)
+        XCTAssertEqual(LegacyResultRule.verdict(now: ResultLine.expected(success: false, "[getDelivered] count=0, ids=[]"),
+                                                before: before, expected: expected), .other)
+        XCTAssertFalse(LegacyResultRule.canTell(before: expected, expected: expected))
+        XCTAssertTrue(LegacyResultRule.canTell(before: before, expected: expected))
+        XCTAssertEqual(LegacyResultRule.repeatedSteps([before, expected, before]), [])
+        XCTAssertEqual(LegacyResultRule.repeatedSteps([before, before]), [1])
+        XCTAssertEqual(LegacyResultRule.repeatedSteps([ResultLine.initial]), [0])
+        XCTAssertEqual(LegacyButton.allCases.map(\.rawValue).count, Set(LegacyButton.allCases.map(\.rawValue)).count)
+    }
+
+    func testCopyMarkDigestIsSHA256() {
+        XCTAssertEqual(CopyMarkDigest.hex([]), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        XCTAssertEqual(CopyMarkDigest.hex(Array("abc".utf8)), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        XCTAssertEqual(CopyMarkDigest.hex(Array("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".utf8)),
+                       "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+        XCTAssertEqual(CopyMarkDigest.hex(Array(String(repeating: "\u{e9}", count: 40).utf8)),
+                       "84fe2e03d50dd3a18b630669d7d5e361117ac6af9cbb487c284c8e6c91a9758a")
+        // The runner's copy_mark of the same path (hashlib).
+        XCTAssertEqual(CopyMarkDigest.copyMark(ofPath: "/private/tmp/ntk-runs/20261205T000000Z-abcdef/install/MacLibraryExample.app"),
+                       "copy=3234edac4203")
+        XCTAssertTrue(LaunchCopy.isWellFormed(CopyMarkDigest.copyMark(ofPath: "/")))
+    }
 }

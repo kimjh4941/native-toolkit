@@ -411,6 +411,9 @@
           "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testClipboardResultRuleAcceptsOnlyTheNextResultOfTheLabel()"
         },
         {
+          "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testCopyMarkDigestIsSHA256()"
+        },
+        {
           "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testDeclarationTableRejectsBrokenShapes()"
         },
         {
@@ -424,6 +427,9 @@
         },
         {
           "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testLaunchCopyIsTwelveHexDigits()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testLegacyResultIsReadWholeAndNoStepRepeatsTheTextBeforeIt()"
         },
         {
           "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testNotificationListParsesOnlyTheExactShape()"
@@ -475,6 +481,33 @@
         },
         {
           "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testTestKeyIsReadFromTheTwoKnownShapesOnly()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testUpgradeTimingTakesOnlyTenDigitSecondsAndCountsFiveSecondsBeforeTheFire()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/SupportRuleTests/testUpgradeWindowIsSecondsOneToFourAndFiresAtTheNextMinute()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/UpgradeUITests/testUA1_legacySchedulesAndShows()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/UpgradeUITests/testUB1_legacySchedulesForTheUpgrade()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/UpgradeUITests/testUB2_upgradedLaunchesFromTheLegacyBanner()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/UpgradeUITests/testUC1_legacyRegistersTheCategoryAndSchedules()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory()"
+        },
+        {
+          "identifier" : "MacLibraryExampleUITests/UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory()"
         }
       ],
       "testPlan" : "MacLibraryExample"

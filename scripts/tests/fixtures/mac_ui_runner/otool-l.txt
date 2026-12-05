@@ -1,22 +1,22 @@
-<home>/ntk/runs/20261129T225948Z-53a354/dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app/Contents/PlugIns/MacLibraryExampleUITests.xctest/Contents/MacOS/MacLibraryExampleUITests:
+<build-for-testing>/dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app/Contents/PlugIns/MacLibraryExampleUITests.xctest/Contents/MacOS/MacLibraryExampleUITests:
 Load command 0
       cmd LC_SEGMENT_64
-  cmdsize 1592
+  cmdsize 1672
   segname __TEXT
    vmaddr 0x0000000000000000
-   vmsize 0x000000000013c000
+   vmsize 0x0000000000150000
   fileoff 0
- filesize 1294336
+ filesize 1376256
   maxprot 0x00000005
  initprot 0x00000005
-   nsects 19
+   nsects 20
     flags 0x0
 Section
   sectname __text
    segname __TEXT
-      addr 0x00000000000012f0
-      size 0x0000000000114288
-    offset 4848
+      addr 0x0000000000001388
+      size 0x0000000000121c30
+    offset 5000
      align 2^2 (4)
     reloff 0
     nreloc 0
@@ -26,9 +26,9 @@ Section
 Section
   sectname __stubs
    segname __TEXT
-      addr 0x0000000000115578
-      size 0x0000000000000e10
-    offset 1135992
+      addr 0x0000000000122fb8
+      size 0x0000000000000ef4
+    offset 1191864
      align 2^2 (4)
     reloff 0
     nreloc 0
@@ -36,11 +36,23 @@ Section
  reserved1 0 (index into indirect symbol table)
  reserved2 12 (size of stubs)
 Section
+  sectname __objc_stubs
+   segname __TEXT
+      addr 0x0000000000123ec0
+      size 0x0000000000000c80
+    offset 1195712
+     align 2^5 (32)
+    reloff 0
+    nreloc 0
+     flags 0x80000400
+ reserved1 0
+ reserved2 0
+Section
   sectname __objc_methlist
    segname __TEXT
-      addr 0x0000000000116388
-      size 0x0000000000000c48
-    offset 1139592
+      addr 0x0000000000124b40
+      size 0x0000000000000d08
+    offset 1198912
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -50,9 +62,9 @@ Section
 Section
   sectname __const
    segname __TEXT
-      addr 0x0000000000116fd0
-      size 0x0000000000003048
-    offset 1142736
+      addr 0x0000000000125850
+      size 0x00000000000034d8
+    offset 1202256
      align 2^4 (16)
     reloff 0
     nreloc 0
@@ -60,23 +72,11 @@ Section
  reserved1 0
  reserved2 0
 Section
-  sectname __objc_methname
-   segname __TEXT
-      addr 0x000000000011a018
-      size 0x0000000000002346
-    offset 1155096
-     align 2^0 (1)
-    reloff 0
-    nreloc 0
-     flags 0x00000002
- reserved1 0
- reserved2 0
-Section
   sectname __cstring
    segname __TEXT
-      addr 0x000000000011c360
-      size 0x0000000000007de3
-    offset 1164128
+      addr 0x0000000000128d30
+      size 0x0000000000008552
+    offset 1215792
      align 2^4 (16)
     reloff 0
     nreloc 0
@@ -86,9 +86,9 @@ Section
 Section
   sectname __swift5_typeref
    segname __TEXT
-      addr 0x0000000000124144
-      size 0x0000000000000aea
-    offset 1196356
+      addr 0x0000000000131282
+      size 0x0000000000000bf4
+    offset 1249922
      align 2^1 (2)
     reloff 0
     nreloc 0
@@ -96,11 +96,23 @@ Section
  reserved1 0
  reserved2 0
 Section
-  sectname __swift5_capture
+  sectname __swift5_reflstr
    segname __TEXT
-      addr 0x0000000000124c30
-      size 0x0000000000000188
-    offset 1199152
+      addr 0x0000000000131e80
+      size 0x0000000000000f82
+    offset 1252992
+     align 2^4 (16)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Section
+  sectname __swift5_assocty
+   segname __TEXT
+      addr 0x0000000000132e04
+      size 0x0000000000000420
+    offset 1256964
      align 2^2 (4)
     reloff 0
     nreloc 0
@@ -110,9 +122,9 @@ Section
 Section
   sectname __constg_swiftt
    segname __TEXT
-      addr 0x0000000000124db8
-      size 0x0000000000000ed8
-    offset 1199544
+      addr 0x0000000000133224
+      size 0x0000000000001004
+    offset 1258020
      align 2^2 (4)
     reloff 0
     nreloc 0
@@ -122,69 +134,9 @@ Section
 Section
   sectname __swift5_fieldmd
    segname __TEXT
-      addr 0x0000000000125c90
-      size 0x00000000000012a4
-    offset 1203344
-     align 2^2 (4)
-    reloff 0
-    nreloc 0
-     flags 0x00000000
- reserved1 0
- reserved2 0
-Section
-  sectname __swift5_reflstr
-   segname __TEXT
-      addr 0x0000000000126f40
-      size 0x0000000000000dff
-    offset 1208128
-     align 2^4 (16)
-    reloff 0
-    nreloc 0
-     flags 0x00000000
- reserved1 0
- reserved2 0
-Section
-  sectname __swift5_builtin
-   segname __TEXT
-      addr 0x0000000000127d40
-      size 0x0000000000000118
-    offset 1211712
-     align 2^2 (4)
-    reloff 0
-    nreloc 0
-     flags 0x00000000
- reserved1 0
- reserved2 0
-Section
-  sectname __swift5_assocty
-   segname __TEXT
-      addr 0x0000000000127e58
-      size 0x00000000000003c0
-    offset 1211992
-     align 2^2 (4)
-    reloff 0
-    nreloc 0
-     flags 0x00000000
- reserved1 0
- reserved2 0
-Section
-  sectname __swift5_proto
-   segname __TEXT
-      addr 0x0000000000128218
-      size 0x00000000000001f0
-    offset 1212952
-     align 2^2 (4)
-    reloff 0
-    nreloc 0
-     flags 0x00000000
- reserved1 0
- reserved2 0
-Section
-  sectname __swift5_types
-   segname __TEXT
-      addr 0x0000000000128408
-      size 0x0000000000000204
-    offset 1213448
+      addr 0x0000000000134228
+      size 0x000000000000146c
+    offset 1262120
      align 2^2 (4)
     reloff 0
     nreloc 0
@@ -194,22 +146,82 @@ Section
 Section
   sectname __objc_classname
    segname __TEXT
-      addr 0x000000000012860c
-      size 0x000000000000002a
-    offset 1213964
-     align 2^0 (1)
+      addr 0x00000000001356a0
+      size 0x000000000000048f
+    offset 1267360
+     align 2^4 (16)
     reloff 0
     nreloc 0
      flags 0x00000002
  reserved1 0
  reserved2 0
 Section
+  sectname __objc_methname
+   segname __TEXT
+      addr 0x0000000000135b30
+      size 0x00000000000027ed
+    offset 1268528
+     align 2^4 (16)
+    reloff 0
+    nreloc 0
+     flags 0x00000002
+ reserved1 0
+ reserved2 0
+Section
+  sectname __swift5_proto
+   segname __TEXT
+      addr 0x0000000000138320
+      size 0x0000000000000230
+    offset 1278752
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Section
+  sectname __swift5_types
+   segname __TEXT
+      addr 0x0000000000138550
+      size 0x0000000000000228
+    offset 1279312
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Section
+  sectname __swift5_capture
+   segname __TEXT
+      addr 0x0000000000138778
+      size 0x00000000000001a0
+    offset 1279864
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Section
+  sectname __swift5_builtin
+   segname __TEXT
+      addr 0x0000000000138918
+      size 0x0000000000000118
+    offset 1280280
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Section
   sectname __objc_methtype
    segname __TEXT
-      addr 0x0000000000128636
-      size 0x0000000000000080
-    offset 1214006
-     align 2^0 (1)
+      addr 0x0000000000138a30
+      size 0x000000000000015c
+    offset 1280560
+     align 2^4 (16)
     reloff 0
     nreloc 0
      flags 0x00000002
@@ -218,9 +230,9 @@ Section
 Section
   sectname __unwind_info
    segname __TEXT
-      addr 0x00000000001286b8
-      size 0x0000000000004f60
-    offset 1214136
+      addr 0x0000000000138b8c
+      size 0x0000000000005830
+    offset 1280908
      align 2^2 (4)
     reloff 0
     nreloc 0
@@ -230,9 +242,9 @@ Section
 Section
   sectname __eh_frame
    segname __TEXT
-      addr 0x000000000012d618
-      size 0x000000000000dc74
-    offset 1234456
+      addr 0x000000000013e3c0
+      size 0x000000000000f204
+    offset 1303488
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -243,9 +255,9 @@ Load command 1
       cmd LC_SEGMENT_64
   cmdsize 552
   segname __DATA_CONST
-   vmaddr 0x000000000013c000
+   vmaddr 0x0000000000150000
    vmsize 0x0000000000004000
-  fileoff 1294336
+  fileoff 1376256
  filesize 16384
   maxprot 0x00000003
  initprot 0x00000003
@@ -254,21 +266,21 @@ Load command 1
 Section
   sectname __got
    segname __DATA_CONST
-      addr 0x000000000013c000
-      size 0x0000000000000f08
-    offset 1294336
+      addr 0x0000000000150000
+      size 0x0000000000001060
+    offset 1376256
      align 2^3 (8)
     reloff 0
     nreloc 0
      flags 0x00000006
- reserved1 300 (index into indirect symbol table)
+ reserved1 319 (index into indirect symbol table)
  reserved2 0
 Section
   sectname __const
    segname __DATA_CONST
-      addr 0x000000000013cf08
-      size 0x00000000000027f8
-    offset 1298184
+      addr 0x0000000000151060
+      size 0x0000000000002b50
+    offset 1380448
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -278,9 +290,9 @@ Section
 Section
   sectname __objc_classlist
    segname __DATA_CONST
-      addr 0x000000000013f700
-      size 0x0000000000000088
-    offset 1308416
+      addr 0x0000000000153bb0
+      size 0x0000000000000098
+    offset 1391536
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -290,9 +302,9 @@ Section
 Section
   sectname __objc_protolist
    segname __DATA_CONST
-      addr 0x000000000013f788
+      addr 0x0000000000153c48
       size 0x0000000000000020
-    offset 1308552
+    offset 1391688
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -302,9 +314,9 @@ Section
 Section
   sectname __objc_imageinfo
    segname __DATA_CONST
-      addr 0x000000000013f7a8
+      addr 0x0000000000153c68
       size 0x0000000000000008
-    offset 1308584
+    offset 1391720
      align 2^2 (4)
     reloff 0
     nreloc 0
@@ -314,9 +326,9 @@ Section
 Section
   sectname __objc_protorefs
    segname __DATA_CONST
-      addr 0x000000000013f7b0
+      addr 0x0000000000153c70
       size 0x0000000000000010
-    offset 1308592
+    offset 1391728
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -327,9 +339,9 @@ Load command 2
       cmd LC_SEGMENT_64
   cmdsize 552
   segname __DATA
-   vmaddr 0x0000000000140000
+   vmaddr 0x0000000000154000
    vmsize 0x000000000000c000
-  fileoff 1310720
+  fileoff 1392640
  filesize 32768
   maxprot 0x00000003
  initprot 0x00000003
@@ -338,9 +350,9 @@ Load command 2
 Section
   sectname __objc_const
    segname __DATA
-      addr 0x0000000000140000
-      size 0x0000000000001460
-    offset 1310720
+      addr 0x0000000000154000
+      size 0x0000000000001580
+    offset 1392640
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -350,9 +362,9 @@ Section
 Section
   sectname __objc_selrefs
    segname __DATA
-      addr 0x0000000000141460
-      size 0x0000000000000810
-    offset 1315936
+      addr 0x0000000000155580
+      size 0x0000000000000870
+    offset 1398144
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -362,9 +374,9 @@ Section
 Section
   sectname __objc_data
    segname __DATA
-      addr 0x0000000000141c70
-      size 0x0000000000001a18
-    offset 1318000
+      addr 0x0000000000155df0
+      size 0x0000000000001bc0
+    offset 1400304
      align 2^3 (8)
     reloff 0
     nreloc 0
@@ -374,9 +386,9 @@ Section
 Section
   sectname __data
    segname __DATA
-      addr 0x0000000000143690
-      size 0x00000000000011f0
-    offset 1324688
+      addr 0x00000000001579b0
+      size 0x0000000000001370
+    offset 1407408
      align 2^4 (16)
     reloff 0
     nreloc 0
@@ -384,24 +396,24 @@ Section
  reserved1 0
  reserved2 0
 Section
-  sectname __bss
+  sectname __common
    segname __DATA
-      addr 0x0000000000144880
-      size 0x0000000000004300
+      addr 0x0000000000158d20
+      size 0x0000000000000470
     offset 0
-     align 2^4 (16)
+     align 2^3 (8)
     reloff 0
     nreloc 0
      flags 0x00000001
  reserved1 0
  reserved2 0
 Section
-  sectname __common
+  sectname __bss
    segname __DATA
-      addr 0x0000000000148b80
-      size 0x00000000000003f8
+      addr 0x0000000000159190
+      size 0x0000000000004b28
     offset 0
-     align 2^3 (8)
+     align 2^4 (16)
     reloff 0
     nreloc 0
      flags 0x00000001
@@ -411,10 +423,10 @@ Load command 3
       cmd LC_SEGMENT_64
   cmdsize 72
   segname __LINKEDIT
-   vmaddr 0x000000000014c000
-   vmsize 0x0000000000118000
-  fileoff 1343488
- filesize 1141952
+   vmaddr 0x0000000000160000
+   vmsize 0x0000000000134000
+  fileoff 1425408
+ filesize 1247264
   maxprot 0x00000001
  initprot 0x00000001
    nsects 0
@@ -422,37 +434,37 @@ Load command 3
 Load command 4
       cmd LC_DYLD_CHAINED_FIXUPS
   cmdsize 16
-  dataoff 1343488
- datasize 20144
+  dataoff 1425408
+ datasize 21776
 Load command 5
       cmd LC_DYLD_EXPORTS_TRIE
   cmdsize 16
-  dataoff 1363632
- datasize 47344
+  dataoff 1447184
+ datasize 52544
 Load command 6
      cmd LC_SYMTAB
  cmdsize 24
-  symoff 1417104
-   nsyms 27751
-  stroff 1864248
- strsize 583760
+  symoff 1506464
+   nsyms 30664
+  stroff 2000464
+ strsize 648736
 Load command 7
             cmd LC_DYSYMTAB
         cmdsize 80
       ilocalsym 0
-      nlocalsym 25611
-     iextdefsym 25611
-     nextdefsym 1604
-      iundefsym 27215
-      nundefsym 536
+      nlocalsym 28279
+     iextdefsym 28279
+     nextdefsym 1808
+      iundefsym 30087
+      nundefsym 577
          tocoff 0
            ntoc 0
       modtaboff 0
         nmodtab 0
    extrefsymoff 0
     nextrefsyms 0
- indirectsymoff 1861120
-  nindirectsyms 781
+ indirectsymoff 1997088
+  nindirectsyms 843
       extreloff 0
         nextrel 0
       locreloff 0
@@ -460,16 +472,16 @@ Load command 7
 Load command 8
      cmd LC_UUID
  cmdsize 24
-    uuid DE1B5C25-A6FD-3EA5-BB6F-D55A4FF53AEE
+    uuid 18C96AE7-79E3-3B3D-A14E-0257F51DE03B
 Load command 9
       cmd LC_BUILD_VERSION
   cmdsize 32
  platform 1
     minos 15.0
-      sdk 26.2
+      sdk 26.5
    ntools 1
      tool 3
-  version 1230.1
+  version 1267.0
 Load command 10
       cmd LC_SOURCE_VERSION
   cmdsize 16
@@ -478,183 +490,190 @@ Load command 11
           cmd LC_LOAD_DYLIB
       cmdsize 72
          name @rpath/XCTest.framework/Versions/A/XCTest (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 24507.0.0
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 24904.0.0
 compatibility version 0.0.0
 Load command 12
           cmd LC_LOAD_DYLIB
       cmdsize 64
          name @rpath/libXCTestSwiftSupport.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 24507.0.0
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 24904.0.0
 compatibility version 1.0.0
 Load command 13
           cmd LC_LOAD_DYLIB
       cmdsize 96
          name /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 4201.0.0
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 5026.5.4
 compatibility version 300.0.0
 Load command 14
           cmd LC_LOAD_DYLIB
       cmdsize 56
          name /usr/lib/libobjc.A.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 228.0.0
 compatibility version 1.0.0
 Load command 15
           cmd LC_LOAD_DYLIB
       cmdsize 56
          name /usr/lib/libSystem.B.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 1356.0.0
 compatibility version 1.0.0
 Load command 16
           cmd LC_LOAD_DYLIB
       cmdsize 88
          name /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 2685.30.107
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 2685.60.104
 compatibility version 45.0.0
 Load command 17
           cmd LC_LOAD_DYLIB
       cmdsize 104
          name /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 4201.0.0
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 5026.5.4
 compatibility version 150.0.0
 Load command 18
           cmd LC_LOAD_DYLIB
       cmdsize 104
          name /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 1965.2.3
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 1965.5.1
 compatibility version 64.0.0
 Load command 19
           cmd LC_LOAD_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftCore.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 0.0.0
 compatibility version 0.0.0
 Load command 20
           cmd LC_LOAD_DYLIB
       cmdsize 72
          name /usr/lib/swift/libswiftCoreFoundation.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 120.100.0
 compatibility version 1.0.0
 Load command 21
           cmd LC_LOAD_WEAK_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftCoreImage.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 2.2.0
 compatibility version 1.0.0
 Load command 22
           cmd LC_LOAD_WEAK_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftDispatch.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 56.0.0
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 1542.100.32
 compatibility version 1.0.0
 Load command 23
           cmd LC_LOAD_WEAK_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftIOKit.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 1.0.0
 compatibility version 1.0.0
 Load command 24
           cmd LC_LOAD_WEAK_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftMetal.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 370.64.2
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 373.2.0
 compatibility version 1.0.0
 Load command 25
           cmd LC_LOAD_WEAK_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftOSLog.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 10.0.0
 compatibility version 1.0.0
 Load command 26
           cmd LC_LOAD_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftObjectiveC.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 951.1.0
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 951.7.0
 compatibility version 1.0.0
 Load command 27
           cmd LC_LOAD_WEAK_DYLIB
       cmdsize 64
          name /usr/lib/swift/libswiftQuartzCore.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 5.0.0
 compatibility version 1.0.0
 Load command 28
           cmd LC_LOAD_WEAK_DYLIB
-      cmdsize 80
-         name /usr/lib/swift/libswiftUniformTypeIdentifiers.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 877.2.4
+      cmdsize 64
+         name /usr/lib/swift/libswiftSpatial.dylib (offset 24)
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 1.0.0
 compatibility version 1.0.0
 Load command 29
           cmd LC_LOAD_WEAK_DYLIB
-      cmdsize 64
-         name /usr/lib/swift/libswiftXPC.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 105.0.14
+      cmdsize 80
+         name /usr/lib/swift/libswiftUniformTypeIdentifiers.dylib (offset 24)
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 877.5.1
 compatibility version 1.0.0
 Load command 30
           cmd LC_LOAD_WEAK_DYLIB
-      cmdsize 72
-         name /usr/lib/swift/libswift_Builtin_float.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 0.0.0
+      cmdsize 64
+         name /usr/lib/swift/libswiftXPC.dylib (offset 24)
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 128.120.2
 compatibility version 1.0.0
 Load command 31
+          cmd LC_LOAD_WEAK_DYLIB
+      cmdsize 72
+         name /usr/lib/swift/libswift_Builtin_float.dylib (offset 24)
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 0.0.0
+compatibility version 0.0.0
+Load command 32
           cmd LC_LOAD_DYLIB
       cmdsize 72
          name /usr/lib/swift/libswift_StringProcessing.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
+   time stamp 2 Thu Jan  1 09:00:02 1970
       current version 0.0.0
-compatibility version 1.0.0
-Load command 32
-          cmd LC_LOAD_WEAK_DYLIB
-      cmdsize 56
-         name /usr/lib/swift/libswiftos.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 1076.40.2
 compatibility version 1.0.0
 Load command 33
           cmd LC_LOAD_WEAK_DYLIB
-      cmdsize 64
-         name /usr/lib/swift/libswiftsimd.dylib (offset 24)
-   time stamp 2 Thu Jan  1 00:00:02 1970
-      current version 23.0.0
+      cmdsize 56
+         name /usr/lib/swift/libswiftos.dylib (offset 24)
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 1082.0.0
 compatibility version 1.0.0
 Load command 34
+          cmd LC_LOAD_WEAK_DYLIB
+      cmdsize 64
+         name /usr/lib/swift/libswiftsimd.dylib (offset 24)
+   time stamp 2 Thu Jan  1 09:00:02 1970
+      current version 23.0.0
+compatibility version 1.0.0
+Load command 35
           cmd LC_RPATH
       cmdsize 32
          path /usr/lib/swift (offset 12)
-Load command 35
+Load command 36
           cmd LC_RPATH
       cmdsize 40
          path @loader_path/../Frameworks (offset 12)
-Load command 36
+Load command 37
       cmd LC_FUNCTION_STARTS
   cmdsize 16
-  dataoff 1410976
- datasize 6128
-Load command 37
+  dataoff 1499728
+ datasize 6736
+Load command 38
       cmd LC_DATA_IN_CODE
   cmdsize 16
-  dataoff 1417104
+  dataoff 1506464
  datasize 0
-Load command 38
+Load command 39
       cmd LC_CODE_SIGNATURE
   cmdsize 16
-  dataoff 2448016
- datasize 37424
+  dataoff 2649200
+ datasize 23472

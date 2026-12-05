@@ -209,7 +209,8 @@ FROZEN_METHODS = {
 # body, at the highlighted frame only; the C ABI's copy has the same rule).
 BASE_FILE = "Support/SampleUITestCase.swift"
 TRUSTED_FILES = {
-    "Support/NotificationCenterUI.swift": "2c2c1bf0eb92daeec5c90e6c9956942a3114b2d5c0d03fb4f99f5303b34b1854",
+    "Support/LegacySampleApp.swift": "832601b21541dad78d9e4a007cebfcce2641b61ffb8acb7477a740178f66434e",
+    "Support/NotificationCenterUI.swift": "55c676616b29226e59985fc6093ee601da74fba88f840a3c88cfebe9f24171c8",
     "Support/NotificationCleanup.swift": "0b176bdde9c83566af5d3e653a0ad4f4e73312dd9f941036bf4205033eea0840",
     "Support/NotificationRules.swift": "908dadc51fc593db59132f8a3aa2e58ce5ac9c0e74f955695b301adace75cf65",
     "Support/NotificationScreen.swift": "43ca9a48d67ea0b2668d6a1eed489beddc8c9a98fa622808ca00fcb697fc2a4b",
@@ -220,8 +221,8 @@ TRUSTED_FILES = {
     "Support/SampleApp.swift": "fd9eda008b0223cacf000bd16f754576356b12f4a58eaa72ccd0d27e442c3113",
     "Support/SampleUITestCase.swift": "a1f2e883faf8c27bedace3b7a3163fb0bb5b3c398a5fb056fe868d799cb2fa19",
     "Support/SharePicker.swift": "2ef94af39439d39671b28464b0362408802877c747973fa8b18365c3f594eecf",
-    "Support/StepCode.swift": "46f31c5136b38ca2e0fb5e7d38401c67d6de74cceddb2f77ccede70f40fac2f4",
-    "Support/SystemLabels.swift": "0af3f74c50f33a7935c4b25c310e3d9f32de0907898ae7a92a3c8d27f719b707",
+    "Support/StepCode.swift": "14924983b077d56945fe7ad83ce09f311aac4d5f9cbccb5617472264d6433a7f",
+    "Support/SystemLabels.swift": "77c5daac0a7fc0de8f880eeeea009493e299e4bfcfd7e9230f2c69e711f8c295",
     "Support/UnexpectedInterruptionGuard.swift": "f1c9b99b3a5de5a420ca09f53b5a563a6c9ed16df2fe9a0d96b06827cd77cfad",
     "Support/WaitRule.swift": "accb6087e9294087b76ab5fa23a37336084e365fe91c71764bf65096b276e704",
 }
@@ -2434,9 +2435,12 @@ RUN_FOLDER_PREFIX = "ntk-test-mac."
 
 
 LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-# The copies a run builds and registers with LaunchServices; removed with its folder.
+# The copies a run builds and registers with LaunchServices; removed with its folder. The upgrade test's (its design
+# UG-18) as well: the app it places and replaces, and the 1.x app it builds.
 RUN_APPS = ("dd-ui/Build/Products/Debug/MacLibraryExample.app",
-            "dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app")
+            "dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app",
+            "install/MacLibraryExample.app",
+            "dd-legacy/Build/Products/Debug/MacLibraryExample.app")
 
 
 class OsPort:
@@ -5945,7 +5949,7 @@ def main(argv=None):
 
     p = sub.add_parser("legacy-tree-hash")
     p.add_argument("--repo", default=".")
-    p.add_argument("--commit", required=True)
+    p.add_argument("--commit", default=LEGACY_COMMIT)
     p.set_defaults(func=cmd_legacy_tree_hash)
 
     p = sub.add_parser("upgrade-tree-hash")

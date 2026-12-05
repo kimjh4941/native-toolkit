@@ -135,6 +135,17 @@
     "MacQualificationProbeTests/testQ2_notificationMenuItemPassesTheCheck": ["notification"],
     "MacQualificationProbeTests/testQ3_pickerCopyPassesTheCheck": ["sharepicker"],
     "MacQualificationProbeTests/testQ4_pasteButtonPassesTheCheck": ["clipboard"],
-    "MacQualificationProbeTests/testR1_replyStaysInTheBanner": ["notification"]
+    "MacQualificationProbeTests/testR1_replyStaysInTheBanner": ["notification"],
+    "SupportRuleTests/testUpgradeWindowIsSecondsOneToFourAndFiresAtTheNextMinute": [],
+    "SupportRuleTests/testUpgradeTimingTakesOnlyTenDigitSecondsAndCountsFiveSecondsBeforeTheFire": [],
+    "SupportRuleTests/testLegacyResultIsReadWholeAndNoStepRepeatsTheTextBeforeIt": [],
+    "SupportRuleTests/testCopyMarkDigestIsSHA256": [],
+    "UpgradeUITests/testUA1_legacySchedulesAndShows": ["notification", "ncsettings"],
+    "UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves": ["notification", "ncsettings"],
+    "UpgradeUITests/testUB1_legacySchedulesForTheUpgrade": ["notification", "ncsettings"],
+    "UpgradeUITests/testUB2_upgradedLaunchesFromTheLegacyBanner": ["notification", "ncsettings", "coldstart"],
+    "UpgradeUITests/testUC1_legacyRegistersTheCategoryAndSchedules": ["notification", "ncsettings"],
+    "UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory": ["notification", "ncsettings"],
+    "UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory": ["notification", "ncsettings"]
   }
 }

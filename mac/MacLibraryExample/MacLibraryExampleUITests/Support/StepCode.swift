@@ -89,4 +89,13 @@ enum StepCode: String, CaseIterable {
     case launchCopy
     /// Finder did not come to the front.
     case finder
+    /// The 1.x sample of the upgrade test was not what the step needs: an identifier of 2.0.0 on its screen, a card
+    /// or a button not found exactly once, or a running copy other than the placed one (upgrade test design UG-15).
+    case legacyApp
+    /// The 1.x sample's result text did not become the expected one, or became another one (upgrade test design 5.1).
+    case legacyResult
+    /// The step of the upgrade test could not run as the script set it up: its variables are missing or malformed,
+    /// or the app was placed after the half began (upgrade test design UG-6, UG-12). `upgradeTiming` is a
+    /// precondition, not this code.
+    case upgradeStep
 }

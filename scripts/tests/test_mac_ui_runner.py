@@ -173,6 +173,11 @@ def upgrade_enumeration():
     return ids + [r.enumeration_id_from_key(k) for k in UPGRADE_KEYS if r.enumeration_id_from_key(k) not in ids]
 
 
+def without_upgrade():
+    """The real enumeration without the upgrade test's class (a tree before it, for the checks that refuse one)."""
+    return [i for i in enumeration() if "/UpgradeUITests/" not in i]
+
+
 def upgrade_declarations():
     table = declarations()
     for step, _ in r.UPGRADE_METHODS:
@@ -207,18 +212,12 @@ class Enumeration(unittest.TestCase):
     def test_the_real_enumeration_matches_the_declarations(self):
         ids = upgrade_enumeration()
         # 135 taken in the VM (+ 4 SupportRuleTests (v7, vm26), the 5 U-30 probes (mac26 4, mac26-reply 1) and 1b
-        # (D18-D21, S18-S20, N25)) and the upgrade test's 7 (UG-12; added here until the fixture is taken with them).
-        self.assertEqual(len(ids), 142)
+        # (D18-D21, S18-S20, N25)), the upgrade test's 7 (UG-12) and its 4 SupportRuleTests (added to the fixture
+        # with the sources, 2026-12-05; the fixture is taken again in the VM at the next full run).
+        self.assertEqual(len(ids), 146)
         self.assertEqual(r.check_enumeration(ids, upgrade_declarations()), [])
-        real = enumeration()
-        if not any("/UpgradeUITests/" in i for i in real):
-            # Before UpgradeUITests is in the sources, the real tree fails for exactly that: its class and the two
-            # OS_ONLY_TESTS entries of group C.
-            self.assertEqual(r.check_enumeration(real, declarations()), [
-                "the enumerated classes differ from the runner's classes: not listed [], not enumerated ['UpgradeUITests']",
-                "the runner's tables name tests that are not declared (renamed?): "
-                "['UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory', "
-                "'UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory']"])
+        self.assertEqual(r.check_enumeration(enumeration(), declarations()), [])
+        self.assertEqual(sorted(k for k in keys_of(enumeration()) if k.startswith("UpgradeUITests/")), sorted(UPGRADE_KEYS))
 
     def test_unit_tests_and_the_base_class_are_dropped(self):
         ids = enumeration()[:2]
@@ -309,7 +308,7 @@ class Selection(unittest.TestCase):
         table = declarations()
         self.assertFalse([k for k in keys if set(table[k]) & set(r.VM_ONLY_CATEGORIES)])
         self.assertFalse(keys & set(r.MAC_DEFERRED_TESTS))
-        self.assertEqual(len(selected), 111)
+        self.assertEqual(len(selected), 115)  # + the upgrade test's 4 SupportRuleTests (2026-12-05)
         reasons = {r.key_from_enumeration_id(i): reason for i, _, reason in excluded}
         self.assertEqual(reasons["NotificationPermissionUITests/testNP1_requestPermissionAllow"], "vmOnly")
         self.assertEqual(reasons["ShareUITests/testS2_shareTextCopy"], "ownerUnverified")
@@ -340,7 +339,7 @@ class Selection(unittest.TestCase):
         with self.assertRaises(r.RunnerError):
             r.select_tests(enumeration(), declarations(), "vm", "15", ["panels"])
         selected, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), "vm", "15", [])
-        self.assertEqual(len(selected), 125)
+        self.assertEqual(len(selected), 129)  # + the upgrade test's 4 SupportRuleTests (2026-12-05)
         probes = set().union(*r.QUALIFICATION_ONLY_TESTS.values())
         # The upgrade test is scriptOnly before it is osOnly (UG-12): all seven, UC2 and UC2b too.
         self.assertEqual(sorted(k for k in keys_of(i for i, _, _ in excluded) if k not in probes and k not in UPGRADE_KEYS),
@@ -1737,7 +1736,7 @@ class Baseline(unittest.TestCase):
         plan = r.make_plan("vm", upgrade_enumeration(), upgrade_declarations(), (), None, "15", "a", "b", [], True, None)
         results = {"MacLibraryExampleUITests/" + D1: "passed"}
         baseline = r.make_baseline({"os": "15.8.3"}, plan, results, {D1: 3.0}, "2026-11-23T00:00:00+00:00")
-        self.assertEqual(len(baseline["eligible"]), 125)
+        self.assertEqual(len(baseline["eligible"]), 129)
         self.assertEqual(baseline["executed"], [D1])  # the same form as eligible (Codex v2 B-5)
         snapshot = {"scripts/test_mac.sh": "1" * 64}
         named = r.make_baseline({"os": "15.8.3"}, dict(plan, runnerFiles=snapshot), results, {}, "2026-11-23T00:00:00+00:00")
@@ -3277,7 +3276,7 @@ class CApiUIProfile(unittest.TestCase):
     # for one change of the sample's own: NotificationRules pinned again in TRUSTED_FILES (the closing root of 15, N22;
     # nothing else of the sample's values moved). Taken again on 2026-12-05 for the upgrade test (its design UG-12): the
     # new SCRIPT_ONLY_CLASSES, UpgradeUITests in CLASS_MINIMUMS and UC2 and UC2b in OS_ONLY_TESTS, nothing else.
-    SAMPLE_DIGEST = "6c8d505bfcc6378e1272e9f9f48e3c34b81a67c62bca98136071190d1753f0a1"
+    SAMPLE_DIGEST = "2fe6777d1de53b016d937b5ca46ffeab00b7eb54cb56875d254f3b65d94c9dad"
     CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
     CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
 
@@ -3892,7 +3891,7 @@ class UpgradePlan(unittest.TestCase):
         with self.assertRaises(r.RunnerError):
             upgrade_plan("vm", "D")
         with self.assertRaises(r.RunnerError):
-            r.make_upgrade_plan("vm", enumeration(), declarations())  # the class is not in the enumeration
+            r.make_upgrade_plan("vm", without_upgrade(), declarations())  # the class is not in the enumeration
 
     def test_the_commands_take_the_plan(self):
         with tempfile.TemporaryDirectory() as d:
@@ -3911,7 +3910,7 @@ class UpgradePlan(unittest.TestCase):
             code, out, _ = run_cli("upgrade-check", "--enumeration", d / "enumeration.json",
                                    "--declarations", d / "declarations.json")
             self.assertEqual((code, records_of(out)[0]["result"]), (0, "passed"))
-            (d / "enumeration.json").write_text(enumeration_json(enumeration()))
+            (d / "enumeration.json").write_text(enumeration_json(without_upgrade()))
             code, out, _ = run_cli("upgrade-check", "--enumeration", d / "enumeration.json",
                                    "--declarations", d / "declarations.json")
             self.assertEqual((code, records_of(out)), (1, [{"test": "MacLibraryExampleUITests#upgradeTables",
