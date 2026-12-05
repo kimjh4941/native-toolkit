@@ -1805,3 +1805,11 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 - **VM の確かめ**:
   - 26（26.6.2）の `--capi-ui`: 29 件すべて通った。基準との差は changed 0・added 0・removed 0。
   - 26 の変異の仕組みの「baseline: no mutation」: SURVIVED（ok）、問題 0。
+  - 26 の変異の仕組みの全件: 264 件を捕まえた。ほかに 6 件が BROKEN（変える文が今のコードに無い・2 か所にある）だった。段階 3 の前（ab37b833・a9e44211）でも同じ 6 件で、今回の変更によるものではない（N4 の見張りの確かめ、VM の写しと runner の写しの確かめ、通知センターの読みの 2 つ、26 の VM のリセット）。文を今のコードに合わせ、`run_vm_capi` に重複した写しと runner の確かめにも変異を 2 つ足した。そのうち「C ABI の VM の runner の写しを比べない」は SURVIVED で、自己テストが `run_vm_capi` の `runner-hashes-match` の行と失敗の文を見ていなかった。`vm_enumeration` と同じ確かめを足し、直した 8 件と基準の回を流し直して問題 0（97d0bc48）。
+  - 15（15.8.3）の `--capi-ui`: 28 件すべて通った（CH1 は 26 だけ）。基準との差は changed 0。
+  - 15 のサンプルの全件（1 回目、dad98a69 の前）: 662 件中 658 件が通った。N7・N12・N21・N25 が `notificationRoot`（通知の根が 10 秒で出ない）で落ちた。段階 3 はサンプルの通知のテストにも、それが使う部分にも手を入れていない。`--feature Notification` を流し直すと、見張りの N4 が同じ形で落ちて残りが止まった。VM を止めて起こし直すと 65 件すべて通り、changed 0。15 の VM の通知センターが banner を出さなくなる既知の揺れ。
+  - ST-06 の改名: 旧名 `sampleDoesNotDependOnTheUnityPlugin` は、基準から消えたテストとして数えられる。`scripts/test_mac.baseline.removed.json` に renamed（a54f61ab、置き換えは `sampleDoesNotDependOnTheCApi`）として足し、表の自己テストを 11 件・`MacLibraryExampleTests/` も可に合わせた（dad98a69）。この表は `--baseline` のときだけ読まれるので、両 VM の基準を取り直した。
+  - 15 の基準（dad98a69）: 662 件すべて通った。changed 0、改名の 1 件は removed allowed。前の基準は `test_mac.baseline.vm-15.8.3.2026-11-30T181032Z.json` に残した。
+  - 26 の基準（dad98a69）: 1 回目は NP3 が `notificationRoot` で落ちて保存されなかった（0g の 26 の基準の 1 回目と同じ既知の揺れ）。その回は基準にせず、新しい回を最初から流した。2 回目は 665 件すべて通り、changed 0、改名の 1 件は removed allowed で保存した。前の基準は `test_mac.baseline.vm26-26.6.2.2026-11-30T172930Z.json` に残した。
+  - VM に残した失敗の結果のバンドルは、失敗の文を書き留めてから消した。両 VM を止めた。
+- **段階 3 の終わり**: ここまでで段階 3 を閉じる。残りは段階 4（マニュアル 3 言語、2.0.0 の移行の手引き、C ABI の Doxygen、`MacLibrary` の DocC の「for the Unity bridge」と監査の取り直し、U+0000 の限界）、DoD の照合、サンドボックスのパネルから Share への確かめ、リリース。
