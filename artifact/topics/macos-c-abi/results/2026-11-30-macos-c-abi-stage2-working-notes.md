@@ -1771,3 +1771,16 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
   - unity-native-plugin も、空のキーを 1101 の失敗にする設計にしている。
   - 設計書（第 2 部の表の `_add_user_info`）に、空のキーを書き足した。
 - **段階 3 への申し送り**: Notification.h の `_add_user_info` の説明に「空のキー」を書き足す。Dialog.h の message の NULL、Clipboard.h の型の名前の規則と一緒に、ヘッダーを変える直しとしてまとめる。宣言と振る舞いは変わらず、dist の組み直しはそのときに 1 回する。
+
+## ヘッダーの説明の書き足し（2026-12-05、利用者の決め）
+
+- **決め**: unity-native-plugin の 2c の終わりの報告を受けて、利用者が「ヘッダーの文だけ足す」と決めた。2 つのバイナリは `a9e44211` のまま変えず、`dist/1.15.0/mac` のヘッダーだけを置き換える。1.15.0 のタグはリリースの時に打つ。
+- **足した説明**（宣言・振る舞いは変えていない。段階 3 への申し送りの 3 つ）:
+  - `Notification.h` の `ntk_notification_content_add_user_info`: 空のキーも INVALID_PARAMETER。
+  - `Dialog.h` の 3 つの要求の `message`: `NULL: none.`（iOS の Dialog.h と同じ書き方）。
+  - `Clipboard.h` の `_read_result_item_type_at`・`_read_result_data`・`_snapshot_item_type_at`: U+0000 は U+FFFD で出ること、名前が重なっても両方を並べること、重なったときに名前が引く data の規則、U+0000 を含む型は `ntk_clipboard_read_data_async` で名前で読めないこと。
+- **Codex のレビュー**: A 0・B 0・C 1（「sorted order」を Swift の `String.<` と書く案。誤りではないので直さず閉じた）。iOS の同じ名前と食い違う所は無い（AP-5）。
+- **dist**: 組み直さず、`include/NativeToolkitC/` と capi の framework の `Headers/NativeToolkitC/` の 3 つずつを置き換えた。capi の framework には `_CodeSignature` が無く、署名は linker-signed なので、ヘッダーは署名に入らない。2 つのバイナリは `a9e44211` とバイト単位で同じ。
+  - `check_mac_dist.py 1.15.0` は 20 項目 OK（ヘッダーの 3 か所が同じことを含む）。契約の照らし（`--require-compile --require-complete --library`、arm64・x86_64）は FAIL 0・SKIP 0。
+  - バイナリが変わらず、ヘッダーはコメントだけなので、VM の `--capi` と smoke は流していない。
+- **残る申し送り**（段階 3）: 通知の ID と Share の題の U+0000（仮説）、CD1 の B 2 件、README の macOS のビルドの例、build_ios の守り、`check_foreground_change` の最初の値、ランナーの変異の仕組みの写す一覧。
