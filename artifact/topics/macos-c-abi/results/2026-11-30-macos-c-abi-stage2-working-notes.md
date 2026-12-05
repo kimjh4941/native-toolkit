@@ -1813,3 +1813,10 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
   - 26 の基準（dad98a69）: 1 回目は NP3 が `notificationRoot` で落ちて保存されなかった（0g の 26 の基準の 1 回目と同じ既知の揺れ）。その回は基準にせず、新しい回を最初から流した。2 回目は 665 件すべて通り、changed 0、改名の 1 件は removed allowed で保存した。前の基準は `test_mac.baseline.vm26-26.6.2.2026-11-30T172930Z.json` に残した。
   - VM に残した失敗の結果のバンドルは、失敗の文を書き留めてから消した。両 VM を止めた。
 - **段階 3 の終わり**: ここまでで段階 3 を閉じる。残りは段階 4（マニュアル 3 言語、2.0.0 の移行の手引き、C ABI の Doxygen、`MacLibrary` の DocC の「for the Unity bridge」と監査の取り直し、U+0000 の限界）、DoD の照合、サンドボックスのパネルから Share への確かめ、リリース。
+
+## 段階 4 とリリースの前の確かめ（2026-12-05、利用者の指示で始めた）
+
+- **始め方**: 利用者の「8 まで進めて」（段階 4 のマニュアル・移行の手引き・Doxygen・DocC と監査、DoD の照合、sandbox のパネルと Share、unity の準備の確かめ）。マニュアルは `manual/1.14.0` を `manual/1.15.0` に写した（8d81c274）。API の文書（Doxygen・DocC・監査）と英語のマニュアルは別々のサブエージェントに任せた。
+- **dist の API の文の方針（推奨で決めた）**: `MacLibrary` の配る framework の `.swiftdoc`（Xcode のクイックヘルプの元）に、消したブリッジの文（「Unity」26 か所）が入っている。`.swiftinterface` には文が無い。バイナリは a9e44211 のまま（2026-12-05 の利用者の決め）にして、文を直した後に `.swiftdoc` と見出しの文だけを差し替える（ab37b833 と同じ形）。
+- **sandbox のパネルと Share（決定の文書 8.6、13.7 の 4）**: 利用者の決め（2026-12-05）で、VM の窓で利用者が手で操作した。この Mac で `dist/1.15.0/mac`（ab37b833）から Xcode 26.6 で smoke を組み（`build` はすべて PASS）、26 の VM（26.6.2）を窓つき・`--no-clipboard` で起こして共有の VM のロックを通して持ち、`~/Documents` に合成のファイルを 1 つ置いて `NTK_HOST=vm bash run_mac_capi_smoke.sh panel-share --work ~/ntk/smoke/smoke-26.6`（変種 `sandbox`、arm64）を流した。利用者がパネルで合成のファイルを選び、共有のピッカーをサービスを選ばずに閉じた。結果: `SMOKE RESULT PASS failures=0`、11 段すべて PASS（開くパネルの完了 0・1 パス、完了の 2 秒後の読み直しで読めた（56 バイト）、Share の完了 0・service none、通知の受け手・パネル・Share の完了と release がどれも決まった回数で main スレッド）。終わりに VM の smoke と合成のファイルを消し、VM を止めてロックを返した。
+- **unity の準備（DoD の C ABI の 9 行目の前半）**: 向こうのリポジトリを読むだけで確かめた（2026-12-05、`git fetch` の後）。版の固定（`cbdf82c`）と symlink を保つコピー（`3a337d8`）は `origin/feature/UNT-15` にあり、`origin/main`・`origin/develop` には無い。利用者の決め（2026-12-01）のとおり、こちらの main とタグ `1.15.0` が先に入り、向こうが 2c と一緒に main に入れる順番なので、今の状態は予定どおり。向こうの `VERSION.txt` は `9edebfd`（ab37b833 を取り込んだ）。
