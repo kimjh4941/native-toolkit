@@ -1,7 +1,7 @@
 # 更新のテストの設計（macOS: 1.14.0 のサンプルから 2.0.0 へ）
 
 - 日付: 2026-12-05
-- 状態: **v4（前提の確かめ UQ-1・UQ-2・UQ-4・UQ-6・UQ-7 の後。どれも潰れでない）**。v1 は 4 つの組（A〜D）・14 の変異の下書きだった。v2 で利用者の「絞って作る」（2026-12-05）に合わせ、組を A・B・C の 3 つ（7 件）、変異を 5 つにし、Q-1〜Q-5 を決めた。v2（`1486b97d`）を Codex（A3 B1 C1）と Claude のサブエージェント（A0 B8 C11）がレビューし、v3 ではその指摘をソースで確かめて直した（対応は 14 章）。主な直し: 発火の時刻をテストが決めて後半に渡す（UG-6）、更新の型の計画と要約（UG-13）、公開する記録の名前と `upgrade.json`（UG-13・UG-20）、UX が落ちたときの扱い（UG-19）、前提の潰れの基準と順（10 章）、DoD に書く文（12.1）。v3.1: v3 を Codex が絞って確かめ（v2 の A 3 件は閉じた。新しい A 1 件）、`.xctestrun` の写しの `__TESTROOT__` を両方とも今の組み立ての置き場に展開する形に直した（UG-4）
+- 状態: **v4（前提の確かめ UQ-1・UQ-2・UQ-4・UQ-6・UQ-7 の後。どれも潰れでない）**。v1 は 4 つの組（A〜D）・14 の変異の下書きだった。v2 で利用者の「絞って作る」（2026-12-05）に合わせ、組を A・B・C の 3 つ（7 件）、変異を 5 つにし、Q-1〜Q-5 を決めた。v2（`1486b97d`）を Codex（A3 B1 C1）と Claude のサブエージェント（A0 B8 C11）がレビューし、v3 ではその指摘をソースで確かめて直した（対応は 14 章）。主な直し: 発火の時刻をテストが決めて後半に渡す（UG-6）、更新の型の計画と要約（UG-13）、公開する記録の名前と `upgrade.json`（UG-13・UG-20）、UX が落ちたときの扱い（UG-19）、前提の潰れの基準と順（10 章）、DoD に書く文（12.1）。v3.1: v3 を Codex が絞って確かめ（v2 の A 3 件は閉じた。新しい A 1 件）、`.xctestrun` の写しの `__TESTROOT__` を両方とも今の組み立ての置き場に展開する形に直した（UG-4）。16 章（2026-12-06）: 実装のレビューの対応（DB の削除の口、印の実行の id、登録の外しの確かめ、読めないことを失敗に、変異の厳しい判定）と、両 VM での確かめ
 - 対象: DoD（`plans/2026-11-22-macos-c-abi-dod.md`）の「1.x（1.14.0 のサンプル）から 2.0.0 への更新のテストで、予約した通知・category・表示中の通知が壊れない（起動したコピーの道を記録している）」。UI テストの設計書（`designs/2026-11-23-macos-c-abi-ui-test-design.md`）の 1 章の「対象外」の行で、「1b の後に別に設計する。iOS の更新のテストの設計書と同じ扱い」とした
 - 期待値の元: Swift の API の設計書（`designs/2026-11-30-macos-c-abi-swift-api-design.md`）の SW-23（1.x が OS に保存したものには何もしない。1.x の通知は取り消し・一覧で今と同じに扱い、クリックはホストの delegate が `didReceive` を持てばホスト、無ければライブラリのイベント。1.x が登録した category は残る）、SW-22（category の変更は OS の今の一覧を読み直して 1 つずつ当てる）、SW-20（印の無い通知の userInfo）、SW-17・SW-18（delegate を入れる口と起動のきっかけ）。決定の文書の D-12 と 0g の作業の記録（`results/2026-11-29-macos-c-abi-stage0g-working-notes.md` の 16 行: サンプルのアプリの bundle id は、この更新のテストのために変えなかった）
 - 手本: iOS の更新のテスト。設計書 `artifact/topics/ios-c-abi/designs/2026-11-21-ios-c-abi-upgrade-test-design.md`（`3b497665`、結果は `48189073` で 9 章に足した）、実装 `d6e7375a`（`scripts/test_ios_upgrade.sh`、`UpgradeUITests.swift`、`Support/LegacySampleApp.swift`、`ios_ui_runner.py` の `SCRIPT_ONLY_CLASSES`・`UPGRADE_STEPS`・`upgrade-judge`）、単体テスト `baa07dcb`（印の無い 1.x の要求が一覧にそのまま出て、`identifier` で取り消せる）
@@ -115,6 +115,9 @@
 - **1.x のバナーが消えるのを待つ前には、1.x を前に出し、ポインターを 1.x の結果の `Text` に移す**（`hoverOnLegacyResult`。ポインターの下のバナーは消えない。F-17。Codex の A1）
 - 予約を押す前半（UA1・UB1・UC1）は、秒の窓（1〜4）で押し、`fireAt` を出す（UG-6）。後半は `NTK_UPGRADE_FIRE_AT` を読み、発火の前に終えるべき段が `fireAt − 5 秒` より前に終わったことを確かめる（遅れたら `upgradeTiming`）。根の待ちは `fireAt + 20 秒` まで、「出ない」の確かめは `fireAt + 5 秒` まで
 - 後半は、`NTK_UPGRADE_INSTALLED_AT`（スクリプトが置き換えを終えた時刻。エポック秒）が自分の始まりより前で、`fireAt − 5 秒` より前であることを確かめる（置き換えが発火の前に終わった）
+- 後半は、起動して状態の行を読んだ直後（`.lastEvent` を読む前）にも `fireAt − 5 秒` より前であることを確かめる（`requireBeforeFire("the start")`。16 章の Claude C）
+- 発火の前の確かめのたびに、余裕（`fireAt −` その段の終わり、秒）を `NTK-TIMING upgradeMargin <label> <秒>` の行で出す（label は `replacement`・`start`・`cancel`・`stop`・`reads`）。VM の段がこの行を拾い、Mac の画面に `NTK-VM upgrade margin <テスト> <label> <秒>` と出す。**公開する記録の語彙には入れない**（`results.jsonl` にも `upgrade.json` にも出ない。16 章）
+- 1.x の各前半が押すボタンと期待する文は、信頼する部分の静的な表（`LegacySteps.ua1`・`ub1`・`uc1`）にだけ書く。テストは表の次の段を押し（`legacy.run(.x)`）、終わりに表を使い切ったことを確かめる（`expectAllStepsDone()`）。`SupportRuleTests` は同じ表で「同じ文が続かない」（`repeatedSteps(table) == []`）を確かめる（16 章の Claude B）
 - 2.0.0 の画面では、ホストの記録（`notification.hostEvent`・`notification.hostPresented`）とライブラリのイベント（`notification.lastEvent`・`notification.lastEventLaunch`）を、N25 の口（`expectDelivered(librarySequence:hostEvent:hostPresented:at:)`・`expectNoFurtherDelivery`）で読む
 - 1.x の通知のバナーの label は 2.0.0 と同じ形（`MacLibraryExample, <題>, MacLibraryExample, <本文>`。F-4）なので、根の錨は今の `BannerAnchor` をそのまま使う
 
@@ -138,7 +141,7 @@
 |---|---|---|---|
 | 前半 | `testUC1_legacyRegistersTheCategoryAndSchedules` | 1.x を起動（コピーの印）→ 始めの状態の 3 つの読み → RequestPermission → `Allow`（Claude の C-2）→ **対照**: ShowImmediate → 根（`Immediate Notification`）→ hover → `Options` が 2 秒出ない → 1.x を前に出し、ポインターを結果の `Text` に → 根が消えるのを待つ → RemoveAllDelivered → RegisterCategory → ShowTimeInterval(10s) → 根 → hover → `Options` → 開いたメニューに `Open` と `Reply` がちょうど 1 つずつ（押さない。`checkMenuItemWithoutPressing`）→ Escape → 1.x を前に出し、ポインターを結果の `Text` に → 根が消えるのを待つ → RemoveAllDelivered → 秒の窓（1〜4）→ ScheduleCalendar(+1m)（`fireAt` を出す）→ GetScheduled | 2.0.0 の識別子が 0 個。コピーの印。`[requestPermission] granted`。**始めに category が無い**（普段の実行で 2.0.0 が登録した同じ id の category が消えている。UG-10）。1.x の時点で category が効く。`[registerCategory] Registered. …`。予約が 1 つ |
 | 後半（15） | `testUC2_upgradedRepliesThroughTheLegacyCategory` | 2.0.0 を起動（前面のまま）→ 状態の行・`launchCopy` → AuthorizationStatus → GetScheduled（ここまでが `fireAt − 5 秒` より前）→ 根（`Scheduled Calendar`）を `fireAt + 20 秒` まで待つ → `hostPresented` を読む → `Options` → `Open`・`Reply` がちょうど 1 つずつ → `Reply` → 根の中の `TextView`（placeholder が見えるなら `Type message`）に `upgraded` → Return → サンプルを `activate` → 読む | `launchCopy` が `NTK_EXPECTED_COPY`。前面でバナーが出る（ホストの delegate が `[.banner, .list]` を返す）。`hostPresented` が `#1 notificationIds=mac-sample-scheduled`。メニューは 1.x の category（2.0.0 のサンプルはこの流れで category を登録しない。placeholder が見える版では 1.x の文でも区別する）。`hostEvent` が `#1 notificationId=mac-sample-scheduled actionId=reply`。`lastEvent` が `#0`。2 秒待っても増えない。**返信の文字はホストの記録に出ないので見ない**（F-5。UG-7） |
-| 後半（26） | `testUC2b_upgradedOpensThroughTheLegacyCategory` | UC2 と同じで、`Reply` の代わりに `Open` | `hostEvent` が `#1 notificationId=mac-sample-scheduled actionId=open`。サンプルが前面にある（`open` は前面のアクション）。ほかは UC2 と同じ。**category を文字で 1.x のものと見分けない**（UG-9） |
+| 後半（26） | `testUC2b_upgradedOpensThroughTheLegacyCategory` | UC2 と同じで、`Reply` の代わりに `Open`。**`hostPresented` を待った後、`Options` の前に Finder を前に出し、サンプルが背面にあることを確かめる**（`FinderFront.bringToFront(behind:)`。N23 と同じ形。16 章の Claude B） | `hostEvent` が `#1 notificationId=mac-sample-scheduled actionId=open`。背面にあったサンプルが前面に来る（`open` は前面のアクション）。ほかは UC2 と同じ。**category を文字で 1.x のものと見分けない**（UG-9） |
 
 ### 5.5 テストとスクリプトの確かめの一覧
 
@@ -185,8 +188,8 @@
 | 起きたこと | 結果 |
 |---|---|
 | 後半だけを流した、または前半と後半の間で通知の状態を消した | 組 A は許可（`authorized` でない）と一覧で、B・C は予約の確かめで失敗（skip にはしない）。`fireAt` が渡らないので、変数の確かめでも失敗 |
-| 差し替えが効かず前半にも 2.0.0 が入った | 前半の前の UX-4 と、UA1 などの 2.0.0 の識別子の確かめで失敗（UM-1）。UX-3 も、写しが同じ置き場を指せば落ちる |
-| 置き換えが効かず後半も 1.x のまま | 後半の前の UX-4 と、後半の `menu.notification` の待ちで失敗（UM-2） |
+| 差し替えが効かず前半にも 2.0.0 が入った | 前半の前の UX-4 で失敗（UM-1）。前半は、半分の framework の探し先（UG-4）が 1.x を指すので、2.0.0 のアプリが dyld で起動できず XCTest の起動で失敗する（符号なし。16 章）。framework も 2.0.0 なら、UA1 などの 2.0.0 の識別子の確かめで落ちる。UX-3 も、写しが同じ置き場を指せば落ちる |
+| 置き換えが効かず後半も 1.x のまま | 後半の前の UX-4 で失敗（UM-2）。後半は 1.x のアプリが 2.0.0 の framework で dyld に止められ、XCTest の起動で失敗する（符号なし。16 章）。framework も 1.x なら、`menu.notification` の待ちで落ちる |
 | 前半の 1.x のアプリが 2.0.0 の framework を読んだ（探し先の替え忘れ） | UX-3。すり抜けても、通知に印が付き `lastEvent` に出るので B・C が失敗 |
 | 環境変数が届かない（綴りの誤りなど） | 半分が skip になり、判定が失敗にする（UM-5） |
 | 2.0.0 の一覧が 1.x の予約・表示中の通知を出さない、取り消せない、消せない | 組 A（予約は B・C の最初の確かめでも） |
@@ -205,8 +208,8 @@
 
 | ID | 壊し方 | 落ちるはずの所（6.1 の扱いと合わせた） | 選んだ理由 |
 |---|---|---|---|
-| UM-1 | 前半にも 2.0.0 を置く（差し替えをしない） | 組 A: 前半の前の UX-4 が失敗し（半分は流す）、UA1 の 2.0.0 の識別子の確かめでも失敗。**両方**が落ちることを見る | 2.0.0 → 2.0.0 になると、ほかの確かめが全部通ってしまう（iOS の UM3 と同じ、いちばん危ない取り違え） |
-| UM-2 | 後半の前の置き換えを飛ばす（後半も 1.x のアプリ） | 組 A: 後半の前の UX-4 が失敗し（半分は流す）、UA2 の `menu.notification` の待ちでも失敗 | 「後半が 1.x を動かした」まま一覧などが通ると、更新を見ていないのに PASS になる |
+| UM-1 | 前半にも 2.0.0 を置く（差し替えをしない） | 組 A: 前半の前の UX-4 が失敗し（半分は流す）、UA1 も失敗。**両方**が落ちることを見る。UA1 は 2.0.0 の識別子の確かめに届かず、XCTest の起動で落ちる（dyld が 1.x の framework で 2.0.0 の記号を見つけない。2026-12-06 の 15。16 章）ので、判定は「符号は `NTK-RUNNER:upgradeFireAt` だけ」（段・前提・止まりの符号が無い） | 2.0.0 → 2.0.0 になると、ほかの確かめが全部通ってしまう（iOS の UM3 と同じ、いちばん危ない取り違え） |
+| UM-2 | 後半の前の置き換えを飛ばす（後半も 1.x のアプリ） | 組 A: 後半の前の UX-4 が失敗し（半分は流す）、UA2 も失敗。UA2 は `menu.notification` の待ちに届かず、XCTest の起動で落ちる（dyld が 2.0.0 の framework で 1.x の記号を見つけない。16 章）ので、判定は「符号なしの `failed`」 | 「後半が 1.x を動かした」まま一覧などが通ると、更新を見ていないのに PASS になる |
 | UM-3 | 置いた場所の外に 2.0.0 のコピー（DerivedData）を登録したまま残す | 組 B: 後半の前の UX-5 が失敗し、組が FAIL（UB2 は流す。`launchCopy` で落ちるかは LaunchServices の選び方しだいなので、落ちるかを要件にしない） | 起動したコピーの取り違え（DoD の括弧）。UB2 の `launchCopy` だけでは確実に落ちない（F-2）。UX-5 が止めることを見る |
 | UM-4 | 前半と後半の間に 70 秒の待ちを挟む（発火に間に合わない形） | 組 A: UA2 が `NTK-PRECONDITION:upgradeTiming` を出し、実行が FAIL になる | 時間の前提が崩れたのを PASS や skip に数えないこと |
 | UM-5 | `NTK_UPGRADE_STEP` を渡さない（段の門で半分が skip する） | 組 A: 判定が skip を失敗にする | 半分が流れていないのに PASS にしないこと。段の門そのものも見る |
@@ -246,7 +249,9 @@
 | ファイル | 変更 |
 |---|---|
 | `MacLibraryExampleUITests/UpgradeUITests.swift`（新） | 7 つのテスト（5 章）。`final class UpgradeUITests: SampleUITestCase`、閉じた形の規則に従う |
-| `MacLibraryExampleUITests/Support/LegacySampleApp.swift`（新。信頼する部分） | UG-15（`SampleApp` を包む） |
+| `MacLibraryExampleUITests/Support/LegacySampleApp.swift`（新。信頼する部分） | UG-15（`SampleApp` を包む）。16 章で足したもの: 1.x の段の静的な表（`LegacyStep`・`LegacySteps`）、`requireBeforeFire` と余裕の行（`NTK-TIMING`）、`isLegacy` を `switch` に、`hoverOnLegacyResult` の名前、`realpath(3)` |
+| `Support/NotificationScreen.swift`（信頼する部分） | 16 章: `waitForHostValue` を `NotificationEventUITests` から移し、`lastClickTime(of:)`（static）を足した（`UpgradeUITests` と共用） |
+| `MacLibraryExample/NotificationSampleView.swift` | 16 章: 注釈の文だけ（UG-7 の例外の 2 行の説明） |
 | `Support/NotificationCenterUI.swift`・`SystemLabels.swift`・`StepCode.swift`（信頼する部分） | UG-15（返信の欄の placeholder の引数と、段の符号 `legacyApp`・`legacyResult`・`upgradeStep` だけ） |
 | `Support/DeviceRequirements.json` | 7 つの宣言（5.5） |
 | `MacLibraryExampleUITests/SupportRuleTests.swift` | 秒の窓 1〜4 と `fireAt` の計算、1.x の結果の文の読み方、段の列に同じ文が続かないこと |
@@ -402,3 +407,64 @@ VM の中だけ、使い捨ての写しで測り、測った後に消した（10
 - 起動したばかりの VM では最初のバナーが出ないことがある。`killall NotificationCenter usernoted` と 5 秒の後は毎回出た（UG-10 の組の始めの立て直しは欠かせない）
 - ssh からの `screencapture` は画面の収録の許可が無く窓を写さない。窓はテストの中で `XCUIScreen.main.screenshot()` を添付して見る
 - DoD の記録（12.1）に足すこと: VM の 1.x は識別子だけの要件で当て直した ad-hoc の束で、配布の署名（Developer ID・同じ Team）での更新は測っていない。署名の要件が変わる更新（ad-hoc の組み直しなど）では、予約と表示中の通知は新しい束から見えない（OS の振る舞い。マニュアルの移行ガイドに書く）
+
+## 16. 実装のレビューの対応（2026-12-06）
+
+実装（`8c8f44ea` まで。`4e403034`・`356aff35` を含む）への Codex（A4、変異の判定に B）と Claude のサブエージェント（B と C）の指摘を、ソースで確かめて直した。直しは `666bf594`（スクリプトと信頼する部分）と `a1287a59`（変異の判定）。ライブラリと 1.x の側は変えていない。サンプルは注釈の文だけ。
+
+### 16.1 対応
+
+| ID | 重さ | 問題 | 対応 |
+|---|---|---|---|
+| Codex A1 | A | R-10 の「止めてから消す」が更新の戻しだけで、普段の `prepare` の DB の削除は止めていない。止まったかを確かめない。作り直しの数は `clean`・`prepare` の後から数えている | 受けた。DB の削除はすべて 1 つの口 `vm_nc_db_delete` を通す（自己テストで、`sqlite3` の削除の文がほかに無いことも見る）。DB が無い・`usernoted` か `NotificationCenter` が動いていない・`kill -STOP` の後に状態 `T` と見えない（ほかの pid が無いことも見る）なら、**消さずに段を失敗**にする。消した後に止まったままかを見直してから `kill -KILL`、全部が新しい pid で戻るのを最長 30 秒待ち（戻らなければ失敗）、5 秒置く。作り直しの数は `clean` の前の `upgrade-begin` が書く始まりから数え、始まりが無ければ `?` |
+| Codex A2 | A | `upgrade-active` の印は実行の id を書くが比べていない。別の実行の印も消しうる。残った印を戻せなくても実行が進む | 受けた。印は `set -C` で書き、ほかの実行の印は書き換えない。戻し（UX-7）は自分の印か印が無いときだけ消し、ほかの実行の印があれば何もせず失敗にする。`vm_clean` は残った印があれば、その実行のフォルダーの下の登録を外して確かめ、状態を戻し、印を消す。できなければ**何も変えずに実行を止める**（型を問わない）。`on_exit` の戻しは `clean` を通った実行だけ |
+| Codex A3 | A | `lsregister -u` の後に登録が消えたかを見ていない | 受けた。`registered-under`（新しいランナーの口。束の id 2 つで、`realpath` が根か根の下の道を数える）で外す前と後の `-dump` を読み、後が 0 でなければ UX-7 を失敗にし、印と束を残す。`vm_finish` も更新の型の実行では実行のフォルダーの下を同じく確かめ、残ればフォルダーと印を残して失敗（次の `vm_clean` が戻す） |
+| Codex A4 | A | 15 の設定の読みに失敗しても「消えた」と同じ扱い。立て直しの待ちが切れても進む。DB が無くても進む | 受けた。`vm_nc_has` が「ある（0）・無い（1）・読めない（2）」を返し、読めなければ戻しを失敗にする（15 は `defaults export com.apple.ncprefs` を `plistlib` で読む。26 は今の口）。待ちの期限切れと DB が無いのも失敗 |
+| Codex B | B | 変異の判定が緩い。UM-5 は `runStopped` でも通る。UM-1・UM-2 は「どこかで落ちた」で通る | 受けた。判定の表を「組・テスト・符号・`only`・種類」にし、`<組>#upgradeReset` がちょうど 1 回通ったこと、期待した種類（既定は `failed`）、期待した符号がすべてあること、`only` なら符号がちょうどそれだけであることを見る。UM-1 は `A/legacy#upgradeFramework`（符号なし）と UA1（`NTK-RUNNER:upgradeFireAt` だけ）、UM-2 は `A/upgraded#upgradeFramework` と UA2（符号なし）。初めは UA1 を `NTK-STEP:legacyApp`、UA2 を `NTK-STEP:openScreen` と置いたが、15 の VM で半分が XCTest の起動で落ちる（dyld）と分かって直した（16.4）。UM-5 は UA1 の `NTK-STEP:upgradeStep` と `NTK-RUNNER:upgradeFireAt` ちょうど、UA2 は `runStopped`・`NTK-STOP:noResult` |
+| Claude B | B | UC2b が `Open` の前にサンプルを背面にしないので「前面に来た」が何も示さない。1.x の段の文がテストの中に散り、`SupportRuleTests` の段の列と別物。`LegacyButton` の重複の確かめは死んだ枝 | 受けた。UC2b は `hostPresented` の後に Finder を前に出し、背面を確かめてから `Open`（5.4）。1.x の段は信頼する部分の静的な表 `LegacySteps`（`ua1`・`ub1`・`uc1`）に置き、テストと `SupportRuleTests` が同じ表を使う（5.1）。重複の確かめは消した |
+| Claude C | C | 始まりの確かめが `.lastEvent` の後。`waitForHostValue`・クリックの時刻が 2 か所。`isLegacy` が既定の枝。`_ =`。注釈がテストとサンプルに重なる。名前。`realpath` が Foundation 経由。余裕が見えない | 受けた。`requireBeforeFire("the start")` を `.lastEvent` の前に置き、`waitForHostValue` と `lastClickTime(of:)` を `NotificationScreen` に移し、`isLegacy` を `switch` に、`_ =` を消し、注釈はサンプルの `NotificationSampleView` だけに、`hoverOnLegacyResult` に改名、`realpath(3)` にした。余裕は `NTK-TIMING upgradeMargin` の行で出し、VM の段が Mac の画面に出す（公開の語彙の外。5.1） |
+
+### 16.2 決めたこと（設計から決めきれず、安全な方を採った）
+
+- `usernotificationsd`（26）は要るときに起きるので、動いていなくても削除を止めない。動いていれば止まったことを確かめる。`usernoted` と `NotificationCenter` は動いていることを要件にする
+- 残った印を `vm_clean` が戻せないときは、普段の型の実行でも止める（他人の状態を変えたまま測らない）
+- `vm_finish` が登録の残りでフォルダーと印を残すのは、更新の型の実行だけ（`upgrade-log-start` があるとき）。普段の実行の終わりは変えない
+- 余裕の行は Mac の画面の `NTK-VM` の行にだけ出し、`results.jsonl`・`upgrade.json`・`environment.json` の閉じた語彙には足さない
+- 信頼する部分（`LegacySampleApp.swift`・`NotificationScreen.swift`）のハッシュとサンプルの profile の digest は、下のレビューの後に固定し直した
+
+### 16.3 信頼する部分の差分のレビュー
+
+信頼する部分の差分（`LegacySampleApp.swift`・`NotificationScreen.swift`・`UpgradeUITests.swift`・`SupportRuleTests.swift`・`NotificationEventUITests.swift`）を、Claude のサブエージェントが私の結論を渡さずに読んだ。**A は 0**。B1: 5.1・5.4 の文（UC2b の Finder、始まりの確かめ、余裕の行）を直す → 直した。B2: UC2b は Finder を前に出すのがバナーが出た後なので N23 より遅く、バナーの期限に近づきうる → 26 の回で見た（16.4）。C はどれも小さく、UC2 の注釈を直した。
+
+### 16.4 VM の確かめ
+
+直しの後の木（`a1287a59` と、判定の直しの作業の木）で、錠を持って両 VM で流した。
+
+| 回 | 15（`ntk-macos-15-new`、15.8.3） | 26（`ntk-macos-26`、26.6.2） |
+|---|---|---|
+| `--upgrade`（全組） | `20261205T192506Z-f52b19`: 27 件すべて通った（UC2b は `osOnly` で除外）。組 A・B・C とも PASS。通知の UI の立て直し 0、DB の作り直し 0 | `20261205T182846Z-4f31ae`: 27 件すべて通った（UC2 は `osOnly` で除外）。組 A・B・C とも PASS。立て直し 0、作り直し 0。UC2b（Finder を前に出してから `Open`）は通り、バナーの期限に当たらなかった（16.3 の B2） |
+| `--feature Notification` | `20261205T195738Z-1fa635`: 69 件すべて通った。基準と比べて changed=0、removed=0（added=4 は更新のテストの `SupportRuleTests` の 4 件）。立て直し 3 | 1 回目 `20261205T183840Z-5b7ead`: N21・N22 が `NTK-STEP:notificationRoot`（知られた揺れ。バナーが 25 秒出ない）。VM を立ち上げ直して 2 回目 `20261205T190150Z-442ace`: 69 件すべて通った。changed=0、removed=0（added=4 は同じ）。立て直し 3 |
+
+余裕（`fireAt −` 段の終わり、秒。各回 1 回の値）:
+
+| 後半 | 置き換え | 始まり | 最後の発火前の段 |
+|---|---|---|---|
+| UA2（15 / 26） | 54.0 / 54.0 | 45.0 / 44.9 | 取り消し 38.8 / 38.0 |
+| UB2（15 / 26） | 55.0 / 54.0 | 45.7 / 44.9 | 停止 40.9 / 39.5 |
+| UC2（15）・UC2b（26） | 54.0 / 54.0 | 45.0 / 44.9 | 読み 40.4 / 39.8 |
+
+どれも 15 章の UQ-7 の測り（A 約 40、B と C 約 45.5）と同じ幅で、15 秒の基準に余る。
+
+変異（15、1 つの変異を使い捨ての写しで 1 回。判定は直した作業の木の `--judge-upgrade`）:
+
+| 変異 | 回 | 判定 | 落ちた記録 |
+|---|---|---|---|
+| UM-1 | `20261205T193442Z-2940eb` | CAUGHT | `A/legacy#upgradeFramework`（符号なし）、UA1（`NTK-RUNNER:upgradeFireAt` だけ）、UA2 は `runStopped` |
+| UM-2 | `20261205T193811Z-ef3226` | CAUGHT | `A/upgraded#upgradeFramework`、`A/upgraded#upgradeCopies`（置いた場所と実行のフォルダーの 2 つが登録）、UA2（符号なし） |
+| UM-3 | `20261205T194417Z-d7ece2` | CAUGHT | `B/upgraded#upgradeCopies`（符号なし）だけ |
+| UM-4 | `20261205T194835Z-363a76` | CAUGHT | UA2（`NTK-STEP:precondition`・`NTK-PRECONDITION:upgradeTiming`。置き換えの余裕 −15.0 秒） |
+| UM-5 | `20261205T195319Z-97643d` | CAUGHT | UA1（`NTK-STEP:upgradeStep`・`NTK-RUNNER:upgradeFireAt` ちょうど）、UA2（`runStopped`・`NTK-STOP:noResult`） |
+
+- **設計からのずれ（UM-1・UM-2）**: 7 章は、UX-4 の後に半分の中の守り（UG-5 の (3)、`menu.notification` の待ち）が 2 本目として落ちると見ていた。実際は、各半分の `.xctestrun` の写しが自分の半分の framework を探し先に持つ（UG-4）ので、取り違えたアプリは dyld が記号を見つけられず起動の前に止まる（15 の VM の診断の記録: UM-1 は `ShareManager` の 2.0.0 の記号、UM-2 は `DialogManager` の 1.x の記号）。XCTest の起動の失敗（`does not have a process ID`・`Failed to get launch progress`）は符号を持たないので、初めの厳しい判定（`legacyApp`・`openScreen`）では SURVIVED と出た。半分は確かに落ちていて、取り違えを示すのは UX-4 なので、判定を「段・前提・止まりの符号が無い失敗」（UA1 は `fireAt` を出せないので `NTK-RUNNER:upgradeFireAt` だけ）に直し、同じ記録で両方 CAUGHT を確かめた。後の段や前提での失敗、`runStopped`、通過は今も退ける（自己テスト）。UG-5 の (3) は framework も取り違えたときの守りとして残る
+- 自己テスト: `test_mac_ui_runner` 295 件（skipped 8）、`test_mac_ui_runner_mutations` 7 件、`bash -n`、`audit-check`（42 suites、expired=False）がすべて通った
+- 終わりに両 VM とも止め、`~/ntk/state` に `upgrade-active` の印が無く、`~/ntk/runs` が空であることを見た。15 の変異の回の失敗の結果の束は、書き留めた後に消した（ほかの実行の束には触れていない）。26 の 1 回目の Notification の回の束（N21・N22）は揺れの手がかりとして VM に残した

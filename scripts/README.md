@@ -283,9 +283,13 @@ It takes `--vm`, `--group` and `--keep-vm-run`, and refuses `--where mac`, `--ca
 `"mode": "upgrade"`; its summary reads no baseline and needs no button coverage, but needs every record
 of the design's 5.5 exactly once. The results folder also holds `upgrade.json` (the placed copy's mark,
 the registered copies and the framework of each half) and, in `environment.json`, how many times the
-notification UI was restarted and how many times `usernoted` re-created its database. Every exit puts
-the sample's notification state back before the VM's finish; a run that was killed leaves
-`~/ntk/state/upgrade-active` in the VM, and the next run's clean puts it back first.
+notification UI was restarted and how many times `usernoted` re-created its database (counted from before
+the clean). Every deletion from that database, the normal runs' prepare included, happens only while
+`usernoted`, `NotificationCenter` and (26) `usernotificationsd` are shown stopped, and fails the step
+otherwise. Every exit of a run past its clean puts the sample's notification state back before the VM's
+finish; a run that was killed, or whose copies stay registered, leaves `~/ntk/state/upgrade-active` (its
+run id) in the VM, and the next run's clean (of any kind) unregisters that run's copies and puts the state
+back first, or stops before it changes anything. A run never removes another run's marker.
 
 Its mutations UM-1 to UM-5 break `test_mac.sh` in a throwaway clone, never in the repository:
 `python3 scripts/tests/mac_ui_runner_mutations.py --apply-upgrade UM-1 --to <clone>`, then
