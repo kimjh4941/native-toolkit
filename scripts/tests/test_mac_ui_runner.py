@@ -3212,7 +3212,9 @@ class CApiRuns(unittest.TestCase):
         body = function_body(text, "run_vm_capi")
         # The same order as run_vm: the copy and the runner checked before anything is built.
         self.assertLess(body.index("vm_push"), body.index('"$(vm_op tree-hash "${RUN_ID}")" == "${mac_tree}"'))
-        self.assertLess(body.index("runner-hashes-match"), body.index("vm_op clean"))
+        self.assertLess(body.index('\n  runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")"'),
+                        body.index("vm_op clean"))
+        self.assertIn('--snapshot "${PRIVATE}/runner-files.json" \\\n    || fail "the VM\'s copy of the runner', body)
         self.assertLess(body.index("vm_op clean"), body.index("vm_op capi-build"))
         self.assertEqual(body.count('[[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"'), 2)
         self.assertIn('runner capi-summary --results "${CAPI_RESULTS}"', body)
