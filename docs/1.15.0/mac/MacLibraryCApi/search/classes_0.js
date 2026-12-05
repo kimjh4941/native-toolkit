@@ -1,0 +1,21 @@
+var searchData=
+[
+  ['ntk_5fclipboard_5fcreate_5frequest_0',['ntk_clipboard_create_request',['../structntk__clipboard__create__request.html',1,'']]],
+  ['ntk_5fclipboard_5fitem_1',['ntk_clipboard_item',['../structntk__clipboard__item.html',1,'']]],
+  ['ntk_5fclipboard_5fownership_2',['ntk_clipboard_ownership',['../structntk__clipboard__ownership.html',1,'']]],
+  ['ntk_5fclipboard_5frepresentation_3',['ntk_clipboard_representation',['../structntk__clipboard__representation.html',1,'']]],
+  ['ntk_5fclipboard_5fscope_4',['ntk_clipboard_scope',['../structntk__clipboard__scope.html',1,'']]],
+  ['ntk_5fclipboard_5fwrite_5fcontent_5',['ntk_clipboard_write_content',['../structntk__clipboard__write__content.html',1,'']]],
+  ['ntk_5fclipboard_5fwrite_5foptions_6',['ntk_clipboard_write_options',['../structntk__clipboard__write__options.html',1,'']]],
+  ['ntk_5fdialog_5falert_5fbutton_7',['ntk_dialog_alert_button',['../structntk__dialog__alert__button.html',1,'']]],
+  ['ntk_5fdialog_5falert_5frequest_8',['ntk_dialog_alert_request',['../structntk__dialog__alert__request.html',1,'']]],
+  ['ntk_5fdialog_5ficon_9',['ntk_dialog_icon',['../structntk__dialog__icon.html',1,'']]],
+  ['ntk_5fdialog_5fopen_5fpanel_5frequest_10',['ntk_dialog_open_panel_request',['../structntk__dialog__open__panel__request.html',1,'']]],
+  ['ntk_5fdialog_5fsave_5fpanel_5frequest_11',['ntk_dialog_save_panel_request',['../structntk__dialog__save__panel__request.html',1,'']]],
+  ['ntk_5fnotification_5faction_12',['ntk_notification_action',['../structntk__notification__action.html',1,'']]],
+  ['ntk_5fnotification_5fcategory_13',['ntk_notification_category',['../structntk__notification__category.html',1,'']]],
+  ['ntk_5fnotification_5ftrigger_14',['ntk_notification_trigger',['../structntk__notification__trigger.html',1,'']]],
+  ['ntk_5fshare_5fitem_15',['ntk_share_item',['../structntk__share__item.html',1,'']]],
+  ['ntk_5fshare_5frequest_16',['ntk_share_request',['../structntk__share__request.html',1,'']]],
+  ['ntk_5fshare_5fservice_5frequest_17',['ntk_share_service_request',['../structntk__share__service__request.html',1,'']]]
+];

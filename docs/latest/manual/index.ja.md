@@ -32,14 +32,15 @@
 
 # 配布物の場所（`dist/<version>/`）
 
-- Android (Kotlin API): `dist/1.14.0/android/android-native-toolkit-2.0.0.aar`
-- Android (C ABI): `dist/1.14.0/android/android-native-toolkit-capi-2.0.0.aar`、ヘッダーは `dist/1.14.0/android/include/NativeToolkitC/`
-- Android（両方の AAR、POM、Gradle Module Metadata を収めた Maven リポジトリ）: `dist/1.14.0/android/m2/`
-- iOS (Swift API): `dist/1.14.0/ios/ios-native-toolkit-2.0.0.xcframework`
-- iOS (C ABI): `dist/1.14.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`、ヘッダーは `dist/1.14.0/ios/include/NativeToolkitC/` にもあります
-- Windows (C++ API): `dist/1.14.0/windows/windows-native-toolkit-2.0.0.nupkg`
-- Windows (C ABI): `dist/1.14.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
-- macOS: `dist/1.14.0/mac/mac-native-toolkit-1.3.0.xcframework`
+- Android (Kotlin API): `dist/1.15.0/android/android-native-toolkit-2.0.0.aar`
+- Android (C ABI): `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar`、ヘッダーは `dist/1.15.0/android/include/NativeToolkitC/`
+- Android（両方の AAR、POM、Gradle Module Metadata を収めた Maven リポジトリ）: `dist/1.15.0/android/m2/`
+- iOS (Swift API): `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework`
+- iOS (C ABI): `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`、ヘッダーは `dist/1.15.0/ios/include/NativeToolkitC/` にもあります
+- Windows (C++ API): `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg`
+- Windows (C ABI): `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
+- macOS (Swift API): `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework`
+- macOS (C ABI): `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework`、ヘッダーは `dist/1.15.0/mac/include/NativeToolkitC/` にもあります
 
 # Native Toolkit
 
@@ -47,6 +48,10 @@
 - パッケージには Android / iOS / Windows / macOS 向けのネイティブプラグインとサンプルが含まれ、各プラットフォームのネイティブ機能をシングルトン API で利用できます。
 
 # バージョン
+
+## 1.15.0
+
+- macOS ライブラリは 2.0.0 になりました。Swift 6 の並行処理のアノテーション、新しいエラーケース、メインキューを止めなくなったダイアログ、起動時に設定する通知の delegate、通知イベント、リクエストのキャンセル、C ABI を含みます。`UnityMacPlugin` は削除しました。[macOS ライブラリを 2.0.0 へ移行する](#macos-ライブラリを-200-へ移行する) を参照してください。
 
 ## 1.14.0
 
@@ -172,33 +177,41 @@
 ## Mac
 
 - ダイアログ機能
-  - 基本ダイアログ
+  - 基本ダイアログ（アイコン、サプレッションチェックボックス、ヘルプボタン）
   - ファイル選択ダイアログ
   - 複数ファイル選択ダイアログ
   - フォルダ選択ダイアログ
   - 複数フォルダ選択ダイアログ
   - ファイル保存ダイアログ
+  - 1 つのリクエストに 1 つの結果（`DialogRequest`、async）
+  - ダイアログのキャンセル
+  - 表示の前に確認すること（presenter）
 - 通知機能
-  - パーミッション
-  - 通知の表示 / 更新 / 取り消し
-  - スケジュール通知
+  - 起動時に設定する delegate（以前の delegate への転送）
+  - パーミッション（確認、リクエスト、許可状態、設定画面を開く）
+  - 通知の表示 / 更新 / 取り消し / 削除
+  - スケジュール通知（時間間隔、カレンダー）
   - バッジ
   - カテゴリとアクション
+  - 通知イベント（クリック、アクション、テキスト入力、アプリの通知設定を表示するようにというシステムからのリクエスト）と、アプリを起動した通知
 - Share 機能
   - ピッカー経由のテキスト / URL / 画像 / ファイル共有（単数・複数）
   - ピッカーからのサービス除外
   - 個別サービスの直接実行（recipients、subject）
   - サービスが実行可能かの確認
+  - ウィンドウとアンカーのビューの指定（presenter）
 - クリップボード機能
   - コピー（テキスト、URL、画像、複数アイテム、複数表現）
   - コピーオプション（localOnly、既定で有効）
   - 追記
   - 読み取り / データ読み取り / 型で絞ったスナップショット
   - 名前付き・ユニークペーストボードのライフサイクル
-  - 検出（パターン、値、メタデータ。macOS 15.4 以降）
-  - クリップボード変更監視
+  - 検出（パターン、値、メタデータ。macOS 15.4 以降）と、個々の検出のキャンセル
+  - クリップボード変更監視（複数の受け手）
   - システムペーストボタン（PasteButton）
   - クリア
+
+上の macOS の機能は、C ABI（`mac-native-toolkit-capi-2.0.0.xcframework` の `ntk_*` 関数）を通じて C、C++、Objective-C、その他の言語からも使えます。ただし、システムペーストボタン、クリップボードの上限の独自指定、共有サービスが実行可能かの確認、ウィンドウや共有のアンカーの指定（C ABI は前面にあるウィンドウを使います）、一覧で取得したスケジュール済みの通知のトリガーは対象外です。C の関数は各機能ページに記載しています。「ライブラリ組み込み方法」の [C ABI](#c-abi-2) も参照してください。
 
 ## サンプル
 
@@ -268,9 +281,9 @@ Android ライブラリは 2 つの AAR で配布します。
 
 ##### 方法 A: Maven リポジトリ（推奨）
 
-`dist/1.14.0/android/m2/` は、2 つの AAR とその依存情報を収めた Maven リポジトリです。AAR が必要とする AndroidX と Kotlin のライブラリは Gradle が解決します。
+`dist/1.15.0/android/m2/` は、2 つの AAR とその依存情報を収めた Maven リポジトリです。AAR が必要とする AndroidX と Kotlin のライブラリは Gradle が解決します。
 
-1. `dist/1.14.0/android/m2/` をプロジェクトにコピーします（例: `third_party/native-toolkit-m2/`）。
+1. `dist/1.15.0/android/m2/` をプロジェクトにコピーします（例: `third_party/native-toolkit-m2/`）。
 2. `settings.gradle.kts` にリポジトリとして追加します。
 3. `app/build.gradle.kts` に依存関係を追加します。
 4. Gradle 同期を実行し、ビルドします。
@@ -443,7 +456,7 @@ iOS ライブラリは 2 つの XCFramework で配布します。
 | `ios-native-toolkit-2.0.0.xcframework` | Swift から呼ぶ場合 | Swift の API（`IosLibrary.framework`、モジュール `IosLibrary`）とそのプライバシーマニフェスト |
 | `ios-native-toolkit-capi-2.0.0.xcframework` | C、C++、Objective-C、その他の言語から呼ぶ場合 | C ABI（`IosLibraryCApi.framework`、ヘッダー `NativeToolkitC/`）。Swift の API を呼ぶため、上の XCFramework に依存します。両方を埋め込んでください |
 
-`dist/1.14.0/ios/include/NativeToolkitC/` には、C ABI の XCFramework と同じヘッダーを収めています。ヘッダーからバインディングを生成するツール向けです。
+`dist/1.15.0/ios/include/NativeToolkitC/` には、C ABI の XCFramework と同じヘッダーを収めています。ヘッダーからバインディングを生成するツール向けです。
 
 要件:
 
@@ -480,7 +493,7 @@ iOS ライブラリは 2 つの XCFramework で配布します。
 
 C ABI は、C、C++、Objective-C、その他の言語からライブラリを呼ぶアプリ向けです。Swift のアプリは Swift の API を直接呼んでください。
 
-- ヘッダーは、フレームワークから `#include <IosLibraryCApi/NativeToolkitC/Notification.h>` のように取り込むか、`dist/1.14.0/ios/include` をヘッダー検索パスに加えて `#include <NativeToolkitC/Notification.h>` と書きます。モジュールを有効にした Objective-C では `@import IosLibraryCApi;` と書けます
+- ヘッダーは、フレームワークから `#include <IosLibraryCApi/NativeToolkitC/Notification.h>` のように取り込むか、`dist/1.15.0/ios/include` をヘッダー検索パスに加えて `#include <NativeToolkitC/Notification.h>` と書きます。モジュールを有効にした Objective-C では `@import IosLibraryCApi;` と書けます
 - どの関数も任意のスレッドから呼べます（`ntk_notification_install` だけはメインスレッド限定です）。また、どの関数もメインスレッドを待ちません。完了、イベント、受け付けた呼び出しの `release` はメインキューで非同期に届きます。これはランタイムが作成したスレッドではないことがあります。Dart では `NativeCallable.isolateLocal` ではなく `NativeCallable.listener` を使ってください。（入口で拒否された呼び出しは、エラーを返し、戻る前に呼び出し元のスレッドで `release` を呼びます）
 - ダイアログ、Share、通知の設定画面、まだ応答されていない通知権限のリクエストは、前面にあるシーンを必要とします。アプリがバックグラウンドにあるときに呼ぶと `NOT_FOREGROUND` で完了します。アプリの複数のウィンドウを並べて表示している iPad では、どのウィンドウに表示されるかは決まっていません。Swift の API では、そのために presenter を指定できます
 - 他のアプリがクリップボードに置いた内容を読み取ると（`ntk_clipboard_read_async`、`ntk_clipboard_read_data_async`）、iOS がユーザーにペーストの許可を求めることがあり、ユーザーが応答するまでアプリのメインスレッドが止まります。メインスレッドを止めたくない場合は `ntk_clipboard_load_item_async` を使ってください。これはメインスレッドを止めず、`ntk_clipboard_cancel_load` でキャンセルできます
@@ -562,15 +575,118 @@ Windows ライブラリは、1 つの実装を 2 つの NuGet パッケージと
 
 #### 対応プラットフォーム: macOS arm64, x86_64
 
-1. `mac-native-toolkit-1.3.0.xcframework` を、作成した Xcode プロジェクト直下の `Frameworks` フォルダ（なければ作成）にコピーします。
-2. Xcode 26.2 で対象プロジェクトを開き、Project Navigator でアプリのターゲットを選択します。
-3. **General** タブを開き、**Frameworks, Libraries, and Embedded Content** の `+` を押します。
-4. 「Add Other...」→「Add Files...」を選択し、`Frameworks/mac-native-toolkit-1.3.0.xcframework` を追加します。
-5. 追加後、`mac-native-toolkit-1.3.0.xcframework` の Embed 設定を **Embed & Sign** に変更します。
-6. 同じターゲットの **Build Settings** を開き、`Framework Search Paths` に `$(PROJECT_DIR)/Frameworks` を追加します。（通常は non-recursive）
-7. **Signing & Capabilities** で Team が正しく設定されていることを確認します。
-8. **Product** → **Clean Build Folder** を実行してから、**Run** でビルド・起動します。
-9. エラーなく起動できれば組み込み完了です。
+macOS ライブラリは 2 つの XCFramework で配布します。
+
+| XCFramework | 対象 | 内容 |
+|---|---|---|
+| `mac-native-toolkit-2.0.0.xcframework` | Swift から呼ぶ場合 | Swift の API（`MacLibrary.framework`、モジュール `MacLibrary`） |
+| `mac-native-toolkit-capi-2.0.0.xcframework` | C、C++、Objective-C、その他の言語から呼ぶ場合 | C ABI（`MacLibraryCApi.framework`、ヘッダー `NativeToolkitC/`）。Swift の API を呼ぶため、上の XCFramework に依存します。両方を埋め込んでください |
+
+`dist/1.15.0/mac/include/NativeToolkitC/` には、C ABI の XCFramework と同じヘッダーを収めています。ヘッダーからバインディングを生成するツール向けです。
+
+要件:
+
+- アプリの最小デプロイメントターゲットが macOS 15.0 以降。ライブラリは macOS 15.8.3 と macOS 26.6.2 で試験しました。対応しているほかのバージョン（15.0〜15.8.2 と、26.6.2 以外の 26 のバージョン）は試験していません。macOS 27 は試験しておらず、後のリリースで対応する予定です
+- アプリが Swift の API を使う場合は Xcode 26.3 以降（Xcode がライブラリの Swift インターフェースを読み込むため）。C ABI だけを使うアプリは、どの Xcode 26 でもビルドできます。`dist/1.15.0/mac/` の XCFramework は Xcode 26.6 でビルドしています
+- ライブラリはアプリの中で動きます（メインランループを `NSApplication` が回している `.app` バンドル）。コマンドラインツールのようにアプリバンドルのないプロセスでは、通知の操作は通知センターに触れずに失敗します
+- 2 つのフレームワークはどちらも動的で、ユニバーサル（arm64 と x86_64）の、シンボリックリンクを含むバージョン付きバンドルです（手順 1 を参照）。署名はリンカーのアドホック署名だけで、Team ID はありません。**Embed & Sign** にすると、Xcode がアプリの証明書で署名し直します
+- iOS ライブラリと違い、macOS のフレームワークにはプライバシーマニフェスト（`PrivacyInfo.xcprivacy`）は含まれていません
+
+手順:
+
+1. `mac-native-toolkit-2.0.0.xcframework` を、作成した Xcode プロジェクト直下の `Frameworks` フォルダ（なければ作成）にコピーします。C ABI を使う場合は `mac-native-toolkit-capi-2.0.0.xcframework` も同じ場所にコピーします。コピーには、フレームワークの中のシンボリックリンクを保つ Finder、`cp -R`、`ditto` を使ってください。シンボリックリンクをファイルのコピーに置き換えるツールではフレームワークが壊れ、署名が `bundle format is ambiguous (could be app or framework)` で失敗します。コピーを確かめるには、`ls -l Frameworks/mac-native-toolkit-2.0.0.xcframework/macos-arm64_x86_64/MacLibrary.framework/Versions/Current` が `Current -> A` を表示することを確認します。
+2. Xcode 26.3 以降（C ABI だけを使うアプリは任意の Xcode 26）で対象プロジェクトを開き、**Project Navigator** でアプリのターゲットを選択します。
+3. **General** タブを開き、**Frameworks, Libraries, and Embedded Content** の **+** を押します。
+4. **Add Other...** → **Add Files...** を選択し、`Frameworks/` から XCFramework（または 2 つの XCFramework）を追加します。
+5. それぞれの XCFramework の Embed 設定を **Embed & Sign** に変更します。ここで追加した XCFramework のフレームワークとヘッダーは Xcode が自分で見つけるため、`Framework Search Paths` に追加する必要はありません。
+6. **Signing & Capabilities** で Team が正しく設定されていることを確認し、下の [コード署名と Library Validation](#コード署名と-library-validation) を読んでください。
+7. **Product** → **Clean Build Folder** を実行してから、**Run** でビルド・起動します。
+8. エラーなく起動できれば組み込み完了です。
+
+Unity については、`unity-native-plugin` リポジトリを参照してください。
+
+##### コード署名と Library Validation
+
+Hardened Runtime が有効な場合、Library Validation により、アプリが読み込めるのは Apple またはアプリ自身の Team が署名したフレームワークだけになります。2 つのフレームワークが読み込まれるかどうかは、アプリの署名で決まります。
+
+| アプリ | Hardened Runtime | 結果 |
+|---|---|---|
+| Team の証明書で署名（フレームワークも Embed & Sign で署名） | 有効 | 読み込まれます。リリースではこれを使ってください |
+| アドホック署名（"Sign to Run Locally"）。Team ID はありません | 無効 | 読み込まれます |
+| アドホック署名 | 有効で、エンタイトルメント `com.apple.security.cs.disable-library-validation` あり | 読み込まれます |
+| アドホック署名 | 有効で、そのエンタイトルメントなし | **起動しません**。アプリとフレームワークの Team ID が異なるため dyld がフレームワークの読み込みを拒否し、アプリは起動時にクラッシュレポートを残して止まります |
+
+Team を使わずに開発している間は、Hardened Runtime を無効にするか、`com.apple.security.cs.disable-library-validation` を追加してください。リリースでは、アプリと 2 つのフレームワークを同じ Team の証明書で署名し、Library Validation は有効のままにしてください。確かめたこと: 1 つの Team の Apple Development 証明書で署名したアプリと 2 つのフレームワークは、Hardened Runtime を有効にした状態で読み込まれ、動作します。Developer ID 証明書での署名と公証（notarization）は確かめていません。
+
+サンドボックス化したアプリ（App Sandbox）では、C ABI を通じて次のことを確かめました。通知の delegate のインストールとリスナーの追加、名前付きペーストボードの作成・書き込み・読み取り・削除、アラートの表示とキャンセル、そしてオープンパネルで選んだパスを後で読み取り、続けて Share のピッカーを表示することです。そのほか（通知の表示、一般ペーストボード、保存パネル、名前を指定した共有サービス）は、サンドボックスでは確かめていません。オープンパネルと保存パネルには、利用者が選んだファイルのエンタイトルメントが必要です。[ダイアログ機能](dialog.ja.md#macdialogmanager) の macOS の節を参照してください。
+
+##### 通知の delegate
+
+通知イベント（クリック、アクションボタン、テキスト入力の返信、アプリ自身の通知設定を表示するようにというシステムからのリクエスト）と、アプリがアクティブなときに表示する通知には、ライブラリの `UNUserNotificationCenter` delegate が必要です。起動が終わる前に、メインスレッドでインストールしてください。`main` の中、SwiftUI の `App.init` の中、またはアプリケーション delegate の `applicationWillFinishLaunching(_:)` までに行います。
+
+- Swift の API: `MacNotificationManager.shared.installDelegate()`
+- C ABI: アプリのネイティブコードから `ntk_notification_install()` を呼びます。起動後に自身のコードを動かし始めるランタイム（ゲームエンジンのスクリプト、Dart の isolate など）からでは、アプリを起動した応答には間に合いません。その応答は、起動時の応答ではなく通常のイベントとして届きます
+
+ライブラリは、それまで設定されていた delegate を保持し、そこへ転送します。ライブラリが作成していない通知は、その delegate がメソッドを実装していればそちらに渡ります。独自の delegate は、ライブラリの delegate をインストールする前に設定してください。その後に別の `UNUserNotificationCenter` delegate を設定しないでください。設定すると、ライブラリがイベントを受け取れなくなります。[通知機能](notification.ja.md#delegate-のインストール-1) の macOS の節を参照してください。
+
+##### C ABI
+
+C ABI は、C、C++、Objective-C、その他の言語からライブラリを呼ぶアプリ向けです。Swift のアプリは Swift の API を直接呼んでください。
+
+- ヘッダーは、フレームワークから `#include <MacLibraryCApi/NativeToolkitC/Notification.h>` のように取り込むか、`dist/1.15.0/mac/include` をヘッダー検索パスに加えて `#include <NativeToolkitC/Notification.h>` と書きます。モジュールを有効にした Objective-C では `@import MacLibraryCApi;` と書けます
+- どの関数も任意のスレッドから呼べます（`ntk_notification_install` だけはメインスレッド限定です）。また、どの関数もメインスレッドを待ちません。完了、イベント、受け付けた呼び出しの `release` はメインキューで非同期に届きます（`ntk_dialog_cancel` でキャンセルしたダイアログの完了は、メインキューではなくメインランループを通じてメインスレッドに届きます）。メインキューは、ランタイムが作成したスレッドではないことがあります。Dart では `NativeCallable.isolateLocal` ではなく `NativeCallable.listener` を使ってください。入口で拒否された呼び出しは、エラーを返し、戻る前に呼び出し元のスレッドで `release` を呼びます
+- AppKit のアプリと同じく、アプリのメインスレッドはランループを回している必要があります。ライブラリのダイアログやパネルが開いている間もメインキューは動き続けるため、ほかの完了も届きます。アプリが `DispatchQueue.main.async` のブロックの中から開始したモーダルセッションはメインキューを占有し、ライブラリの完了はそのセッションが閉じるまで待ちます（失われはしません）
+- ダイアログ、オープンパネルと保存パネル、Share には、アプリが前面にあることが必要です。つまり、アプリがアクティブで、キーウィンドウ（なければメインウィンドウ）があり、それが表示されていて、最小化されておらず、アクティブな Space にあることです。そうでない場合は `NOT_FOREGROUND` で完了します。ウィンドウのないアプリ（メニューバーのアプリ）は、C ABI ではこれらを表示できません。Swift の API は、ウィンドウがなくてもダイアログを表示できます。Share は常にそのウィンドウのコンテンツビューに表示されます。通知権限のリクエストと通知の設定画面には、アプリが前面にあることは必要ありません
+- 他のアプリが一般ペーストボードに置いた内容を読み取ると、macOS がペーストを許可するかどうかを利用者に尋ねることがあります（macOS 15.4 以降）。macOS が尋ねている間も、メインスレッドは動き続けます。拒否された読み取りはエラーではなく、空として読まれます。[クリップボード機能](clipboard.ja.md#プライバシー-macos-が確認すること) の macOS の節を参照してください
+- アプリバンドルのないプロセスでは、通知センターに届きうる通知の関数（読み取りの関数、`_free` の関数、内容のビルダーの設定関数、`ntk_notification_listener_remove` を除くすべて）が `NOT_SUPPORTED` を返します。`ntk_notification_install` は最初にスレッドを確認します。メインスレッド以外では、アプリバンドルの有無にかかわらず `WRONG_THREAD` を返します
+- 文字列は NUL 終端の UTF-8 です。macOS では `ntk_last_system_code()` は常に 0 です
+
+既知の制限:
+
+- U+0000 を含む通知の識別子（ライブラリを使わずに追加した通知だけが持ちえます）と、U+0000 を含む Share のサービスのタイトルは、試験しておらず、対応していません。
+- U+0000 を含むクリップボードの型識別子（他のアプリがペーストボードに置いたもの）は、その位置を U+FFFD に置き換えて報告されます。また、`ntk_clipboard_read_data_async` ではその型を読み取れません。
+
+関数、スレッド、エラーは、各機能ページの macOS の節にある C ABI の項に記載しています。
+
+##### macOS ライブラリを 2.0.0 へ移行する
+
+2.0.0 は 1.x とソース互換性がありません。モジュール名は `MacLibrary` のままなので、`import MacLibrary` は変わりません。1.x 向けに書いたコードは、次のものを使っている箇所で変更が必要です。
+
+| 1.x | 2.0.0 |
+|---|---|
+| `UnityMacPlugin`（Unity ブリッジ） | 削除しました。すべての言語について、C ABI（`mac-native-toolkit-capi-2.0.0.xcframework`）がこれに代わります。まだ移行できないプロジェクトは 1.14.0 のリリースのままで使えます。そちらの macOS のファイルには 1.x のブリッジが残っています |
+| フレームワークのバンドル ID `mac.library.MacLibrary.MacLibrary` | `com.jonghyunkim.nativetoolkit.MacLibrary`（C ABI は `com.jonghyunkim.nativetoolkit.MacLibraryCApi`）。1.x と 2.0.0 の `MacLibrary.framework` を同じアプリに入れることはできません |
+| ログのサブシステム `com.unity.native.toolkit`、カテゴリ `NativeToolkit` | サブシステムは `com.jonghyunkim.nativetoolkit.MacLibrary`（C ABI は `com.jonghyunkim.nativetoolkit.MacLibraryCApi`）で、カテゴリはログを出すライブラリの型の名前です。ライブラリは `os.Logger` でログを出し、秘密の値は非公開にします |
+| 隔離（isolation）のない完了ハンドラー | Dialog、Share、Notification の完了は `@MainActor @Sendable` で、メインスレッドで届きます。Clipboard のコールバックは `@Sendable` です。値の型は `Sendable` で、ライブラリは Swift 6 の言語モードでビルドしています |
+| 独自に実装した `ShareRepository` と `NotificationRepository` | どちらのプロトコルも `Sendable` を要求します |
+| `NotificationRepository`、`NotificationRepositoryImpl`、通知のユースケースを直接呼ぶ、または実装する | それらの完了は `@Sendable` で、メインスレッドで呼ばれる保証はありません。独自の `NotificationRepository` は、その `setCategories` から `NotificationCategoryUseCases` を呼ばないでください。ユースケースは再入できないロックを持ったまま `setCategories` を呼ぶため、その呼び出しは戻りません |
+| `NSAlertDelegate` に準拠した `MacDialogManager` | 準拠しません（ライブラリはリクエストごとに内部の delegate を使います）。また、`final` です。マネージャーをアラートの delegate に設定しないでください |
+| ダイアログが閉じるまでメインキューが止まっていました | ダイアログの表示中も、メインキューとメインアクターは動き続けます。ライブラリのダイアログ、パネル、共有ピッカーは 1 つのキューで待ちます。ダイアログを表示する前に見つかった失敗は、呼び出しが戻った後に完了で届きます |
+| ダイアログのヘルプボタンでリクエストが完了していました | `DialogOptions.onHelp` を呼び、アラートは開いたままです。`DialogResult.helpButtonPressed` は非推奨で、常に `false` です |
+| `NSApp.abortModal()` や `NSApp.stopModal()` で閉じたダイアログが最初のボタンを押したように見えることがあり、4 つ目以降のボタンは最初のボタンとして報告されていました | `DialogError.cancelledBySystem` になります。ライブラリが知らない戻り値は `.executionFailed` です。4 つ目以降のボタンは、そのボタン自身のインデックスで報告されます（4 つ目は `.button(index: 3)`）。`showSaveFileDialog` は、ほかのパネルと同じく空のタイトルを拒否します |
+| 任意の `Error` を持つ `DialogError`、`ShareError`、`NotificationDomainError` のケース | 一部のケースは削除され、一部は追加されました。システムの失敗は `FailureDetail` を持ちます（`underlying` を読んでいた箇所で読んでください）。これらに対する網羅的な `switch` はコンパイルできなくなります。ライブラリは library evolution を有効にしてビルドしているため、その enum に対する `switch` には、すべてのケースを並べていても `@unknown default` の分岐が必要です |
+| 失敗した共有の `errorMessage` はシステムのローカライズされた説明でした | ライブラリの英語の文で、システムのエラーのドメインとコードを含みます。文ではなく、エラーケースかエラーコードで分岐してください |
+| `MacNotificationManager.shared.setup()` でマネージャーが `UNUserNotificationCenterDelegate` になっていました | 起動が終わる前に `installDelegate()`（上の [通知の delegate](#通知の-delegate-1) を参照）。`setup()` は非推奨で、`MacNotificationManager` は `UNUserNotificationCenterDelegate` に準拠しません |
+| `setActionReceivedHandler(_:)`、`setTextInputActionReceivedHandler(_:)`（`onActionReceived`、`onTextInputActionReceived`） | `MacNotificationManager.shared.events` のハンドラー。`launchResponse()` はアプリを起動した応答を返します。以前の受け取り方は非推奨で、クロージャーは `@MainActor @Sendable` です。これらも引き続き呼ばれるため、これらと `events` の両方を使うアプリは、通知の応答をそれぞれ 2 回受け取ります |
+| `requestPermission` は拒否を失敗として報告していました | 変わりません。新しい `requestPermission(options:presenter:completion:)` とその `async` 版は、拒否を `false` として報告します |
+| `registerCategory(_:)` は、通知センターのカテゴリを、ライブラリが登録したカテゴリで置き換えていました | ライブラリはシステムからカテゴリを読み取り、渡されたカテゴリだけを変更します。アプリ独自のカテゴリは残ります。完了は、変更を読み戻した後に届きます。読み戻せなかったことは `NotificationDomainError.isCategoryNotReadBack` で分かります |
+| 任意の `userInfo` のキー | キー `com.jonghyunkim.nativetoolkit` は予約済みです（`invalidUserInfo`）。ライブラリは自身の通知にこのキーを加え、返す `userInfo` からは取り除きます。文字列でない値（ライブラリの外のコードが入れたもの）は、イベントの `userInfo` から除かれます |
+| 0 以下や NaN の時間間隔、または 60 秒未満の繰り返し間隔で、プロセスがシステムの例外で止まっていました | `invalidTrigger` で失敗します。`NotificationTrigger.isValid` は呼び出しの前にそれらを確認します。1 秒未満の間隔は確認しませんが、それも `show` と `schedule` は `invalidTrigger` で拒否します（`update` は拒否しません） |
+| 完了のない `cancelScheduled`、`cancelAllScheduled`、`removeDelivered`、`removeAllDelivered` | その形は残ります。完了を持つ 2 つ目の形は、システムの削除の呼び出しが戻った後に呼ばれます。これが示すのは呼び出しの順序で、システムが削除を反映したことではありません |
+| `NotificationRepositoryImpl(center:)` | `NotificationRepositoryImpl()`。ユースケースの型、`NotificationRepositoryImpl`、`NotificationPermissionHelper`、`IconConfiguration.from(json:)` は非推奨です |
+| `BridgeError`、`Log`、`ClipboardLog` | 公開 API から外しました。`BridgeError` と `Log` はなくなり、`ClipboardLog` は内部のものです |
+| アプリバンドルのないプロセスでの通知の操作がプロセスを止めることがありました | `unavailableInProcess` で失敗します。また、`MacNotificationManager.shared` に触れただけでは通知センターに触れません |
+| Share | 1 つ目の共有が終わる前に要求した 2 つ目の共有は、メインキューの同じ周回であっても、`alreadyInProgress` で 1 回完了します。2 つの完了の順序は保証されません。アプリのモーダルセッションが開いている間に開始した共有は、ピッカーを表示せずに完了します。2.0.0 の形（`share(content:presenter:anchor:)`、`shareViaService(content:serviceName:presenter:)`）では `noPresenter` で、1.x の形では `noAnchorView` で完了します。ライブラリは、タイムアウトなしでサービスの結果を待ちます。`shareViaService(content:serviceName:presenter:)` とその完了ハンドラーの形が、`shareViaService(content:serviceName:)` と `share(content:serviceName:completion:)` に代わります。この 2 つは非推奨で、キューを通さずにすぐサービスを実行し、別の共有が表示中または実行中の間は `alreadyInProgress` で失敗します |
+| `makePasteButton` が返したビューをメインスレッド以外で解放すると、プロセスが止まっていました | 止まらなくなりました。ビューはメインスレッドで解放してください。その後は `onPaste` は呼ばれません。別のスレッドで解放した場合は、その時点で届けている途中の `onPaste` が 1 回届くことがあります |
+| `async` のコンテキストからの、完了ハンドラーのない呼び出し | 同じ名前の `async` 版が加わったため、そうした呼び出しには `await`（と `try`）が必要です |
+
+1.x がスケジュールまたは表示した通知と、1.x が登録したカテゴリは、更新後も残ります。一覧に含まれ、識別子で取り消しや削除ができます。それらの応答は、以前の delegate が処理しない場合、ライブラリのイベントに届きます。
+
+このうちスケジュールまたは表示した通知が残るのは、1.x がそれらを追加したときに macOS が保存したコード署名の要件を、更新後のアプリが満たす場合だけです。ad hoc で署名したアプリの要件は、そのビルドそのもの（cdhash）を指します。そのような 1.x のアプリを ad hoc で署名した別のビルドに置き換えたところ、1.x がスケジュールまたは表示した通知は、更新後のアプリの一覧に 1 件も含まれませんでした。通知の許可とカテゴリは、macOS がバンドル ID ごとに保持するため残りました。これはライブラリではなく macOS の動作です（macOS 15.8.3 と 26.6.2 で確認）。同じ Team の Developer ID で署名した更新は確認していません。
+
+2.0.0 のフレームワークの署名はアドホック署名だけで、Embed & Sign で署名されます。Hardened Runtime と Library Validation を有効にしたアドホック署名のアプリは、これらを読み込めません。[コード署名と Library Validation](#コード署名と-library-validation) を参照してください。
+
+2.0.0 で加わったもの: ダイアログ、Share、通知権限のリクエストの presenter 引数（`PresenterSelection`）、`DialogRequest` を受け取る `MacDialogManager.show(_:presenter:requestBox:completion:)`、ダイアログやクリップボードの検出をキャンセルするためのリクエストボックス、共有のアンカー、クリップボードの変更の複数の受け手、`MacNotificationManager.isDelegateInstalled`、そして 2 つ目の XCFramework にある C ABI（上の [C ABI](#c-abi-2) を参照）です。操作ごとの変更は、各機能ページの macOS の節に記載しています。
 
 # API 使用方法
 

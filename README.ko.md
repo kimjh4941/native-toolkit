@@ -22,10 +22,10 @@ OS별 기능 목록은 매뉴얼(`docs/<version>/manual/index.ko.md`)을 참고�
 2. 연동 절차는 `docs/<version>/manual/index.ko.md` 를 확인합니다.
 3. API 참조는 `docs/<version>/` 또는 `docs/latest/` 를 사용합니다.
 
-예시 (`1.14.0`):
+예시 (`1.15.0`):
 
-- 매뉴얼: `docs/1.14.0/manual/index.ko.md`
-- 배포 문서: `docs/1.14.0/manual/`
+- 매뉴얼: `docs/1.15.0/manual/index.ko.md`
+- 배포 문서: `docs/1.15.0/manual/`
 
 ## 상세 문서
 
@@ -35,30 +35,30 @@ OS별 기능 목록은 매뉴얼(`docs/<version>/manual/index.ko.md`)을 참고�
 
 ## 버전
 
-- 현재 릴리스: 1.14.0
+- 현재 릴리스: 1.15.0
 - 최신 공개 문서 버전: [docs/latest/VERSION.txt](docs/latest/VERSION.txt)
 
-## 지원 OS (1.14.0)
+## 지원 OS (1.15.0)
 
 - Android 12 이상
 - iOS 18 이상
 - Windows 11 이상
 - macOS 15 이상
 
-## 배포 산출물 (1.14.0)
+## 배포 산출물 (1.15.0)
 
 - Android:
-  - `dist/1.14.0/android/android-native-toolkit-2.0.0.aar`(Kotlin API)
-  - `dist/1.14.0/android/android-native-toolkit-capi-2.0.0.aar`(C ABI)
+  - `dist/1.15.0/android/android-native-toolkit-2.0.0.aar`(Kotlin API)
+  - `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar`(C ABI)
 - iOS:
-  - `dist/1.14.0/ios/ios-native-toolkit-2.0.0.xcframework`(Swift API)
-  - `dist/1.14.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`(C ABI), 헤더는 `dist/1.14.0/ios/include/NativeToolkitC/`
+  - `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework`(Swift API)
+  - `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`(C ABI), 헤더는 `dist/1.15.0/ios/include/NativeToolkitC/`
 - macOS:
-  - `dist/1.14.0/mac/mac-native-toolkit-1.3.0.xcframework`
-  - `dist/1.14.0/mac/unity-mac-native-toolkit-1.3.0.xcframework`
+  - `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework`(Swift API)
+  - `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework`(C ABI), 헤더는 `dist/1.15.0/mac/include/NativeToolkitC/`
 - Windows:
-  - `dist/1.14.0/windows/windows-native-toolkit-2.0.0.nupkg`(C++ API)
-  - `dist/1.14.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`(C ABI)
+  - `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg`(C++ API)
+  - `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`(C ABI)
 
 ## 포함 모듈(개요)
 
@@ -158,10 +158,10 @@ docs/
 
 ```bash
 # Android AAR (전체 모듈)
-./scripts/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.14.0 --m2
+./scripts/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.15.0 --m2
 
 # iOS XCFramework (전체 모듈). Xcode 26.4 이상이 필요하며 DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer 로 선택
-./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios
+./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/ios
 
 # macOS XCFramework (전체 모듈). Xcode 26.4 이상이 필요하며 DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer 로 선택
 ./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
@@ -219,13 +219,13 @@ doxygen Doxyfile
 `docs/<version>/` 를 생성하고, `docs/latest/` 는 `docs/` 내 가장 높은 버전으로 갱신됩니다.
 
 ```bash
-./scripts/publish_docs.sh 1.14.0
+./scripts/publish_docs.sh 1.15.0
 ```
 
 생성 없이 복사만 할 경우:
 
 ```bash
-./scripts/publish_docs.sh 1.14.0 --skip-build
+./scripts/publish_docs.sh 1.15.0 --skip-build
 ```
 
 manual 복사 원본은 `manual/<version>/` 입니다.

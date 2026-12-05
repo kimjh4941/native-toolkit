@@ -52,7 +52,7 @@
 
 - [x] `UnityMacPlugin` がリポジトリに残っていない（プロジェクト、スクリプト、README、ルール、`dist/` の新しい版）（2026-12-05。`a54f61ab` で `mac/UnityMacPlugin` の 26 ファイルを消し、README 3 言語・`agent-rules`・ワークフロー・スクリプトと自己テストの参照を直した。`dist/1.15.0/mac` に `unity-mac-native-toolkit-*` は無い（`check_mac_dist.py` が守る）。残したのは出し済みの `dist/`、README の「Distributables (1.14.0)」の行（1.15.0 のリリースで替える）、歴史の記述。両 VM の基準を取り直して changed 0（`dad98a69` の木、`3e454f96`）。作業の記録の「段階 3」）
 - [x] マニュアルの macOS の節に C ABI と 2.0.0 の移行ガイド（署名し直しと Hardened Runtime の注意を含む）があり、3 言語で一致している（2026-12-06 に照らした: 済み。`manual/1.15.0/index{,.ja,.ko}.md` の「Code signing and Library Validation」と「Migrating the macOS library to 2.0.0」、各機能のページの macOS の節と C 関数。英語 `a3a5a1b9`、日本語・韓国語 `c3be5aac`・`5a521af9`、署名の要件が変わる更新の段落 `7317f89e`・`49552583`。レビューは `reviews/2026-12-05-macos-c-abi-stage4-manual-review.md`・`…-manual-translation-review.md`・`reviews/2026-12-06-macos-c-abi-upgrade-test-review.md`。`verify_manual.sh 1.15.0` は失敗 0・警告 0、`check_manual_c_examples_mac.py 1.15.0 --require-examples --require-compile` はすべて OK。新しい節の画像は付けていない）
-- [ ] C ABI の Doxygen が `docs/<リリース版>/mac` にある（段階 4 で作業中。ヘッダーに Doxygen の文はある（作業の記録の 15.1 の第 2 部 15 章の表）。生成と `publish_docs.sh` は段階 4）
+- [x] C ABI の Doxygen が `docs/<リリース版>/mac` にある（2026-12-06 に照らした: 済み。ヘッダーの文は `85444b6d`。`publish_docs.sh 1.15.0 --os all` で `docs/1.15.0/mac/MacLibraryCApi`（Doxygen）と `docs/1.15.0/mac/MacLibrary`（DocC）を作り、`docs/latest` を 1.15.0 にした。Windows の Doxygen は 1.14.0 と同じくコミット済みのものを写した）
 
 ## 確かめないと決めたもの
 
