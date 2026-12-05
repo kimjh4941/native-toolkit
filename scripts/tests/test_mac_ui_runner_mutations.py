@@ -197,26 +197,61 @@ class UpgradeMutations(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 harness.apply_upgrade_mutation("UM-2", clone)        # applied once only
 
-    def test_the_judge_needs_every_expected_failure(self):
+    def test_the_judge_needs_every_expected_failure_at_its_check(self):
+        """The stricter judge (implementation review B): the group's reset passed; each expected record failed as
+        itself (never runStopped) at the check the table names, and UM-5 only for the missing step."""
         ut = harness.UT
         ua1 = f"{ut}/UpgradeUITests/testUA1_legacySchedulesAndShows"
         ua2 = f"{ut}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves"
 
-        def rec(name, result="failed", codes=()):
-            return {"test": name, "result": result, "codes": list(codes)}
+        def rec(name, result="failed", codes=(), kind=None):
+            record = {"test": name, "result": result, "codes": list(codes)}
+            if kind:
+                record["kind"] = kind
+            return record
 
+        def reset(group="A", result="passed"):
+            return rec(f"{ut}/{group}#upgradeReset", result)
+
+        stopped = ["NTK-STOP:noResult"]
         caught = harness.upgrade_mutation_caught
-        self.assertTrue(caught("UM-1", [rec(f"{ut}/A/legacy#upgradeFramework"), rec(ua1)])[0])
-        self.assertFalse(caught("UM-1", [rec(f"{ut}/A/legacy#upgradeFramework"), rec(ua1, "passed")])[0])
-        self.assertFalse(caught("UM-1", [rec(ua1)])[0])
-        self.assertTrue(caught("UM-2", [rec(f"{ut}/A/upgraded#upgradeFramework"), rec(ua2)])[0])
-        self.assertTrue(caught("UM-3", [rec(f"{ut}/B/upgraded#upgradeCopies")])[0])
-        self.assertFalse(caught("UM-3", [rec(f"{ut}/B/upgraded#upgradeCopies", "passed")])[0])
-        self.assertTrue(caught("UM-4", [rec(ua2, codes=["NTK-PRECONDITION:upgradeTiming"])])[0])
-        self.assertFalse(caught("UM-4", [rec(ua2, codes=["NTK-STEP:notificationRoot"])])[0])
-        self.assertTrue(caught("UM-5", [rec(ua1)])[0])
-        self.assertFalse(caught("UM-5", [rec(ua1), rec(ua1)])[0])   # exactly once
-
+        legacy_framework, upgraded_framework = f"{ut}/A/legacy#upgradeFramework", f"{ut}/A/upgraded#upgradeFramework"
+        um1 = [reset(), rec(legacy_framework), rec(ua1, codes=["NTK-STEP:legacyApp", "NTK-RUNNER:upgradeFireAt"], kind="failed")]
+        self.assertTrue(caught("UM-1", um1)[0])
+        self.assertFalse(caught("UM-1", um1[1:])[0])                                      # no reset record
+        self.assertFalse(caught("UM-1", [reset(result="failed")] + um1[1:])[0])           # a failed reset
+        self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework), rec(ua1, "passed")])[0])
+        self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework), rec(ua1, codes=stopped, kind="runStopped")])[0])
+        self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework), rec(ua1, codes=["NTK-STEP:notificationRoot"])])[0])
+        self.assertFalse(caught("UM-1", [reset(), rec(legacy_framework, codes=["NTK-RUNNER:upgradeInstall"]),
+                                         rec(ua1, codes=["NTK-STEP:legacyApp"])])[0])   # not placed is not the mismatch
+        self.assertFalse(caught("UM-1", [reset(), rec(ua1, codes=["NTK-STEP:legacyApp"])])[0])
+        um2 = [reset(), rec(upgraded_framework), rec(ua2, codes=["NTK-STEP:openScreen"])]
+        self.assertTrue(caught("UM-2", um2)[0])
+        self.assertFalse(caught("UM-2", [reset(), rec(upgraded_framework), rec(ua2, codes=stopped, kind="runStopped")])[0])
+        self.assertFalse(caught("UM-2", [reset(), rec(upgraded_framework), rec(ua2, codes=["NTK-STEP:notificationList"])])[0])
+        self.assertTrue(caught("UM-3", [reset("B"), rec(f"{ut}/B/upgraded#upgradeCopies")])[0])
+        self.assertFalse(caught("UM-3", [reset("B"), rec(f"{ut}/B/upgraded#upgradeCopies", "passed")])[0])
+        self.assertFalse(caught("UM-3", [reset(), rec(f"{ut}/B/upgraded#upgradeCopies")])[0])   # another group's reset
+        self.assertTrue(caught("UM-4", [reset(), rec(ua2, codes=["NTK-PRECONDITION:upgradeTiming"])])[0])
+        self.assertFalse(caught("UM-4", [reset(), rec(ua2, codes=["NTK-STEP:notificationRoot"])])[0])
+        self.assertFalse(caught("UM-4", [reset(), rec(ua2, codes=stopped, kind="runStopped")])[0])
+        um5 = [reset(), rec(ua1, codes=["NTK-STEP:upgradeStep", "NTK-RUNNER:upgradeFireAt"], kind="failed"),
+               rec(ua2, codes=stopped, kind="runStopped")]
+        self.assertTrue(caught("UM-5", um5)[0])
+        # A runStopped UA1 (a failed reset stops both halves) is not the skip at the gate.
+        self.assertFalse(caught("UM-5", [reset(result="failed"), rec(ua1, codes=stopped, kind="runStopped"),
+                                         rec(ua2, codes=stopped, kind="runStopped")])[0])
+        self.assertFalse(caught("UM-5", [reset(), rec(ua1, codes=stopped, kind="runStopped"),
+                                         rec(ua2, codes=stopped, kind="runStopped")])[0])
+        # Another failure of UA1 (a step, not the gate) is not the missing variable either.
+        self.assertFalse(caught("UM-5", [reset(), rec(ua1, codes=["NTK-STEP:notificationRoot", "NTK-RUNNER:upgradeFireAt"]),
+                                         um5[2]])[0])
+        self.assertFalse(caught("UM-5", [reset(), rec(ua1, codes=["NTK-STEP:upgradeStep", "NTK-RUNNER:upgradeFireAt",
+                                                                  "NTK-STEP:legacyApp"]), um5[2]])[0])
+        self.assertFalse(caught("UM-5", [reset(), rec(ua1, codes=["NTK-RUNNER:upgradeFireAt"]), um5[2]])[0])
+        self.assertFalse(caught("UM-5", um5 + [um5[1]])[0])   # exactly once
+        self.assertFalse(caught("UM-5", um5[:2] + [rec(ua2, codes=["NTK-STEP:openScreen"])])[0])   # its 2.0.0 half ran
 
 if __name__ == "__main__":
     unittest.main()

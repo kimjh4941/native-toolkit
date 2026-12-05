@@ -753,33 +753,56 @@ UPGRADE_MUTATIONS = {
              '    TEST_RUNNER_NTK_UPGRADE_STEP="${step}" ${1+"$@"} \\\n',
              '    TEST_RUNNER_NTK_UPGRADE_STEP="" ${1+"$@"} \\\n'),
 }
-# Where each must fail (chapter 7 with 6.1): every one of these records failed; with a code, that code among its codes.
+# Where each must fail (chapter 7 with 6.1; the stricter judge of the implementation review B): the group's reset
+# (UX-6) passed, so that the failures are the mutation's and not a reset's; every expected record is there exactly once,
+# failed as itself (never `runStopped`, which a failed reset or an earlier half gives) and at the expected check:
+# `codes` must all be among its codes, and with `only`, nothing else is. A check record of the script's that failed
+# because the app could not be placed (NTK-RUNNER:upgradeInstall) is not the mismatch the mutation makes.
+UA1 = f"{UT}/UpgradeUITests/testUA1_legacySchedulesAndShows"
+UA2 = f"{UT}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves"
 UPGRADE_MUTATION_EXPECTED = {
-    "UM-1": ((f"{UT}/A/legacy#upgradeFramework", None),
-             (f"{UT}/UpgradeUITests/testUA1_legacySchedulesAndShows", None)),
-    "UM-2": ((f"{UT}/A/upgraded#upgradeFramework", None),
-             (f"{UT}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves", None)),
-    "UM-3": ((f"{UT}/B/upgraded#upgradeCopies", None),),
-    "UM-4": ((f"{UT}/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves", "NTK-PRECONDITION:upgradeTiming"),),
-    "UM-5": ((f"{UT}/UpgradeUITests/testUA1_legacySchedulesAndShows", None),),
+    # The 1.x half got 2.0.0: the framework check, and UA1 at the 2.0.0 identifiers on the 1.x screen (UG-5 (3)).
+    "UM-1": ("A", ({"test": f"{UT}/A/legacy#upgradeFramework", "codes": (), "only": True},
+                   {"test": UA1, "codes": ("NTK-STEP:legacyApp",)})),
+    # The 2.0.0 half got 1.x: the framework check, and UA2 at the wait for `menu.notification`.
+    "UM-2": ("A", ({"test": f"{UT}/A/upgraded#upgradeFramework", "codes": (), "only": True},
+                   {"test": UA2, "codes": ("NTK-STEP:openScreen",)})),
+    "UM-3": ("B", ({"test": f"{UT}/B/upgraded#upgradeCopies", "codes": (), "only": True},)),
+    "UM-4": ("A", ({"test": UA2, "codes": ("NTK-PRECONDITION:upgradeTiming",)},)),
+    # No step named: UA1 skipped at its gate (NTK-STEP:upgradeStep in the skip) and so printed no fireAt
+    # (NTK-RUNNER:upgradeFireAt), and nothing else; its 2.0.0 half was not run (6.1).
+    "UM-5": ("A", ({"test": UA1, "codes": ("NTK-STEP:upgradeStep", "NTK-RUNNER:upgradeFireAt"), "only": True},
+                   {"test": UA2, "codes": ("NTK-STOP:noResult",), "only": True, "kind": "runStopped"})),
 }
 
 
 def upgrade_mutation_caught(mutation, records):
-    """(caught, why) of an upgrade mutation's run from its records (results.jsonl as dicts): caught when every expected
-    record is there exactly once, failed, and holds the expected code."""
+    """(caught, why) of an upgrade mutation's run from its records (results.jsonl as dicts)."""
     by_name = {}
     for record in records:
         by_name.setdefault(record.get("test"), []).append(record)
-    for name, code in UPGRADE_MUTATION_EXPECTED[mutation]:
+    group, expected = UPGRADE_MUTATION_EXPECTED[mutation]
+    reset = by_name.get(f"{UT}/{group}#upgradeReset", [])
+    if len(reset) != 1 or reset[0].get("result") != "passed":
+        return False, f"the reset of group {group} did not pass exactly once"
+    for want in expected:
+        name = want["test"]
         found = by_name.get(name, [])
         if len(found) != 1:
             return False, f"{len(found)} records of {name}"
-        if found[0].get("result") != "failed":
-            return False, f"{name} {found[0].get('result')}"
-        if code and code not in found[0].get("codes", []):
-            return False, f"{name} failed without {code}"
-    return True, "every expected record failed"
+        record = found[0]
+        if record.get("result") != "failed":
+            return False, f"{name} {record.get('result')}"
+        kind = want.get("kind", "failed")
+        if record.get("kind", record.get("result")) != kind:
+            return False, f"{name} is {record.get('kind')}, not {kind}"
+        codes = record.get("codes", [])
+        missing = [c for c in want["codes"] if c not in codes]
+        if missing:
+            return False, f"{name} failed without {', '.join(missing)}"
+        if want.get("only") and sorted(set(codes)) != sorted(set(want["codes"])):
+            return False, f"{name} failed with other codes: {codes}"
+    return True, "every expected record failed at its check"
 
 
 def apply_upgrade_mutation(mutation, clone):
