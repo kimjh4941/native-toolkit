@@ -1,7 +1,7 @@
 # 更新のテストの設計（macOS: 1.14.0 のサンプルから 2.0.0 へ）
 
 - 日付: 2026-12-05
-- 状態: **v4（前提の確かめ UQ-1・UQ-2・UQ-4・UQ-6 の後）**。v1 は 4 つの組（A〜D）・14 の変異の下書きだった。v2 で利用者の「絞って作る」（2026-12-05）に合わせ、組を A・B・C の 3 つ（7 件）、変異を 5 つにし、Q-1〜Q-5 を決めた。v2（`1486b97d`）を Codex（A3 B1 C1）と Claude のサブエージェント（A0 B8 C11）がレビューし、v3 ではその指摘をソースで確かめて直した（対応は 14 章）。主な直し: 発火の時刻をテストが決めて後半に渡す（UG-6）、更新の型の計画と要約（UG-13）、公開する記録の名前と `upgrade.json`（UG-13・UG-20）、UX が落ちたときの扱い（UG-19）、前提の潰れの基準と順（10 章）、DoD に書く文（12.1）。v3.1: v3 を Codex が絞って確かめ（v2 の A 3 件は閉じた。新しい A 1 件）、`.xctestrun` の写しの `__TESTROOT__` を両方とも今の組み立ての置き場に展開する形に直した（UG-4）
+- 状態: **v4（前提の確かめ UQ-1・UQ-2・UQ-4・UQ-6・UQ-7 の後。どれも潰れでない）**。v1 は 4 つの組（A〜D）・14 の変異の下書きだった。v2 で利用者の「絞って作る」（2026-12-05）に合わせ、組を A・B・C の 3 つ（7 件）、変異を 5 つにし、Q-1〜Q-5 を決めた。v2（`1486b97d`）を Codex（A3 B1 C1）と Claude のサブエージェント（A0 B8 C11）がレビューし、v3 ではその指摘をソースで確かめて直した（対応は 14 章）。主な直し: 発火の時刻をテストが決めて後半に渡す（UG-6）、更新の型の計画と要約（UG-13）、公開する記録の名前と `upgrade.json`（UG-13・UG-20）、UX が落ちたときの扱い（UG-19）、前提の潰れの基準と順（10 章）、DoD に書く文（12.1）。v3.1: v3 を Codex が絞って確かめ（v2 の A 3 件は閉じた。新しい A 1 件）、`.xctestrun` の写しの `__TESTROOT__` を両方とも今の組み立ての置き場に展開する形に直した（UG-4）
 - 対象: DoD（`plans/2026-11-22-macos-c-abi-dod.md`）の「1.x（1.14.0 のサンプル）から 2.0.0 への更新のテストで、予約した通知・category・表示中の通知が壊れない（起動したコピーの道を記録している）」。UI テストの設計書（`designs/2026-11-23-macos-c-abi-ui-test-design.md`）の 1 章の「対象外」の行で、「1b の後に別に設計する。iOS の更新のテストの設計書と同じ扱い」とした
 - 期待値の元: Swift の API の設計書（`designs/2026-11-30-macos-c-abi-swift-api-design.md`）の SW-23（1.x が OS に保存したものには何もしない。1.x の通知は取り消し・一覧で今と同じに扱い、クリックはホストの delegate が `didReceive` を持てばホスト、無ければライブラリのイベント。1.x が登録した category は残る）、SW-22（category の変更は OS の今の一覧を読み直して 1 つずつ当てる）、SW-20（印の無い通知の userInfo）、SW-17・SW-18（delegate を入れる口と起動のきっかけ）。決定の文書の D-12 と 0g の作業の記録（`results/2026-11-29-macos-c-abi-stage0g-working-notes.md` の 16 行: サンプルのアプリの bundle id は、この更新のテストのために変えなかった）
 - 手本: iOS の更新のテスト。設計書 `artifact/topics/ios-c-abi/designs/2026-11-21-ios-c-abi-upgrade-test-design.md`（`3b497665`、結果は `48189073` で 9 章に足した）、実装 `d6e7375a`（`scripts/test_ios_upgrade.sh`、`UpgradeUITests.swift`、`Support/LegacySampleApp.swift`、`ios_ui_runner.py` の `SCRIPT_ONLY_CLASSES`・`UPGRADE_STEPS`・`upgrade-judge`）、単体テスト `baa07dcb`（印の無い 1.x の要求が一覧にそのまま出て、`identifier` で取り消せる）
@@ -346,6 +346,7 @@ DoD の該当の行の結果には、通った回の ID と次の文を書く（
 | R-7 | 更新の前に配られた通知のクリック（組 D）を確かめていない | 1.15.0 では受け入れる（Q-2）。応答の経路は組 B と同じ。DoD の記録に明記する（12.1） |
 | R-8 | ライブラリの退行を捕まえるかの変異を流していない（7 章で外した） | 各組の期待値を全文で比べ、印の無い通知の扱いは単体テストが受け持つ。退行が見つかれば、その時に該当の変異を足す |
 | R-9 | Hardened Runtime の下で `DYLD_*` が効かない、または効く | どちらでも UG-4 の A なら前半は 1.x を読む。UQ-3 で読んだ像を確かめる |
+| R-10 | 戻し方で DB の行を直に消すと、`usernoted` が DB を作り直し、ほかのアプリの記録も消える（15 章。両 VM で 1 回ずつ） | DB の行を消す前に `usernoted`・`NotificationCenter`・（26 は）`usernotificationsd` を止め、消した後に立て直す。作り直しの行（`Database failure`）を `log show` で数えて実行の記録に書く。許可は設定のファイルにあるので残る |
 | R-10 | 落ちた・止められた実行が、1.x の category や許可を VM に残し、次の実行（`unity-native-plugin` の回も）の前提を変える | `upgrade-active` の印と `vm_clean` の戻し（UG-18） |
 
 ## 14. レビューの対応
@@ -388,10 +389,12 @@ VM の中だけ、使い捨ての写しで測り、測った後に消した（10
 |---|---|---|
 | UQ-1 | そのとおり。1.14.0（`eaa20819`）の木を ad-hoc で組めた（約 21 秒、警告はランナーの数え方で 0）。束の framework は `mac.library.MacLibrary.MacLibrary` / `1.3.0`。`Contents/Frameworks/MacLibrary.framework/Resources/Info.plist`（リンク経由）で読める | 同じ（約 28 秒、警告 0） |
 | UQ-2 | そのとおり。`.xctestrun` の鍵の名前は仮の実装（`UPGRADE_XCTESTRUN_KEYS`）と同じ。`__TESTROOT__` を展開した写しを `xcodebuild` が受け、置いた場所のアプリが起きた（実行役は今の組み立て）。置いたアプリは `DYLD_FRAMEWORK_PATH` で組み立ての置き場の framework を読む（26 で `lsof`）ので、UG-4 の探し先の替えは欠かせない | 同じ |
-| UQ-6 | そのとおり。3 回続けて始めの状態（`notDetermined`・予約 0・表示 0・category 無し）。戻し方: サンプルを止める → `com.apple.ncprefs` の `apps` からサンプルの項目を除いて `killall cfprefsd` → `usernoted` の `db2/db` で `delete from app where identifier='<サンプルの id>'`（DB のトリガー `app_deleted` が `record`・`requests`・`delivered`・`displayed`・`snoozed`・`categories` を消す）→ `killall usernoted NotificationCenter` と 5 秒 | 測り中 |
-| UQ-4 | ad-hoc のまま（v3 の形）は**潰れ**: 許可と category は残り、予約と表示中は 2.0.0 から 0 件。切り分け: 同じ束の置き直しは 4 つとも残る。違う ad-hoc の束では予約と表示中だけ見えない。元の束に戻すと見える（`ncprefs` の `src` が要件ごとに増える）。自己署名の証明書で揃える形は AMFI が起動を拒み（-423）、信頼の設定は ssh から入らない（GUI の認可が要る）ので採らない。**1.x を識別子だけの要件で当て直す形（UG-2 の v4）で、2 回とも 4 つが残った**。対照（2.0.0 は `cdhash` の要件のまま）でも残ったので、効くのは 1.x が登録したときの要件。確認の窓は出ない | 測り中 |
-| UQ-7 | 測り中 | 測り中 |
+| UQ-6 | そのとおり。3 回続けて始めの状態（`notDetermined`・予約 0・表示 0・category 無し）。戻し方: サンプルを止める → `com.apple.ncprefs` の `apps` からサンプルの項目を除いて `killall cfprefsd` → `usernoted` の `db2/db` で `delete from app where identifier='<サンプルの id>'`（DB のトリガー `app_deleted` が `record`・`requests`・`delivered`・`displayed`・`snoozed`・`categories` を消す）→ `killall usernoted NotificationCenter` と 5 秒 | 15 と同じ戻し方では 3 回のうち 1 回 category が残った（DB は空。`usernotificationsd` が止まらずに持っていたと見る）。**26 用の戻し方で新しく 3 回続けて始めの状態**: 設定は group container の `group.com.apple.usernoted.plist`（`defaults export`→ サンプルの項目を除く →`defaults import`）、DB は同じ `delete from app …`（26 は `snoozed` の表が無い）、立て直しは `killall usernoted NotificationCenter usernotificationsd` と 5 秒 |
+| UQ-4 | ad-hoc のまま（v3 の形）は**潰れ**: 許可と category は残り、予約と表示中は 2.0.0 から 0 件。切り分け: 同じ束の置き直しは 4 つとも残る。違う ad-hoc の束では予約と表示中だけ見えない。元の束に戻すと見える（`ncprefs` の `src` が要件ごとに増える）。自己署名の証明書で揃える形は AMFI が起動を拒み（-423）、信頼の設定は ssh から入らない（GUI の認可が要る）ので採らない。**1.x を識別子だけの要件で当て直す形（UG-2 の v4）で、2 回とも 4 つが残った**。対照（2.0.0 は `cdhash` の要件のまま）でも残ったので、効くのは 1.x が登録したときの要件。確認の窓は出ない | 1.x を識別子だけの要件で当て直し、2.0.0 は当て直さない形で 2 回とも 4 つが残った（`src` 1、保存された要件は識別子だけ）。発火の後は表示中に入る。確認の窓は出ない（画像 12 枚を見た）。`record` の `presented` は 26 では 0 のままなので、発火は `delivered_date` と GetDelivered で見る |
+| UQ-7 | 余裕の最小（3 回）: 組 A 39.9 秒、組 B 46.1 秒、組 C 45.7 秒。読みは減らしていない | 組 A 40.1 秒、組 B 45.5 秒、組 C 45.1 秒 |
 
+- UQ-7 の内訳（fireAt の何秒前か。どの回もほぼ同じ）: 押した 59.0、1.x のテストが終わった 57.0、置き換えが終わった 56.0、2.0.0 のテストが始まった 54.4、段が終わった A 約 40・B と C 約 45.5。押したのは秒の窓の始め（1.0 秒）で、窓の終わり（4 秒）なら約 3 秒減る（A の最悪は約 37 秒の見込み）。試しは軽い口（押すごとの通知センターの確かめと画像なし）で、本物の Support では押すごとに数百ミリ秒〜1 秒長くなる見込み（A は 6 段）。どれも 15 秒の基準に余る
+- **戻し方の副作用**: 両 VM で、組 B の後の戻し（止まったサンプルの通知を `usernoted` が扱っている最中に DB の行を直に消した）の直後に、`usernoted` が `Database failure, attempting to remove and re-create it` で DB を作り直し、ほかのアプリの `app` の行も 0 になった（許可は設定のファイルにあるので残る。今日の測りの前にも同じ作り直しの跡があった）。普段の `prepare` もほかのアプリの記録を消すので実害は小さいが、実装では **DB の行を消す前に 3 つのプロセスを止め、消した後に立て直す**順にし、作り直しが起きたかを `log show` で数えて記録する（13.2 に R-10 として足す）
 - 起動したばかりの VM では最初のバナーが出ないことがある。`killall NotificationCenter usernoted` と 5 秒の後は毎回出た（UG-10 の組の始めの立て直しは欠かせない）
 - ssh からの `screencapture` は画面の収録の許可が無く窓を写さない。窓はテストの中で `XCUIScreen.main.screenshot()` を添付して見る
 - DoD の記録（12.1）に足すこと: VM の 1.x は識別子だけの要件で当て直した ad-hoc の束で、配布の署名（Developer ID・同じ Team）での更新は測っていない。署名の要件が変わる更新（ad-hoc の組み直しなど）では、予約と表示中の通知は新しい束から見えない（OS の振る舞い。マニュアルの移行ガイドに書く）
