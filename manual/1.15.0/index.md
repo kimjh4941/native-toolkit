@@ -224,7 +224,7 @@ The macOS features above are also available from C, C++, Objective-C and other l
   - Connect an Android device.
   - Click "Run" to install the sample app.
     <p align="center">
-        <img src="images/android/Example_AndroidDialogFragment.png" alt="Example_AndroidDialogFragment" width="400" />
+        <img src="images/android/Example_Top.png" alt="Example_Top" width="400" />
     </p>
 
 - iOS sample
