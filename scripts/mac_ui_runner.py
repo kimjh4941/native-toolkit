@@ -4592,9 +4592,13 @@ CAPI_UI_TARGET = "MacLibraryCApiUITests"
 # mark of the cold start (A-1: `LaunchCopy` and `SHA256Digest` in `CApiNotificationRules.swift`, `expectedLaunchCopy`
 # in `CApiUITestCase.swift`, `checkLaunchCopy` in `CApiApp.swift`). Again on 2026-12-01 for the 15 VM's CD1 (the suppression
 # checkbox pressed while the alert was appearing): `CApiApp.swift` waits until what a press into an alert, a panel or the
-# picker hits has settled (`waitSettled`, two reads in a row the same), and reads the checkbox back on.
+# picker hits has settled (`waitSettled`, two reads in a row the same), and reads the checkbox back on. Again on
+# 2026-12-05 for that fix's Codex review v1 (stage 3): `waitSettled` reads the alert's element the press hits, not the
+# whole alert (B-1), and a read that ends at or after the limit on a monotonic clock never counts as settled (B-2);
+# after that fix's review (A), every wait in the file that reads until something holds (`waitUntil`, `settledIcon`,
+# Copy, the check before a press) takes the same limit, one `ReadLimit`.
 CAPI_TRUSTED_FILES = {
-    "Support/CApiApp.swift": "35fda2bf9442ede38ba4e1428c278af91b19d108c48059b9ddbb1107a0575e02",
+    "Support/CApiApp.swift": "e40174b004d397e39930db09f602a044b76d5f479e5e1d3268676763509e4435",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
     "Support/CApiNotificationRules.swift": "6c9c14b0728757353fd7a9cac94188bb5b098447b576e0dfb87f3a370aec1eff",
     "Support/CApiOverlay.swift": "11bfa61db853f179fb181825174db3eed94125eea308d4b16cc652ec9adab972",

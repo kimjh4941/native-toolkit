@@ -12,8 +12,9 @@
 //  sample's `Panels`). The rows of Notification and the app's state, focus and Notification Center
 //  (`CApiNotificationCenter.swift`) came with TB-6, the share rows and the picker (`CApiSharePicker`) with TB-7 (Copy
 //  waited for, and the picker's buttons named on a failure, since the 26 VM runs). Every press into an alert, a panel or
-//  the picker waits first until what it presses has settled (`waitSettled`, since the 15 VM's CD1), and the suppression
-//  checkbox is read back on. Test classes use only what is here (closed source rule, UI test design 6.1).
+//  the picker waits first until the element it presses has settled (`waitSettled`, since the 15 VM's CD1; the element
+//  itself and a monotonic limit since that fix's review), and the suppression checkbox is read back on. Test classes
+//  use only what is here (closed source rule, UI test design 6.1).
 //
 
 import AppKit
@@ -72,6 +73,21 @@ struct CApiResult: Equatable {
         let digits = value[value.index(after: value.startIndex)..<space]
         guard !digits.isEmpty, digits.allSatisfy({ $0.isASCII && $0.isNumber }), let number = Int(digits) else { return nil }
         return CApiResult(number: number, text: String(value[value.index(after: space)...]))
+    }
+}
+
+/// The limit of every wait in this file that reads until something holds (CD1 review v1 B-2 and its review A): on a
+/// monotonic clock (`systemUptime`) started before the first read, and checked after each read, before that read is
+/// taken as a success, so a read that ends at or after the limit never counts, whatever it saw.
+struct ReadLimit {
+    private let started = ProcessInfo.processInfo.systemUptime
+
+    /// Seconds since the limit started.
+    var elapsed: TimeInterval { ProcessInfo.processInfo.systemUptime - started }
+
+    /// Throws `error` once `seconds` have passed since the start.
+    func check(_ seconds: TimeInterval, _ error: @autoclosure () -> CApiUITestError) throws {
+        guard elapsed < seconds else { throw error() }
     }
 }
 
@@ -335,36 +351,37 @@ final class CApiApp {
     /// `settleTimeout` (CD3's settled icon, for every press into an alert, a panel or the picker: in the 15 VM, CD1
     /// pressed the suppression checkbox 0.1 s after the alert was found, while it was still appearing, and the press did
     /// nothing, twice). No fixed wait. Without `drawn`, only the frame (a popover whose content may still load).
+    /// `element` is the one the press hits, not what holds it (CD1 review v1 B-1). The limit is a `ReadLimit`: a read
+    /// that ends at or after it never counts as settled (CD1 review v1 B-2).
     func waitSettled(_ element: XCUIElement, name: String, step: StepCode, drawn: Bool = true) throws {
         func read() -> (frame: CGRect, image: Data?) {
             (element.frame, drawn ? element.screenshot().pngRepresentation : nil)
         }
-        let deadline = Date(timeIntervalSinceNow: Self.settleTimeout)
+        let limit = ReadLimit()
         var last = read()
         while true {
             Thread.sleep(forTimeInterval: Self.settleInterval)
             let next = read()
+            try limit.check(Self.settleTimeout, CApiUITestError(step, "\(name) did not settle in \(Self.settleTimeout)s"))
             if next.frame == last.frame, next.image == last.image, next.frame.width > 0, next.frame.height > 0 {
                 try session.checkInterruption()
                 return
-            }
-            guard Date() < deadline else {
-                throw CApiUITestError(step, "\(name) did not settle in \(Self.settleTimeout)s")
             }
             try session.checkInterruption()
             last = next
         }
     }
 
+    /// Reads `condition` until it holds, within `timeout` (a `ReadLimit`: a read that ends at or after the limit
+    /// never counts, even when it holds).
     func waitUntil(_ what: String, timeout: TimeInterval, step: StepCode, _ condition: () throws -> Bool) throws {
-        let deadline = Date(timeIntervalSinceNow: timeout)
+        let limit = ReadLimit()
         while true {
-            if try condition() {
+            let holds = try condition()
+            try limit.check(timeout, CApiUITestError(step, "\(what) did not happen in \(timeout)s"))
+            if holds {
                 try session.checkInterruption()
                 return
-            }
-            guard Date() < deadline else {
-                throw CApiUITestError(step, "\(what) did not happen in \(timeout)s")
             }
             Thread.sleep(forTimeInterval: 0.1)
             try session.checkInterruption()
@@ -397,23 +414,28 @@ final class CApiApp {
         try session.checkInterruption()
     }
 
-    /// The sample's `checkBeforePress`: returns once the verdict is clear, throws at the sample's limits.
+    /// The sample's `checkBeforePress`: returns once the verdict is clear, throws at the sample's limits. The limits
+    /// are a `ReadLimit`: a clear verdict counts only when its read ended before the limit of the overlay being waited
+    /// out, or, on the first read, before the longer of the two limits (CD1 review v1 B-2 and its review A).
     func checkBeforePress(_ element: XCUIElement, _ target: PressTarget, name: String) throws {
-        let start = Date()
+        let limit = ReadLimit()
+        var waitingOut: (seconds: TimeInterval, error: CApiUITestError)?
         while true {
             let verdict = try overlayVerdict(element, target, name: name)
-            let waited = Date().timeIntervalSince(start)
             switch verdict {
             case .clear:
+                try limit.check(waitingOut?.seconds ?? max(Self.overlayTimeout, Self.notificationOverlayTimeout),
+                                waitingOut?.error ?? CApiUITestError(.overlay, "the check before pressing \(name) took too long"))
                 return
             case .notificationCenter:
-                guard waited < Self.notificationOverlayTimeout else {
-                    throw CApiUITestError(.notificationOverlay, "a Notification Center window stayed over \(name)")
-                }
+                waitingOut = (Self.notificationOverlayTimeout,
+                              CApiUITestError(.notificationOverlay, "a Notification Center window stayed over \(name)"))
             case .blocked, .noWindow:
-                guard waited < Self.overlayTimeout else {
-                    throw CApiUITestError(.overlay, "\(name) is covered by another owner's window or no window takes the click (\(verdict))")
-                }
+                waitingOut = (Self.overlayTimeout,
+                              CApiUITestError(.overlay, "\(name) is covered by another owner's window or no window takes the click (\(verdict))"))
+            }
+            if let waitingOut {
+                try limit.check(waitingOut.seconds, waitingOut.error)
             }
             Thread.sleep(forTimeInterval: 0.2)
         }
@@ -482,25 +504,27 @@ struct CApiAlert {
 
     var isShown: Bool { query.count > 0 }
 
-    /// The one alert, once it has settled (`CApiApp.waitSettled`): read before every press into it.
-    private func settled() throws -> XCUIElement {
+    /// The one element of the one alert that a press is about to hit (`name`, found by `elements` in the alert), once
+    /// that element has settled (`CApiApp.waitSettled`, CD1 review v1 B-1: the element pressed, as for the panels and
+    /// the picker, not the whole alert): read before every press into the alert.
+    private func settled(_ name: String, _ elements: (XCUIElement) -> XCUIElementQuery) throws -> XCUIElement {
         let alert = try app.exactlyOne(query, "alert \(title)", step: .alert)
-        try app.waitSettled(alert, name: "the alert \(title)", step: .alert)
-        return alert
+        let element = try app.exactlyOne(elements(alert), name, step: .alert)
+        try app.waitSettled(element, name: "\(name) of the alert \(title)", step: .alert)
+        return element
     }
 
     /// The n-th button added to the alert (1-based; `action-button-<n>`).
     func press(button number: Int) throws {
-        let alert = try settled()
-        let button = try app.exactlyOne(alert.buttons.matching(identifier: "action-button-\(number)"), "action-button-\(number)", step: .alert)
+        let button = try settled("action-button-\(number)") { $0.buttons.matching(identifier: "action-button-\(number)") }
         try app.guardedClick(button, .appWindow, name: "action-button-\(number)")
     }
 
     /// A button of the alert by its title (the host's own alert has no numbered identifiers to rely on).
     func press(titled buttonTitle: String) throws {
-        let alert = try settled()
-        let button = try app.exactlyOne(alert.buttons.matching(NSPredicate(format: "title == %@ OR label == %@", buttonTitle, buttonTitle)),
-                                        buttonTitle, step: .alert)
+        let button = try settled(buttonTitle) {
+            $0.buttons.matching(NSPredicate(format: "title == %@ OR label == %@", buttonTitle, buttonTitle))
+        }
         try app.guardedClick(button, .appWindow, name: buttonTitle)
     }
 
@@ -510,8 +534,7 @@ struct CApiAlert {
     /// The suppression checkbox (Apple's spelling `supression-checkbox`): off before the press, and read back on after it
     /// within `suppressionTimeout` (the 15 VM's CD1: a press while the alert was appearing left it off).
     func checkSuppression() throws {
-        let alert = try settled()
-        let box = try app.exactlyOne(alert.checkBoxes.matching(identifier: CApiSystemLabels.alertSuppressionCheckbox), "suppression checkbox", step: .alert)
+        let box = try settled("suppression checkbox") { $0.checkBoxes.matching(identifier: CApiSystemLabels.alertSuppressionCheckbox) }
         let before = Self.checkboxValue(box)
         guard before == 0 else {
             throw CApiUITestError(.alert, "the suppression checkbox is not off before its press: \(before.map { "\($0)" } ?? "unreadable")")
@@ -538,8 +561,7 @@ struct CApiAlert {
     }
 
     func pressHelp() throws {
-        let alert = try settled()
-        let help = try app.exactlyOne(alert.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.help)), "help button", step: .alert)
+        let help = try settled("help button") { $0.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.help)) }
         try app.guardedClick(help, .appWindow, name: "help button")
     }
 
@@ -549,19 +571,18 @@ struct CApiAlert {
 
     /// The icon's screenshot once it is drawn: read again until two reads in a row are the same image, within
     /// `iconSettleTimeout` (the VM runs: right after `waitShown` the alert was still appearing, and its image was not the
-    /// icon yet; read once it had settled, the colour and the size passed). No fixed wait.
+    /// icon yet; read once it had settled, the colour and the size passed). No fixed wait. The limit is a `ReadLimit`:
+    /// a read that ends at or after it never counts as settled.
     private func settledIcon(_ image: XCUIElement) throws -> NSImage {
-        let deadline = Date(timeIntervalSinceNow: Self.iconSettleTimeout)
+        let limit = ReadLimit()
         var last = image.screenshot()
         while true {
             Thread.sleep(forTimeInterval: Self.iconSettleInterval)
             let next = image.screenshot()
+            try limit.check(Self.iconSettleTimeout, CApiUITestError(.alert, "the alert's icon did not settle in \(Self.iconSettleTimeout)s"))
             if next.pngRepresentation == last.pngRepresentation {
                 try app.session.checkInterruption()
                 return next.image
-            }
-            guard Date() < deadline else {
-                throw CApiUITestError(.alert, "the alert's icon did not settle in \(Self.iconSettleTimeout)s")
             }
             last = next
         }
@@ -752,13 +773,16 @@ struct CApiSharePicker {
     /// How long the picker may take to list Copy (the 26 VM: once in two runs Copy was not there when first looked for).
     static let copyTimeout: TimeInterval = 5
 
+    /// Copy is looked for within `copyTimeout`, a `ReadLimit`: a read that ends at or after the limit never counts as
+    /// finding it.
     func copy(_ clipboard: ClipboardToken) throws {
+        let limit = ReadLimit()
         var picker = try app.exactlyOne(popovers, "share picker", step: .picker)
-        let deadline = Date(timeIntervalSinceNow: Self.copyTimeout)
-        while picker.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.copy)).count == 0 {
-            guard Date() < deadline else {
-                throw CApiUITestError(.copyMissing, "the share picker has no Copy after \(Self.copyTimeout)s; its buttons: \(buttonsSeen(picker))")
-            }
+        while true {
+            let listed = picker.buttons.matching(NSPredicate(format: "label IN %@", CApiSystemLabels.copy)).count > 0
+            try limit.check(Self.copyTimeout,
+                            CApiUITestError(.copyMissing, "the share picker has no Copy after \(Self.copyTimeout)s; its buttons: \(buttonsSeen(picker))"))
+            if listed { break }
             Thread.sleep(forTimeInterval: 0.2)
             picker = try app.exactlyOne(popovers, "share picker", step: .picker)
         }
