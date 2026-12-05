@@ -702,7 +702,11 @@ class TwoVMs(unittest.TestCase):
                       "  vm_nc_drop_other_apps\n  vm_restart_notification_ui\n", prepare)
         drop = function_body(text, "vm_nc_drop_other_apps")
         self.assertIn("delete from record where app_id in (select app_id from app where identifier != '${APP_ID}');", drop)
-        self.assertIn('[[ "${left}" == 0 ]] || {', drop)
+        # R-10 (upgrade implementation review A1): through the one helper that stops the daemons first, and checked.
+        self.assertIn('vm_nc_db_delete "prepare" \\\n', drop)
+        self.assertIn("select count(*) from record r join app a on r.app_id = a.app_id where a.identifier != '${APP_ID}';", drop)
+        self.assertIn('|| { echo "NTK-VM prepare failed (notification records of other apps)"; exit 1; }', drop)
+        self.assertNotIn("sqlite3", drop)
         # The run's app (TB-6): the sample's is the sample's id, as before the profiles; the capi's is its UI test app.
         vm = function_body(text, "in_vm_main")
         self.assertIn('APP_NAME=MacLibraryExample; APP_ID="${SAMPLE_ID}";', vm)
@@ -3278,7 +3282,9 @@ class CApiUIProfile(unittest.TestCase):
     # for one change of the sample's own: NotificationRules pinned again in TRUSTED_FILES (the closing root of 15, N22;
     # nothing else of the sample's values moved). Taken again on 2026-12-05 for the upgrade test (its design UG-12): the
     # new SCRIPT_ONLY_CLASSES, UpgradeUITests in CLASS_MINIMUMS and UC2 and UC2b in OS_ONLY_TESTS, nothing else.
-    SAMPLE_DIGEST = "2fe6777d1de53b016d937b5ca46ffeab00b7eb54cb56875d254f3b65d94c9dad"
+    # Taken again on 2026-12-06 for the upgrade test's implementation review: LegacySampleApp and NotificationScreen
+    # pinned again in TRUSTED_FILES, nothing else.
+    SAMPLE_DIGEST = "efa6ebc01ce4c7f14fc0281360f011dace0590702734a76212673ab822fd1d6b"
     CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
     CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
 
@@ -4481,6 +4487,29 @@ class UpgradeCopiesAndFramework(unittest.TestCase):
         self.assertFalse(r.upgrade_copies_passed([{"mark": "0" * 12, "where": "outside"}]))
         self.assertFalse(r.upgrade_copies_passed([{"mark": "0" * 12, "where": "runFolder"}]))
 
+    def test_the_registered_copies_at_or_under_a_root(self):
+        """A3: what an upgrade run's unregistering checks (the place, or a whole run folder), either profile's ids."""
+        ids = {r.SAMPLE_BUNDLE_ID, r.RUNNER_BUNDLE_ID}
+        self.assertEqual(r.registered_under(LSDUMP_UPGRADE, ids, UPGRADE_PLACE), [UPGRADE_PLACE])
+        self.assertEqual(r.registered_under(LSDUMP_UPGRADE, ids, UPGRADE_RUN),
+                         [UPGRADE_PLACE, UPGRADE_RUN + "/dd-ui/Build/Products/Debug/MacLibraryExample.app",
+                          UPGRADE_RUN + "/dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app"])
+        self.assertEqual(r.registered_under(LSDUMP_UPGRADE, {r.SAMPLE_BUNDLE_ID}, UPGRADE_RUN + "/dd-ui"),
+                         [UPGRADE_RUN + "/dd-ui/Build/Products/Debug/MacLibraryExample.app"])
+        # A folder whose name only begins like the root is not under it.
+        self.assertEqual(r.registered_under(LSDUMP_UPGRADE, ids, UPGRADE_RUN[:-1]), [])
+        self.assertEqual(r.registered_under(LSDUMP_UPGRADE, ids, "/private/var/folders/T/ntk-test-mac.old"),
+                         ["/private/var/folders/T/ntk-test-mac.old/install/MacLibraryExample.app"])
+        with tempfile.TemporaryDirectory() as d:
+            dump = pathlib.Path(d) / "dump.txt"
+            capi = lsdump([(UPGRADE_RUN + "/dd-ui/X.app", r.CAPI_PROFILE["SAMPLE_BUNDLE_ID"]),
+                           (UPGRADE_RUN + "/dd-ui/Y.app", "com.apple.other")])
+            dump.write_text(LSDUMP_UPGRADE + "-" * 64 + "\n" + capi)
+            self.assertEqual(run_cli("registered-under", "--dump", dump, "--root", UPGRADE_RUN), (0, "4\n", ""))
+            code, out, _ = run_cli("registered-under", "--dump", dump, "--root", UPGRADE_PLACE, "--paths")
+            self.assertEqual((code, out), (0, UPGRADE_PLACE + "\n"))
+            self.assertEqual(run_cli("registered-under", "--dump", dump, "--root", "relative")[0], 1)
+
     def test_the_copies_command(self):
         with tempfile.TemporaryDirectory(prefix="Jane Doe ") as d:
             d = pathlib.Path(d)
@@ -4619,29 +4648,331 @@ class UpgradeShell(unittest.TestCase):
     def test_a_stopped_run_restores_before_the_finish_and_the_next_clean_restores_first(self):
         on_exit = function_body(self.text, "on_exit")
         self.assertLess(on_exit.index('vm_op upgrade-restore "${RUN_ID}"'), on_exit.index('vm_op finish "${RUN_ID}"'))
+        # A2: only a run past its clean puts anything back on its exit.
+        self.assertIn('if [[ "${UPGRADE}" == 1 && "${UPGRADE_STARTED}" == 1 && "${UPGRADE_RESTORED}" != 1 ]]; then', on_exit)
         run = function_body(self.text, "run_vm_upgrade")
         self.assertLess(run.index('vm_op upgrade-restore "${RUN_ID}"'), run.index('vm_op upgrade-json "${RUN_ID}"'))
         self.assertLess(run.index('vm_op upgrade-json "${RUN_ID}"'), run.index('vm_op finish "${RUN_ID}"'))
+        # A1: the count of the re-creations starts before the clean; A2: a failed clean stops the run, then it started.
+        begin, clean_call = run.index('vm_op upgrade-begin "${RUN_ID}"'), run.index('rc=0; vm_op clean "${RUN_ID}" > "${out}" || rc=$?')
+        self.assertLess(begin, clean_call)
+        stop = run.index('[[ "${rc}" == 0 ]] || fail "the VM\'s clean could not put back a stopped upgrade run')
+        self.assertLess(clean_call, stop)
+        self.assertLess(stop, run.index("UPGRADE_STARTED=1"))
+        self.assertLess(run.index("UPGRADE_STARTED=1"), run.index('vm_op prepare "${RUN_ID}"'))
+        self.assertNotIn('vm_op clean "${RUN_ID}" |', run)
+        # A3: a failed finish fails the run.
+        self.assertIn('vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" > "${PRIVATE}/finish.out" || finished=$?', run)
+        self.assertLess(run.index("runner summary --plan"), run.index('if [[ "${finished}" != 0 ]]; then'))
+        self.assertIn("UPGRADE_STARTED=0", function_body(self.text, "main"))
         clean = function_body(self.text, "vm_clean")
-        self.assertLess(clean.index('if [[ -f "${STATE}/upgrade-active" ]]; then'), clean.index('for folder in "${RUNS}"/*; do'))
-        self.assertIn('${RUN_ID_PATTERN}', clean[clean.index("upgrade-active"):])
+        self.assertLess(clean.index('if [[ -e "${STATE}/upgrade-active" || -L "${STATE}/upgrade-active" ]]; then'),
+                        clean.index('for folder in "${RUNS}"/*; do'))
+        self.assertIn("vm_upgrade_recover_left || {", clean)
+        self.assertIn("exit 1; }", clean[clean.index("vm_upgrade_recover_left"):])
+        self.assertIn('${RUN_ID_PATTERN}', function_body(self.text, "vm_upgrade_recover_left"))
+        self.assertIn("upgrade-begin) vm_upgrade_begin ;;", function_body(self.text, "in_vm_main"))
         group = function_body(self.text, "vm_upgrade_group")
-        self.assertLess(group.index('"${STATE}/upgrade-active"'), group.index("if vm_upgrade_reset; then"))
+        self.assertLess(group.index("vm_upgrade_mark_active || {"), group.index("if vm_upgrade_reset; then"))
+        self.assertNotIn("upgrade-log-start", group)
         restore = function_body(self.text, "vm_upgrade_restore")
-        self.assertLess(restore.index("vm_upgrade_reset || ok=0"), restore.index('rm -f "${STATE}/upgrade-active"'))
+        self.assertLess(restore.index("vm_upgrade_reset || ok=0"), restore.index('rm -f "${marker}"'))
+        self.assertIn('if vm_unregister_in "${PLACE}"; then', restore)
         finish = function_body(self.text, "vm_finish")
         self.assertIn('"${PLACE}"', finish)
         self.assertIn('"${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"', finish)
+        held = finish.index('if [[ -f "${RUN_DIR}/upgrade-log-start" ]] && ! vm_unregister_in "${RUN_DIR}"; then')
+        self.assertLess(held, finish.index('rm -rf "${RUN_DIR}"'))
+        self.assertLess(finish.index('if [[ "${held}" == 1 ]]; then'), finish.index('rm -rf "${RUN_DIR}"'))
 
-    def test_the_reset_takes_the_rows_only_while_the_three_processes_are_stopped(self):
-        once = function_body(self.text, "vm_upgrade_reset_once")
-        stop, delete, kill = (once.index("killall -STOP ${procs}"), once.index("delete from app where identifier"),
-                              once.index("killall -KILL ${procs}"))
-        self.assertLess(stop, delete)
-        self.assertLess(delete, kill)
-        self.assertIn('procs="usernoted NotificationCenter usernotificationsd"', once)
-        self.assertLess(kill, once.index("sleep 5"))
-        self.assertLess(once.index("sleep 5"), once.index("vm_upgrade_settings_gone"))
+    def test_every_deletion_of_the_notification_database_goes_through_the_one_helper(self):
+        # R-10 (A1): no sqlite3 writes outside vm_nc_db_delete; the reset and the prepare use it.
+        for line in self.text.splitlines():
+            if "sqlite3" in line and "delete from" in line:
+                self.fail(f"a deletion outside vm_nc_db_delete: {line.strip()}")
+        helper = function_body(self.text, "vm_nc_db_delete")
+        self.assertLess(helper.index("kill -STOP ${pids}"), helper.index("sqlite3 -cmd '.timeout 10000' \"${db}\" \"$2\""))
+        self.assertLess(helper.index("if ! vm_nc_held ${pids}; then"), helper.index("sqlite3 -cmd"))
+        self.assertLess(helper.index("sqlite3 -cmd"), helper.index("kill -KILL ${pids}"))
+        self.assertIn("vm_nc_db_delete \"upgrade reset\" \"delete from app where identifier = '${SAMPLE_ID}';\"",
+                      function_body(self.text, "vm_upgrade_reset_once"))
+        self.assertIn('echo "usernoted NotificationCenter usernotificationsd"', function_body(self.text, "vm_nc_daemons"))
+        self.assertNotIn("killall", function_body(self.text, "vm_upgrade_reset_once"))
+
+    # --- The real shell functions, run by bash over stand-ins (no real process, database or LaunchServices) -------
+
+    def shell(self, names, body, files=None, env=None, tools=("cat", "grep", "rm", "mkdir", "seq", "tr", "sort")):
+        """Runs the script's functions `names` and then `body` in bash with PATH and HOME one temporary folder (the
+        guard of these self-tests): the tools named are links there, `files` ({name: text}) are written there (stand-in
+        executables when their text starts with #!). Returns (code, stdout, folder)."""
+        functions = "".join(f"{name}() {{\n{function_body(self.text, name)}}}\n" for name in names)
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="ntk-shell."))
+        self.addCleanup(shutil.rmtree, folder, True)
+        system = {"cat": "/bin/cat", "grep": "/usr/bin/grep", "rm": "/bin/rm", "mkdir": "/bin/mkdir",
+                  "seq": "/usr/bin/seq", "tr": "/usr/bin/tr", "sort": "/usr/bin/sort", "mv": "/bin/mv"}
+        for tool in tools:
+            (folder / tool).symlink_to(system[tool])
+        (folder / "python3").symlink_to(sys.executable)
+        for name, text in (files or {}).items():
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+            if text.startswith("#!"):
+                path.chmod(0o755)
+        script = (f'RUN_ID_PATTERN=\'^[0-9]{{8}}T[0-9]{{6}}Z-[0-9a-f]{{6}}$\'\n'
+                  f'NC_DB="Library/Group Containers/group.com.apple.usernoted/db2/db"\n'
+                  f'vrunner() {{ python3 -I -B "{ROOT / "scripts" / "mac_ui_runner.py"}" --profile sample "$@"; }}\n'
+                  + functions + body)
+        environment = {"PATH": str(folder), "HOME": str(folder)}
+        environment.update(env or {})
+        done = subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True, env=environment, timeout=120,
+                              cwd=folder)
+        return done.returncode, done.stdout, folder
+
+    # The process table of the stand-ins: "<name> <pid> <state>" lines; kill (a function over the builtin), pgrep and
+    # ps read and write it. MODE says what goes wrong.
+    PROCESS_STUBS = {
+        "pgrep": """#!/bin/bash
+[[ "$1" == -x ]] || exit 2
+found=1
+while read -r name pid state; do [[ "$name" == "$2" ]] && { echo "$pid"; found=0; }; done < "$HOME/procs"
+exit $found
+""",
+        "ps": """#!/bin/bash
+pid="${@: -1}"
+while read -r name p state; do [[ "$p" == "$pid" ]] && { echo "$state   "; exit 0; }; done < "$HOME/procs"
+exit 1
+""",
+        "sqlite3": """#!/bin/bash
+echo "$*" >> "$HOME/sql.log"
+mode="$(cat "$HOME/mode")"
+case "$*" in
+  *"delete from"*)
+    [[ "$mode" == sqlfail ]] && exit 1
+    [[ "$mode" == newproc ]] && echo "usernoted 900 S" >> "$HOME/procs"
+    exit 0 ;;
+  *) [[ "$mode" == left ]] && echo 3 || echo 0; exit 0 ;;
+esac
+""",
+        "sleep": "#!/bin/bash\nexit 0\n",
+    }
+    KILL_FUNCTION = """kill() {
+  local sig="$1"; shift
+  local mode; mode="$(cat "$HOME/mode")"
+  echo "kill $sig $*" >> "$HOME/kill.log"
+  local name pid state out=""
+  while read -r name pid state; do
+    if [[ " $* " == *" $pid "* ]]; then
+      case "$sig" in
+        -STOP) [[ "$mode" == nostop ]] || state=T ;;
+        -CONT) state=S ;;
+        -KILL) continue ;;
+      esac
+    fi
+    out+="$name $pid $state"$'\\n'
+  done < "$HOME/procs"
+  if [[ "$sig" == -KILL && "$mode" != noback ]]; then
+    out+="usernoted 501 S"$'\\n'"NotificationCenter 502 S"$'\\n'
+  fi
+  printf '%s' "$out" > "$HOME/procs"
+}
+"""
+    DB_NAMES = ("vm_nc_daemons", "vm_nc_daemon_pids", "vm_nc_held", "vm_nc_back", "vm_nc_db_delete")
+
+    def delete(self, mode, procs, os_major=15, db=True):
+        files = dict(self.PROCESS_STUBS, procs=procs, mode=mode)
+        if db:
+            files["Library/Group Containers/group.com.apple.usernoted/db2/db"] = "x"
+        body = (f"vm_os_major() {{ echo {os_major}; }}\n" + self.KILL_FUNCTION +
+                "vm_nc_db_delete what \"delete from app where identifier = 'x';\" \"select count(*) from app;\"\n"
+                "echo \"RC=$?\"\n")
+        code, out, folder = self.shell(self.DB_NAMES, body, files)
+        self.assertEqual(code, 0, out)
+        sql = (folder / "sql.log").read_text() if (folder / "sql.log").exists() else ""
+        kills = (folder / "kill.log").read_text() if (folder / "kill.log").exists() else ""
+        return out, sql, kills
+
+    RUNNING = "usernoted 101 S\nNotificationCenter 102 S\n"
+
+    def test_the_database_is_written_only_while_the_daemons_are_shown_stopped(self):
+        """A1: the real vm_nc_db_delete over stand-in processes and sqlite3."""
+        out, sql, kills = self.delete("ok", self.RUNNING)
+        self.assertIn("RC=0", out)
+        self.assertEqual(sql.count("delete from app"), 1)
+        self.assertEqual(kills.splitlines(), ["kill -STOP 101 102", "kill -KILL 101 102"])
+        # 26: usernotificationsd is stopped with them when it runs, and may be absent.
+        out, sql, kills = self.delete("ok", self.RUNNING + "usernotificationsd 103 S\n", os_major=26)
+        self.assertIn("RC=0", out)
+        self.assertEqual(kills.splitlines()[0], "kill -STOP 101 102 103")
+        out, _, _ = self.delete("ok", self.RUNNING, os_major=26)
+        self.assertIn("RC=0", out)
+        # Not shown stopped: nothing is deleted, and they go on (CONT).
+        out, sql, kills = self.delete("nostop", self.RUNNING)
+        self.assertIn("RC=1", out)
+        self.assertIn("could not be shown stopped; nothing was deleted", out)
+        self.assertEqual(sql, "")
+        self.assertEqual(kills.splitlines(), ["kill -STOP 101 102", "kill -CONT 101 102"])
+        # A daemon that does not run cannot be stopped: nothing is deleted.
+        out, sql, kills = self.delete("ok", "NotificationCenter 102 S\n")
+        self.assertIn("RC=1", out)
+        self.assertIn("usernoted is not running; nothing was deleted", out)
+        self.assertEqual((sql, kills), ("", ""))
+        # No database: a failure, never "nothing to delete".
+        out, sql, kills = self.delete("ok", self.RUNNING, db=False)
+        self.assertIn("RC=1", out)
+        self.assertIn("no notification database", out)
+        self.assertEqual((sql, kills), ("", ""))
+        # The daemons do not come back in time (A4): a failure.
+        out, _, _ = self.delete("noback", self.RUNNING)
+        self.assertIn("RC=1", out)
+        self.assertIn("did not come back in 30 s", out)
+        # The deletion left rows, failed, or a daemon started meanwhile: a failure, after they were started again.
+        for mode, message in (("left", "the deletion left 3"), ("sqlfail", "the deletion failed"),
+                              ("newproc", "a notification daemon ran during the deletion")):
+            out, _, kills = self.delete(mode, self.RUNNING)
+            self.assertIn("RC=1", out, mode)
+            self.assertIn(message, out, mode)
+            self.assertIn("kill -KILL", kills, mode)
+
+    PLIST_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>'
+
+    def settings(self, export):
+        defaults = "#!/bin/bash\n[[ \"$1 $2\" == \"export com.apple.ncprefs\" ]] || exit 9\n" + export
+        body = ("vm_os_major() { echo 15; }\nRUN_DIR=\"$HOME\"; SAMPLE_ID=com.example.sample\n"
+                "vm_nc_has com.example.sample; echo \"HAS=$?\"\nvm_upgrade_settings_gone; echo \"GONE=$?\"\n")
+        code, out, _ = self.shell(("vm_nc_has", "vm_upgrade_settings_gone"), body, {"defaults": defaults})
+        self.assertEqual(code, 0, out)
+        return out
+
+    def test_the_15_settings_are_read_or_the_reset_fails(self):
+        """A4: on 15 a settings file that cannot be read is never "the entry is gone"."""
+        def plist(apps):
+            entries = "".join(f"<dict><key>bundle-id</key><string>{a}</string></dict>" for a in apps)
+            return f"cat > \"$3\" <<'P'\n{self.PLIST_HEAD}<key>apps</key><array>{entries}</array></dict></plist>\nP\n"
+        out = self.settings(plist(["com.apple.Tips", "com.example.sample"]))
+        self.assertIn("HAS=0", out)
+        self.assertIn("GONE=1", out)
+        self.assertIn("still hold the sample", out)
+        out = self.settings(plist(["com.apple.Tips"]))
+        self.assertIn("HAS=1", out)
+        self.assertIn("GONE=0", out)
+        out = self.settings(f"cat > \"$3\" <<'P'\n{self.PLIST_HEAD}</dict></plist>\nP\n")   # read, no entry at all
+        self.assertIn("HAS=1", out)
+        self.assertIn("GONE=0", out)
+        for broken in ("exit 1\n", "echo garbage > \"$3\"\n",
+                       f"cat > \"$3\" <<'P'\n{self.PLIST_HEAD}<key>apps</key><string>x</string></dict></plist>\nP\n"):
+            out = self.settings(broken)
+            self.assertIn("HAS=2", out, broken)
+            self.assertIn("GONE=1", out, broken)
+            self.assertIn("could not be read", out, broken)
+
+    LSREGISTER_STUB = """#!/bin/bash
+if [[ "$1" == -dump ]]; then
+  echo "identifier:   com.apple.finder"
+  echo "path:   /System/Library/CoreServices/Finder.app (0x1)"
+  while IFS= read -r line; do
+    echo "----------------------------------------------------------------------"
+    echo "identifier:   com.jonghyunkim.mac.nativetoolkit.example"
+    echo "path:   $line (0x2)"
+  done < "$HOME/registered"
+  exit 0
+fi
+if [[ "$1" == -u ]]; then
+  [[ "$(cat "$HOME/mode")" == stays ]] && exit 1
+  grep -vxF "$2" "$HOME/registered" > "$HOME/registered.new" || true
+  mv "$HOME/registered.new" "$HOME/registered"
+  exit 0
+fi
+exit 2
+"""
+    MARKER_NAMES = ("vm_unregister_in", "vm_upgrade_marker_ours", "vm_upgrade_mark_active", "vm_upgrade_recover_left",
+                    "vm_upgrade_restore")
+    THIS_RUN, LEFT_RUN = "20261206T010000Z-aaaaaa", "20261205T230000Z-bbbbbb"
+
+    def marker_run(self, body, marker=None, registered=(), mode="ok", reset=0):
+        """The marker functions with the run folders in the temporary home: runs/<id>, state/upgrade-active."""
+        files = {"lsregister": self.LSREGISTER_STUB, "mode": mode,
+                 f"runs/{self.THIS_RUN}/install/MacLibraryExample.app/Contents/Info.plist": "x",
+                 f"runs/{self.LEFT_RUN}/install/MacLibraryExample.app/Contents/Info.plist": "x"}
+        if marker is not None:
+            files["state/upgrade-active"] = marker + "\n"
+        prelude = (f'run_id={self.THIS_RUN}; STATE="$HOME/state"; RUNS="$HOME/runs"; RUN_DIR="$RUNS/{self.THIS_RUN}"\n'
+                   'LSREGISTER="$HOME/lsregister"; PLACE="$RUN_DIR/install/MacLibraryExample.app"\n'
+                   'UI_TARGET_NAME=MacLibraryExampleUITests; mkdir -p "$STATE"\n'
+                   f'vm_upgrade_reset() {{ echo RESET >> "$HOME/reset.log"; return {reset}; }}\n'
+                   'vm_upgrade_db_recreations() { echo 0; }\n'
+                   'printf "%s" "$REGISTERED" > "$HOME/registered"\n')
+        home_registered = "\n".join(registered) + ("\n" if registered else "")
+        code, out, folder = self.shell(self.MARKER_NAMES, prelude + body, files,
+                                       env={"REGISTERED": home_registered}, tools=("cat", "grep", "rm", "mkdir", "mv"))
+        marker_file = folder / "state" / "upgrade-active"
+        marker_now = marker_file.read_text().strip() if marker_file.exists() else None
+        resets = (folder / "reset.log").read_text().count("RESET") if (folder / "reset.log").exists() else 0
+        place = (folder / "runs" / self.THIS_RUN / "install" / "MacLibraryExample.app").exists()
+        left = (folder / "registered").read_text().split()
+        return code, out, marker_now, resets, place, left, folder
+
+    def test_the_restore_removes_only_its_own_marker_and_checks_the_unregistering(self):
+        """A2 and A3: the real vm_upgrade_restore over a stand-in lsregister and reset."""
+        body = "vm_upgrade_restore\n"
+        # This run's marker: put back, unregistered (checked), removed, then the marker gone.
+        code, out, marker, resets, place, left, folder = self.marker_run(
+            'printf "%s\\n" "$PLACE" > "$HOME/registered"\n' + body, marker=self.THIS_RUN)
+        self.assertEqual((code, marker, resets, place, left), (0, None, 1, False, []), out)
+        self.assertIn('"result": "passed"', out)
+        # No marker (no group ran): the same, and no marker is made.
+        code, out, marker, resets, place, left, _ = self.marker_run(body)
+        self.assertEqual((marker, resets, place), (None, 1, False), out)
+        self.assertIn('"result": "passed"', out)
+        # Another run's marker: nothing is put back, the marker is left as it is, UX-7 fails.
+        code, out, marker, resets, place, left, _ = self.marker_run(body, marker=self.LEFT_RUN)
+        self.assertEqual((marker, resets, place), (self.LEFT_RUN, 0, True), out)
+        self.assertIn('"result": "failed"', out)
+        self.assertIn("names another run; nothing was put back", out)
+        # The placed app stays registered (lsregister -u fails): UX-7 fails, the app and this run's marker stay.
+        code, out, marker, resets, place, left, _ = self.marker_run(
+            'printf "%s\\n" "$PLACE" > "$HOME/registered"\n' + body, marker=self.THIS_RUN, mode="stays")
+        self.assertEqual((marker, place, len(left)), (self.THIS_RUN, True, 1), out)
+        self.assertIn('"result": "failed"', out)
+        self.assertIn("1 registered copies stayed", out)
+        # The same with no marker yet: this run's is written for the next clean.
+        code, out, marker, _, place, _, _ = self.marker_run(
+            'printf "%s\\n" "$PLACE" > "$HOME/registered"\n' + body, mode="stays")
+        self.assertEqual((marker, place), (self.THIS_RUN, True), out)
+        # The reset failed: UX-7 fails and this run's marker stays.
+        code, out, marker, resets, _, _, _ = self.marker_run(body, marker=self.THIS_RUN, reset=1)
+        self.assertEqual((marker, resets), (self.THIS_RUN, 1), out)
+        self.assertIn('"result": "failed"', out)
+
+    def test_the_clean_recovers_a_left_run_or_keeps_its_marker(self):
+        """A2: the real vm_upgrade_recover_left (vm_clean stops the run when it fails)."""
+        body = 'vm_upgrade_recover_left; echo "RC=$?"\n'
+        left_copies = ('printf "%s\\n%s\\n" "$RUNS/' + self.LEFT_RUN + '/install/MacLibraryExample.app" '
+                       '"$RUNS/' + self.LEFT_RUN + '/dd-ui/Build/Products/Debug/MacLibraryExample.app" > "$HOME/registered"\n')
+        code, out, marker, resets, _, left, _ = self.marker_run(left_copies + body, marker=self.LEFT_RUN)
+        self.assertEqual((marker, resets, left), (None, 1, []), out)
+        self.assertIn("RC=0", out)
+        self.assertIn("restored the notification state a stopped upgrade run left", out)
+        # Its copies stay registered: nothing is put back and the marker stays.
+        code, out, marker, resets, _, left, _ = self.marker_run(left_copies + body, marker=self.LEFT_RUN, mode="stays")
+        self.assertEqual((marker, resets, len(left)), (self.LEFT_RUN, 0, 2), out)
+        self.assertIn("RC=1", out)
+        # The reset fails: the marker stays.
+        code, out, marker, resets, _, _, _ = self.marker_run(body, marker=self.LEFT_RUN, reset=1)
+        self.assertEqual((marker, resets), (self.LEFT_RUN, 1), out)
+        self.assertIn("RC=1", out)
+        # This run never writes over another run's marker.
+        code, out, marker, _, _, _, _ = self.marker_run('vm_upgrade_mark_active; echo "RC=$?"\n', marker=self.LEFT_RUN)
+        self.assertEqual(marker, self.LEFT_RUN, out)
+        self.assertIn("RC=1", out)
+        code, out, marker, _, _, _, _ = self.marker_run('vm_upgrade_mark_active; echo "RC=$?"\n')
+        self.assertEqual(marker, self.THIS_RUN, out)
+        self.assertIn("RC=0", out)
+
+    def test_the_count_of_re_creations_is_unknown_without_its_start(self):
+        body = 'RUN_DIR="$HOME"; LOGS="$HOME"\nvm_upgrade_db_recreations\n'
+        code, out, _ = self.shell(("vm_upgrade_db_recreations",), body)
+        self.assertEqual((code, out.strip()), (0, "?"))
 
     def test_the_legacy_app_is_re_signed_with_an_identifier_only_requirement(self):
         build = function_body(self.text, "vm_upgrade_legacy_build")

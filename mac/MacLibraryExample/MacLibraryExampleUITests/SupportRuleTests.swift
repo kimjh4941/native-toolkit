@@ -803,6 +803,10 @@ final class SupportRuleTests: SampleUITestCase {
         XCTAssertNotNil(timing.lateness(of: "a step", doneAt: fire.addingTimeInterval(-5.0)))
         XCTAssertNotNil(timing.lateness(of: "a step", doneAt: fire.addingTimeInterval(3)))
         XCTAssertTrue(timing.lateness(of: "a step", doneAt: fire)?.hasPrefix("NTK-PRECONDITION:upgradeTiming ") == true)
+        // The margin line the script shows (test_mac.sh takes `NTK-TIMING upgradeMargin [a-z]+ -?[0-9]+\.[0-9]`).
+        XCTAssertEqual(timing.margin(at: fire.addingTimeInterval(-7.5)), 7.5, accuracy: 0.0001)
+        XCTAssertEqual(UpgradeTiming.marginLine(label: "cancel", margin: 12.34), "NTK-TIMING upgradeMargin cancel 12.3")
+        XCTAssertEqual(UpgradeTiming.marginLine(label: "start", margin: -0.25), "NTK-TIMING upgradeMargin start -0.2")
         XCTAssertNoThrow(try timing.requireInstalled(before: Date(timeIntervalSince1970: 1_796_478_844)))
         XCTAssertThrowsError(try timing.requireInstalled(before: Date(timeIntervalSince1970: 1_796_478_843.9)))
         let late = UpgradeTiming(fireAt: 1_796_478_900, installedAt: 1_796_478_895)
@@ -829,7 +833,18 @@ final class SupportRuleTests: SampleUITestCase {
         XCTAssertEqual(LegacyResultRule.repeatedSteps([before, expected, before]), [])
         XCTAssertEqual(LegacyResultRule.repeatedSteps([before, before]), [1])
         XCTAssertEqual(LegacyResultRule.repeatedSteps([ResultLine.initial]), [0])
-        XCTAssertEqual(LegacyButton.allCases.map(\.rawValue).count, Set(LegacyButton.allCases.map(\.rawValue)).count)
+        // The halves' own tables (design 5.1, iOS K-12): no step shows the text the one before it shows, and each
+        // half's table is the one `LegacySampleApp` follows for that step (none for a 2.0.0 half).
+        for (step, table) in [(UpgradeStep.ua1, LegacySteps.ua1), (.ub1, LegacySteps.ub1), (.uc1, LegacySteps.uc1)] {
+            XCTAssertEqual(LegacyResultRule.repeatedSteps(table.map(\.expectedText)), [], step.rawValue)
+            XCTAssertEqual(LegacySteps.of(step), table, step.rawValue)
+            XCTAssertEqual(table.filter { $0.button == .scheduleCalendar }.count, 1, step.rawValue)
+            XCTAssertEqual(Array(table.prefix(LegacySteps.start.count)), LegacySteps.start, step.rawValue)
+            XCTAssertEqual(Array(table.suffix(LegacySteps.schedule.count)), LegacySteps.schedule, step.rawValue)
+        }
+        for step in UpgradeStep.allCases {
+            XCTAssertEqual(LegacySteps.of(step) != nil, step.isLegacy, step.rawValue)
+        }
     }
 
     func testCopyMarkDigestIsSHA256() {

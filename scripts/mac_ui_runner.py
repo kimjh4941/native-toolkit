@@ -207,13 +207,16 @@ FROZEN_METHODS = {
 # the closing root and the moving highlight, the probes' checks without a press, the panel column scrolled in).
 # NotificationRules pinned again on 2026-11-30 (TB-0's VM runs, N22 on 15: the closing root of 15 for a press of the
 # body, at the highlighted frame only; the C ABI's copy has the same rule).
+# LegacySampleApp and NotificationScreen pinned again on 2026-12-06 (the upgrade test's implementation review: the 1.x
+# halves' step table, the gate's skip code, the margin line, realpath(3); the shared host value wait and click time),
+# after a review of the change by a Claude subagent (zero A; recorded in the upgrade test design, chapter 16).
 BASE_FILE = "Support/SampleUITestCase.swift"
 TRUSTED_FILES = {
-    "Support/LegacySampleApp.swift": "832601b21541dad78d9e4a007cebfcce2641b61ffb8acb7477a740178f66434e",
+    "Support/LegacySampleApp.swift": "e961bec120fb6ca793e9867b6b080942e0b84b47dc4d61ed573634efa3c25633",
     "Support/NotificationCenterUI.swift": "55c676616b29226e59985fc6093ee601da74fba88f840a3c88cfebe9f24171c8",
     "Support/NotificationCleanup.swift": "0b176bdde9c83566af5d3e653a0ad4f4e73312dd9f941036bf4205033eea0840",
     "Support/NotificationRules.swift": "908dadc51fc593db59132f8a3aa2e58ce5ac9c0e74f955695b301adace75cf65",
-    "Support/NotificationScreen.swift": "43ca9a48d67ea0b2668d6a1eed489beddc8c9a98fa622808ca00fcb697fc2a4b",
+    "Support/NotificationScreen.swift": "4e2e81999bff2135bf9f4bddb8e8cd1d5bb9ba6d39b6431911f30cd3370063b4",
     "Support/OtherApps.swift": "165dfc696861f02159cc53a1fddeaacf156124a5929dd492936a524bd7bc56dc",
     "Support/Panels.swift": "04a858f6e6aae1ca4b5d4cc61bc09c2a340b7c358b686ae9f7db3d58161917e3",
     "Support/PrivacyPrompt.swift": "e552df65bbe391a0c4e5d6a003ef31c37d1847910168a300b2ea64384e01cf2c",
@@ -4781,6 +4784,23 @@ def upgrade_copies(dump_text, bundle_id, place, run_root):
     return copies
 
 
+def registered_under(dump_text, bundle_ids, root):
+    """The registered paths (`lsregister -dump`) of the bundle ids whose real path is `root` or lies under it, each
+    once, in the dump's order (the upgrade run's checked unregistering; implementation review A3)."""
+    root_real = os.path.realpath(root)
+    paths = []
+    for block in re.split(r"\n-{10,}\n", dump_text):
+        ident = re.search(r"^identifier:\s+(\S+)", block, re.M)
+        path = re.search(r"^path:\s+(.+?)(?: \(0x[0-9a-f]+\))?$", block, re.M)
+        if not ident or not path or ident.group(1) not in bundle_ids:
+            continue
+        registered = path.group(1).strip()
+        real = os.path.realpath(registered)
+        if (real == root_real or _under(real, root_real)) and registered not in paths:
+            paths.append(registered)
+    return paths
+
+
 def upgrade_copies_passed(copies):
     """UX-5: the one registered copy of the sample is the placed one."""
     return len(copies) == 1 and copies[0]["where"] == "place"
@@ -5251,6 +5271,21 @@ def cmd_upgrade_framework(args):
         print(f"  FAIL the {args.half} half's framework is not {' '.join(UPGRADE_FRAMEWORKS[args.half])}", file=sys.stderr)
     _print_record(upgrade_check_record(name, passed))
     return 0 if passed else 1
+
+
+def cmd_registered_under(args):
+    """The number of registered copies of the sample's and the C ABI's apps and runners at or under --root (with
+    --paths: their paths, one a line; the VM only, they never leave it). A run folder may hold either profile's."""
+    if not args.root.startswith("/"):
+        return _fail("--root must be an absolute path")
+    ids = {profile[name] for profile in PROFILES.values() for name in ("SAMPLE_BUNDLE_ID", "RUNNER_BUNDLE_ID")}
+    paths = registered_under(_read(args.dump), ids, args.root)
+    if args.paths:
+        for path in paths:
+            print(path)
+    else:
+        print(len(paths))
+    return 0
 
 
 def cmd_upgrade_copies(args):
@@ -6000,6 +6035,12 @@ def main(argv=None):
     p.add_argument("--run-root", required=True)
     p.add_argument("--facts")
     p.set_defaults(func=cmd_upgrade_copies)
+
+    p = sub.add_parser("registered-under")
+    p.add_argument("--dump", required=True)
+    p.add_argument("--root", required=True)
+    p.add_argument("--paths", action="store_true")
+    p.set_defaults(func=cmd_registered_under)
 
     p = sub.add_parser("upgrade-half-log")
     p.add_argument("--plan", required=True)

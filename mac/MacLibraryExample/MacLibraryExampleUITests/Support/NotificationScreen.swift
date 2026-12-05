@@ -127,10 +127,30 @@ struct NotificationScreen {
 
     /// When the last press was clicked: the start of a trigger's time.
     func lastClickTime() throws -> Date {
+        try Self.lastClickTime(of: sample)
+    }
+
+    /// When the last press of `sample` was clicked (also for the 1.x sample of the upgrade test, which has no
+    /// Notification screen of this kind).
+    static func lastClickTime(of sample: SampleApp) throws -> Date {
         guard let date = sample.lastClickAt else {
             throw SampleUITestError(.notificationState, "no click has been made")
         }
         return date
+    }
+
+    /// Waits until a value of the sample's own delegate (`notification.hostEvent` or `notification.hostPresented`,
+    /// read by `read`; `name` for the message) is `expected`. It may be `-` until then, never another value (N25).
+    func waitForHostValue(_ name: String, _ expected: String, read: () throws -> String) throws {
+        let deadline = Date().addingTimeInterval(SampleApp.elementTimeout)
+        while true {
+            let shown = try read()
+            if shown == expected { return }
+            guard shown == "-", Date() < deadline else {
+                throw SampleUITestError(.lastEvent, "\(name) is \(shown), waiting for \(expected)")
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
     }
 
     /// What is left of `total` seconds counted from `start` (at least 0.1 s, so a late check still

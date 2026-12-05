@@ -87,9 +87,10 @@ struct NotificationSampleView: View {
     /// Counts the results the screen has shown, so a test can tell a new one from a repeat.
     @State private var resultSequence = 0
     @StateObject private var eventModel = NotificationEventViewModel()
-    /// `HostNotificationLog.displayValue`, reloaded on each of its responses.
+    /// `HostNotificationLog.displayValue`, reloaded on each of its responses and read again in `onAppear` (the menu
+    /// makes this screen before a cold start's response is logged).
     @State private var hostEvent = HostNotificationLog.shared.displayValue
-    /// `HostNotificationLog.presentedValue`, reloaded with `hostEvent`.
+    /// `HostNotificationLog.presentedValue`, reloaded with `hostEvent` (also in `onAppear`).
     @State private var hostPresented = HostNotificationLog.shared.presentedValue
 
     var body: some View {

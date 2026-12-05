@@ -7,6 +7,7 @@
 //  half after the script replaced the placed app. Only `scripts/test_mac.sh --upgrade` runs them, one at a time,
 //  naming the step in `NTK_UPGRADE_STEP`; any other run skips them (and the ordinary plan excludes them as
 //  `scriptOnly`). No half calls `NotificationCleanup`: what 1.x left with the OS is what the 2.0.0 half checks.
+//  The 1.x halves press the steps of their table (`LegacySteps`), which also holds the texts they expect.
 //
 
 import XCTest
@@ -28,20 +29,20 @@ final class UpgradeUITests: SampleUITestCase {
         try UpgradeStep.ua1.enter()
         let token = try notificationToken()
         let settings = try ncSettingsToken()
-        let legacy = try startLegacy(token)
+        let legacy = try startLegacy(token, .ua1)
         let center = NotificationCenterUI(legacy.sample, token)
         try readInitialState(legacy)
         try requestPermission(legacy, center, settings)
-        try legacy.run(.showTimeInterval, expecting: "[showTimeInterval] success", quiet: false)
-        let pressed = try clickTime(legacy.sample)
+        try legacy.run(.showTimeInterval, quiet: false)
+        let pressed = try NotificationScreen.lastClickTime(of: legacy.sample)
         let root = try center.waitForRoot(.tenSeconds,
                                           timeout: NotificationScreen.timeLeft(since: pressed, total: Self.tenSecondBanner))
-        try legacy.bringToFrontAndHoverResult()
+        try legacy.hoverOnLegacyResult()
         try center.waitRootGone(root, timeout: Self.bannerGone)
-        try legacy.run(.getDelivered, expecting: "[getDelivered] count=1, ids=[\(SampleNotification.notificationId)]")
+        try legacy.run(.getDelivered)
         try legacy.scheduleCalendarInWindow()
-        try legacy.run(.getScheduled, expecting: "[getScheduled] count=1, ids=[\(SampleNotification.scheduledId)]",
-                       quiet: false)
+        try legacy.run(.getScheduled, quiet: false)
+        try legacy.expectAllStepsDone()
     }
 
     @MainActor
@@ -49,14 +50,14 @@ final class UpgradeUITests: SampleUITestCase {
         try UpgradeStep.ua2.enter()
         let timing = try upgradedTiming()
         let token = try notificationToken()
-        let (sample, screen) = try startUpgraded(printingCopy: true)
+        let (sample, screen) = try startUpgraded(timing, printingCopy: true)
         XCTAssertEqual(try screen.run(.authorizationStatus, quiet: false), ok("[authorizationStatus] authorized"))
         let delivered = try requireLegacyRequest(screen)
         XCTAssertTrue(delivered.hasExactly([SampleNotification.notificationId]), "delivered: \(delivered.ids)")
         XCTAssertEqual(try screen.run(.cancelScheduledById, quiet: false),
                        ok("[cancelScheduled] id=\(SampleNotification.scheduledId)"))
         try screen.pollList(.getScheduled, quiet: false) { $0.count == 0 }
-        try timing.requireBeforeFire("the cancel")
+        try timing.requireBeforeFire("the cancel", label: "cancel")
         XCTAssertEqual(try screen.run(.removeDeliveredById, quiet: false),
                        ok("[removeDelivered] id=\(SampleNotification.notificationId)"))
         try screen.pollList(.getDelivered, quiet: false) { $0.count == 0 }
@@ -73,13 +74,13 @@ final class UpgradeUITests: SampleUITestCase {
         try UpgradeStep.ub1.enter()
         let token = try notificationToken()
         let settings = try ncSettingsToken()
-        let legacy = try startLegacy(token)
+        let legacy = try startLegacy(token, .ub1)
         let center = NotificationCenterUI(legacy.sample, token)
         try readInitialState(legacy)
         try requestPermission(legacy, center, settings)
         try legacy.scheduleCalendarInWindow()
-        try legacy.run(.getScheduled, expecting: "[getScheduled] count=1, ids=[\(SampleNotification.scheduledId)]",
-                       quiet: false)
+        try legacy.run(.getScheduled, quiet: false)
+        try legacy.expectAllStepsDone()
     }
 
     @MainActor
@@ -88,12 +89,12 @@ final class UpgradeUITests: SampleUITestCase {
         let timing = try upgradedTiming()
         let token = try notificationToken()
         let coldToken = try coldStartToken()
-        let (sample, screen) = try startUpgraded(printingCopy: false)
+        let (sample, screen) = try startUpgraded(timing, printingCopy: false)
         let first = try sample.launchCopy()
         XCTAssertEqual(first, try UpgradeStep.expectedCopy(), "the 2.0.0 sample is not the placed copy")
-        _ = try requireLegacyRequest(screen)
+        try requireLegacyRequest(screen)
         let stopped = try sample.terminateForColdStart(coldToken)
-        try timing.requireBeforeFire("the stop", now: stopped)
+        try timing.requireBeforeFire("the stop", label: "stop", now: stopped)
         let center = NotificationCenterUI(sample, token)
         let root = try center.waitForRoot(.scheduledCalendar, timeout: Self.left(until: timing.rootDeadline))
         try center.clickBody(root, sampleIs: .notRunning)
@@ -104,7 +105,7 @@ final class UpgradeUITests: SampleUITestCase {
         XCTAssertEqual(woken, first, "the woken sample is another copy")
         XCTAssertEqual(try sample.notificationSetup(), Self.setupText)
         let response = "#1 notificationId=\(SampleNotification.scheduledId) actionId=\(ExpectedEvent.defaultAction)"
-        try waitForHostValue("the responses", response) { try sample.hostEvent() }
+        try screen.waitForHostValue("the responses", response) { try sample.hostEvent() }
         try screen.expectDelivered(librarySequence: 0, hostEvent: response, hostPresented: "-", at: "after the wake")
         XCTAssertEqual(try sample.lastEventLaunch(), "-")
         try screen.expectNoFurtherDelivery(librarySequence: 0, hostEvent: response, hostPresented: "-")
@@ -117,23 +118,23 @@ final class UpgradeUITests: SampleUITestCase {
         try UpgradeStep.uc1.enter()
         let token = try notificationToken()
         let settings = try ncSettingsToken()
-        let legacy = try startLegacy(token)
+        let legacy = try startLegacy(token, .uc1)
         let center = NotificationCenterUI(legacy.sample, token)
         try readInitialState(legacy)
         try requestPermission(legacy, center, settings)
 
         // The control: no category at the start (the reset removed the one 2.0.0 registers in the ordinary runs).
-        try legacy.run(.showImmediate, expecting: "[showImmediate] success", quiet: false)
+        try legacy.run(.showImmediate, quiet: false)
         let immediate = try center.waitForRoot(.immediate, timeout: SampleApp.elementTimeout)
         try center.expectNoOptions(immediate, for: 2, sampleIs: .foreground)
-        try legacy.bringToFrontAndHoverResult()
+        try legacy.hoverOnLegacyResult()
         try center.waitRootGone(immediate, timeout: Self.bannerGone)
-        try legacy.run(.removeAllDelivered, expecting: "[removeAllDelivered] called")
+        try legacy.run(.removeAllDelivered)
 
         // The 1.x category works under 1.x.
-        try legacy.run(.registerCategory, expecting: SampleNotification.registeredText)
-        try legacy.run(.showTimeInterval, expecting: "[showTimeInterval] success", quiet: false)
-        let pressed = try clickTime(legacy.sample)
+        try legacy.run(.registerCategory)
+        try legacy.run(.showTimeInterval, quiet: false)
+        let pressed = try NotificationScreen.lastClickTime(of: legacy.sample)
         let root = try center.waitForRoot(.tenSeconds,
                                           timeout: NotificationScreen.timeLeft(since: pressed, total: Self.tenSecondBanner))
         try center.openOptions(root, sampleIs: .foreground)
@@ -141,13 +142,13 @@ final class UpgradeUITests: SampleUITestCase {
         XCTAssertEqual(try center.menuItemCount(SampleNotification.replyTitle), 1)
         try center.checkMenuItemWithoutPressing(SampleNotification.replyTitle, of: root, sampleIs: .foreground)
         try center.escapeMenu(of: root, anyItemTitle: SampleNotification.openTitle)
-        try legacy.bringToFrontAndHoverResult()
+        try legacy.hoverOnLegacyResult()
         try center.waitRootGone(root, timeout: Self.bannerGone)
-        try legacy.run(.removeAllDelivered, expecting: "[removeAllDelivered] called")
+        try legacy.run(.removeAllDelivered)
 
         try legacy.scheduleCalendarInWindow()
-        try legacy.run(.getScheduled, expecting: "[getScheduled] count=1, ids=[\(SampleNotification.scheduledId)]",
-                       quiet: false)
+        try legacy.run(.getScheduled, quiet: false)
+        try legacy.expectAllStepsDone()
     }
 
     /// macOS 15: the reply through the 1.x category (UG-9).
@@ -174,16 +175,9 @@ final class UpgradeUITests: SampleUITestCase {
         max(0.1, deadline.timeIntervalSinceNow)
     }
 
-    private func clickTime(_ sample: SampleApp) throws -> Date {
-        guard let date = sample.lastClickAt else {
-            throw SampleUITestError(.notificationState, "the press has no time")
-        }
-        return date
-    }
-
     /// The 1.x half's start: launch, the running copy is the placed one, the Notification screen by its card.
-    private func startLegacy(_ token: NotificationToken) throws -> LegacySampleApp {
-        let legacy = LegacySampleApp(try launchSample(), token)
+    private func startLegacy(_ token: NotificationToken, _ step: UpgradeStep) throws -> LegacySampleApp {
+        let legacy = try LegacySampleApp(try launchSample(), token, step: step)
         try legacy.expectPlacedCopy(try UpgradeStep.expectedCopy())
         try legacy.openNotificationScreen()
         return legacy
@@ -191,15 +185,15 @@ final class UpgradeUITests: SampleUITestCase {
 
     /// The start the reset must have left (UG-10): not determined, nothing scheduled, nothing shown.
     private func readInitialState(_ legacy: LegacySampleApp) throws {
-        try legacy.run(.authorizationStatus, expecting: "[authorizationStatus] notDetermined")
-        try legacy.run(.getScheduled, expecting: "[getScheduled] count=0, ids=[]")
-        try legacy.run(.getDelivered, expecting: "[getDelivered] count=0, ids=[]")
+        try legacy.run(.authorizationStatus)
+        try legacy.run(.getScheduled)
+        try legacy.run(.getDelivered)
     }
 
     /// 1.x RequestPermission, answered Allow in the prompt (as NP1).
     private func requestPermission(_ legacy: LegacySampleApp, _ center: NotificationCenterUI,
                                    _ settings: NCSettingsToken) throws {
-        try legacy.run(.requestPermission, expecting: "[requestPermission] granted") {
+        try legacy.run(.requestPermission) {
             let prompt = try center.waitForPermissionPrompt(settings, timeout: Self.promptTimeout)
             try center.answerPermissionPrompt(prompt, allow: true, settings)
         }
@@ -213,9 +207,10 @@ final class UpgradeUITests: SampleUITestCase {
         return timing
     }
 
-    /// The 2.0.0 half's start: launch, the Notification screen, the library's setup, nothing delivered yet, and
-    /// (unless the half prints the woken copy instead) the running copy printed and checked.
-    private func startUpgraded(printingCopy: Bool) throws -> (SampleApp, NotificationScreen) {
+    /// The 2.0.0 half's start: launch, the Notification screen, the library's setup, (unless the half prints the woken
+    /// copy instead) the running copy printed and checked, the start still before the fire (else a late start would
+    /// look like a delivery), and nothing delivered yet.
+    private func startUpgraded(_ timing: UpgradeTiming, printingCopy: Bool) throws -> (SampleApp, NotificationScreen) {
         let sample = try launchSample()
         try sample.open(.notification)
         let screen = NotificationScreen(sample)
@@ -225,6 +220,7 @@ final class UpgradeUITests: SampleUITestCase {
             UpgradeStep.printRunningCopy(copy)
             XCTAssertEqual(copy, try UpgradeStep.expectedCopy(), "the 2.0.0 sample is not the placed copy")
         }
+        try timing.requireBeforeFire("the start", label: "start")
         try screen.expectDelivered(librarySequence: 0, hostEvent: "-", hostPresented: "-", at: "the start")
         return (sample, screen)
     }
@@ -245,47 +241,42 @@ final class UpgradeUITests: SampleUITestCase {
     }
 
     /// UC2 and UC2b: 2.0.0 in front when the 1.x request fires; the delegate set before is asked to present it, and
-    /// the 1.x category's item reaches that delegate.
+    /// the 1.x category's item reaches that delegate. Before Open (UC2b) Finder is put in front, as N23, so that the
+    /// sample in front afterwards is Open's doing; the reply (UC2) is pressed with the sample in front, and the sample
+    /// is activated again after Return (the reply field takes the focus).
     @MainActor
     private func upgradedInFront(choosing title: String, actionId: String) throws {
         let timing = try upgradedTiming()
         let token = try notificationToken()
-        let (sample, screen) = try startUpgraded(printingCopy: true)
+        let (sample, screen) = try startUpgraded(timing, printingCopy: true)
         XCTAssertEqual(try screen.run(.authorizationStatus, quiet: false), ok("[authorizationStatus] authorized"))
-        _ = try requireLegacyRequest(screen)
-        try timing.requireBeforeFire("the reads")
+        try requireLegacyRequest(screen)
+        try timing.requireBeforeFire("the reads", label: "reads")
         let center = NotificationCenterUI(sample, token)
         let root = try center.waitForRoot(.scheduledCalendar, timeout: Self.left(until: timing.rootDeadline))
         let presented = "#1 notificationIds=\(SampleNotification.scheduledId)"
-        try waitForHostValue("the presented notifications", presented) { try sample.hostPresented() }
-        try center.openOptions(root, sampleIs: .foreground)
+        try screen.waitForHostValue("the presented notifications", presented) { try sample.hostPresented() }
+        let opens = actionId == SampleNotification.openAction
+        if opens {
+            try FinderFront(token).bringToFront(behind: sample)
+        }
+        let state: SampleStateAtPress = opens ? .background : .foreground
+        try center.openOptions(root, sampleIs: state)
         XCTAssertEqual(try center.menuItemCount(SampleNotification.openTitle), 1)
         XCTAssertEqual(try center.menuItemCount(SampleNotification.replyTitle), 1)
-        try center.choose(title, of: root, sampleIs: .foreground)
-        if actionId == SampleNotification.replyAction {
+        try center.choose(title, of: root, sampleIs: state)
+        if opens {
+            try sample.waitForState(.runningForeground, timeout: SampleApp.elementTimeout, step: .notificationState)
+            // XCUITest's state may be a stale foreground from before the press; AppKit must see it too (as N23).
+            try SampleStateAtPress.waitForSampleInFront(timeout: SampleApp.elementTimeout, after: title)
+        } else {
             try center.reply("upgraded", in: root, placeholder: SystemLabels.legacyReplyPlaceholder)
             try sample.activate()
-        } else {
-            try sample.waitForState(.runningForeground, timeout: SampleApp.elementTimeout, step: .notificationState)
-            try SampleStateAtPress.waitForSampleInFront(timeout: SampleApp.elementTimeout, after: title)
         }
         let response = "#1 notificationId=\(SampleNotification.scheduledId) actionId=\(actionId)"
-        try waitForHostValue("the responses", response) { try sample.hostEvent() }
+        try screen.waitForHostValue("the responses", response) { try sample.hostEvent() }
         try screen.expectDelivered(librarySequence: 0, hostEvent: response, hostPresented: presented, at: "after \(title)")
         XCTAssertEqual(try sample.lastEventLaunch(), "-")
         try screen.expectNoFurtherDelivery(librarySequence: 0, hostEvent: response, hostPresented: presented)
-    }
-
-    /// Waits until a value of the sample's own delegate is `expected`; it must not pass it (as N25).
-    private func waitForHostValue(_ name: String, _ expected: String, read: () throws -> String) throws {
-        let deadline = Date().addingTimeInterval(SampleApp.elementTimeout)
-        while true {
-            let shown = try read()
-            if shown == expected { return }
-            guard shown == "-", Date() < deadline else {
-                throw SampleUITestError(.lastEvent, "\(name) is \(shown), waiting for \(expected)")
-            }
-            Thread.sleep(forTimeInterval: 0.1)
-        }
     }
 }

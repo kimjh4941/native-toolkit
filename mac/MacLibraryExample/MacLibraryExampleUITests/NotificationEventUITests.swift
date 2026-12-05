@@ -187,13 +187,13 @@ final class NotificationEventUITests: SampleUITestCase {
         let presented = "#1 notificationIds=\(SampleNotification.hostNotificationId)"
         XCTAssertEqual(try screen.run(.showHostNotification, token, quiet: false), ok("[showHostNotification] success"))
         let hostRoot = try center.waitForRoot(.host, timeout: SampleApp.elementTimeout)
-        try waitForHostValue("the presented notifications", presented) { try self.sample.hostPresented() }
+        try screen.waitForHostValue("the presented notifications", presented) { try self.sample.hostPresented() }
         try center.clickBody(hostRoot, sampleIs: .foreground, rightBeforeClick: {
             try self.screen.expectDelivered(librarySequence: 1, hostEvent: "-", hostPresented: presented,
                                             at: "right before the body click of the host's notification")
         })
         let expected = "#1 notificationId=\(SampleNotification.hostNotificationId) actionId=\(ExpectedEvent.defaultAction)"
-        try waitForHostValue("the responses", expected) { try self.sample.hostEvent() }
+        try screen.waitForHostValue("the responses", expected) { try self.sample.hostEvent() }
         try screen.expectNoFurtherDelivery(librarySequence: 1, hostEvent: expected, hostPresented: presented)
         XCTAssertEqual(try sample.lastEventLaunch(), "#1 isLaunchResponse=false", "the library's event changed")
     }
@@ -224,19 +224,6 @@ final class NotificationEventUITests: SampleUITestCase {
         let launch = try sample.lastEventLaunch()
         guard launch == "-" else {
             throw SampleUITestError(.lastEvent, "an event arrived before \(press): \(launch)")
-        }
-    }
-
-    /// Waits until a value of the sample's own delegate (`name` for the message) is `expected`; it must not pass it.
-    private func waitForHostValue(_ name: String, _ expected: String, read: () throws -> String) throws {
-        let deadline = Date().addingTimeInterval(SampleApp.elementTimeout)
-        while true {
-            let shown = try read()
-            if shown == expected { return }
-            guard shown == "-", Date() < deadline else {
-                throw SampleUITestError(.lastEvent, "\(name) is \(shown), waiting for \(expected)")
-            }
-            Thread.sleep(forTimeInterval: 0.1)
         }
     }
 

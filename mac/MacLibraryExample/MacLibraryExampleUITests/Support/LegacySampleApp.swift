@@ -35,13 +35,19 @@ enum UpgradeStep: String, CaseIterable {
     static let installedAtVariable = "NTK_UPGRADE_INSTALLED_AT"
     static let expectedCopyVariable = "NTK_EXPECTED_COPY"
 
-    /// The 1.x half of its group (a `1` in its name).
-    var isLegacy: Bool { rawValue.hasSuffix("1") }
+    /// The 1.x half of its group (5.5): UA1, UB1 and UC1.
+    var isLegacy: Bool {
+        switch self {
+        case .ua1, .ub1, .uc1: return true
+        case .ua2, .ub2, .uc2, .uc2b: return false
+        }
+    }
 
-    /// Throws `XCTSkip` unless `NTK_UPGRADE_STEP` names this step exactly.
+    /// Throws `XCTSkip` unless `NTK_UPGRADE_STEP` names this step exactly. The skip carries `NTK-STEP:upgradeStep`, so
+    /// that a half the runner did not name is told from one that failed elsewhere (the runner fails the skip; UM-5).
     func enter(environment: [String: String] = ProcessInfo.processInfo.environment) throws {
         guard Self.isEntered(self, environment: environment) else {
-            throw XCTSkip("NTK-UPGRADE-STEP the runner did not name \(rawValue)")
+            throw XCTSkip("NTK-STEP:\(StepCode.upgradeStep.rawValue) the runner did not name \(rawValue)")
         }
     }
 
@@ -135,16 +141,29 @@ struct UpgradeTiming: Equatable {
     /// Until when "no banner" is watched.
     var quietDeadline: Date { fireDate.addingTimeInterval(Self.quietAfterFire) }
 
+    /// The seconds from `done` to the fire (negative after it).
+    func margin(at done: Date) -> TimeInterval {
+        TimeInterval(fireAt) - done.timeIntervalSince1970
+    }
+
     /// The verdict of a step that must end before the fire (pure, for `SupportRuleTests`): nil when `done` is more
     /// than `fireMargin` before `fireAt`, otherwise the precondition's text.
     func lateness(of what: String, doneAt done: Date) -> String? {
-        let margin = TimeInterval(fireAt) - done.timeIntervalSince1970
+        let margin = margin(at: done)
         guard margin <= Self.fireMargin else { return nil }
         return "NTK-PRECONDITION:upgradeTiming \(what) ended \(String(format: "%.1f", margin))s before the fire, not more than \(Int(Self.fireMargin))s"
     }
 
-    /// Throws the precondition `upgradeTiming` unless `what` ended more than 5 s before the fire.
-    func requireBeforeFire(_ what: String, now: Date = Date()) throws {
+    /// The line of a margin (as NC1's `NTK-TIMING`: seconds only, never a record; the script shows it on the console):
+    /// `NTK-TIMING upgradeMargin <label> <seconds>`, the label one lower-case word.
+    static func marginLine(label: String, margin: TimeInterval) -> String {
+        "NTK-TIMING upgradeMargin \(label) \(String(format: "%.1f", margin))"
+    }
+
+    /// Prints the margin of `label` and throws the precondition `upgradeTiming` unless `what` ended more than 5 s
+    /// before the fire.
+    func requireBeforeFire(_ what: String, label: String, now: Date = Date()) throws {
+        print(Self.marginLine(label: label, margin: margin(at: now)))
         if let late = lateness(of: what, doneAt: now) {
             throw SampleUITestError(.precondition, late)
         }
@@ -156,7 +175,8 @@ struct UpgradeTiming: Equatable {
         guard TimeInterval(installedAt) <= started.timeIntervalSince1970 else {
             throw SampleUITestError(.upgradeStep, "the app was placed after the half began")
         }
-        try requireBeforeFire("the replacement", now: Date(timeIntervalSince1970: TimeInterval(installedAt)))
+        try requireBeforeFire("the replacement", label: "replacement",
+                              now: Date(timeIntervalSince1970: TimeInterval(installedAt)))
     }
 }
 
@@ -210,6 +230,60 @@ enum LegacyButton: String, CaseIterable {
     case scheduleCalendar = "ScheduleCalendar(+1m)"
     case getScheduled = "GetScheduled"
     case getDelivered = "GetDelivered"
+}
+
+/// One press of a 1.x half and the body of the result text it must show.
+struct LegacyStep: Equatable {
+    let button: LegacyButton
+    let body: String
+
+    init(_ button: LegacyButton, _ body: String) {
+        self.button = button
+        self.body = body
+    }
+
+    /// The whole result text the press must show.
+    var expectedText: String { ResultLine.expected(success: true, body) }
+}
+
+/// The presses of each 1.x half in order (5.2〜5.4): the one table that the halves follow (`LegacySampleApp` takes
+/// the next step at each press and fails on another button or a step left over) and that `SupportRuleTests` checks
+/// for a step that would show the text already shown (5.1, iOS K-12).
+enum LegacySteps {
+    /// The start the reset must have left (UG-10), and the permission answered Allow (as NP1).
+    static let start: [LegacyStep] = [
+        LegacyStep(.authorizationStatus, "[authorizationStatus] notDetermined"),
+        LegacyStep(.getScheduled, "[getScheduled] count=0, ids=[]"),
+        LegacyStep(.getDelivered, "[getDelivered] count=0, ids=[]"),
+        LegacyStep(.requestPermission, "[requestPermission] granted"),
+    ]
+    /// `ScheduleCalendar(+1m)` in the seconds window, and the request read back.
+    static let schedule: [LegacyStep] = [
+        LegacyStep(.scheduleCalendar, "[scheduleCalendar] success"),
+        LegacyStep(.getScheduled, "[getScheduled] count=1, ids=[\(SampleNotification.scheduledId)]"),
+    ]
+    static let ua1: [LegacyStep] = start + [
+        LegacyStep(.showTimeInterval, "[showTimeInterval] success"),
+        LegacyStep(.getDelivered, "[getDelivered] count=1, ids=[\(SampleNotification.notificationId)]"),
+    ] + schedule
+    static let ub1: [LegacyStep] = start + schedule
+    static let uc1: [LegacyStep] = start + [
+        LegacyStep(.showImmediate, "[showImmediate] success"),
+        LegacyStep(.removeAllDelivered, "[removeAllDelivered] called"),
+        LegacyStep(.registerCategory, SampleNotification.registeredText),
+        LegacyStep(.showTimeInterval, "[showTimeInterval] success"),
+        LegacyStep(.removeAllDelivered, "[removeAllDelivered] called"),
+    ] + schedule
+
+    /// The table of a 1.x half (nil for a 2.0.0 half).
+    static func of(_ step: UpgradeStep) -> [LegacyStep]? {
+        switch step {
+        case .ua1: return ua1
+        case .ub1: return ub1
+        case .uc1: return uc1
+        case .ua2, .ub2, .uc2, .uc2b: return nil
+        }
+    }
 }
 
 // MARK: - SHA-256 (the copy mark)
@@ -276,6 +350,8 @@ final class LegacySampleApp {
 
     let sample: SampleApp
     private let app: XCUIApplication
+    /// The presses still to come, from the half's table (`LegacySteps`).
+    private var steps: [LegacyStep]
 
     /// The card of the Notification screen (its label is `<title>, <subtitle>`).
     static let notificationCardTitle = "Notification Example"
@@ -287,8 +363,13 @@ final class LegacySampleApp {
     /// The prefixes of the 2.0.0 sample's identifiers (UG-5 (3)): none may be on the 1.x screen.
     static let upgradedIdentifierPrefixes = ["menu.", "notification."]
 
-    init(_ sample: SampleApp, _ token: NotificationToken) {
+    /// The 1.x half `step` (UA1, UB1 or UC1), which drives the sample by its table.
+    init(_ sample: SampleApp, _ token: NotificationToken, step: UpgradeStep) throws {
+        guard let steps = LegacySteps.of(step) else {
+            throw SampleUITestError(.upgradeStep, "\(step.rawValue) is not a 1.x half")
+        }
         self.sample = sample
+        self.steps = steps
         app = sample.supportRoot
     }
 
@@ -311,7 +392,12 @@ final class LegacySampleApp {
         guard running.count == 1, let url = running[0].bundleURL else {
             throw SampleUITestError(.legacyApp, "expected exactly one running sample with a bundle, found \(running.count)")
         }
-        return CopyMarkDigest.copyMark(ofPath: url.resolvingSymlinksInPath().path)
+        // realpath(3), as the runner's os.path.realpath (`resolvingSymlinksInPath` also drops a leading `/private`).
+        guard let real = realpath(url.path, nil) else {
+            throw SampleUITestError(.legacyApp, "the running sample's path cannot be resolved")
+        }
+        defer { free(real) }
+        return CopyMarkDigest.copyMark(ofPath: String(cString: real))
     }
 
     /// Prints the running copy's mark and checks that it is the placed one (UG-5 (5)).
@@ -354,7 +440,7 @@ final class LegacySampleApp {
 
     /// Brings the 1.x sample to the front and moves the pointer onto its result text (F-17: a banner under the
     /// pointer does not hide itself). Not a click.
-    func bringToFrontAndHoverResult() throws {
+    func hoverOnLegacyResult() throws {
         try sample.activate()
         let element = try exactlyOne(resultQuery, "1.x result text", step: .legacyResult)
         try sample.checkWithoutPressing(element, .sampleWindow, name: "hover on the 1.x result text")
@@ -364,12 +450,31 @@ final class LegacySampleApp {
 
     // MARK: Buttons
 
-    /// Presses `button` and waits until the result text is `expected` whole (success). `afterPress` runs right after
-    /// the click (answering the permission prompt); `quiet`: the text then stays for 2 seconds.
+    /// The next step of the table, which must be a press of `button`.
+    private func nextStep(_ button: LegacyButton) throws -> LegacyStep {
+        guard let step = steps.first else {
+            throw SampleUITestError(.legacyResult, "\(button.rawValue) is past the end of the half's steps")
+        }
+        guard step.button == button else {
+            throw SampleUITestError(.legacyResult, "\(button.rawValue) where the half's steps have \(step.button.rawValue)")
+        }
+        steps.removeFirst()
+        return step
+    }
+
+    /// At the end of a 1.x half: every step of its table was pressed.
+    func expectAllStepsDone() throws {
+        guard steps.isEmpty else {
+            throw SampleUITestError(.legacyResult, "\(steps.count) steps of the half were not pressed")
+        }
+    }
+
+    /// Presses `button`, the next step of the table, and waits until the result text is the step's whole (success).
+    /// `afterPress` runs right after the click (answering the permission prompt); `quiet`: the text then stays for 2
+    /// seconds.
     @discardableResult
-    func run(_ button: LegacyButton, expecting body: String, quiet: Bool = true,
-             afterPress: (() throws -> Void)? = nil) throws -> String {
-        let expected = ResultLine.expected(success: true, body)
+    func run(_ button: LegacyButton, quiet: Bool = true, afterPress: (() throws -> Void)? = nil) throws -> String {
+        let expected = try nextStep(button).expectedText
         let before = try resultText()
         guard LegacyResultRule.canTell(before: before, expected: expected) else {
             throw SampleUITestError(.legacyResult, "\(button.rawValue) would show the text already shown; the step cannot be told apart")
@@ -396,7 +501,7 @@ final class LegacySampleApp {
     @discardableResult
     func scheduleCalendarInWindow(now: () -> Date = Date.init) throws -> Int {
         let button = LegacyButton.scheduleCalendar
-        let expected = ResultLine.expected(success: true, "[scheduleCalendar] success")
+        let expected = try nextStep(button).expectedText
         let before = try resultText()
         guard LegacyResultRule.canTell(before: before, expected: expected) else {
             throw SampleUITestError(.legacyResult, "\(button.rawValue) would show the text already shown")

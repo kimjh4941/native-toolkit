@@ -262,6 +262,7 @@ in_vm_main() {
     upgrade-group)
       case "${1:-}" in A|B|C) ;; *) echo "Error: unknown group" >&2; exit 2 ;; esac
       vm_upgrade_group "$1" ;;
+    upgrade-begin) vm_upgrade_begin ;;
     upgrade-restore) vm_upgrade_restore ;;
     upgrade-json)
       case "${1:-}" in vm|vm26) ;; *) echo "Error: unknown VM" >&2; exit 2 ;; esac
@@ -347,17 +348,11 @@ vm_clean() {  # the previous runs: their processes, the preview setting they may
     rm -f "${STATE}/privacy-original"
     echo "NTK-VM restored the paste privacy setting a stopped run left"
   fi
-  if [[ -f "${STATE}/upgrade-active" ]]; then
-    # A stopped upgrade run (UG-18): its placed app unregistered, the sample's notification state as before it (the 1.x
-    # category and the permission would change the premises of the next run, here or unity-native-plugin's).
-    local left_id
-    left_id="$(cat "${STATE}/upgrade-active")"
-    if [[ "${left_id}" =~ ${RUN_ID_PATTERN} && -e "${RUNS}/${left_id}/install/${APP_NAME}.app" ]]; then
-      "${LSREGISTER}" -u "${RUNS}/${left_id}/install/${APP_NAME}.app" > /dev/null 2>&1 || true
-    fi
-    vm_upgrade_reset || { echo "NTK-VM clean failed (the notification state a stopped upgrade run left)"; exit 1; }
-    rm -f "${STATE}/upgrade-active"
-    echo "NTK-VM restored the notification state a stopped upgrade run left"
+  if [[ -e "${STATE}/upgrade-active" || -L "${STATE}/upgrade-active" ]]; then
+    # A stopped upgrade run (UG-18): its copies unregistered, the sample's notification state as before it (the 1.x
+    # category and the permission would change the premises of the next run, here or unity-native-plugin's). When
+    # that fails, its marker and its folder stay and this run stops here, before it changes anything (A2).
+    vm_upgrade_recover_left || { echo "NTK-VM clean failed (a stopped upgrade run's state could not be put back; its marker stays)"; exit 1; }
   fi
   for folder in "${RUNS}"/*; do
     [[ -d "${folder}" && "$(basename "${folder}")" != "${current}" ]] || continue
@@ -542,16 +537,134 @@ sys.stdout.buffer.write(plistlib.dumps(d))'
 # stay in its list at the top right; with them there Notification Center put some of the sample's notifications only
 # into its list (9 of 20 without a banner; 0 of 20 once they were gone) and their list covered the panels' items
 # (D8, D10). The VM's own records of every app but the sample are removed before the run (VM only; the records are
-# synthetic system notices), then Notification Center is started again by the caller.
+# synthetic system notices), then Notification Center is started again by the caller. The removal goes through
+# vm_nc_db_delete like every deletion from usernoted's database (R-10; upgrade implementation review A1).
 vm_nc_drop_other_apps() {
-  local db="${HOME}/Library/Group Containers/group.com.apple.usernoted/db2/db" left
-  [[ -f "${db}" ]] || { echo "NTK-VM prepare failed (no notification records)"; exit 1; }
-  /usr/bin/sqlite3 "${db}" "delete from record where app_id in (select app_id from app where identifier != '${APP_ID}');" \
-    || { echo "NTK-VM prepare failed (notification records)"; exit 1; }
-  left="$(/usr/bin/sqlite3 "${db}" "select count(*) from record r join app a on r.app_id = a.app_id where a.identifier != '${APP_ID}';")"
-  [[ "${left}" == 0 ]] || { echo "NTK-VM prepare failed (${left} notification records of other apps left)"; exit 1; }
-  killall usernoted 2>/dev/null || true
+  vm_nc_db_delete "prepare" \
+    "delete from record where app_id in (select app_id from app where identifier != '${APP_ID}');" \
+    "select count(*) from record r join app a on r.app_id = a.app_id where a.identifier != '${APP_ID}';" \
+    || { echo "NTK-VM prepare failed (notification records of other apps)"; exit 1; }
   echo "NTK-VM other apps' notifications removed"
+}
+
+# usernoted's database. R-10 of the upgrade test design (13.2; implementation review A1): every deletion from it goes
+# through vm_nc_db_delete, which deletes only while usernoted, NotificationCenter and, on 26, usernotificationsd are
+# stopped (SIGSTOP) and shown stopped (ps: state T), and no other process of theirs runs; a row taken from under a
+# working usernoted made it re-create the database and lose every app's records. When that cannot be shown nothing is
+# deleted and the caller's step fails. After the deletion (and its check, read while they are still stopped) the
+# three are killed; usernoted and NotificationCenter must be back (new processes) within 30 s, or the step fails.
+NC_DB="Library/Group Containers/group.com.apple.usernoted/db2/db"
+vm_nc_daemons() {
+  if [[ "$(vm_os_major)" -ge 26 ]]; then echo "usernoted NotificationCenter usernotificationsd"; else echo "usernoted NotificationCenter"; fi
+}
+
+vm_nc_daemon_pids() {  # the pids of every process of the daemons, one a line
+  local name
+  for name in $(vm_nc_daemons); do pgrep -x "${name}" || true; done
+}
+
+vm_nc_held() {  # <pids...>: 0 when each of them runs and is stopped, and no other process of the daemons runs
+  local pid state
+  [[ $# -gt 0 ]] || return 1
+  for pid in "$@"; do
+    state="$(ps -o stat= -p "${pid}" 2>/dev/null)" || return 1
+    state="${state// /}"
+    [[ "${state}" == T* ]] || return 1
+  done
+  for pid in $(vm_nc_daemon_pids); do
+    [[ " $* " == *" ${pid} "* ]] || return 1
+  done
+}
+
+vm_nc_back() {  # <old pids...>: 0 when usernoted and NotificationCenter each run again as a new process
+  local name pids pid
+  for name in usernoted NotificationCenter; do
+    pids="$(pgrep -x "${name}" || true)"
+    [[ -n "${pids}" ]] || return 1
+    for pid in ${pids}; do
+      [[ " $* " != *" ${pid} "* ]] || return 1
+    done
+  done
+}
+
+vm_nc_db_delete() {  # <what> <deletion SQL> <check SQL that must print 0>: 0 when deleted, checked and the daemons back
+  local what="$1" db="${HOME}/${NC_DB}" name found pids="" i rc=0 left
+  if [[ ! -f "${db}" ]]; then
+    echo "NTK-VM ${what}: no notification database; nothing was deleted"
+    return 1
+  fi
+  for name in $(vm_nc_daemons); do
+    found="$(pgrep -x "${name}" || true)"
+    if [[ -z "${found}" ]]; then
+      # usernotificationsd (26) starts on demand; usernoted and NotificationCenter always run in the session.
+      [[ "${name}" == usernotificationsd ]] && continue
+      echo "NTK-VM ${what}: ${name} is not running; nothing was deleted"
+      return 1
+    fi
+    pids="${pids} $(printf '%s' "${found}" | tr '\n' ' ')"
+  done
+  # shellcheck disable=SC2086
+  kill -STOP ${pids} 2>/dev/null || true
+  for i in $(seq 1 20); do
+    # shellcheck disable=SC2086
+    vm_nc_held ${pids} && break
+    sleep 0.1
+  done
+  # shellcheck disable=SC2086
+  if ! vm_nc_held ${pids}; then
+    kill -CONT ${pids} 2>/dev/null || true
+    echo "NTK-VM ${what}: the notification daemons could not be shown stopped; nothing was deleted"
+    return 1
+  fi
+  sqlite3 -cmd '.timeout 10000' "${db}" "$2" > /dev/null 2>&1 || rc=1
+  if [[ "${rc}" == 0 ]]; then
+    left="$(sqlite3 -readonly -cmd '.timeout 10000' "${db}" "$3" 2>/dev/null)" || left=unread
+    [[ "${left}" == 0 ]] || { rc=1; echo "NTK-VM ${what}: the deletion left ${left}"; }
+  else
+    echo "NTK-VM ${what}: the deletion failed"
+  fi
+  # shellcheck disable=SC2086
+  if ! vm_nc_held ${pids}; then
+    rc=1
+    echo "NTK-VM ${what}: a notification daemon ran during the deletion"
+  fi
+  # shellcheck disable=SC2086
+  kill -KILL ${pids} 2>/dev/null || true
+  for i in $(seq 1 60); do
+    # shellcheck disable=SC2086
+    vm_nc_back ${pids} && break
+    sleep 0.5
+  done
+  # shellcheck disable=SC2086
+  if ! vm_nc_back ${pids}; then
+    echo "NTK-VM ${what}: usernoted or NotificationCenter did not come back in 30 s"
+    return 1
+  fi
+  sleep 5
+  return "${rc}"
+}
+
+# The notification settings of the VM, read only (A4 of the implementation review): 0 when they hold the entry of the
+# bundle id, 1 when they were read and do not (no entry, or none at all), 2 when they could not be read or parsed.
+# 15: com.apple.ncprefs through cfprefsd; 26: usernoted's group container (vm_nc_group has).
+vm_nc_has() {  # <bundle id>
+  local rc=0
+  if [[ "$(vm_os_major)" -ge 26 ]]; then
+    vm_nc_group has "$1" || rc=$?
+    return "${rc}"
+  fi
+  defaults export com.apple.ncprefs "${RUN_DIR}/ncprefs-read.plist" > /dev/null 2>&1 \
+    || { rm -f "${RUN_DIR}/ncprefs-read.plist"; return 2; }
+  python3 -c 'import plistlib, sys
+try:
+    d = plistlib.load(open(sys.argv[1], "rb"))
+    assert isinstance(d, dict) and isinstance(d.get("apps", []), list)
+except Exception:
+    sys.exit(2)
+sys.exit(0 if any(isinstance(a, dict) and a.get("bundle-id") == sys.argv[2] for a in d.get("apps", [])) else 1)' \
+    "${RUN_DIR}/ncprefs-read.plist" "$1" || rc=$?
+  rm -f "${RUN_DIR}/ncprefs-read.plist"
+  case "${rc}" in 0|1) return "${rc}" ;; *) return 2 ;; esac
 }
 
 vm_prepare() {
@@ -742,8 +855,20 @@ vm_finish() {
              "${DD_LEGACY}/Build/Products/Debug/${APP_NAME}.app"; do
     [[ -d "${app}" ]] && "${LSREGISTER}" -u "${app}" >/dev/null 2>&1 || true
   done
+  # An upgrade run (A3 of its implementation review): nothing of the run folder may stay registered. When something
+  # does, the folder and this run's upgrade-active marker stay, so that the next run's clean unregisters it and puts
+  # the notification state back first (or stops), and the finish fails.
+  local held=0
+  if [[ -f "${RUN_DIR}/upgrade-log-start" ]] && ! vm_unregister_in "${RUN_DIR}"; then
+    held=1
+    vm_upgrade_mark_active || true
+  fi
   rm -rf "${FX}"
   rm -f "${VM_GATE_MARKER}"
+  if [[ "${held}" == 1 ]]; then
+    echo "NTK-VM finish failed: a copy in the run folder stays registered; kept the run folder and the upgrade-active marker for the next run's clean"
+    exit 1
+  fi
   if [[ "${keep}" == 1 ]]; then
     echo "NTK-VM kept the run folder"
   else
@@ -759,7 +884,6 @@ vm_finish() {
 # from the sample's notification state removed (UG-10, R-10) and runs in one call, so that no ssh round trip eats the
 # time before the 1.x request fires (UG-6).
 UPGRADE_ALLOW="notification,ncsettings,settings,badge,clipboard,pasteprivacy,sharepicker,realservice,panels,coldstart"
-NC_DB="Library/Group Containers/group.com.apple.usernoted/db2/db"
 
 vm_upgrade_drop_settings() {  # the sample's entry gone from the notification settings (15: ncprefs; 26: the group's)
   if [[ "$(vm_os_major)" -ge 26 ]]; then
@@ -776,47 +900,33 @@ PY
   killall cfprefsd 2>/dev/null || true
 }
 
-vm_upgrade_settings_gone() {  # 0 when the settings were read and hold no entry of the sample
-  local found=0 apps
-  if [[ "$(vm_os_major)" -ge 26 ]]; then
-    vm_nc_group has "${SAMPLE_ID}" || found=$?
-    [[ "${found}" == 1 ]]
-    return
-  fi
-  apps="$(defaults read com.apple.ncprefs apps 2>/dev/null)" || apps=""
-  [[ "${apps}" != *"${SAMPLE_ID}"* ]]
+vm_upgrade_settings_gone() {  # 0 when the settings were read and hold no entry of the sample; never when unread (A4)
+  local found=0
+  vm_nc_has "${SAMPLE_ID}" || found=$?
+  case "${found}" in
+    1) return 0 ;;
+    0) echo "NTK-VM upgrade reset: the notification settings still hold the sample" ;;
+    *) echo "NTK-VM upgrade reset: the notification settings could not be read" ;;
+  esac
+  return 1
 }
 
 # One try of the start state (UQ-6 and R-10 in the design): the sample stopped; its settings entry gone; its rows gone
 # from usernoted's database (the trigger app_deleted takes its records, requests, delivered, displayed and categories
-# with them) while usernoted, NotificationCenter and (26) usernotificationsd are stopped, so that none of them writes
-# the database meanwhile (a row taken from under a working usernoted made it re-create the database); then the three
-# started again and 5 s. 0 when the settings and the database were read afterwards and hold nothing of the sample.
+# with them) through vm_nc_db_delete (only while the daemons are shown stopped; they are back after it). 0 when the
+# settings and the database were read afterwards and hold nothing of the sample: a database that is not there, a
+# settings file that cannot be read and daemons that do not come back are failures, never "reset" (A4).
 vm_upgrade_reset_once() {
-  local db="${HOME}/${NC_DB}" procs="usernoted NotificationCenter" deleted=0 left i
-  [[ "$(vm_os_major)" -lt 26 ]] || procs="usernoted NotificationCenter usernotificationsd"
+  local db="${HOME}/${NC_DB}" left
   vm_stop_sample || return 1
   vm_upgrade_drop_settings || return 1
-  # shellcheck disable=SC2086
-  killall -STOP ${procs} 2>/dev/null || true
-  if [[ ! -f "${db}" ]] || /usr/bin/sqlite3 -cmd '.timeout 10000' "${db}" \
-      "delete from app where identifier = '${SAMPLE_ID}';" > /dev/null 2>&1; then
-    deleted=1
-  fi
-  # shellcheck disable=SC2086
-  killall -KILL ${procs} 2>/dev/null || true
-  for i in $(seq 1 60); do
-    pgrep -x NotificationCenter >/dev/null && pgrep -x usernoted >/dev/null && break
-    sleep 0.5
-  done
-  sleep 5
-  [[ "${deleted}" == 1 ]] || { echo "NTK-VM upgrade reset: the sample's notification records could not be removed"; return 1; }
-  vm_upgrade_settings_gone || { echo "NTK-VM upgrade reset: the notification settings still hold the sample"; return 1; }
-  if [[ -f "${db}" ]]; then
-    left="$(/usr/bin/sqlite3 -readonly -cmd '.timeout 10000' "${db}" \
-      "select count(*) from app where identifier = '${SAMPLE_ID}';" 2>/dev/null)" || left=unread
-    [[ "${left}" == 0 ]] || { echo "NTK-VM upgrade reset: the notification records still hold the sample (${left})"; return 1; }
-  fi
+  vm_nc_db_delete "upgrade reset" "delete from app where identifier = '${SAMPLE_ID}';" \
+    "select count(*) from app where identifier = '${SAMPLE_ID}';" || return 1
+  vm_upgrade_settings_gone || return 1
+  [[ -f "${db}" ]] || { echo "NTK-VM upgrade reset: no notification database after the restart"; return 1; }
+  left="$(sqlite3 -readonly -cmd '.timeout 10000' "${db}" \
+    "select count(*) from app where identifier = '${SAMPLE_ID}';" 2>/dev/null)" || left=unread
+  [[ "${left}" == 0 ]] || { echo "NTK-VM upgrade reset: the notification records still hold the sample (${left})"; return 1; }
   return 0
 }
 
@@ -832,8 +942,13 @@ vm_upgrade_reset() {  # UG-10: the start state, up to 3 tries
   return 1
 }
 
-vm_upgrade_db_recreations() {  # R-10: how many times usernoted re-created its database since the first group, or "?"
-  [[ -f "${RUN_DIR}/upgrade-log-start" ]] || { echo 0; return 0; }
+vm_upgrade_begin() {  # R-10 (A1): the start of the count, before the clean and the prepare delete anything
+  [[ -f "${RUN_DIR}/upgrade-log-start" ]] || date '+%Y-%m-%d %H:%M:%S' > "${RUN_DIR}/upgrade-log-start"
+  echo "NTK-VM upgrade begin"
+}
+
+vm_upgrade_db_recreations() {  # R-10: how many times usernoted re-created its database since the run began, or "?"
+  [[ -f "${RUN_DIR}/upgrade-log-start" ]] || { echo "?"; return 0; }
   if ! /usr/bin/log show --start "$(cat "${RUN_DIR}/upgrade-log-start")" --style compact \
       --predicate 'process == "usernoted" AND eventMessage CONTAINS "Database failure"' > "${LOGS}/usernoted-db.txt" 2>/dev/null; then
     echo "?"
@@ -864,6 +979,60 @@ vm_upgrade_legacy_build() {  # UQ-1 and UG-2 v4: the 1.14.0 sample built ad-hoc,
     || { echo "NTK-VM upgrade legacy re-sign failed: the requirement is not the identifier only"; exit 1; }
   echo "NTK-VM upgrade legacy re-signed (designated => identifier)"
   "${LSREGISTER}" -u "${app}" > /dev/null 2>&1 || true
+}
+
+# Every registered copy of the sample and the runner at or under <root> (a run folder, or the placed app) unregistered,
+# and the unregistering checked in a new dump (A3 of the implementation review: a failed `lsregister -u` is not "gone").
+# A dump that fails or comes out empty is a failure, never "no copy" (as vm_lsregister_outside).
+vm_unregister_in() {  # <root>
+  local dump="${RUN_DIR}/lsregister-in.txt" paths path left
+  if ! "${LSREGISTER}" -dump > "${dump}" 2>/dev/null || [[ ! -s "${dump}" ]]; then
+    rm -f "${dump}"; echo "NTK-VM unregister: lsregister -dump failed"; return 1
+  fi
+  paths="$(vrunner registered-under --dump "${dump}" --root "$1" --paths)" || { rm -f "${dump}"; return 1; }
+  while IFS= read -r path; do
+    [[ -z "${path}" ]] || "${LSREGISTER}" -u "${path}" > /dev/null 2>&1 || true
+  done <<< "${paths}"
+  if ! "${LSREGISTER}" -dump > "${dump}" 2>/dev/null || [[ ! -s "${dump}" ]]; then
+    rm -f "${dump}"; echo "NTK-VM unregister: lsregister -dump failed"; return 1
+  fi
+  left="$(vrunner registered-under --dump "${dump}" --root "$1")" || left=unread
+  rm -f "${dump}"
+  [[ "${left}" == 0 ]] || { echo "NTK-VM unregister: ${left} registered copies stayed"; return 1; }
+}
+
+# The marker of an upgrade run (UG-18; A2 of the implementation review): `~/ntk/state/upgrade-active` holds the run id
+# of the run that may have changed the sample's notification state. A run writes and removes only its own; another
+# run's marker is never overwritten or removed here (the next clean recovers that run first, or stops).
+vm_upgrade_marker_ours() {
+  local marker="${STATE}/upgrade-active"
+  [[ -f "${marker}" && ! -L "${marker}" && "$(cat "${marker}" 2>/dev/null)" == "${run_id}" ]]
+}
+
+vm_upgrade_mark_active() {  # 0 when the marker names this run (written now, or already)
+  local marker="${STATE}/upgrade-active"
+  vm_upgrade_marker_ours && return 0
+  if [[ -e "${marker}" || -L "${marker}" ]]; then
+    echo "NTK-VM upgrade: the upgrade-active marker names another run; it is left as it is"
+    return 1
+  fi
+  ( umask 077; set -C; printf '%s\n' "${run_id}" > "${marker}" ) 2>/dev/null || return 1
+}
+
+# The clean of any run (A2): an upgrade run that was stopped left its marker. Its copies are unregistered (checked in
+# the dump) and the sample's notification state is put back before the marker goes; when either fails the marker and
+# that run's folder stay, and the caller stops this run before it touches anything.
+vm_upgrade_recover_left() {
+  local marker="${STATE}/upgrade-active" left_id
+  [[ ! -L "${marker}" ]] || { echo "NTK-VM recover: the upgrade-active marker is a link"; return 1; }
+  left_id="$(cat "${marker}" 2>/dev/null)" || { echo "NTK-VM recover: the upgrade-active marker cannot be read"; return 1; }
+  # A malformed id names no folder: prepare unregisters every copy outside the run (vm_unregister_outside).
+  if [[ "${left_id}" =~ ${RUN_ID_PATTERN} ]]; then
+    vm_unregister_in "${RUNS}/${left_id}" || return 1
+  fi
+  vm_upgrade_reset || return 1
+  rm -f "${marker}"
+  echo "NTK-VM restored the notification state a stopped upgrade run left"
 }
 
 # Both built samples unregistered (UG-3: the placed app is the one registered copy). Again before each placing: in the
@@ -935,6 +1104,9 @@ vm_upgrade_half() {  # <index> <half> <step> [<TEST_RUNNER_NTK_UPGRADE_...=value
     --records "${RES}/ui-${index}.records" --facts "${FACTS}")
   [[ "${half}" != legacy ]] || log_args+=(--started "${started}" --ended "${ended}" --fire-at-out "${RUN_DIR}/fire-at-${index}")
   vrunner upgrade-half-log "${log_args[@]}" > "${RES}/ui-${index}.final" || rc=1
+  # The margins of a 2.0.0 half before the fire (NTK-TIMING, as NC1's: seconds only, never a record), for the console.
+  { grep -oE 'NTK-TIMING upgradeMargin [a-z]+ -?[0-9]+\.[0-9]' "${LOGS}/ui-${index}.log" || true; } \
+    | sed "s/^NTK-TIMING upgradeMargin /NTK-VM upgrade margin ${step} /"
   cat "${RES}/ui-${index}.final"
   grep -q '"result": "passed"' "${RES}/ui-${index}.final" || rc=1
   if grep -q '"result": "failed"' "${RES}/ui-${index}.final"; then
@@ -961,8 +1133,7 @@ for i in json.load(open(sys.argv[1]))["invocations"]:
         print(i["index"], i["step"], i["half"], sep="\t")' "${plan}" "${group}")
   [[ -n "${legacy_index}" && -n "${upgraded_index}" ]] || { echo "NTK-VM upgrade group ${group} is not in the plan"; exit 1; }
   # UG-18: a run stopped from here on leaves the marker, and the next run's clean puts the state back first.
-  ( umask 077; printf '%s\n' "${run_id}" > "${STATE}/upgrade-active" )
-  [[ -f "${RUN_DIR}/upgrade-log-start" ]] || date '+%Y-%m-%d %H:%M:%S' > "${RUN_DIR}/upgrade-log-start"
+  vm_upgrade_mark_active || { echo "NTK-VM upgrade group ${group}: the upgrade-active marker could not name this run"; exit 1; }
   if vm_upgrade_reset; then
     echo "{\"test\": \"${UI_TARGET_NAME}/${group}#upgradeReset\", \"result\": \"passed\", \"codes\": []}"
   else
@@ -1005,18 +1176,29 @@ for i in json.load(open(sys.argv[1]))["invocations"]:
   vm_stop_sample || true
 }
 
-vm_upgrade_restore() {  # UX-7 (UG-18): the start state, the placed app unregistered and removed, then the marker gone
-  local ok=1
-  vm_upgrade_reset || ok=0
-  if [[ -e "${PLACE}" ]]; then
-    "${LSREGISTER}" -u "${PLACE}" > /dev/null 2>&1 || true
-    rm -rf "${PLACE}" || ok=0
+# UX-7 (UG-18): the start state, the placed app unregistered (checked in the dump; A3) and removed, then this run's
+# marker gone. Another run's marker is never removed, and then nothing is put back (A2). A failure keeps this run's
+# marker (written when no group did) and, when the placed app stays registered, the app, for the next run's clean.
+vm_upgrade_restore() {
+  local ok=1 marker="${STATE}/upgrade-active"
+  if [[ -e "${marker}" || -L "${marker}" ]] && ! vm_upgrade_marker_ours; then
+    echo "NTK-VM upgrade restore: the upgrade-active marker names another run; nothing was put back"
+    ok=0
+  else
+    vm_upgrade_reset || ok=0
+    if vm_unregister_in "${PLACE}"; then
+      rm -rf "${PLACE}" || ok=0
+    else
+      echo "NTK-VM upgrade restore: the placed app stays registered; it is kept for the next run's clean"
+      ok=0
+    fi
   fi
   echo "NTK-VM upgrade database re-created $(vm_upgrade_db_recreations)"
   if [[ "${ok}" == 1 ]]; then
-    rm -f "${STATE}/upgrade-active"
+    if vm_upgrade_marker_ours; then rm -f "${marker}"; fi
     echo "{\"test\": \"${UI_TARGET_NAME}#upgradeRestore\", \"result\": \"passed\", \"codes\": []}"
   else
+    vm_upgrade_mark_active || true
     echo "{\"test\": \"${UI_TARGET_NAME}#upgradeRestore\", \"result\": \"failed\", \"codes\": []}"
   fi
 }
@@ -1352,7 +1534,15 @@ run_vm_upgrade() {
     || fail "mac/ changed while it was handed to the VM; run again"
   runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")" --snapshot "${PRIVATE}/runner-files.json" \
     || fail "the VM's copy of the runner is not the snapshot handed over; run again"
-  vm_op clean "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
+  # R-10 (A1): the count of the database's re-creations starts before the clean and the prepare delete anything.
+  vm_op upgrade-begin "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
+  # A2: a clean that could not put back a stopped upgrade run stops this run before it changes anything; the stopped
+  # run's marker stays, and this run's exit puts nothing back (UPGRADE_STARTED stays 0).
+  rc=0; vm_op clean "${RUN_ID}" > "${out}" || rc=$?
+  grep '^NTK-VM' "${out}" | sed 's/^/  /' || true
+  [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+  [[ "${rc}" == 0 ]] || fail "the VM's clean could not put back a stopped upgrade run (its marker stays); nothing of the notification state was changed"
+  UPGRADE_STARTED=1
   # UX-2.
   rc=0; vm_op upgrade-tree-hash "${RUN_ID}" "${expected_tree}" > "${out}" || rc=$?
   [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
@@ -1433,7 +1623,8 @@ PY
     rm -f "${OUT}/upgrade.json"
   fi
   VM_FINISHED=1
-  vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" > "${PRIVATE}/finish.out" || true
+  local finished=0
+  vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" > "${PRIVATE}/finish.out" || finished=$?
   grep '^NTK-VM' "${PRIVATE}/finish.out" | sed 's/^/  /' || true
   json_lines "${PRIVATE}/finish.out" | runner accept --results "${RESULTS}"
   python3 - "${OUT}/environment.json" "${OUT}/vm-qualification.json" "${VM_OS_VERSION}" "${VM_OS_BUILD}" "${VM_ARCH}" \
@@ -1451,6 +1642,11 @@ PY
   local code=0
   runner summary --plan "${plan}" --environment "${OUT}/environment.json" --results "${RESULTS}" \
     --baseline-dir "${BASELINE_DIR}" --repo "${ROOT_DIR}" --upgrade-json "${OUT}/upgrade.json" || code=$?
+  if [[ "${finished}" != 0 ]]; then
+    # A3: the VM's finish left a copy of this run registered; the run folder and the marker stay for the next clean.
+    echo "[stop] the VM's finish failed (exit ${finished}); the run FAILS"
+    code=1
+  fi
   echo "[out] the public results: mac/MacLibraryExample/build/test_mac/${RUN_ID}-${WHERE}/"
   return "${code}"
 }
@@ -1683,7 +1879,8 @@ on_exit() {
   fi
   if [[ -n "${VM_UUID}" && "${VM_FINISHED}" != 1 ]]; then
     # UG-18: a stopped upgrade run puts the sample's notification state back before the finish removes the run folder.
-    if [[ "${UPGRADE}" == 1 && "${UPGRADE_RESTORED}" != 1 ]]; then
+    # Only a run past its clean (A2): one stopped there changed nothing, and another run's marker is not its own.
+    if [[ "${UPGRADE}" == 1 && "${UPGRADE_STARTED}" == 1 && "${UPGRADE_RESTORED}" != 1 ]]; then
       UPGRADE_RESTORED=1
       vm_op upgrade-restore "${RUN_ID}" 2>/dev/null | grep '^NTK-VM' | sed 's/^/  /' || true
     fi
@@ -1806,7 +2003,7 @@ main() {
   # exit (Codex A-9, Claude A-2, B-7). One EXIT trap for everything the run may leave.
   SCAN_ROOT="${TMPDIR:-/tmp}"; SCAN_ROOT="${SCAN_ROOT%/}"
   PRIVATE="$(umask 077; mktemp -d "${SCAN_ROOT}/ntk-test-mac-private.XXXXXX")"
-  MAC_TMP=""; MAC_WAITER=""; VM_UUID=""; VM_BOOT=""; VM_SESSION=""; VM_IP=""; VM_FINISHED=0; UPGRADE_RESTORED=0
+  MAC_TMP=""; MAC_WAITER=""; VM_UUID=""; VM_BOOT=""; VM_SESSION=""; VM_IP=""; VM_FINISHED=0; UPGRADE_RESTORED=0; UPGRADE_STARTED=0
   VM_LOCK_PID=""; VM_LOCK_STOP=""
   trap on_exit EXIT
   trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
