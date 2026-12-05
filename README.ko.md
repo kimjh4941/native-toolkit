@@ -4,7 +4,7 @@
 
 - Android: Kotlin API와 그 위의 C ABI
 - iOS: Swift API와 그 위의 C ABI
-- macOS: Swift API
+- macOS: Swift API와 그 위의 C ABI
 - Windows: C++ API와 그 위의 C ABI
 
 OS별 기능 목록은 매뉴얼(`docs/<version>/manual/index.ko.md`)을 참고합니다.

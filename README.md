@@ -4,7 +4,7 @@ A cross-platform toolkit that bundles native platform features for native apps.
 
 - Android: a Kotlin API, with a C ABI over it
 - iOS: a Swift API, with a C ABI over it
-- macOS: a Swift API
+- macOS: a Swift API, with a C ABI over it
 - Windows: a C++ API, with a C ABI over it
 
 The features of each OS are listed in the manual (`docs/<version>/manual/index.md`).
@@ -54,8 +54,8 @@ Example (`1.15.0`):
   - `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework` (Swift API)
   - `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework` (C ABI), headers in `dist/1.15.0/ios/include/NativeToolkitC/`
 - macOS:
-  - `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework`(Swift API)
-  - `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework`(C ABI), headers in `dist/1.15.0/mac/include/NativeToolkitC/`
+  - `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework` (Swift API)
+  - `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework` (C ABI), headers in `dist/1.15.0/mac/include/NativeToolkitC/`
 - Windows:
   - `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg` (C++ API)
   - `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg` (C ABI)
