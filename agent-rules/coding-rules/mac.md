@@ -4,8 +4,12 @@
 
 このルールは以下に適用する。
 
-- Swift 実装（`mac/MacLibrary/`, `mac/UnityMacPlugin/` 配下）
-- Objective-C 実装（Bridge 層 `.h` / `.m`）
+- Swift 実装（`mac/MacLibrary/`, `mac/MacLibraryCApi/`, `mac/MacLibraryCApiUITestApp/` 配下）
+- C ABI の公開ヘッダ（`mac/MacLibraryCApi/include/NativeToolkitC/`）
+
+2.0.0 から macOS のライブラリ（`MacLibrary`、`MacLibraryCApi`）に Objective-C は無い（Unity 向けの Bridge `UnityMacPlugin` は 2.0.0 で消した（`artifact/topics/macos-c-abi/` の段階 3、D-2）。C の入口は Swift の `@c @implementation` で書く）。Unity は C ABI（`MacLibraryCApi`）を P/Invoke で呼ぶ。テストと smoke の C / Objective-C（`mac/MacLibraryCApiTests/*.m`、`mac/MacLibraryCApiSmoke/`）には、この文書のうち「コメントと言語ポリシー」だけを当てる。
+
+**C ABI の置き方:** `MacLibraryCApi` は `MacLibrary` の Swift の API の薄い包みにする（C ABI の設計書の第 2 部 5.1。iOS の形の写し）。`@c @implementation` の入口（`<機能>Entry.swift`）は、機能ごとの受け口（`<機能>Receiver`）を呼ぶだけにする。受け口が受け持つのは型の変換、寿命（ハンドルと `release`）、スレッドの受け渡し、検査だけで、機能のロジックと system の delegate の持ち主は `MacLibrary` に置く。
 
 ---
 
@@ -17,7 +21,7 @@
 - 通常ログ: `logger.debug("...")`。エラーログ: `logger.error("...")`。知らせ: `logger.info("...")`
 - subsystem は `com.jonghyunkim.nativetoolkit.MacLibrary`（0g。framework の bundle id）
 - サンプル（`MacLibraryExample`）も自分の `os.Logger`（subsystem はサンプルの bundle id `com.jonghyunkim.mac.nativetoolkit.example`）を使う
-- Objective-C の Bridge（`UnityMacPlugin`）は D-22 でビルドから外し、段階 3 で消す（ソースは参照のために残す）。`Log` が `internal` で `@objc` でないので、Objective-C の `[Log d:...]` の形は使えない。この節を Bridge には当てない
+- C ABI（`MacLibraryCApi`）は自分の `CApiLog`（subsystem `com.jonghyunkim.nativetoolkit.MacLibraryCApi`、category は機能名）を使う
 
 ### Swift フォーマット
 
@@ -49,10 +53,12 @@ public func sample(identifier: String, title: String, password: String, count: I
 - `public` / `internal` Swift 関数
 - `override` Swift 関数
 - `@objc` 公開関数
+- C ABI の受け口（入口から呼ばれる関数）。出し方は `CApiLog`
 - 通知機能コード内のローカル関数
 
 ### 除外
 
+- C ABI の `@c @implementation` の入口（受け口を呼ぶだけ。ログは受け口の先頭で出す）と、iOS と同じく除くもの: よく呼ぶハンドルの読み取り（`ntk_string_data` など）、`_free`、`ntk_version`、`ntk_last_system_code`
 - data model / enum / protocol 宣言
 - private utility extension 関数
 - 純粋 UI ユーティリティ
@@ -72,35 +78,11 @@ public func sample(identifier: String, title: String, password: String, count: I
 
 ---
 
-## Objective-C / Swift ブリッジの型
-
-Swift の API を Objective-C から呼び出す際、completion ブロックの引数型を必ず Swift 側の型と合わせる。
-
-| Swift 側の型 | ObjC ブロック引数で使う型 |
-|---|---|
-| `Bool` | `BOOL`（`bool` は不可） |
-| `Int` | `NSInteger` |
-| `String?` | `NSString * _Nullable` |
-
-**NG 例（コンパイルエラーになる）:**
-```objective-c
-[manager doSomethingWithCompletion:^(bool isSuccess, NSInteger errorCode, NSString* errorMessage) {
-```
-
-**OK 例:**
-```objective-c
-[manager doSomethingWithCompletion:^(BOOL isSuccess, NSInteger errorCode, NSString* errorMessage) {
-```
-
-`bool`（C の `_Bool`）と `BOOL`（`signed char`）はブロックシグネチャ上で別型扱いされ、コンパイルエラーになる。
-
----
-
 ## Manager の公開 API（同期性と Main Actor 制約）
 
 方針は `common.md`「Manager の公開 API 方式」を参照。macOS では次の形で実装する。
 
-- callback 版（Bridge 向け）: 既存 API は `(Bool, ..., String?) -> Void` 形式を維持する。新規 API は、非同期完了または任意スレッドから Main Actor への配送完了を通知する場合に callback 形式にする
+- callback 版（callback で受ける呼び出し元向け。C ABI の受け口も使う）: 既存 API は `(Bool, ..., String?) -> Void` 形式を維持する。新規 API は、非同期完了または任意スレッドから Main Actor への配送完了を通知する場合に callback 形式にする
 - ネイティブ版（Swift 呼び出し元向け）: 同期 UseCase は `throws`、非同期 UseCase は `async throws` で、その同期性を維持した薄いラッパーにする。戻り値を意図的に無視できる API に限り `@discardableResult` を付ける
 - AppKit など Main Actor 要件がある API は `@MainActor` で分離する。同期 API を Main Actor 限定で公開する場合は `@MainActor` + 同期関数、任意スレッドからの呼び出しに対応する場合は Main Actor へ非同期配送して完了を通知する
 - サンプルアプリ（`MacLibraryExample`）は処理に合うネイティブ版を使う。同期 API は直接呼び、`async throws` API は同期 action から `Task { try await ... }` で橋渡しする
@@ -123,7 +105,7 @@ Manager の公開 API（ネイティブ版）は上記のとおり必ず `async 
 
 ---
 
-## コメント（DocC / HeaderDoc）
+## コメント（DocC / C のヘッダ）
 
 ### Swift
 
@@ -141,19 +123,19 @@ Manager の公開 API（ネイティブ版）は上記のとおり必ず `async 
 - `override` 関数
 - 自明な getter / setter
 
-### Objective-C
+### C（C ABI の公開ヘッダ）
 
-公開ヘッダの関数・型には HeaderDoc 形式のコメントを付ける。
+公開ヘッダ（`include/NativeToolkitC/`）は ASCII だけで書く（`scripts/check_c_abi_contract_mac.py` が照らす）。ファイルの頭は `/** @file ... @brief ... */`。
 
 **対象（必須）:**
 
-- `.h` の公開関数宣言
-- callback typedef
+- 公開関数の宣言
+- callback typedef と構造体
 - 非自明な公開定数
 
 ---
 
 ## コメントと言語ポリシー
 
-- コメント本文（DocC、HeaderDoc、行コメント、ブロックコメント）は英語で記述する
+- コメント本文（DocC、C のヘッダのコメント、行コメント、ブロックコメント）は英語で記述する
 - ユーザー向けメッセージ文言（UI テキスト、statusText、Toast、Dialog 文言）は英語で記述する

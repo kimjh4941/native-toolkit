@@ -7,10 +7,10 @@ import Foundation
 import MacLibrary
 
 /// The 1.x bridge's encoder of `detect_values`, to compare the C ABI's JSON with (C ABI design part 2, 6.1, MP2-9: the
-/// golden is made by comparing each field with the 1.x bridge's result; TB-3〜TB-5 review B-2). The bridge is out of
-/// the build (D-22), so its encoder is copied here as it is in the 1.14.0 release:
+/// golden is made by comparing each field with the 1.x bridge's result; TB-3〜TB-5 review B-2). The bridge was removed
+/// in 2.0.0 (D-2; out of the build since D-22), so its encoder is copied here as it is at the tag 1.14.0:
 /// `mac/UnityMacPlugin/UnityMacPlugin/Clipboard/UnityMacClipboardJsonParser.swift` (git blob
-/// f48d8ea9c9ce255fa869fb3dc6c612bc59c5884e, the same at this branch's HEAD): `ClipboardJson.DetectedValuesJson`, the
+/// f48d8ea9c9ce255fa869fb3dc6c612bc59c5884e, unchanged until the removal): `ClipboardJson.DetectedValuesJson`, the
 /// parser's `encode`, `dateStyle` and `encodeDetectedValues`. Only the names and the log line differ; nothing of the
 /// form is changed. Do not edit it to follow the C ABI: it stands for what 1.x gave.
 enum LegacyClipboardValuesJson {

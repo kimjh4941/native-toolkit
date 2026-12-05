@@ -94,9 +94,10 @@ OS별 기능 목록은 매뉴얼(`docs/<version>/manual/index.ko.md`)을 참고�
   - 지원: Alert / File / MultiFile / Folder / MultiFolder / Save / Notification / Share / Clipboard
   - 문서: DocC (`.docc`)
 
-- `mac/UnityMacPlugin`
-  - 보조 모듈: Swift + ObjC/C 브리지
-  - 문서: DocC (`.docc`)
+- `mac/MacLibraryCApi` (XCFramework `mac-native-toolkit-capi`의 `MacLibraryCApi.framework`, macOS 2.0.0부터)
+  - Swift API 위의 범용 C ABI: `ntk_*` 함수, UTF-8 문자열, 불투명 핸들
+  - 헤더: `mac/MacLibraryCApi/include/NativeToolkitC/`
+  - C, C++, C#, Rust 등 다른 언어용
 
 ### Windows
 
@@ -127,8 +128,9 @@ ios/
   generate_docc.sh
 
 mac/
+  MacWorkspace.xcworkspace  # 아래 3개 프로젝트를 엽니다
   MacLibrary/
-  UnityMacPlugin/
+  MacLibraryCApi/
   MacLibraryExample/
   generate_docc.sh
 
@@ -149,7 +151,7 @@ docs/
 
 - Android: JDK 11 / Android SDK / Android Studio
 - iOS: 소스에서 라이브러리를 빌드하려면 Xcode 26.4 이상(Swift 6.3)이 필요합니다(1.14.0은 Xcode 26.6으로 빌드). 빌드된 framework를 사용하는 앱은 매뉴얼을 참고하세요(Xcode 26.3 이상. C ABI만 사용하는 앱은 Xcode 26이면 모두 가능)
-- macOS: Xcode
+- macOS: 소스에서 라이브러리를 빌드하려면 Xcode 26.4 이상(Swift 6.3)이 필요합니다(`dist/1.15.0/mac`의 macOS 2.0.0 framework는 Xcode 26.6으로 빌드)
 - Windows: Visual Studio 2022(C++), 문서 생성 시 Doxygen
 
 ## 빌드(배포 산출물)
@@ -161,8 +163,8 @@ docs/
 # iOS XCFramework (전체 모듈). Xcode 26.4 이상이 필요하며 DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer 로 선택
 ./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios
 
-# macOS XCFramework (전체 모듈)
-./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m UnityMacPlugin -v 1.1.0 --minimum-macos 15.0
+# macOS XCFramework (전체 모듈). Xcode 26.4 이상이 필요하며 DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer 로 선택
+./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
 
 # Windows C ABI (DLL, import 라이브러리, 헤더)
 ./scripts/build_windows_library_dll.ps1 -c release -v 2.0.0

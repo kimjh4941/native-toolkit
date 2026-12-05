@@ -15,9 +15,8 @@ set -euo pipefail
 #   ./scripts/build_xcode26_library_xcframework.sh --configuration debug -v 2.0.0 -o /tmp/MacLibrary-debug.xcframework
 #   ./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -v 2.0.0 -o /tmp/MacLibrary-verify.xcframework --minimum-macos 15.0
 #
-# Modules: MacLibrary and MacLibraryCApi. UnityMacPlugin was taken out of the build in macOS 2.0.0 (stage 0e of
-# artifact/topics/macos-c-abi, D-22); its sources stay in mac/UnityMacPlugin/ until stage 3, and 1.x fixes are
-# built from the tag 1.14.0.
+# Modules: MacLibrary and MacLibraryCApi. The 1.x Unity bridge UnityMacPlugin was removed in macOS 2.0.0
+# (artifact/topics/macos-c-abi, D-2 and D-22); 1.x fixes are built from the tag 1.14.0.
 #
 # MacLibraryCApi needs Xcode 26.4 or later (Swift 6.3: @c @implementation; macos-c-abi D-16 builds the
 # distributable with Xcode 26.6). Select the Xcode with DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer;
@@ -135,9 +134,9 @@ fi
 
 for _m in "${MODULES[@]}"; do
   # Checked before anything is built: the build order below keeps only the modules it knows, so an unknown one
-  # (such as UnityMacPlugin, out of the build since 2.0.0) would otherwise be dropped silently.
+  # (such as UnityMacPlugin, removed in 2.0.0) would otherwise be dropped silently.
   if [[ "${_m}" != "MacLibrary" && "${_m}" != "MacLibraryCApi" ]]; then
-    echo "Error: Unknown module '${_m}'. Valid modules: MacLibrary, MacLibraryCApi (UnityMacPlugin was removed from the build in 2.0.0)." >&2
+    echo "Error: Unknown module '${_m}'. Valid modules: MacLibrary, MacLibraryCApi" >&2
     exit 1
   fi
   if [[ "${_m}" == "MacLibraryCApi" && "${CONFIGURATION}" != "release" ]]; then

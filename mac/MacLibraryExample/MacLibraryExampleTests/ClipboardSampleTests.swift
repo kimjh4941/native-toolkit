@@ -139,12 +139,18 @@ struct ClipboardSampleTests {
         #expect(missing.isEmpty, "never called from the sample: \(missing)")
     }
 
-    @Test("ST-06: the sample does not import the Unity plugin")
-    func sampleDoesNotDependOnTheUnityPlugin() throws {
+    // The forbidden dependency was the Unity plugin until it was removed in 2.0.0; since then it is the
+    // C ABI (common.md, "サンプルアプリの依存方向"), which `@testable import` would also name.
+    @Test("ST-06: the sample does not import the C ABI")
+    func sampleDoesNotDependOnTheCApi() throws {
         let files = try Self.sampleSources()
         #expect(files.count >= 4, "found \(files.count) sample sources")
+        // An import declaration of the module, whatever the spaces, attributes (@testable) or kind
+        // (import struct ...): a line that starts with it, so comments and strings do not count.
+        let importsTheCApi = /^\s*(@\w+\s+)*import\s+((typealias|struct|class|enum|protocol|let|var|func)\s+)?MacLibraryCApi\b/
         for (name, text) in files {
-            #expect(!text.contains("import UnityMacPlugin"), "\(name) imports the Unity plugin")
+            let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+            #expect(!lines.contains { $0.contains(importsTheCApi) }, "\(name) imports the C ABI")
         }
     }
 

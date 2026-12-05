@@ -12,7 +12,7 @@ private let logger = Logger(subsystem: "com.jonghyunkim.mac.nativetoolkit.exampl
 
 /// Exercises every public operation of `MacClipboardManager` from the native library alone.
 ///
-/// The sample imports `MacLibrary` and never `UnityMacPlugin` (common.md). AppKit appears only
+/// The sample imports `MacLibrary` and never the C ABI `MacLibraryCApi` (common.md). AppKit appears only
 /// to host the paste button `MacClipboardManager` hands back (OP-19); no clipboard operation is
 /// performed against AppKit directly.
 struct ClipboardSampleView: View {

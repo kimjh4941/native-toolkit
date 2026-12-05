@@ -13,8 +13,8 @@ set -euo pipefail
 #   ./scripts/build_xcode16_library_xcframework.sh --configuration release --output dist/1.1.0/mac/mac-native-toolkit-1.1.0.xcframework
 #   ./scripts/build_xcode16_library_xcframework.sh -c debug -v 1.1.0 -o /tmp/NativeToolkit-debug.xcframework
 #
-# The only module is MacLibrary. UnityMacPlugin was taken out of the build in macOS 2.0.0 (stage 0e of
-# artifact/topics/macos-c-abi, D-22); its sources stay in mac/UnityMacPlugin/ until stage 3.
+# The only module is MacLibrary. The 1.x Unity bridge UnityMacPlugin was removed in macOS 2.0.0
+# (artifact/topics/macos-c-abi, D-2 and D-22).
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 ROOT_DIR="$(cd -- "${SCRIPT_DIR}/.." >/dev/null 2>&1 && pwd)"
@@ -113,7 +113,7 @@ fi
 
 for _m in "${MODULES[@]}"; do
   if [[ "${_m}" != "MacLibrary" ]]; then
-    echo "Error: Unknown module '${_m}'. The only module is MacLibrary (UnityMacPlugin was removed from the build in 2.0.0)." >&2
+    echo "Error: Unknown module '${_m}'. The only module is MacLibrary." >&2
     exit 1
   fi
 done

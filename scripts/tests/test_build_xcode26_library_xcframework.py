@@ -6,7 +6,7 @@ headers and the two projects' project.pbxproj into a temporary tree and runs
 the script there. HeadersGuardTest gives an output that is or holds the headers
 and asserts that the script stops before building and that the headers are
 still there. ModuleCheckTest gives a module the script does not know
-(UnityMacPlugin, out of the build in 2.0.0), the capi in debug, or a version
+(UnityMacPlugin, removed in 2.0.0), the capi in debug, or a version
 that is not the one Common.h declares. ProjectVersionTest runs it with a fake
 xcodebuild first on PATH (it says Xcode 26.6 and fails everything else, so the
 archive step fails) and reads the two project.pbxproj: --library-version moves
@@ -111,6 +111,7 @@ class ModuleCheckTest(ScriptTreeCase):
     # Each case also asserts that nothing was archived and that the headers and projects are untouched.
 
     def test_the_removed_bridge_module(self):
+        # UnityMacPlugin was removed in 2.0.0: naming it stops the build instead of building nothing for it.
         self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-m", "UnityMacPlugin",
                      message="Unknown module 'UnityMacPlugin'. Valid modules: MacLibrary, MacLibraryCApi")
 

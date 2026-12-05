@@ -341,7 +341,6 @@ copy_dir "${ROOT_DIR}/ios/IosLibraryCApi/docs/html" "${VERSION_DIR}/ios/IosLibra
 
 # macOS
 copy_dir "${ROOT_DIR}/mac/Docs/MacLibrary" "${VERSION_DIR}/mac/MacLibrary"
-copy_dir "${ROOT_DIR}/mac/Docs/UnityMacPlugin" "${VERSION_DIR}/mac/UnityMacPlugin"
 
 # Windows
 copy_dir "${ROOT_DIR}/windows/WindowsLibrary/docs/html" "${VERSION_DIR}/windows/WindowsLibrary"

@@ -94,9 +94,10 @@ Example (`1.14.0`):
   - Variants: Alert / File / MultiFile / Folder / MultiFolder / Save / Notification / Share / Clipboard
   - Docs: DocC (`.docc`)
 
-- `mac/UnityMacPlugin`
-  - Optional integration module: Swift + ObjC/C bridge
-  - Docs: DocC (`.docc`)
+- `mac/MacLibraryCApi` (`MacLibraryCApi.framework` in the XCFramework `mac-native-toolkit-capi`, from macOS 2.0.0)
+  - The general-purpose C ABI over the Swift API: `ntk_*` functions, UTF-8 strings, opaque handles
+  - Headers: `mac/MacLibraryCApi/include/NativeToolkitC/`
+  - For C, C++, C#, Rust and other languages
 
 ### Windows
 
@@ -127,8 +128,9 @@ ios/
   generate_docc.sh
 
 mac/
+  MacWorkspace.xcworkspace  # opens the three projects below
   MacLibrary/
-  UnityMacPlugin/
+  MacLibraryCApi/
   MacLibraryExample/
   generate_docc.sh
 
@@ -149,7 +151,7 @@ docs/
 
 - Android: JDK 11 / Android SDK / Android Studio
 - iOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source (1.14.0 was built with Xcode 26.6). Apps that use the prebuilt frameworks: see the manual (Xcode 26.3 or later; any Xcode 26 when the app uses only the C ABI)
-- macOS: Xcode
+- macOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source (the macOS 2.0.0 frameworks in `dist/1.15.0/mac` were built with Xcode 26.6)
 - Windows: Visual Studio 2022 (C++), Doxygen when generating docs
 
 ## Build (distributables)
@@ -161,8 +163,8 @@ docs/
 # iOS XCFramework (all modules). Needs Xcode 26.4 or later; select it with DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer
 ./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios
 
-# macOS XCFramework (all modules)
-./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m UnityMacPlugin -v 1.1.0 --minimum-macos 15.0
+# macOS XCFramework (all modules). Needs Xcode 26.4 or later; select it with DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer
+./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
 
 # Windows C ABI (DLL, import library and headers)
 ./scripts/build_windows_library_dll.ps1 -c release -v 2.0.0
