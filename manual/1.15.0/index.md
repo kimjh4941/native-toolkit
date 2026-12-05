@@ -32,14 +32,15 @@ Markdown files in this directory are published as versioned documents under `doc
 
 # Artifact locations (`dist/<version>/`)
 
-- Android (Kotlin API): `dist/1.14.0/android/android-native-toolkit-2.0.0.aar`
-- Android (C ABI): `dist/1.14.0/android/android-native-toolkit-capi-2.0.0.aar`, headers in `dist/1.14.0/android/include/NativeToolkitC/`
-- Android (Maven repository with both AARs, POMs and Gradle Module Metadata): `dist/1.14.0/android/m2/`
-- iOS (Swift API): `dist/1.14.0/ios/ios-native-toolkit-2.0.0.xcframework`
-- iOS (C ABI): `dist/1.14.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`, headers also in `dist/1.14.0/ios/include/NativeToolkitC/`
-- Windows (C++ API): `dist/1.14.0/windows/windows-native-toolkit-2.0.0.nupkg`
-- Windows (C ABI): `dist/1.14.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
-- macOS: `dist/1.14.0/mac/mac-native-toolkit-1.3.0.xcframework`
+- Android (Kotlin API): `dist/1.15.0/android/android-native-toolkit-2.0.0.aar`
+- Android (C ABI): `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar`, headers in `dist/1.15.0/android/include/NativeToolkitC/`
+- Android (Maven repository with both AARs, POMs and Gradle Module Metadata): `dist/1.15.0/android/m2/`
+- iOS (Swift API): `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework`
+- iOS (C ABI): `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`, headers also in `dist/1.15.0/ios/include/NativeToolkitC/`
+- Windows (C++ API): `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg`
+- Windows (C ABI): `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
+- macOS (Swift API): `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework`
+- macOS (C ABI): `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework`, headers also in `dist/1.15.0/mac/include/NativeToolkitC/`
 
 # Native Toolkit
 
@@ -47,6 +48,10 @@ Markdown files in this directory are published as versioned documents under `doc
 - The package includes native plugins and samples for Android / iOS / Windows / macOS, and native platform features are available through singleton APIs.
 
 # Version
+
+## 1.15.0
+
+- The macOS library is 2.0.0: Swift 6 concurrency annotations, new error cases, dialogs that no longer stop the main queue, a notification delegate installed at launch, notification events, request cancellation and a C ABI. `UnityMacPlugin` is removed. See [Migrating the macOS library to 2.0.0](#migrating-the-macos-library-to-200).
 
 ## 1.14.0
 
@@ -172,33 +177,41 @@ The iOS features above are also available from C, C++, Objective-C and other lan
 ## Mac
 
 - Dialog features
-  - Basic dialog
+  - Basic dialog (icon, suppression check box, help button)
   - File picker dialog
   - Multi-file picker dialog
   - Folder picker dialog
   - Multi-folder picker dialog
   - Save file dialog
+  - One request, one result (`DialogRequest`, async)
+  - Canceling a dialog
+  - What is checked before showing (presenter)
 - Notification features
-  - Permission
-  - Show / update / cancel notifications
-  - Scheduled notifications
+  - Delegate installed at launch, forwarding to the previous delegate
+  - Permission (check, request, authorization status, open the settings)
+  - Show / update / cancel / remove notifications
+  - Scheduled notifications (time interval, calendar)
   - Badge
   - Categories and actions
+  - Notification events (clicks, actions, text input, the system's request to show the app's notification settings) and the launch notification
 - Share features
   - Text / URL / image / file share via the picker (single and multiple items)
   - Exclude services from the picker
   - Direct service execution (recipients, subject)
   - Check whether a service can perform
+  - Choosing the window and the anchor view (presenter)
 - Clipboard features
   - Copy (text, URL, image, multiple items, multiple representations)
   - Copy options (localOnly, on by default)
   - Append
   - Read / data read / snapshot with a type filter
   - Named and unique pasteboard lifecycle
-  - Detection (patterns, values, metadata; macOS 15.4+)
-  - Clipboard change observation
+  - Detection (patterns, values, metadata; macOS 15.4+), and canceling one detection
+  - Clipboard change observation, with several receivers
   - System paste button (PasteButton)
   - Clear
+
+The macOS features above are also available from C, C++, Objective-C and other languages through the C ABI (`ntk_*` functions in `mac-native-toolkit-capi-2.0.0.xcframework`), except the system paste button, custom clipboard limits, checking whether a share service can perform, choosing the window or the share anchor (the C ABI uses the window in front), and the trigger of listed scheduled notifications. Each feature page lists the C functions; see also [C ABI](#c-abi-2) under Library integration.
 
 ## Samples
 
@@ -268,9 +281,9 @@ Requirements:
 
 ##### Option A: the Maven repository (recommended)
 
-`dist/1.14.0/android/m2/` is a Maven repository with both AARs and their dependency information, so Gradle resolves the AndroidX and Kotlin libraries the AARs need.
+`dist/1.15.0/android/m2/` is a Maven repository with both AARs and their dependency information, so Gradle resolves the AndroidX and Kotlin libraries the AARs need.
 
-1. Copy `dist/1.14.0/android/m2/` into your project, for example as `third_party/native-toolkit-m2/`.
+1. Copy `dist/1.15.0/android/m2/` into your project, for example as `third_party/native-toolkit-m2/`.
 2. Add it as a repository in `settings.gradle.kts`.
 3. Add the dependency in `app/build.gradle.kts`.
 4. Run Gradle sync and build.
@@ -443,7 +456,7 @@ The iOS library ships as two XCFrameworks:
 | `ios-native-toolkit-2.0.0.xcframework` | Swift callers | The Swift API (`IosLibrary.framework`, module `IosLibrary`) and its privacy manifest |
 | `ios-native-toolkit-capi-2.0.0.xcframework` | C, C++, Objective-C and other languages | The C ABI (`IosLibraryCApi.framework`, headers `NativeToolkitC/`). It calls the Swift API and depends on the XCFramework above: embed both |
 
-`dist/1.14.0/ios/include/NativeToolkitC/` holds the same headers as the C ABI XCFramework, for tools that generate bindings from headers.
+`dist/1.15.0/ios/include/NativeToolkitC/` holds the same headers as the C ABI XCFramework, for tools that generate bindings from headers.
 
 Requirements:
 
@@ -480,7 +493,7 @@ The library keeps the delegate that was set before and forwards to it: a notific
 
 The C ABI is for apps that call the library from C, C++, Objective-C or another language. A Swift app calls the Swift API directly.
 
-- Include the headers from the framework, `#include <IosLibraryCApi/NativeToolkitC/Notification.h>`, or put `dist/1.14.0/ios/include` on the header search path and write `#include <NativeToolkitC/Notification.h>`. Objective-C with modules enabled can write `@import IosLibraryCApi;`
+- Include the headers from the framework, `#include <IosLibraryCApi/NativeToolkitC/Notification.h>`, or put `dist/1.15.0/ios/include` on the header search path and write `#include <NativeToolkitC/Notification.h>`. Objective-C with modules enabled can write `@import IosLibraryCApi;`
 - Every function may be called from any thread, except `ntk_notification_install` (main thread only), and none waits for the main thread. Completions, events and the `release` of an accepted call come asynchronously on the main queue, which may not be a thread your runtime created: in Dart use `NativeCallable.listener`, not `NativeCallable.isolateLocal`. (A call rejected at the entry returns its error and calls `release` on the calling thread before it returns)
 - Dialogs, Share, the notification settings screen and a notification permission request that has not been answered yet need a scene in the foreground; called while the app is in the background they complete with `NOT_FOREGROUND`. On an iPad that shows several windows of the app side by side, which window they appear on is not decided; the Swift API takes a presenter for that
 - Reading what another app put on the clipboard (`ntk_clipboard_read_async`, `ntk_clipboard_read_data_async`) can make iOS ask the user for permission to paste, and the app's main thread stops until the user answers. To keep the main thread running, use `ntk_clipboard_load_item_async`, which does not stop it and can be canceled with `ntk_clipboard_cancel_load`
@@ -562,15 +575,116 @@ The per-operation mapping is in each feature page's Windows section. A project t
 
 #### Supported platform: macOS arm64, x86_64
 
-1. Copy `mac-native-toolkit-1.3.0.xcframework` to the `Frameworks` folder (create it if needed) under your Xcode project.
-2. Open the target project in Xcode 26.2 and select your app target in Project Navigator.
-3. Open the **General** tab and click `+` in **Frameworks, Libraries, and Embedded Content**.
-4. Select "Add Other..." → "Add Files..." and add `Frameworks/mac-native-toolkit-1.3.0.xcframework`.
-5. Set the embed option of `mac-native-toolkit-1.3.0.xcframework` to **Embed & Sign**.
-6. Open **Build Settings** of the same target and add `$(PROJECT_DIR)/Frameworks` to `Framework Search Paths`. (Usually non-recursive)
-7. Verify that Team is correctly configured in **Signing & Capabilities**.
-8. Run **Product** → **Clean Build Folder**, then build and run with **Run**.
-9. Integration is complete if the app launches without errors.
+The macOS library ships as two XCFrameworks:
+
+| XCFramework | For | Contents |
+|---|---|---|
+| `mac-native-toolkit-2.0.0.xcframework` | Swift callers | The Swift API (`MacLibrary.framework`, module `MacLibrary`) |
+| `mac-native-toolkit-capi-2.0.0.xcframework` | C, C++, Objective-C and other languages | The C ABI (`MacLibraryCApi.framework`, headers `NativeToolkitC/`). It calls the Swift API and depends on the XCFramework above: embed both |
+
+`dist/1.15.0/mac/include/NativeToolkitC/` holds the same headers as the C ABI XCFramework, for tools that generate bindings from headers.
+
+Requirements:
+
+- The app's minimum deployment target is macOS 15.0 or later. The library was tested on macOS 15.8.3 and macOS 26.6.2. Other versions it supports (15.0 to 15.8.2, and 26 versions other than 26.6.2) were not tested. macOS 27 was not tested; support for it is planned for a later release
+- Xcode 26.3 or later when the app uses the Swift API (Xcode reads the library's Swift interface). An app that uses only the C ABI can be built with any Xcode 26. The XCFrameworks in `dist/1.15.0/mac/` were built with Xcode 26.6
+- The library runs inside an app (an `.app` bundle with `NSApplication` running the main run loop). In a process without an app bundle, such as a command-line tool, the notification operations fail instead of touching the notification center
+- Both frameworks are dynamic, universal (arm64 and x86_64) and versioned bundles with symbolic links (see step 1). They carry only the linker's ad-hoc signature and no Team ID. With **Embed & Sign**, Xcode signs them again with your app's certificate
+- Unlike the iOS library, the macOS frameworks carry no privacy manifest (`PrivacyInfo.xcprivacy`)
+
+Steps:
+
+1. Copy `mac-native-toolkit-2.0.0.xcframework` to the `Frameworks` folder (create it if needed) under your Xcode project. For the C ABI, copy `mac-native-toolkit-capi-2.0.0.xcframework` there too. Copy with Finder, `cp -R` or `ditto`, which keep the symbolic links inside the frameworks; a tool that replaces them with copies of the files breaks the frameworks, and signing then fails with `bundle format is ambiguous (could be app or framework)`. To check a copy, `ls -l Frameworks/mac-native-toolkit-2.0.0.xcframework/macos-arm64_x86_64/MacLibrary.framework/Versions/Current` shows `Current -> A`.
+2. Open the target project in Xcode 26.3 or later (any Xcode 26 for an app that uses only the C ABI) and select your app target in **Project Navigator**.
+3. Open the **General** tab and click **+** in **Frameworks, Libraries, and Embedded Content**.
+4. Select **Add Other...** → **Add Files...** and add the XCFramework (or both XCFrameworks) from `Frameworks/`.
+5. Set the embed option of each XCFramework to **Embed & Sign**. Xcode finds the frameworks and headers of an XCFramework added here by itself: `Framework Search Paths` does not need an entry.
+6. Verify that Team is correctly configured in **Signing & Capabilities**, and read [Code signing and Library Validation](#code-signing-and-library-validation) below.
+7. Run **Product** → **Clean Build Folder**, then build and run with **Run**.
+8. Integration is complete if the app launches without errors.
+
+For Unity, see the `unity-native-plugin` repository.
+
+##### Code signing and Library Validation
+
+With the Hardened Runtime on, Library Validation lets the app load only frameworks signed by Apple or by the app's own Team. Which signature the app has decides whether the two frameworks load:
+
+| The app | Hardened Runtime | Result |
+|---|---|---|
+| Signed with your Team's certificate (the frameworks too, by Embed & Sign) | On | Loads. Use this for release |
+| Signed ad hoc ("Sign to Run Locally"), which has no Team ID | Off | Loads |
+| Signed ad hoc | On, with the entitlement `com.apple.security.cs.disable-library-validation` | Loads |
+| Signed ad hoc | On, without that entitlement | **Does not launch**: dyld refuses to load the frameworks because the app and the frameworks have different Team IDs, and the app stops at launch with a crash report |
+
+During development without a Team, turn the Hardened Runtime off or add `com.apple.security.cs.disable-library-validation`. For release, sign the app and both frameworks with the same Team's certificate and keep Library Validation on. What was checked: an app and both frameworks signed with one Team's Apple Development certificate, with the Hardened Runtime on, load and run. Signing with a Developer ID certificate and notarization were not checked.
+
+In a sandboxed app (App Sandbox), the following was checked through the C ABI: installing the notification delegate and adding a listener, creating, writing, reading and removing a named pasteboard, showing and canceling an alert, and an open panel whose chosen path was read later, followed by a Share picker. The rest (showing notifications, the general pasteboard, the save panel, named share services) was not checked in a sandbox. The open and save panels need the user-selected file entitlement; see the macOS section of [Dialog](dialog.md#macdialogmanager).
+
+##### Notification delegate
+
+Notification events (clicks, action buttons, text input replies, the system's request to show the app's own notification settings) and notifications shown while the app is active need the library's `UNUserNotificationCenter` delegate. Install it on the main thread before launch ends: in `main`, in a SwiftUI `App.init`, or by `applicationWillFinishLaunching(_:)` of your application delegate:
+
+- Swift API: `MacNotificationManager.shared.installDelegate()`
+- C ABI: `ntk_notification_install()`, from your app's native code. A runtime that starts its own code after launch (a game engine's scripts, a Dart isolate) is too late for the response that launched the app: that response then arrives as an ordinary event, not as the launch response
+
+The library keeps the delegate that was set before and forwards to it: a notification the library did not create goes to that delegate when it implements the method. Set your own delegate before installing the library's, and do not set another `UNUserNotificationCenter` delegate afterwards, or the library stops receiving events. See the macOS section of [Notification](notification.md#installing-the-delegate-1).
+
+##### C ABI
+
+The C ABI is for apps that call the library from C, C++, Objective-C or another language. A Swift app calls the Swift API directly.
+
+- Include the headers from the framework, `#include <MacLibraryCApi/NativeToolkitC/Notification.h>`, or put `dist/1.15.0/mac/include` on the header search path and write `#include <NativeToolkitC/Notification.h>`. Objective-C with modules enabled can write `@import MacLibraryCApi;`
+- Every function may be called from any thread, except `ntk_notification_install` (main thread only), and none waits for the main thread. Completions, events and the `release` of an accepted call come asynchronously on the main queue (the completion of a dialog canceled with `ntk_dialog_cancel` is delivered on the main thread through the main run loop, not through the main queue). The main queue may not be a thread your runtime created: in Dart use `NativeCallable.listener`, not `NativeCallable.isolateLocal`. A call rejected at the entry returns its error and calls `release` on the calling thread before it returns
+- The app's main thread must run its run loop, as an AppKit app's does. While a dialog or panel of the library is open, the main queue keeps running, so other completions arrive. A modal session that your app starts from inside a `DispatchQueue.main.async` block holds the main queue, and the library's completions wait until it closes (they are not lost)
+- Dialogs, open and save panels, and Share need the app in front: the app is active and has a key window (or else a main window) that is visible, not minimized and on the active Space. Otherwise they complete with `NOT_FOREGROUND`. An app with no window (a menu bar app) cannot show them through the C ABI; the Swift API can show dialogs without a window. Share always appears on the content view of that window. The notification permission request and the notification settings screen do not need the app in front
+- Reading what another app put on the general pasteboard can make macOS ask the user whether to allow the paste (macOS 15.4 and later). The main thread keeps running while macOS asks. A refused read reads as empty, not as an error; see the macOS section of [Clipboard](clipboard.md#privacy-what-macos-may-ask)
+- In a process without an app bundle, every notification function that can reach the notification center (all but the readers, the `_free` functions, the content builder's setters and `ntk_notification_listener_remove`) returns `NOT_SUPPORTED`. `ntk_notification_install` checks the thread first: off the main thread it returns `WRONG_THREAD`, with or without an app bundle
+- Strings are NUL-terminated UTF-8. `ntk_last_system_code()` is always 0 on macOS
+
+Known limits:
+
+- A notification identifier that contains U+0000 (only a notification added without the library can have one) and a Share service title that contains U+0000 were not tested and are not supported.
+- A clipboard type identifier that contains U+0000 (put on the pasteboard by another app) is reported with U+FFFD in its place, and `ntk_clipboard_read_data_async` cannot read that type.
+
+Each feature page's macOS section has a C ABI part with the functions, the threads and the errors.
+
+##### Migrating the macOS library to 2.0.0
+
+2.0.0 is not source compatible with 1.x. The module name stays `MacLibrary`, so `import MacLibrary` does not change. Code written against 1.x has to change where it uses the following:
+
+| 1.x | 2.0.0 |
+|---|---|
+| `UnityMacPlugin`, the Unity bridge | Removed. The C ABI (`mac-native-toolkit-capi-2.0.0.xcframework`) replaces it for every language. A project that cannot move yet can stay on the 1.14.0 release, whose macOS files still hold the 1.x bridge |
+| Framework bundle id `mac.library.MacLibrary.MacLibrary` | `com.jonghyunkim.nativetoolkit.MacLibrary` (the C ABI: `com.jonghyunkim.nativetoolkit.MacLibraryCApi`). The 1.x and 2.0.0 `MacLibrary.framework` cannot be in the same app |
+| Log subsystem `com.unity.native.toolkit`, category `NativeToolkit` | Subsystem `com.jonghyunkim.nativetoolkit.MacLibrary` (the C ABI: `com.jonghyunkim.nativetoolkit.MacLibraryCApi`); the category is the name of the library type that logs. The library logs through `os.Logger` and keeps secret values private |
+| Completion handlers without isolation | The completions of Dialog, Share and Notification are `@MainActor @Sendable` and come on the main thread. The Clipboard callbacks are `@Sendable`. The value types are `Sendable`, and the library is built in the Swift 6 language mode |
+| `ShareRepository` and `NotificationRepository` of your own | Both protocols require `Sendable` |
+| `NotificationRepository`, `NotificationRepositoryImpl` and the notification use cases called or implemented directly | Their completions are `@Sendable` and are not promised on the main thread. A `NotificationRepository` of your own must not call `NotificationCategoryUseCases` from its `setCategories`: the use case calls `setCategories` while holding a lock that is not reentrant, so the call never returns |
+| `MacDialogManager` conformed to `NSAlertDelegate` | It does not (the library uses an internal delegate per request), and it is `final`. Do not set the manager as an alert's delegate |
+| A dialog blocked the main queue until it closed | The main queue and the main actor keep running while a dialog is open. The dialogs, panels and share pickers of the library wait in one queue. A failure found before a dialog is shown comes through the completion, after the call returned |
+| The help button of a dialog completed the request | It calls `DialogOptions.onHelp` and the alert stays open. `DialogResult.helpButtonPressed` is deprecated and always `false` |
+| A dialog closed by `NSApp.abortModal()` or `NSApp.stopModal()` could look like a press of the first button, and a fourth or later button was reported as the first | `DialogError.cancelledBySystem`; a return value the library does not know is `.executionFailed`. A fourth or later button is reported with its own index (`.button(index: 3)` for the fourth). `showSaveFileDialog` refuses an empty title, as the other panels do |
+| `DialogError`, `ShareError` and `NotificationDomainError` cases that carry any `Error` | Some cases removed and some added; a system failure carries a `FailureDetail` (read it where you read `underlying`). An exhaustive `switch` over them no longer compiles. The library is built with library evolution, so a `switch` over its enums needs an `@unknown default` branch even when it lists every case |
+| The `errorMessage` of a failed share held the system's localized description | It is English text of the library, with the system error's domain and code. Branch on the error case or the error code, not on the text |
+| `MacNotificationManager.shared.setup()` made the manager the `UNUserNotificationCenterDelegate` | `installDelegate()` before launch ends (see [Notification delegate](#notification-delegate-1) above). `setup()` is deprecated, and `MacNotificationManager` does not conform to `UNUserNotificationCenterDelegate` |
+| `setActionReceivedHandler(_:)`, `setTextInputActionReceivedHandler(_:)` (`onActionReceived`, `onTextInputActionReceived`) | Handlers of `MacNotificationManager.shared.events`. `launchResponse()` returns the response that launched the app. The old receivers are deprecated and their closures are `@MainActor @Sendable`; they are still called, so an app that uses both them and `events` receives each notification response twice |
+| `requestPermission` reported a denial as a failure | Unchanged. The new `requestPermission(options:presenter:completion:)` and its `async` form report a denial as `false` |
+| `registerCategory(_:)` replaced the categories of the notification center with those the library had registered | The library reads the categories from the system and changes only the one given: the app's own categories stay. The completion comes after the change has been read back; `NotificationDomainError.isCategoryNotReadBack` tells when it was not |
+| Any `userInfo` key | The key `com.jonghyunkim.nativetoolkit` is reserved (`invalidUserInfo`): the library adds it to its notifications and removes it from the `userInfo` it returns. Values that are not strings (put there by code outside the library) are left out of the `userInfo` of events |
+| A time interval of 0 or less, NaN, or a repeating interval under 60 seconds stopped the process with a system exception | It fails with `invalidTrigger`. `NotificationTrigger.isValid` checks those cases before the call; it does not catch an interval under 1 second, which `show` and `schedule` also refuse with `invalidTrigger` (`update` does not) |
+| `cancelScheduled`, `cancelAllScheduled`, `removeDelivered`, `removeAllDelivered` without a completion | They keep that form. A second form with a completion is called after the system's removal call has returned: it tells the order of the calls, not that the system has applied the removal |
+| `NotificationRepositoryImpl(center:)` | `NotificationRepositoryImpl()`. The use case types, `NotificationRepositoryImpl`, `NotificationPermissionHelper` and `IconConfiguration.from(json:)` are deprecated |
+| `BridgeError`, `Log`, `ClipboardLog` | Removed from the public API: `BridgeError` and `Log` are gone, and `ClipboardLog` is internal |
+| A notification operation in a process without an app bundle could stop the process | It fails with `unavailableInProcess`, and touching `MacNotificationManager.shared` alone does not touch the notification center |
+| Share | A second share requested before the first one ended, even in the same main-queue turn, completes once with `alreadyInProgress`; the order of the two completions is not guaranteed. A share started while a modal session of the app is open completes without showing the picker: with `noPresenter` from the 2.0.0 forms (`share(content:presenter:anchor:)`, `shareViaService(content:serviceName:presenter:)`), with `noAnchorView` from the 1.x forms. The library waits for the service's result with no timeout. `shareViaService(content:serviceName:presenter:)` and its completion form replace `shareViaService(content:serviceName:)` and `share(content:serviceName:completion:)`, which are deprecated: those run the service at once, without the queue, and fail with `alreadyInProgress` while another share is being shown or performed |
+| Releasing the view returned by `makePasteButton` off the main thread stopped the process | It no longer does. Release the view on the main thread: after that, `onPaste` is not called. Released on another thread, one `onPaste` being delivered at that moment can still arrive |
+| Calls without a completion from an `async` context | `async` versions with the same names now exist, so such calls need `await` (and `try`) |
+
+Notifications scheduled or shown by 1.x, and the categories it registered, stay after the update: they are listed and can be canceled or removed by identifier, and their responses reach the library's events when the previous delegate does not handle them.
+
+The 2.0.0 frameworks carry only an ad-hoc signature and are signed by Embed & Sign: an app signed ad hoc with the Hardened Runtime and Library Validation on cannot load them; see [Code signing and Library Validation](#code-signing-and-library-validation).
+
+New in 2.0.0: a presenter argument (`PresenterSelection`) for dialogs, Share and the notification permission request, `MacDialogManager.show(_:presenter:requestBox:completion:)` with a `DialogRequest`, a request box to cancel a dialog or a clipboard detection, a share anchor, several clipboard change receivers, `MacNotificationManager.isDelegateInstalled`, and a C ABI in a second XCFramework (see [C ABI](#c-abi-2) above). The per-operation changes are in each feature page's macOS section.
 
 # API usage
 

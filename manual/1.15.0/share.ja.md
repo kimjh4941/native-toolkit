@@ -147,7 +147,7 @@ val shareManager = AndroidShareManager.getInstance(activity)
 
 #### ライブラリの追加
 
-リリースには `dist/1.14.0/android/m2/` に Maven リポジトリが含まれています。これをプロジェクトに、たとえば `third_party/native-toolkit-m2/` としてコピーし、リポジトリに追加します。
+リリースには `dist/1.15.0/android/m2/` に Maven リポジトリが含まれています。これをプロジェクトに、たとえば `third_party/native-toolkit-m2/` としてコピーし、リポジトリに追加します。
 
 **settings.gradle.kts:**
 
@@ -955,7 +955,7 @@ static void update_direct_share_targets(const uint8_t* icon_png, size_t icon_png
 | Swift API | `IosShareManager` | `import IosLibrary` | `ios-native-toolkit-2.0.0.xcframework` |
 | C ABI | `ntk_share_*` | `<NativeToolkitC/Share.h>` | `ios-native-toolkit-capi-2.0.0.xcframework` |
 
-- 成果物: `dist/1.14.0/ios/` に、両方の xcframework と C のヘッダー（`include/NativeToolkitC/*.h`）があります。
+- 成果物: `dist/1.15.0/ios/` に、両方の xcframework と C のヘッダー（`include/NativeToolkitC/*.h`）があります。
 - 最小 iOS: 18.0 です。ライブラリを呼ぶ Swift のコードは Xcode 26.3 以降でビルドします。
 - 対応範囲: 送信のみです。共有の受信（Share Extension）は含まれません。
 - 1.x から移行する場合: [iOS ライブラリを 2.0.0 へ移行する](index.ja.md#ios-ライブラリを-200-へ移行する) を参照してください。共有については、`ShareError` のケースが変わり（[エラー処理](#エラー処理-1) を参照）、完了ハンドラーは `@MainActor @Sendable` になり、`share` は `presenter` を受け取り（[表示元と結果](#表示元と結果) を参照）、共有シートが別の共有シートの上に表示されることはなくなりました（[同じターンでの 2 つの共有](#同じターンでの-2-つの共有) を参照）。`ShareRepository` を自分で実装しているアプリは、それを `Sendable` にし、`present(content:)` の代わりに `present(content:presenter:)` を実装します。
@@ -1458,7 +1458,7 @@ for number in 1...2 {
 #### ビルド
 
 1. `ios-native-toolkit-2.0.0.xcframework` と `ios-native-toolkit-capi-2.0.0.xcframework` をアプリのターゲットに追加し、両方を "Embed & Sign" に設定します。
-2. フレームワークからヘッダーを `#include <IosLibraryCApi/NativeToolkitC/Share.h>` でインクルードするか、`dist/1.14.0/ios/include` を Header Search Paths に追加して `#include <NativeToolkitC/Share.h>` と書きます。`Share.h` は `Common.h` を自分でインクルードします。
+2. フレームワークからヘッダーを `#include <IosLibraryCApi/NativeToolkitC/Share.h>` でインクルードするか、`dist/1.15.0/ios/include` を Header Search Paths に追加して `#include <NativeToolkitC/Share.h>` と書きます。`Share.h` は `Common.h` を自分でインクルードします。
 
 #### コンテンツの共有
 

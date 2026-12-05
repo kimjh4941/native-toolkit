@@ -32,14 +32,14 @@
 
 # 配布物の場所（`dist/<version>/`）
 
-- Android (Kotlin API): `dist/1.14.0/android/android-native-toolkit-2.0.0.aar`
-- Android (C ABI): `dist/1.14.0/android/android-native-toolkit-capi-2.0.0.aar`、ヘッダーは `dist/1.14.0/android/include/NativeToolkitC/`
-- Android（両方の AAR、POM、Gradle Module Metadata を収めた Maven リポジトリ）: `dist/1.14.0/android/m2/`
-- iOS (Swift API): `dist/1.14.0/ios/ios-native-toolkit-2.0.0.xcframework`
-- iOS (C ABI): `dist/1.14.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`、ヘッダーは `dist/1.14.0/ios/include/NativeToolkitC/` にもあります
-- Windows (C++ API): `dist/1.14.0/windows/windows-native-toolkit-2.0.0.nupkg`
-- Windows (C ABI): `dist/1.14.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
-- macOS: `dist/1.14.0/mac/mac-native-toolkit-1.3.0.xcframework`
+- Android (Kotlin API): `dist/1.15.0/android/android-native-toolkit-2.0.0.aar`
+- Android (C ABI): `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar`、ヘッダーは `dist/1.15.0/android/include/NativeToolkitC/`
+- Android（両方の AAR、POM、Gradle Module Metadata を収めた Maven リポジトリ）: `dist/1.15.0/android/m2/`
+- iOS (Swift API): `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework`
+- iOS (C ABI): `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`、ヘッダーは `dist/1.15.0/ios/include/NativeToolkitC/` にもあります
+- Windows (C++ API): `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg`
+- Windows (C ABI): `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
+- macOS: `dist/1.15.0/mac/mac-native-toolkit-1.3.0.xcframework`
 
 # Native Toolkit
 
@@ -268,9 +268,9 @@ Android ライブラリは 2 つの AAR で配布します。
 
 ##### 方法 A: Maven リポジトリ（推奨）
 
-`dist/1.14.0/android/m2/` は、2 つの AAR とその依存情報を収めた Maven リポジトリです。AAR が必要とする AndroidX と Kotlin のライブラリは Gradle が解決します。
+`dist/1.15.0/android/m2/` は、2 つの AAR とその依存情報を収めた Maven リポジトリです。AAR が必要とする AndroidX と Kotlin のライブラリは Gradle が解決します。
 
-1. `dist/1.14.0/android/m2/` をプロジェクトにコピーします（例: `third_party/native-toolkit-m2/`）。
+1. `dist/1.15.0/android/m2/` をプロジェクトにコピーします（例: `third_party/native-toolkit-m2/`）。
 2. `settings.gradle.kts` にリポジトリとして追加します。
 3. `app/build.gradle.kts` に依存関係を追加します。
 4. Gradle 同期を実行し、ビルドします。
@@ -443,7 +443,7 @@ iOS ライブラリは 2 つの XCFramework で配布します。
 | `ios-native-toolkit-2.0.0.xcframework` | Swift から呼ぶ場合 | Swift の API（`IosLibrary.framework`、モジュール `IosLibrary`）とそのプライバシーマニフェスト |
 | `ios-native-toolkit-capi-2.0.0.xcframework` | C、C++、Objective-C、その他の言語から呼ぶ場合 | C ABI（`IosLibraryCApi.framework`、ヘッダー `NativeToolkitC/`）。Swift の API を呼ぶため、上の XCFramework に依存します。両方を埋め込んでください |
 
-`dist/1.14.0/ios/include/NativeToolkitC/` には、C ABI の XCFramework と同じヘッダーを収めています。ヘッダーからバインディングを生成するツール向けです。
+`dist/1.15.0/ios/include/NativeToolkitC/` には、C ABI の XCFramework と同じヘッダーを収めています。ヘッダーからバインディングを生成するツール向けです。
 
 要件:
 
@@ -480,7 +480,7 @@ iOS ライブラリは 2 つの XCFramework で配布します。
 
 C ABI は、C、C++、Objective-C、その他の言語からライブラリを呼ぶアプリ向けです。Swift のアプリは Swift の API を直接呼んでください。
 
-- ヘッダーは、フレームワークから `#include <IosLibraryCApi/NativeToolkitC/Notification.h>` のように取り込むか、`dist/1.14.0/ios/include` をヘッダー検索パスに加えて `#include <NativeToolkitC/Notification.h>` と書きます。モジュールを有効にした Objective-C では `@import IosLibraryCApi;` と書けます
+- ヘッダーは、フレームワークから `#include <IosLibraryCApi/NativeToolkitC/Notification.h>` のように取り込むか、`dist/1.15.0/ios/include` をヘッダー検索パスに加えて `#include <NativeToolkitC/Notification.h>` と書きます。モジュールを有効にした Objective-C では `@import IosLibraryCApi;` と書けます
 - どの関数も任意のスレッドから呼べます（`ntk_notification_install` だけはメインスレッド限定です）。また、どの関数もメインスレッドを待ちません。完了、イベント、受け付けた呼び出しの `release` はメインキューで非同期に届きます。これはランタイムが作成したスレッドではないことがあります。Dart では `NativeCallable.isolateLocal` ではなく `NativeCallable.listener` を使ってください。（入口で拒否された呼び出しは、エラーを返し、戻る前に呼び出し元のスレッドで `release` を呼びます）
 - ダイアログ、Share、通知の設定画面、まだ応答されていない通知権限のリクエストは、前面にあるシーンを必要とします。アプリがバックグラウンドにあるときに呼ぶと `NOT_FOREGROUND` で完了します。アプリの複数のウィンドウを並べて表示している iPad では、どのウィンドウに表示されるかは決まっていません。Swift の API では、そのために presenter を指定できます
 - 他のアプリがクリップボードに置いた内容を読み取ると（`ntk_clipboard_read_async`、`ntk_clipboard_read_data_async`）、iOS がユーザーにペーストの許可を求めることがあり、ユーザーが応答するまでアプリのメインスレッドが止まります。メインスレッドを止めたくない場合は `ntk_clipboard_load_item_async` を使ってください。これはメインスレッドを止めず、`ntk_clipboard_cancel_load` でキャンセルできます

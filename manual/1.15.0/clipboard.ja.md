@@ -247,7 +247,7 @@ val clipboardManager = remember(context) { AndroidClipboardManager.getInstance(c
 
 #### Gradle の依存関係
 
-`dist/1.14.0/android/` には、AAR と、それを POM とともに収めたファイルベースの Maven リポジトリ `m2/` があります。`m2/` からライブラリを解決することを推奨します。Gradle が、ライブラリの依存する androidx ライブラリも合わせて解決するためです。
+`dist/1.15.0/android/` には、AAR と、それを POM とともに収めたファイルベースの Maven リポジトリ `m2/` があります。`m2/` からライブラリを解決することを推奨します。Gradle が、ライブラリの依存する androidx ライブラリも合わせて解決するためです。
 
 **settings.gradle.kts:**
 
@@ -257,7 +257,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // dist/1.14.0/android/m2 をプロジェクトにコピーしたもの
+        // dist/1.15.0/android/m2 をプロジェクトにコピーしたもの
         maven { url = uri("third_party/native-toolkit-m2") }
     }
 }
@@ -605,7 +605,7 @@ add_library(app SHARED app.c)
 target_link_libraries(app PRIVATE ntk::ntk)
 ```
 
-ヘッダーは `NativeToolkitC/Common.h`、`NativeToolkitC/Android.h`、`NativeToolkitC/Clipboard.h` です。AAR は R8 の keep ルールを同梱しています。バインディング生成ツール（ClangSharp、bindgen、ffigen）向けに、同じヘッダーが `dist/1.14.0/android/include/NativeToolkitC/` にもあります。
+ヘッダーは `NativeToolkitC/Common.h`、`NativeToolkitC/Android.h`、`NativeToolkitC/Clipboard.h` です。AAR は R8 の keep ルールを同梱しています。バインディング生成ツール（ClangSharp、bindgen、ffigen）向けに、同じヘッダーが `dist/1.15.0/android/include/NativeToolkitC/` にもあります。
 
 #### 初期化
 
@@ -1823,7 +1823,7 @@ manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorC
 
 両方の xcframework をアプリのターゲットに追加し、両方を "Embed & Sign" に設定します。`IosLibraryCApi.framework` は `IosLibrary.framework` に依存しており、この 2 つは同じバージョンの 1 組です。アプリ自身に Swift のコードは必要ありません。C だけのアプリは Xcode 26 のどのバージョンでもビルドできます。最小デプロイメントターゲットは iOS 18.0 です。関数は、App Extension からではなく、アプリのプロセス（UIKit アプリ）から呼びます。
 
-`<IosLibraryCApi/NativeToolkitC/Clipboard.h>` をインクルードします。このヘッダーが `Common.h` をインクルードします。ヘッダーは C99 で ASCII だけで書かれており、インクルードするのは `<stddef.h>` と `<stdint.h>` だけです。バインディング生成ツール（ClangSharp、bindgen、ffigen）向けに、同じヘッダーが `dist/1.14.0/ios/include/NativeToolkitC/` にもあります。クリップボードに初期化の関数はありません。以降の例では `#include` の行を省略しています。
+`<IosLibraryCApi/NativeToolkitC/Clipboard.h>` をインクルードします。このヘッダーが `Common.h` をインクルードします。ヘッダーは C99 で ASCII だけで書かれており、インクルードするのは `<stddef.h>` と `<stdint.h>` だけです。バインディング生成ツール（ClangSharp、bindgen、ffigen）向けに、同じヘッダーが `dist/1.15.0/ios/include/NativeToolkitC/` にもあります。クリップボードに初期化の関数はありません。以降の例では `#include` の行を省略しています。
 
 ```c
 /* ライブラリとヘッダーは同じバージョンである必要があります。 */

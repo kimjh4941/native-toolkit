@@ -258,7 +258,7 @@ val clipboardManager = remember(context) { AndroidClipboardManager.getInstance(c
 
 #### Gradle 의존성
 
-`dist/1.14.0/android/`에는 AAR과, 이를 POM과 함께 담은 파일 기반 Maven 저장소 `m2/`가 있습니다. `m2/`에서 라이브러리를 해석하는 방법을 권장합니다. Gradle이 라이브러리가 의존하는 androidx 라이브러리도 함께 해석하기 때문입니다.
+`dist/1.15.0/android/`에는 AAR과, 이를 POM과 함께 담은 파일 기반 Maven 저장소 `m2/`가 있습니다. `m2/`에서 라이브러리를 해석하는 방법을 권장합니다. Gradle이 라이브러리가 의존하는 androidx 라이브러리도 함께 해석하기 때문입니다.
 
 **settings.gradle.kts:**
 
@@ -268,7 +268,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // dist/1.14.0/android/m2를 프로젝트에 복사한 것
+        // dist/1.15.0/android/m2를 프로젝트에 복사한 것
         maven { url = uri("third_party/native-toolkit-m2") }
     }
 }
@@ -616,7 +616,7 @@ add_library(app SHARED app.c)
 target_link_libraries(app PRIVATE ntk::ntk)
 ```
 
-헤더는 `NativeToolkitC/Common.h`, `NativeToolkitC/Android.h`, `NativeToolkitC/Clipboard.h`입니다. AAR에는 자체 R8 keep 규칙이 포함되어 있습니다. 바인딩 생성 도구(ClangSharp, bindgen, ffigen)를 위해 같은 헤더가 `dist/1.14.0/android/include/NativeToolkitC/`에도 있습니다.
+헤더는 `NativeToolkitC/Common.h`, `NativeToolkitC/Android.h`, `NativeToolkitC/Clipboard.h`입니다. AAR에는 자체 R8 keep 규칙이 포함되어 있습니다. 바인딩 생성 도구(ClangSharp, bindgen, ffigen)를 위해 같은 헤더가 `dist/1.15.0/android/include/NativeToolkitC/`에도 있습니다.
 
 #### 초기화
 
@@ -1834,7 +1834,7 @@ manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorC
 
 두 xcframework를 모두 앱 타깃에 추가하고 둘 다 "Embed & Sign"으로 설정합니다. `IosLibraryCApi.framework`는 `IosLibrary.framework`에 의존하며, 둘은 같은 버전의 한 쌍입니다. 앱 자체에는 Swift 코드가 필요하지 않습니다. C로만 작성한 앱은 어떤 Xcode 26으로도 빌드할 수 있으며, 최소 배포 타깃은 iOS 18.0입니다. 함수는 앱 확장이 아니라 앱의 프로세스(UIKit 앱)에서 호출합니다.
 
-`<IosLibraryCApi/NativeToolkitC/Clipboard.h>`를 포함합니다. 이 헤더가 `Common.h`를 포함합니다. 헤더는 C99이고 ASCII로만 작성되어 있으며, `<stddef.h>`와 `<stdint.h>`만 포함합니다. 바인딩 생성 도구(ClangSharp, bindgen, ffigen)를 위해 같은 헤더가 `dist/1.14.0/ios/include/NativeToolkitC/`에도 있습니다. 클립보드에는 초기화 함수가 없습니다. 아래 예제에서는 `#include` 줄을 생략합니다.
+`<IosLibraryCApi/NativeToolkitC/Clipboard.h>`를 포함합니다. 이 헤더가 `Common.h`를 포함합니다. 헤더는 C99이고 ASCII로만 작성되어 있으며, `<stddef.h>`와 `<stdint.h>`만 포함합니다. 바인딩 생성 도구(ClangSharp, bindgen, ffigen)를 위해 같은 헤더가 `dist/1.15.0/ios/include/NativeToolkitC/`에도 있습니다. 클립보드에는 초기화 함수가 없습니다. 아래 예제에서는 `#include` 줄을 생략합니다.
 
 ```c
 /* 라이브러리와 헤더는 같은 버전이어야 합니다. */

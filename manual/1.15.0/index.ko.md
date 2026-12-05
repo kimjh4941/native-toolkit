@@ -32,14 +32,14 @@
 
 # 배포 산출물 위치 (`dist/<version>/`)
 
-- Android (Kotlin API): `dist/1.14.0/android/android-native-toolkit-2.0.0.aar`
-- Android (C ABI): `dist/1.14.0/android/android-native-toolkit-capi-2.0.0.aar`, 헤더는 `dist/1.14.0/android/include/NativeToolkitC/`
-- Android (두 AAR, POM, Gradle Module Metadata를 담은 Maven 저장소): `dist/1.14.0/android/m2/`
-- iOS (Swift API): `dist/1.14.0/ios/ios-native-toolkit-2.0.0.xcframework`
-- iOS (C ABI): `dist/1.14.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`, 헤더는 `dist/1.14.0/ios/include/NativeToolkitC/`에도 있습니다
-- Windows (C++ API): `dist/1.14.0/windows/windows-native-toolkit-2.0.0.nupkg`
-- Windows (C ABI): `dist/1.14.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
-- macOS: `dist/1.14.0/mac/mac-native-toolkit-1.3.0.xcframework`
+- Android (Kotlin API): `dist/1.15.0/android/android-native-toolkit-2.0.0.aar`
+- Android (C ABI): `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar`, 헤더는 `dist/1.15.0/android/include/NativeToolkitC/`
+- Android (두 AAR, POM, Gradle Module Metadata를 담은 Maven 저장소): `dist/1.15.0/android/m2/`
+- iOS (Swift API): `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework`
+- iOS (C ABI): `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`, 헤더는 `dist/1.15.0/ios/include/NativeToolkitC/`에도 있습니다
+- Windows (C++ API): `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg`
+- Windows (C ABI): `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`
+- macOS: `dist/1.15.0/mac/mac-native-toolkit-1.3.0.xcframework`
 
 # Native Toolkit
 
@@ -268,9 +268,9 @@ Android 라이브러리는 두 개의 AAR로 배포합니다.
 
 ##### 방법 A: Maven 저장소(권장)
 
-`dist/1.14.0/android/m2/`는 두 AAR과 그 의존성 정보를 담은 Maven 저장소입니다. AAR이 필요로 하는 AndroidX와 Kotlin 라이브러리는 Gradle이 해결합니다.
+`dist/1.15.0/android/m2/`는 두 AAR과 그 의존성 정보를 담은 Maven 저장소입니다. AAR이 필요로 하는 AndroidX와 Kotlin 라이브러리는 Gradle이 해결합니다.
 
-1. `dist/1.14.0/android/m2/`를 프로젝트에 복사합니다(예: `third_party/native-toolkit-m2/`).
+1. `dist/1.15.0/android/m2/`를 프로젝트에 복사합니다(예: `third_party/native-toolkit-m2/`).
 2. `settings.gradle.kts`에 저장소로 추가합니다.
 3. `app/build.gradle.kts`에 의존성을 추가합니다.
 4. Gradle 동기화를 실행하고 빌드합니다.
@@ -443,7 +443,7 @@ iOS 라이브러리는 두 개의 XCFramework로 배포합니다.
 | `ios-native-toolkit-2.0.0.xcframework` | Swift에서 호출하는 경우 | Swift API(`IosLibrary.framework`, 모듈 `IosLibrary`)와 그 개인정보 보호 매니페스트 |
 | `ios-native-toolkit-capi-2.0.0.xcframework` | C, C++, Objective-C, 그리고 다른 언어에서 호출하는 경우 | C ABI(`IosLibraryCApi.framework`, 헤더 `NativeToolkitC/`). Swift API를 호출하므로 위의 XCFramework에 의존합니다. 둘 다 임베드해 주세요 |
 
-`dist/1.14.0/ios/include/NativeToolkitC/`에는 C ABI XCFramework와 같은 헤더가 들어 있습니다. 헤더에서 바인딩을 생성하는 도구를 위한 것입니다.
+`dist/1.15.0/ios/include/NativeToolkitC/`에는 C ABI XCFramework와 같은 헤더가 들어 있습니다. 헤더에서 바인딩을 생성하는 도구를 위한 것입니다.
 
 요구 사항:
 
@@ -480,7 +480,7 @@ iOS 라이브러리는 두 개의 XCFramework로 배포합니다.
 
 C ABI는 C, C++, Objective-C, 그리고 다른 언어에서 라이브러리를 호출하는 앱을 위한 것입니다. Swift 앱은 Swift API를 직접 호출해 주세요.
 
-- 헤더는 프레임워크에서 `#include <IosLibraryCApi/NativeToolkitC/Notification.h>`처럼 포함하거나, `dist/1.14.0/ios/include`를 헤더 검색 경로에 추가하고 `#include <NativeToolkitC/Notification.h>`라고 씁니다. 모듈을 활성화한 Objective-C에서는 `@import IosLibraryCApi;`라고 쓸 수 있습니다
+- 헤더는 프레임워크에서 `#include <IosLibraryCApi/NativeToolkitC/Notification.h>`처럼 포함하거나, `dist/1.15.0/ios/include`를 헤더 검색 경로에 추가하고 `#include <NativeToolkitC/Notification.h>`라고 씁니다. 모듈을 활성화한 Objective-C에서는 `@import IosLibraryCApi;`라고 쓸 수 있습니다
 - 모든 함수는 어느 스레드에서든 호출할 수 있으며(`ntk_notification_install`만 메인 스레드 전용입니다), 어떤 함수도 메인 스레드를 기다리지 않습니다. 완료, 이벤트, 수락된 호출의 `release`는 메인 큐에서 비동기로 전달되며, 이는 런타임이 만든 스레드가 아닐 수 있습니다. Dart에서는 `NativeCallable.isolateLocal`이 아니라 `NativeCallable.listener`를 사용해 주세요. (입구에서 거부된 호출은 오류를 반환하고, 반환하기 전에 호출한 스레드에서 `release`를 호출합니다)
 - 다이얼로그, Share, 알림 설정 화면, 아직 응답하지 않은 알림 권한 요청은 포그라운드에 있는 scene이 필요합니다. 앱이 백그라운드에 있을 때 호출하면 `NOT_FOREGROUND`로 완료됩니다. 앱의 여러 창을 나란히 표시하는 iPad에서는 어느 창에 표시될지 정해져 있지 않습니다. Swift API에서는 이를 위해 presenter를 지정할 수 있습니다
 - 다른 앱이 클립보드에 넣은 내용을 읽으면(`ntk_clipboard_read_async`, `ntk_clipboard_read_data_async`) iOS가 사용자에게 붙여넣기 허용을 요청할 수 있으며, 사용자가 응답할 때까지 앱의 메인 스레드가 멈춥니다. 메인 스레드가 계속 동작하게 하려면 `ntk_clipboard_load_item_async`를 사용해 주세요. 이 함수는 메인 스레드를 멈추지 않으며 `ntk_clipboard_cancel_load`로 취소할 수 있습니다

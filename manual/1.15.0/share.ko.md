@@ -147,7 +147,7 @@ val shareManager = AndroidShareManager.getInstance(activity)
 
 #### 라이브러리 추가
 
-릴리스에는 `dist/1.14.0/android/m2/`에 Maven 저장소가 포함되어 있습니다. 이를 프로젝트에, 예를 들어 `third_party/native-toolkit-m2/`로 복사하고 저장소에 추가합니다.
+릴리스에는 `dist/1.15.0/android/m2/`에 Maven 저장소가 포함되어 있습니다. 이를 프로젝트에, 예를 들어 `third_party/native-toolkit-m2/`로 복사하고 저장소에 추가합니다.
 
 **settings.gradle.kts:**
 
@@ -955,7 +955,7 @@ static void update_direct_share_targets(const uint8_t* icon_png, size_t icon_png
 | Swift API | `IosShareManager` | `import IosLibrary` | `ios-native-toolkit-2.0.0.xcframework` |
 | C ABI | `ntk_share_*` | `<NativeToolkitC/Share.h>` | `ios-native-toolkit-capi-2.0.0.xcframework` |
 
-- 산출물: `dist/1.14.0/ios/`에 두 xcframework와 C 헤더(`include/NativeToolkitC/*.h`)가 있습니다.
+- 산출물: `dist/1.15.0/ios/`에 두 xcframework와 C 헤더(`include/NativeToolkitC/*.h`)가 있습니다.
 - 최소 iOS: 18.0입니다. 라이브러리를 호출하는 Swift 코드는 Xcode 26.3 이상으로 빌드합니다.
 - 지원 범위: 전송 전용입니다. 공유 수신(Share Extension)은 포함되지 않습니다.
 - 1.x에서 마이그레이션하는 경우: [iOS 라이브러리를 2.0.0으로 마이그레이션](index.ko.md#ios-라이브러리를-200으로-마이그레이션)을 참조하십시오. 공유와 관련해서는 `ShareError`의 케이스가 바뀌었고([에러 처리](#에러-처리-1) 참조), 완료 핸들러는 `@MainActor @Sendable`이 되었으며, `share`는 `presenter`를 받고([프레젠터와 결과](#프레젠터와-결과) 참조), 공유 시트가 다른 공유 시트 위에 표시되지 않게 되었습니다([같은 턴에서 두 번 공유](#같은-턴에서-두-번-공유) 참조). `ShareRepository`를 직접 구현한 앱은 이를 `Sendable`로 만들고, `present(content:)` 대신 `present(content:presenter:)`를 구현합니다.
@@ -1458,7 +1458,7 @@ for number in 1...2 {
 #### 빌드
 
 1. `ios-native-toolkit-2.0.0.xcframework`와 `ios-native-toolkit-capi-2.0.0.xcframework`를 앱 타깃에 추가하고 둘 다 "Embed & Sign"으로 설정합니다.
-2. 프레임워크에서 헤더를 `#include <IosLibraryCApi/NativeToolkitC/Share.h>`로 포함하거나, `dist/1.14.0/ios/include`를 Header Search Paths에 추가하고 `#include <NativeToolkitC/Share.h>`라고 작성합니다. `Share.h`는 `Common.h`를 직접 포함합니다.
+2. 프레임워크에서 헤더를 `#include <IosLibraryCApi/NativeToolkitC/Share.h>`로 포함하거나, `dist/1.15.0/ios/include`를 Header Search Paths에 추가하고 `#include <NativeToolkitC/Share.h>`라고 작성합니다. `Share.h`는 `Common.h`를 직접 포함합니다.
 
 #### 콘텐츠 공유
 
