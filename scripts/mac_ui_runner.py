@@ -21,6 +21,12 @@ qualification and hand-over: MacLibraryCApiTests and MacLibraryCApiHostlessTests
 ASan, TSan, x86_64 under Rosetta). capi-unit-record judges a variant in the VM, capi-accept re-checks its record on
 this Mac, and capi-summary decides the run.
 
+The upgrade test from the 1.14.0 sample to 2.0.0 (test_mac.sh --upgrade; artifact/topics/macos-c-abi/designs/
+2026-12-05-macos-c-abi-upgrade-test-design.md) runs UpgradeUITests in a VM by the same qualification and hand-over:
+upgrade-plan makes a plan of `"mode": "upgrade"`, the upgrade-* commands check the 1.x tree, the two xctestrun copies,
+the placed app's framework and registered copies and the fireAt line, upgrade-json writes the closed upgrade.json,
+and summary judges such a plan without a baseline.
+
 This module must run on the VM's /usr/bin/python3 (3.9): no `match`, no `X | Y` types.
 
 Updating the pinned hashes (TRUSTED_FILES, FROZEN_FILES): only after a review of the change by
@@ -32,6 +38,7 @@ import argparse
 import datetime
 import fcntl
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -40,8 +47,10 @@ import pwd
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
@@ -94,6 +103,11 @@ WATCH_TEST = "NotificationUITests/testN4_showImmediateBanner"
 MAIL_CLASS = "ShareUITests"
 # Classes whose tests never launch the sample, so they attach no button coverage (5.7).
 NO_SAMPLE_CLASSES = ("SupportRuleTests", "ClipboardSampleWaitRuleTests")
+# Classes only a script of their own runs (the upgrade test design, 2026-12-05, UG-12): enumerated and declared like
+# the others, never selected by a normal plan (excluded as scriptOnly, in the VM too). `test_mac.sh --upgrade` runs
+# UpgradeUITests one half per xcodebuild call from the plan of `upgrade-plan` (UG-13).
+UPGRADE_CLASS = "UpgradeUITests"
+SCRIPT_ONLY_CLASSES = ((UPGRADE_CLASS, "Notification"),)
 
 ONE_TEST_TIMEOUT_SECONDS = 15 * 60
 CLASS_TIMEOUT_SECONDS = 60 * 60
@@ -106,12 +120,13 @@ CLASS_MINIMUMS = {
     "NotificationEventUITests": {"notification"},
     "NotificationColdStartUITests": {"notification", "coldstart"},
     PERMISSION_CLASS: {"notification", "ncsettings"},
+    UPGRADE_CLASS: {"notification", "ncsettings"},
 }
 CLASS_ANY_OF = {"ShareUITests": {"sharepicker", "realservice"}}
 
 # Exclusion reasons (3.4 ExclusionReason): the one vocabulary of --dry-run, the results and the baseline.
 EXCLUSION_REASONS = ("category", "vmOnly", "osOnly", "macDeferred", "qualificationOnly", "environmentExclusion",
-                     "auditExpired", "ownerUnverified", "noUIOnThisMac")
+                     "auditExpired", "ownerUnverified", "noUIOnThisMac", "scriptOnly")
 
 # Tests that run only in the VM whatever their categories say. None today: every VM-only test is
 # VM only through its categories (ncsettings, pasteprivacy, realservice). Keys must be declared.
@@ -124,6 +139,9 @@ OS_ONLY_TESTS = {
     "ClipboardSampleViewUITests/testObservationStopsWhenTheScreenIsLeft": "26",
     "ShareUITests/testS2_shareTextCopy": "26",
     "ShareUITests/testS4_shareURLCopy": "26",
+    # The upgrade test's group C (UG-9, UG-12): 15 replies through the 1.x category, 26 opens (mac26-reply is deferred).
+    "UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory": "15",
+    "UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory": "26",
 }
 # What each deferred test presses that has not been checked on macOS 26 (5.0, U-5, U-30): on 26 (the 26 VM
 # since D-21 was revised on 2026-11-28; never this Mac) a test is selected only when every target of it is
@@ -446,7 +464,11 @@ def parse_declarations(text):
 
 
 def known_classes():
-    return {c for c, _ in UI_CLASSES + SEPARATE_CLASSES} | set(QUALIFICATION_CLASSES)
+    return {c for c, _ in UI_CLASSES + SEPARATE_CLASSES + SCRIPT_ONLY_CLASSES} | set(QUALIFICATION_CLASSES)
+
+
+def script_only_class_names():
+    return {c for c, _ in SCRIPT_ONLY_CLASSES}
 
 
 def table_keys():
@@ -1049,7 +1071,7 @@ def pbxproj_problems(pbxproj_text):
 # --- Selection (6.3 "選ぶ") and the plan ---------------------------------------------------------
 
 def feature_of_class(name):
-    for c, feature in UI_CLASSES + SEPARATE_CLASSES:
+    for c, feature in UI_CLASSES + SEPARATE_CLASSES + SCRIPT_ONLY_CLASSES:
         if c == name:
             return feature
     if name in QUALIFICATION_CLASSES:
@@ -1080,6 +1102,9 @@ def exclusion_reason(key, categories, where, os_major, allowed, verified_targets
         return None if key in QUALIFICATION_ONLY_TESTS[qualification] else "qualificationOnly"
     if key in qualification_tests:
         return "qualificationOnly"
+    # After the qualification stages and before the OS (UG-12): a normal plan excludes all seven upgrade tests so.
+    if class_of(key) in script_only_class_names():
+        return "scriptOnly"
     if key in OS_ONLY_TESTS and OS_ONLY_TESTS[key] != os_major:
         return "osOnly"
     if key in ENVIRONMENT_EXCLUSIONS.get(where, {}):
@@ -1419,6 +1444,7 @@ def make_plan(where, identifiers, declarations, allowed, feature, os_major, head
 def runner_tables_hash():
     """One hash over the runner's selection tables (the baseline's `source` and the approval)."""
     tables = {"vmOnly": sorted(VM_ONLY_TESTS), "osOnly": OS_ONLY_TESTS,
+              "scriptOnly": sorted(script_only_class_names()),
               "macDeferred": {k: [v[0], list(v[1])] for k, v in MAC_DEFERRED_TESTS.items()},
               "verified": sorted(MAC_VERIFIED_TARGETS),
               "qualification": {k: sorted(v) for k, v in QUALIFICATION_ONLY_TESTS.items()},
@@ -1812,10 +1838,10 @@ RECORD_KINDS = ("passed", "failed", "skipped", "excluded", "watchStopped", "noti
 # The names of the runner's own problems (NTK-RUNNER:<name>); each is written by some path of the runner.
 RUNNER_PROBLEMS = ("timeout", "noResult", "destination", "zeroTests", "summary", "unreadableName", "otherBundle",
                    "unknownShape", "readable", "namedSet", "exitCode", "buttonCoverage", "fixture", "privacyRestore",
-                   "permissionReset", "missingResult")
+                   "permissionReset", "missingResult", "upgradeFireAt", "upgradeInstall", "upgradeTables")
 # The preconditions the tests name (`NTK-PRECONDITION:<name>`; 3.4). A closed list like StepCode: a name
 # outside it is dropped from what leaves the run (Claude C-8).
-PRECONDITION_NAMES = ("notAuthorized", "notNotDetermined", "coldStartTiming", "pastePrivacyPreview")
+PRECONDITION_NAMES = ("notAuthorized", "notNotDetermined", "coldStartTiming", "pastePrivacyPreview", "upgradeTiming")
 _PUBLIC_TEST = re.compile(r"^(MacLibraryExampleUITests/[A-Za-z_][A-Za-z0-9_]*/test[A-Za-z0-9_]*"
                           r"|(MacLibraryTests|MacLibraryExampleTests)(/[A-Za-z_][A-Za-z0-9_]*){1,3}"
                           r"|(MacLibraryExampleUITests|MacLibraryTests|MacLibraryExampleTests)(/[A-Za-z0-9_/]+)?#[A-Za-z]+)$")
@@ -3531,8 +3557,17 @@ def cmd_check_call(args):
 
 
 def cmd_not_run(args):
+    """--from-index: that call and every later one (the normal run). --index: those calls only (the upgrade test's
+    halves that 6.1 does not run, the later groups still running)."""
     plan = _load_plan(args.plan)
-    rest = [inv for inv in plan["invocations"] if inv["index"] >= args.from_index]
+    if (args.from_index is None) == (not args.index):
+        return _fail("not-run takes either --from-index or --index")
+    if args.index:
+        rest = [inv for inv in plan["invocations"] if inv["index"] in args.index]
+        if len(rest) != len(set(args.index)):
+            return _fail("not-run --index names a call outside the plan")
+    else:
+        rest = [inv for inv in plan["invocations"] if inv["index"] >= args.from_index]
     for record in not_run_records(rest, args.kind):
         print(json.dumps(record, ensure_ascii=False))
     return 0
@@ -4220,6 +4255,8 @@ def cmd_file_list(args):
 
 def cmd_summary(args):
     plan = _load_plan(args.plan)
+    if _is_upgrade_plan(plan):
+        return upgrade_summary(args, plan)
     env = json.loads(_read(args.environment))
     results = [json.loads(line) for line in open(args.results, encoding="utf-8") if line.strip()]
     counts = {}
@@ -4364,6 +4401,965 @@ def latest_baseline(baseline_dir, where):
         if m:
             candidates.append((tuple(int(x) for x in m.group(1).split(".")), path))
     return max(candidates)[1] if candidates else None
+
+
+# --- The upgrade test (test_mac.sh --upgrade; artifact/topics/macos-c-abi/designs/2026-12-05-macos-c-abi-upgrade-test-design.md)
+#
+# In a VM, each group (A, B, C) runs a 1.x half and a 2.0.0 half of UpgradeUITests, the app replaced in one place of the
+# run folder between them (UG-3). As for the normal run, what decides and what checks is here as pure functions that
+# take their inputs as arguments and files; the script runs git, tar, ssh, ditto, lsregister and xcodebuild only.
+
+# The fixed 1.x (UG-2, UX-1): the lightweight tag and the commit it must name (F-1), and the folder handed to the VM.
+LEGACY_TAG = "1.14.0"
+LEGACY_COMMIT = "eaa20819c5ca5c3603261f361a7f761e29484e01"
+LEGACY_TREE_PATH = "mac"
+# The steps (5.5): the name and its method. The letter is the group; a 1 is the 1.x half, a 2 the 2.0.0 half.
+UPGRADE_METHODS = (
+    ("UA1", "testUA1_legacySchedulesAndShows"),
+    ("UA2", "testUA2_upgradedListsCancelsAndRemoves"),
+    ("UB1", "testUB1_legacySchedulesForTheUpgrade"),
+    ("UB2", "testUB2_upgradedLaunchesFromTheLegacyBanner"),
+    ("UC1", "testUC1_legacyRegistersTheCategoryAndSchedules"),
+    ("UC2", "testUC2_upgradedRepliesThroughTheLegacyCategory"),
+    ("UC2b", "testUC2b_upgradedOpensThroughTheLegacyCategory"),
+)
+# The steps each VM runs, in order (5.5, UG-9): 15 replies through the 1.x category (UC2), 26 opens (UC2b).
+UPGRADE_STEPS = {"vm": ("UA1", "UA2", "UB1", "UB2", "UC1", "UC2"),
+                 "vm26": ("UA1", "UA2", "UB1", "UB2", "UC1", "UC2b")}
+UPGRADE_GROUPS = ("A", "B", "C")
+UPGRADE_HALVES = ("legacy", "upgraded")
+# UB2 is a cold start as well (5.5); every step declares notification and ncsettings (CLASS_MINIMUMS).
+UPGRADE_COLD_START_STEPS = ("UB2",)
+# The records of the script's own checks (5.5): of the whole run, of each group, and of each half of a group.
+UPGRADE_RUN_CHECKS = ("upgradeTag", "upgradeLegacyTree", "upgradeXctestrun", "upgradeTables", "upgradeRestore")
+UPGRADE_GROUP_CHECKS = ("upgradeReset",)
+UPGRADE_HALF_CHECKS = ("upgradeFramework", "upgradeCopies")
+# The checks of the whole run after whose failure no half runs (6.1): UX-2, UX-3 and the tables.
+UPGRADE_STOPPING_CHECKS = ("upgradeLegacyTree", "upgradeXctestrun", "upgradeTables")
+# The framework each half must carry (UG-5 (2), UX-4): its bundle id and version (F-1; 0g changed the id).
+UPGRADE_FRAMEWORKS = {"legacy": ("mac.library.MacLibrary.MacLibrary", "1.3.0"),
+                      "upgraded": ("com.jonghyunkim.nativetoolkit.MacLibrary", "2.0.0")}
+# PROVISIONAL (UQ-1, UQ-2): where the placed app keeps the framework's Info.plist (both trees embed MacLibrary.framework;
+# a macOS framework keeps it in Versions/A/Resources, reached through the Resources link). Matched with the real bundle.
+UPGRADE_FRAMEWORK_PLIST = "Contents/Frameworks/MacLibrary.framework/Resources/Info.plist"
+# The place (3, UG-3, UG-20): where the app is put in the run folder and replaced; only this relative path is public.
+UPGRADE_APP_NAME = "MacLibraryExample.app"
+UPGRADE_PLACE = "install"
+UPGRADE_RELATIVE_PATH = f"{UPGRADE_PLACE}/{UPGRADE_APP_NAME}"
+# The keys of a macOS xctestrun the two copies read and change (UG-4, UX-3). PROVISIONAL: the names of the iOS
+# xctestrun (ios_ui_runner.py) and of `man xcodebuild.xctestrun`, not yet read from a real macOS one. UQ-2 matches
+# every name here with the real file in the VM; they are kept in this one table so that UQ-2 changes one place.
+UPGRADE_XCTESTRUN_KEYS = {
+    "blueprint": "BlueprintName",
+    "targetApp": "UITargetAppPath",
+    "dependents": "DependentProductPaths",
+    "appEnvironment": "UITargetAppEnvironmentVariables",
+    "testHost": "TestHostPath",
+    "testBundle": "TestBundlePath",
+    "testRootToken": "__TESTROOT__",
+    "testHostToken": "__TESTHOST__",
+    "searchKeys": ("DYLD_FRAMEWORK_PATH", "DYLD_LIBRARY_PATH", "__XPC_DYLD_FRAMEWORK_PATH", "__XPC_DYLD_LIBRARY_PATH",
+                   "__XCODE_BUILT_PRODUCTS_DIR_PATHS"),
+}
+# The two copies, in <run folder>/upgrade/ (UG-4: never in Build/Products, whose one xctestrun xctestrun_of relies on).
+UPGRADE_XCTESTRUN_NAMES = {"legacy": "legacy.xctestrun", "upgraded": "upgraded.xctestrun"}
+# The lines a half's test prints (UG-6, UG-5 (5)). PROVISIONAL (UQ-7 and the first run): a line of `print` comes into
+# the xcodebuild log as it is, so the whole line, spaces aside, must be the token and its value.
+UPGRADE_FIRE_AT_TOKEN = "NTK-UPGRADE-FIRE-AT"
+UPGRADE_COPY_TOKEN = "NTK-UPGRADE-COPY"
+_UPGRADE_FIRE_AT_LINE = re.compile(r"NTK-UPGRADE-FIRE-AT (\d{10})")
+_UPGRADE_COPY_LINE = re.compile(r"NTK-UPGRADE-COPY (copy=[0-9a-f]{12})")
+# The OS fires a 1.x ScheduleCalendar(+1m) at the 0 second of the minute after the press (F-4): within 60 seconds of it.
+UPGRADE_FIRE_WINDOW_SECONDS = 60
+# upgrade.json (UG-20): its closed vocabulary. A value outside it is never written.
+UPGRADE_JSON_HALF_KEYS = ("half", "place", "relativePath", "installedMark", "registeredCopies", "registeredOnlyAtPlace",
+                          "runningMark", "frameworkId", "frameworkVersion")
+UPGRADE_FACT_KEYS = ("installedMark", "registeredCopies", "registeredOnlyAtPlace", "runningMark", "frameworkId",
+                     "frameworkVersion")
+_COPY_MARK = re.compile(r"copy=[0-9a-f]{12}")
+
+
+def upgrade_step_key(step):
+    """`UpgradeUITests/<method>` of a step name (`UA1` ... `UC2b`)."""
+    for name, method in UPGRADE_METHODS:
+        if name == step:
+            return f"{UPGRADE_CLASS}/{method}"
+    raise RunnerError(f"unknown upgrade step {step!r}")
+
+
+def upgrade_group_of(step):
+    return step[1]
+
+
+def upgrade_half_of(step):
+    return "legacy" if step[2:] == "1" else "upgraded"
+
+
+def upgrade_declaration(step):
+    return {"notification", "ncsettings"} | ({"coldstart"} if step in UPGRADE_COLD_START_STEPS else set())
+
+
+def upgrade_check_name(check, group=None, half=None):
+    """The record of one of the script's checks (5.5): `<target>#<check>`, `<target>/<group>#<check>` or
+    `<target>/<group>/<half>#<check>`."""
+    if group is None:
+        return f"{UI_TARGET}#{check}"
+    if half is None:
+        return f"{UI_TARGET}/{group}#{check}"
+    return f"{UI_TARGET}/{group}/{half}#{check}"
+
+
+def upgrade_required_checks(groups):
+    """The script's records a run of these groups must have, each exactly once (UG-13 (4), 5.5): the five of the whole
+    run, and the reset and each half's framework and copies of every group (4 + 1 + 3 x 5 = 20 for all three)."""
+    names = [upgrade_check_name(c) for c in UPGRADE_RUN_CHECKS]
+    for group in groups:
+        names += [upgrade_check_name(c, group) for c in UPGRADE_GROUP_CHECKS]
+        for half in UPGRADE_HALVES:
+            names += [upgrade_check_name(c, group, half) for c in UPGRADE_HALF_CHECKS]
+    return names
+
+
+def upgrade_tables_problems(identifiers, declarations):
+    """`upgrade-check` (8, the VM step 2): the seven enumerated tests, their declarations and the steps of both VMs
+    agree with each other and with OS_ONLY_TESTS, and every name of a record is public. An empty list passes."""
+    problems = []
+    keys = [key_from_enumeration_id(i) for i in identifiers]
+    enumerated = {k for k in keys if class_of(k) == UPGRADE_CLASS}
+    stepped = {upgrade_step_key(step) for step, _ in UPGRADE_METHODS}
+    if enumerated != stepped:
+        problems.append(f"the enumerated {UPGRADE_CLASS} tests differ from the steps: not stepped "
+                        f"{sorted(enumerated - stepped)}, not enumerated {sorted(stepped - enumerated)}")
+    for step, _ in UPGRADE_METHODS:
+        key = upgrade_step_key(step)
+        if set(declarations.get(key, [])) != upgrade_declaration(step):
+            problems.append(f"{key} is not declared as {sorted(upgrade_declaration(step))}")
+        if not _PUBLIC_TEST.match(f"{UI_TARGET}/{key}"):
+            problems.append(f"{key} is not a public test name")
+    declared = sorted(k for k in declarations if class_of(k) == UPGRADE_CLASS and k not in stepped)
+    if declared:
+        problems.append(f"{UPGRADE_CLASS} declarations that no step names: {declared}")
+    for where, steps in sorted(UPGRADE_STEPS.items()):
+        groups = [upgrade_group_of(s) for s in steps]
+        halves = [upgrade_half_of(s) for s in steps]
+        if groups != [g for g in UPGRADE_GROUPS for _ in UPGRADE_HALVES] or \
+                halves != list(UPGRADE_HALVES) * len(UPGRADE_GROUPS):
+            problems.append(f"the steps of {where} are not a 1.x half and a 2.0.0 half of each group in order")
+        major = VM_PROFILES[where]["major"]
+        for step, _ in UPGRADE_METHODS:
+            key = upgrade_step_key(step)
+            runs_here = key not in OS_ONLY_TESTS or OS_ONLY_TESTS[key] == major
+            if runs_here != (step in steps):
+                problems.append(f"{step} is {'' if step in steps else 'not '}a step of {where}, and OS_ONLY_TESTS "
+                                f"says it {'runs' if runs_here else 'does not run'} on {major}")
+    for name in upgrade_required_checks(UPGRADE_GROUPS) + [f"{UI_TARGET}#fixture"]:
+        if not _PUBLIC_TEST.match(name):
+            problems.append(f"{name} is not a public record name")
+    return problems
+
+
+def make_upgrade_plan(where, identifiers, declarations, group=None, head=None, mac_tree=None, declarations_hash=None,
+                      runner_files=None, environment=None):
+    """The plan of `test_mac.sh --upgrade` (UG-13): `"mode": "upgrade"`, the two halves of each group in order (stage
+    `upgrade`, one test per call), no unit call, and the step of the other OS excluded as osOnly. With a group, only
+    its two halves (the other groups are neither run nor excluded, as tests outside --feature)."""
+    if CURRENT_PROFILE != "sample":
+        raise RunnerError("the upgrade test is the sample's only")
+    if where not in UPGRADE_STEPS:
+        raise RunnerError("the upgrade test runs in a VM only: --where vm or vm26")
+    if group is not None and group not in UPGRADE_GROUPS:
+        raise RunnerError(f"unknown group {group!r}: A, B or C")
+    problems = upgrade_tables_problems(identifiers, declarations)
+    if problems:
+        raise RunnerError("; ".join(problems))
+    groups = [group] if group else list(UPGRADE_GROUPS)
+    major = VM_PROFILES[where]["major"]
+    invocations, excluded = [], []
+    for step in UPGRADE_STEPS[where]:
+        if upgrade_group_of(step) not in groups:
+            continue
+        key = upgrade_step_key(step)
+        invocations.append({"index": len(invocations), "stage": "upgrade", "name": key, "class": UPGRADE_CLASS,
+                            "onlyTesting": [enumeration_id_from_key(key)], "expected": [key],
+                            "timeout": ONE_TEST_TIMEOUT_SECONDS, "prepare": [], "after": [], "step": step,
+                            "group": upgrade_group_of(step), "half": upgrade_half_of(step)})
+    for step, _ in UPGRADE_METHODS:
+        key = upgrade_step_key(step)
+        if upgrade_group_of(step) in groups and step not in UPGRADE_STEPS[where]:
+            if OS_ONLY_TESTS.get(key, major) == major:
+                raise RunnerError(f"{step} is not run on {major} but has no osOnly entry")
+            excluded.append({"id": enumeration_id_from_key(key), "categories": declarations[key], "reason": "osOnly"})
+    return {
+        "schema": 1, "mode": "upgrade", "where": where, "group": group, "groups": groups,
+        "feature": None, "qualification": None, "allow": [], "osMajor": major, "head": head, "macTree": mac_tree,
+        "legacy": {"tag": LEGACY_TAG, "commit": LEGACY_COMMIT},
+        "tablesHash": runner_tables_hash(), "declarationsHash": declarations_hash,
+        "enumeration": identifiers, "declarations": declarations,
+        "selected": [inv["onlyTesting"][0] for inv in invocations], "excluded": excluded,
+        "invocations": invocations, "unitInvocations": [], "unitExcluded": [],
+        "required": upgrade_required_checks(groups) + [f"{UI_TARGET}#fixture"],
+        "nameEachTest": True, "runnerFiles": dict(runner_files or {}), "lsregister": [], "stale": [], "auditSuites": [],
+        "environment": dict(environment or {}), "baseline": False, "prerequisites": {},
+    }
+
+
+def _is_upgrade_plan(plan):
+    return plan.get("mode") == "upgrade"
+
+
+def _first_records(records):
+    by_name = {}
+    for record in records:
+        by_name.setdefault(record["test"], record)
+    return by_name
+
+
+def upgrade_summary_problems(plan, records):
+    """The completeness of an upgrade run (UG-13 (4)): every planned half and every required record of the script
+    exactly once, and nothing outside the plan. A runner record of a planned half (`<half>#timeout` and the like) is
+    a failure, not a stranger. No #buttonCoverage, no baseline, and no normal test is in scope. A check record may be
+    missing only where 6.1 stopped what it checks before it: the whole run's after UX-2, UX-3 or the tables failed,
+    a group's or a half's when its halves have their runStopped records (those fail the run by themselves)."""
+    problems = []
+    planned = [f"{UI_TARGET}/{k}" for inv in plan["invocations"] for k in inv["expected"]]
+    tests = [r["test"] for r in records if "#" not in r["test"]]
+    if duplicates(tests):
+        problems.append(f"tests with more than one record: {duplicates(tests)}")
+    for name in sorted(set(planned) - set(tests)):
+        problems.append(f"no record of {name}")
+    for name in sorted(set(tests) - set(planned)):
+        problems.append(f"a record outside the plan: {name}")
+    by_name = _first_records(records)
+
+    def stopped(name):
+        return by_name.get(name, {}).get("kind") == "runStopped"
+
+    run_stopped = any(by_name.get(upgrade_check_name(c), {}).get("result") == "failed" for c in UPGRADE_STOPPING_CHECKS)
+    halves = {(inv["group"], inv["half"]): f"{UI_TARGET}/{inv['name']}" for inv in plan["invocations"]}
+
+    def excused(name):
+        if name in [upgrade_check_name(c) for c in UPGRADE_STOPPING_CHECKS] + [f"{UI_TARGET}#fixture"]:
+            return run_stopped
+        for (group, half), test in halves.items():
+            if name in [upgrade_check_name(c, group, half) for c in UPGRADE_HALF_CHECKS]:
+                return stopped(test)
+        for group in plan["groups"]:
+            if name in [upgrade_check_name(c, group) for c in UPGRADE_GROUP_CHECKS]:
+                return all(stopped(t) for (g, _), t in halves.items() if g == group)
+        return False
+
+    required = upgrade_required_checks(plan["groups"]) + [f"{UI_TARGET}#fixture"]
+    checks = [r["test"] for r in records if "#" in r["test"]]
+    for name in required:
+        n = checks.count(name)
+        if n == 0 and not excused(name):
+            problems.append(f"no {name} record")
+        elif n > 1:
+            problems.append(f"{n} records of {name}, not one")
+    for name in sorted(set(checks) - set(required)):
+        test, _, problem = name.partition("#")
+        if not (test in planned and problem in RUNNER_PROBLEMS):
+            problems.append(f"a record outside the plan: {name}")
+    return problems + upgrade_flow_problems(plan, records)
+
+
+def upgrade_flow_problems(plan, records):
+    """Whether the halves that ran are the ones 6.1 lets run: after a failed check of the whole run (UX-2, UX-3, the
+    tables) no half runs; after a failed reset (UX-6) neither half of the group; after a failed placing
+    (NTK-RUNNER:upgradeInstall) not that half nor, for the 1.x one, the 2.0.0 one; after a 1.x half that did not
+    pass, not the 2.0.0 half. A half not run has its runStopped record. These are the script's mistakes; the run has
+    failed already when they show."""
+    by_name = _first_records(records)
+
+    def failed(name):
+        return name in by_name and by_name[name]["result"] != "passed"
+
+    def not_placed(name):
+        return "NTK-RUNNER:upgradeInstall" in by_name.get(name, {}).get("codes", [])
+
+    problems = []
+    run_stopped = any(failed(upgrade_check_name(c)) for c in UPGRADE_STOPPING_CHECKS)
+    for group in plan["groups"]:
+        halves = {inv["half"]: f"{UI_TARGET}/{inv['name']}" for inv in plan["invocations"] if inv["group"] == group}
+        legacy, upgraded = halves.get("legacy"), halves.get("upgraded")
+        must_stop = set()
+        if run_stopped or failed(upgrade_check_name("upgradeReset", group)) or \
+                not_placed(upgrade_check_name("upgradeFramework", group, "legacy")):
+            must_stop |= {legacy, upgraded}
+        if not_placed(upgrade_check_name("upgradeFramework", group, "upgraded")):
+            must_stop.add(upgraded)
+        if failed(legacy):
+            must_stop.add(upgraded)
+        for name in sorted(n for n in must_stop if n):
+            if name in by_name and by_name[name].get("kind") != "runStopped":
+                problems.append(f"{name} ran although 6.1 stops it")
+    return problems
+
+
+def upgrade_group_verdicts(plan, records):
+    """{group: passed}: both halves and the group's five records passed exactly once (6: UX-4 and UX-5 fail the group
+    even when its halves pass)."""
+    results = {}
+    for record in records:
+        results.setdefault(record["test"], []).append(record["result"])
+    verdicts = {}
+    for group in plan["groups"]:
+        names = [f"{UI_TARGET}/{inv['name']}" for inv in plan["invocations"] if inv["group"] == group]
+        names += [n for n in upgrade_required_checks([group]) if n not in upgrade_required_checks([])]
+        verdicts[group] = all(results.get(n) == ["passed"] for n in names)
+    return verdicts
+
+
+def upgrade_fire_at(log_text, started, ended):
+    """(fireAt, None) or (None, why) from the log of a 1.x half (UG-6): exactly one line, the token and a 10-digit
+    epoch second, the 0 second of a minute, within 60 seconds after a press made while the half ran
+    (started < fireAt <= ended + 60; the press is in the half)."""
+    lines = [line.strip() for line in log_text.splitlines() if UPGRADE_FIRE_AT_TOKEN in line]
+    if len(lines) != 1:
+        return None, f"{len(lines)} lines of {UPGRADE_FIRE_AT_TOKEN}, not one"
+    m = _UPGRADE_FIRE_AT_LINE.fullmatch(lines[0])
+    if not m:
+        return None, f"the {UPGRADE_FIRE_AT_TOKEN} line is not the token and a 10-digit epoch second"
+    value = int(m.group(1))
+    if value % 60:
+        return None, "fireAt is not the 0 second of a minute"
+    if not started < value <= ended + UPGRADE_FIRE_WINDOW_SECONDS:
+        return None, f"fireAt is not within {UPGRADE_FIRE_WINDOW_SECONDS} seconds after a press in the half"
+    return value, None
+
+
+def upgrade_running_mark(log_text):
+    """The copy mark a half's test printed (`NTK-UPGRADE-COPY copy=<12 hex>`, UG-5 (5)), or None unless exactly one
+    line of that form."""
+    lines = [line.strip() for line in log_text.splitlines() if UPGRADE_COPY_TOKEN in line]
+    if len(lines) != 1:
+        return None
+    m = _UPGRADE_COPY_LINE.fullmatch(lines[0])
+    return m.group(1) if m else None
+
+
+def upgrade_fire_at_failed(records, key):
+    """The records of a 1.x half with its test record failed by NTK-RUNNER:upgradeFireAt (6.1). A half without a test
+    record (no result bundle) keeps its runner records; the script gives it its runStopped record."""
+    out = []
+    for record in records:
+        if record["test"] == f"{UI_TARGET}/{key}":
+            codes = [c for c in record.get("codes", []) if c != "NTK-RUNNER:upgradeFireAt"]
+            record = dict(record, result="failed", kind="failed", codes=codes + ["NTK-RUNNER:upgradeFireAt"])
+        out.append(public_record(record))
+    return out
+
+
+def upgrade_check_record(name, passed, code=None):
+    """A record of one of the script's checks (5.5)."""
+    return public_record({"test": name, "result": "passed" if passed else "failed",
+                          "kind": "passed" if passed else "failed", "codes": [] if passed or not code else [code]})
+
+
+def upgrade_copies(dump_text, bundle_id, place, run_root):
+    """Every registered copy of the bundle id (`lsregister -dump`), inside the run folder and outside it (UX-5;
+    lsregister_copies leaves the run folder out): [{"mark", "where"}], `where` one of place (the app placed in the run
+    folder), runFolder (another copy in it, the run's DerivedData say) and outside. One entry per real path."""
+    place_real = os.path.realpath(place)
+    root_real = os.path.realpath(run_root)
+    copies, seen = [], set()
+    for block in re.split(r"\n-{10,}\n", dump_text):
+        ident = re.search(r"^identifier:\s+(\S+)", block, re.M)
+        path = re.search(r"^path:\s+(.+?)(?: \(0x[0-9a-f]+\))?$", block, re.M)
+        if not ident or not path or ident.group(1) != bundle_id:
+            continue
+        real = os.path.realpath(path.group(1).strip())
+        if real in seen:
+            continue
+        seen.add(real)
+        where = "place" if real == place_real else ("runFolder" if _under(real, root_real) else "outside")
+        copies.append({"mark": sha256_bytes(real.encode())[:12], "where": where})
+    return copies
+
+
+def upgrade_copies_passed(copies):
+    """UX-5: the one registered copy of the sample is the placed one."""
+    return len(copies) == 1 and copies[0]["where"] == "place"
+
+
+def upgrade_framework_facts(half, info):
+    """(passed, frameworkId, frameworkVersion) of the placed app's framework (UX-4) from its Info.plist (a dict, or
+    None when it could not be read). The id and the version are kept only when they are values of upgrade.json's
+    closed vocabulary; anything else is None."""
+    if not isinstance(info, dict):
+        return False, None, None
+    known_ids = {i for i, _ in UPGRADE_FRAMEWORKS.values()}
+    known_versions = {v for _, v in UPGRADE_FRAMEWORKS.values()}
+    ident, version = info.get("CFBundleIdentifier"), info.get("CFBundleShortVersionString")
+    passed = (ident, version) == UPGRADE_FRAMEWORKS[half]
+    return passed, ident if ident in known_ids else None, version if version in known_versions else None
+
+
+def upgrade_half_entry(half, facts):
+    """One half of upgrade.json from its facts (UG-20); a missing fact is None."""
+    entry = {"half": half, "place": UPGRADE_PLACE, "relativePath": UPGRADE_RELATIVE_PATH}
+    for key in UPGRADE_FACT_KEYS:
+        entry[key] = facts.get(key)
+    return entry
+
+
+def upgrade_document(where, fact_lines):
+    """(upgrade.json, problems) from the facts the VM steps appended, one JSON object per line with `group`, `half`
+    and some of UPGRADE_FACT_KEYS. A fact given twice, a key outside the list, or a group or half outside the tables is
+    a problem; so is any value outside the closed vocabulary (upgrade_document_problems)."""
+    problems = []
+    merged = {}
+    for line in fact_lines:
+        if not isinstance(line, dict) or line.get("group") not in UPGRADE_GROUPS or line.get("half") not in UPGRADE_HALVES:
+            problems.append("a fact without a known group and half")
+            continue
+        facts = merged.setdefault((line["group"], line["half"]), {})
+        for key, value in line.items():
+            if key in ("group", "half"):
+                continue
+            if key not in UPGRADE_FACT_KEYS:
+                problems.append("a fact outside upgrade.json")
+            elif key in facts:
+                problems.append(f"{line['group']}/{line['half']}: {key} given twice")
+            else:
+                facts[key] = value
+    groups = []
+    for group in UPGRADE_GROUPS:
+        halves = [upgrade_half_entry(half, merged[(group, half)]) for half in UPGRADE_HALVES if (group, half) in merged]
+        if halves:
+            groups.append({"group": group, "halves": halves})
+    document = {"vm": where, "groups": groups}
+    return document, problems + upgrade_document_problems(document)
+
+
+def upgrade_document_problems(document, plan=None):
+    """upgrade.json against its closed vocabulary (UG-20): only its keys, and each value of its form or None. With the
+    plan, the evidence of the DoD as well: every planned group with both halves, every value there, one registered
+    copy and that the placed one, the running copy the placed one, and each half's framework."""
+    problems = []
+    if not isinstance(document, dict) or sorted(document) != ["groups", "vm"]:
+        return ["upgrade.json has keys outside vm and groups"]
+    if document["vm"] not in UPGRADE_STEPS:
+        problems.append("upgrade.json names no VM of the upgrade test")
+    if not isinstance(document["groups"], list):
+        return problems + ["upgrade.json's groups are not a list"]
+    seen_groups = []
+    for group in document["groups"]:
+        if not isinstance(group, dict) or sorted(group) != ["group", "halves"] or group["group"] not in UPGRADE_GROUPS \
+                or not isinstance(group["halves"], list):
+            problems.append("a group of upgrade.json outside its form")
+            continue
+        seen_groups.append(group["group"])
+        halves = [h.get("half") if isinstance(h, dict) else None for h in group["halves"]]
+        if duplicates(halves) or [h for h in UPGRADE_HALVES if h in halves] != halves:
+            problems.append(f"group {group['group']}: halves repeated, unknown or out of order")
+        for half in group["halves"]:
+            problems += [f"group {group['group']}: {p}" for p in _upgrade_half_problems(half)]
+    if duplicates(seen_groups) or [g for g in UPGRADE_GROUPS if g in seen_groups] != seen_groups:
+        problems.append("upgrade.json's groups repeated or out of order")
+    if plan is not None and not problems:
+        problems += _upgrade_document_evidence_problems(document, plan)
+    return problems
+
+
+def _upgrade_half_problems(half):
+    if not isinstance(half, dict) or list(half) != list(UPGRADE_JSON_HALF_KEYS):
+        return ["a half with keys outside upgrade.json"]
+    ids = {i for i, _ in UPGRADE_FRAMEWORKS.values()}
+    versions = {v for _, v in UPGRADE_FRAMEWORKS.values()}
+    checks = (
+        ("half", lambda v: v in UPGRADE_HALVES),
+        ("place", lambda v: v == UPGRADE_PLACE),
+        ("relativePath", lambda v: v == UPGRADE_RELATIVE_PATH),
+        ("installedMark", lambda v: v is None or (isinstance(v, str) and _COPY_MARK.fullmatch(v) is not None)),
+        ("registeredCopies", lambda v: v is None or (type(v) is int and 0 <= v <= 99)),
+        ("registeredOnlyAtPlace", lambda v: v is None or isinstance(v, bool)),
+        ("runningMark", lambda v: v is None or (isinstance(v, str) and _COPY_MARK.fullmatch(v) is not None)),
+        ("frameworkId", lambda v: v is None or (isinstance(v, str) and v in ids)),
+        ("frameworkVersion", lambda v: v is None or (isinstance(v, str) and v in versions)),
+    )
+    return [f"{key} outside the vocabulary of upgrade.json" for key, ok in checks if not ok(half[key])]
+
+
+def _upgrade_document_evidence_problems(document, plan):
+    problems = []
+    if document["vm"] != plan["where"]:
+        problems.append("upgrade.json is of another VM")
+    groups = {g["group"]: {h["half"]: h for h in g["halves"]} for g in document["groups"]}
+    for group in plan["groups"]:
+        for half in UPGRADE_HALVES:
+            entry = groups.get(group, {}).get(half)
+            if entry is None:
+                problems.append(f"upgrade.json has no {group}/{half}")
+                continue
+            if any(entry[key] is None for key in UPGRADE_FACT_KEYS):
+                problems.append(f"upgrade.json's {group}/{half} lacks a value")
+                continue
+            if entry["registeredCopies"] != 1 or entry["registeredOnlyAtPlace"] is not True:
+                problems.append(f"upgrade.json's {group}/{half}: not exactly one registered copy, the placed one")
+            if entry["runningMark"] != entry["installedMark"]:
+                problems.append(f"upgrade.json's {group}/{half}: the running copy is not the placed one")
+            if (entry["frameworkId"], entry["frameworkVersion"]) != UPGRADE_FRAMEWORKS[half]:
+                problems.append(f"upgrade.json's {group}/{half}: not the framework of its half")
+    extra = sorted(set(groups) - set(plan["groups"]))
+    if extra:
+        problems.append(f"upgrade.json has groups outside the plan: {extra}")
+    return problems
+
+
+# The two tree hashes (UG-2, UX-2): `legacy-tree-hash` on this Mac from `git archive <commit> mac`, `upgrade-tree-hash`
+# in the VM on the folder it was unpacked in. One line per file in the order of its path: the path, its kind (f a
+# file, x an executable file, l a symbolic link) and the SHA-256 of its content (of a link, of the path it points to).
+# Folders are not counted (git keeps none of its own).
+
+def _tree_entries_hash(entries):
+    if duplicates([relative for relative, _, _ in entries]):
+        raise RunnerError("a path is in the tree twice")
+    digest = hashlib.sha256()
+    for relative, kind, content_hash in sorted(entries):
+        digest.update(relative.encode() + b"\0" + kind.encode() + b"\0" + content_hash.encode() + b"\n")
+    return digest.hexdigest()
+
+
+def _tree_relative(name):
+    if not name or name.startswith("/") or "\n" in name or any(p in ("", ".", "..") for p in name.split("/")):
+        raise RunnerError("a path of the tree that is not a plain relative path")
+    return name
+
+
+def archive_tree_hash(tar_bytes):
+    """The tree hash of a tar archive (`git archive --format=tar`)."""
+    entries = []
+    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:") as archive:
+        for member in archive.getmembers():
+            if member.isdir():
+                continue
+            relative = _tree_relative(member.name)
+            if member.issym():
+                entries.append((relative, "l", sha256_bytes(member.linkname.encode())))
+            elif member.isreg():
+                content = archive.extractfile(member).read()
+                entries.append((relative, "x" if member.mode & 0o100 else "f", sha256_bytes(content)))
+            else:
+                raise RunnerError("an entry of the archive that is neither a file, a link nor a folder")
+    return _tree_entries_hash(entries)
+
+
+def folder_tree_hash(root):
+    """The tree hash of a folder (the unpacked archive): the same lines as archive_tree_hash. Links are not followed;
+    anything but a folder, a file or a link stops."""
+    root = pathlib.Path(root)
+    entries = []
+    for directory, folders, files in os.walk(root, followlinks=False):
+        for name in files + folders:
+            path = pathlib.Path(directory) / name
+            relative = _tree_relative(path.relative_to(root).as_posix())
+            mode = os.lstat(path).st_mode
+            if stat.S_ISLNK(mode):
+                entries.append((relative, "l", sha256_bytes(os.readlink(path).encode())))
+            elif stat.S_ISDIR(mode):
+                continue
+            elif stat.S_ISREG(mode):
+                entries.append((relative, "x" if mode & 0o100 else "f", sha256_bytes(path.read_bytes())))
+            else:
+                raise RunnerError("an entry of the folder that is neither a file, a link nor a folder")
+    return _tree_entries_hash(entries)
+
+
+def legacy_tree_hash(repo, commit, path=LEGACY_TREE_PATH):
+    """The tree hash of `git archive --format=tar <commit> <path>` (UG-2): what the VM must find unpacked."""
+    finished = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", commit, path], capture_output=True)
+    if finished.returncode != 0:
+        raise RunnerError("git archive failed")
+    return archive_tree_hash(finished.stdout)
+
+
+def legacy_tag_commit(repo, tag=LEGACY_TAG):
+    """The commit the tag names, or None."""
+    finished = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}"],
+                              capture_output=True, text=True)
+    return finished.stdout.strip() if finished.returncode == 0 else None
+
+
+# The two xctestrun copies (UG-4, UG-5 (1), UX-3).
+
+def _expand_test_root(node, test_root):
+    token = UPGRADE_XCTESTRUN_KEYS["testRootToken"]
+    if isinstance(node, str):
+        return node.replace(token, test_root)
+    if isinstance(node, dict):
+        return {k: _expand_test_root(v, test_root) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_expand_test_root(v, test_root) for v in node]
+    return node
+
+
+def _xctestrun_ui_targets(node, path=()):
+    """[(path, target)] of the UI test target's entries (their BlueprintName is the UI test target)."""
+    found = []
+    if isinstance(node, dict):
+        if node.get(UPGRADE_XCTESTRUN_KEYS["blueprint"]) == UI_TARGET:
+            found.append((path, node))
+        for key, value in node.items():
+            found += _xctestrun_ui_targets(value, path + (key,))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            found += _xctestrun_ui_targets(value, path + (index,))
+    return found
+
+
+def _plist_differences(a, b, path=()):
+    """The paths at which two property lists differ (a key on one side only, a list of another length, a value)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        out = []
+        for key in sorted(set(a) | set(b), key=str):
+            out += [path + (key,)] if key not in a or key not in b else _plist_differences(a[key], b[key], path + (key,))
+        return out
+    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        out = []
+        for index, (x, y) in enumerate(zip(a, b)):
+            out += _plist_differences(x, y, path + (index,))
+        return out
+    return [] if type(a) is type(b) and a == b else [path]
+
+
+def _holds_text(node, text):
+    if isinstance(node, str):
+        return text in node
+    if isinstance(node, dict):
+        return any(_holds_text(v, text) for v in node.values())
+    if isinstance(node, list):
+        return any(_holds_text(v, text) for v in node)
+    return False
+
+
+def _is_app_path(path):
+    return str(path).endswith("/" + UPGRADE_APP_NAME)
+
+
+def upgrade_xctestrun(source_bytes, test_root, place, search_dir):
+    """The copy of one half (UG-4): __TESTROOT__ expanded to the current build's Build/Products everywhere, and in the UI
+    test target only the app (its path and its entry among the dependent products) set to the place and the app's
+    framework search paths set to the half's build. Returns the bytes of the copy."""
+    keys = UPGRADE_XCTESTRUN_KEYS
+    data = _expand_test_root(plistlib.loads(source_bytes), test_root)
+    targets = _xctestrun_ui_targets(data)
+    if len(targets) != 1:
+        raise RunnerError(f"the xctestrun has {len(targets)} entries for {UI_TARGET}, not one")
+    target = targets[0][1]
+    target[keys["targetApp"]] = place
+    target[keys["dependents"]] = [p for p in target.get(keys["dependents"], []) if not _is_app_path(p)] + [place]
+    environment = target.get(keys["appEnvironment"])
+    if isinstance(environment, dict):
+        for key in keys["searchKeys"]:
+            environment[key] = search_dir
+    return plistlib.dumps(data)
+
+
+def upgrade_xctestrun_problems(source_bytes, copy_bytes, test_root, place, search_dir):
+    """UX-3 for one copy, against the original with __TESTROOT__ expanded the same way (UG-5 (1)): only the app's path,
+    its entry among the dependent products and the app's search paths differ; they name the place and the half's
+    build; no __TESTROOT__ is left; the test runner and the test bundle stay in the current build; and in a copy
+    whose build is not the current one no other search path of the app still names the current build. The messages
+    name keys, never paths."""
+    keys = UPGRADE_XCTESTRUN_KEYS
+    try:
+        original = _expand_test_root(plistlib.loads(source_bytes), test_root)
+        copy = plistlib.loads(copy_bytes)
+    except Exception:  # noqa: BLE001 - an unreadable property list is a problem, not a crash
+        return ["the xctestrun or its copy cannot be read as a property list"]
+    problems = []
+    if _holds_text(copy, keys["testRootToken"]):
+        problems.append(f"the copy still holds {keys['testRootToken']}")
+    found_original, found_copy = _xctestrun_ui_targets(original), _xctestrun_ui_targets(copy)
+    if len(found_original) != 1 or len(found_copy) != 1 or found_original[0][0] != found_copy[0][0]:
+        return problems + [f"not exactly one {UI_TARGET} entry, at the same place in both"]
+    target_path, target = found_copy[0]
+    original_target = found_original[0][1]
+    allowed = [target_path + (keys["targetApp"],), target_path + (keys["dependents"],)] + \
+        [target_path + (keys["appEnvironment"], k) for k in keys["searchKeys"]]
+    for difference in _plist_differences(original, copy):
+        if not any(difference[:len(a)] == a for a in allowed):
+            problems.append(f"the copy changes {'.'.join(str(p) for p in difference) or 'the whole file'}, which must "
+                            "stay as in the original")
+    if target.get(keys["targetApp"]) != place:
+        problems.append(f"{keys['targetApp']} is not the place")
+    dependents = target.get(keys["dependents"], [])
+    if not isinstance(dependents, list):
+        problems.append(f"{keys['dependents']} is not a list")
+    else:
+        if [p for p in dependents if _is_app_path(p)] != [place]:
+            problems.append(f"{keys['dependents']} do not hold exactly the place as the app")
+        original_others = [p for p in original_target.get(keys["dependents"], []) if not _is_app_path(p)]
+        if [p for p in dependents if not _is_app_path(p)] != original_others:
+            problems.append(f"{keys['dependents']} changed more than the app")
+    environment = target.get(keys["appEnvironment"])
+    if not isinstance(environment, dict):
+        problems.append(f"the UI test target has no {keys['appEnvironment']}")
+    else:
+        for key in keys["searchKeys"]:
+            if environment.get(key) != search_dir:
+                problems.append(f"{key} is not the half's build (a search path left as it was?)")
+        if not _under(search_dir, test_root):
+            for key, value in sorted(environment.items()):
+                if key not in keys["searchKeys"] and ("DYLD" in key or "PATH" in key) and test_root in str(value):
+                    problems.append(f"{key} still names the current build")
+    host = target.get(keys["testHost"])
+    if not (isinstance(host, str) and _under(host, test_root)):
+        problems.append(f"{keys['testHost']} is not in the current build")
+    bundle = target.get(keys["testBundle"])
+    if not (isinstance(bundle, str) and (_under(bundle, test_root) or bundle.startswith(keys["testHostToken"] + "/"))):
+        problems.append(f"{keys['testBundle']} is not in the current build")
+    return problems
+
+
+def upgrade_xctestrun_pair_problems(test_root, legacy_search, upgraded_search, place):
+    """UX-3 across the copies: the 1.x half searches a build outside the current one, the 2.0.0 half the current one,
+    so the two differ (6.2: copies that name the same build fail), and the place is in neither build."""
+    problems = []
+    if legacy_search == test_root or _under(legacy_search, test_root):
+        problems.append("the 1.x half searches the current build")
+    if not _under(upgraded_search, test_root):
+        problems.append("the 2.0.0 half does not search the current build")
+    if legacy_search == upgraded_search:
+        problems.append("both halves search the same build")
+    if _under(place, test_root) or _under(place, legacy_search):
+        problems.append("the place is inside a build")
+    return problems
+
+
+def upgrade_xctestrun_copies(source_bytes, test_root, place, legacy_search, upgraded_search):
+    """({half: bytes}, problems) of both copies (UX-3). Every path is a real absolute one."""
+    copies = {}
+    problems = upgrade_xctestrun_pair_problems(test_root, legacy_search, upgraded_search, place)
+    for half, search in (("legacy", legacy_search), ("upgraded", upgraded_search)):
+        copies[half] = upgrade_xctestrun(source_bytes, test_root, place, search)
+        problems += [f"{half}: {p}" for p in
+                     upgrade_xctestrun_problems(source_bytes, copies[half], test_root, place, search)]
+    return copies, problems
+
+
+# --- The upgrade test's commands (8): each reads its inputs from arguments and files and prints its record -------
+
+def _print_record(record):
+    print(json.dumps(public_record(record), ensure_ascii=False))
+
+
+def _append_facts(path, group, half, facts):
+    if path:
+        with open(path, "a", encoding="utf-8") as out:
+            out.write(json.dumps(dict({"group": group, "half": half}, **facts), ensure_ascii=False) + "\n")
+
+
+def _read_records(path):
+    return [public_record(json.loads(line.strip())) for line in _read(path).splitlines() if line.strip().startswith("{")]
+
+
+def cmd_upgrade_tag(args):
+    """UX-1 (this Mac, reads only): the tag names the fixed commit."""
+    passed = legacy_tag_commit(args.repo) == LEGACY_COMMIT
+    if not passed:
+        print(f"  FAIL the tag {LEGACY_TAG} does not name the fixed commit", file=sys.stderr)
+    _print_record(upgrade_check_record(upgrade_check_name("upgradeTag"), passed))
+    return 0 if passed else 1
+
+
+def cmd_legacy_tree_hash(args):
+    print(legacy_tree_hash(args.repo, args.commit))
+    return 0
+
+
+def cmd_upgrade_tree_hash(args):
+    """UX-2 (the VM): the hash of the unpacked 1.x tree; with --expected, its record."""
+    actual = folder_tree_hash(args.dir)
+    if args.expected is None:
+        print(actual)
+        return 0
+    passed = actual == args.expected
+    if not passed:
+        print("  FAIL the 1.x tree in the VM is not the fixed commit's", file=sys.stderr)
+    _print_record(upgrade_check_record(upgrade_check_name("upgradeLegacyTree"), passed))
+    return 0 if passed else 1
+
+
+def cmd_upgrade_check(args):
+    """The steps, the declarations and the enumeration (8, the VM step 2)."""
+    problems = upgrade_tables_problems(parse_enumeration(_read(args.enumeration)),
+                                       parse_declarations(_read(args.declarations)))
+    for problem in problems:
+        _say(f"  FAIL {problem}")
+    _print_record(upgrade_check_record(upgrade_check_name("upgradeTables"), not problems, "NTK-RUNNER:upgradeTables"))
+    return 1 if problems else 0
+
+
+def cmd_upgrade_plan(args):
+    identifiers = parse_enumeration(_read(args.enumeration))
+    declarations = parse_declarations(_read(args.declarations))
+    plan = make_upgrade_plan(args.where, identifiers, declarations, args.group, args.head, args.mac_tree,
+                             file_sha256(args.declarations),
+                             json.loads(_read(args.runner_files)) if args.runner_files else None,
+                             {"osVersion": args.os_version, "osBuild": args.os_build, "xcode": args.xcode})
+    _write_json(args.plan, plan)
+    print(f"[upgrade] {args.where}: {len(plan['invocations'])} halves of group(s) {','.join(plan['groups'])}, "
+          f"{len(plan['excluded'])} excluded")
+    for entry in plan["excluded"]:
+        print(f"  EXCLUDE {key_from_enumeration_id(entry['id'])} {entry['reason']}")
+    return 0
+
+
+def cmd_upgrade_xctestrun(args):
+    """UX-3 (the VM step 3): writes legacy.xctestrun and upgraded.xctestrun in --out-dir, only when both pass."""
+    source = pathlib.Path(args.source)
+    out_dir = pathlib.Path(args.out_dir).resolve()
+    test_root = str(source.parent.resolve())
+    problems = []
+    if out_dir == source.parent.resolve():
+        problems.append("the copies must not sit next to the original (xctestrun_of relies on one there)")
+    copies, more = upgrade_xctestrun_copies(source.read_bytes(), test_root, os.path.realpath(args.place),
+                                            os.path.realpath(args.legacy_products),
+                                            os.path.realpath(args.upgraded_products))
+    problems += more
+    for problem in problems:
+        _say(f"  FAIL {problem}")
+    if not problems:
+        for half, data in copies.items():
+            (out_dir / UPGRADE_XCTESTRUN_NAMES[half]).write_bytes(data)
+    _print_record(upgrade_check_record(upgrade_check_name("upgradeXctestrun"), not problems))
+    return 1 if problems else 0
+
+
+def cmd_upgrade_framework(args):
+    """UX-4 before a half: the placed app's framework. --not-placed: ditto or lsregister failed (6.1)."""
+    info = None
+    if not args.not_placed:
+        try:
+            with open(pathlib.Path(args.app) / UPGRADE_FRAMEWORK_PLIST, "rb") as f:
+                info = plistlib.load(f)
+        except Exception:  # noqa: BLE001 - an unreadable Info.plist fails the record
+            info = None
+    passed, ident, version = upgrade_framework_facts(args.half, info)
+    _append_facts(args.facts, args.group, args.half, {"frameworkId": ident, "frameworkVersion": version})
+    name = upgrade_check_name("upgradeFramework", args.group, args.half)
+    if args.not_placed:
+        _print_record(upgrade_check_record(name, False, "NTK-RUNNER:upgradeInstall"))
+        return 1
+    if not passed:
+        print(f"  FAIL the {args.half} half's framework is not {' '.join(UPGRADE_FRAMEWORKS[args.half])}", file=sys.stderr)
+    _print_record(upgrade_check_record(name, passed))
+    return 0 if passed else 1
+
+
+def cmd_upgrade_copies(args):
+    """UX-5 before a half: the registered copies of the sample, counted inside the run folder too."""
+    copies = upgrade_copies(_read(args.dump), SAMPLE_BUNDLE_ID, args.place, args.run_root)
+    passed = upgrade_copies_passed(copies)
+    _append_facts(args.facts, args.group, args.half, {"installedMark": copy_mark(args.place),
+                                                      "registeredCopies": len(copies), "registeredOnlyAtPlace": passed})
+    if not passed:
+        print(f"  FAIL {len(copies)} registered copies: " + ", ".join(f"{c['where']} {c['mark']}" for c in copies),
+              file=sys.stderr)
+    _print_record(upgrade_check_record(upgrade_check_name("upgradeCopies", args.group, args.half), passed))
+    return 0 if passed else 1
+
+
+def cmd_upgrade_half_log(args):
+    """After a half's `record`: its records again (a 1.x half's test failed by NTK-RUNNER:upgradeFireAt when its fireAt
+    line is not right; 6.1), the running copy's mark as a fact, and for a 1.x half the fireAt to hand to the 2.0.0
+    half (--fire-at-out). Exit 1 when the 2.0.0 half must not run for want of a fireAt."""
+    plan = _load_plan(args.plan)
+    if not _is_upgrade_plan(plan):
+        return _fail("not an upgrade plan")
+    invocation = plan["invocations"][args.index]
+    log_text = _read(args.log) if pathlib.Path(args.log).is_file() else ""
+    records = _read_records(args.records)
+    _append_facts(args.facts, invocation["group"], invocation["half"], {"runningMark": upgrade_running_mark(log_text)})
+    if invocation["half"] != "legacy":
+        for record in records:
+            _print_record(record)
+        return 0
+    if not args.fire_at_out or args.started is None or args.ended is None:
+        return _fail("a 1.x half needs --started, --ended and --fire-at-out")
+    fire_at, why = upgrade_fire_at(log_text, args.started, args.ended)
+    if fire_at is None:
+        print(f"  FAIL NTK-RUNNER:upgradeFireAt {why}", file=sys.stderr)
+        records = upgrade_fire_at_failed(records, invocation["name"])
+    for record in records:
+        _print_record(record)
+    if fire_at is None:
+        return 1
+    pathlib.Path(args.fire_at_out).write_text(f"{fire_at}\n", encoding="utf-8")
+    return 0
+
+
+def cmd_upgrade_json(args):
+    """upgrade.json from the facts (UG-20): written only when every value is of the closed vocabulary."""
+    path = pathlib.Path(args.facts)
+    lines = [json.loads(line) for line in _read(path).splitlines() if line.strip()] if path.is_file() else []
+    document, problems = upgrade_document(args.where, lines)
+    for problem in problems:
+        _say(f"  FAIL {problem}")
+    if problems:
+        return _fail("NTK-RUNNER:upgradeInstall upgrade.json was not written: a value outside its vocabulary")
+    _write_json(args.out, document)
+    print(f"[upgrade] upgrade.json: {sum(len(g['halves']) for g in document['groups'])} halves")
+    return 0
+
+
+def cmd_upgrade_json_check(args):
+    """upgrade.json as it came back from the VM, before it is kept: its vocabulary, and with --plan the evidence."""
+    try:
+        document = json.loads(_read(args.file))
+    except (OSError, ValueError):
+        return _fail("upgrade.json cannot be read")
+    problems = upgrade_document_problems(document, _load_plan(args.plan) if args.plan else None)
+    for problem in problems:
+        _say(f"  FAIL {problem}")
+    return 1 if problems else 0
+
+
+def upgrade_summary(args, plan):
+    """The summary of an upgrade run (UG-13 (4)): no #buttonCoverage, no baseline read or compared, only the planned
+    halves in scope; every required record exactly once; PASS only when every record passed and upgrade.json holds the
+    evidence. Halves not run (runStopped) and late halves (NTK-PRECONDITION:upgradeTiming) fail, and are named apart."""
+    if args.save_baseline or args.approved:
+        return _fail("an upgrade run keeps no baseline and needs no approval (UG-13)")
+    results = [json.loads(line) for line in open(args.results, encoding="utf-8") if line.strip()]
+    counts = {}
+    for record in results:
+        counts[record["result"]] = counts.get(record["result"], 0) + 1
+    print(f"[upgrade] {plan['where']}: {len(results)} results: " +
+          ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    for record in results:
+        if record["result"] == "passed":
+            continue
+        codes = record.get("codes", [])
+        if record.get("kind") == "runStopped":
+            word = "NOT RUN (runStopped)"
+        elif "NTK-PRECONDITION:upgradeTiming" in codes:
+            word = "LATE (upgradeTiming: apart from the product's failures, never a pass)"
+        else:
+            word = "FAILED"
+        print(f"  {word} {record['test']} {' '.join(codes)}".rstrip())
+    for entry in plan["excluded"]:
+        print(f"  EXCLUDED {key_from_enumeration_id(entry['id'])}: {entry['reason']}")
+    problems = upgrade_summary_problems(plan, results)
+    all_passed = bool(results) and all(r["result"] == "passed" for r in results)
+    if not args.upgrade_json or not pathlib.Path(args.upgrade_json).is_file():
+        problems.append("no upgrade.json")
+    else:
+        try:
+            document = json.loads(_read(args.upgrade_json))
+        except ValueError:
+            document = None
+        # The evidence is checked once every record passed; before that the run has failed anyway.
+        problems += [f"upgrade.json: {p}" for p in upgrade_document_problems(document, plan if all_passed else None)]
+    for problem in problems:
+        _say(f"  FAILED (incomplete) {problem}")
+    for group, passed in upgrade_group_verdicts(plan, results).items():
+        print(f"  group {group}: {'PASS' if passed else 'FAIL'}")
+    failed = bool(problems) or not all_passed
+    print(f"[upgrade] {'FAIL' if failed else 'PASS'}")
+    return 1 if failed else 0
 
 
 # --- The C ABI's tests in the VM (test_mac.sh --capi; C ABI design part 2, 12.1 and 12.5) -------------------------
@@ -4561,7 +5557,7 @@ def cmd_capi_summary(args):
 # profile it does not run.
 PROFILE_NAMES = ("UI_TARGET", "SAMPLE_BUNDLE_ID", "RUNNER_BUNDLE_ID", "BASE_CLASS", "FEATURES", "UI_CLASSES",
                  "NOTIFICATION_CLASSES", "PERMISSION_CLASS", "PERMISSION_ORDER", "PRIVACY_CLASS", "SEPARATE_CLASSES",
-                 "QUALIFICATION_CLASSES", "WATCH_TEST", "MAIL_CLASS", "NO_SAMPLE_CLASSES", "CLASS_MINIMUMS",
+                 "QUALIFICATION_CLASSES", "SCRIPT_ONLY_CLASSES", "WATCH_TEST", "MAIL_CLASS", "NO_SAMPLE_CLASSES", "CLASS_MINIMUMS",
                  "CLASS_ANY_OF", "VM_ONLY_TESTS", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "QUALIFICATION_ONLY_TESTS",
                  "ENVIRONMENT_EXCLUSIONS", "FROZEN_FILES", "FROZEN_METHODS", "BASE_FILE", "TRUSTED_FILES",
                  "FROZEN_DANGEROUS_COUNTS", "TEST_FILE_DANGEROUS_ALLOWANCES", "FROZEN_IDENTIFIER_COUNTS", "RUN_APPS",
@@ -4625,6 +5621,7 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "PRIVACY_CLASS": "",
     "SEPARATE_CLASSES": (("NotificationPermissionCApiUITests", "Notification"),),
     "QUALIFICATION_CLASSES": (),
+    "SCRIPT_ONLY_CLASSES": (),
     # The watch (U-20) of a capi run that selects `notification`: its N4, CN0.
     "WATCH_TEST": "NotificationCApiUITests/testCN0_showImmediateBanner",
     "MAIL_CLASS": "",
@@ -4785,7 +5782,8 @@ def main(argv=None):
 
     p = sub.add_parser("not-run")
     p.add_argument("--plan", required=True)
-    p.add_argument("--from-index", type=int, required=True)
+    p.add_argument("--from-index", type=int)
+    p.add_argument("--index", type=int, action="append", default=[])
     p.add_argument("--kind", required=True, choices=tuple(STOP_CODES))
     p.set_defaults(func=cmd_not_run)
 
@@ -4937,7 +5935,89 @@ def main(argv=None):
     p.add_argument("--repo", required=True)
     p.add_argument("--approved")
     p.add_argument("--save-baseline", action="store_true")
+    p.add_argument("--upgrade-json")
     p.set_defaults(func=cmd_summary)
+
+    # The upgrade test (test_mac.sh --upgrade; the upgrade test design, chapter 8).
+    p = sub.add_parser("upgrade-tag")
+    p.add_argument("--repo", required=True)
+    p.set_defaults(func=cmd_upgrade_tag)
+
+    p = sub.add_parser("legacy-tree-hash")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--commit", required=True)
+    p.set_defaults(func=cmd_legacy_tree_hash)
+
+    p = sub.add_parser("upgrade-tree-hash")
+    p.add_argument("dir")
+    p.add_argument("--expected")
+    p.set_defaults(func=cmd_upgrade_tree_hash)
+
+    p = sub.add_parser("upgrade-check")
+    p.add_argument("--enumeration", required=True)
+    p.add_argument("--declarations", required=True)
+    p.set_defaults(func=cmd_upgrade_check)
+
+    p = sub.add_parser("upgrade-plan")
+    p.add_argument("--where", required=True, choices=tuple(UPGRADE_STEPS))
+    p.add_argument("--enumeration", required=True)
+    p.add_argument("--declarations", required=True)
+    p.add_argument("--group", choices=UPGRADE_GROUPS)
+    p.add_argument("--plan", required=True)
+    p.add_argument("--head")
+    p.add_argument("--mac-tree")
+    p.add_argument("--runner-files")
+    p.add_argument("--os-version")
+    p.add_argument("--os-build")
+    p.add_argument("--xcode")
+    p.set_defaults(func=cmd_upgrade_plan)
+
+    p = sub.add_parser("upgrade-xctestrun")
+    p.add_argument("--source", required=True)
+    p.add_argument("--place", required=True)
+    p.add_argument("--legacy-products", required=True)
+    p.add_argument("--upgraded-products", required=True)
+    p.add_argument("--out-dir", required=True)
+    p.set_defaults(func=cmd_upgrade_xctestrun)
+
+    p = sub.add_parser("upgrade-framework")
+    p.add_argument("--group", required=True, choices=UPGRADE_GROUPS)
+    p.add_argument("--half", required=True, choices=UPGRADE_HALVES)
+    p.add_argument("--app")
+    p.add_argument("--not-placed", action="store_true")
+    p.add_argument("--facts")
+    p.set_defaults(func=cmd_upgrade_framework)
+
+    p = sub.add_parser("upgrade-copies")
+    p.add_argument("--group", required=True, choices=UPGRADE_GROUPS)
+    p.add_argument("--half", required=True, choices=UPGRADE_HALVES)
+    p.add_argument("--dump", required=True)
+    p.add_argument("--place", required=True)
+    p.add_argument("--run-root", required=True)
+    p.add_argument("--facts")
+    p.set_defaults(func=cmd_upgrade_copies)
+
+    p = sub.add_parser("upgrade-half-log")
+    p.add_argument("--plan", required=True)
+    p.add_argument("--index", type=int, required=True)
+    p.add_argument("--log", required=True)
+    p.add_argument("--records", required=True)
+    p.add_argument("--started", type=int)
+    p.add_argument("--ended", type=int)
+    p.add_argument("--fire-at-out")
+    p.add_argument("--facts")
+    p.set_defaults(func=cmd_upgrade_half_log)
+
+    p = sub.add_parser("upgrade-json")
+    p.add_argument("--where", required=True, choices=tuple(UPGRADE_STEPS))
+    p.add_argument("--facts", required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=cmd_upgrade_json)
+
+    p = sub.add_parser("upgrade-json-check")
+    p.add_argument("--file", required=True)
+    p.add_argument("--plan")
+    p.set_defaults(func=cmd_upgrade_json_check)
 
     p = sub.add_parser("capi-unit-record")
     p.add_argument("--variant", required=True, choices=CAPI_VARIANTS)

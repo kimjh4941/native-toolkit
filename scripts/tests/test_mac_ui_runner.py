@@ -39,10 +39,12 @@ import io
 import json
 import os
 import pathlib
+import plistlib
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -160,6 +162,24 @@ def enumeration():
     return r.parse_enumeration(fixture("enumeration.json"))
 
 
+# The upgrade test's seven (the upgrade test design, 5.5, UG-12) are not in the sources yet: the self-tests that need the
+# tree as it will be add them to the real enumeration and declarations, each only when it is not there already (so
+# these helpers stay right after enumeration.json is taken again with them).
+UPGRADE_KEYS = [f"UpgradeUITests/{method}" for _, method in r.UPGRADE_METHODS]
+
+
+def upgrade_enumeration():
+    ids = enumeration()
+    return ids + [r.enumeration_id_from_key(k) for k in UPGRADE_KEYS if r.enumeration_id_from_key(k) not in ids]
+
+
+def upgrade_declarations():
+    table = declarations()
+    for step, _ in r.UPGRADE_METHODS:
+        table.setdefault(r.upgrade_step_key(step), sorted(r.upgrade_declaration(step)))
+    return table
+
+
 def ident(key):
     return r.enumeration_id_from_key(key)
 
@@ -185,9 +205,20 @@ class Names(unittest.TestCase):
 
 class Enumeration(unittest.TestCase):
     def test_the_real_enumeration_matches_the_declarations(self):
-        ids = enumeration()
-        self.assertEqual(len(ids), 135)  # + 4 SupportRuleTests (v7, vm26), the 5 U-30 probes (mac26 4, mac26-reply 1) and 1b (D18-D21, S18-S20, N25)
-        self.assertEqual(r.check_enumeration(ids, declarations()), [])
+        ids = upgrade_enumeration()
+        # 135 taken in the VM (+ 4 SupportRuleTests (v7, vm26), the 5 U-30 probes (mac26 4, mac26-reply 1) and 1b
+        # (D18-D21, S18-S20, N25)) and the upgrade test's 7 (UG-12; added here until the fixture is taken with them).
+        self.assertEqual(len(ids), 142)
+        self.assertEqual(r.check_enumeration(ids, upgrade_declarations()), [])
+        real = enumeration()
+        if not any("/UpgradeUITests/" in i for i in real):
+            # Before UpgradeUITests is in the sources, the real tree fails for exactly that: its class and the two
+            # OS_ONLY_TESTS entries of group C.
+            self.assertEqual(r.check_enumeration(real, declarations()), [
+                "the enumerated classes differ from the runner's classes: not listed [], not enumerated ['UpgradeUITests']",
+                "the runner's tables name tests that are not declared (renamed?): "
+                "['UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory', "
+                "'UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory']"])
 
     def test_unit_tests_and_the_base_class_are_dropped(self):
         ids = enumeration()[:2]
@@ -308,12 +339,16 @@ class Selection(unittest.TestCase):
     def test_the_vm_takes_no_allow_and_runs_everything_of_its_os(self):
         with self.assertRaises(r.RunnerError):
             r.select_tests(enumeration(), declarations(), "vm", "15", ["panels"])
-        selected, excluded = r.select_tests(enumeration(), declarations(), "vm", "15", [])
+        selected, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), "vm", "15", [])
         self.assertEqual(len(selected), 125)
         probes = set().union(*r.QUALIFICATION_ONLY_TESTS.values())
-        self.assertEqual(sorted(k for k in keys_of(i for i, _, _ in excluded) if k not in probes), sorted(r.OS_ONLY_TESTS))
-        self.assertTrue(all(reason == ("qualificationOnly" if r.key_from_enumeration_id(i) in probes else "osOnly")
+        # The upgrade test is scriptOnly before it is osOnly (UG-12): all seven, UC2 and UC2b too.
+        self.assertEqual(sorted(k for k in keys_of(i for i, _, _ in excluded) if k not in probes and k not in UPGRADE_KEYS),
+                         sorted(k for k in r.OS_ONLY_TESTS if k not in UPGRADE_KEYS))
+        self.assertTrue(all(reason == ("qualificationOnly" if r.key_from_enumeration_id(i) in probes else
+                                       "scriptOnly" if r.key_from_enumeration_id(i) in UPGRADE_KEYS else "osOnly")
                             for i, _, reason in excluded))
+        self.assertEqual(sorted(k for k in keys_of(i for i, _, _ in excluded) if k in UPGRADE_KEYS), sorted(UPGRADE_KEYS))
 
     def test_where_is_vm_or_mac_only(self):
         with self.assertRaises(r.RunnerError):
@@ -1699,7 +1734,7 @@ class Baseline(unittest.TestCase):
             self.assertIsNone(r.latest_baseline(d + "/none", "mac"))
 
     def test_the_baseline_keeps_eligible_executed_and_excluded(self):
-        plan = r.make_plan("vm", enumeration(), declarations(), (), None, "15", "a", "b", [], True, None)
+        plan = r.make_plan("vm", upgrade_enumeration(), upgrade_declarations(), (), None, "15", "a", "b", [], True, None)
         results = {"MacLibraryExampleUITests/" + D1: "passed"}
         baseline = r.make_baseline({"os": "15.8.3"}, plan, results, {D1: 3.0}, "2026-11-23T00:00:00+00:00")
         self.assertEqual(len(baseline["eligible"]), 125)
@@ -1710,7 +1745,9 @@ class Baseline(unittest.TestCase):
         full = {f"MacLibraryExampleUITests/{k}": "passed" for k in keys_of(plan["selected"])}
         whole = r.make_baseline({"os": "15.8.3"}, plan, full, {}, "2026-11-23T00:00:00+00:00")
         self.assertEqual(whole["eligible"], whole["executed"])
-        self.assertEqual(sorted(baseline["excluded"]), sorted(r.OS_ONLY_TESTS))
+        # The upgrade test's seven are excluded as scriptOnly, the difference from the earlier baseline UG-14 accepts.
+        self.assertEqual(baseline["excluded"], dict(sorted(
+            [(k, "osOnly") for k in r.OS_ONLY_TESTS if k not in UPGRADE_KEYS] + [(k, "scriptOnly") for k in UPGRADE_KEYS])))
         self.assertEqual(baseline["source"]["head"], "a")
 
     def test_the_estimate_reads_the_baseline_seconds(self):
@@ -3238,8 +3275,9 @@ class CApiUIProfile(unittest.TestCase):
     # The digest of the sample's values (PROFILE_NAMES, the public test pattern, the pbxproj marker and a baseline
     # name), taken from the runner before the profiles were added (2026-11-30: 93e008b0...). Taken again the same day
     # for one change of the sample's own: NotificationRules pinned again in TRUSTED_FILES (the closing root of 15, N22;
-    # nothing else of the sample's values moved).
-    SAMPLE_DIGEST = "969a20d59cdb3f98ef1861a6644552efd3c80823412a26d081833e06f32f71b3"
+    # nothing else of the sample's values moved). Taken again on 2026-12-05 for the upgrade test (its design UG-12): the
+    # new SCRIPT_ONLY_CLASSES, UpgradeUITests in CLASS_MINIMUMS and UC2 and UC2b in OS_ONLY_TESTS, nothing else.
+    SAMPLE_DIGEST = "6c8d505bfcc6378e1272e9f9f48e3c34b81a67c62bca98136071190d1753f0a1"
     CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
     CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
 
@@ -3636,6 +3674,933 @@ exit 2
                 finished = run("--where", "vm26", "--capi-ui", *args)
                 self.assertNotEqual(finished.returncode, 0, args)
                 self.assertIn("--capi-ui takes no", finished.stderr, args)
+
+
+# --- The upgrade test (artifact/topics/macos-c-abi/designs/2026-12-05-macos-c-abi-upgrade-test-design.md) ------------
+# Chapter 7, the runner's self-tests: every way a broken upgrade run could pass is broken here on purpose, next to the
+# run that must pass. Nothing here runs a VM, xcodebuild, ditto or lsregister; the inputs are made in temporary folders.
+
+UPGRADE_RUN = "/private/var/folders/T/ntk-test-mac.u"
+UPGRADE_PLACE = UPGRADE_RUN + "/install/MacLibraryExample.app"
+UPGRADE_TEST_ROOT = UPGRADE_RUN + "/dd-ui/Build/Products"
+UPGRADE_CURRENT = UPGRADE_TEST_ROOT + "/Debug"
+UPGRADE_LEGACY = UPGRADE_RUN + "/dd-legacy/Build/Products/Debug"
+UPGRADE_MARK = "copy=0123456789ab"
+
+
+def upgrade_plan(where="vm", group=None):
+    return r.make_upgrade_plan(where, upgrade_enumeration(), upgrade_declarations(), group)
+
+
+def upgrade_half_records(invocation, cases=None, exit_code=0, timed_out=False):
+    """The records `record` gives for one half; by default exactly its test, Passed."""
+    key = invocation["expected"][0]
+    cases = [case(key + "()", "Passed")] if cases is None else cases
+    records, _ = r.record_invocation(invocation, tests_json(cases), summary_json(cases), exit_code, timed_out, VOCABULARY)
+    return records
+
+
+def upgrade_passing_records(plan):
+    records = [rec for inv in plan["invocations"] for rec in upgrade_half_records(inv)]
+    return records + [r.upgrade_check_record(name, True) for name in plan["required"]]
+
+
+def upgrade_facts(plan, **changes):
+    facts = []
+    for group in plan["groups"]:
+        for half in r.UPGRADE_HALVES:
+            ident, version = r.UPGRADE_FRAMEWORKS[half]
+            facts.append({"group": group, "half": half, "frameworkId": ident, "frameworkVersion": version})
+            facts.append({"group": group, "half": half, "installedMark": UPGRADE_MARK, "registeredCopies": 1,
+                          "registeredOnlyAtPlace": True})
+            facts.append(dict({"group": group, "half": half, "runningMark": UPGRADE_MARK}))
+    if changes:
+        facts.append(dict({"group": plan["groups"][0], "half": "legacy"}, **changes))
+    return facts
+
+
+def upgrade_document_of(plan):
+    document, problems = r.upgrade_document(plan["where"], upgrade_facts(plan))
+    assert not problems, problems
+    return document
+
+
+def upgrade_summary(plan, records, document=None, extra=(), baseline=None):
+    """`summary` of an upgrade plan: (exit code, what it printed)."""
+    with tempfile.TemporaryDirectory() as d:
+        d = pathlib.Path(d)
+        (d / "plan.json").write_text(json.dumps(plan))
+        (d / "env.json").write_text("{}")
+        (d / "results.jsonl").write_text("".join(json.dumps(x) + "\n" for x in records))
+        (d / "baselines").mkdir()
+        if baseline is not None:
+            (d / "baselines" / r.baseline_name(plan["where"], "15.8.3")).write_text(json.dumps(baseline))
+        arguments = ["summary", "--plan", str(d / "plan.json"), "--environment", str(d / "env.json"),
+                     "--results", str(d / "results.jsonl"), "--baseline-dir", str(d / "baselines"), "--repo", str(d)]
+        if document is not False:
+            (d / "upgrade.json").write_text(json.dumps(upgrade_document_of(plan) if document is None else document))
+            arguments += ["--upgrade-json", str(d / "upgrade.json")]
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            code = r.main(arguments + list(extra))
+        return code, out.getvalue()
+
+
+def run_cli(*arguments):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = r.main([str(a) for a in arguments])
+    return code, out.getvalue(), err.getvalue()
+
+
+def records_of(text):
+    return [json.loads(line) for line in text.splitlines() if line.startswith("{")]
+
+
+class UpgradeTables(unittest.TestCase):
+    """UG-12: the class, its exclusion from every normal plan, the minimums, and the steps against the tables."""
+
+    def test_a_normal_plan_excludes_all_seven_as_script_only(self):
+        for where, major in (("vm", "15"), ("vm26", "26")):
+            selected, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), where, major, [])
+            self.assertFalse(set(keys_of(selected)) & set(UPGRADE_KEYS), where)
+            self.assertEqual(sorted(r.key_from_enumeration_id(i) for i, _, reason in excluded if reason == "scriptOnly"),
+                             sorted(UPGRADE_KEYS), where)
+            plan = r.make_plan(where, upgrade_enumeration(), upgrade_declarations(), (), None, major, "a", "b", [],
+                               False, None)
+            self.assertFalse({k for inv in plan["invocations"] for k in inv["expected"]} & set(UPGRADE_KEYS), where)
+            self.assertEqual({e["reason"] for e in plan["excluded"] if r.key_from_enumeration_id(e["id"]) in UPGRADE_KEYS},
+                             {"scriptOnly"}, where)
+        _, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), "mac", "26", list(r.MAC_CATEGORIES))
+        self.assertEqual({reason for i, _, reason in excluded if r.key_from_enumeration_id(i) in UPGRADE_KEYS},
+                         {"scriptOnly"})
+
+    def test_script_only_comes_after_the_qualification_stage_and_before_the_os(self):
+        uc2 = "UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory"
+        uc2b = "UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory"
+        for key, where, major in ((uc2, "vm26", "26"), (uc2b, "vm", "15"), (uc2, "vm", "15")):
+            self.assertEqual(r.exclusion_reason(key, ["notification", "ncsettings"], where, major, set(r.CATEGORIES),
+                                                r.MAC_VERIFIED_TARGETS, None), "scriptOnly", (key, where))
+        self.assertEqual(r.exclusion_reason(uc2, ["notification", "ncsettings"], "vm26", "26", set(r.CATEGORIES),
+                                            r.MAC_VERIFIED_TARGETS, "mac26"), "qualificationOnly")
+        self.assertIn("scriptOnly", r.EXCLUSION_REASONS)
+        self.assertEqual(r.OS_ONLY_TESTS[uc2], "15")
+        self.assertEqual(r.OS_ONLY_TESTS[uc2b], "26")
+        self.assertEqual(r.feature_of_class("UpgradeUITests"), "Notification")
+
+    def test_the_class_needs_its_minimums(self):
+        self.assertEqual(r.CLASS_MINIMUMS["UpgradeUITests"], {"notification", "ncsettings"})
+        table = upgrade_declarations()
+        table["UpgradeUITests/testUA1_legacySchedulesAndShows"] = ["notification"]
+        self.assertTrue(any("below the minimum" in p for p in r.check_enumeration(upgrade_enumeration(), table)))
+        self.assertTrue(any("testUA1" in p and "not declared as" in p
+                            for p in r.upgrade_tables_problems(upgrade_enumeration(), table)))
+
+    def test_the_steps_are_exactly_the_enumerated_tests_and_their_declarations(self):
+        self.assertEqual(r.upgrade_tables_problems(upgrade_enumeration(), upgrade_declarations()), [])
+        ua1 = ident("UpgradeUITests/testUA1_legacySchedulesAndShows")
+        missing = [i for i in upgrade_enumeration() if i != ua1]
+        self.assertTrue(any("not enumerated" in p and "testUA1" in p
+                            for p in r.upgrade_tables_problems(missing, upgrade_declarations())))
+        extra = upgrade_enumeration() + [ident("UpgradeUITests/testUD1_extra")]
+        table = dict(upgrade_declarations(), **{"UpgradeUITests/testUD1_extra": ["notification", "ncsettings"]})
+        problems = r.upgrade_tables_problems(extra, table)
+        self.assertTrue(any("not stepped" in p and "testUD1_extra" in p for p in problems))
+        self.assertTrue(any("no step names" in p for p in problems))
+        table = upgrade_declarations()
+        table["UpgradeUITests/testUB2_upgradedLaunchesFromTheLegacyBanner"] = ["notification", "ncsettings"]
+        self.assertTrue(any("testUB2" in p for p in r.upgrade_tables_problems(upgrade_enumeration(), table)))
+        table = upgrade_declarations()
+        table["UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves"] = ["notification", "ncsettings", "coldstart"]
+        self.assertTrue(any("testUA2" in p for p in r.upgrade_tables_problems(upgrade_enumeration(), table)))
+
+    def test_the_steps_agree_with_os_only_tests(self):
+        uc2b = "UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory"
+        with unittest.mock.patch.dict(r.OS_ONLY_TESTS):
+            del r.OS_ONLY_TESTS[uc2b]
+            self.assertTrue(any("UC2b" in p and "OS_ONLY_TESTS" in p
+                                for p in r.upgrade_tables_problems(upgrade_enumeration(), upgrade_declarations())))
+        with unittest.mock.patch.dict(r.UPGRADE_STEPS, {"vm": ("UA1", "UA2", "UB1", "UB2", "UC2", "UC1")}):
+            self.assertTrue(any("not a 1.x half and a 2.0.0 half" in p
+                                for p in r.upgrade_tables_problems(upgrade_enumeration(), upgrade_declarations())))
+
+    def test_the_method_names_are_the_designs(self):
+        self.assertEqual([m for _, m in r.UPGRADE_METHODS], [
+            "testUA1_legacySchedulesAndShows", "testUA2_upgradedListsCancelsAndRemoves",
+            "testUB1_legacySchedulesForTheUpgrade", "testUB2_upgradedLaunchesFromTheLegacyBanner",
+            "testUC1_legacyRegistersTheCategoryAndSchedules", "testUC2_upgradedRepliesThroughTheLegacyCategory",
+            "testUC2b_upgradedOpensThroughTheLegacyCategory"])
+        self.assertEqual(r.SCRIPT_ONLY_CLASSES, (("UpgradeUITests", "Notification"),))
+        with self.assertRaises(r.RunnerError):
+            r.upgrade_step_key("UD1")
+
+    def test_every_record_name_is_public_and_the_new_codes_are_closed(self):
+        for name in r.upgrade_required_checks(r.UPGRADE_GROUPS) + [f"MacLibraryExampleUITests/{k}" for k in UPGRADE_KEYS]:
+            self.assertEqual(r.public_record({"test": name, "result": "passed"})["test"], name)
+        self.assertEqual(len(r.upgrade_required_checks(r.UPGRADE_GROUPS)), 20)  # 4 + 1 + 3 x 5 (5.5)
+        for code in ("NTK-RUNNER:upgradeFireAt", "NTK-RUNNER:upgradeInstall", "NTK-RUNNER:upgradeTables",
+                     "NTK-PRECONDITION:upgradeTiming"):
+            r.public_record({"test": "MacLibraryExampleUITests#upgradeTables", "result": "failed", "codes": [code]})
+        self.assertEqual(r.public_codes("x NTK-PRECONDITION:upgradeTiming y", VOCABULARY), ["NTK-PRECONDITION:upgradeTiming"])
+        with self.assertRaises(r.RunnerError):
+            r.public_record({"test": "MacLibraryExampleUITests/A-legacy#upgradeCopies", "result": "passed"})
+
+    def test_the_capi_profile_has_no_upgrade_test(self):
+        ids, table = upgrade_enumeration(), upgrade_declarations()
+        try:
+            r.apply_profile("capi")
+            self.assertEqual(r.SCRIPT_ONLY_CLASSES, ())
+            self.assertNotIn("UpgradeUITests", r.known_classes())
+            with self.assertRaises(r.RunnerError):
+                r.make_upgrade_plan("vm", ids, table)
+        finally:
+            r.apply_profile("sample")
+        self.assertIn("UpgradeUITests", r.known_classes())
+
+
+class UpgradePlan(unittest.TestCase):
+    """UG-13 (1)-(3): the plan of `upgrade-plan`."""
+
+    def test_the_plan_of_each_vm(self):
+        for where, last, other in (("vm", "UC2", "UC2b"), ("vm26", "UC2b", "UC2")):
+            plan = upgrade_plan(where)
+            self.assertEqual(plan["mode"], "upgrade")
+            self.assertEqual([inv["step"] for inv in plan["invocations"]], ["UA1", "UA2", "UB1", "UB2", "UC1", last])
+            self.assertEqual([inv["half"] for inv in plan["invocations"]], ["legacy", "upgraded"] * 3)
+            self.assertEqual({inv["stage"] for inv in plan["invocations"]}, {"upgrade"})
+            self.assertTrue(all(len(inv["onlyTesting"]) == 1 and inv["timeout"] == r.ONE_TEST_TIMEOUT_SECONDS
+                                for inv in plan["invocations"]))
+            self.assertEqual(plan["unitInvocations"], [])
+            self.assertEqual([(r.key_from_enumeration_id(e["id"]), e["reason"]) for e in plan["excluded"]],
+                             [(r.upgrade_step_key(other), "osOnly")])
+            self.assertEqual(len(plan["required"]), 21)  # the 20 of 5.5 and #fixture
+            self.assertNotIn("MacLibraryExampleUITests#buttonCoverage", plan["required"])
+            self.assertEqual(plan["legacy"], {"tag": "1.14.0", "commit": "eaa20819c5ca5c3603261f361a7f761e29484e01"})
+
+    def test_one_group(self):
+        plan = upgrade_plan("vm", "B")
+        self.assertEqual([inv["step"] for inv in plan["invocations"]], ["UB1", "UB2"])
+        self.assertEqual(plan["excluded"], [])
+        self.assertEqual(len(plan["required"]), 11)  # the 5 of the whole run, the group's 5 and #fixture
+        plan = upgrade_plan("vm", "C")
+        self.assertEqual([inv["step"] for inv in plan["invocations"]], ["UC1", "UC2"])
+        self.assertEqual([e["reason"] for e in plan["excluded"]], ["osOnly"])
+
+    def test_the_plan_refuses(self):
+        with self.assertRaises(r.RunnerError):
+            upgrade_plan("mac")
+        with self.assertRaises(r.RunnerError):
+            upgrade_plan("vm", "D")
+        with self.assertRaises(r.RunnerError):
+            r.make_upgrade_plan("vm", enumeration(), declarations())  # the class is not in the enumeration
+
+    def test_the_commands_take_the_plan(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "enumeration.json").write_text(enumeration_json(upgrade_enumeration()))
+            (d / "declarations.json").write_text(json.dumps({"schema": 1, "tests": upgrade_declarations()}))
+            code, out, _ = run_cli("upgrade-plan", "--where", "vm26", "--enumeration", d / "enumeration.json",
+                                   "--declarations", d / "declarations.json", "--plan", d / "plan.json")
+            self.assertEqual(code, 0)
+            self.assertIn("EXCLUDE UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory osOnly", out)
+            plan = json.loads((d / "plan.json").read_text())
+            self.assertEqual(plan["mode"], "upgrade")
+            code, out, _ = run_cli("only-testing", "--plan", d / "plan.json", "--index", "5")
+            self.assertEqual(out.strip(), "-only-testing:MacLibraryExampleUITests/UpgradeUITests/"
+                                          "testUC2b_upgradedOpensThroughTheLegacyCategory()")
+            code, out, _ = run_cli("upgrade-check", "--enumeration", d / "enumeration.json",
+                                   "--declarations", d / "declarations.json")
+            self.assertEqual((code, records_of(out)[0]["result"]), (0, "passed"))
+            (d / "enumeration.json").write_text(enumeration_json(enumeration()))
+            code, out, _ = run_cli("upgrade-check", "--enumeration", d / "enumeration.json",
+                                   "--declarations", d / "declarations.json")
+            self.assertEqual((code, records_of(out)), (1, [{"test": "MacLibraryExampleUITests#upgradeTables",
+                                                            "result": "failed", "kind": "failed",
+                                                            "codes": ["NTK-RUNNER:upgradeTables"]}]))
+            code, _, _ = run_cli("upgrade-plan", "--where", "vm", "--enumeration", d / "enumeration.json",
+                                 "--declarations", d / "declarations.json", "--plan", d / "other.json")
+            self.assertNotEqual(code, 0)
+            self.assertFalse((d / "other.json").exists())
+
+    def test_not_run_names_only_the_halves_it_is_given(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "plan.json"
+            path.write_text(json.dumps(upgrade_plan()))
+            code, out, _ = run_cli("not-run", "--plan", path, "--index", "1", "--index", "3", "--kind", "runStopped")
+            self.assertEqual(code, 0)
+            self.assertEqual([(x["test"], x["kind"]) for x in records_of(out)], [
+                ("MacLibraryExampleUITests/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves", "runStopped"),
+                ("MacLibraryExampleUITests/UpgradeUITests/testUB2_upgradedLaunchesFromTheLegacyBanner", "runStopped")])
+            code, out, _ = run_cli("not-run", "--plan", path, "--from-index", "4", "--kind", "runStopped")
+            self.assertEqual(len(records_of(out)), 2)
+            for arguments in (("--from-index", "1", "--index", "1"), (), ("--index", "9")):
+                code, out, _ = run_cli("not-run", "--plan", path, *arguments, "--kind", "runStopped")
+                self.assertNotEqual(code, 0, arguments)
+                self.assertEqual(records_of(out), [], arguments)
+
+
+class UpgradeVerdict(unittest.TestCase):
+    """UG-13 (4)-(5), 6, 6.1, 6.2 and the judging rows of chapter 7."""
+
+    HOSTILE_BASELINE = {"results": {f"MacLibraryExampleUITests/{D1}": "passed"}, "excluded": {}, "seconds": {}}
+
+    def assertFails(self, plan, records, *words, document=None):
+        code, out = upgrade_summary(plan, records, document)
+        self.assertEqual(code, 1, out)
+        self.assertIn("[upgrade] FAIL", out)
+        for word in words:
+            self.assertIn(word, out)
+        return out
+
+    def test_a_run_that_passed_everything_needs_no_button_coverage_and_no_baseline(self):
+        for plan in (upgrade_plan("vm"), upgrade_plan("vm26"), upgrade_plan("vm", "A")):
+            code, out = upgrade_summary(plan, upgrade_passing_records(plan), baseline=self.HOSTILE_BASELINE)
+            self.assertEqual(code, 0, out)
+            self.assertIn("[upgrade] PASS", out)
+            self.assertNotIn("baseline", out)
+            self.assertNotIn("buttonCoverage", out)
+
+    def test_each_way_a_half_can_go_wrong_fails(self):
+        plan = upgrade_plan()
+        half = plan["invocations"][1]
+        key = half["expected"][0]
+        other = plan["invocations"][3]["expected"][0]
+        passed = case(key + "()", "Passed")
+        ways = {
+            "Passed but exit 65": dict(exit_code=65),
+            "a skip": dict(cases=[case(key + "()", "Skipped", ["Test skipped - NTK-UPGRADE-STEP not this step"])]),
+            "zero tests": dict(cases=[]),
+            "two results": dict(cases=[passed, case(other + "()", "Passed")]),
+            "another name": dict(cases=[case(other + "()", "Passed")]),
+            "a time-out": dict(timed_out=True),
+            "a failure": dict(cases=[case(key + "()", "Failed", ["NTK-STEP:overlay"])]),
+        }
+        for way, arguments in ways.items():
+            records = [rec for inv in plan["invocations"] if inv is not half for rec in upgrade_half_records(inv)]
+            records += upgrade_half_records(half, **arguments)
+            records += [r.upgrade_check_record(name, True) for name in plan["required"]]
+            self.assertFails(plan, records)
+        # Another destination than one arm64 Mac.
+        text = json.loads(tests_json([passed]))
+        text["devices"] = [{"deviceId": "x", "platform": "iOS", "architecture": "arm64"}]
+        records, _ = r.record_invocation(half, json.dumps(text), summary_json([passed]), 0, False, VOCABULARY)
+        self.assertTrue(any(x["test"].endswith("#destination") for x in records))
+        others = [rec for inv in plan["invocations"] if inv is not half for rec in upgrade_half_records(inv)]
+        self.assertFails(plan, others + records + [r.upgrade_check_record(n, True) for n in plan["required"]])
+
+    def test_a_check_that_failed_is_missing_or_is_twice_fails(self):
+        plan = upgrade_plan()
+        good = upgrade_passing_records(plan)
+        for name in plan["required"]:
+            failed = [x if x["test"] != name else r.upgrade_check_record(name, False) for x in good]
+            self.assertFails(plan, failed, f"FAILED {name}")
+            self.assertTrue(r.upgrade_summary_problems(plan, [x for x in good if x["test"] != name]), name)
+            self.assertTrue(r.upgrade_summary_problems(plan, good + [r.upgrade_check_record(name, True)]), name)
+        self.assertFails(plan, [x for x in good if x["test"] != "MacLibraryExampleUITests/B/upgraded#upgradeCopies"],
+                         "no MacLibraryExampleUITests/B/upgraded#upgradeCopies record")
+
+    def test_a_late_half_is_named_apart_and_fails(self):
+        plan = upgrade_plan()
+        half = plan["invocations"][1]
+        key = half["expected"][0]
+        late = upgrade_half_records(half, cases=[case(key + "()", "Skipped",
+                                                      ["Test skipped - NTK-PRECONDITION:upgradeTiming fireAt"])])
+        self.assertEqual(late[0]["codes"], ["NTK-PRECONDITION:upgradeTiming"])
+        records = [x for x in upgrade_passing_records(plan) if x["test"] != f"MacLibraryExampleUITests/{key}"] + late
+        self.assertFails(plan, records, "LATE (upgradeTiming")
+
+    def test_halves_not_run_fail(self):
+        plan = upgrade_plan()
+        legacy, upgraded = plan["invocations"][2], plan["invocations"][3]
+        records = [x for x in upgrade_passing_records(plan)
+                   if x["test"] not in (f"MacLibraryExampleUITests/{legacy['name']}", f"MacLibraryExampleUITests/{upgraded['name']}")]
+        records += upgrade_half_records(legacy, cases=[case(legacy["name"] + "()", "Failed", ["NTK-STEP:overlay"])])
+        records += r.not_run_records([upgraded], "runStopped")
+        out = self.assertFails(plan, records, "NOT RUN (runStopped)")
+        self.assertNotIn("ran although", out)
+        self.assertIn("group B: FAIL", out)
+        self.assertIn("group A: PASS", out)
+
+    def test_a_half_that_6_1_stops_but_that_ran_is_named(self):
+        plan = upgrade_plan()
+        legacy = plan["invocations"][0]
+        records = [x for x in upgrade_passing_records(plan) if x["test"] != f"MacLibraryExampleUITests/{legacy['name']}"]
+        records += upgrade_half_records(legacy, cases=[case(legacy["name"] + "()", "Failed")])
+        self.assertTrue(any("testUA2" in p and "ran although" in p for p in r.upgrade_flow_problems(plan, records)))
+        for check in ("MacLibraryExampleUITests#upgradeXctestrun", "MacLibraryExampleUITests/C#upgradeReset"):
+            records = [x if x["test"] != check else r.upgrade_check_record(check, False) for x in upgrade_passing_records(plan)]
+            self.assertTrue(any("ran although" in p for p in r.upgrade_flow_problems(plan, records)), check)
+        name = "MacLibraryExampleUITests/A/upgraded#upgradeFramework"
+        records = [x if x["test"] != name else r.upgrade_check_record(name, False, "NTK-RUNNER:upgradeInstall")
+                   for x in upgrade_passing_records(plan)]
+        self.assertEqual([p for p in r.upgrade_flow_problems(plan, records)],
+                         ["MacLibraryExampleUITests/UpgradeUITests/testUA2_upgradedListsCancelsAndRemoves ran although 6.1 stops it"])
+        # A mismatch of UX-4 alone (placed, the wrong framework) stops nothing: the half runs (UG-19).
+        records = [x if x["test"] != name else r.upgrade_check_record(name, False) for x in upgrade_passing_records(plan)]
+        self.assertEqual(r.upgrade_flow_problems(plan, records), [])
+        self.assertIn("group A: FAIL", self.assertFails(plan, records))
+
+    def test_a_run_stopped_by_a_check_of_the_whole_run_needs_no_later_check(self):
+        plan = upgrade_plan()
+        records = [r.upgrade_check_record("MacLibraryExampleUITests#upgradeTag", True),
+                   r.upgrade_check_record("MacLibraryExampleUITests#upgradeLegacyTree", False),
+                   r.upgrade_check_record("MacLibraryExampleUITests#upgradeRestore", True)]
+        records += r.not_run_records(plan["invocations"], "runStopped")
+        problems = r.upgrade_summary_problems(plan, records)
+        self.assertEqual(problems, [])
+        self.assertFails(plan, records, "FAILED MacLibraryExampleUITests#upgradeLegacyTree")
+        # Without the runStopped records, every missing check is named.
+        self.assertTrue(any("upgradeReset" in p for p in r.upgrade_summary_problems(plan, records[:3])))
+        # The restore is needed even then (6.1: upgrade-restore and finish run).
+        self.assertTrue(any("upgradeRestore" in p for p in r.upgrade_summary_problems(plan, records[:2] + records[3:])))
+
+    def test_normal_tests_are_not_in_scope_and_strangers_are_problems(self):
+        plan = upgrade_plan()
+        good = upgrade_passing_records(plan)
+        for stranger in ({"test": f"MacLibraryExampleUITests/{D1}", "result": "passed", "kind": "passed"},
+                         {"test": "MacLibraryExampleUITests#buttonCoverage", "result": "passed", "kind": "passed"},
+                         {"test": "MacLibraryExampleUITests/D/legacy#upgradeCopies", "result": "passed", "kind": "passed"},
+                         {"test": "MacLibraryTests#noResult", "result": "passed", "kind": "passed"}):
+            self.assertFails(plan, good + [stranger], "outside the plan")
+        # A runner record of a planned half is a failure, not a stranger.
+        timeout = {"test": "MacLibraryExampleUITests/UpgradeUITests/testUA1_legacySchedulesAndShows#timeout",
+                   "result": "failed", "kind": "failed", "codes": ["NTK-RUNNER:timeout"]}
+        self.assertEqual(r.upgrade_summary_problems(plan, good + [timeout]), [])
+        self.assertFails(plan, good + [timeout])
+
+    def test_the_summary_keeps_no_baseline_and_wants_upgrade_json(self):
+        plan = upgrade_plan()
+        good = upgrade_passing_records(plan)
+        code, out = upgrade_summary(plan, good, extra=("--save-baseline",))
+        self.assertEqual(code, 1)
+        self.assertIn("keeps no baseline", out)
+        self.assertFails(plan, good, "no upgrade.json", document=False)
+        document = upgrade_document_of(plan)
+        document["groups"][1]["halves"][1]["runningMark"] = "copy=ffffffffffff"
+        self.assertFails(plan, good, "the running copy is not the placed one", document=document)
+        document = upgrade_document_of(plan)
+        document["groups"] = document["groups"][:2]
+        self.assertFails(plan, good, "upgrade.json has no C/legacy", document=document)
+        self.assertFails(plan, [], "no record of")
+
+    def test_two_records_of_a_half_fail(self):
+        plan = upgrade_plan()
+        good = upgrade_passing_records(plan)
+        self.assertFails(plan, good + upgrade_half_records(plan["invocations"][0]), "more than one record")
+
+
+def fake_xctestrun(extra_environment=None):
+    """An xctestrun of the shape the copies expect (the names are UPGRADE_XCTESTRUN_KEYS'; UQ-2 checks them)."""
+    root, debug = "__TESTROOT__", "__TESTROOT__/Debug"
+    environment = {key: debug for key in r.UPGRADE_XCTESTRUN_KEYS["searchKeys"]}
+    environment.update({"NSUnbufferedIO": "YES"}, **(extra_environment or {}))
+    return plistlib.dumps({
+        "__xctestrun_metadata__": {"FormatVersion": 2},
+        "TestConfigurations": [{"Name": "Test Scheme Action", "TestTargets": [
+            {"BlueprintName": "MacLibraryExampleUITests",
+             "TestHostPath": f"{debug}/MacLibraryExampleUITests-Runner.app",
+             "TestBundlePath": "__TESTHOST__/Contents/PlugIns/MacLibraryExampleUITests.xctest",
+             "UITargetAppPath": f"{debug}/MacLibraryExample.app",
+             "DependentProductPaths": [f"{debug}/MacLibrary.framework", f"{debug}/MacLibraryExample.app",
+                                       f"{debug}/MacLibraryExampleUITests-Runner.app"],
+             "UITargetAppEnvironmentVariables": environment,
+             "TestingEnvironmentVariables": {"DYLD_FRAMEWORK_PATH": debug, "DYLD_LIBRARY_PATH": debug},
+             "EnvironmentVariables": {"OS_ACTIVITY_DT_MODE": "YES"}, "IsUITestBundle": True},
+            {"BlueprintName": "MacLibraryExampleTests", "TestHostPath": f"{debug}/MacLibraryExample.app",
+             "TestBundlePath": "__TESTHOST__/Contents/PlugIns/MacLibraryExampleTests.xctest",
+             "DependentProductPaths": [f"{debug}/MacLibraryExample.app"]}]}],
+        "Root": root})
+
+
+class UpgradeXctestrun(unittest.TestCase):
+    """UG-4, UG-5 (1), UX-3: the two copies and their check."""
+
+    def copies(self, source=None):
+        return r.upgrade_xctestrun_copies(source or fake_xctestrun(), UPGRADE_TEST_ROOT, UPGRADE_PLACE, UPGRADE_LEGACY,
+                                          UPGRADE_CURRENT)
+
+    @staticmethod
+    def ui(data):
+        return plistlib.loads(data)["TestConfigurations"][0]["TestTargets"][0]
+
+    def test_the_copies_change_only_the_app_and_its_search_paths(self):
+        copies, problems = self.copies()
+        self.assertEqual(problems, [])
+        for half, search in (("legacy", UPGRADE_LEGACY), ("upgraded", UPGRADE_CURRENT)):
+            ui = self.ui(copies[half])
+            self.assertEqual(ui["UITargetAppPath"], UPGRADE_PLACE)
+            self.assertEqual([p for p in ui["DependentProductPaths"] if p.endswith("/MacLibraryExample.app")], [UPGRADE_PLACE])
+            self.assertTrue(all(ui["UITargetAppEnvironmentVariables"][k] == search
+                                for k in r.UPGRADE_XCTESTRUN_KEYS["searchKeys"]))
+            # The runner, its bundle and the runner's own search paths stay in the current build in both (v3.1).
+            self.assertEqual(ui["TestHostPath"], UPGRADE_CURRENT + "/MacLibraryExampleUITests-Runner.app")
+            self.assertEqual(ui["TestingEnvironmentVariables"]["DYLD_FRAMEWORK_PATH"], UPGRADE_CURRENT)
+            self.assertNotIn(b"__TESTROOT__", copies[half])
+        unit = plistlib.loads(copies["legacy"])["TestConfigurations"][0]["TestTargets"][1]
+        self.assertEqual(unit["TestHostPath"], UPGRADE_CURRENT + "/MacLibraryExample.app")  # not the UI test target
+
+    def test_a_search_path_left_as_it_was_is_a_problem(self):
+        source = fake_xctestrun()
+        copy = plistlib.loads(r.upgrade_xctestrun(source, UPGRADE_TEST_ROOT, UPGRADE_PLACE, UPGRADE_LEGACY))
+        copy["TestConfigurations"][0]["TestTargets"][0]["UITargetAppEnvironmentVariables"]["DYLD_FRAMEWORK_PATH"] = UPGRADE_CURRENT
+        problems = r.upgrade_xctestrun_problems(source, plistlib.dumps(copy), UPGRADE_TEST_ROOT, UPGRADE_PLACE,
+                                                UPGRADE_LEGACY)
+        self.assertEqual(problems, ["DYLD_FRAMEWORK_PATH is not the half's build (a search path left as it was?)"])
+        # A copy that set the app and forgot every search path.
+        copy = plistlib.loads(r.upgrade_xctestrun(source, UPGRADE_TEST_ROOT, UPGRADE_PLACE, UPGRADE_CURRENT))
+        problems = r.upgrade_xctestrun_problems(source, plistlib.dumps(copy), UPGRADE_TEST_ROOT, UPGRADE_PLACE,
+                                                UPGRADE_LEGACY)
+        self.assertEqual(len(problems), len(r.UPGRADE_XCTESTRUN_KEYS["searchKeys"]))
+        # The whole pair with the same build on both sides (6.2).
+        _, problems = r.upgrade_xctestrun_copies(source, UPGRADE_TEST_ROOT, UPGRADE_PLACE, UPGRADE_CURRENT, UPGRADE_CURRENT)
+        self.assertIn("the 1.x half searches the current build", problems)
+        self.assertIn("both halves search the same build", problems)
+
+    def test_another_search_path_of_the_app_that_names_the_current_build_is_a_problem(self):
+        source = fake_xctestrun({"DYLD_INSERT_LIBRARIES": "__TESTROOT__/Debug/libX.dylib"})
+        copies, problems = self.copies(source)
+        self.assertEqual(problems, ["legacy: DYLD_INSERT_LIBRARIES still names the current build"])
+
+    def test_any_other_change_is_a_problem(self):
+        source = fake_xctestrun()
+        good = r.upgrade_xctestrun(source, UPGRADE_TEST_ROOT, UPGRADE_PLACE, UPGRADE_LEGACY)
+
+        def broken(change):
+            data = plistlib.loads(good)
+            change(data, data["TestConfigurations"][0]["TestTargets"][0])
+            return r.upgrade_xctestrun_problems(source, plistlib.dumps(data), UPGRADE_TEST_ROOT, UPGRADE_PLACE,
+                                                UPGRADE_LEGACY)
+
+        def runner_in_legacy(data, ui):
+            ui["TestHostPath"] = UPGRADE_LEGACY + "/MacLibraryExampleUITests-Runner.app"
+
+        def app_elsewhere(data, ui):
+            ui["UITargetAppPath"] = UPGRADE_LEGACY + "/MacLibraryExample.app"
+
+        def two_apps(data, ui):
+            ui["DependentProductPaths"].append(UPGRADE_CURRENT + "/MacLibraryExample.app")
+
+        def framework_dropped(data, ui):
+            ui["DependentProductPaths"] = [p for p in ui["DependentProductPaths"] if "MacLibrary.framework" not in p]
+
+        def runner_environment(data, ui):
+            ui["TestingEnvironmentVariables"]["DYLD_FRAMEWORK_PATH"] = UPGRADE_LEGACY
+
+        def unit_target(data, ui):
+            data["TestConfigurations"][0]["TestTargets"][1]["TestHostPath"] = UPGRADE_PLACE
+
+        def left_unexpanded(data, ui):
+            ui["EnvironmentVariables"]["X"] = "__TESTROOT__/Debug"
+
+        def no_environment(data, ui):
+            del ui["UITargetAppEnvironmentVariables"]
+
+        for change, word in ((runner_in_legacy, "TestHostPath"), (app_elsewhere, "UITargetAppPath is not the place"),
+                             (two_apps, "not hold exactly the place"), (framework_dropped, "changed more than the app"),
+                             (runner_environment, "TestingEnvironmentVariables.DYLD_FRAMEWORK_PATH"),
+                             (unit_target, "TestTargets.1.TestHostPath"), (left_unexpanded, "still holds __TESTROOT__"),
+                             (no_environment, "no UITargetAppEnvironmentVariables")):
+            problems = broken(change)
+            self.assertTrue(any(word in p for p in problems), (change.__name__, problems))
+        self.assertEqual(r.upgrade_xctestrun_problems(source, b"not a plist", UPGRADE_TEST_ROOT, UPGRADE_PLACE,
+                                                      UPGRADE_LEGACY),
+                         ["the xctestrun or its copy cannot be read as a property list"])
+        two = plistlib.loads(source)
+        two["TestConfigurations"][0]["TestTargets"].append(dict(two["TestConfigurations"][0]["TestTargets"][0]))
+        with self.assertRaises(r.RunnerError):
+            r.upgrade_xctestrun(plistlib.dumps(two), UPGRADE_TEST_ROOT, UPGRADE_PLACE, UPGRADE_LEGACY)
+
+    def test_the_command_writes_both_copies_only_when_they_pass_and_shows_no_place(self):
+        with tempfile.TemporaryDirectory(prefix="Jane Doe (private) ") as d:
+            d = pathlib.Path(d)
+            products = d / "dd-ui" / "Build" / "Products"
+            products.mkdir(parents=True)
+            source = products / "MacLibraryExample_macosx.xctestrun"
+            source.write_bytes(fake_xctestrun())
+            (d / "upgrade").mkdir()
+            arguments = ["upgrade-xctestrun", "--source", source, "--place", d / "install" / "MacLibraryExample.app",
+                         "--legacy-products", d / "dd-legacy" / "Build" / "Products" / "Debug",
+                         "--upgraded-products", products / "Debug"]
+            code, out, err = run_cli(*arguments, "--out-dir", d / "upgrade")
+            self.assertEqual(code, 0, err)
+            self.assertEqual(records_of(out), [{"test": "MacLibraryExampleUITests#upgradeXctestrun", "result": "passed",
+                                                "kind": "passed", "codes": []}])
+            self.assertEqual(sorted(p.name for p in (d / "upgrade").iterdir()), ["legacy.xctestrun", "upgraded.xctestrun"])
+            legacy = plistlib.loads((d / "upgrade" / "legacy.xctestrun").read_bytes())
+            self.assertEqual(legacy["TestConfigurations"][0]["TestTargets"][0]["TestHostPath"],
+                             str(products.resolve() / "Debug" / "MacLibraryExampleUITests-Runner.app"))
+            # Next to the original: refused, nothing written, the one xctestrun of Build/Products kept.
+            code, out, err = run_cli(*arguments, "--out-dir", products)
+            self.assertEqual(code, 1)
+            self.assertEqual(records_of(out)[0]["result"], "failed")
+            self.assertEqual([p.name for p in products.glob("*.xctestrun")], [source.name])
+            # The 1.x half searching the current build: refused.
+            (d / "again").mkdir()
+            code, out, err = run_cli(*arguments[:5], "--legacy-products", products / "Debug", *arguments[7:],
+                                     "--out-dir", d / "again")
+            self.assertEqual(code, 1)
+            self.assertEqual(list((d / "again").iterdir()), [])
+            for shown in (out, err):
+                for fragment in ("Jane", "Doe", "private", "Traceback"):
+                    self.assertNotIn(fragment, shown)
+
+
+class UpgradeTreeHash(unittest.TestCase):
+    """UG-2, UX-2: `legacy-tree-hash` from git archive and `upgrade-tree-hash` of the unpacked folder."""
+
+    def repository(self, d):
+        repo = pathlib.Path(d) / "repo"
+        (repo / "mac" / "sub").mkdir(parents=True)
+        (repo / "mac" / "a.txt").write_text("a\n")
+        (repo / "mac" / "sub" / "run.sh").write_text("#!/bin/sh\n")
+        os.chmod(repo / "mac" / "sub" / "run.sh", 0o755)
+        os.symlink("a.txt", repo / "mac" / "link")
+        (repo / "other.txt").write_text("not handed over\n")
+        git(repo, "init", "-q")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "x")
+        return repo
+
+    @staticmethod
+    def unpack(repo, into):
+        archive = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", "HEAD", "mac"], capture_output=True,
+                                 check=True).stdout
+        into.mkdir()
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            try:
+                tar.extractall(into, filter="tar")
+            except TypeError:  # an older Python without extraction filters
+                tar.extractall(into)
+        return archive
+
+    def test_the_same_tree_gives_the_same_hash_and_one_byte_another(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = self.repository(d)
+            folder = pathlib.Path(d) / "legacy"
+            archive = self.unpack(repo, folder)
+            expected = r.legacy_tree_hash(repo, "HEAD")
+            self.assertEqual(r.archive_tree_hash(archive), expected)
+            self.assertEqual(r.folder_tree_hash(folder), expected)
+
+            def differs(change, undo):
+                change()
+                try:
+                    self.assertNotEqual(r.folder_tree_hash(folder), expected, change.__name__)
+                finally:
+                    undo()
+                self.assertEqual(r.folder_tree_hash(folder), expected)
+
+            a = folder / "mac" / "a.txt"
+            script = folder / "mac" / "sub" / "run.sh"
+            link = folder / "mac" / "link"
+
+            def one_byte():
+                a.write_text("b\n")
+
+            def exec_bit():
+                os.chmod(script, 0o644)
+
+            def link_target():
+                link.unlink()
+                os.symlink("sub/run.sh", link)
+
+            def link_as_file():
+                link.unlink()
+                link.write_text("a.txt")
+
+            def renamed():
+                a.rename(folder / "mac" / "renamed.txt")
+
+            def added():
+                (folder / "mac" / "new.txt").write_text("")
+
+            def restore_link():
+                link.unlink()
+                os.symlink("a.txt", link)
+
+            differs(one_byte, lambda: a.write_text("a\n"))
+            differs(exec_bit, lambda: os.chmod(script, 0o755))
+            differs(link_target, restore_link)
+            differs(link_as_file, restore_link)
+            differs(renamed, lambda: (folder / "mac" / "renamed.txt").rename(a))
+            differs(added, lambda: (folder / "mac" / "new.txt").unlink())
+            self.assertNotEqual(r.legacy_tree_hash(repo, "HEAD", "other.txt"), expected)
+
+    def test_the_commands(self):
+        with tempfile.TemporaryDirectory(prefix="Jane Doe ") as d:
+            repo = self.repository(d)
+            folder = pathlib.Path(d) / "legacy"
+            self.unpack(repo, folder)
+            code, out, _ = run_cli("legacy-tree-hash", "--repo", repo, "--commit", "HEAD")
+            expected = out.strip()
+            self.assertEqual((code, expected), (0, r.folder_tree_hash(folder)))
+            code, out, _ = run_cli("upgrade-tree-hash", folder, "--expected", expected)
+            self.assertEqual((code, records_of(out)[0]["test"], records_of(out)[0]["result"]),
+                             (0, "MacLibraryExampleUITests#upgradeLegacyTree", "passed"))
+            (folder / "mac" / "a.txt").write_text("changed\n")
+            code, out, err = run_cli("upgrade-tree-hash", folder, "--expected", expected)
+            self.assertEqual((code, records_of(out)[0]["result"]), (1, "failed"))
+            self.assertNotIn("Jane", out + err)
+            code, _, err = run_cli("legacy-tree-hash", "--repo", repo, "--commit", "0" * 40)
+            self.assertNotEqual(code, 0)
+            self.assertNotIn("Jane", err)
+
+    def test_the_tag_must_name_the_fixed_commit(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = self.repository(d)
+            code, out, _ = run_cli("upgrade-tag", "--repo", repo)
+            self.assertEqual((code, records_of(out)[0]["result"]), (1, "failed"))  # no tag
+            git(repo, "tag", "1.14.0")
+            head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+            code, out, _ = run_cli("upgrade-tag", "--repo", repo)
+            self.assertEqual((code, records_of(out)[0]["result"]), (1, "failed"))  # another commit
+            with unittest.mock.patch.object(r, "LEGACY_COMMIT", head):
+                code, out, _ = run_cli("upgrade-tag", "--repo", repo)
+            self.assertEqual((code, records_of(out)), (0, [{"test": "MacLibraryExampleUITests#upgradeTag",
+                                                            "result": "passed", "kind": "passed", "codes": []}]))
+
+    def test_paths_that_are_not_plain_stop(self):
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w") as tar:
+            info = tarfile.TarInfo("mac/../escape.txt")
+            info.size = 1
+            tar.addfile(info, io.BytesIO(b"x"))
+        with self.assertRaises(r.RunnerError):
+            r.archive_tree_hash(buffer.getvalue())
+
+
+class UpgradeLog(unittest.TestCase):
+    """UG-6 and UG-5 (5): the fireAt and copy lines of a half's log, and `upgrade-half-log`."""
+
+    STARTED = 1765000000  # the half's start; the press is in the half, the fire the next minute's 0 second
+    FIRE_AT = 1765000020
+
+    def test_exactly_one_line_of_its_form_within_the_window(self):
+        line = f"NTK-UPGRADE-FIRE-AT {self.FIRE_AT}"
+        self.assertEqual(r.upgrade_fire_at(f"Test Case started\n  {line}  \nTest Case passed\n", self.STARTED,
+                                           self.STARTED + 30), (self.FIRE_AT, None))
+        refused = {
+            "no line": "Test Case passed\n",
+            "two lines": f"{line}\n{line}\n",
+            "two values": f"{line}\nNTK-UPGRADE-FIRE-AT {self.FIRE_AT + 60}\n",
+            "nine digits": "NTK-UPGRADE-FIRE-AT 176500002\n",
+            "a word after it": f"{line} later\n",
+            "a word before it": f"at {line}\n",
+            "no space": f"NTK-UPGRADE-FIRE-AT{self.FIRE_AT}\n",
+            "not the 0 second": f"NTK-UPGRADE-FIRE-AT {self.FIRE_AT + 1}\n",
+            "before the half": f"NTK-UPGRADE-FIRE-AT {self.FIRE_AT - 60}\n",
+            "more than 60 seconds after the half": f"NTK-UPGRADE-FIRE-AT {self.FIRE_AT + 120}\n",
+        }
+        for why, text in refused.items():
+            value, reason = r.upgrade_fire_at(text, self.STARTED, self.STARTED + 30)
+            self.assertIsNone(value, why)
+            self.assertTrue(reason, why)
+        # The last second of the window passes, the next does not.
+        self.assertEqual(r.upgrade_fire_at(f"NTK-UPGRADE-FIRE-AT {self.FIRE_AT}\n", self.STARTED, self.FIRE_AT - 60)[0],
+                         self.FIRE_AT)
+        self.assertIsNone(r.upgrade_fire_at(f"NTK-UPGRADE-FIRE-AT {self.FIRE_AT}\n", self.STARTED, self.FIRE_AT - 61)[0])
+
+    def test_the_copy_line(self):
+        self.assertEqual(r.upgrade_running_mark(f"x\nNTK-UPGRADE-COPY {UPGRADE_MARK}\n"), UPGRADE_MARK)
+        for text in ("", f"NTK-UPGRADE-COPY {UPGRADE_MARK}\nNTK-UPGRADE-COPY {UPGRADE_MARK}\n",
+                     "NTK-UPGRADE-COPY copy=0123\n", "NTK-UPGRADE-COPY /private/var/x\n",
+                     f"NTK-UPGRADE-COPY {UPGRADE_MARK} /private/var/x\n"):
+            self.assertIsNone(r.upgrade_running_mark(text), text)
+
+    def test_the_half_log_command(self):
+        plan = upgrade_plan()
+        with tempfile.TemporaryDirectory(prefix="Jane Doe ") as d:
+            d = pathlib.Path(d)
+            (d / "plan.json").write_text(json.dumps(plan))
+            records = upgrade_half_records(plan["invocations"][0])
+            (d / "records.jsonl").write_text("".join(json.dumps(x) + "\n" for x in records))
+            (d / "good.log").write_text(f"NTK-UPGRADE-COPY {UPGRADE_MARK}\nNTK-UPGRADE-FIRE-AT {self.FIRE_AT}\n")
+            (d / "bad.log").write_text(f"NTK-UPGRADE-COPY {UPGRADE_MARK}\n")
+            base = ["upgrade-half-log", "--plan", d / "plan.json", "--records", d / "records.jsonl",
+                    "--facts", d / "facts.jsonl", "--started", self.STARTED, "--ended", self.STARTED + 30]
+            code, out, _ = run_cli(*base, "--index", 0, "--log", d / "good.log", "--fire-at-out", d / "fire-at")
+            self.assertEqual((code, records_of(out)), (0, records))
+            self.assertEqual((d / "fire-at").read_text(), f"{self.FIRE_AT}\n")
+            code, out, err = run_cli(*base, "--index", 0, "--log", d / "bad.log", "--fire-at-out", d / "fire-at-2")
+            self.assertEqual(code, 1)
+            self.assertEqual(records_of(out), [dict(records[0], result="failed", kind="failed",
+                                                    codes=["NTK-RUNNER:upgradeFireAt"])])
+            self.assertFalse((d / "fire-at-2").exists())
+            self.assertIn("NTK-RUNNER:upgradeFireAt", err)
+            self.assertNotIn("Jane", out + err)
+            # A 2.0.0 half: its records as they were, its running copy only.
+            upgraded = upgrade_half_records(plan["invocations"][1])
+            (d / "records.jsonl").write_text("".join(json.dumps(x) + "\n" for x in upgraded))
+            code, out, _ = run_cli("upgrade-half-log", "--plan", d / "plan.json", "--records", d / "records.jsonl",
+                                   "--facts", d / "facts.jsonl", "--index", 1, "--log", d / "missing.log")
+            self.assertEqual((code, records_of(out)), (0, upgraded))
+            facts = [json.loads(line) for line in (d / "facts.jsonl").read_text().splitlines()]
+            self.assertEqual(facts, [{"group": "A", "half": "legacy", "runningMark": UPGRADE_MARK}] * 2 +
+                             [{"group": "A", "half": "upgraded", "runningMark": None}])
+
+    def test_a_half_without_its_test_record_keeps_its_runner_records(self):
+        plan = upgrade_plan()
+        runner = [{"test": "MacLibraryExampleUITests/UpgradeUITests/testUA1_legacySchedulesAndShows#noResult",
+                   "result": "failed", "kind": "failed", "codes": ["NTK-RUNNER:noResult"]}]
+        self.assertEqual(r.upgrade_fire_at_failed(runner, plan["invocations"][0]["name"]), runner)
+
+
+def lsdump(entries):
+    """An `lsregister -dump` of (path, bundle id) entries, in the form of LSDUMP."""
+    separator = "\n" + "-" * 64 + "\n"
+    return separator.join(f"bundle id:   {n}\npath:        {path} (0x{n})\nidentifier:  {ident}"
+                          for n, (path, ident) in enumerate(entries, 1)) + "\n"
+
+
+UPGRADE_DUMP_ENTRIES = [
+    (UPGRADE_PLACE, r.SAMPLE_BUNDLE_ID),
+    (UPGRADE_PLACE, r.SAMPLE_BUNDLE_ID),  # the same copy twice
+    (UPGRADE_RUN + "/dd-ui/Build/Products/Debug/MacLibraryExample.app", r.SAMPLE_BUNDLE_ID),
+    ("/private/var/folders/T/ntk-test-mac.old/install/MacLibraryExample.app", r.SAMPLE_BUNDLE_ID),
+    (UPGRADE_RUN + "/dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app", r.RUNNER_BUNDLE_ID),
+]
+LSDUMP_UPGRADE = lsdump(UPGRADE_DUMP_ENTRIES)
+
+
+class UpgradeCopiesAndFramework(unittest.TestCase):
+    """UX-5 (`upgrade_copies`, inside the run folder and outside it) and UX-4 (the placed app's framework)."""
+
+    def test_copies_inside_and_outside_the_run_folder(self):
+        copies = r.upgrade_copies(LSDUMP_UPGRADE, r.SAMPLE_BUNDLE_ID, UPGRADE_PLACE, UPGRADE_RUN)
+        self.assertEqual([c["where"] for c in copies], ["place", "runFolder", "outside"])
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{12}", c["mark"]) for c in copies))
+        self.assertFalse(r.upgrade_copies_passed(copies))
+        only = lsdump([UPGRADE_DUMP_ENTRIES[0], UPGRADE_DUMP_ENTRIES[4]])
+        copies = r.upgrade_copies(only, r.SAMPLE_BUNDLE_ID, UPGRADE_PLACE, UPGRADE_RUN)
+        self.assertEqual(copies, [{"mark": r.copy_mark(UPGRADE_PLACE)[len("copy="):], "where": "place"}])
+        self.assertTrue(r.upgrade_copies_passed(copies))
+        # The normal run's count leaves the run folder out; this one does not (the DerivedData of the run is in it).
+        self.assertEqual(len(r.lsregister_copies(LSDUMP_UPGRADE, (r.SAMPLE_BUNDLE_ID,), UPGRADE_RUN, "", "")), 1)
+        self.assertFalse(r.upgrade_copies_passed([]))
+        self.assertFalse(r.upgrade_copies_passed([{"mark": "0" * 12, "where": "outside"}]))
+        self.assertFalse(r.upgrade_copies_passed([{"mark": "0" * 12, "where": "runFolder"}]))
+
+    def test_the_copies_command(self):
+        with tempfile.TemporaryDirectory(prefix="Jane Doe ") as d:
+            d = pathlib.Path(d)
+            (d / "dump.txt").write_text(LSDUMP_UPGRADE)
+            code, out, err = run_cli("upgrade-copies", "--group", "B", "--half", "upgraded", "--dump", d / "dump.txt",
+                                     "--place", UPGRADE_PLACE, "--run-root", UPGRADE_RUN, "--facts", d / "facts.jsonl")
+            self.assertEqual((code, records_of(out)), (1, [{"test": "MacLibraryExampleUITests/B/upgraded#upgradeCopies",
+                                                            "result": "failed", "kind": "failed", "codes": []}]))
+            self.assertNotIn("/", err)  # marks only
+            fact = json.loads((d / "facts.jsonl").read_text())
+            self.assertEqual(fact, {"group": "B", "half": "upgraded", "installedMark": r.copy_mark(UPGRADE_PLACE),
+                                    "registeredCopies": 3, "registeredOnlyAtPlace": False})
+
+    def test_the_framework_of_each_half(self):
+        legacy = {"CFBundleIdentifier": "mac.library.MacLibrary.MacLibrary", "CFBundleShortVersionString": "1.3.0"}
+        current = {"CFBundleIdentifier": "com.jonghyunkim.nativetoolkit.MacLibrary", "CFBundleShortVersionString": "2.0.0"}
+        self.assertEqual(r.upgrade_framework_facts("legacy", legacy), (True, legacy["CFBundleIdentifier"], "1.3.0"))
+        self.assertEqual(r.upgrade_framework_facts("upgraded", current)[0], True)
+        self.assertEqual(r.upgrade_framework_facts("legacy", current)[0], False)  # UM-1: 2.0.0 in the 1.x half
+        self.assertEqual(r.upgrade_framework_facts("upgraded", legacy)[0], False)  # UM-2: still 1.x
+        self.assertEqual(r.upgrade_framework_facts("legacy", None), (False, None, None))
+        # A value outside upgrade.json's vocabulary is never kept.
+        self.assertEqual(r.upgrade_framework_facts("legacy", {"CFBundleIdentifier": "/private/var/x",
+                                                              "CFBundleShortVersionString": "9"}), (False, None, None))
+
+    def test_the_framework_command(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            app = d / "install" / "MacLibraryExample.app"
+            plist = app / r.UPGRADE_FRAMEWORK_PLIST
+            plist.parent.mkdir(parents=True)
+            plist.write_bytes(plistlib.dumps({"CFBundleIdentifier": "mac.library.MacLibrary.MacLibrary",
+                                              "CFBundleShortVersionString": "1.3.0"}))
+            name = "MacLibraryExampleUITests/A/legacy#upgradeFramework"
+            code, out, _ = run_cli("upgrade-framework", "--group", "A", "--half", "legacy", "--app", app,
+                                   "--facts", d / "facts.jsonl")
+            self.assertEqual((code, records_of(out)), (0, [{"test": name, "result": "passed", "kind": "passed", "codes": []}]))
+            code, out, _ = run_cli("upgrade-framework", "--group", "A", "--half", "upgraded", "--app", app)
+            self.assertEqual((code, records_of(out)[0]["result"]), (1, "failed"))
+            code, out, _ = run_cli("upgrade-framework", "--group", "A", "--half", "upgraded", "--app", d / "missing.app")
+            self.assertEqual((code, records_of(out)[0]["codes"]), (1, []))
+            code, out, _ = run_cli("upgrade-framework", "--group", "C", "--half", "upgraded", "--not-placed")
+            self.assertEqual((code, records_of(out)), (1, [{"test": "MacLibraryExampleUITests/C/upgraded#upgradeFramework",
+                                                            "result": "failed", "kind": "failed",
+                                                            "codes": ["NTK-RUNNER:upgradeInstall"]}]))
+            self.assertEqual(json.loads((d / "facts.jsonl").read_text()),
+                             {"group": "A", "half": "legacy", "frameworkId": "mac.library.MacLibrary.MacLibrary",
+                              "frameworkVersion": "1.3.0"})
+
+
+class UpgradeJson(unittest.TestCase):
+    """UG-20: upgrade.json is written in its closed vocabulary only."""
+
+    def test_a_document_of_the_facts(self):
+        plan = upgrade_plan()
+        document = upgrade_document_of(plan)
+        self.assertEqual(list(document), ["vm", "groups"])
+        self.assertEqual([g["group"] for g in document["groups"]], ["A", "B", "C"])
+        half = document["groups"][0]["halves"][0]
+        self.assertEqual(half, {"half": "legacy", "place": "install", "relativePath": "install/MacLibraryExample.app",
+                                "installedMark": UPGRADE_MARK, "registeredCopies": 1, "registeredOnlyAtPlace": True,
+                                "runningMark": UPGRADE_MARK, "frameworkId": "mac.library.MacLibrary.MacLibrary",
+                                "frameworkVersion": "1.3.0"})
+        self.assertEqual(r.upgrade_document_problems(document, plan), [])
+        # A half not run keeps None where it has no value; the vocabulary passes, the evidence does not.
+        document, problems = r.upgrade_document("vm", [{"group": "A", "half": "legacy", "registeredCopies": 0,
+                                                        "registeredOnlyAtPlace": False}])
+        self.assertEqual(problems, [])
+        self.assertTrue(r.upgrade_document_problems(document, upgrade_plan("vm", "A")))
+
+    def test_values_outside_the_vocabulary_are_never_written(self):
+        plan = upgrade_plan()
+        outside = {"installedMark": "/private/var/folders/T/x", "runningMark": "copy=XYZ",
+                   "registeredCopies": True, "registeredOnlyAtPlace": "yes", "frameworkId": "other.id",
+                   "frameworkVersion": "1.4.0"}
+        for key, value in outside.items():
+            facts = [f for f in upgrade_facts(plan) if not (f["group"] == "A" and f["half"] == "legacy" and key in f)]
+            facts.append({"group": "A", "half": "legacy", key: value})
+            _, problems = r.upgrade_document("vm", facts)
+            self.assertTrue(any(key in p for p in problems), (key, problems))
+        for line, word in (({"group": "A", "half": "legacy", "path": "/private/var/x"}, "outside upgrade.json"),
+                           ({"group": "D", "half": "legacy"}, "known group"),
+                           ({"group": "A", "half": "legacy", "runningMark": UPGRADE_MARK}, "given twice")):
+            _, problems = r.upgrade_document("vm", upgrade_facts(plan) + [line])
+            self.assertTrue(any(word in p for p in problems), (line, problems))
+        document = upgrade_document_of(plan)
+        document["groups"][0]["halves"][0]["note"] = "x"
+        self.assertTrue(r.upgrade_document_problems(document))
+        document = upgrade_document_of(plan)
+        document["extra"] = 1
+        self.assertTrue(r.upgrade_document_problems(document))
+        document = upgrade_document_of(plan)
+        document["groups"][0]["halves"].reverse()
+        self.assertTrue(r.upgrade_document_problems(document))
+        document = upgrade_document_of(plan)
+        document["groups"][0]["halves"][0]["relativePath"] = "/private/var/folders/T/x/install/MacLibraryExample.app"
+        self.assertTrue(r.upgrade_document_problems(document))
+        document = upgrade_document_of(plan)
+        self.assertTrue(r.upgrade_document_problems(document, upgrade_plan("vm26")))  # another VM
+
+    def test_the_commands_write_only_a_closed_document(self):
+        plan = upgrade_plan()
+        with tempfile.TemporaryDirectory(prefix="Jane Doe ") as d:
+            d = pathlib.Path(d)
+            (d / "facts.jsonl").write_text("".join(json.dumps(f) + "\n" for f in upgrade_facts(plan)))
+            (d / "plan.json").write_text(json.dumps(plan))
+            code, _, _ = run_cli("upgrade-json", "--where", "vm", "--facts", d / "facts.jsonl", "--out", d / "upgrade.json")
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads((d / "upgrade.json").read_text()), upgrade_document_of(plan))
+            code, _, _ = run_cli("upgrade-json-check", "--file", d / "upgrade.json", "--plan", d / "plan.json")
+            self.assertEqual(code, 0)
+            with open(d / "facts.jsonl", "a") as f:
+                f.write(json.dumps({"group": "B", "half": "upgraded", "frameworkVersion": str(d)}) + "\n")
+            code, out, err = run_cli("upgrade-json", "--where", "vm", "--facts", d / "facts.jsonl", "--out", d / "other.json")
+            self.assertEqual(code, 1)
+            self.assertFalse((d / "other.json").exists())
+            self.assertIn("NTK-RUNNER:upgradeInstall", err)
+            self.assertNotIn("Jane", out + err)
+            (d / "upgrade.json").write_text(json.dumps(dict(upgrade_document_of(plan), vm="vm26")))
+            code, _, _ = run_cli("upgrade-json-check", "--file", d / "upgrade.json", "--plan", d / "plan.json")
+            self.assertEqual(code, 1)
 
 
 class StdinText:
