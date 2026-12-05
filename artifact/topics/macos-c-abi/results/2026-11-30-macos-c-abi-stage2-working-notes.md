@@ -1784,3 +1784,24 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
   - `check_mac_dist.py 1.15.0` は 20 項目 OK（ヘッダーの 3 か所が同じことを含む）。契約の照らし（`--require-compile --require-complete --library`、arm64・x86_64）は FAIL 0・SKIP 0。
   - バイナリが変わらず、ヘッダーはコメントだけなので、VM の `--capi` と smoke は流していない。
 - **残る申し送り**（段階 3）: 通知の ID と Share の題の U+0000（仮説）、CD1 の B 2 件、README の macOS のビルドの例、build_ios の守り、`check_foreground_change` の最初の値、ランナーの変異の仕組みの写す一覧。
+
+## 段階 3（2026-12-05、利用者の指示で始めた）
+
+- **作業の分け方**: `UnityMacPlugin` の削除（26 ファイルと、それを指す README・ルール・スクリプト・自己テスト）と、申し送りのコードの直し（CD1 の B-1・B-2、変異の仕組みの `COPIED`）を、別々のサブエージェントに任せた。VM の確かめ（両 VM の `--capi-ui`、26 の VM の変異の全件）は親が流す。
+- **申し送りの決め（推奨で決めた）**:
+  - `ntk_clipboard_check_foreground_change_async` の scope の最初の確かめ（macOS 1・iOS 0）: 揃えない。第 2 部 16 章の違いとして残す。揃えるには `MacLibrary` の振る舞い（`ClipboardChangeTracker.hasChanged`）を変え、監査表を取り直すことになり、リリースの直前には危ないため。
+  - 通知の ID と Share の題の U+0000（Codex の条件付きの B）: コードは変えない。ライブラリの外で作られた値でだけ起きる仮説で、確かめた例が無い。段階 4 のマニュアルに限界として書く。
+  - `build_ios_library_xcframework.sh` の守り: 次に iOS を組むときに確かめる（今は iOS を組まない）。
+  - dist の Android・Windows: 利用者の決め（2026-12-01、写しのまま）で済み。
+- **`UnityMacPlugin` の削除**: `mac/UnityMacPlugin` の 26 ファイルを消した（`MacWorkspace.xcworkspace` は 0e から参照していない）。直した参照: README 3 言語（モジュールの説明を `MacLibraryCApi` に、ビルドの例を `-c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac`）、`agent-rules/coding-rules/{mac,common}.md`、`device-testing.md`、`workflows/{implement-sample-app,write-manual,design-feature}`、`generate_docc.sh`、`publish_docs.sh`、2 つのビルドのスクリプトと自己テスト（知らないモジュールとして `UnityMacPlugin` を断る守りは残した）、`check_design_consistency.py`（macOS の Clipboard の根を `MacLibraryCApi` に）、`scripts/README.md`、Swift の 3 ファイル。
+  - 残した参照: README の「Distributables (1.14.0)」の `unity-mac-native-toolkit-1.3.0.xcframework`（出した版の事実。1.15.0 のリリースで一覧を替える）、`check_mac_dist.py` の「新しい dist に `unity-mac-native-toolkit-*` があれば失敗」の守り、歴史の記述（`ClipboardValuesJson.swift`、`ClipboardLegacyValuesJson.swift` の出どころ、`ClipboardDocumentationTests.swift`）。`ClipboardDocumentationTests.swift` は `AUDIT_TREE_PATHS` の中なので変えていない。
+  - 判断（推奨で決めた）: ST-06（`ClipboardSampleTests`）の確かめる対象を `import UnityMacPlugin` から `import MacLibraryCApi` に替えた（iOS と同じ。common.md の依存の表も同時に）。Codex の B で、import の宣言の行だけを正規表現で見る形にした。`mac.md` の適用の対象に `MacLibraryCApi` の受け口を入れ、iOS と同じ除外（ハンドルの読み取り・`_free`・`ntk_version`・`ntk_last_system_code`）を書いた（Codex の B）。`MacLibrary` の DocC に残る「for the Unity bridge」（`MacClipboardManager.swift` の 15 か所ほか）は段階 4 で監査の取り直しと一緒に直す。ワークフローの一般語の「Bridge」は変えない。
+  - `.claude/settings.json` の `UnityMacPlugin` のビルドの許可の 1 行は、利用者の設定なので触っていない（利用者に伝えた）。
+  - 設計の照合（`check_design_consistency.py`）の失敗は、macOS の Clipboard の設計書 v9 で 0→8、サンプルの設計書 v5 で 1→6 に増えた。1.x の設計書（記録）が消したブリッジの記号を名指ししているため。iOS の段階 3 と同じ扱い。
+  - Codex のレビュー: A 0・B 2・C 0（上の 2 つ。直して閉じた）。
+- **CD1 の B-1・B-2（`CApiApp.swift`）**: アラートの 4 つの操作は、押す要素を先に取り、その要素で待つ。期限は共通の `ReadLimit`（読みの前から測る `systemUptime`。読み終わった後、成功にする前に確かめる）で、`waitSettled`・`waitUntil`・`settledIcon`・Copy の出現待ち・`checkBeforePress` の `.clear`（覆いの期限の内だけ。通知センター 10 秒、ほか 5 秒）に揃えた。`CAPI_TRUSTED_FILES` を `e40174b0…` に固定し直した。Codex v1 は A 1（期限の後の成功を受け入れる道が 4 つ残る。前からのもの）・B 2、直して v2 は A 0・B 2（新しい自己テストの相対パスと止め方。直して閉じた）。
+- **変異の仕組み**: `COPIED` に capi の 5 つのフォルダー・capi の pbxproj・`scripts/test_mac.baseline.removed.json` を足した。同じずれを捕まえる自己テスト `scripts/tests/test_mac_ui_runner_mutations.py` を足した（子のプロセスで `test_mac_ui_runner` を流し、audit hook で開いたリポジトリのパスがすべて `COPIED` の下にあることを照らす。子を起こす 1 回だけ本物の `Popen` を使い、時間切れには自分の子のグループだけを止める）。古い `COPIED` では 63 パス足りないと出て落ちる。
+- **自己テストの全件の事実**（直さず残す。今回の変更とは別）: リポジトリの根の `python3 -m unittest discover -s scripts/tests` は HEAD でも失敗が約 520 件ある。モジュールを 1 つずつ流すと通る（`test_mac_ui_runner` などのガードが、同じプロセスのほかのモジュールの subprocess を断る）。`android/build/m2` がある木では `test_check_android_dist` の 27 件も同じ理由で落ちる。`scripts/README.md` の「1335 cases」も今の件数（968）と合わない。
+- **VM の確かめ**:
+  - 26（26.6.2）の `--capi-ui`: 29 件すべて通った。基準との差は changed 0・added 0・removed 0。
+  - 26 の変異の仕組みの「baseline: no mutation」: SURVIVED（ok）、問題 0。
