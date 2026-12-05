@@ -11,20 +11,24 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 
 /// Callback for an operation that produces a value.
 ///
-/// The four argument shape is uniform across every operation so the Unity bridge can forward
-/// results without knowing which one it is handling. Success is
-/// `(true, value, 0, nil)`; failure is `(false, nil, code, message)`.
+/// The four argument shape is the same for every operation, so one handler can take the
+/// result of any of them. Success is `(true, value, 0, nil)`; failure is
+/// `(false, nil, code, message)`, with the ``ClipboardError/errorCode`` and
+/// ``ClipboardError/errorMessage`` of the error.
 public typealias ClipboardCallbackResult<T> =
     @MainActor (_ isSuccess: Bool, _ value: T?, _ errorCode: Int, _ errorMessage: String?) -> Void
 
 /// Callback for an operation that produces no value.
+///
+/// Success is `(true, 0, nil)`; failure is `(false, code, message)`, as for
+/// ``ClipboardCallbackResult``.
 public typealias ClipboardVoidCallback =
     @MainActor (_ isSuccess: Bool, _ errorCode: Int, _ errorMessage: String?) -> Void
 
 /// Clipboard entry point for macOS.
 ///
-/// Reading and writing are `async throws`, and each also has a callback form for the Unity
-/// bridge, which cannot cross the C ABI with Swift error handling. Operations that complete
+/// Reading and writing are `async throws`, and each also has a callback form for callers that
+/// take a callback rather than Swift error handling. Operations that complete
 /// immediately are synchronous and have no callback form: ``accessBehavior(scope:)``,
 /// ``startObserving(scope:interval:onEvent:)``, ``stopObserving()``,
 /// ``checkForegroundChange(scope:)`` and ``makePasteButton(acceptedTypes:timeout:onPaste:)``.
@@ -138,7 +142,7 @@ public final class MacClipboardManager {
     }
 
     /// The receivers of pasteboard changes: register as many as needed, each with its scope and
-    /// interval (SW-16). ``startObserving(scope:interval:onEvent:)`` manages one registration of
+    /// interval. ``startObserving(scope:interval:onEvent:)`` manages one registration of
     /// it.
     public var changes: ClipboardChangeHub { hub }
 
@@ -146,12 +150,15 @@ public final class MacClipboardManager {
 
     /// The one place a `ClipboardError` becomes a numeric code (R6-M7).
     ///
-    /// Everything below this layer propagates typed errors, and the Unity facade forwards what
-    /// it receives without translating again.
+    /// Everything below this layer propagates typed errors; the callback forms report the code
+    /// made here, and nothing translates it again.
     private func complete<T>(_ completion: ClipboardCallbackResult<T>?,
                              _ work: () throws -> T) {
         do {
-            completion?(true, try work(), 0, nil)
+            // Evaluated before the optional call: `completion?(..., try work(), ...)` skips the
+            // arguments when `completion` is nil, which would skip the operation itself.
+            let value = try work()
+            completion?(true, value, 0, nil)
         } catch let error as ClipboardError {
             completion?(false, nil, error.errorCode, error.errorMessage)
         } catch {
@@ -168,7 +175,9 @@ public final class MacClipboardManager {
     private func completeOptional<T>(_ completion: ClipboardCallbackResult<T>?,
                                      _ work: () throws -> T?) {
         do {
-            completion?(true, try work(), 0, nil)
+            // Evaluated before the optional call, as in the form above.
+            let value = try work()
+            completion?(true, value, 0, nil)
         } catch let error as ClipboardError {
             completion?(false, nil, error.errorCode, error.errorMessage)
         } catch {
@@ -180,7 +189,9 @@ public final class MacClipboardManager {
     private func complete<T>(_ completion: ClipboardCallbackResult<T>?,
                              _ work: () async throws -> T) async {
         do {
-            completion?(true, try await work(), 0, nil)
+            // Evaluated before the optional call, as in the synchronous forms above.
+            let value = try await work()
+            completion?(true, value, 0, nil)
         } catch let error as ClipboardError {
             completion?(false, nil, error.errorCode, error.errorMessage)
         } catch {
@@ -215,10 +226,11 @@ public final class MacClipboardManager {
         return try useCases.copy(content, options: options, scope: scope)
     }
 
-    /// Callback form of ``copy(_:options:scope:)``, for the Unity bridge.
+    /// Callback form of ``copy(_:options:scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func copy(_ content: ClipboardContent,
@@ -235,7 +247,7 @@ public final class MacClipboardManager {
     ///
     /// - Important: Unlike iOS, appending requires ownership. If another app has taken the
     ///   pasteboard this throws ``ClipboardError/ownershipLost(expected:actual:)`` rather than
-    ///   silently doing nothing (RK-23).
+    ///   silently doing nothing.
     @discardableResult
     public func append(_ content: ClipboardContent,
                        ownership: PasteboardOwnership) async throws -> PasteboardOwnership {
@@ -243,10 +255,11 @@ public final class MacClipboardManager {
         return try useCases.append(content, ownership: ownership)
     }
 
-    /// Callback form of ``append(_:ownership:)``, for the Unity bridge.
+    /// Callback form of ``append(_:ownership:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func append(_ content: ClipboardContent,
@@ -262,17 +275,18 @@ public final class MacClipboardManager {
     ///
     /// - Important: The result can contain representations that were never written. The
     ///   pasteboard derives convertible types, so text written as `public.rtf` also reads back
-    ///   as plain text (RK-24). Do not assume a read mirrors a write.
+    ///   as plain text. Do not assume a read mirrors a write.
     @discardableResult
     public func read(scope: PasteboardScope = .general) async throws -> ClipboardReadResult {
         logger.debug("[read] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try useCases.read(scope: scope)
     }
 
-    /// Callback form of ``read(scope:)``, for the Unity bridge.
+    /// Callback form of ``read(scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func read(scope: PasteboardScope = .general,
@@ -294,10 +308,11 @@ public final class MacClipboardManager {
         return try useCases.readData(utType: utType, scope: scope)
     }
 
-    /// Callback form of ``readData(utType:scope:)``, for the Unity bridge.
+    /// Callback form of ``readData(utType:scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func readData(utType: String,
@@ -312,7 +327,7 @@ public final class MacClipboardManager {
     /// Describes the pasteboard's types without reading any payload.
     ///
     /// - Important: Avoiding a payload read does **not** guarantee the system will refrain
-    ///   from telling the user the pasteboard was accessed (RK-01 / RK-22).
+    ///   from telling the user the pasteboard was accessed.
     @discardableResult
     public func snapshot(matchingTypes: [String]? = nil,
                          scope: PasteboardScope = .general) async throws -> ClipboardSnapshot {
@@ -320,10 +335,11 @@ public final class MacClipboardManager {
         return try useCases.snapshot(matchingTypes: matchingTypes, scope: scope)
     }
 
-    /// Callback form of ``snapshot(matchingTypes:scope:)``, for the Unity bridge.
+    /// Callback form of ``snapshot(matchingTypes:scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func snapshot(matchingTypes: [String]? = nil,
@@ -346,10 +362,11 @@ public final class MacClipboardManager {
         return try useCases.clear(scope: scope)
     }
 
-    /// Callback form of ``clear(scope:)``, for the Unity bridge.
+    /// Callback form of ``clear(scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func clear(scope: PasteboardScope = .general,
@@ -364,17 +381,18 @@ public final class MacClipboardManager {
     ///
     /// - Important: The pasteboard lives in the pasteboard server and outlives this app.
     ///   Release a unique one with ``removePasteboard(_:)``, and never place confidential data
-    ///   on a named one (RK-06).
+    ///   on a named one.
     @discardableResult
     public func createPasteboard(_ request: PasteboardCreationRequest) async throws -> PasteboardScope {
         logger.debug("[createPasteboard] request: \(ClipboardLog.request(request), privacy: .public)")
         return try useCases.createPasteboard(request)
     }
 
-    /// Callback form of ``createPasteboard(_:)``, for the Unity bridge.
+    /// Callback form of ``createPasteboard(_:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func createPasteboard(_ request: PasteboardCreationRequest,
@@ -388,7 +406,7 @@ public final class MacClipboardManager {
     /// Releases a pasteboard's server side resources.
     ///
     /// - Throws: ``ClipboardError/cannotReleaseStandardPasteboard(name:)`` for the general
-    ///   pasteboard and the other standard names (RK-07).
+    ///   pasteboard and the other standard names.
     ///
     /// - Note: No `@discardableResult`, unlike the operations above: this returns `Void`, and
     ///   the attribute would produce a warning there.
@@ -397,10 +415,11 @@ public final class MacClipboardManager {
         try useCases.removePasteboard(scope)
     }
 
-    /// Callback form of ``removePasteboard(_:)``, for the Unity bridge.
+    /// Callback form of ``removePasteboard(_:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardVoidCallback``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func removePasteboard(_ scope: PasteboardScope,
@@ -419,10 +438,11 @@ public final class MacClipboardManager {
         return try await useCases.detectPatterns(patterns, scope: scope)
     }
 
-    /// Callback form of ``detectPatterns(_:scope:)``, for the Unity bridge.
+    /// Callback form of ``detectPatterns(_:scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>,
@@ -439,7 +459,7 @@ public final class MacClipboardManager {
     /// Reads the detected values themselves.
     ///
     /// - Important: This reads the contents. The system notifies the user on a match and can
-    ///   deny access, in which case this throws (RK-03). Call it from a user action.
+    ///   deny access, in which case this throws. Call it from a user action.
     @discardableResult
     public func detectValues(_ patterns: Set<ClipboardDetectionPattern>,
                              scope: PasteboardScope = .general) async throws -> ClipboardDetectedValues {
@@ -447,10 +467,11 @@ public final class MacClipboardManager {
         return try await useCases.detectValues(patterns, scope: scope)
     }
 
-    /// Callback form of ``detectValues(_:scope:)``, for the Unity bridge.
+    /// Callback form of ``detectValues(_:scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func detectValues(_ patterns: Set<ClipboardDetectionPattern>,
@@ -471,10 +492,11 @@ public final class MacClipboardManager {
         return try await useCases.detectMetadata(scope: scope)
     }
 
-    /// Callback form of ``detectMetadata(scope:)``, for the Unity bridge.
+    /// Callback form of ``detectMetadata(scope:)``,
+    /// for callers that take a callback rather than `async throws`.
     ///
-    /// The C ABI cannot carry Swift error handling, so the result arrives as
-    /// `(isSuccess, value, errorCode, errorMessage)` instead. `completion` runs
+    /// The result arrives as `(isSuccess, value, errorCode, errorMessage)` instead of a thrown
+    /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
     public func detectMetadata(scope: PasteboardScope = .general,
@@ -489,8 +511,11 @@ public final class MacClipboardManager {
 
     /// ``detectPatterns(_:scope:)`` that can be cancelled with ``cancelLoad(_:)``.
     ///
-    /// - Parameter requestBox: The box to cancel the request with. A box belongs to one request:
-    ///   one already used fails with ``ClipboardError/invalidConfiguration(_:)``.
+    /// - Parameters:
+    ///   - patterns: The patterns to look for.
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - requestBox: The box to cancel the request with. A box belongs to one request: one
+    ///     already used fails with ``ClipboardError/invalidConfiguration(_:)``.
     /// - Throws: ``ClipboardError/cancelled`` when cancelled before the system answered (the
     ///   system's answer is then dropped), or what ``detectPatterns(_:scope:)`` throws.
     public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
@@ -515,8 +540,11 @@ public final class MacClipboardManager {
     ///   question is open the main thread keeps running and other completions arrive; this one
     ///   comes when the user answered, or at once with ``ClipboardError/cancelled`` after
     ///   ``cancelLoad(_:)``. A refusal is ``ClipboardError/detectionDenied``.
-    /// - Parameter requestBox: The box to cancel the request with. A box belongs to one request:
-    ///   one already used fails with ``ClipboardError/invalidConfiguration(_:)``.
+    /// - Parameters:
+    ///   - patterns: The patterns whose values to detect.
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - requestBox: The box to cancel the request with. A box belongs to one request: one
+    ///     already used fails with ``ClipboardError/invalidConfiguration(_:)``.
     public func detectValues(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
                              requestBox: RequestBox) async throws -> ClipboardDetectedValues {
         logger.debug("[detectValues:box] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
@@ -535,8 +563,10 @@ public final class MacClipboardManager {
 
     /// ``detectMetadata(scope:)`` that can be cancelled with ``cancelLoad(_:)``.
     ///
-    /// - Parameter requestBox: The box to cancel the request with. A box belongs to one request:
-    ///   one already used fails with ``ClipboardError/invalidConfiguration(_:)``.
+    /// - Parameters:
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - requestBox: The box to cancel the request with. A box belongs to one request: one
+    ///     already used fails with ``ClipboardError/invalidConfiguration(_:)``.
     public func detectMetadata(scope: PasteboardScope = .general,
                                requestBox: RequestBox) async throws -> ClipboardDetectedMetadata {
         logger.debug("[detectMetadata:box] scope: \(ClipboardLog.scope(scope), privacy: .public)")
@@ -608,8 +638,7 @@ public final class MacClipboardManager {
 
     /// Current pasteboard access behaviour for this app.
     ///
-    /// Synchronous: an immediate control query, which common.md exempts from the
-    /// `async throws` rule.
+    /// Synchronous: an immediate control query, so it has no `async throws` or callback form.
     ///
     /// - Returns: ``ClipboardAccessBehavior/unavailable`` below macOS 15.4.
     public func accessBehavior(scope: PasteboardScope = .general) throws -> ClipboardAccessBehavior {
@@ -623,7 +652,7 @@ public final class MacClipboardManager {
     ///
     /// Synchronous: starting is an immediate control operation. Calling it again restarts
     /// observation with the new configuration rather than failing, so a caller never ends up
-    /// silently observing an old scope (M-5).
+    /// silently observing an old scope.
     ///
     /// Since 2.0.0 this is one registration of ``changes``: each call replaces only that
     /// registration, and ``stopObserving()`` removes only it. Registrations added to ``changes``
@@ -631,7 +660,7 @@ public final class MacClipboardManager {
     ///
     /// - Important: Polling is suspended while the app is inactive and catches up on
     ///   reactivation, so a change made by another app is reported when this app returns to
-    ///   the foreground rather than as it happens (RK-11).
+    ///   the foreground rather than as it happens.
     /// - Throws: ``ClipboardError/invalidConfiguration(_:)`` for an interval outside
     ///   `0 < interval <= 60`. A scope that cannot be resolved throws and leaves any existing
     ///   observation running.
@@ -692,7 +721,7 @@ public final class MacClipboardManager {
     ///     being delivered on the main thread, that one result can still arrive.
     /// - Returns: A view to place in the hierarchy. Releasing it cancels a load in progress.
     /// - Important: Unlike iOS, the macOS paste button does not enable or disable itself based
-    ///   on the pasteboard contents (RK-16).
+    ///   on the pasteboard contents.
     public func makePasteButton(acceptedTypes: [String],
                                 timeout: TimeInterval = 15,
                                 onPaste: @escaping @MainActor (ClipboardPasteResult) -> Void)

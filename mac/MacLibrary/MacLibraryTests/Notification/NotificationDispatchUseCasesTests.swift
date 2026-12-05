@@ -53,6 +53,30 @@ struct NotificationDispatchUseCasesTests {
         #expect(errorCode.value == 1101)
     }
 
+    /// The id must be the whole string: a line break before or after a valid id is rejected
+    /// (`$` also matched before a final line break, so "abc\n" passed until 2.0.0).
+    @Test(arguments: ["abc\n", "abc\r\n", "\nabc"])
+    func showFailsOnIdWithLineBreak(id: String) {
+        let repo = MockNotificationRepository()
+        let useCase = makeUseCase(repo: repo)
+        let errorCode = Captured<Int>()
+        useCase.show(content: validContent(id: id), trigger: .immediate) { r in
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
+        }
+        #expect(errorCode.value == 1101)
+        #expect(repo.addCallCount == 0)
+    }
+
+    @Test(arguments: ["a", "abc-DEF_012", String(repeating: "a", count: 128)])
+    func showAcceptsValidId(id: String) {
+        let repo = MockNotificationRepository()
+        let useCase = makeUseCase(repo: repo)
+        let result = Captured<Result<Void, NotificationDomainError>>()
+        useCase.show(content: validContent(id: id), trigger: .immediate) { result.value = $0 }
+        #expect(repo.addCallCount == 1)
+        if case .success = result.value {} else { Issue.record("Expected success") }
+    }
+
     @Test func showFailsOnTriggerBelowOneSecond() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)

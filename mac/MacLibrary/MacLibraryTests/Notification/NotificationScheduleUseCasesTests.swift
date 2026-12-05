@@ -13,8 +13,8 @@ struct NotificationScheduleUseCasesTests {
         NotificationScheduleUseCases(port: repo)
     }
 
-    private func validContent() -> NotificationContent {
-        NotificationContent(id: "sched-id", title: "Schedule Test")
+    private func validContent(id: String = "sched-id") -> NotificationContent {
+        NotificationContent(id: id, title: "Schedule Test")
     }
 
     // MARK: - schedule: success
@@ -39,6 +39,32 @@ struct NotificationScheduleUseCasesTests {
         }
         #expect(errorCode.value == 1102)
         #expect(repo.addCallCount == 0)
+    }
+
+    // MARK: - schedule: the id must be the whole string
+
+    /// A line break before or after a valid id is rejected (`$` also matched before a final
+    /// line break, so "abc\n" passed until 2.0.0).
+    @Test(arguments: ["abc\n", "abc\r\n", "\nabc"])
+    func scheduleFailsOnIdWithLineBreak(id: String) {
+        let repo = MockNotificationRepository()
+        let useCase = makeUseCase(repo: repo)
+        let errorCode = Captured<Int>()
+        useCase.schedule(content: validContent(id: id), trigger: .timeInterval(seconds: 60, repeats: false)) { r in
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
+        }
+        #expect(errorCode.value == 1101)
+        #expect(repo.addCallCount == 0)
+    }
+
+    @Test(arguments: ["a", "abc-DEF_012", String(repeating: "a", count: 128)])
+    func scheduleAcceptsValidId(id: String) {
+        let repo = MockNotificationRepository()
+        let useCase = makeUseCase(repo: repo)
+        let result = Captured<Result<Void, NotificationDomainError>>()
+        useCase.schedule(content: validContent(id: id), trigger: .timeInterval(seconds: 60, repeats: false)) { result.value = $0 }
+        #expect(repo.addCallCount == 1)
+        if case .success = result.value {} else { Issue.record("Expected success") }
     }
 
     // MARK: - cancelScheduled / cancelAllScheduled

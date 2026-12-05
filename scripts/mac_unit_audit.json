@@ -1,18 +1,11 @@
 {
   "schema": 1,
   "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
-  "auditedAt": "2026-11-30",
-  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit)",
+  "auditedAt": "2026-12-05",
+  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit; stage 4 DocC re-audit; stage 4 nil completion and notification id re-audit)",
   "auditedModel": "Claude",
-  "review": {
-    "by": "Codex",
-    "model": "GPT-6",
-    "file": "artifact/topics/macos-c-abi/reviews/2026-11-30-macos-c-abi-unit-audit-review-v10.md",
-    "date": "2026-11-30",
-    "treeHash": "4b80056d0201fa4328931082617c3884b960ecc82f07d24e1868165525426bdf",
-    "tableDigest": "b8b3db2a331e3f06e78d1b968f8cbdd87a759847cc7a2000c66e5248179523f3"
-  },
-  "treeHash": "4b80056d0201fa4328931082617c3884b960ecc82f07d24e1868165525426bdf",
+  "review": null,
+  "treeHash": "d99e26ef46beaabcb2b3446dab261b2cf9ae5dcd320b271127e87ee0a10a08e7",
   "suites": [
     {
       "suite": "MacLibraryTests",
@@ -101,7 +94,7 @@
     {
       "suite": "NotificationDispatchUseCasesTests",
       "file": "Notification/NotificationDispatchUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added) use the same mock",
       "allowed": []
     },
     {
@@ -119,7 +112,7 @@
     {
       "suite": "NotificationScheduleUseCasesTests",
       "file": "Notification/NotificationScheduleUseCasesTests.swift",
-      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added) use the same mock",
       "allowed": []
     },
     {
@@ -222,6 +215,12 @@
       "suite": "ClipboardCancellableDetectionTests",
       "file": "Clipboard/Manager/ClipboardCancellableDetectionTests.swift",
       "reason": "MacClipboardManager(coordinator:useCases:typeValidator:) over MockClipboardRepository (its detections wait on a gate the test opens); the refusal mapping is a static function on NSError values; no pasteboard is touched",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardNilCompletionTests",
+      "file": "Clipboard/Manager/ClipboardNilCompletionTests.swift",
+      "reason": "MacClipboardManager(coordinator:useCases:typeValidator:) over MockClipboardRepository; every callback form is called with a nil completion and the mock's call counts are read. Every scope is an explicit unique scope value the mock only records, and createPasteboard(.unique) and removePasteboard reach the mock only; no pasteboard is touched",
       "allowed": []
     },
     {

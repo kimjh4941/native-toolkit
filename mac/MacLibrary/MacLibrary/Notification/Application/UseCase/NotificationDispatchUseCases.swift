@@ -18,7 +18,7 @@ public final class NotificationDispatchUseCases: Sendable {
     /// Creates the use cases.
     ///
     /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
-    ///   after 2.x (Swift design SW-21).
+    ///   after 2.x.
     @available(*, deprecated, message: "Use MacNotificationManager.")
     public convenience init(repository: NotificationRepository) {
         self.init(port: repository)
@@ -33,7 +33,9 @@ public final class NotificationDispatchUseCases: Sendable {
     // MARK: - Validation
 
     private func validateContent(_ content: NotificationContent) -> NotificationDomainError? {
-        let idPattern = "^[A-Za-z0-9\\-_]{1,128}$"
+        // `\A` and `\z`, not `^` and `$`: `$` also matches before a final line break, which
+        // would let "abc\n" through.
+        let idPattern = "\\A[A-Za-z0-9\\-_]{1,128}\\z"
         guard content.id.range(of: idPattern, options: .regularExpression) != nil else {
             return .invalidContent(reason: "id must be 1-128 chars using [A-Za-z0-9\\-_]")
         }
