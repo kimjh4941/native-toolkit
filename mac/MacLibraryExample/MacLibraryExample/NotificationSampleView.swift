@@ -454,6 +454,10 @@ struct NotificationSampleView: View {
             // The receivers are set once in `MacLibraryExampleApp.init`. Setting them here again
             // replaced those and lost the events that arrive while the screen is not open.
             eventModel.reload()
+            // The menu builds this view before a cold start's response is recorded, so the @State values are stale
+            // and didRecord fired before this view listened: read the sample delegate's records again here.
+            hostEvent = HostNotificationLog.shared.displayValue
+            hostPresented = HostNotificationLog.shared.presentedValue
         }
         .onChange(of: eventModel.snapshot.sequence) { _, _ in
             showEventResult(eventModel.snapshot)
