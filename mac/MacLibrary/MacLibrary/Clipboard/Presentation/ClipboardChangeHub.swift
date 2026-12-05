@@ -13,7 +13,7 @@ public struct ClipboardObservation: Sendable, Hashable {
     let id: UInt64
 }
 
-/// The receivers of pasteboard changes (SW-16): any number of registrations, each with its scope
+/// The receivers of pasteboard changes: any number of registrations, each with its scope
 /// and interval.
 ///
 /// Each scope is polled by one monitor, at the shortest interval of its registrations; the

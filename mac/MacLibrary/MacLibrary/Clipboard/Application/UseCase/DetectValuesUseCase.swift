@@ -8,10 +8,10 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "DetectValuesUseCase")
 
-/// OP-10. Reads the detected values themselves.
+/// Reads the detected values themselves.
 ///
 /// - Important: This reads pasteboard contents. The system notifies the user on a match and
-///   can deny access, in which case the call throws (RK-03). Call it in response to a user
+///   can deny access, in which case the call throws. Call it in response to a user
 ///   action, never speculatively.
 @MainActor
 public struct DetectValuesUseCase {

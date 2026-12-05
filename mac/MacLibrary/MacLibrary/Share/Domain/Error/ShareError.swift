@@ -7,8 +7,9 @@ import Foundation
 
 /// Errors that can occur during a share operation.
 ///
-/// Use `errorCode` and `errorMessage` to convert to the public bridge return format
-/// `(isSuccess: Bool, completed: Bool, serviceName: String?, errorMessage: String?)`.
+/// The callback forms of ``MacShareManager`` report the error as ``errorMessage`` in
+/// `(isSuccess, completed, serviceName, errorMessage)`; ``errorCode`` is a stable number for
+/// each case.
 public enum ShareError: Error {
     /// No shareable items were provided (empty or all invalid).
     case noValidItems
@@ -42,7 +43,7 @@ public enum ShareError: Error {
     /// ``PresenterSelection/applicationModal`` was given (2.0.0, the new entry points).
     case noPresenter
 
-    /// Numeric error code used in the C Bridge return contract (diagnostics / future use).
+    /// A stable number for each case, for diagnostics and for mapping the error to other numbers.
     public var errorCode: Int {
         switch self {
         case .noValidItems:         return 1401
@@ -59,7 +60,7 @@ public enum ShareError: Error {
         }
     }
 
-    /// Human-readable error message used in the C Bridge return contract.
+    /// A human-readable English message, which the callback forms report as `errorMessage`.
     public var errorMessage: String {
         switch self {
         case .noValidItems:

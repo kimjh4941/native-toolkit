@@ -8,12 +8,12 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "CopyContentUseCase")
 
-/// OP-01. Validates content, then takes ownership of the pasteboard and writes it.
+/// Validates content, then takes ownership of the pasteboard and writes it.
 ///
 /// Large single-item content is written through a lazy data provider instead: the pasteboard
 /// is told which types are available and the bytes are produced only if a reader asks. That
 /// keeps a big copy off the main actor for data nobody may ever paste. The choice is internal
-/// and invisible to callers (RK-17).
+/// and invisible to callers.
 @MainActor
 public struct CopyContentUseCase {
 

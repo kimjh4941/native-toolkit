@@ -58,8 +58,10 @@ public protocol ClipboardRepository {
 
     /// Reads type information without reading any payload.
     ///
-    /// - Parameter matchingTypes: `nil` disables filtering. An empty array is rejected with
-    ///   ``ClipboardError/emptyTypeFilter``.
+    /// - Parameters:
+    ///   - matchingTypes: `nil` disables filtering. An empty array is rejected with
+    ///     ``ClipboardError/emptyTypeFilter``.
+    ///   - scope: The pasteboard to read.
     func snapshot(matchingTypes: [String]?, scope: PasteboardScope) throws -> ClipboardSnapshot
 
     // MARK: Clearing and observing

@@ -90,11 +90,12 @@ public struct IconConfiguration: Sendable {
 
 extension IconConfiguration {
     
-    /// Builds an `IconConfiguration` from a JSON dictionary emitted by Unity/Objective-C.
+    /// Builds an `IconConfiguration` from a JSON dictionary.
     /// Missing or invalid fields return `nil` to signal parsing failure.
     /// - Parameter json: Dictionary containing `type`, optional `value`, and style metadata.
-    /// - Important: Deprecated since 2.0.0. It served the Objective-C bridge, which 2.0.0 replaces
-    ///   with a C interface that passes typed values. Build the value with ``init(type:value:renderingMode:colors:size:weight:scale:)``.
+    /// - Important: Deprecated since 2.0.0: build the value with
+    ///   ``init(type:value:renderingMode:colors:size:weight:scale:)``. The C ABI of 2.0.0 passes typed
+    ///   values instead of a dictionary.
     @available(*, deprecated, message: "Build the value with init(type:value:renderingMode:colors:size:weight:scale:).")
     public static func from(json: [String: Any]) -> IconConfiguration? {
         logger.debug("[from] keys: \(json.count, privacy: .public)")

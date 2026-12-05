@@ -8,7 +8,7 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "DetectMetadataUseCase")
 
-/// OP-11. Reads the limited metadata the system exposes without the contents.
+/// Reads the limited metadata the system exposes without the contents.
 @MainActor
 public struct DetectMetadataUseCase {
 

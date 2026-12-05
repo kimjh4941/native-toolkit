@@ -8,7 +8,7 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "CheckForegroundChangeUseCase")
 
-/// OP-15. One-shot check for whether the pasteboard changed since the last look.
+/// One-shot check for whether the pasteboard changed since the last look.
 ///
 /// Intended for the moment an app returns to the foreground, where polling has been stopped
 /// and a single comparison is enough.

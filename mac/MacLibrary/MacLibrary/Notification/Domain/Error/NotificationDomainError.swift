@@ -7,8 +7,8 @@
 
 /// Domain errors that can occur during notification operations.
 ///
-/// Use `errorCode` and `errorMessage` to convert to the public bridge return format
-/// `(isSuccess: Bool, errorCode: Int, errorMessage: String?)`.
+/// ``errorCode`` and ``errorMessage`` report the error as values, for callers that pass errors
+/// on as a number and a message.
 ///
 /// A failed system API is reported with its ``FailureDetail`` (the `NSError` domain and code),
 /// never with the system error itself (since 2.0.0).
@@ -45,7 +45,7 @@ public enum NotificationDomainError: Error {
     /// Opening notification settings failed.
     case openSettingsFailed(underlying: FailureDetail)
 
-    /// Numeric error code used in the C Bridge return contract.
+    /// A stable number for each case, for diagnostics and for mapping the error to other numbers.
     public var errorCode: Int {
         switch self {
         case .unsupportedOS:           return 1001
@@ -66,7 +66,7 @@ public enum NotificationDomainError: Error {
 
     /// Whether this is the ``invalidCategory(reason:)`` of a category change that was written but not seen when the
     /// categories were read back (it may still be applied), as opposed to a check that failed before anything was
-    /// written (since 2.0.0; the C interface reports the two apart: C ABI design part 2, MP2-16 (4), MP2-23).
+    /// written (since 2.0.0; the C ABI reports the two apart).
     public var isCategoryNotReadBack: Bool {
         guard case .invalidCategory(let reason) = self else { return false }
         return reason == Self.notReadBackReason
@@ -77,7 +77,7 @@ public enum NotificationDomainError: Error {
     /// ``isCategoryNotReadBack`` reads it (stage 1b review v2, Claude B-2; MP2-23).
     static let notReadBackReason = "notReadBack: the change was written, but reading the categories back did not show it; it may still be applied"
 
-    /// Human-readable error message used in the C Bridge return contract.
+    /// A human-readable English message for the error.
     public var errorMessage: String {
         switch self {
         case .unsupportedOS(let minimum):

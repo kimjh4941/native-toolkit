@@ -8,11 +8,11 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "CreatePasteboardUseCase")
 
-/// OP-07. Creates or fetches a pasteboard.
+/// Creates or fetches a pasteboard.
 ///
 /// - Important: A pasteboard created here lives in the pasteboard server and outlives this
 ///   app. Release a unique pasteboard with ``RemovePasteboardUseCase`` when it is no longer
-///   needed, and never put confidential data on a named one (RK-06).
+///   needed, and never put confidential data on a named one.
 @MainActor
 public struct CreatePasteboardUseCase {
 

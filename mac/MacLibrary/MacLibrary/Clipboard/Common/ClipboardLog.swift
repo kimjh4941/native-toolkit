@@ -99,8 +99,8 @@ enum ClipboardLog {
     /// resolved scope uses, so the two can be correlated without either leaking the name.
     ///
     /// Interpolating the request itself printed `named("secret")` verbatim at five call sites
-    /// (R-S2-H1). `Log` publishes at `privacy: .public`, so the name reached whatever collects
-    /// the logs.
+    /// (R-S2-H1). These descriptions are logged with `privacy: .public`, so a name in them would
+    /// reach whatever collects the logs.
     static func request(_ value: PasteboardCreationRequest) -> String {
         switch value {
         case .named(let name):

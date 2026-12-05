@@ -8,7 +8,7 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClearClipboardUseCase")
 
-/// OP-06. Empties a pasteboard.
+/// Empties a pasteboard.
 @MainActor
 public struct ClearClipboardUseCase {
 

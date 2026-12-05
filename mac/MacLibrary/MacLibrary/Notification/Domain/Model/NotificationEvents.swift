@@ -8,7 +8,7 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationResponseEvent")
 
-/// An event of ``MacNotificationManager/events`` (SW-19).
+/// An event of ``MacNotificationManager/events``.
 public enum NotificationEvent: Sendable {
     /// A response to a notification the library handles: a click on the body, an action button,
     /// or a text input reply.
@@ -37,7 +37,7 @@ public struct NotificationResponseEvent: Sendable, Equatable {
     public let userText: String?
     /// The notification's userInfo, without the library's own key. Only string values: a value
     /// that is not a string (possible only in a notification the library did not make) is left
-    /// out (SW-20).
+    /// out.
     public let userInfo: [String: String]
     /// Whether this is the response that launched the app (see
     /// ``MacNotificationManager/launchResponse()``).

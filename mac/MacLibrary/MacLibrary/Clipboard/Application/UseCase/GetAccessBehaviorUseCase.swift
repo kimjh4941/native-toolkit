@@ -8,7 +8,7 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "GetAccessBehaviorUseCase")
 
-/// OP-12. Reports how the system currently treats pasteboard reads by this app.
+/// Reports how the system currently treats pasteboard reads by this app.
 @MainActor
 public struct GetAccessBehaviorUseCase {
 
@@ -22,7 +22,7 @@ public struct GetAccessBehaviorUseCase {
 
     /// - Returns: ``ClipboardAccessBehavior/unavailable`` below macOS 15.4, where the property
     ///   does not exist. That is reported as a value rather than an error because not knowing
-    ///   the behaviour is a normal state on those versions (M-2).
+    ///   the behaviour is a normal state on those versions.
     public func callAsFunction(scope: PasteboardScope) throws -> ClipboardAccessBehavior {
         logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.accessBehavior(scope: scope)

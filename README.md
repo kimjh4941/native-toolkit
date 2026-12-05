@@ -200,6 +200,13 @@ cd mac
 ./generate_docc.sh
 ```
 
+### macOS C ABI (Doxygen)
+
+```bash
+cd mac/MacLibraryCApi
+doxygen Doxyfile
+```
+
 ### Windows (Doxygen)
 
 ```bash

@@ -16,8 +16,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// provider defers that work to the moment a reader requests the type.
 ///
 /// This is an internal optimisation, chosen automatically for items over the warn threshold.
-/// It is not exposed publicly: the closure it needs cannot cross the Unity bridge, and putting
-/// a non-`Sendable` closure in the domain would violate the port contract.
+/// It is not exposed publicly: a caller-supplied provider would put a non-`Sendable` closure in
+/// the domain, which would violate the port contract.
 ///
 /// - Important: The coordinator holds the strong reference. `NSPasteboard` retaining the
 ///   provider is unverified (RK-17 / V-3), so the safe assumption is that it does not.

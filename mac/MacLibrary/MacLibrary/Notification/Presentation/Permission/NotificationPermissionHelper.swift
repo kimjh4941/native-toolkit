@@ -16,8 +16,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``
 ///   (``MacNotificationManager/requestPermission(options:presenter:completion:)``,
 ///   ``MacNotificationManager/getAuthorizationStatus(completion:)``,
-///   ``MacNotificationManager/openNotificationSettings(completion:)``). Kept until after 2.x
-///   (Swift design SW-21); it keeps its 1.x meaning (a denial is ``NotificationDomainError/permissionDenied``).
+///   ``MacNotificationManager/openNotificationSettings(completion:)``). Kept until after 2.x;
+///   it keeps its 1.x meaning (a denial is ``NotificationDomainError/permissionDenied``).
 @available(*, deprecated, message: "Use MacNotificationManager.")
 public final class NotificationPermissionHelper: Sendable {
 

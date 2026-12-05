@@ -8,7 +8,7 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ReadDataUseCase")
 
-/// OP-04. Reads the bytes for one uniform type identifier.
+/// Reads the bytes for one uniform type identifier.
 @MainActor
 public struct ReadDataUseCase {
 
@@ -21,7 +21,7 @@ public struct ReadDataUseCase {
     }
 
     /// - Returns: `nil` when the pasteboard carries no such type. A missing type is an ordinary
-    ///   outcome, not a failure (M-1).
+    ///   outcome, not a failure.
     public func callAsFunction(utType: String, scope: PasteboardScope) throws -> Data? {
         logger.debug("[callAsFunction] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.readData(utType: utType, scope: scope)

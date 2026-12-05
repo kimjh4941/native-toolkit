@@ -21,7 +21,7 @@ public final class NotificationCategoryUseCases: Sendable {
     /// Creates the use cases.
     ///
     /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
-    ///   after 2.x (Swift design SW-21).
+    ///   after 2.x.
     @available(*, deprecated, message: "Use MacNotificationManager.")
     public convenience init(repository: NotificationRepository) {
         self.init(port: repository)

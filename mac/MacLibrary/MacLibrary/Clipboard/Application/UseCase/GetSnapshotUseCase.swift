@@ -8,10 +8,10 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "GetSnapshotUseCase")
 
-/// OP-05. Describes a pasteboard's types without reading any payload.
+/// Describes a pasteboard's types without reading any payload.
 ///
 /// - Important: Not reading the payload does **not** guarantee the system will refrain from
-///   telling the user the pasteboard was accessed (RK-01 / RK-22).
+///   telling the user the pasteboard was accessed.
 @MainActor
 public struct GetSnapshotUseCase {
 
@@ -23,7 +23,9 @@ public struct GetSnapshotUseCase {
         self.repository = repository
     }
 
-    /// - Parameter matchingTypes: `nil` disables filtering; matching is by UTI conformance.
+    /// - Parameters:
+    ///   - matchingTypes: `nil` disables filtering; matching is by UTI conformance.
+    ///   - scope: The pasteboard to read.
     /// - Throws: ``ClipboardError/emptyTypeFilter`` for an empty array, which would otherwise
     ///   be indistinguishable from an empty pasteboard at the call site.
     public func callAsFunction(matchingTypes: [String]?,

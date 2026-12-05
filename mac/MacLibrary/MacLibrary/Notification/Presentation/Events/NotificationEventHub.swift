@@ -13,8 +13,8 @@ public struct NotificationEventRegistration: Sendable, Hashable {
     let id: UInt64
 }
 
-/// The handlers of the notification events, and the events kept while there are none (SW-19;
-/// the iOS library's hub, with one kind of event).
+/// The handlers of the notification events, and the events kept while there are none (the iOS
+/// library's hub, with one kind of event).
 ///
 /// | When | What the hub does |
 /// |---|---|

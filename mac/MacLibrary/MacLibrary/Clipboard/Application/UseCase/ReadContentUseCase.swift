@@ -8,11 +8,10 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ReadContentUseCase")
 
-/// OP-03. Reads every item and every representation.
+/// Reads every item and every representation.
 ///
 /// - Important: The result can contain more representations than were written. The pasteboard
-///   derives convertible types, so a written `public.rtf` also reads back as plain text
-///   (RK-24).
+///   derives convertible types, so a written `public.rtf` also reads back as plain text.
 @MainActor
 public struct ReadContentUseCase {
 

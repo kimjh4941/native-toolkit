@@ -8,11 +8,11 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "AppendContentUseCase")
 
-/// OP-02. Adds items to a pasteboard this app still owns.
+/// Adds items to a pasteboard this app still owns.
 ///
 /// - Important: Unlike the iOS clipboard, appending requires ownership. The repository
 ///   compares the change count and reports ``ClipboardError/ownershipLost(expected:actual:)``
-///   rather than silently doing nothing (RK-23).
+///   rather than silently doing nothing.
 @MainActor
 public struct AppendContentUseCase {
 

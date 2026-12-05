@@ -287,14 +287,14 @@ public final class MacShareManager: NSObject, Sendable {
         }
     }
 
-    /// Performs a named sharing service directly (Bridge-facing callback form).
+    /// Performs a named sharing service directly (callback form).
     ///
     /// The service performs at once: it does not wait in the presentation queue, does not check
     /// the foreground and is not refused while another share is in progress.
     ///
     /// - Important: Deprecated since 2.0.0: use
     ///   ``shareViaService(content:serviceName:presenter:completion:)``, which follows the
-    ///   picker's rules (C ABI design part 2, MP2-20).
+    ///   picker's rules.
     /// - Note: `completion` is always invoked on the main thread (main actor). Its type is
     ///   `@MainActor @Sendable`: the closure may be created on any thread and runs on the main actor.
     /// - Parameters:
@@ -347,7 +347,7 @@ public final class MacShareManager: NSObject, Sendable {
     ///
     /// - Important: Deprecated since 2.0.0: use
     ///   ``shareViaService(content:serviceName:presenter:completion:)``, which follows the
-    ///   picker's rules (C ABI design part 2, MP2-20).
+    ///   picker's rules.
     ///
     /// - Parameters:
     ///   - content: The content to share.

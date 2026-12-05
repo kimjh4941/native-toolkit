@@ -8,10 +8,10 @@ import os
 
 private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "DetectPatternsUseCase")
 
-/// OP-09. Reports which of the requested patterns the pasteboard contains.
+/// Reports which of the requested patterns the pasteboard contains.
 ///
 /// - Important: The header for the underlying API says it does not notify the user, but that
-///   is not a contract this library can guarantee (RK-01 / RK-22).
+///   is not a contract this library can guarantee.
 @MainActor
 public struct DetectPatternsUseCase {
 

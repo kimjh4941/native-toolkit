@@ -16,7 +16,7 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// layers (Application, Domain) remain free of UserNotifications imports.
 ///
 /// - Important: Public for source compatibility; `MacNotificationManager` is the entry point
-///   (Swift design SW-21; to be removed after 2.x).
+///   (to be removed after 2.x).
 /// - Note: Requires macOS 15+. All completions are called on an unspecified internal queue.
 ///   `MacNotificationManager` is responsible for dispatching to the main queue before
 ///   surfacing results to callers.
@@ -24,13 +24,12 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary
 /// ## Threading
 /// The class is `Sendable` and can be used from any thread. It does not store the notification
 /// center: each operation reads it (`UNUserNotificationCenter.current()`) when it runs, so creating
-/// the repository never touches the notification center (SW-25; in a process without an app
-/// bundle, `current()` stops the process). Every operation checks the app bundle right before it
-/// takes the center (``NotificationProcess``): without one, an operation with a completion fails
+/// the repository never touches the notification center (in a process without an app bundle,
+/// `current()` stops the process). Every operation checks the app bundle right before it takes
+/// the center: without one, an operation with a completion fails
 /// with ``NotificationDomainError/unavailableInProcess`` (asynchronously, on a background queue,
 /// as the center's own completions) and the others do nothing, also when the
-/// repository is used directly or through the deprecated use cases and permission helper (stage 1b
-/// review v1, Codex A-2).
+/// repository is used directly or through the deprecated use cases and permission helper.
 public final class NotificationRepositoryImpl: NotificationRepository {
 
     /// Returns the center for this process (`UNUserNotificationCenter.current()`; tests pass
@@ -217,7 +216,7 @@ public final class NotificationRepositoryImpl: NotificationRepository {
     // MARK: - Category
 
     /// Replaces the whole set of categories (the 1.x behavior). `MacNotificationManager` does not
-    /// use it: it changes one category at a time through ``NotificationCategoryQueue`` (SW-22).
+    /// use it: it changes one category at a time.
     public func setCategories(_ categories: [NotificationCategory]) {
         logger.debug("[setCategories] count: \(categories.count, privacy: .public)")
         let unCategories = Set(categories.map { NotificationCategoryQueue.makeUNCategory(from: $0) })

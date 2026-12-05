@@ -202,7 +202,7 @@ public final class MacNotificationManager: NSObject, Sendable {
 
     /// Whether the library's delegate has been installed in this process (by ``installDelegate()``
     /// of ``shared``, from Swift or from the C interface). It stays `true` once set. Can be read on
-    /// any thread, and does not create ``shared`` (C ABI design part 2, MP2-22).
+    /// any thread, and does not create ``shared``.
     nonisolated public static var isDelegateInstalled: Bool {
         let installed = NotificationInstallState.process.isInstalled
         logger.debug("[isDelegateInstalled] installed: \(installed ? "yes" : "no", privacy: .public)")
@@ -297,7 +297,7 @@ public final class MacNotificationManager: NSObject, Sendable {
         }
     }
 
-    /// Requests notification authorization (SW-26): a denial is an answer, not a failure.
+    /// Requests notification authorization: a denial is an answer, not a failure.
     ///
     /// The request is always handed to the system, also when the user already decided, so that
     /// options added later can be requested; the result is the system's answer. The system's
@@ -512,7 +512,7 @@ public final class MacNotificationManager: NSObject, Sendable {
     }
 
     /// Cancels the pending notification with the given identifier, then calls `completion`
-    /// (since 2.0.0; C ABI design part 2, MP2-10).
+    /// (since 2.0.0).
     ///
     /// ``cancelScheduled(identifier:)`` stays as it was; this form is disfavoured so that an
     /// unannotated reference to the name still means that one.
@@ -530,7 +530,7 @@ public final class MacNotificationManager: NSObject, Sendable {
         runRemoval("cancelScheduled", completion) { scheduleUseCases.cancelScheduled(identifier: identifier) }
     }
 
-    /// Cancels all pending notifications, then calls `completion` (since 2.0.0; MP2-10).
+    /// Cancels all pending notifications, then calls `completion` (since 2.0.0).
     ///
     /// - Parameter completion: As for ``cancelScheduled(identifier:completion:)``.
     @_disfavoredOverload
@@ -607,7 +607,7 @@ public final class MacNotificationManager: NSObject, Sendable {
         queryUseCases.removeAllDelivered()
     }
 
-    /// Removes a delivered notification by identifier, then calls `completion` (since 2.0.0; MP2-10).
+    /// Removes a delivered notification by identifier, then calls `completion` (since 2.0.0).
     ///
     /// - Parameters:
     ///   - identifier: The notification identifier.
@@ -619,7 +619,7 @@ public final class MacNotificationManager: NSObject, Sendable {
         runRemoval("removeDelivered", completion) { queryUseCases.removeDelivered(identifier: identifier) }
     }
 
-    /// Removes all delivered notifications, then calls `completion` (since 2.0.0; MP2-10).
+    /// Removes all delivered notifications, then calls `completion` (since 2.0.0).
     ///
     /// - Parameter completion: As for ``cancelScheduled(identifier:completion:)``.
     @_disfavoredOverload

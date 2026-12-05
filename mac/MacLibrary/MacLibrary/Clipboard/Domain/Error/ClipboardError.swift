@@ -7,8 +7,9 @@ import Foundation
 
 /// Errors raised by the clipboard feature.
 ///
-/// Use ``errorCode`` and ``errorMessage`` to convert to the C bridge return contract
-/// `(isSuccess: Bool, errorCode: Int, errorMessage: String?)`. Success is represented as
+/// ``errorCode`` and ``errorMessage`` report the error as values: the callback forms of
+/// ``MacClipboardManager`` pass them as `(isSuccess, ..., errorCode, errorMessage)`
+/// (``ClipboardCallbackResult``, ``ClipboardVoidCallback``). Success is represented as
 /// `errorCode == 0` and `errorMessage == nil`.
 ///
 /// Failures of the C interface's own arguments are reported by the C interface and are never
@@ -59,7 +60,7 @@ public enum ClipboardError: Error, Equatable {
     /// Any other failure.
     case unknown(String)
 
-    /// Numeric code used by the C bridge return contract.
+    /// A stable number for each case, which the callback forms report as `errorCode`.
     public var errorCode: Int {
         switch self {
         case .emptyContent:                    return 1501
@@ -85,7 +86,7 @@ public enum ClipboardError: Error, Equatable {
         }
     }
 
-    /// Human readable message used by the C bridge return contract.
+    /// A human readable English message, which the callback forms report as `errorMessage`.
     public var errorMessage: String {
         switch self {
         case .emptyContent:

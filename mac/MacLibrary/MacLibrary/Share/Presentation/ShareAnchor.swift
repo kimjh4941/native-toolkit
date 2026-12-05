@@ -5,7 +5,7 @@
 
 import AppKit
 
-/// Where the share picker appears (SW-10).
+/// Where the share picker appears.
 ///
 /// The picker is a popover attached to a view. With ``presenter`` it is attached to the whole
 /// content view of the window that the share's ``PresenterSelection`` chose. With
