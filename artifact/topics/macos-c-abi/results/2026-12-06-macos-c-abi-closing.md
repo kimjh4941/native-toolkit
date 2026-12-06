@@ -3,7 +3,7 @@
 - 記録日: 2026-12-06
 - 対象: `artifact/topics/macos-c-abi/README.md` の全体
 - ブランチ: `feature/NTKIT-19`
-- 状態: すべての段階が済み、DoD はリリースの記録の 1 行（`plans/2026-11-22-macos-c-abi-dod.md` の 43 行目）だけが残る。リリース（1.15.0、macOS 2.0.0）でこの作業の区切りを終えるので、後の作業のために、古くなった記述の対応（2 章）と、リリースの後に残す項目（3 章）をここにまとめる
+- 状態: すべての段階と DoD が済み、2026-12-06 に 1.15.0（macOS 2.0.0）でリリースした（タグ `1.15.0` = `4eca7e3f`。6 章）。リリースでこの作業の区切りを終えるので、後の作業のために、古くなった記述の対応（2 章）と、リリースの後に残す項目（3 章）をここにまとめる
 - 洗い出し: 利用者の指示（リリースでこのセッションを終えるので、その前に記録の漏れを確かめて残すこと）で、iOS の終わりの記録と同じく観点を 2 つに分けて頼んだ。照らす先が違うため。どちらも読むだけ
   - 課題の中の記録で「残る」と書いたものが後の記録で閉じたか、私のメモリーにしか無い決めがないか（Claude のサブエージェント）
   - 課題の外の文書が 1.15.0 に対して古くないか（Codex）。Codex の指摘は私が本物かを確かめてから直した
@@ -50,7 +50,7 @@
 
 | # | 項目 | 状態 | 記録 |
 |---|---|---|---|
-| 1 | リリース（`main` への取り込み・タグ `1.15.0`・`/release`）と、その記録に確かめた範囲を書くこと（DoD の 43 行目） | 利用者の許可を待つ。タグを打つときに、`dist/1.15.0/mac` が `6eda1a40` から変わっていないかを `unity-native-plugin` に知らせる（向こうの頼み。2026-12-06 の時点で差分 0）。向こうはその後に自分の `main` に入れる | 作業の記録の段階 4 の節、DoD の unity の行 |
+| 1 | リリース（`main` への取り込み・タグ `1.15.0`・`/release`）と、その記録に確かめた範囲を書くこと（DoD の 43 行目） | 済み（2026-12-06。タグ `1.15.0` = `4eca7e3f`。6 章）。`unity-native-plugin` に、`dist/1.15.0/mac` が `6eda1a40` から変わっていないこと（差分 0 行）とタグを知らせた。向こうは向こうの利用者の指示で自分の `main` に入れ、版を出す | 6 章、作業の記録の段階 4 の節 |
 | 2 | 配布用の署名（Developer ID と公証）と Mac App Store の審査 | 決定: 確かめない（Apple Developer Program に登録していない。D-18）。署名し直しは開発用の証明書と ad-hoc で確かめた | DoD の「確かめないと決めたもの」、決定の文書 8.4 |
 | 3 | Flutter・Rust・Godot など、Unity と smoke とサンプル以外の利用者 | 決定: 確かめない。マニュアルに書くと決めていたが漏れていたので、2026-12-06 に `manual/1.15.0/index{,.ja,.ko}.md` の macOS の組み込みに 1 文を足した | 決定の文書 8.4 |
 | 4 | macOS 15.0〜15.8.2、26.6.2 以外の 26、macOS 27 | 決定: 確かめない（27 は対応予定）。マニュアルに書いた | 企画の D-21、`manual/1.15.0/index.md` の 589 行目 |
@@ -121,3 +121,13 @@
 - 決定の一覧: 決定の文書（D-1〜D-24）、第 1 部（MP1-n）、第 2 部（MP2-n）、Swift の API の設計書（SW-1〜SW-26）、UI テストの設計書（U-1〜U-33）、更新のテストの設計（UG-n）
 - テストの流し方: `scripts/test_mac.sh`（`--where vm|vm26`、`--baseline`、`--feature`、`--capi`、`--capi-ui`、`--upgrade`）、`scripts/run_mac_capi_smoke.sh`、`agent-rules/device-testing.md` の macOS の節、`scripts/README.md`（共有の VM のロック）
 - 次の課題の候補: 3 章の未決の項目、3 章の 28 の規則の書き直し、`feature-split-distribution`・`feature-scoped-testing`（全 OS の C ABI が済んだので着手できる）、Windows のサニタイザー（`memory-sanitizers`）
+
+## 6. リリースの記録（2026-12-06）
+
+- 利用者の `/release` で行った（`agent-rules/workflows/release/workflow.md`）
+- リリースの前のチェック: `check_android_dist.py`・`check_ios_dist.py`・`check_mac_dist.py`・`check_windows_dist.py` の 1.15.0 はどれも FAIL 0・SKIP 0、`verify_manual.sh 1.15.0` は失敗 0・警告 0、`manual/1.15.0` は 3 言語の 16 ファイル、`docs/1.15.0` あり。未コミットの変更は利用者の IDE のファイル（`android/.idea` の 3 つ）だけで、リリースには入れず続けた（推奨で決めた）
+- `feature/NTKIT-19` → `develop`: PR #34（merge commit `42bfd051`、ブランチは消した）。`develop` → `main`: PR #35（merge commit `4eca7e3f`。`main` と `develop` の木は同じ）
+- タグ `1.15.0` = `4eca7e3f`。GitHub Release `1.15.0`（リリースノートは 1.14.0 と同じ形）
+- 配布物: `dist/1.15.0/mac` はタグの時点で `6eda1a40` から変わっていない（差分 0 行）。Android・iOS・Windows は 1.14.0 と同じもの（写し）
+- 確かめた範囲（DoD の 43 行目）: macOS 15.8.3（tart の VM `ntk-macos-15-new`、Xcode 26.3）と macOS 26.6.2（tart の VM `ntk-macos-26`、Xcode 26.6）で、サンプルと `MacLibrary` の全件（15 は 672 件、26 は 675 件。基準 `91cb724f`）、C ABI のテスト（4 つの型とも 315 件）、`--capi-ui`（15 は 28 件、26 は 29 件）、smoke の `run`（Xcode 26.6 と 26.3 で組んだ物とも 19 項目）、更新のテスト（両 VM で 27 件）が通った。sandbox のパネルから Share は 26 の VM で人の手で 11 段。dist はこの Mac（macOS 26.7.3、Xcode 26.6）で組んだ。確かめていない範囲は、macOS 15.0〜15.8.2、26.6.2 以外の 26（26.7.3 を含む）、macOS 27（対応予定）、Developer ID の署名と公証、Flutter・Rust・Godot などの利用者（マニュアル `manual/1.15.0/index.md` の 589 行目と 608 行目、ja・ko の同じ所）
+- `unity-native-plugin`（`unity-native-plugin-87`）に、タグと dist が変わっていないことを知らせた（2026-12-06）
