@@ -2,8 +2,12 @@
 
 - 記録日: 2026-10-10
 - 分類: テスト債務（横断課題）
-- 状態: 未着手（Windows・macOS）。iOS は `ios-c-abi` で済んだ（2026-11-22 の追記。下の「iOS の今の状態」）
+- 状態: 未着手（Windows）。iOS は `ios-c-abi` で済んだ（2026-11-22 の追記。下の「iOS の今の状態」）。macOS は `macos-c-abi` で済んだ（2026-12-06 の追記。下の「macOS の今の状態」）
 - 関連: [android-c-abi](../android-c-abi/README.md)（Android は段階 2b の TB-9 で HWASan を入れた）、[bridge-testing](../bridge-testing/README.md)（iOS / macOS の橋渡しの層のテストの穴）、[ios-c-abi](../ios-c-abi/README.md)（iOS は C ABI のテストに ASan・TSan を入れた）
+
+## macOS の今の状態（2026-12-06 の追記）
+
+macOS の Unity の橋渡し（`UnityMacPlugin`）は macOS 2.0.0（製品 1.15.0）で消え、汎用の C ABI `MacLibraryCApi` に置き換わった（`artifact/topics/macos-c-abi/`）。サニタイザーはその C ABI のテストに入れた: `scripts/test_mac.sh --capi` は、資格のある VM（15 と 26）で `MacLibraryCApiTests` と `MacLibraryCApiHostlessTests` を通常・ASan・TSan・Rosetta の x86_64 の 4 つの型で流す（2026-12-05 に両 VM で 4 型とも 315 件が通った）。下の表の macOS の行（Objective-C と C の橋渡し）は当時の記録。
 
 ## iOS の今の状態（2026-11-22 の追記）
 

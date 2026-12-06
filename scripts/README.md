@@ -70,14 +70,15 @@ Android ones (`--library`, the compile check) use the NDK's `llvm-nm` and
 `clang`, those of the iOS ones `nm` and Xcode's `clang`, and they say SKIP
 without them. The C ABI and manual example checkers are one file per OS; what
 they share is `c_abi_contract_common.py` and `manual_c_examples_common.py`. The
-cross-OS `Common.h` check compares all three OSes in the iOS checker and Android
-with Windows in the Android checker, so run both after changing any `Common.h`.
+cross-OS `Common.h` check compares all four OSes in the macOS checker, the three
+other than macOS in the iOS checker and Android with Windows in the Android
+checker, so run all three after changing any `Common.h`.
 
 `c_abi_error_numbers.json` holds one table per feature of the C ABI's error
-names and numbers across iOS and Android (`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-c-abi-design.md`,
+names and numbers across iOS, Android and macOS (`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-c-abi-design.md`,
 P1-7): the same name has the same number, a number has one name, and a name an
-OS lacks is a gap there. Both checkers compare their headers with it, so run
-both after changing it or an error enumeration. Windows numbers its errors by
+OS lacks is a gap there. The three checkers compare their headers with it, so run
+all three after changing it or an error enumeration. Windows numbers its errors by
 another rule and is not in it; neither is `Android.h`, which no other OS has.
 
 | Script | Compares |
@@ -87,10 +88,12 @@ another rule and is not in it; neither is `Android.h`, which no other OS has.
 | `check_c_abi_contract_windows.py` | The Windows C ABI: the `.def`, the public headers, the design's tables and Appendix A, and the C++ API it mirrors |
 | `check_c_abi_contract_android.py [--design-only] [--library <libntk.so> [--nm <llvm-nm>]]` | The Android C ABI: the public headers, the design's tables and Appendix A, the Kotlin entries it calls, the behaviours of chapter 10, the numbers table, and its `Common.h` against the Windows one. `--design-only` reads Appendix A in place of the headers until stage 2b writes them; `--library` also compares the symbols `libntk.so` exports |
 | `check_c_abi_contract_ios.py [--design-only] [--require-compile] [--require-complete] [--clang <clang>] [--library <binary> [--nm <nm>] [--architectures <a,b>]]` | The iOS C ABI: the public headers (their preprocessor lines too), the design's tables and Appendix A, the Swift entries it calls (in the swiftinterface of TB-0), the behaviours of chapter 10, every case of the Swift errors in the sources and the baseline against chapter 11, the numbers table against the iOS and Android headers, and the `Common.h` of the three OSes. It also compares the capi's Swift sources with the headers (every function has its `@c @implementation` entry or is in `NOT_IMPLEMENTED_YET`; nothing else is `public`), the module map with the header folder, the layout test with the structs, the framework target's settings with part 1, 5.4, and compiles each header alone as C99, C11, C++ and Objective-C and the layout test for the three slices. `--design-only` reads Appendix A in place of the headers, and fails now that they exist; `--library` takes one binary and also compares what `nm -arch all -gU` lists with the implemented `_ntk_*` of 8.2 in every architecture it has, and `--architectures` says which it must have; `--require-compile` makes a missing Xcode a failure rather than a SKIP; `--require-complete` makes a non-empty `NOT_IMPLEMENTED_YET` a failure, which TB-10, TB-11 and TB-12 ask for: only that stops a function hiding in the list. The capi's C sources, if it has any, may define no `ntk_` function and name no `ntk_` the headers lack (`csources`). What the distributable ships is `check_ios_dist.py`'s |
+| `check_c_abi_contract_mac.py [--design-only] [--require-compile] [--require-complete] [--library <binary> [--architectures <a,b>]]` | The macOS C ABI, as the iOS checker does for iOS (the head of the file lists the checks): the headers against the design (part 1 and part 2 of `artifact/topics/macos-c-abi/designs/`), the Swift entries, the numbers table, the `Common.h` of the four OSes, the copy of the iOS `Common` sources, the capi's logs, and with `--library` the symbols the binary exports in each architecture it has (`--architectures arm64,x86_64` also requires both) |
 | `check_sample_app_inputs.py` | That no sample app screen declares a text input field (`agent-rules/coding-rules/common.md`) |
 | `check_manual_c_examples_windows.py [<version>]` | The manual's Windows C examples against the C ABI: every exported function is shown, every name exists, the three languages carry the same code, and the examples compile as C (MSBuild) |
 | `check_manual_c_examples_android.py [<version>] [--require-examples]` | The same for the Android C examples, compiled with the NDK's clang. Says SKIP while no page has an Android C ABI section, unless `--require-examples` is given |
 | `check_manual_c_examples_ios.py [<version>] [--require-examples]` | The same for the iOS C examples, compiled with Xcode's clang against the iOS SDK. Says SKIP while no page has an iOS C ABI section, unless `--require-examples` is given |
+| `check_manual_c_examples_mac.py [<version>] [--require-examples] [--require-compile]` | The same for the macOS C examples, compiled with Xcode's clang against the macOS SDK. Says SKIP while no page has a macOS C ABI section, unless `--require-examples` is given |
 | `check_ios_dist.py [<release> \| --dist <folder>]` | The iOS distributable (README 7.3 of `artifact/topics/ios-c-abi/`): both xcframeworks with the slices `ios-arm64` and `ios-arm64_x86_64-simulator`; per architecture, the capi exports exactly the functions of the tree's headers, needs only `@rpath/IosLibrary.framework`, the OS and `/usr/lib/swift/`, and neither framework imports what runs at exit; the install names; the versions, minimum iOS and bundle ids; no Swift module, interface or `-Swift.h` in the capi; the module map, the headers (loose and in the framework) and `IosLibrary`'s privacy manifest against the tree and the required-reason APIs its sources use; no signature but the simulator linker's ad-hoc one; no symbolic link; no file that names a path of the builder's machine (`c_abi_contract_common.builder_paths_in`; `dist/1.14.0/ios` fails it with its `*.abi.json`), and a report that prints no such path. `--dist` takes a build outside `dist/`. Run before a release |
 | `check_mac_dist.py [<release> \| --dist <folder>]` | The macOS distributable (7.3 of the macos-c-abi plan, part 2 12.6): both xcframeworks with the one slice `macos-arm64_x86_64` and nothing else in the folder (no debug capi, no `unity-mac-native-toolkit`); the capi exports exactly the functions of the tree's headers, needs only `@rpath/MacLibrary.framework/Versions/A/MacLibrary`, the OS and `/usr/lib/swift/`, embeds no framework and ships no Swift module; the install names, the capi's run paths (MP1-4) and no absolute run path; the versioned layout with its links, and that an ad-hoc signed copy passes `codesign --verify --strict`; versions, minimum macOS and bundle ids; no signature but the linker's ad-hoc one; the headers; no symbolic link but the frameworks' own relative ones (none absolute, out of the folder or broken; the loose headers are files); and no file, link or archive entry that names a path of the builder's machine, read as `c_abi_contract_common.builder_paths_in` says (bytes, UTF-16, JSON escapes, JSON and property-list strings, zip entries; deeper archives fail). A failure prints no such path. Shares its tool readers with `check_ios_dist.py`. Run before a release |
 | `check_windows_dist.py [<release>]` | `dist/<release>/windows/` against the tree: built from the current sources, the same public headers (loose and in both packages), the declared versions in the file names, every `.def` export in the DLL. Run before a release |
@@ -219,19 +222,21 @@ a simulator it found shut down.
 
 | Script | Runs |
 |---|---|
-| `test_mac.sh` | The macOS unit tests and the sample's UI tests, in the qualified tart VM (`--where vm`) or, after the user approved the list, on this Mac (`--where mac`). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29). Every run holds the lock of the shared VMs (`ntk_vm_lock.py`; [below](#the-lock-of-the-shared-vms)) and stops at once when another run holds it |
-| `test_mac.baseline.<vm\|mac>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (an earlier one is kept with its date) |
+| `test_mac.sh` | The macOS unit tests and the sample's UI tests in a qualified tart VM (`--where vm` for macOS 15, `--where vm26` for macOS 26), the C ABI's tests (`--capi`, `--capi-ui`) and the 1.x to 2.0.0 update test (`--upgrade`) there too. On this Mac (`--where mac`) it runs only the audited unit suites, after the user approved the list; no UI test ever runs on this Mac (D-21 revised 2026-11-28). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29). Every run holds the lock of the shared VMs (`ntk_vm_lock.py`; [below](#the-lock-of-the-shared-vms)) and stops at once when another run holds it |
+| `test_mac.baseline.<vm\|vm26>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (an earlier one is kept with its date) |
 | `test_mac.baseline.removed.json` | The tests removed on purpose since the previous baseline (renamed, moved, or deleted with what they tested): each with its reason, its replacement and the commit that removed it. Only `--baseline` reads it, and only these tests may be missing from the new run; a listed test that is still in the tree, or any error of the file, refuses the save (`test_mac.capi-ui.baseline.removed.json` for `--capi-ui`) |
 
 ```bash
-scripts/test_mac.sh --where vm                               # everything in the VM (no approval)
+scripts/test_mac.sh --where vm                               # everything in the macOS 15 VM (no approval)
+scripts/test_mac.sh --where vm26 --baseline                  # everything in the macOS 26 VM, saved as its baseline
 scripts/test_mac.sh --where vm --feature Dialog              # one feature's UI tests in the VM
-scripts/test_mac.sh --where mac --dry-run --allow panels     # the list to approve; nothing starts on this Mac
-scripts/test_mac.sh --where mac --allow panels --approved <approval.json>   # after the user approved the list
+scripts/test_mac.sh --where mac --dry-run                    # the unit suites to approve; nothing starts on this Mac
+scripts/test_mac.sh --where mac --approved <approval.json>   # after the user approved the list
 ```
 
 The VM must pass the qualification of `artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md`
-6.3 every time (no Apple account, `--no-clipboard`, no shared folder, macOS 15.8.3, Xcode 26.3); the runner
+6.3 every time (no Apple account, `--no-clipboard`, no shared folder; macOS 15.8.3 with Xcode 26.3, or for `vm26`
+macOS 26.6.2 with Xcode 26.6); the runner
 never falls back to this Mac, and every command it sends checks the VM's UUID, boot time and tart arguments
 again. The script's VM half (`--in-vm`) restarts itself in an empty environment and stops unless
 `kern.hv_vmm_present`, `hw.model` and the qualified VM's UUID say it is that VM; never call it on this Mac.
@@ -248,6 +253,8 @@ A run on this Mac needs an approval that is used once and is good for 12 hours
 (`~/Library/Application Support/native-toolkit/test_mac-approvals.log`), and the checks in the VM that
 `MAC_RUN_PREREQUISITES` lists must be recorded first. The hashes of the trusted test files are pinned in
 `mac_ui_runner.py`; change them only after another model has reviewed the change.
+The runner does not start the VM: start it first with `tart run <vm> --no-graphics --no-clipboard` (one
+VM at a time; a stopped VM can still answer `tart ip` with an old address, and the runner's ssh then times out).
 
 On this Mac `tests/test_mac_ui_runner.py` reaches no real signal, process list, removal, LaunchServices or
 ssh (it replaces them with guards that fail the test); only in the VM, `RealProcessesInTheVM` runs the
@@ -330,7 +337,7 @@ Check 2 of `verify_manual.sh` compares code examples against the sample app,
 which is Swift (iOS, macOS), Kotlin (Android) or C++ (Windows), so the C examples
 are outside it.
 `check_manual_c_examples_<os>.py` is what covers those; the compile check needs
-Visual Studio (Windows), the NDK's clang (Android) or Xcode's clang (iOS) and
+Visual Studio (Windows), the NDK's clang (Android) or Xcode's clang (iOS, macOS) and
 reports SKIP without it, unless `--require-compile` is given.
 
 `publish_docs.sh` also moves `docs/latest/`, so it belongs to a release rather

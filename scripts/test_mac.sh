@@ -28,8 +28,8 @@
 #   --approved          mac only: the approval list the user approved; an approval runs once
 #   --baseline          saves the results as the baseline of that environment (6.3 "基準の条件")
 #   --name-each-test    vm only: one xcodebuild per test (this Mac always does)
-#   --qualification     mac26|mac26-reply (vm26) or vm-ja (vm): only the U-30 probes of that stage (none are
-#                       written yet)
+#   --qualification     mac26|mac26-reply (vm26) or vm-ja (vm): only the U-30 probes of that stage
+#                       (MacQualificationProbeTests)
 #   --keep-vm-run       vm only: leave the VM's run folder (sources, DerivedData, result bundles) for a look
 #   --capi              vm and vm26 only: the C ABI's tests instead of the sample's and the library's (C ABI design
 #                       part 2, 12.1 and 12.5): MacLibraryCApiTests and MacLibraryCApiHostlessTests built and run

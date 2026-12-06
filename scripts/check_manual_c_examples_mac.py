@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Check the manual's macOS C examples against the C ABI they demonstrate.
 
-The manual's macOS chapters will document the C ABI in a "C ABI" section whose
-code blocks are plain C (macOS C ABI design part 2, 12.3). Until a page has
-one, this says SKIP and passes: there is nothing to check yet, and the checks
-below are ready for when there is. --require-examples makes that absence a
-failure. A heading that nearly reads "### C ABI" fails either way.
+The manual's macOS chapters document the C ABI in a "C ABI" section whose
+code blocks are plain C (macOS C ABI design part 2, 12.3; manual/1.15.0 is the
+first with them). A version whose pages have none, as before 1.15.0, says SKIP
+and passes; --require-examples makes that absence a failure. A heading that nearly reads "### C ABI" fails either way.
 
   headers    what the examples are checked against: the public headers under
              mac/MacLibraryCApi/include, or, while none of them is written

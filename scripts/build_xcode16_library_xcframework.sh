@@ -7,11 +7,11 @@ set -euo pipefail
 #   ./scripts/build_xcode16_library_xcframework.sh [--module <name>]... [--configuration <debug|release>] [--library-version <version>] [--output <path>]
 #
 # Examples:
-#   ./scripts/build_xcode16_library_xcframework.sh
-#   ./scripts/build_xcode16_library_xcframework.sh --configuration debug
-#   ./scripts/build_xcode16_library_xcframework.sh --library-version 1.1.0
-#   ./scripts/build_xcode16_library_xcframework.sh --configuration release --output dist/1.1.0/mac/mac-native-toolkit-1.1.0.xcframework
-#   ./scripts/build_xcode16_library_xcframework.sh -c debug -v 1.1.0 -o /tmp/NativeToolkit-debug.xcframework
+#   ./scripts/build_xcode16_library_xcframework.sh --library-version 2.0.0
+#   ./scripts/build_xcode16_library_xcframework.sh -c debug -v 2.0.0 -o /tmp/MacLibrary-debug.xcframework
+#
+# --library-version is required unless --output is given. The distributable of 1.15.0 (macOS 2.0.0, with the
+# C ABI MacLibraryCApi) is built by build_xcode26_library_xcframework.sh.
 #
 # The only module is MacLibrary. The 1.x Unity bridge UnityMacPlugin was removed in macOS 2.0.0
 # (artifact/topics/macos-c-abi, D-2 and D-22).

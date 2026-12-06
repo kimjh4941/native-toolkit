@@ -234,7 +234,7 @@ final class MockNotificationRepository: NotificationRepository {
 
 | プラットフォーム    | フレームワーク                      | 備考                   |
 | ------------------- | ----------------------------------- | ---------------------- |
-| iOS 18+ / macOS 15+ | Swift Testing (`@Test` / `#expect`) | XCTest は使わない（例外: XCUITest の UI テスト、C の関数を呼ぶ `ios/IosLibraryCApiTests`） |
+| iOS 18+ / macOS 15+ | Swift Testing (`@Test` / `#expect`) | XCTest は使わない（例外: XCUITest の UI テスト、C の関数を呼ぶ `ios/IosLibraryCApiTests` と `mac/MacLibraryCApiTests`・`mac/MacLibraryCApiHostlessTests`） |
 | Android             | JUnit 4 / 5 + MockK                 | プロジェクト設定に従う |
 | Windows             | xUnit / MSTest / NUnit              | プロジェクト設定に従う |
 

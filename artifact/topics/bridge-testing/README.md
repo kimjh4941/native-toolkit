@@ -12,6 +12,12 @@
 > このため、下の iOS の現状・図・優先度・DoD は当時の記録として残す。iOS の分はこのトピックでは閉じた。
 > macOS の Objective-C ブリッジ（`mac/UnityMacPlugin`）は残っていて、このトピックの対象として残る。
 
+> **2026-12-06 の追記（macOS）:** macOS の Objective-C ブリッジ（`mac/UnityMacPlugin`）も、macOS 2.0.0（製品 1.15.0）で
+> 削除した（`artifact/topics/macos-c-abi/` の段階 3）。境界は汎用の C ABI `MacLibraryCApi`（`ntk_*` の 104 関数）に
+> 置き換わり、`MacLibraryCApiTests`・`MacLibraryCApiHostlessTests`（VM で通常・ASan・TSan・Rosetta の x86_64）と
+> `MacLibraryCApiUITests` で確かめる。実行は `scripts/test_mac.sh --capi` と `--capi-ui`。これで全 OS のブリッジが
+> C ABI に置き換わり、このトピックの対象は残っていない。下の macOS の記述も当時の記録として残す。
+
 ## 何が問題か
 
 Unity から呼ばれる **Objective-C ブリッジ（`.m`）を通るテストが、iOS の 4 機能すべてに存在しない。**

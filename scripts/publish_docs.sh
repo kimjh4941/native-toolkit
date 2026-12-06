@@ -7,12 +7,12 @@ set -euo pipefail
 #   ./scripts/publish_docs.sh <version> [--skip-build] [--os <targets>]
 #
 # Examples:
-#   ./scripts/publish_docs.sh 1.3.0
-#   ./scripts/publish_docs.sh 1.3.0 --skip-build
-#   ./scripts/publish_docs.sh 1.3.0 --os android
-#   ./scripts/publish_docs.sh 1.3.0 --os ios
-#   ./scripts/publish_docs.sh 1.3.0 --os mac
-#   ./scripts/publish_docs.sh 1.3.0 --os all
+#   ./scripts/publish_docs.sh 1.15.0
+#   ./scripts/publish_docs.sh 1.15.0 --skip-build
+#   ./scripts/publish_docs.sh 1.15.0 --os android
+#   ./scripts/publish_docs.sh 1.15.0 --os ios
+#   ./scripts/publish_docs.sh 1.15.0 --os mac
+#   ./scripts/publish_docs.sh 1.15.0 --os all
 
 usage() {
   cat <<'USAGE'
@@ -39,9 +39,9 @@ Optional OS-scoped build:
                    This option affects build step only; copy step still stages all existing outputs.
 
 Examples:
-  ./scripts/publish_docs.sh 1.0.0 --os android
-  ./scripts/publish_docs.sh 1.0.0 --os ios,mac
-  ./scripts/publish_docs.sh 1.0.0 --os all
+  ./scripts/publish_docs.sh 1.15.0 --os android
+  ./scripts/publish_docs.sh 1.15.0 --os ios,mac
+  ./scripts/publish_docs.sh 1.15.0 --os all
 
 Manual source is expected at:
   manual/<version>/

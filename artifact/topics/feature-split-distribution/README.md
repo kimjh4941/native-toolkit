@@ -37,5 +37,5 @@
 - 測る: OS ごとに、全部入りと 1 機能だけのアプリの大きさの差（Android は APK / AAB の `lib/` と dex、依存のライブラリ）
 - Android: 複数の `.so` のときの `JNI_OnLoad` と初期化の状態の持ち方、Prefab の複数のモジュール、R8 の keep の規則を機能ごとに分けること、Maven の依存の向き（機能 → core）
 - Windows: C ABI を機能ごとの DLL に分けるか、C++ の静的ライブラリと同じく利用者のリンクで落とす形にするか。NuGet のパッケージの分け方
-- iOS / macOS: 動的な framework を機能ごとに分けるか、静的な framework にして利用者のリンカーに落とさせるか。Unity の橋渡しの成果物の扱い
+- iOS / macOS: 動的な framework を機能ごとに分けるか、静的な framework にして利用者のリンカーに落とさせるか。Swift の API と C ABI の 2 つの成果物をどう分けるか（2026-12-06 の追記: Unity の橋渡しの成果物は、iOS 2.0.0・macOS 2.0.0 で無くなった）
 - Unity（`unity-native-plugin`）: 機能ごとの成果物を、Unity のパッケージの側でどう選ばせるか
