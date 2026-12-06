@@ -57,3 +57,4 @@
 ## 確かめないと決めたもの
 
 - Developer ID での署名と公証（Apple Developer Program の登録が要る。D-18）。署名し直しは開発用の証明書と ad-hoc で確かめる
+- 2026-12-06 の追記: ほかに確かめなかったもの（MM-1 の複数の画面と別の Space、HC1・HC3・HC5〜HC7 の人の確認、Flutter・Rust・Godot など）と、26 の VM を 26.6.2 のまま出すこと（43 行目の「26 の最新」は 26.7.3 ではない）は、終わりの記録 `results/2026-12-06-macos-c-abi-closing.md` の 3 章

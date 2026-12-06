@@ -605,6 +605,8 @@ macOS 라이브러리는 두 개의 XCFramework로 배포합니다.
 
 Unity에서 사용하는 경우는 `unity-native-plugin` 저장소를 참조해 주세요.
 
+이 라이브러리는 Swift(샘플 앱), C 및 Objective-C 시험용 앱, `unity-native-plugin`을 통한 Unity에서 호출하여 확인했습니다. Flutter, Rust, Godot 등 다른 환경에서는 확인하지 않았습니다.
+
 ##### 코드 서명과 Library Validation
 
 Hardened Runtime이 켜져 있으면 Library Validation에 의해 앱은 Apple 또는 앱 자신의 Team이 서명한 프레임워크만 로드할 수 있습니다. 두 프레임워크가 로드되는지는 앱에 어떤 서명이 있는지에 따라 정해집니다.

@@ -605,6 +605,8 @@ Steps:
 
 For Unity, see the `unity-native-plugin` repository.
 
+The library was checked from Swift (the sample app), from C and Objective-C test apps, and from Unity through `unity-native-plugin`. Flutter, Rust, Godot and other environments were not tested.
+
 ##### Code signing and Library Validation
 
 With the Hardened Runtime on, Library Validation lets the app load only frameworks signed by Apple or by the app's own Team. Which signature the app has decides whether the two frameworks load:
