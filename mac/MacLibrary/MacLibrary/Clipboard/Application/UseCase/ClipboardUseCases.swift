@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardUseCases")
 
 /// Every clipboard use case, assembled once and handed to the manager.
 ///
@@ -13,44 +16,43 @@ import Foundation
 @MainActor
 public struct ClipboardUseCases {
 
-    private let TAG = "ClipboardUseCases"
 
     // MARK: Content
 
-    /// OP-01. Replaces the pasteboard contents.
+    /// Replaces the pasteboard contents.
     public let copy: CopyContentUseCase
-    /// OP-02. Adds items to a pasteboard this app still owns.
+    /// Adds items to a pasteboard this app still owns.
     public let append: AppendContentUseCase
-    /// OP-03. Reads every item and representation.
+    /// Reads every item and representation.
     public let read: ReadContentUseCase
-    /// OP-04. Reads the bytes for one type identifier.
+    /// Reads the bytes for one type identifier.
     public let readData: ReadDataUseCase
-    /// OP-05. Describes the types present without reading any payload.
+    /// Describes the types present without reading any payload.
     public let snapshot: GetSnapshotUseCase
-    /// OP-06. Empties the pasteboard.
+    /// Empties the pasteboard.
     public let clear: ClearClipboardUseCase
 
     // MARK: Pasteboard lifetime
 
-    /// OP-07. Creates or fetches a pasteboard.
+    /// Creates or fetches a pasteboard.
     public let createPasteboard: CreatePasteboardUseCase
-    /// OP-08. Releases a pasteboard's server side resources.
+    /// Releases a pasteboard's server side resources.
     public let removePasteboard: RemovePasteboardUseCase
 
     // MARK: Detection
 
-    /// OP-09. Reports which patterns the pasteboard matches.
+    /// Reports which patterns the pasteboard matches.
     public let detectPatterns: DetectPatternsUseCase
-    /// OP-10. Reads the matched values themselves.
+    /// Reads the matched values themselves.
     public let detectValues: DetectValuesUseCase
-    /// OP-11. Reads limited metadata.
+    /// Reads limited metadata.
     public let detectMetadata: DetectMetadataUseCase
-    /// OP-12. Current pasteboard access behaviour.
+    /// Current pasteboard access behaviour.
     public let accessBehavior: GetAccessBehaviorUseCase
 
     // MARK: Observation
 
-    /// OP-15. One-shot change check for returning to the foreground.
+    /// One-shot change check for returning to the foreground.
     public let checkForegroundChange: CheckForegroundChangeUseCase
     /// Internal. Current change count, for the change monitor.
     public let changeCount: GetChangeCountUseCase
@@ -59,13 +61,17 @@ public struct ClipboardUseCases {
 
     /// Builds every use case from the three ports.
     ///
-    /// - Parameter limits: Size thresholds for the content validator. Injectable so tests can
-    ///   use small values without allocating large payloads.
+    /// - Parameters:
+    ///   - repository: The pasteboard port every use case reads and writes through.
+    ///   - registry: The port that owns the system objects a copy registers (lazy data providers).
+    ///   - typeValidator: The port that validates and compares uniform type identifiers.
+    ///   - limits: Size thresholds for the content validator. Injectable so tests can use small
+    ///     values without allocating large payloads.
     public init(repository: any ClipboardRepository,
                 registry: any ClipboardPromiseRegistry,
                 typeValidator: any ClipboardTypeIdentifierValidating,
                 limits: ClipboardLimits = .default) {
-        Log.d("ClipboardUseCases", "[init] limits: \(limits.maxTotalBytes)")
+        logger.debug("[init] limits: \(limits.maxTotalBytes, privacy: .public)")
         let validator = ClipboardContentValidator(limits: limits, typeValidator: typeValidator)
         let tracker = ClipboardChangeTracker()
 

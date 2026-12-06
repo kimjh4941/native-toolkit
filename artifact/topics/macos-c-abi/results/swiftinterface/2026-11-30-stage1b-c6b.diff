@@ -1,0 +1,10 @@
+--- MacLibrary-after-1b-c6.swiftinterface	2026-11-29 22:03:31
++++ MacLibrary-after-1b-c6b.swiftinterface	2026-11-29 22:42:34
+@@ -1142,7 +1142,6 @@
+   case invalidItem
+   case notForeground
+   case noPresenter
+-  case cancelledBySystem
+   public var errorCode: Swift.Int {
+     get
+   }

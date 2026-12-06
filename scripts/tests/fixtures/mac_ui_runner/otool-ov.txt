@@ -1,0 +1,2284 @@
+<build-for-testing>/dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app/Contents/PlugIns/MacLibraryExampleUITests.xctest/Contents/MacOS/MacLibraryExampleUITests:
+Contents of (__DATA_CONST,__objc_classlist) section
+0000000000153bb0 0x157ad8 _$s24MacLibraryExampleUITests15LegacySampleAppCN
+    isa        0x157a98 _$s24MacLibraryExampleUITests15LegacySampleAppCMm
+    superclass 0x0 _OBJC_CLASS_$__TtCs12_SwiftObject
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154092 Swift class
+        flags          0x80
+        instanceStart  16
+        instanceSize   32
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1356a0 _TtC24MacLibraryExampleUITests15LegacySampleApp
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x154048 __IVARS__TtC24MacLibraryExampleUITests15LegacySampleApp
+            entsize   32
+            count     2
+            offset    0x125c08 _$s24MacLibraryExampleUITests15LegacySampleAppC6sampleAA0fG0CvpWvd 16
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x125c10 _$s24MacLibraryExampleUITests15LegacySampleAppC3app33_4C38AC564BB5637190012E57394D0DA3LLSo15XCUIApplicationCvpWvd 24
+            name      0x135b5b app
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$__TtCs12_SwiftObject
+    superclass 0x0 _OBJC_METACLASS_$__TtCs12_SwiftObject
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154000 __METACLASS_DATA__TtC24MacLibraryExampleUITests15LegacySampleApp
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1356a0 _TtC24MacLibraryExampleUITests15LegacySampleApp
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153bb8 0x158368 _$s24MacLibraryExampleUITests9SampleAppCN
+    isa        0x158320 _$s24MacLibraryExampleUITests9SampleAppCMm
+    superclass 0x0 _OBJC_CLASS_$__TtCs12_SwiftObject
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155df2 Swift class
+        flags          0xc0
+        instanceStart  16
+        instanceSize   32
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135700 _TtC24MacLibraryExampleUITests9SampleApp
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x154560 __IVARS__TtC24MacLibraryExampleUITests9SampleApp
+            entsize   32
+            count     3
+            offset    0x127658 _$s24MacLibraryExampleUITests9SampleAppC3app33_CE181F15E9F3543A6F00EDC223324435LLSo15XCUIApplicationCvpWvd 16
+            name      0x135b5b app
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x127660 _$s24MacLibraryExampleUITests9SampleAppC7sessionAA13UITestSessionCvpWvd 24
+            name      0x135dbe session
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158fb8 _$s24MacLibraryExampleUITests9SampleAppC11lastClickAt10Foundation4DateVSgvpWvd
+            name      0x1361d9 lastClickAt
+            type      0x138ac2 
+            alignment 0
+            size      0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$__TtCs12_SwiftObject
+    superclass 0x0 _OBJC_METACLASS_$__TtCs12_SwiftObject
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154518 __METACLASS_DATA__TtC24MacLibraryExampleUITests9SampleApp
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135700 _TtC24MacLibraryExampleUITests9SampleApp
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153bc0 0x1585a0 _$s24MacLibraryExampleUITests13UITestSessionCN
+    isa        0x158560 _$s24MacLibraryExampleUITests13UITestSessionCMm
+    superclass 0x0 _OBJC_CLASS_$__TtCs12_SwiftObject
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x15494a Swift class
+        flags          0x80
+        instanceStart  16
+        instanceSize   80
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135730 _TtC24MacLibraryExampleUITests13UITestSession
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x154880 __IVARS__TtC24MacLibraryExampleUITests13UITestSession
+            entsize   32
+            count     6
+            offset    0x127d38 _$s24MacLibraryExampleUITests13UITestSessionC4hostAA8TestHostOvpWvd 16
+            name      0x13607d host
+            type      0x138ac2 
+            alignment 0
+            size      1
+            offset    0x127d40 _$s24MacLibraryExampleUITests13UITestSessionC7testKeySSvpWvd 24
+            name      0x135c32 testKey
+            type      0x138ac2 
+            alignment 3
+            size      16
+            offset    0x127d48 _$s24MacLibraryExampleUITests13UITestSessionC12interruptionAC16InterruptionMarkOvpWvd 40
+            name      0x13612a interruption
+            type      0x138ac2 
+            alignment 0
+            size      1
+            offset    0x127d50 _$s24MacLibraryExampleUITests13UITestSessionC18interruptionDetailSSvpWvd 48
+            name      0x136140 interruptionDetail
+            type      0x138ac2 
+            alignment 3
+            size      16
+            offset    0x127d58 _$s24MacLibraryExampleUITests13UITestSessionC18monitorInvocationsSivpWvd 64
+            name      0x136260 monitorInvocations
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x127d60 _$s24MacLibraryExampleUITests13UITestSessionC14pressedButtonsSaySSGvpWvd 72
+            name      0x1363b3 pressedButtons
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$__TtCs12_SwiftObject
+    superclass 0x0 _OBJC_METACLASS_$__TtCs12_SwiftObject
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154838 __METACLASS_DATA__TtC24MacLibraryExampleUITests13UITestSession
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135730 _TtC24MacLibraryExampleUITests13UITestSession
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153bc8 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    isa        0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    superclass 0x0 _OBJC_CLASS_$_XCTestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155e42 Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  8
+        instanceSize   32
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135760 _TtC24MacLibraryExampleUITests16SampleUITestCase
+        baseMethods    0x124ee0 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests16SampleUITestCase
+            entsize 12 (relative)
+            count   14
+            name    0x309e0 (0x1558c8)
+            types   0x13b9a (0x138a86) B16@0:8
+            imp     0xfff4870c (0x6d5fc) _$s24MacLibraryExampleUITests16SampleUITestCaseC10gatePassedSbvgTo
+            name    0x309dc (0x1558d0)
+            types   0x13bf5 (0x138aed) v20@0:8B16
+            imp     0xfff487c8 (0x6d6c4) _$s24MacLibraryExampleUITests16SampleUITestCaseC10gatePassedSbvsTo
+            name    0x30680 (0x155580)
+            types   0x13bf4 (0x138af8) v16@0:8
+            imp     0xfff48ce4 (0x6dbec) _$s24MacLibraryExampleUITests16SampleUITestCaseC5setUpyyFTo
+            name    0x3067c (0x155588)
+            types   0x13bf0 (0x138b00) v24@0:8@?16
+            imp     0xfff48eac (0x6ddc0) _$s24MacLibraryExampleUITests16SampleUITestCaseC5setUp10completionyys5Error_pSgc_tFTo
+            name    0x30678 (0x155590)
+            types   0x13bdc (0x138af8) v16@0:8
+            imp     0xfff49038 (0x6df58) _$s24MacLibraryExampleUITests16SampleUITestCaseC8tearDownyyFTo
+            name    0x30674 (0x155598)
+            types   0x13bd8 (0x138b00) v24@0:8@?16
+            imp     0xfff49164 (0x6e090) _$s24MacLibraryExampleUITests16SampleUITestCaseC8tearDown10completionyys5Error_pSgc_tFTo
+            name    0x309a8 (0x1558d8)
+            types   0x13c4c (0x138b80) B24@0:8^@16
+            imp     0xfff4a778 (0x6f6b0) _$s24MacLibraryExampleUITests16SampleUITestCaseC14setUpWithErroryyKFTo
+            name    0x309a4 (0x1558e0)
+            types   0x13c40 (0x138b80) B24@0:8^@16
+            imp     0xfff4ab2c (0x6fa70) _$s24MacLibraryExampleUITests16SampleUITestCaseC17tearDownWithErroryyKFTo
+            name    0x309a0 (0x1558e8)
+            types   0x13c34 (0x138b80) B24@0:8^@16
+            imp     0xfff4ac54 (0x6fba4) _$s24MacLibraryExampleUITests16SampleUITestCaseC14setUpAfterGateyyKFTo
+            name    0x3099c (0x1558f0)
+            types   0x13c28 (0x138b80) B24@0:8^@16
+            imp     0xfff4ad7c (0x6fcd8) _$s24MacLibraryExampleUITests16SampleUITestCaseC17tearDownAfterGateyyKFTo
+            name    0x30778 (0x1556d8)
+            types   0x13bb4 (0x138b18) @24@0:8@16
+            imp     0xfff4db84 (0x72aec) _$s24MacLibraryExampleUITests16SampleUITestCaseC10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x3077c (0x1556e8)
+            types   0x13bb3 (0x138b23) @24@0:8:16
+            imp     0xfff4dca8 (0x72c1c) _$s24MacLibraryExampleUITests16SampleUITestCaseC8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30750 (0x1556c8)
+            types   0x13bb2 (0x138b2e) @16@0:8
+            imp     0xfff4dd98 (0x72d18) _$s24MacLibraryExampleUITests16SampleUITestCaseCACycfcTo
+            name    0x30974 (0x1558f8)
+            types   0x13b70 (0x138af8) v16@0:8
+            imp     0xfff4ddf4 (0x72d80) _$s24MacLibraryExampleUITests16SampleUITestCaseCfETo
+        baseProtocols  0x0
+        ivars          0x1549f0 __IVARS__TtC24MacLibraryExampleUITests16SampleUITestCase
+            entsize   32
+            count     3
+            offset    0x1584f0 _$s24MacLibraryExampleUITests16SampleUITestCaseC10gatePassedSbvpWvd 8
+            name      0x136039 gatePassed
+            type      0x138b36 B
+            alignment 0
+            size      1
+            offset    0x1584f8 _$s24MacLibraryExampleUITests16SampleUITestCaseC11testSession33_A6004B6F47D02AB195F74169C2FA705DLLAA0fI0CSgvpWvd 16
+            name      0x137f7e testSession
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158500 _$s24MacLibraryExampleUITests16SampleUITestCaseC08launchedE033_A6004B6F47D02AB195F74169C2FA705DLLAA0E3AppCSgvpWvd 24
+            name      0x13620a launchedSample
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x154a58 __PROPERTIES__TtC24MacLibraryExampleUITests16SampleUITestCase
+            entsize    16
+            count      1
+            name       0x136039 gatePassed
+            attributes 0x135da0 TB,N,VgatePassed
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x0 _OBJC_METACLASS_$_XCTestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1549a8 __METACLASS_DATA__TtC24MacLibraryExampleUITests16SampleUITestCase
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135760 _TtC24MacLibraryExampleUITests16SampleUITestCase
+        baseMethods    0x124b58 __CLASS_METHODS__TtC24MacLibraryExampleUITests16SampleUITestCase
+            entsize 12 (relative)
+            count   3
+            name    0x30da0 (0x155900)
+            types   0x13f2a (0x138a8e) q16@0:8
+            imp     0xfff489e8 (0x6d550) _$s24MacLibraryExampleUITests16SampleUITestCaseC14osMajorVersionSivgZTo
+            name    0x30d9c (0x155908)
+            types   0x13f5b (0x138acb) @32@0:8@16^@24
+            imp     0xfff4cc54 (0x717c8) _$s24MacLibraryExampleUITests16SampleUITestCaseC17normalizedTestKey8fromNameS2S_tKFZTo
+            name    0x30d98 (0x155910)
+            types   0x13f5e (0x138ada) B24@0:8@16
+            imp     0xfff4d028 (0x71ba8) _$s24MacLibraryExampleUITests16SampleUITestCaseC15isWellFormedKeyySbSSFZTo
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x154990 __CLASS_PROPERTIES__TtC24MacLibraryExampleUITests16SampleUITestCase
+            entsize    16
+            count      1
+            name       0x136352 osMajorVersion
+            attributes 0x135be2 Tq,N,R
+0000000000153bd0 0x156048 _$s24MacLibraryExampleUITests014ClipboardPasteD0CN
+    isa        0x1586f8 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests21ClipboardPasteUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155fea Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   64
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1357a0 _TtC24MacLibraryExampleUITests21ClipboardPasteUITests
+        baseMethods    0x1252d0 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests21ClipboardPasteUITests
+            entsize 12 (relative)
+            count   7
+            name    0x30610 (0x1558e8)
+            types   0x138a4 (0x138b80) B24@0:8^@16
+            imp     0xfff57a88 (0x7cd68) _$s24MacLibraryExampleUITests014ClipboardPasteD0C14setUpAfterGateyyKFTo
+            name    0x3060c (0x1558f0)
+            types   0x13898 (0x138b80) B24@0:8^@16
+            imp     0xfff57c04 (0x7cef0) _$s24MacLibraryExampleUITests014ClipboardPasteD0C17tearDownAfterGateyyKFTo
+            name    0x30628 (0x155918)
+            types   0x1388c (0x138b80) B24@0:8^@16
+            imp     0xfff58724 (0x7da1c) _$s24MacLibraryExampleUITests014ClipboardPasteD0C44testCB1_pasteButtonPastesWithoutConfirmationyyKFTo
+            name    0x303dc (0x1556d8)
+            types   0x13818 (0x138b18) @24@0:8@16
+            imp     0xfff5895c (0x7dc60) _$s24MacLibraryExampleUITests014ClipboardPasteD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x303e0 (0x1556e8)
+            types   0x13817 (0x138b23) @24@0:8:16
+            imp     0xfff58a8c (0x7dd9c) _$s24MacLibraryExampleUITests014ClipboardPasteD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x303b4 (0x1556c8)
+            types   0x13816 (0x138b2e) @16@0:8
+            imp     0xfff58b84 (0x7dea0) _$s24MacLibraryExampleUITests014ClipboardPasteD0CACycfcTo
+            name    0x305d8 (0x1558f8)
+            types   0x137d4 (0x138af8) v16@0:8
+            imp     0xfff58c80 (0x7dfa8) _$s24MacLibraryExampleUITests014ClipboardPasteD0CfETo
+        baseProtocols  0x0
+        ivars          0x154d60 __IVARS__TtC24MacLibraryExampleUITests21ClipboardPasteUITests
+            entsize   32
+            count     4
+            offset    0x1586d8 _$s24MacLibraryExampleUITests014ClipboardPasteD0C6sample33_DE73500E63420E326F985F96489669DBLLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x1586e0 _$s24MacLibraryExampleUITests014ClipboardPasteD0C9clipboard33_DE73500E63420E326F985F96489669DBLLAA0E5TokenVSgvpWvd 40
+            name      0x135f1d clipboard
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x1586e8 _$s24MacLibraryExampleUITests014ClipboardPasteD0C10pasteboard33_DE73500E63420E326F985F96489669DBLLAA16RunnerPasteboardVSgvpWvd 48
+            name      0x136361 pasteboard
+            type      0x0 __objc_empty_cache
+            alignment 3
+            size      8
+            offset    0x1586f0 _$s24MacLibraryExampleUITests014ClipboardPasteD0C7written33_DE73500E63420E326F985F96489669DBLLSivpWvd 56
+            name      0x135cfe written
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154d18 __METACLASS_DATA__TtC24MacLibraryExampleUITests21ClipboardPasteUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1357a0 _TtC24MacLibraryExampleUITests21ClipboardPasteUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153bd8 0x156210 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests23ClipboardPrivacyUITests
+    isa        0x158758 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests23ClipboardPrivacyUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1561b2 Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   88
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1357e0 _TtC24MacLibraryExampleUITests23ClipboardPrivacyUITests
+        baseMethods    0x125330 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests23ClipboardPrivacyUITests
+            entsize 12 (relative)
+            count   11
+            name    0x305b0 (0x1558e8)
+            types   0x13844 (0x138b80) B24@0:8^@16
+            imp     0xfff5a864 (0x7fba4) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C14setUpAfterGateyyKFTo
+            name    0x305ac (0x1558f0)
+            types   0x13838 (0x138b80) B24@0:8^@16
+            imp     0xfff5aa24 (0x7fd70) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C17tearDownAfterGateyyKFTo
+            name    0x305d0 (0x155920)
+            types   0x1382c (0x138b80) B24@0:8^@16
+            imp     0xfff5b9d4 (0x80d2c) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C29testCB2_pasteButtonAllowPasteyyKFTo
+            name    0x305cc (0x155928)
+            types   0x13820 (0x138b80) B24@0:8^@16
+            imp     0xfff5c0b0 (0x81414) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C33testCB3_pasteButtonDontAllowPasteyyKFTo
+            name    0x305c8 (0x155930)
+            types   0x13814 (0x138b80) B24@0:8^@16
+            imp     0xfff5c7c8 (0x81b38) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C26testCB4_readDontAllowPasteyyKFTo
+            name    0x305c4 (0x155938)
+            types   0x13808 (0x138b80) B24@0:8^@16
+            imp     0xfff5d430 (0x827ac) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C35testCB5_readAllowPasteThenReadAgainyyKFTo
+            name    0x305c0 (0x155940)
+            types   0x137fc (0x138b80) B24@0:8^@16
+            imp     0xfff5e7dc (0x83b64) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C44testCB6_accessBehaviorAndDetectionAskNothingyyKFTo
+            name    0x3034c (0x1556d8)
+            types   0x13788 (0x138b18) @24@0:8@16
+            imp     0xfff5edb0 (0x84144) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x30350 (0x1556e8)
+            types   0x13787 (0x138b23) @24@0:8:16
+            imp     0xfff5ef3c (0x842dc) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30324 (0x1556c8)
+            types   0x13786 (0x138b2e) @16@0:8
+            imp     0xfff5f08c (0x84438) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0CACycfcTo
+            name    0x30548 (0x1558f8)
+            types   0x13744 (0x138af8) v16@0:8
+            imp     0xfff5f180 (0x84538) _$s24MacLibraryExampleUITests016ClipboardPrivacyD0CfETo
+        baseProtocols  0x0
+        ivars          0x154e30 __IVARS__TtC24MacLibraryExampleUITests23ClipboardPrivacyUITests
+            entsize   32
+            count     6
+            offset    0x158720 _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C6sample33_9B3E9EB824E05A59A1CAD3D418BBE497LLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158728 _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C9clipboard33_9B3E9EB824E05A59A1CAD3D418BBE497LLAA0E5TokenVSgvpWvd 40
+            name      0x135f1d clipboard
+            type      0x0 _OBJC_METACLASS_$_NSObject
+            alignment 3
+            size      8
+            offset    0x158730 _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C6prompt33_9B3E9EB824E05A59A1CAD3D418BBE497LLAA0F6PromptVSgvpWvd 48
+            name      0x1363e0 prompt
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158738 _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C10pasteboard33_9B3E9EB824E05A59A1CAD3D418BBE497LLAA16RunnerPasteboardVSgvpWvd 56
+            name      0x136361 pasteboard
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158740 _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C11writtenText33_9B3E9EB824E05A59A1CAD3D418BBE497LLSSvpWvd 64
+            name      0x138311 writtenText
+            type      0x138ac2 
+            alignment 3
+            size      16
+            offset    0x158748 _$s24MacLibraryExampleUITests016ClipboardPrivacyD0C7written33_9B3E9EB824E05A59A1CAD3D418BBE497LLSivpWvd 80
+            name      0x135cfe written
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154de8 __METACLASS_DATA__TtC24MacLibraryExampleUITests23ClipboardPrivacyUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1357e0 _TtC24MacLibraryExampleUITests23ClipboardPrivacyUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153be0 0x1563e8 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+    isa        0x1587d0 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x15638a Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   48
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135820 _TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+        baseMethods    0x125458 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+            entsize 12 (relative)
+            count   16
+            name    0x30488 (0x1558e8)
+            types   0x1371c (0x138b80) B24@0:8^@16
+            imp     0xfff5f3b4 (0x8481c) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C14setUpAfterGateyyKFTo
+            name    0x304dc (0x155948)
+            types   0x13710 (0x138b80) B24@0:8^@16
+            imp     0xfff61e48 (0x872bc) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C29testEveryButtonReportsAResultyyKFTo
+            name    0x304d8 (0x155950)
+            types   0x13704 (0x138b80) B24@0:8^@16
+            imp     0xfff62930 (0x87db0) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C49testAnExpectationThatDoesNotHoldIsShownAsAFailureyyKFTo
+            name    0x304d4 (0x155958)
+            types   0x136f8 (0x138b80) B24@0:8^@16
+            imp     0xfff63a14 (0x88ea0) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C027testTheScopeArgumentFollowsI6PickeryyKFTo
+            name    0x304d0 (0x155960)
+            types   0x136ec (0x138b80) B24@0:8^@16
+            imp     0xfff64440 (0x898d8) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C47testAnOrdinaryFailureIsRecordedInTheReachedListyyKFTo
+            name    0x304cc (0x155968)
+            types   0x136e0 (0x138b80) B24@0:8^@16
+            imp     0xfff6497c (0x89e20) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C49testCreatingANamedPasteboardAgainKeepsItsContentsyyKFTo
+            name    0x304c8 (0x155970)
+            types   0x136d4 (0x138b80) B24@0:8^@16
+            imp     0xfff64e20 (0x8a2d0) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C56testCreatingAUniquePasteboardAgainReleasesThePreviousOneyyKFTo
+            name    0x304c4 (0x155978)
+            types   0x136c8 (0x138b80) B24@0:8^@16
+            imp     0xfff65d80 (0x8b23c) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C55testANamedPasteboardGoesFromCreationThroughUseToRemovalyyKFTo
+            name    0x304c0 (0x155980)
+            types   0x136bc (0x138b80) B24@0:8^@16
+            imp     0xfff6653c (0x8ba04) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C56testAUniquePasteboardGoesFromCreationThroughUseToRemovalyyKFTo
+            name    0x304bc (0x155988)
+            types   0x136b0 (0x138b80) B24@0:8^@16
+            imp     0xfff66df8 (0x8c2cc) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C029testAppendFollowsTheOwnershipK12CopyReturnedyyKFTo
+            name    0x304b8 (0x155990)
+            types   0x136a4 (0x138b80) B24@0:8^@16
+            imp     0xfff6787c (0x8cd5c) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C39testObservationStopsWhenTheScreenIsLeftyyKFTo
+            name    0x304b4 (0x155998)
+            types   0x13698 (0x138b80) B24@0:8^@16
+            imp     0xfff687e4 (0x8dcd0) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C43testACallerSuppliedPasteboardNameIsNotShownyyKFTo
+            name    0x301e8 (0x1556d8)
+            types   0x13624 (0x138b18) @24@0:8@16
+            imp     0xfff6a14c (0x8f644) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x301ec (0x1556e8)
+            types   0x13623 (0x138b23) @24@0:8:16
+            imp     0xfff6a25c (0x8f760) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x301c0 (0x1556c8)
+            types   0x13622 (0x138b2e) @16@0:8
+            imp     0xfff6a334 (0x8f844) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0CACycfcTo
+            name    0x303e4 (0x1558f8)
+            types   0x135e0 (0x138af8) v16@0:8
+            imp     0xfff6a3d0 (0x8f8ec) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0CfETo
+        baseProtocols  0x0
+        ivars          0x154f40 __IVARS__TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+            entsize   32
+            count     2
+            offset    0x158780 _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C6sample33_73DCFB06011F39520366B778DFC58885LLAA0F3AppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158788 _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C9clipboard33_73DCFB06011F39520366B778DFC58885LLAA0E5TokenVSgvpWvd 40
+            name      0x0 _OBJC_METACLASS_$_NSObject
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154ef8 __METACLASS_DATA__TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135820 _TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+        baseMethods    0x124b88 __CLASS_METHODS__TtC24MacLibraryExampleUITests26ClipboardSampleViewUITests
+            entsize 12 (relative)
+            count   4
+            name    0x30e10 (0x1559a0)
+            types   0x13fcc (0x138b60) B48@0:8@16q24q32@40
+            imp     0xfff619f8 (0x86590) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C19isResultOfThisClick4text8sequence6before9expectingSbSS_S2iSStFZTo
+            name    0x30e0c (0x1559a8)
+            types   0x13fd4 (0x138b74) @24@0:8^@16
+            imp     0xfff6983c (0x8e3e0) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C06sampleG6SourceSSyKFZTo
+            name    0x30e08 (0x1559b0)
+            types   0x13fc8 (0x138b74) @24@0:8^@16
+            imp     0xfff6a614 (0x8f1c4) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C11buttonNamesSaySSGyKFZTo
+            name    0x30e04 (0x1559b8)
+            types   0x13fbc (0x138b74) @24@0:8^@16
+            imp     0xfff6a864 (0x8f420) _$s24MacLibraryExampleUITests019ClipboardSampleViewD0C12buttonLabelsSaySSGyKFZTo
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153be8 0x1565a0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests28ClipboardSampleWaitRuleTests
+    isa        0x158818 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests28ClipboardSampleWaitRuleTests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x156542 Swift class
+        flags          0x80
+        instanceStart  32
+        instanceSize   32
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135860 _TtC24MacLibraryExampleUITests28ClipboardSampleWaitRuleTests
+        baseMethods    0x125630 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests28ClipboardSampleWaitRuleTests
+            entsize 12 (relative)
+            count   9
+            name    0x30388 (0x1559c0)
+            types   0x134bc (0x138af8) v16@0:8
+            imp     0xfff6a608 (0x8fc48) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC46testTheSameTextFromAnEarlierClickIsNotAcceptedyyFTo
+            name    0x30384 (0x1559c8)
+            types   0x134b0 (0x138af8) v16@0:8
+            imp     0xfff6a778 (0x8fdc4) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC41testAResultFromAnotherButtonIsNotAcceptedyyFTo
+            name    0x30380 (0x1559d0)
+            types   0x134a4 (0x138af8) v16@0:8
+            imp     0xfff6a8e8 (0x8ff40) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC34testTheResultOfThisClickIsAcceptedyyFTo
+            name    0x3037c (0x1559d8)
+            types   0x13520 (0x138b80) B24@0:8^@16
+            imp     0xfff6b4e8 (0x90b4c) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC51testALongerButtonNameDoesNotStandInForTheShorterOneyyKFTo
+            name    0x30378 (0x1559e0)
+            types   0x1348c (0x138af8) v16@0:8
+            imp     0xfff6b72c (0x90d9c) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC38testADetailWordDoesNotStandInForALabelyyFTo
+            name    0x30374 (0x1559e8)
+            types   0x13480 (0x138af8) v16@0:8
+            imp     0xfff6b89c (0x90f18) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC38testARepeatWithIdenticalTextIsAcceptedyyFTo
+            name    0x30058 (0x1556d8)
+            types   0x13494 (0x138b18) @24@0:8@16
+            imp     0xfff6b9bc (0x91044) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x3005c (0x1556e8)
+            types   0x13493 (0x138b23) @24@0:8:16
+            imp     0xfff6baa8 (0x9113c) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsC8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30030 (0x1556c8)
+            types   0x13492 (0x138b2e) @16@0:8
+            imp     0xfff6bb5c (0x911fc) _$s24MacLibraryExampleUITests28ClipboardSampleWaitRuleTestsCACycfcTo
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154f88 __METACLASS_DATA__TtC24MacLibraryExampleUITests28ClipboardSampleWaitRuleTests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135860 _TtC24MacLibraryExampleUITests28ClipboardSampleWaitRuleTests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153bf0 0x156748 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests13DialogUITests
+    isa        0x1588d8 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests13DialogUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1566ea Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1358a0 _TtC24MacLibraryExampleUITests13DialogUITests
+        baseMethods    0x124d00 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests13DialogUITests
+            entsize 12 (relative)
+            count   27
+            name    0x30be0 (0x1558e8)
+            types   0x13e74 (0x138b80) B24@0:8^@16
+            imp     0xfff6ccf8 (0x91a08) _$s24MacLibraryExampleUITests06DialogD0C14setUpAfterGateyyKFTo
+            name    0x30bdc (0x1558f0)
+            types   0x13e68 (0x138b80) B24@0:8^@16
+            imp     0xfff6ce74 (0x91b90) _$s24MacLibraryExampleUITests06DialogD0C17tearDownAfterGateyyKFTo
+            name    0x30cd0 (0x1559f0)
+            types   0x13e5c (0x138b80) B24@0:8^@16
+            imp     0xfff6e250 (0x92f78) _$s24MacLibraryExampleUITests06DialogD0C011testD1_showE2OKyyKFTo
+            name    0x30ccc (0x1559f8)
+            types   0x13e50 (0x138b80) B24@0:8^@16
+            imp     0xfff6e8a4 (0x935d8) _$s24MacLibraryExampleUITests06DialogD0C011testD2_showE6CancelyyKFTo
+            name    0x30cc8 (0x155a00)
+            types   0x13e44 (0x138b80) B24@0:8^@16
+            imp     0xfff6ea50 (0x93790) _$s24MacLibraryExampleUITests06DialogD0C011testD3_showE6DeleteyyKFTo
+            name    0x30cc4 (0x155a08)
+            types   0x13e38 (0x138b80) B24@0:8^@16
+            imp     0xfff6f408 (0x94154) _$s24MacLibraryExampleUITests06DialogD0C011testD4_showE18SuppressionCheckedyyKFTo
+            name    0x30cc0 (0x155a10)
+            types   0x13e2c (0x138b80) B24@0:8^@16
+            imp     0xfff709ec (0x95744) _$s24MacLibraryExampleUITests06DialogD0C011testD5_showE10HelpThenOKyyKFTo
+            name    0x30cbc (0x155a18)
+            types   0x13e20 (0x138b80) B24@0:8^@16
+            imp     0xfff71398 (0x960fc) _$s24MacLibraryExampleUITests06DialogD0C011testD6_showE4KeysyyKFTo
+            name    0x30cb8 (0x155a20)
+            types   0x13e14 (0x138b80) B24@0:8^@16
+            imp     0xfff71c24 (0x96994) _$s24MacLibraryExampleUITests06DialogD0C015testD7_showFileE6CancelyyKFTo
+            name    0x30cb4 (0x155a28)
+            types   0x13e08 (0x138b80) B24@0:8^@16
+            imp     0xfff7245c (0x971d8) _$s24MacLibraryExampleUITests06DialogD0C015testD8_showFileE12ChoosesAFileyyKFTo
+            name    0x30cb0 (0x155a30)
+            types   0x13dfc (0x138b80) B24@0:8^@16
+            imp     0xfff72cec (0x97a74) _$s24MacLibraryExampleUITests06DialogD0C015testD9_showFileE17MovesToTheFixtureyyKFTo
+            name    0x30cac (0x155a38)
+            types   0x13df0 (0x138b80) B24@0:8^@16
+            imp     0xfff7408c (0x98e20) _$s24MacLibraryExampleUITests06DialogD0C021testD10_showMultiFileE15ChoosesTwoFilesyyKFTo
+            name    0x30ca8 (0x155a40)
+            types   0x13de4 (0x138b80) B24@0:8^@16
+            imp     0xfff748c0 (0x99660) _$s24MacLibraryExampleUITests06DialogD0C018testD11_showFolderE14ChoosesAFolderyyKFTo
+            name    0x30ca4 (0x155a48)
+            types   0x13dd8 (0x138b80) B24@0:8^@16
+            imp     0xfff753cc (0x9a178) _$s24MacLibraryExampleUITests06DialogD0C023testD12_showMultiFolderE17ChoosesTwoFoldersyyKFTo
+            name    0x30ca0 (0x155a50)
+            types   0x13dcc (0x138b80) B24@0:8^@16
+            imp     0xfff75bac (0x9a964) _$s24MacLibraryExampleUITests06DialogD0C020testD13_showSaveFileE15ReplacesDefaultyyKFTo
+            name    0x30c9c (0x155a58)
+            types   0x13dc0 (0x138b80) B24@0:8^@16
+            imp     0xfff762b0 (0x9b074) _$s24MacLibraryExampleUITests06DialogD0C020testD14_showSaveFileE6CancelyyKFTo
+            name    0x30c98 (0x155a60)
+            types   0x13db4 (0x138b80) B24@0:8^@16
+            imp     0xfff771a8 (0x9bf78) _$s24MacLibraryExampleUITests06DialogD0C020testD15_showSaveFileE7NewNameyyKFTo
+            name    0x30c94 (0x155a68)
+            types   0x13da8 (0x138b80) B24@0:8^@16
+            imp     0xfff77990 (0x9c76c) _$s24MacLibraryExampleUITests06DialogD0C36testD16_eachAlertButtonCompletesOnceyyKFTo
+            name    0x30c90 (0x155a70)
+            types   0x13d9c (0x138b80) B24@0:8^@16
+            imp     0xfff77d9c (0x9cb84) _$s24MacLibraryExampleUITests06DialogD0C36testD17_eachPanelCancelCompletesOnceyyKFTo
+            name    0x30c8c (0x155a78)
+            types   0x13d90 (0x138b80) B24@0:8^@16
+            imp     0xfff78c04 (0x9d9f8) _$s24MacLibraryExampleUITests06DialogD0C41testD18_queuedDialogsOpenOneAfterTheOtheryyKFTo
+            name    0x30c88 (0x155a80)
+            types   0x13d84 (0x138b80) B24@0:8^@16
+            imp     0xfff79784 (0x9e584) _$s24MacLibraryExampleUITests06DialogD0C018testD19_aCancelledE18CompletesAndClosesyyKFTo
+            name    0x30c84 (0x155a88)
+            types   0x13d78 (0x138b80) B24@0:8^@16
+            imp     0xfff7a160 (0x9ef6c) _$s24MacLibraryExampleUITests06DialogD0C42testD20_theMainQueueRunsWhileADialogIsOpenyyKFTo
+            name    0x30c80 (0x155a90)
+            types   0x13d6c (0x138b80) B24@0:8^@16
+            imp     0xfff7bf18 (0xa0d30) _$s24MacLibraryExampleUITests06DialogD0C09testD21_aE39CancelledUnderTheAppsAlertClosesAfterItyyKFTo
+            name    0x308bc (0x1556d8)
+            types   0x13cf8 (0x138b18) @24@0:8@16
+            imp     0xfff7c5bc (0xa13e0) _$s24MacLibraryExampleUITests06DialogD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x308c0 (0x1556e8)
+            types   0x13cf7 (0x138b23) @24@0:8:16
+            imp     0xfff7c6bc (0xa14ec) _$s24MacLibraryExampleUITests06DialogD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30894 (0x1556c8)
+            types   0x13cf6 (0x138b2e) @16@0:8
+            imp     0xfff7c784 (0xa15c0) _$s24MacLibraryExampleUITests06DialogD0CACycfcTo
+            name    0x30ab8 (0x1558f8)
+            types   0x13cb4 (0x138af8) v16@0:8
+            imp     0xfff7c810 (0xa1658) _$s24MacLibraryExampleUITests06DialogD0CfETo
+        baseProtocols  0x0
+        ivars          0x155030 __IVARS__TtC24MacLibraryExampleUITests13DialogUITests
+            entsize   32
+            count     1
+            offset    0x158848 _$s24MacLibraryExampleUITests06DialogD0C6sample33_1EB4F479E43302453EF6A965D260B7C8LLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x154fe8 __METACLASS_DATA__TtC24MacLibraryExampleUITests13DialogUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1358a0 _TtC24MacLibraryExampleUITests13DialogUITests
+        baseMethods    0x124b40 __CLASS_METHODS__TtC24MacLibraryExampleUITests13DialogUITests
+            entsize 12 (relative)
+            count   1
+            name    0x30f50 (0x155a98)
+            types   0x13fe2 (0x138b2e) @16@0:8
+            imp     0xfff76644 (0x9b194) _$s24MacLibraryExampleUITests06DialogD0C11newFileNameSSvgZTo
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x154fd0 __CLASS_PROPERTIES__TtC24MacLibraryExampleUITests13DialogUITests
+            entsize    16
+            count      1
+            name       0x136283 newFileName
+            attributes 0x135d60 T@"NSString",N,R
+0000000000153bf8 0x1568f8 _$s24MacLibraryExampleUITests019IdentifierInventoryD0CN
+    isa        0x158920 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests26IdentifierInventoryUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x15689a Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1358d0 _TtC24MacLibraryExampleUITests26IdentifierInventoryUITests
+        baseMethods    0x125520 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests26IdentifierInventoryUITests
+            entsize 12 (relative)
+            count   10
+            name    0x303c0 (0x1558e8)
+            types   0x13654 (0x138b80) B24@0:8^@16
+            imp     0xfff7c9ac (0xa1edc) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C14setUpAfterGateyyKFTo
+            name    0x303bc (0x1558f0)
+            types   0x13648 (0x138b80) B24@0:8^@16
+            imp     0xfff7cb28 (0xa2064) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C17tearDownAfterGateyyKFTo
+            name    0x30560 (0x155aa0)
+            types   0x1363c (0x138b80) B24@0:8^@16
+            imp     0xfff7d850 (0xa2d98) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C25testI1a_dialogIdentifiersyyKFTo
+            name    0x3055c (0x155aa8)
+            types   0x13630 (0x138b80) B24@0:8^@16
+            imp     0xfff7daf4 (0xa3048) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C31testI1b_notificationIdentifiersyyKFTo
+            name    0x30558 (0x155ab0)
+            types   0x13624 (0x138b80) B24@0:8^@16
+            imp     0xfff7dd98 (0xa32f8) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C24testI1c_shareIdentifiersyyKFTo
+            name    0x30554 (0x155ab8)
+            types   0x13618 (0x138b80) B24@0:8^@16
+            imp     0xfff7e03c (0xa35a8) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C28testI1d_clipboardIdentifiersyyKFTo
+            name    0x30168 (0x1556d8)
+            types   0x135a4 (0x138b18) @24@0:8@16
+            imp     0xfff7f8a8 (0xa4e20) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x3016c (0x1556e8)
+            types   0x135a3 (0x138b23) @24@0:8:16
+            imp     0xfff7f9a8 (0xa4f2c) _$s24MacLibraryExampleUITests019IdentifierInventoryD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30140 (0x1556c8)
+            types   0x135a2 (0x138b2e) @16@0:8
+            imp     0xfff7fa70 (0xa5000) _$s24MacLibraryExampleUITests019IdentifierInventoryD0CACycfcTo
+            name    0x30364 (0x1558f8)
+            types   0x13560 (0x138af8) v16@0:8
+            imp     0xfff7fafc (0xa5098) _$s24MacLibraryExampleUITests019IdentifierInventoryD0CfETo
+        baseProtocols  0x0
+        ivars          0x1550a0 __IVARS__TtC24MacLibraryExampleUITests26IdentifierInventoryUITests
+            entsize   32
+            count     1
+            offset    0x158900 _$s24MacLibraryExampleUITests019IdentifierInventoryD0C6sample33_FB4B28BF38B6207F7B17EB4F97498292LLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x0 __objc_empty_cache
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155058 __METACLASS_DATA__TtC24MacLibraryExampleUITests26IdentifierInventoryUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1358d0 _TtC24MacLibraryExampleUITests26IdentifierInventoryUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c00 0x156aa8 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests26MacQualificationProbeTests
+    isa        0x158960 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests26MacQualificationProbeTests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x156a4a Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   56
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135910 _TtC24MacLibraryExampleUITests26MacQualificationProbeTests
+        baseMethods    0x1255a0 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests26MacQualificationProbeTests
+            entsize 12 (relative)
+            count   11
+            name    0x30340 (0x1558e8)
+            types   0x135d4 (0x138b80) B24@0:8^@16
+            imp     0xfff7fe38 (0xa53e8) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC14setUpAfterGateyyKFTo
+            name    0x3033c (0x1558f0)
+            types   0x135c8 (0x138b80) B24@0:8^@16
+            imp     0xfff80118 (0xa56d4) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC17tearDownAfterGateyyKFTo
+            name    0x30500 (0x155ac0)
+            types   0x135bc (0x138b80) B24@0:8^@16
+            imp     0xfff80be0 (0xa61a8) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC30testQ1_windowOwnersAreReadableyyKFTo
+            name    0x304fc (0x155ac8)
+            types   0x135b0 (0x138b80) B24@0:8^@16
+            imp     0xfff8199c (0xa6f70) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC41testQ2_notificationMenuItemPassesTheCheckyyKFTo
+            name    0x304f8 (0x155ad0)
+            types   0x135a4 (0x138b80) B24@0:8^@16
+            imp     0xfff829d0 (0xa7fb0) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC28testR1_replyStaysInTheBanneryyKFTo
+            name    0x304f4 (0x155ad8)
+            types   0x13598 (0x138b80) B24@0:8^@16
+            imp     0xfff82e20 (0xa840c) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC31testQ3_pickerCopyPassesTheCheckyyKFTo
+            name    0x304f0 (0x155ae0)
+            types   0x1358c (0x138b80) B24@0:8^@16
+            imp     0xfff83590 (0xa8b88) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC32testQ4_pasteButtonPassesTheCheckyyKFTo
+            name    0x300dc (0x1556d8)
+            types   0x13518 (0x138b18) @24@0:8@16
+            imp     0xfff837b0 (0xa8db4) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x300e0 (0x1556e8)
+            types   0x13517 (0x138b23) @24@0:8:16
+            imp     0xfff838c8 (0xa8ed8) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x300b4 (0x1556c8)
+            types   0x13516 (0x138b2e) @16@0:8
+            imp     0xfff839a8 (0xa8fc4) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsCACycfcTo
+            name    0x302d8 (0x1558f8)
+            types   0x134d4 (0x138af8) v16@0:8
+            imp     0xfff83a8c (0xa90b4) _$s24MacLibraryExampleUITests0A23QualificationProbeTestsCfETo
+        baseProtocols  0x0
+        ivars          0x155110 __IVARS__TtC24MacLibraryExampleUITests26MacQualificationProbeTests
+            entsize   32
+            count     2
+            offset    0x158950 _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC6sample028_472A8A679D39B81C2C09791EFC6M3DC1LLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158958 _$s24MacLibraryExampleUITests0A23QualificationProbeTestsC12notification028_472A8A679D39B81C2C09791EFC6M3DC1LLAA18NotificationScreenV6screen_AA0Q5TokenV5tokentSgvpWvd 40
+            name      0x1362b2 notification
+            type      0x0 __objc_empty_cache
+            alignment 3
+            size      16
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1550c8 __METACLASS_DATA__TtC24MacLibraryExampleUITests26MacQualificationProbeTests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135910 _TtC24MacLibraryExampleUITests26MacQualificationProbeTests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c08 0x156c60 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests17NavigationUITests
+    isa        0x158998 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests17NavigationUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x156c02 Swift class
+        flags          0x80
+        instanceStart  32
+        instanceSize   32
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135950 _TtC24MacLibraryExampleUITests17NavigationUITests
+        baseMethods    0x125148 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests17NavigationUITests
+            entsize 12 (relative)
+            count   6
+            name    0x30998 (0x155ae8)
+            types   0x13a2c (0x138b80) B24@0:8^@16
+            imp     0xfff8469c (0xa97f4) _$s24MacLibraryExampleUITests010NavigationD0C27testM1a_menuOpensEachScreenyyKFTo
+            name    0x30994 (0x155af0)
+            types   0x13a20 (0x138b80) B24@0:8^@16
+            imp     0xfff84b20 (0xa9c84) _$s24MacLibraryExampleUITests010NavigationD0C28testM1b_backReturnsToTheMenuyyKFTo
+            name    0x30990 (0x155af8)
+            types   0x13a14 (0x138b80) B24@0:8^@16
+            imp     0xfff85a64 (0xaabd4) _$s24MacLibraryExampleUITests010NavigationD0C48testM2_reopenedScreensStartFromTheirInitialStateyyKFTo
+            name    0x30564 (0x1556d8)
+            types   0x139a0 (0x138b18) @24@0:8@16
+            imp     0xfff85c58 (0xaadd4) _$s24MacLibraryExampleUITests010NavigationD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x30568 (0x1556e8)
+            types   0x1399f (0x138b23) @24@0:8:16
+            imp     0xfff85d44 (0xaaecc) _$s24MacLibraryExampleUITests010NavigationD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x3053c (0x1556c8)
+            types   0x1399e (0x138b2e) @16@0:8
+            imp     0xfff85df8 (0xaaf8c) _$s24MacLibraryExampleUITests010NavigationD0CACycfcTo
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155158 __METACLASS_DATA__TtC24MacLibraryExampleUITests17NavigationUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135950 _TtC24MacLibraryExampleUITests17NavigationUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c10 0x156e08 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests28NotificationColdStartUITests
+    isa        0x1589d8 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests28NotificationColdStartUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x156daa Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   56
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135990 _TtC24MacLibraryExampleUITests28NotificationColdStartUITests
+        baseMethods    0x1256a8 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests28NotificationColdStartUITests
+            entsize 12 (relative)
+            count   9
+            name    0x30238 (0x1558e8)
+            types   0x134cc (0x138b80) B24@0:8^@16
+            imp     0xfff863fc (0xabab4) _$s24MacLibraryExampleUITests021NotificationColdStartD0C14setUpAfterGateyyKFTo
+            name    0x30234 (0x1558f0)
+            types   0x134c0 (0x138b80) B24@0:8^@16
+            imp     0xfff86778 (0xabe3c) _$s24MacLibraryExampleUITests021NotificationColdStartD0C17tearDownAfterGateyyKFTo
+            name    0x30438 (0x155b00)
+            types   0x134b4 (0x138b80) B24@0:8^@16
+            imp     0xfff887a8 (0xade78) _$s24MacLibraryExampleUITests021NotificationColdStartD0C25testNC1_bodyClickLaunchesyyKFTo
+            name    0x30434 (0x155b08)
+            types   0x134a8 (0x138b80) B24@0:8^@16
+            imp     0xfff88af8 (0xae1d4) _$s24MacLibraryExampleUITests021NotificationColdStartD0C26testNC2_openActionLaunchesyyKFTo
+            name    0x30430 (0x155b10)
+            types   0x1349c (0x138b80) B24@0:8^@16
+            imp     0xfff88ee8 (0xae5d0) _$s24MacLibraryExampleUITests021NotificationColdStartD0C21testNC3_replyLaunchesyyKFTo
+            name    0x2ffec (0x1556d8)
+            types   0x13428 (0x138b18) @24@0:8@16
+            imp     0xfff89bc0 (0xaf2b4) _$s24MacLibraryExampleUITests021NotificationColdStartD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x2fff0 (0x1556e8)
+            types   0x13427 (0x138b23) @24@0:8:16
+            imp     0xfff89ce0 (0xaf3e0) _$s24MacLibraryExampleUITests021NotificationColdStartD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x2ffc4 (0x1556c8)
+            types   0x13426 (0x138b2e) @16@0:8
+            imp     0xfff89dc8 (0xaf4d4) _$s24MacLibraryExampleUITests021NotificationColdStartD0CACycfcTo
+            name    0x301e8 (0x1558f8)
+            types   0x133e4 (0x138af8) v16@0:8
+            imp     0xfff89ec4 (0xaf5dc) _$s24MacLibraryExampleUITests021NotificationColdStartD0CfETo
+        baseProtocols  0x0
+        ivars          0x1551e8 __IVARS__TtC24MacLibraryExampleUITests28NotificationColdStartUITests
+            entsize   32
+            count     3
+            offset    0x1589c0 _$s24MacLibraryExampleUITests021NotificationColdStartD0C6sample33_879D0FBD402155C8581C2F72B4BF998DLLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x1589c8 _$s24MacLibraryExampleUITests021NotificationColdStartD0C6screen33_879D0FBD402155C8581C2F72B4BF998DLLAA0E6ScreenVSgvpWvd 40
+            name      0x136475 screen
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x1589d0 _$s24MacLibraryExampleUITests021NotificationColdStartD0C5token33_879D0FBD402155C8581C2F72B4BF998DLLAA0E5TokenVSgvpWvd 48
+            name      0x138289 token
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1551a0 __METACLASS_DATA__TtC24MacLibraryExampleUITests28NotificationColdStartUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135990 _TtC24MacLibraryExampleUITests28NotificationColdStartUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c18 0x156fc8 _$s24MacLibraryExampleUITests017NotificationEventD0CN
+    isa        0x158a20 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests24NotificationEventUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x156f6a Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   57
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1359d0 _TtC24MacLibraryExampleUITests24NotificationEventUITests
+        baseMethods    0x1253c0 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests24NotificationEventUITests
+            entsize 12 (relative)
+            count   12
+            name    0x30520 (0x1558e8)
+            types   0x137b4 (0x138b80) B24@0:8^@16
+            imp     0xfff8aaec (0xafebc) _$s24MacLibraryExampleUITests017NotificationEventD0C14setUpAfterGateyyKFTo
+            name    0x3051c (0x1558f0)
+            types   0x137a8 (0x138b80) B24@0:8^@16
+            imp     0xfff8b18c (0xb0568) _$s24MacLibraryExampleUITests017NotificationEventD0C17tearDownAfterGateyyKFTo
+            name    0x30738 (0x155b18)
+            types   0x1379c (0x138b80) B24@0:8^@16
+            imp     0xfff8df0c (0xb32f4) _$s24MacLibraryExampleUITests017NotificationEventD0C27testN20_categoryAddsOptionsyyKFTo
+            name    0x30734 (0x155b20)
+            types   0x13790 (0x138b80) B24@0:8^@16
+            imp     0xfff8fce0 (0xb50d4) _$s24MacLibraryExampleUITests017NotificationEventD0C32testN21_bodyClickInTheBackgroundyyKFTo
+            name    0x30730 (0x155b28)
+            types   0x13784 (0x138b80) B24@0:8^@16
+            imp     0xfff90530 (0xb5930) _$s24MacLibraryExampleUITests017NotificationEventD0C32testN22_bodyClickInTheForegroundyyKFTo
+            name    0x3072c (0x155b30)
+            types   0x13778 (0x138b80) B24@0:8^@16
+            imp     0xfff91844 (0xb6c50) _$s24MacLibraryExampleUITests017NotificationEventD0C18testN23_openActionyyKFTo
+            name    0x30728 (0x155b38)
+            types   0x1376c (0x138b80) B24@0:8^@16
+            imp     0xfff92938 (0xb7d50) _$s24MacLibraryExampleUITests017NotificationEventD0C19testN24_replyActionyyKFTo
+            name    0x30724 (0x155b40)
+            types   0x13760 (0x138b80) B24@0:8^@16
+            imp     0xfff94ecc (0xba2f0) _$s24MacLibraryExampleUITests017NotificationEventD0C09testN25_ae12NotMadeByTheb6GoesToL17DelegateSetBeforeyyKFTo
+            name    0x302b0 (0x1556d8)
+            types   0x136ec (0x138b18) @24@0:8@16
+            imp     0xfff95d9c (0xbb1cc) _$s24MacLibraryExampleUITests017NotificationEventD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x302b4 (0x1556e8)
+            types   0x136eb (0x138b23) @24@0:8:16
+            imp     0xfff95ed0 (0xbb30c) _$s24MacLibraryExampleUITests017NotificationEventD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30288 (0x1556c8)
+            types   0x136ea (0x138b2e) @16@0:8
+            imp     0xfff95fcc (0xbb414) _$s24MacLibraryExampleUITests017NotificationEventD0CACycfcTo
+            name    0x304ac (0x1558f8)
+            types   0x136a8 (0x138af8) v16@0:8
+            imp     0xfff96078 (0xbb4cc) _$s24MacLibraryExampleUITests017NotificationEventD0CfETo
+        baseProtocols  0x0
+        ivars          0x155298 __IVARS__TtC24MacLibraryExampleUITests24NotificationEventUITests
+            entsize   32
+            count     4
+            offset    0x158a00 _$s24MacLibraryExampleUITests017NotificationEventD0C6sample33_D8C0DBD88C9CF9433B85130CC3D4DE46LLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158a08 _$s24MacLibraryExampleUITests017NotificationEventD0C6screen33_D8C0DBD88C9CF9433B85130CC3D4DE46LLAA0E6ScreenVSgvpWvd 40
+            name      0x136475 screen
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158a10 _$s24MacLibraryExampleUITests017NotificationEventD0C5token33_D8C0DBD88C9CF9433B85130CC3D4DE46LLAA0E5TokenVSgvpWvd 48
+            name      0x138289 token
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158a18 _$s24MacLibraryExampleUITests017NotificationEventD0C15categoryRemoved33_D8C0DBD88C9CF9433B85130CC3D4DE46LLSbvpWvd 56
+            name      0x135d71 categoryRemoved
+            type      0x0 __objc_empty_cache
+            alignment 0
+            size      1
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155250 __METACLASS_DATA__TtC24MacLibraryExampleUITests24NotificationEventUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x1359d0 _TtC24MacLibraryExampleUITests24NotificationEventUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c20 0x157190 _$s24MacLibraryExampleUITests022NotificationPermissionD0CN
+    isa        0x158a58 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests29NotificationPermissionUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x157132 Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   48
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135a10 _TtC24MacLibraryExampleUITests29NotificationPermissionUITests
+        baseMethods    0x125720 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests29NotificationPermissionUITests
+            entsize 12 (relative)
+            count   9
+            name    0x301c0 (0x1558e8)
+            types   0x13454 (0x138b80) B24@0:8^@16
+            imp     0xfff963c4 (0xbbaf4) _$s24MacLibraryExampleUITests022NotificationPermissionD0C14setUpAfterGateyyKFTo
+            name    0x301bc (0x1558f0)
+            types   0x13448 (0x138b80) B24@0:8^@16
+            imp     0xfff96584 (0xbbcc0) _$s24MacLibraryExampleUITests022NotificationPermissionD0C17tearDownAfterGateyyKFTo
+            name    0x30408 (0x155b48)
+            types   0x1343c (0x138b80) B24@0:8^@16
+            imp     0xfff98860 (0xbdfa8) _$s24MacLibraryExampleUITests022NotificationPermissionD0C015testNP2_requestF9DontAllowyyKFTo
+            name    0x30404 (0x155b50)
+            types   0x13430 (0x138b80) B24@0:8^@16
+            imp     0xfff98f80 (0xbe6d4) _$s24MacLibraryExampleUITests022NotificationPermissionD0C34testNP3_showImmediateAsksThenShowsyyKFTo
+            name    0x30400 (0x155b58)
+            types   0x13424 (0x138b80) B24@0:8^@16
+            imp     0xfff99c78 (0xbf3d8) _$s24MacLibraryExampleUITests022NotificationPermissionD0C015testNP1_requestF5AllowyyKFTo
+            name    0x2ff74 (0x1556d8)
+            types   0x133b0 (0x138b18) @24@0:8@16
+            imp     0xfff99e90 (0xbf5fc) _$s24MacLibraryExampleUITests022NotificationPermissionD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x2ff78 (0x1556e8)
+            types   0x133af (0x138b23) @24@0:8:16
+            imp     0xfff99fa0 (0xbf718) _$s24MacLibraryExampleUITests022NotificationPermissionD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x2ff4c (0x1556c8)
+            types   0x133ae (0x138b2e) @16@0:8
+            imp     0xfff9a078 (0xbf7fc) _$s24MacLibraryExampleUITests022NotificationPermissionD0CACycfcTo
+            name    0x30170 (0x1558f8)
+            types   0x1336c (0x138af8) v16@0:8
+            imp     0xfff9a114 (0xbf8a4) _$s24MacLibraryExampleUITests022NotificationPermissionD0CfETo
+        baseProtocols  0x0
+        ivars          0x155368 __IVARS__TtC24MacLibraryExampleUITests29NotificationPermissionUITests
+            entsize   32
+            count     2
+            offset    0x158a48 _$s24MacLibraryExampleUITests022NotificationPermissionD0C6sample33_ADA7F596E62A90801B1E4C3918BD8B32LLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158a50 _$s24MacLibraryExampleUITests022NotificationPermissionD0C6screen33_ADA7F596E62A90801B1E4C3918BD8B32LLAA0E6ScreenVSgvpWvd 40
+            name      0x136475 screen
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155320 __METACLASS_DATA__TtC24MacLibraryExampleUITests29NotificationPermissionUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135a10 _TtC24MacLibraryExampleUITests29NotificationPermissionUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c28 0x157348 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests19NotificationUITests
+    isa        0x158aa8 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests19NotificationUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1572ea Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   64
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135a50 _TtC24MacLibraryExampleUITests19NotificationUITests
+        baseMethods    0x125198 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests19NotificationUITests
+            entsize 12 (relative)
+            count   25
+            name    0x30748 (0x1558e8)
+            types   0x139dc (0x138b80) B24@0:8^@16
+            imp     0xfff9b3c4 (0xc056c) _$s24MacLibraryExampleUITests012NotificationD0C14setUpAfterGateyyKFTo
+            name    0x30744 (0x1558f0)
+            types   0x139d0 (0x138b80) B24@0:8^@16
+            imp     0xfff9b870 (0xc0a24) _$s24MacLibraryExampleUITests012NotificationD0C17tearDownAfterGateyyKFTo
+            name    0x309a8 (0x155b60)
+            types   0x139c4 (0x138b80) B24@0:8^@16
+            imp     0xfff9c1b8 (0xc1378) _$s24MacLibraryExampleUITests012NotificationD0C29testN1_permissionIsAuthorizedyyKFTo
+            name    0x309a4 (0x155b68)
+            types   0x139b8 (0x138b80) B24@0:8^@16
+            imp     0xfff9c864 (0xc1a30) _$s24MacLibraryExampleUITests012NotificationD0C38testN2_requestPermissionWhenAuthorizedyyKFTo
+            name    0x309a0 (0x155b70)
+            types   0x139ac (0x138b80) B24@0:8^@16
+            imp     0xfff9d360 (0xc2538) _$s24MacLibraryExampleUITests012NotificationD0C011testN3_openE8SettingsyyKFTo
+            name    0x3099c (0x155b78)
+            types   0x139a0 (0x138b80) B24@0:8^@16
+            imp     0xfff9dee0 (0xc30c4) _$s24MacLibraryExampleUITests012NotificationD0C26testN4_showImmediateBanneryyKFTo
+            name    0x30998 (0x155b80)
+            types   0x13994 (0x138b80) B24@0:8^@16
+            imp     0xfff9f360 (0xc4550) _$s24MacLibraryExampleUITests012NotificationD0C43testN5_showTimeIntervalFiresInTheBackgroundyyKFTo
+            name    0x30994 (0x155b88)
+            types   0x13988 (0x138b80) B24@0:8^@16
+            imp     0xfffa0274 (0xc5470) _$s24MacLibraryExampleUITests012NotificationD0C38testN6_showCalendarFiresAfterOneMinuteyyKFTo
+            name    0x30990 (0x155b90)
+            types   0x1397c (0x138b80) B24@0:8^@16
+            imp     0xfffa1814 (0xc6a1c) _$s24MacLibraryExampleUITests012NotificationD0C37testN7_updateByIdReplacesTheScheduledyyKFTo
+            name    0x3098c (0x155b98)
+            types   0x13970 (0x138b80) B24@0:8^@16
+            imp     0xfffa2bdc (0xc7df0) _$s24MacLibraryExampleUITests012NotificationD0C34testN8_cancelByIdStopsTheScheduledyyKFTo
+            name    0x30988 (0x155ba0)
+            types   0x13964 (0x138b80) B24@0:8^@16
+            imp     0xfffa4020 (0xc9240) _$s24MacLibraryExampleUITests012NotificationD0C42testN9_cancelAllClearsBothCalendarRequestsyyKFTo
+            name    0x30984 (0x155ba8)
+            types   0x13958 (0x138b80) B24@0:8^@16
+            imp     0xfffa54a8 (0xca6d4) _$s24MacLibraryExampleUITests012NotificationD0C27testN10_removeDeliveredByIdyyKFTo
+            name    0x30980 (0x155bb0)
+            types   0x1394c (0x138b80) B24@0:8^@16
+            imp     0xfffa66e0 (0xcb918) _$s24MacLibraryExampleUITests012NotificationD0C44testN11_removeDeliveredByIdKeepsTheImmediateyyKFTo
+            name    0x3097c (0x155bb8)
+            types   0x13940 (0x138b80) B24@0:8^@16
+            imp     0xfffa7f58 (0xcd19c) _$s24MacLibraryExampleUITests012NotificationD0C26testN12_removeAllDeliveredyyKFTo
+            name    0x30978 (0x155bc0)
+            types   0x13934 (0x138b80) B24@0:8^@16
+            imp     0xfffa9428 (0xce678) _$s24MacLibraryExampleUITests012NotificationD0C33testN13_scheduleTimeIntervalFiresyyKFTo
+            name    0x30974 (0x155bc8)
+            types   0x13928 (0x138b80) B24@0:8^@16
+            imp     0xfffaa5c0 (0xcf81c) _$s24MacLibraryExampleUITests012NotificationD0C27testN14_cancelScheduledByIdyyKFTo
+            name    0x30970 (0x155bd0)
+            types   0x1391c (0x138b80) B24@0:8^@16
+            imp     0xfffabc18 (0xd0e80) _$s24MacLibraryExampleUITests012NotificationD0C30testN14b_scheduleCalendarFiresyyKFTo
+            name    0x3096c (0x155bd8)
+            types   0x13910 (0x138b80) B24@0:8^@16
+            imp     0xfffacc6c (0xd1ee0) _$s24MacLibraryExampleUITests012NotificationD0C35testN15_cancelScheduledTimeIntervalyyKFTo
+            name    0x30968 (0x155be0)
+            types   0x13904 (0x138b80) B24@0:8^@16
+            imp     0xfffae0b0 (0xd3330) _$s24MacLibraryExampleUITests012NotificationD0C26testN16_cancelAllScheduledyyKFTo
+            name    0x30964 (0x155be8)
+            types   0x138f8 (0x138b80) B24@0:8^@16
+            imp     0xfffaee74 (0xd4100) _$s24MacLibraryExampleUITests012NotificationD0C27testN17_clearsWithoutAskingyyKFTo
+            name    0x30960 (0x155bf0)
+            types   0x138ec (0x138b80) B24@0:8^@16
+            imp     0xfffaf804 (0xd4a9c) _$s24MacLibraryExampleUITests012NotificationD0C21testN18_setBadgeCountyyKFTo
+            name    0x3043c (0x1556d8)
+            types   0x13878 (0x138b18) @24@0:8@16
+            imp     0xfffafa3c (0xd4ce0) _$s24MacLibraryExampleUITests012NotificationD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x30440 (0x1556e8)
+            types   0x13877 (0x138b23) @24@0:8:16
+            imp     0xfffafb6c (0xd4e1c) _$s24MacLibraryExampleUITests012NotificationD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30414 (0x1556c8)
+            types   0x13876 (0x138b2e) @16@0:8
+            imp     0xfffafc64 (0xd4f20) _$s24MacLibraryExampleUITests012NotificationD0CACycfcTo
+            name    0x30638 (0x1558f8)
+            types   0x13834 (0x138af8) v16@0:8
+            imp     0xfffafd48 (0xd5010) _$s24MacLibraryExampleUITests012NotificationD0CfETo
+        baseProtocols  0x0
+        ivars          0x1553f8 __IVARS__TtC24MacLibraryExampleUITests19NotificationUITests
+            entsize   32
+            count     4
+            offset    0x158a80 _$s24MacLibraryExampleUITests012NotificationD0C6sample33_7BC52E20BC90C1769B6696B0BF68D67FLLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158a88 _$s24MacLibraryExampleUITests012NotificationD0C6screen33_7BC52E20BC90C1769B6696B0BF68D67FLLAA0E6ScreenVSgvpWvd 40
+            name      0x136475 screen
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158a90 _$s24MacLibraryExampleUITests012NotificationD0C5token33_7BC52E20BC90C1769B6696B0BF68D67FLLAA0E5TokenVSgvpWvd 48
+            name      0x138289 token
+            type      0x138ac2 
+            alignment 3
+            size      8
+            offset    0x158a98 _$s24MacLibraryExampleUITests012NotificationD0C5badge33_7BC52E20BC90C1769B6696B0BF68D67FLLAA10BadgeTokenVSgvpWvd 56
+            name      0x135e88 badge
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1553b0 __METACLASS_DATA__TtC24MacLibraryExampleUITests19NotificationUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135a50 _TtC24MacLibraryExampleUITests19NotificationUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c30 0x157510 _$s24MacLibraryExampleUITests05ShareD0CN
+    isa        0x158ae8 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests12ShareUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1574b2 Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135a90 _TtC24MacLibraryExampleUITests12ShareUITests
+        baseMethods    0x124bc0 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests12ShareUITests
+            entsize 12 (relative)
+            count   26
+            name    0x30d20 (0x1558e8)
+            types   0x13fb4 (0x138b80) B24@0:8^@16
+            imp     0xfffb0964 (0xd5534) _$s24MacLibraryExampleUITests05ShareD0C14setUpAfterGateyyKFTo
+            name    0x30d1c (0x1558f0)
+            types   0x13fa8 (0x138b80) B24@0:8^@16
+            imp     0xfffb0ae0 (0xd56bc) _$s24MacLibraryExampleUITests05ShareD0C17tearDownAfterGateyyKFTo
+            name    0x31018 (0x155bf8)
+            types   0x13f9c (0x138b80) B24@0:8^@16
+            imp     0xfffb1588 (0xd6170) _$s24MacLibraryExampleUITests05ShareD0C28testS1_shareTextPickerEscapeyyKFTo
+            name    0x31014 (0x155c00)
+            types   0x13f90 (0x138b80) B24@0:8^@16
+            imp     0xfffb1724 (0xd6318) _$s24MacLibraryExampleUITests05ShareD0C27testS3_shareURLPickerEscapeyyKFTo
+            name    0x31010 (0x155c08)
+            types   0x13f84 (0x138b80) B24@0:8^@16
+            imp     0xfffb18c0 (0xd64c0) _$s24MacLibraryExampleUITests05ShareD0C29testS5_shareImagePickerEscapeyyKFTo
+            name    0x3100c (0x155c10)
+            types   0x13f78 (0x138b80) B24@0:8^@16
+            imp     0xfffb1a5c (0xd6668) _$s24MacLibraryExampleUITests05ShareD0C28testS6_shareFilePickerEscapeyyKFTo
+            name    0x31008 (0x155c18)
+            types   0x13f6c (0x138b80) B24@0:8^@16
+            imp     0xfffb1bf8 (0xd6810) _$s24MacLibraryExampleUITests05ShareD0C38testS7_shareMultipleImagesPickerEscapeyyKFTo
+            name    0x31004 (0x155c20)
+            types   0x13f60 (0x138b80) B24@0:8^@16
+            imp     0xfffb1d94 (0xd69b8) _$s24MacLibraryExampleUITests05ShareD0C37testS8_shareMultipleFilesPickerEscapeyyKFTo
+            name    0x31000 (0x155c28)
+            types   0x13f54 (0x138b80) B24@0:8^@16
+            imp     0xfffb1f30 (0xd6b60) _$s24MacLibraryExampleUITests05ShareD0C34testS9_shareTextAndURLPickerEscapeyyKFTo
+            name    0x30ffc (0x155c30)
+            types   0x13f48 (0x138b80) B24@0:8^@16
+            imp     0xfffb23a0 (0xd6fdc) _$s24MacLibraryExampleUITests05ShareD0C46testS10_shareExcludingServicesHidesReadingListyyKFTo
+            name    0x30ff8 (0x155c38)
+            types   0x13f3c (0x138b80) B24@0:8^@16
+            imp     0xfffb34c8 (0xd8110) _$s24MacLibraryExampleUITests05ShareD0C20testS2_shareTextCopyyyKFTo
+            name    0x30ff4 (0x155c40)
+            types   0x13f30 (0x138b80) B24@0:8^@16
+            imp     0xfffb36ac (0xd8300) _$s24MacLibraryExampleUITests05ShareD0C19testS4_shareURLCopyyyKFTo
+            name    0x30ff0 (0x155c48)
+            types   0x13f24 (0x138b80) B24@0:8^@16
+            imp     0xfffb420c (0xd8e6c) _$s24MacLibraryExampleUITests05ShareD0C29testS11_shareViaMailCompletesyyKFTo
+            name    0x30fec (0x155c50)
+            types   0x13f18 (0x138b80) B24@0:8^@16
+            imp     0xfffb4a68 (0xd96d4) _$s24MacLibraryExampleUITests05ShareD0C22testS12_canPerformMailyyKFTo
+            name    0x30fe8 (0x155c58)
+            types   0x13f0c (0x138b80) B24@0:8^@16
+            imp     0xfffb4ca8 (0xd9920) _$s24MacLibraryExampleUITests05ShareD0C32testS17_shareUnknownServiceFailsyyKFTo
+            name    0x30fe4 (0x155c60)
+            types   0x13f00 (0x138b80) B24@0:8^@16
+            imp     0xfffb5684 (0xda308) _$s24MacLibraryExampleUITests05ShareD0C23testS13_shareEmptyFailsyyKFTo
+            name    0x30fe0 (0x155c68)
+            types   0x13ef4 (0x138b80) B24@0:8^@16
+            imp     0xfffb5838 (0xda4c8) _$s24MacLibraryExampleUITests05ShareD0C28testS14_shareInvalidURLFailsyyKFTo
+            name    0x30fdc (0x155c70)
+            types   0x13ee8 (0x138b80) B24@0:8^@16
+            imp     0xfffb59ec (0xda688) _$s24MacLibraryExampleUITests05ShareD0C29testS15_shareMissingFileFailsyyKFTo
+            name    0x30fd8 (0x155c78)
+            types   0x13edc (0x138b80) B24@0:8^@16
+            imp     0xfffb5ba0 (0xda848) _$s24MacLibraryExampleUITests05ShareD0C30testS16_shareMissingImageFailsyyKFTo
+            name    0x30fd4 (0x155c80)
+            types   0x13ed0 (0x138b80) B24@0:8^@16
+            imp     0xfffb6dac (0xdba60) _$s24MacLibraryExampleUITests05ShareD0C43testS18_shareAnchoredToViewFollowsTheAnchoryyKFTo
+            name    0x30fd0 (0x155c88)
+            types   0x13ec4 (0x138b80) B24@0:8^@16
+            imp     0xfffba210 (0xdeed0) _$s24MacLibraryExampleUITests05ShareD0C36testS19_twoSharesAtOnceShowOnePickeryyKFTo
+            name    0x30fcc (0x155c90)
+            types   0x13eb8 (0x138b80) B24@0:8^@16
+            imp     0xfffbb670 (0xe033c) _$s24MacLibraryExampleUITests05ShareD0C09testS20_aE25WaitsForTheLibrarysDialogyyKFTo
+            name    0x30a08 (0x1556d8)
+            types   0x13e44 (0x138b18) @24@0:8@16
+            imp     0xfffbe5cc (0xe32a4) _$s24MacLibraryExampleUITests05ShareD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x30a0c (0x1556e8)
+            types   0x13e43 (0x138b23) @24@0:8:16
+            imp     0xfffbe6cc (0xe33b0) _$s24MacLibraryExampleUITests05ShareD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x309e0 (0x1556c8)
+            types   0x13e42 (0x138b2e) @16@0:8
+            imp     0xfffbe794 (0xe3484) _$s24MacLibraryExampleUITests05ShareD0CACycfcTo
+            name    0x30c04 (0x1558f8)
+            types   0x13e00 (0x138af8) v16@0:8
+            imp     0xfffbe820 (0xe351c) _$s24MacLibraryExampleUITests05ShareD0CfETo
+        baseProtocols  0x0
+        ivars          0x1554c8 __IVARS__TtC24MacLibraryExampleUITests12ShareUITests
+            entsize   32
+            count     1
+            offset    0x158ad0 _$s24MacLibraryExampleUITests05ShareD0C6sample33_C97EC2909272A0B147D01567165E7266LLAA9SampleAppCSgvpWvd 32
+            name      0x13646e sample
+            type      0x138ac2 
+            alignment 3
+            size      8
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155480 __METACLASS_DATA__TtC24MacLibraryExampleUITests12ShareUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135a90 _TtC24MacLibraryExampleUITests12ShareUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c38 0x1576c0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SupportRuleTests
+    isa        0x158cb0 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SupportRuleTests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x157662 Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   32
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135ac0 _TtC24MacLibraryExampleUITests16SupportRuleTests
+        baseMethods    0x124f90 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests16SupportRuleTests
+            entsize 12 (relative)
+            count   36
+            name    0x30d00 (0x155c98)
+            types   0x13b5c (0x138af8) v16@0:8
+            imp     0xfffbf3f4 (0xe4394) _$s24MacLibraryExampleUITests16SupportRuleTestsC040testOverlayPassesTheFullDisplayWindowsOfK11FixedOwnersyyFTo
+            name    0x30cfc (0x155ca0)
+            types   0x13b50 (0x138af8) v16@0:8
+            imp     0xfffbf894 (0xe4840) _$s24MacLibraryExampleUITests16SupportRuleTestsC50testOverlayStopsAtAFullDisplayWindowOfAnotherOwneryyFTo
+            name    0x30cf8 (0x155ca8)
+            types   0x13b44 (0x138af8) v16@0:8
+            imp     0xfffbfe48 (0xe4e00) _$s24MacLibraryExampleUITests16SupportRuleTestsC56testOverlayStopsAtAFixedOwnerWindowSmallerThanTheDisplayyyFTo
+            name    0x30cf4 (0x155cb0)
+            types   0x13b38 (0x138af8) v16@0:8
+            imp     0xfffc0434 (0xe53f8) _$s24MacLibraryExampleUITests16SupportRuleTestsC064testOverlayStopsAtANotificationWindowOverlappingTheElementButNotO5PointyyFTo
+            name    0x30cf0 (0x155cb8)
+            types   0x13b2c (0x138af8) v16@0:8
+            imp     0xfffc09c0 (0xe5990) _$s24MacLibraryExampleUITests16SupportRuleTestsC35testOverlayStopsAtAnotherAppsWindowyyFTo
+            name    0x30cec (0x155cc0)
+            types   0x13b20 (0x138af8) v16@0:8
+            imp     0xfffc0fec (0xe5fc8) _$s24MacLibraryExampleUITests16SupportRuleTestsC44testOverlayPassesTransparentAndCursorWindowsyyFTo
+            name    0x30ce8 (0x155cc8)
+            types   0x13b14 (0x138af8) v16@0:8
+            imp     0xfffc1670 (0xe6658) _$s24MacLibraryExampleUITests16SupportRuleTestsC35testOverlayAllowsOnlyTheGivenOwnersyyFTo
+            name    0x30ce4 (0x155cd0)
+            types   0x13b08 (0x138af8) v16@0:8
+            imp     0xfffc1fe0 (0xe6fd4) _$s24MacLibraryExampleUITests16SupportRuleTestsC40testResultLineParsesOnlyTheNumberedShapeyyFTo
+            name    0x30ce0 (0x155cd8)
+            types   0x13afc (0x138af8) v16@0:8
+            imp     0xfffc2988 (0xe7988) _$s24MacLibraryExampleUITests16SupportRuleTestsC010testResultf18AcceptsOnlyTheNexti2OfL9OperationyyFTo
+            name    0x30cdc (0x155ce0)
+            types   0x13af0 (0x138af8) v16@0:8
+            imp     0xfffc3b18 (0xe8b24) _$s24MacLibraryExampleUITests16SupportRuleTestsC010testResultF42DoesNotLetALongerNameStandInForAShorterOneyyFTo
+            name    0x30cd8 (0x155ce8)
+            types   0x13ae4 (0x138af8) v16@0:8
+            imp     0xfffc4e50 (0xe9e68) _$s24MacLibraryExampleUITests16SupportRuleTestsC019testClipboardResultf18AcceptsOnlyTheNextj2OfM5LabelyyFTo
+            name    0x30cd4 (0x155cf0)
+            types   0x13b60 (0x138b80) B24@0:8^@16
+            imp     0xfffc5868 (0xea88c) _$s24MacLibraryExampleUITests16SupportRuleTestsC25testHostIsTheVMOnlyByFactyyKFTo
+            name    0x30cd0 (0x155cf8)
+            types   0x13b54 (0x138b80) B24@0:8^@16
+            imp     0xfffc6508 (0xeb538) _$s24MacLibraryExampleUITests16SupportRuleTestsC052testAllowanceRefusesUnknownAndVMOnlyCategoriesOnThisA0yyKFTo
+            name    0x30ccc (0x155d00)
+            types   0x13b48 (0x138b80) B24@0:8^@16
+            imp     0xfffc6dc8 (0xebe04) _$s24MacLibraryExampleUITests16SupportRuleTestsC42testTestKeyIsReadFromTheTwoKnownShapesOnlyyyKFTo
+            name    0x30cc8 (0x155d08)
+            types   0x13b3c (0x138b80) B24@0:8^@16
+            imp     0xfffc7a48 (0xeca90) _$s24MacLibraryExampleUITests16SupportRuleTestsC39testDeclarationTableRejectsBrokenShapesyyKFTo
+            name    0x30cc4 (0x155d10)
+            types   0x13b30 (0x138b80) B24@0:8^@16
+            imp     0xfffc86dc (0xed730) _$s24MacLibraryExampleUITests16SupportRuleTestsC33testFixtureIsOnlyTheRunnersFolderyyKFTo
+            name    0x30cc0 (0x155d18)
+            types   0x13a9c (0x138af8) v16@0:8
+            imp     0xfffc9c0c (0xeec6c) _$s24MacLibraryExampleUITests16SupportRuleTestsC055testNotificationOverlayPressesOnlyTheOneWindowThatHoldsM4RootyyFTo
+            name    0x30cbc (0x155d20)
+            types   0x13a90 (0x138af8) v16@0:8
+            imp     0xfffca3b8 (0xef424) _$s24MacLibraryExampleUITests16SupportRuleTestsC045testNotificationOverlayPressesAMenuItemOnlyOnI6CenteryyFTo
+            name    0x30cb8 (0x155d28)
+            types   0x13a84 (0x138af8) v16@0:8
+            imp     0xfffcaa30 (0xefaa8) _$s24MacLibraryExampleUITests16SupportRuleTestsC41testOverlayStopsAtABannerListOverThePointyyFTo
+            name    0x30cb4 (0x155d30)
+            types   0x13a78 (0x138af8) v16@0:8
+            imp     0xfffcb084 (0xf0108) _$s24MacLibraryExampleUITests16SupportRuleTestsC37testBannerAnchorComparesTheWholeLabelyyFTo
+            name    0x30cb0 (0x155d38)
+            types   0x13a6c (0x138af8) v16@0:8
+            imp     0xfffcc0c8 (0xf1158) _$s24MacLibraryExampleUITests16SupportRuleTestsC30testLastEventMatchesEveryFieldyyFTo
+            name    0x30cac (0x155d40)
+            types   0x13a60 (0x138af8) v16@0:8
+            imp     0xfffccf6c (0xf2008) _$s24MacLibraryExampleUITests16SupportRuleTestsC43testNotificationListParsesOnlyTheExactShapeyyFTo
+            name    0x30ca8 (0x155d48)
+            types   0x13a54 (0x138af8) v16@0:8
+            imp     0xfffce010 (0xf30b8) _$s24MacLibraryExampleUITests16SupportRuleTestsC39testSecondsWindowWaitsUntilFiveToThirtyyyFTo
+            name    0x30ca4 (0x155d50)
+            types   0x13a48 (0x138af8) v16@0:8
+            imp     0xfffce3e4 (0xf3498) _$s24MacLibraryExampleUITests16SupportRuleTestsC31testLaunchCopyIsTwelveHexDigitsyyFTo
+            name    0x30ca0 (0x155d58)
+            types   0x13a3c (0x138af8) v16@0:8
+            imp     0xfffcf300 (0xf43c0) _$s24MacLibraryExampleUITests16SupportRuleTestsC039testCenterLayoutBeforeTheClickTakesOnlyL10SameGroupsyyFTo
+            name    0x30c9c (0x155d60)
+            types   0x13a30 (0x138af8) v16@0:8
+            imp     0xfffdbf60 (0x10102c) _$s24MacLibraryExampleUITests16SupportRuleTestsC053testCenterLayoutAfterTheClickTellsWhatItCanAndRefusesL4RestyyFTo
+            name    0x30c98 (0x155d68)
+            types   0x13a24 (0x138af8) v16@0:8
+            imp     0xfffe5300 (0x10a3d8) _$s24MacLibraryExampleUITests16SupportRuleTestsC031testReplyStateFollowsTheRunnersF0yyFTo
+            name    0x30c94 (0x155d70)
+            types   0x13a18 (0x138af8) v16@0:8
+            imp     0xfffeb5d8 (0x1106bc) _$s24MacLibraryExampleUITests16SupportRuleTestsC48testCenterLayoutDoesNotSeeWhatItsReadsCannotShowyyFTo
+            name    0x30c90 (0x155d78)
+            types   0x13a0c (0x138af8) v16@0:8
+            imp     0xfffec178 (0x111268) _$s24MacLibraryExampleUITests16SupportRuleTestsC58testUpgradeWindowIsSecondsOneToFourAndFiresAtTheNextMinuteyyFTo
+            name    0x30c8c (0x155d80)
+            types   0x13a88 (0x138b80) B24@0:8^@16
+            imp     0xfffee0a4 (0x1131a0) _$s24MacLibraryExampleUITests16SupportRuleTestsC054testUpgradeTimingTakesOnlyTenDigitSecondsAndCountsFiveO13BeforeTheFireyyKFTo
+            name    0x30c88 (0x155d88)
+            types   0x139f4 (0x138af8) v16@0:8
+            imp     0xfffef2d8 (0x1143e0) _$s24MacLibraryExampleUITests16SupportRuleTestsC58testLegacyResultIsReadWholeAndNoStepRepeatsTheTextBeforeItyyFTo
+            name    0x30c84 (0x155d90)
+            types   0x139e8 (0x138af8) v16@0:8
+            imp     0xfffefb44 (0x114c58) _$s24MacLibraryExampleUITests16SupportRuleTestsC26testCopyMarkDigestIsSHA256yyFTo
+            name    0x305c0 (0x1556d8)
+            types   0x139fc (0x138b18) @24@0:8@16
+            imp     0xfffefc64 (0x114d84) _$s24MacLibraryExampleUITests16SupportRuleTestsC10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x305c4 (0x1556e8)
+            types   0x139fb (0x138b23) @24@0:8:16
+            imp     0xfffefd50 (0x114e7c) _$s24MacLibraryExampleUITests16SupportRuleTestsC8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30598 (0x1556c8)
+            types   0x139fa (0x138b2e) @16@0:8
+            imp     0xfffefe04 (0x114f3c) _$s24MacLibraryExampleUITests16SupportRuleTestsCACycfcTo
+            name    0x307bc (0x1558f8)
+            types   0x139b8 (0x138af8) v16@0:8
+            imp     0xfffefe74 (0x114fb8) _$s24MacLibraryExampleUITests16SupportRuleTestsCfETo
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x1554f0 __METACLASS_DATA__TtC24MacLibraryExampleUITests16SupportRuleTests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135ac0 _TtC24MacLibraryExampleUITests16SupportRuleTests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+0000000000153c40 0x157868 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests14UpgradeUITests
+    isa        0x158cf8 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests14UpgradeUITests
+    superclass 0x155ea0 _OBJC_CLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x15780a Swift class
+        flags          0x184 RO_HAS_CXX_STRUCTORS
+        instanceStart  32
+        instanceSize   32
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135b00 _TtC24MacLibraryExampleUITests14UpgradeUITests
+        baseMethods    0x124e50 __INSTANCE_METHODS__TtC24MacLibraryExampleUITests14UpgradeUITests
+            entsize 12 (relative)
+            count   11
+            name    0x30f40 (0x155d98)
+            types   0x13d24 (0x138b80) B24@0:8^@16
+            imp     0xffff5120 (0x119f80) _$s24MacLibraryExampleUITests07UpgradeD0C31testUA1_legacySchedulesAndShowsyyKFTo
+            name    0x30f3c (0x155da0)
+            types   0x13d18 (0x138b80) B24@0:8^@16
+            imp     0xffff7438 (0x11c2a4) _$s24MacLibraryExampleUITests07UpgradeD0C38testUA2_upgradedListsCancelsAndRemovesyyKFTo
+            name    0x30f38 (0x155da8)
+            types   0x13d0c (0x138b80) B24@0:8^@16
+            imp     0xffff7a78 (0x11c8f0) _$s24MacLibraryExampleUITests07UpgradeD0C029testUB1_legacySchedulesForTheE0yyKFTo
+            name    0x30f34 (0x155db0)
+            types   0x13d00 (0x138b80) B24@0:8^@16
+            imp     0xffff97a0 (0x11e624) _$s24MacLibraryExampleUITests07UpgradeD0C43testUB2_upgradedLaunchesFromTheLegacyBanneryyKFTo
+            name    0x30f30 (0x155db8)
+            types   0x13cf4 (0x138b80) B24@0:8^@16
+            imp     0xffffb808 (0x120698) _$s24MacLibraryExampleUITests07UpgradeD0C46testUC1_legacyRegistersTheCategoryAndSchedulesyyKFTo
+            name    0x30f2c (0x155dc0)
+            types   0x13ce8 (0x138b80) B24@0:8^@16
+            imp     0xffffcdbc (0x121c58) _$s24MacLibraryExampleUITests07UpgradeD0C47testUC2_upgradedRepliesThroughTheLegacyCategoryyyKFTo
+            name    0x30f28 (0x155dc8)
+            types   0x13cdc (0x138b80) B24@0:8^@16
+            imp     0xffffcffc (0x121ea4) _$s24MacLibraryExampleUITests07UpgradeD0C46testUC2b_upgradedOpensThroughTheLegacyCategoryyyKFTo
+            name    0x3082c (0x1556d8)
+            types   0x13c68 (0x138b18) @24@0:8@16
+            imp     0xffffde98 (0x122d4c) _$s24MacLibraryExampleUITests07UpgradeD0C10invocationACSo12NSInvocationCSg_tcfcTo
+            name    0x30830 (0x1556e8)
+            types   0x13c67 (0x138b23) @24@0:8:16
+            imp     0xffffdf84 (0x122e44) _$s24MacLibraryExampleUITests07UpgradeD0C8selectorAC10ObjectiveC8SelectorV_tcfcTo
+            name    0x30804 (0x1556c8)
+            types   0x13c66 (0x138b2e) @16@0:8
+            imp     0xffffe038 (0x122f04) _$s24MacLibraryExampleUITests07UpgradeD0CACycfcTo
+            name    0x30a28 (0x1558f8)
+            types   0x13c24 (0x138af8) v16@0:8
+            imp     0xffffe0a8 (0x122f80) _$s24MacLibraryExampleUITests07UpgradeD0CfETo
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Meta Class
+    isa        0x0 _OBJC_METACLASS_$_NSObject
+    superclass 0x158628 _OBJC_METACLASS_$__TtC24MacLibraryExampleUITests16SampleUITestCase
+    cache      0x0 __objc_empty_cache
+    vtable     0x0
+    data       0x155538 __METACLASS_DATA__TtC24MacLibraryExampleUITests14UpgradeUITests
+        flags          0x81 RO_META
+        instanceStart  40
+        instanceSize   40
+        reserved       0x0
+        ivarLayout     0x0
+        name           0x135b00 _TtC24MacLibraryExampleUITests14UpgradeUITests
+        baseMethods    0x0
+        baseProtocols  0x0
+        ivars          0x0
+        weakIvarLayout 0x0
+        baseProperties 0x0
+Contents of (__DATA_CONST,__objc_protolist) section
+0000000000153c48 0x1581b0 __OBJC_PROTOCOL_$_XCUIElementSnapshot
+    isa       0x0
+    name      0x1356d0 XCUIElementSnapshot
+    protocols 0x1545c8 __OBJC_$_PROTOCOL_REFS_XCUIElementSnapshot
+        count    1
+        list[0]  0x157da0 __OBJC_PROTOCOL_$_XCUIElementAttributes
+            isa       0x0
+            name      0x1356e4 XCUIElementAttributes
+            protocols 0x0
+            instanceMethods 0x125798 __OBJC_$_PROTOCOL_INSTANCE_METHODS_XCUIElementAttributes
+                entsize 12 (relative)
+                count   11
+                name    0x2ff20 (0x1556c0)
+                types   0x1338a (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x2feec (0x155698)
+                types   0x132a7 (0x138a57) {CGRect={CGPoint=dd}{CGSize=dd}}16@0:8
+                imp     0x0
+                name    0x300e0 (0x155898)
+                types   0x13372 (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x300b4 (0x155878)
+                types   0x13366 (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x2ff48 (0x155718)
+                types   0x1335a (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x2fe9c (0x155678)
+                types   0x1329e (0x138a7e) Q16@0:8
+                imp     0x0
+                name    0x2ff20 (0x155708)
+                types   0x1329a (0x138a86) B16@0:8
+                imp     0x0
+                name    0x305e4 (0x155dd8)
+                types   0x13296 (0x138a8e) q16@0:8
+                imp     0x0
+                name    0x305e0 (0x155de0)
+                types   0x1328a (0x138a8e) q16@0:8
+                imp     0x0
+                name    0x2ff7c (0x155788)
+                types   0x1331e (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x305d0 (0x155de8)
+                types   0x1326a (0x138a86) B16@0:8
+                imp     0x0
+            classMethods 0x0
+            optionalInstanceMethods 0x0
+            optionalClassMethods 0x0
+            instanceProperties 0x154160 __OBJC_$_PROP_LIST_XCUIElementAttributes
+                entsize    16
+                count      11
+                name       0x136088 identifier
+                attributes 0x135b7c T@"NSString",R
+                name       0x136011 frame
+                attributes 0x135c03 T{CGRect={CGPoint=dd}{CGSize=dd}},R
+                name       0x1382b9 value
+                attributes 0x135b9d T@,R
+                name       0x138283 title
+                attributes 0x135d81 T@"NSString",R,C
+                name       0x1361d3 label
+                attributes 0x135d81 T@"NSString",R,C
+                name       0x135fcc elementType
+                attributes 0x135db9 TQ,R
+                name       0x135db1 enabled
+                attributes 0x135d23 TB,R,GisEnabled
+                name       0x13605d horizontalSizeClass
+                attributes 0x135dc6 Tq,R
+                name       0x1382cc verticalSizeClass
+                attributes 0x135dc6 Tq,R
+                name       0x13638b placeholderValue
+                attributes 0x135b7c T@"NSString",R
+                name       0x13649f selected
+                attributes 0x135baa TB,R,GisSelected
+    instanceMethods 0x125828 __OBJC_$_PROTOCOL_INSTANCE_METHODS_XCUIElementSnapshot
+        entsize 12 (relative)
+        count   2
+        name    0x2fde8 (0x155618)
+        types   0x132fa (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x30594 (0x155dd0)
+        types   0x132ee (0x138b2e) @16@0:8
+        imp     0x0
+    classMethods 0x0
+    optionalInstanceMethods 0x0
+    optionalClassMethods 0x0
+    instanceProperties 0x1545e0 __OBJC_$_PROP_LIST_XCUIElementSnapshot
+        entsize    16
+        count      2
+        name       0x135f00 children
+        attributes 0x135d33 T@"NSArray",R
+        name       0x135fa7 dictionaryRepresentation
+        attributes 0x135b5f T@"NSDictionary",R,C
+0000000000153c50 0x1581b0 __OBJC_PROTOCOL_$_XCUIElementSnapshot
+    isa       0x0
+    name      0x1356d0 XCUIElementSnapshot
+    protocols 0x1545c8 __OBJC_$_PROTOCOL_REFS_XCUIElementSnapshot
+        count    1
+        list[0]  0x157da0 __OBJC_PROTOCOL_$_XCUIElementAttributes
+            isa       0x0
+            name      0x1356e4 XCUIElementAttributes
+            protocols 0x0
+            instanceMethods 0x125798 __OBJC_$_PROTOCOL_INSTANCE_METHODS_XCUIElementAttributes
+                entsize 12 (relative)
+                count   11
+                name    0x2ff20 (0x1556c0)
+                types   0x1338a (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x2feec (0x155698)
+                types   0x132a7 (0x138a57) {CGRect={CGPoint=dd}{CGSize=dd}}16@0:8
+                imp     0x0
+                name    0x300e0 (0x155898)
+                types   0x13372 (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x300b4 (0x155878)
+                types   0x13366 (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x2ff48 (0x155718)
+                types   0x1335a (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x2fe9c (0x155678)
+                types   0x1329e (0x138a7e) Q16@0:8
+                imp     0x0
+                name    0x2ff20 (0x155708)
+                types   0x1329a (0x138a86) B16@0:8
+                imp     0x0
+                name    0x305e4 (0x155dd8)
+                types   0x13296 (0x138a8e) q16@0:8
+                imp     0x0
+                name    0x305e0 (0x155de0)
+                types   0x1328a (0x138a8e) q16@0:8
+                imp     0x0
+                name    0x2ff7c (0x155788)
+                types   0x1331e (0x138b2e) @16@0:8
+                imp     0x0
+                name    0x305d0 (0x155de8)
+                types   0x1326a (0x138a86) B16@0:8
+                imp     0x0
+            classMethods 0x0
+            optionalInstanceMethods 0x0
+            optionalClassMethods 0x0
+            instanceProperties 0x154160 __OBJC_$_PROP_LIST_XCUIElementAttributes
+                entsize    16
+                count      11
+                name       0x136088 identifier
+                attributes 0x135b7c T@"NSString",R
+                name       0x136011 frame
+                attributes 0x135c03 T{CGRect={CGPoint=dd}{CGSize=dd}},R
+                name       0x1382b9 value
+                attributes 0x135b9d T@,R
+                name       0x138283 title
+                attributes 0x135d81 T@"NSString",R,C
+                name       0x1361d3 label
+                attributes 0x135d81 T@"NSString",R,C
+                name       0x135fcc elementType
+                attributes 0x135db9 TQ,R
+                name       0x135db1 enabled
+                attributes 0x135d23 TB,R,GisEnabled
+                name       0x13605d horizontalSizeClass
+                attributes 0x135dc6 Tq,R
+                name       0x1382cc verticalSizeClass
+                attributes 0x135dc6 Tq,R
+                name       0x13638b placeholderValue
+                attributes 0x135b7c T@"NSString",R
+                name       0x13649f selected
+                attributes 0x135baa TB,R,GisSelected
+    instanceMethods 0x125828 __OBJC_$_PROTOCOL_INSTANCE_METHODS_XCUIElementSnapshot
+        entsize 12 (relative)
+        count   2
+        name    0x2fde8 (0x155618)
+        types   0x132fa (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x30594 (0x155dd0)
+        types   0x132ee (0x138b2e) @16@0:8
+        imp     0x0
+    classMethods 0x0
+    optionalInstanceMethods 0x0
+    optionalClassMethods 0x0
+    instanceProperties 0x1545e0 __OBJC_$_PROP_LIST_XCUIElementSnapshot
+        entsize    16
+        count      2
+        name       0x135f00 children
+        attributes 0x135d33 T@"NSArray",R
+        name       0x135fa7 dictionaryRepresentation
+        attributes 0x135b5f T@"NSDictionary",R,C
+0000000000153c58 0x157da0 __OBJC_PROTOCOL_$_XCUIElementAttributes
+    isa       0x0
+    name      0x1356e4 XCUIElementAttributes
+    protocols 0x0
+    instanceMethods 0x125798 __OBJC_$_PROTOCOL_INSTANCE_METHODS_XCUIElementAttributes
+        entsize 12 (relative)
+        count   11
+        name    0x2ff20 (0x1556c0)
+        types   0x1338a (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x2feec (0x155698)
+        types   0x132a7 (0x138a57) {CGRect={CGPoint=dd}{CGSize=dd}}16@0:8
+        imp     0x0
+        name    0x300e0 (0x155898)
+        types   0x13372 (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x300b4 (0x155878)
+        types   0x13366 (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x2ff48 (0x155718)
+        types   0x1335a (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x2fe9c (0x155678)
+        types   0x1329e (0x138a7e) Q16@0:8
+        imp     0x0
+        name    0x2ff20 (0x155708)
+        types   0x1329a (0x138a86) B16@0:8
+        imp     0x0
+        name    0x305e4 (0x155dd8)
+        types   0x13296 (0x138a8e) q16@0:8
+        imp     0x0
+        name    0x305e0 (0x155de0)
+        types   0x1328a (0x138a8e) q16@0:8
+        imp     0x0
+        name    0x2ff7c (0x155788)
+        types   0x1331e (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x305d0 (0x155de8)
+        types   0x1326a (0x138a86) B16@0:8
+        imp     0x0
+    classMethods 0x0
+    optionalInstanceMethods 0x0
+    optionalClassMethods 0x0
+    instanceProperties 0x154160 __OBJC_$_PROP_LIST_XCUIElementAttributes
+        entsize    16
+        count      11
+        name       0x136088 identifier
+        attributes 0x135b7c T@"NSString",R
+        name       0x136011 frame
+        attributes 0x135c03 T{CGRect={CGPoint=dd}{CGSize=dd}},R
+        name       0x1382b9 value
+        attributes 0x135b9d T@,R
+        name       0x138283 title
+        attributes 0x135d81 T@"NSString",R,C
+        name       0x1361d3 label
+        attributes 0x135d81 T@"NSString",R,C
+        name       0x135fcc elementType
+        attributes 0x135db9 TQ,R
+        name       0x135db1 enabled
+        attributes 0x135d23 TB,R,GisEnabled
+        name       0x13605d horizontalSizeClass
+        attributes 0x135dc6 Tq,R
+        name       0x1382cc verticalSizeClass
+        attributes 0x135dc6 Tq,R
+        name       0x13638b placeholderValue
+        attributes 0x135b7c T@"NSString",R
+        name       0x13649f selected
+        attributes 0x135baa TB,R,GisSelected
+0000000000153c60 0x157da0 __OBJC_PROTOCOL_$_XCUIElementAttributes
+    isa       0x0
+    name      0x1356e4 XCUIElementAttributes
+    protocols 0x0
+    instanceMethods 0x125798 __OBJC_$_PROTOCOL_INSTANCE_METHODS_XCUIElementAttributes
+        entsize 12 (relative)
+        count   11
+        name    0x2ff20 (0x1556c0)
+        types   0x1338a (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x2feec (0x155698)
+        types   0x132a7 (0x138a57) {CGRect={CGPoint=dd}{CGSize=dd}}16@0:8
+        imp     0x0
+        name    0x300e0 (0x155898)
+        types   0x13372 (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x300b4 (0x155878)
+        types   0x13366 (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x2ff48 (0x155718)
+        types   0x1335a (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x2fe9c (0x155678)
+        types   0x1329e (0x138a7e) Q16@0:8
+        imp     0x0
+        name    0x2ff20 (0x155708)
+        types   0x1329a (0x138a86) B16@0:8
+        imp     0x0
+        name    0x305e4 (0x155dd8)
+        types   0x13296 (0x138a8e) q16@0:8
+        imp     0x0
+        name    0x305e0 (0x155de0)
+        types   0x1328a (0x138a8e) q16@0:8
+        imp     0x0
+        name    0x2ff7c (0x155788)
+        types   0x1331e (0x138b2e) @16@0:8
+        imp     0x0
+        name    0x305d0 (0x155de8)
+        types   0x1326a (0x138a86) B16@0:8
+        imp     0x0
+    classMethods 0x0
+    optionalInstanceMethods 0x0
+    optionalClassMethods 0x0
+    instanceProperties 0x154160 __OBJC_$_PROP_LIST_XCUIElementAttributes
+        entsize    16
+        count      11
+        name       0x136088 identifier
+        attributes 0x135b7c T@"NSString",R
+        name       0x136011 frame
+        attributes 0x135c03 T{CGRect={CGPoint=dd}{CGSize=dd}},R
+        name       0x1382b9 value
+        attributes 0x135b9d T@,R
+        name       0x138283 title
+        attributes 0x135d81 T@"NSString",R,C
+        name       0x1361d3 label
+        attributes 0x135d81 T@"NSString",R,C
+        name       0x135fcc elementType
+        attributes 0x135db9 TQ,R
+        name       0x135db1 enabled
+        attributes 0x135d23 TB,R,GisEnabled
+        name       0x13605d horizontalSizeClass
+        attributes 0x135dc6 Tq,R
+        name       0x1382cc verticalSizeClass
+        attributes 0x135dc6 Tq,R
+        name       0x13638b placeholderValue
+        attributes 0x135b7c T@"NSString",R
+        name       0x13649f selected
+        attributes 0x135baa TB,R,GisSelected
+Contents of (__DATA,__objc_selrefs) section
+    0x136530 setUp
+    0x136556 setUpWithCompletionHandler:
+    0x1365d2 tearDown
+    0x13660b tearDownWithCompletionHandler:
+    0x135b95 dealloc
+    0x135b39 JSONObjectWithData:options:error:
+    0x135ddb URLForResource:withExtension:
+    0x135c3a activate
+    0x135e19 addAttachment:
+    0x135c83 addUIInterruptionMonitorWithDescription:handler:
+    0x135e68 allElementsBoundByIndex
+    0x135cd4 attachmentWithData:uniformTypeIdentifier:
+    0x135e8e browsers
+    0x135d41 bundleForClass:
+    0x135e97 bundleIdentifier
+    0x135ea8 bundleURL
+    0x135b74 buttons
+    0x135ee9 changeCount
+    0x135ef5 checkBoxes
+    0x135f00 children
+    0x135f09 clearContents
+    0x135f17 click
+    0x135f27 containingPredicate:
+    0x135f3c containingType:identifier:
+    0x135f57 count
+    0x135f5d currentRunLoop
+    0x135f6c dataWithJSONObject:options:error:
+    0x135f8e descendantsMatchingType:
+    0x135d92 dialogs
+    0x135fc0 doubleValue
+    0x135ba2 element
+    0x135fcc elementType
+    0x135fd8 environment
+    0x135fe4 firstMatch
+    0x135fef firstMatchInString:options:range:
+    0x136011 frame
+    0x136017 frontmostApplication
+    0x136044 generalPasteboard
+    0x136056 groups
+    0x136082 hover
+    0x136088 identifier
+    0x1360a0 init
+    0x1360a5 initWithBundleIdentifier:
+    0x1360c0 initWithInvocation:
+    0x1360d4 initWithPattern:options:error:
+    0x1360f4 initWithSelector:
+    0x136106 intValue
+    0x13610f integerValue
+    0x136153 isActive
+    0x13615c isEnabled
+    0x136166 isMainThread
+    0x1361d3 label
+    0x1361e5 lastPathComponent
+    0x1361f7 launch
+    0x136219 matchingIdentifier:
+    0x13622d matchingPredicate:
+    0x136240 menuButtons
+    0x13624c menuItems
+    0x136273 name
+    0x1362bf numberOfMatchesInString:options:range:
+    0x1362e6 numberOfRanges
+    0x1362f5 objectForKeyedSubscript:
+    0x13630e operatingSystemVersion
+    0x136325 orPredicateWithSubpredicates:
+    0x13636c performWithKeyModifiers:block:
+    0x13638b placeholderValue
+    0x13639c popUpButtons
+    0x1363a9 popovers
+    0x1363c2 processIdentifier
+    0x1363d4 processInfo
+    0x1363e7 radioButtons
+    0x1363f4 radioGroups
+    0x136400 rangeAtIndex:
+    0x13640e runUntilDate:
+    0x13641c runningApplicationWithProcessIdentifier:
+    0x136445 runningApplicationsWithBundleIdentifier:
+    0x13647c scrollByDeltaX:deltaY:
+    0x136493 scrollViews
+    0x1364a8 setContinueAfterFailure:
+    0x1364c1 setExecutionTimeAllowance:
+    0x1364f3 setLaunchArguments:
+    0x136507 setLifetime:
+    0x136514 setName:
+    0x13651d setString:forType:
+    0x135dcb sharedWorkspace
+    0x136572 sheets
+    0x136579 sleepForTimeInterval:
+    0x13658f snapshotWithError:
+    0x1365a2 state
+    0x1365a8 staticTexts
+    0x1365b4 stringForType:
+    0x1365c3 systemUptime
+    0x136646 terminate
+    0x13826e textFields
+    0x138279 textViews
+    0x138283 title
+    0x13828f toolbars
+    0x138298 typeKey:modifierFlags:
+    0x1382af typeText:
+    0x1382b9 value
+    0x1382bf valueForKey:
+    0x1382de waitForExistenceWithTimeout:
+    0x135cb4 waitForNonExistenceWithTimeout:
+    0x1382fb waitForState:timeout:
+    0x135e80 windows
+    0x136039 gatePassed
+    0x1364e4 setGatePassed:
+    0x135bf3 setUpWithError:
+    0x136633 tearDownWithError:
+    0x136536 setUpAfterGateAndReturnError:
+    0x1365e4 tearDownAfterGateAndReturnError:
+    0x135d15 .cxx_destruct
+    0x136352 osMajorVersion
+    0x136291 normalizedTestKeyFromName:error:
+    0x1361c2 isWellFormedKey:
+    0x1368fe testCB1_pasteButtonPastesWithoutConfirmationAndReturnError:
+    0x13693a testCB2_pasteButtonAllowPasteAndReturnError:
+    0x136967 testCB3_pasteButtonDontAllowPasteAndReturnError:
+    0x136998 testCB4_readDontAllowPasteAndReturnError:
+    0x1369c2 testCB5_readAllowPasteThenReadAgainAndReturnError:
+    0x1369f5 testCB6_accessBehaviorAndDetectionAskNothingAndReturnError:
+    0x13702d testEveryButtonReportsAResultAndReturnError:
+    0x13681c testAnExpectationThatDoesNotHoldIsShownAsAFailureAndReturnError:
+    0x138016 testTheScopeArgumentFollowsThePickerAndReturnError:
+    0x13685d testAnOrdinaryFailureIsRecordedInTheReachedListAndReturnError:
+    0x136b29 testCreatingANamedPasteboardAgainKeepsItsContentsAndReturnError:
+    0x136b6a testCreatingAUniquePasteboardAgainReleasesThePreviousOneAndReturnError:
+    0x1366f5 testANamedPasteboardGoesFromCreationThroughUseToRemovalAndReturnError:
+    0x13678d testAUniquePasteboardGoesFromCreationThroughUseToRemovalAndReturnError:
+    0x13689c testAppendFollowsTheOwnershipTheCopyReturnedAndReturnError:
+    0x13783e testObservationStopsWhenTheScreenIsLeftAndReturnError:
+    0x136650 testACallerSuppliedPasteboardNameIsNotShownAndReturnError:
+    0x136173 isResultOfThisClickWithText:sequence:before:expecting:
+    0x135bbb sampleViewSourceAndReturnError:
+    0x135ece buttonNamesAndReturnError:
+    0x135eb2 buttonLabelsAndReturnError:
+    0x137fe7 testTheSameTextFromAnEarlierClickIsNotAccepted
+    0x136763 testAResultFromAnotherButtonIsNotAccepted
+    0x137fc4 testTheResultOfThisClickIsAccepted
+    0x1366b2 testALongerButtonNameDoesNotStandInForTheShorterOneAndReturnError:
+    0x13668b testADetailWordDoesNotStandInForALabel
+    0x13673c testARepeatWithIdenticalTextIsAccepted
+    0x136de0 testD1_showDialogOKAndReturnError:
+    0x136e93 testD2_showDialogCancelAndReturnError:
+    0x136eba testD3_showDialogDeleteAndReturnError:
+    0x136ee1 testD4_showDialogSuppressionCheckedAndReturnError:
+    0x136f14 testD5_showDialogHelpThenOKAndReturnError:
+    0x136f3f testD6_showDialogKeysAndReturnError:
+    0x136f64 testD7_showFileDialogCancelAndReturnError:
+    0x136f8f testD8_showFileDialogChoosesAFileAndReturnError:
+    0x136fc0 testD9_showFileDialogMovesToTheFixtureAndReturnError:
+    0x136bb6 testD10_showMultiFileDialogChoosesTwoFilesAndReturnError:
+    0x136bf0 testD11_showFolderDialogChoosesAFolderAndReturnError:
+    0x136c26 testD12_showMultiFolderDialogChoosesTwoFoldersAndReturnError:
+    0x136c64 testD13_showSaveFileDialogReplacesDefaultAndReturnError:
+    0x136c9d testD14_showSaveFileDialogCancelAndReturnError:
+    0x136ccd testD15_showSaveFileDialogNewNameAndReturnError:
+    0x136cfe testD16_eachAlertButtonCompletesOnceAndReturnError:
+    0x136d32 testD17_eachPanelCancelCompletesOnceAndReturnError:
+    0x136d66 testD18_queuedDialogsOpenOneAfterTheOtherAndReturnError:
+    0x136d9f testD19_aCancelledDialogCompletesAndClosesAndReturnError:
+    0x136e09 testD20_theMainQueueRunsWhileADialogIsOpenAndReturnError:
+    0x136e43 testD21_aDialogCancelledUnderTheAppsAlertClosesAfterItAndReturnError:
+    0x136283 newFileName
+    0x1370b4 testI1a_dialogIdentifiersAndReturnError:
+    0x1370dd testI1b_notificationIdentifiersAndReturnError:
+    0x13710c testI1c_shareIdentifiersAndReturnError:
+    0x137134 testI1d_clipboardIdentifiersAndReturnError:
+    0x137a00 testQ1_windowOwnersAreReadableAndReturnError:
+    0x137a2e testQ2_notificationMenuItemPassesTheCheckAndReturnError:
+    0x137ac6 testR1_replyStaysInTheBannerAndReturnError:
+    0x137a67 testQ3_pickerCopyPassesTheCheckAndReturnError:
+    0x137a96 testQ4_pasteButtonPassesTheCheckAndReturnError:
+    0x1371ba testM1a_menuOpensEachScreenAndReturnError:
+    0x1371e5 testM1b_backReturnsToTheMenuAndReturnError:
+    0x135c43 testM2_reopenedScreensStartFromTheirInitialStateAndReturnError:
+    0x1376c9 testNC1_bodyClickLaunchesAndReturnError:
+    0x1376f2 testNC2_openActionLaunchesAndReturnError:
+    0x13771c testNC3_replyLaunchesAndReturnError:
+    0x137406 testN20_categoryAddsOptionsAndReturnError:
+    0x137431 testN21_bodyClickInTheBackgroundAndReturnError:
+    0x137461 testN22_bodyClickInTheForegroundAndReturnError:
+    0x137491 testN23_openActionAndReturnError:
+    0x1374b3 testN24_replyActionAndReturnError:
+    0x1374d6 testN25_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBeforeAndReturnError:
+    0x13776f testNP2_requestPermissionDontAllowAndReturnError:
+    0x1377a1 testNP3_showImmediateAsksThenShowsAndReturnError:
+    0x137741 testNP1_requestPermissionAllowAndReturnError:
+    0x1373d9 testN1_permissionIsAuthorizedAndReturnError:
+    0x137528 testN2_requestPermissionWhenAuthorizedAndReturnError:
+    0x13755e testN3_openNotificationSettingsAndReturnError:
+    0x13758d testN4_showImmediateBannerAndReturnError:
+    0x1375b7 testN5_showTimeIntervalFiresInTheBackgroundAndReturnError:
+    0x1375f2 testN6_showCalendarFiresAfterOneMinuteAndReturnError:
+    0x137628 testN7_updateByIdReplacesTheScheduledAndReturnError:
+    0x13765d testN8_cancelByIdStopsTheScheduledAndReturnError:
+    0x13768f testN9_cancelAllClearsBothCalendarRequestsAndReturnError:
+    0x137211 testN10_removeDeliveredByIdAndReturnError:
+    0x13723c testN11_removeDeliveredByIdKeepsTheImmediateAndReturnError:
+    0x137278 testN12_removeAllDeliveredAndReturnError:
+    0x1372a2 testN13_scheduleTimeIntervalFiresAndReturnError:
+    0x1372d3 testN14_cancelScheduledByIdAndReturnError:
+    0x1372fe testN14b_scheduleCalendarFiresAndReturnError:
+    0x13732c testN15_cancelScheduledTimeIntervalAndReturnError:
+    0x13735f testN16_cancelAllScheduledAndReturnError:
+    0x137389 testN17_clearsWithoutAskingAndReturnError:
+    0x1373b4 testN18_setBadgeCountAndReturnError:
+    0x137d8b testS1_shareTextPickerEscapeAndReturnError:
+    0x137e12 testS3_shareURLPickerEscapeAndReturnError:
+    0x137e60 testS5_shareImagePickerEscapeAndReturnError:
+    0x137e8d testS6_shareFilePickerEscapeAndReturnError:
+    0x137eb9 testS7_shareMultipleImagesPickerEscapeAndReturnError:
+    0x137eef testS8_shareMultipleFilesPickerEscapeAndReturnError:
+    0x137f24 testS9_shareTextAndURLPickerEscapeAndReturnError:
+    0x137bad testS10_shareExcludingServicesHidesReadingListAndReturnError:
+    0x137dee testS2_shareTextCopyAndReturnError:
+    0x137e3d testS4_shareURLCopyAndReturnError:
+    0x137beb testS11_shareViaMailCompletesAndReturnError:
+    0x137c18 testS12_canPerformMailAndReturnError:
+    0x137cec testS17_shareUnknownServiceFailsAndReturnError:
+    0x137c3e testS13_shareEmptyFailsAndReturnError:
+    0x137c65 testS14_shareInvalidURLFailsAndReturnError:
+    0x137c91 testS15_shareMissingFileFailsAndReturnError:
+    0x137cbe testS16_shareMissingImageFailsAndReturnError:
+    0x137d1c testS18_shareAnchoredToViewFollowsTheAnchorAndReturnError:
+    0x137d57 testS19_twoSharesAtOnceShowOnePickerAndReturnError:
+    0x137db7 testS20_aShareWaitsForTheLibrarysDialogAndReturnError:
+    0x137899 testOverlayPassesTheFullDisplayWindowsOfTheFixedOwners
+    0x137960 testOverlayStopsAtAFullDisplayWindowOfAnotherOwner
+    0x137927 testOverlayStopsAtAFixedOwnerWindowSmallerThanTheDisplay
+    0x137993 testOverlayStopsAtANotificationWindowOverlappingTheElementButNotThePoint
+    0x1379dc testOverlayStopsAtAnotherAppsWindow
+    0x1378d0 testOverlayPassesTransparentAndCursorWindows
+    0x137875 testOverlayAllowsOnlyTheGivenOwners
+    0x137b16 testResultLineParsesOnlyTheNumberedShape
+    0x137b3f testResultRuleAcceptsOnlyTheNextResultOfTheOperation
+    0x137b74 testResultRuleDoesNotLetALongerNameStandInForAShorterOne
+    0x136ad4 testClipboardResultRuleAcceptsOnlyTheNextResultOfTheLabel
+    0x13708b testHostIsTheVMOnlyByFactAndReturnError:
+    0x1367d5 testAllowanceRefusesUnknownAndVMOnlyCategoriesOnThisMacAndReturnError:
+    0x137f8a testTestKeyIsReadFromTheTwoKnownShapesOnlyAndReturnError:
+    0x136ff6 testDeclarationTableRejectsBrokenShapesAndReturnError:
+    0x13705a testFixtureIsOnlyTheRunnersFolderAndReturnError:
+    0x1377ff testNotificationOverlayPressesOnlyTheOneWindowThatHoldsTheRoot
+    0x135e28 testNotificationOverlayPressesAMenuItemOnlyOnNotificationCenter
+    0x1378fd testOverlayStopsAtABannerListOverThePoint
+    0x1368d8 testBannerAnchorComparesTheWholeLabel
+    0x137160 testLastEventMatchesEveryField
+    0x1377d3 testNotificationListParsesOnlyTheExactShape
+    0x137f56 testSecondsWindowWaitsUntilFiveToThirty
+    0x135df9 testLaunchCopyIsTwelveHexDigits
+    0x136a6e testCenterLayoutBeforeTheClickTakesOnlyTheSameGroups
+    0x136a31 testCenterLayoutAfterTheClickTellsWhatItCanAndRefusesTheRest
+    0x137af2 testReplyStateFollowsTheRunnersRule
+    0x136aa3 testCenterLayoutDoesNotSeeWhatItsReadsCannotShow
+    0x138233 testUpgradeWindowIsSecondsOneToFourAndFiresAtTheNextMinute
+    0x1381d9 testUpgradeTimingTakesOnlyTenDigitSecondsAndCountsFiveSecondsBeforeTheFireAndReturnError:
+    0x13717f testLegacyResultIsReadWholeAndNoStepRepeatsTheTextBeforeIt
+    0x136b0e testCopyMarkDigestIsSHA256
+    0x13804a testUA1_legacySchedulesAndShowsAndReturnError:
+    0x138079 testUA2_upgradedListsCancelsAndRemovesAndReturnError:
+    0x1380af testUB1_legacySchedulesForTheUpgradeAndReturnError:
+    0x1380e3 testUB2_upgradedLaunchesFromTheLegacyBannerAndReturnError:
+    0x13811e testUC1_legacyRegistersTheCategoryAndSchedulesAndReturnError:
+    0x13815c testUC2_upgradedRepliesThroughTheLegacyCategoryAndReturnError:
+    0x13819b testUC2b_upgradedOpensThroughTheLegacyCategoryAndReturnError:
+    0x135fa7 dictionaryRepresentation
+    0x13605d horizontalSizeClass
+    0x1382cc verticalSizeClass
+    0x1361aa isSelected
+Contents of (__DATA_CONST,__objc_imageinfo) section
+    version 0
+    flags   0x6030740 Swift 5 or later

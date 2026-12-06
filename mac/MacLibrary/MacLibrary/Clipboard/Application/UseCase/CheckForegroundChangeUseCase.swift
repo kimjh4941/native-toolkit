@@ -4,15 +4,17 @@
 //
 
 import Foundation
+import os
 
-/// OP-15. One-shot check for whether the pasteboard changed since the last look.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "CheckForegroundChangeUseCase")
+
+/// One-shot check for whether the pasteboard changed since the last look.
 ///
 /// Intended for the moment an app returns to the foreground, where polling has been stopped
 /// and a single comparison is enough.
 @MainActor
 public struct CheckForegroundChangeUseCase {
 
-    private let TAG = "CheckForegroundChangeUseCase"
 
     private let repository: any ClipboardRepository
     private let tracker: ClipboardChangeTracker
@@ -26,7 +28,7 @@ public struct CheckForegroundChangeUseCase {
     /// - Returns: `true` on the first check of a scope, since the caller has not seen that
     ///   pasteboard before.
     public func callAsFunction(scope: PasteboardScope) throws -> Bool {
-        Log.d(TAG, "[callAsFunction] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         let current = try repository.changeCount(scope: scope)
         return tracker.hasChanged(scope: scope, changeCount: current)
     }

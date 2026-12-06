@@ -6,6 +6,9 @@
 import AppKit
 import DataDetection
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardDetectionMapper")
 
 /// Converts between domain detection patterns and the AppKit detection API.
 ///
@@ -16,7 +19,6 @@ import Foundation
 @available(macOS 15.4, *)
 enum ClipboardDetectionMapper {
 
-    private static let TAG = "ClipboardDetectionMapper"
 
     /// Domain pattern to the key path the system uses for it.
     static func keyPath(for pattern: ClipboardDetectionPattern)
@@ -47,7 +49,7 @@ enum ClipboardDetectionMapper {
     /// macOS can add patterns this version does not know about.
     static func patterns(from keyPaths: Set<PartialKeyPath<NSPasteboard.DetectedValues>>)
     -> Set<ClipboardDetectionPattern> {
-        Log.d(TAG, "[patterns] keyPaths: \(keyPaths.count)")
+        logger.debug("[patterns] keyPaths: \(keyPaths.count, privacy: .public)")
         return Set(ClipboardDetectionPattern.allCases.filter { keyPaths.contains(keyPath(for: $0)) })
     }
 
@@ -57,7 +59,7 @@ enum ClipboardDetectionMapper {
     /// authority for that: `probableWebURL` and `probableWebSearch` are non-optional strings
     /// and would otherwise read as empty matches.
     static func values(from detected: NSPasteboard.DetectedValues) -> ClipboardDetectedValues {
-        Log.d(TAG, "[values] patterns: \(detected.patterns.count)")
+        logger.debug("[values] patterns: \(detected.patterns.count, privacy: .public)")
         let matched = patterns(from: detected.patterns)
         return ClipboardDetectedValues(
             patterns: matched,
@@ -111,7 +113,7 @@ enum ClipboardDetectionMapper {
 
     /// Metadata as domain types.
     static func metadata(from detected: NSPasteboard.DetectedMetadata) -> ClipboardDetectedMetadata {
-        Log.d(TAG, "[metadata] types: \(detected.metadataTypes.count)")
+        logger.debug("[metadata] types: \(detected.metadataTypes.count, privacy: .public)")
         var types: Set<ClipboardMetadataType> = []
         if detected.metadataTypes.contains(\NSPasteboard.DetectedMetadata.contentType) {
             types.insert(.contentType)
@@ -144,7 +146,7 @@ enum ClipboardDetectionMapper {
     nonisolated static func detectPatterns(scope: PasteboardScope,
                                            patterns: Set<ClipboardDetectionPattern>) async throws
     -> Set<ClipboardDetectionPattern> {
-        Log.d(TAG, "[detectPatterns] scope: \(ClipboardLog.scope(scope)), patterns: \(patterns.count)")
+        logger.debug("[detectPatterns] scope: \(ClipboardLog.scope(scope), privacy: .public), patterns: \(patterns.count, privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         let detected = try await pasteboard.detectedPatterns(for: keyPaths(for: patterns))
         return self.patterns(from: detected)
@@ -154,7 +156,7 @@ enum ClipboardDetectionMapper {
     nonisolated static func detectValues(scope: PasteboardScope,
                                          patterns: Set<ClipboardDetectionPattern>) async throws
     -> ClipboardDetectedValues {
-        Log.d(TAG, "[detectValues] scope: \(ClipboardLog.scope(scope)), patterns: \(patterns.count)")
+        logger.debug("[detectValues] scope: \(ClipboardLog.scope(scope), privacy: .public), patterns: \(patterns.count, privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         let detected = try await pasteboard.detectedValues(for: keyPaths(for: patterns))
         return values(from: detected)
@@ -164,7 +166,7 @@ enum ClipboardDetectionMapper {
     nonisolated static func detectMetadata(scope: PasteboardScope,
                                            types: Set<ClipboardMetadataType>) async throws
     -> ClipboardDetectedMetadata {
-        Log.d(TAG, "[detectMetadata] scope: \(ClipboardLog.scope(scope)), types: \(types.count)")
+        logger.debug("[detectMetadata] scope: \(ClipboardLog.scope(scope), privacy: .public), types: \(types.count, privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
         let detected = try await pasteboard.detectedMetadata(for: metadataKeyPaths(for: types))
         return metadata(from: detected)

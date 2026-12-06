@@ -2,6 +2,8 @@
 //  SharePickerPresenterTests.swift
 //  MacLibraryTests
 //
+import AppKit
+import Foundation
 import Testing
 @testable import MacLibrary
 
@@ -20,7 +22,9 @@ struct SharePickerPresenterTests {
         try await Task.sleep(nanoseconds: 50_000_000)
 
         do {
-            _ = try await presenter.presentPicker(items: ["x"], excludedServiceTitles: [])
+            // The busy-guard throws before the anchor is used (the view is never shown).
+            let target = await MainActor.run { ShareAnchorTarget(view: NSView(), rect: .zero) }
+            _ = try await presenter.presentPicker(items: ["x"], excludedServiceTitles: [], target: target, pickerClosed: {})
             Issue.record("Expected presentPicker to throw .alreadyInProgress")
         } catch let error as ShareError {
             #expect(error.errorCode == ShareError.alreadyInProgress.errorCode)
@@ -30,6 +34,19 @@ struct SharePickerPresenterTests {
 
         await presenter.resumeInFlightForTesting(ShareResult(completed: true, serviceName: nil))
         _ = await inFlight.value
+    }
+
+    /// Stage 0f: `SharePickerPresenter` is a main actor `NSObject` subclass without an `isolated
+    /// deinit`, so Swift 6 puts no main actor check in its `dealloc`, and creating and releasing
+    /// one off the main thread does not stop the process (the repository creates it from any
+    /// context through the nonisolated `init`).
+    @Test func creatingAndReleasingOffMainDoesNotStop() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            Thread {
+                _ = SharePickerPresenter()
+                continuation.resume()
+            }.start()
+        }
     }
 
     @Test func performServiceThrowsAlreadyInProgressWhenBusy() async throws {

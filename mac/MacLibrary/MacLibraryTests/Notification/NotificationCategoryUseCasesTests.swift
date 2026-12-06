@@ -10,7 +10,7 @@ import Testing
 struct NotificationCategoryUseCasesTests {
 
     private func makeUseCase(repo: MockNotificationRepository) -> NotificationCategoryUseCases {
-        NotificationCategoryUseCases(repository: repo)
+        NotificationCategoryUseCases(port: repo)
     }
 
     private func validCategory(id: String = "cat-1") -> NotificationCategory {
@@ -23,11 +23,11 @@ struct NotificationCategoryUseCasesTests {
     @Test func registerCategoryCallsSetCategories() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var result: Result<Void, NotificationDomainError>?
-        useCase.registerCategory(validCategory()) { result = $0 }
+        let result = Captured<Result<Void, NotificationDomainError>>()
+        useCase.registerCategory(validCategory()) { result.value = $0 }
         #expect(repo.setCategoriesCallCount == 1)
         #expect(repo.lastSetCategories.count == 1)
-        if case .success = result! {} else { Issue.record("Expected success") }
+        if case .success = result.value! {} else { Issue.record("Expected success") }
     }
 
     // MARK: - registerCategory: invalid id
@@ -36,11 +36,11 @@ struct NotificationCategoryUseCasesTests {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
         let category = NotificationCategory(id: "", actions: [])
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.registerCategory(category) { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1103)
+        #expect(errorCode.value == 1103)
         #expect(repo.setCategoriesCallCount == 0)
     }
 
@@ -53,11 +53,11 @@ struct NotificationCategoryUseCasesTests {
         useCase.registerCategory(validCategory(id: "cat-2")) { _ in }
         #expect(repo.lastSetCategories.count == 1)
         // Now remove
-        var result: Result<Void, NotificationDomainError>?
-        useCase.removeCategory(identifier: "cat-2") { result = $0 }
+        let result = Captured<Result<Void, NotificationDomainError>>()
+        useCase.removeCategory(identifier: "cat-2") { result.value = $0 }
         #expect(repo.setCategoriesCallCount == 2)
         #expect(repo.lastSetCategories.isEmpty)
-        if case .success = result! {} else { Issue.record("Expected success") }
+        if case .success = result.value! {} else { Issue.record("Expected success") }
     }
 
     // MARK: - removeCategory: empty id
@@ -65,10 +65,10 @@ struct NotificationCategoryUseCasesTests {
     @Test func removeCategoryFailsOnEmptyId() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.removeCategory(identifier: "") { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1103)
+        #expect(errorCode.value == 1103)
     }
 }

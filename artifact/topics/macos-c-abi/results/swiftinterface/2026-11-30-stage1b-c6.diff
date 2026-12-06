@@ -1,0 +1,190 @@
+--- MacLibrary-after-1b-c5.swiftinterface	2026-11-29 21:40:25
++++ MacLibrary-after-1b-c6.swiftinterface	2026-11-29 22:03:31
+@@ -14,7 +14,6 @@
+ import _Concurrency
+ import _StringProcessing
+ import _SwiftConcurrencyShims
+-import os.log
+ import os
+ @_Concurrency.MainActor public protocol ClipboardPromiseRegistry {
+   #if compiler(>=5.3) && $NonescapableTypes
+@@ -815,15 +814,17 @@
+   func setBadgeCount(_ count: Swift.Int, completion: @escaping @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+ }
+-final public class NotificationBadgeUseCases : Swift.Sendable {
+-  public init(repository: any MacLibrary.NotificationRepository)
++@_hasMissingDesignatedInitializers final public class NotificationBadgeUseCases : Swift.Sendable {
++  @available(*, deprecated, message: "Use MacNotificationManager.")
++  convenience public init(repository: any MacLibrary.NotificationRepository)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func setBadgeCount(_ count: Swift.Int, completion: @escaping @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+   @objc deinit
+ }
+-final public class NotificationCategoryUseCases : Swift.Sendable {
+-  public init(repository: any MacLibrary.NotificationRepository)
++@_hasMissingDesignatedInitializers final public class NotificationCategoryUseCases : Swift.Sendable {
++  @available(*, deprecated, message: "Use MacNotificationManager.")
++  convenience public init(repository: any MacLibrary.NotificationRepository)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func registerCategory(_ category: MacLibrary.NotificationCategory, completion: @escaping @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+@@ -832,8 +833,9 @@
+   #endif
+   @objc deinit
+ }
+-final public class NotificationDispatchUseCases : Swift.Sendable {
+-  public init(repository: any MacLibrary.NotificationRepository)
++@_hasMissingDesignatedInitializers final public class NotificationDispatchUseCases : Swift.Sendable {
++  @available(*, deprecated, message: "Use MacNotificationManager.")
++  convenience public init(repository: any MacLibrary.NotificationRepository)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func show(content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger, completion: @escaping @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+@@ -842,8 +844,9 @@
+   #endif
+   @objc deinit
+ }
+-final public class NotificationQueryUseCases : Swift.Sendable {
+-  public init(repository: any MacLibrary.NotificationRepository)
++@_hasMissingDesignatedInitializers final public class NotificationQueryUseCases : Swift.Sendable {
++  @available(*, deprecated, message: "Use MacNotificationManager.")
++  convenience public init(repository: any MacLibrary.NotificationRepository)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func getDelivered(completion: @escaping @Sendable (Swift.Result<[MacLibrary.ActiveNotification], MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+@@ -851,8 +854,9 @@
+   final public func removeAllDelivered()
+   @objc deinit
+ }
+-final public class NotificationScheduleUseCases : Swift.Sendable {
+-  public init(repository: any MacLibrary.NotificationRepository)
++@_hasMissingDesignatedInitializers final public class NotificationScheduleUseCases : Swift.Sendable {
++  @available(*, deprecated, message: "Use MacNotificationManager.")
++  convenience public init(repository: any MacLibrary.NotificationRepository)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func schedule(content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger, completion: @escaping @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+@@ -863,8 +867,10 @@
+   #endif
+   @objc deinit
+ }
+-final public class NotificationRepositoryImpl : MacLibrary.NotificationRepository {
+-  public init(center: UserNotifications.UNUserNotificationCenter = .current())
++@_hasMissingDesignatedInitializers final public class NotificationRepositoryImpl : MacLibrary.NotificationRepository {
++  public init()
++  @available(*, deprecated, message: "The center is not used; call init().")
++  convenience public init(center: UserNotifications.UNUserNotificationCenter)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func requestAuthorization(options: UserNotifications.UNAuthorizationOptions, completion: @escaping @Sendable (Swift.Result<Swift.Bool, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+@@ -890,31 +896,20 @@
+   #endif
+   @objc deinit
+ }
+-public enum BridgeError : Swift.Error {
+-  case parseFailed(reason: Swift.String)
+-  case contractViolation(reason: Swift.String)
+-  public var errorCode: Swift.Int {
+-    get
+-  }
+-  public var errorMessage: Swift.String {
+-    get
+-  }
+-}
+ public enum NotificationDomainError : Swift.Error {
+   case unsupportedOS(minimum: Swift.String)
+   case permissionDenied
+-  case permissionRequestFailed(underlying: any Swift.Error)
++  case permissionRequestFailed(underlying: MacLibrary.FailureDetail)
++  case delegateNotInstalled
++  case unavailableInProcess
++  case notForeground
+   case invalidContent(reason: Swift.String)
+   case invalidTrigger(reason: Swift.String)
+   case invalidCategory(reason: Swift.String)
+-  case notificationNotFound(identifier: Swift.String)
+-  case addFailed(underlying: any Swift.Error)
+-  case removeFailed(underlying: any Swift.Error)
+-  case queryFailed(underlying: any Swift.Error)
+-  case setBadgeFailed(underlying: any Swift.Error)
+-  case openSettingsFailed(underlying: any Swift.Error)
+-  case unknown(underlying: any Swift.Error)
+-  case delegateNotInstalled
++  case invalidUserInfo
++  case addFailed(underlying: MacLibrary.FailureDetail)
++  case setBadgeFailed(underlying: MacLibrary.FailureDetail)
++  case openSettingsFailed(underlying: MacLibrary.FailureDetail)
+   public var errorCode: Swift.Int {
+     get
+   }
+@@ -1019,6 +1014,7 @@
+   @_Concurrency.MainActor final public func remove(_ registration: MacLibrary.NotificationEventRegistration)
+   @objc deinit
+ }
++@available(*, deprecated, message: "Use MacNotificationManager.")
+ final public class NotificationPermissionHelper : Swift.Sendable {
+   public init(repository: any MacLibrary.NotificationRepository)
+   #if compiler(>=5.3) && $NonescapableTypes
+@@ -1061,36 +1057,52 @@
+   final public func requestPermission(options: UserNotifications.UNAuthorizationOptions = [.alert, .sound, .badge], completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Bool, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+   #if compiler(>=5.3) && $NonescapableTypes
++  final public func requestPermission(options: UserNotifications.UNAuthorizationOptions, presenter: MacLibrary.PresenterSelection, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Bool, MacLibrary.NotificationDomainError>) -> Swift.Void)
++  #endif
++  final public func requestPermission(options: UserNotifications.UNAuthorizationOptions, presenter: MacLibrary.PresenterSelection) async throws(MacLibrary.NotificationDomainError) -> Swift.Bool
++  #if compiler(>=5.3) && $NonescapableTypes
+   final public func getAuthorizationStatus(completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<MacLibrary.NotificationAuthorizationStatus, MacLibrary.NotificationDomainError>) -> Swift.Void)
++  #endif
++  final public func getAuthorizationStatus() async throws(MacLibrary.NotificationDomainError) -> MacLibrary.NotificationAuthorizationStatus
++  #if compiler(>=5.3) && $NonescapableTypes
++  final public func hasPermission(completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Bool, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func hasPermission() async throws(MacLibrary.NotificationDomainError) -> Swift.Bool
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func openNotificationSettings(completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func show(content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger = .immediate, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func show(content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger = .immediate) async throws(MacLibrary.NotificationDomainError)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func update(identifier: Swift.String, content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger = .immediate, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func update(identifier: Swift.String, content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger = .immediate) async throws(MacLibrary.NotificationDomainError)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func schedule(content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func schedule(content: MacLibrary.NotificationContent, trigger: MacLibrary.NotificationTrigger) async throws(MacLibrary.NotificationDomainError)
+   final public func cancelScheduled(identifier: Swift.String)
+   final public func cancelAllScheduled()
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func getScheduled(completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<[MacLibrary.ScheduledNotification], MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func getScheduled() async throws(MacLibrary.NotificationDomainError) -> [MacLibrary.ScheduledNotification]
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func getDelivered(completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<[MacLibrary.ActiveNotification], MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func getDelivered() async throws(MacLibrary.NotificationDomainError) -> [MacLibrary.ActiveNotification]
+   final public func removeDelivered(identifier: Swift.String)
+   final public func removeAllDelivered()
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func registerCategory(_ category: MacLibrary.NotificationCategory, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func registerCategory(_ category: MacLibrary.NotificationCategory) async throws(MacLibrary.NotificationDomainError)
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func removeCategory(identifier: Swift.String, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func removeCategory(identifier: Swift.String) async throws(MacLibrary.NotificationDomainError)
+   @available(*, deprecated, message: "Use events.add(_:) (NotificationEvent.response).")
+   final public func setActionReceivedHandler(_ handler: @escaping @_Concurrency.MainActor @Sendable (Swift.String, Swift.String, Swift.String) -> Swift.Void)
+   @available(*, deprecated, message: "Use events.add(_:) (NotificationEvent.response with userText).")
+@@ -1098,6 +1110,7 @@
+   #if compiler(>=5.3) && $NonescapableTypes
+   final public func setBadgeCount(_ count: Swift.Int, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Swift.Void, MacLibrary.NotificationDomainError>) -> Swift.Void)
+   #endif
++  final public func setBadgeCount(_ count: Swift.Int) async throws(MacLibrary.NotificationDomainError)
+   @objc deinit
+ }
+ public protocol ShareRepository : Swift.Sendable {

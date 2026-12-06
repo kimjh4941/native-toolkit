@@ -38,6 +38,8 @@ SOURCES = {enumeration: f"ios/IosLibrary/IosLibrary/{feature}/Domain/Model/{enum
            for enumeration, feature in (("DialogError", "Dialog"), ("NotificationError", "Notification"),
                                         ("ClipboardError", "Clipboard"), ("ShareError", "Share"))}
 NUMBERS = "scripts/c_abi_error_numbers.json"
+# The table is shared with macOS, whose errors are read from Appendix A until its headers exist.
+MAC_DESIGN = "artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md"
 INCLUDE = "ios/IosLibraryCApi/include/NativeToolkitC"
 ANDROID_INCLUDE = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
 WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
@@ -108,7 +110,7 @@ class IosCAbiContractChecker(unittest.TestCase):
     def run_tree(edits=(), removed=(), headers=True, arguments=(), before=None, env=None, checker=None):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            for fragment in (DESIGN, README, SWIFT, NUMBERS, WINDOWS_COMMON, *SOURCES.values()):
+            for fragment in (DESIGN, README, SWIFT, NUMBERS, WINDOWS_COMMON, MAC_DESIGN, *SOURCES.values()):
                 destination = root / fragment
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / fragment, destination)
@@ -665,6 +667,13 @@ class IosCAbiContractChecker(unittest.TestCase):
 
     def test_a_name_neither_os_declares(self):
         self.assert_catches("numbers", (NUMBERS, '"SHOW_FAILED": 10', '"SHOW_FAILED": 10,\n    "NEVER_DECLARED": 11'))
+
+    def test_a_name_only_macos_declares_needs_the_macos_errors(self):
+        """WRITE_REJECTED is macOS's alone: without macOS's Appendix A it would be stale, and one that cannot be
+        read fails rather than leaving the comparison short."""
+        self.assert_catches("numbers", removed=(MAC_DESIGN,))
+        self.assert_catches("numbers", (MAC_DESIGN, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED", "NTK_CLIPBOARD_ERROR_WRITE_REFUSED"))
+        self.assert_catches("numbers", (MAC_DESIGN, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30", "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30 + 0"))
 
     def test_a_table_that_gives_a_number_two_names(self):
         self.assert_catches("numbers", (NUMBERS, '"SHOW_FAILED": 10', '"SHOW_FAILED": 10,\n    "SHOWN_FAILED": 10'))
@@ -1518,6 +1527,14 @@ class ErrorNumbers(unittest.TestCase):
         written = re.search(r"今の表の最後は ([^（]+)（", design)
         self.assertIsNotNone(written, "11.5 no longer says what the last numbers are")
         said = {name.lower(): int(number) for name, number in re.findall(r"(\w+) (\d+)", written.group(1))}
+        # What macOS part 2, 11.5 adds after them, which no other OS declares.
+        added = re.search(r"足すもの: (\w+) の表に ([^（]*（\d+）(?:と[^（]*（\d+）)*)",
+                          (ROOT / MAC_DESIGN).read_text(encoding="utf-8"))
+        self.assertIsNotNone(added, "macOS part 2, 11.5 no longer says what it adds")
+        feature = added.group(1).lower()
+        for name, number in re.findall(r"`(\w+)`（(\d+)）", added.group(2)):
+            self.assertEqual(table[feature][name], int(number))
+            said[feature] = max(said[feature], int(number))
         self.assertEqual(last, said)
 
     def test_names_only_one_os_has(self):

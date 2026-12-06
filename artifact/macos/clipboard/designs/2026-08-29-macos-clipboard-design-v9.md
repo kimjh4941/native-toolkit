@@ -13,6 +13,14 @@
 > **v7 から、設計内の整合は機械照合スクリプトで検査する。**
 > `scripts/check_design_consistency.py <設計書>` が **28 項目**を検査する。内訳は §16.1。**設計書を更新したら必ず実行する。**
 
+> **2026-12-06 の追記: Objective-C ブリッジと `mac/UnityMacPlugin` の部分は古い**
+>
+> macOS 2.0.0（製品 1.15.0）で `mac/UnityMacPlugin` とその Objective-C ブリッジを削除し、汎用の C ABI `MacLibraryCApi` に置き換えた。Swift の API も 2.0.0 で変わり（Swift 6、型付きの `Result`）、プロジェクトは Swift 6 になった。この設計書のブリッジ（Unity Bridge、`.m`、JSON の受け渡し、`(Bool, String?)` の返し方）に関する部分は、次に置き換わっている。本文は当時の記録として残す。
+>
+> - Swift の API: `artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-swift-api-design.md`
+> - C ABI: `artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`（第 1 部）と `artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md`（第 2 部）
+> - 利用者向けの説明: `manual/1.15.0/`（macOS の章、C ABI の節、2.0.0 への移行）
+
 ## 用語（件数の基準。R3-L8）
 
 - **公開 OP**: OP-01〜OP-19 の **16 件**（OP-16〜OP-18 / OP-20 は v1 対象外。§7.12）

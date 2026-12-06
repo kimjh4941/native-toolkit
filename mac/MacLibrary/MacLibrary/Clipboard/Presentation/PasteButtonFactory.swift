@@ -7,6 +7,10 @@ import AppKit
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import os
+
+private let itemProviderSourceLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ItemProviderSource")
+private let pasteButtonFactoryLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "PasteButtonFactory")
 
 /// Builds a system paste button wired to a loader.
 ///
@@ -16,7 +20,6 @@ import UniformTypeIdentifiers
 @MainActor
 enum PasteButtonFactory {
 
-    private static let TAG = "PasteButtonFactory"
 
     /// Adapts an `NSItemProvider` to the loader's source protocol.
     ///
@@ -26,12 +29,12 @@ enum PasteButtonFactory {
         let provider: NSItemProvider
 
         func conforms(to identifier: String) async -> Bool {
-            Log.d("ItemProviderSource", "[conforms] identifier: \(identifier)")
+            itemProviderSourceLogger.debug("[conforms] identifier: \(identifier, privacy: .private)")
             return provider.hasItemConformingToTypeIdentifier(identifier)
         }
 
         func loadData(for identifier: String) async throws -> Data {
-            Log.d("ItemProviderSource", "[loadData] identifier: \(identifier)")
+            itemProviderSourceLogger.debug("[loadData] identifier: \(identifier, privacy: .private)")
             // The returned Progress is kept and cancelled, and the continuation is resumed
             // exactly once through a gate. Without this a provider that never calls back would
             // leave the task alive for the life of the process, and cancelling the load would
@@ -76,18 +79,20 @@ enum PasteButtonFactory {
                                 cancel: @escaping @MainActor (ClipboardPasteHandle) -> Void,
                                 onPaste: @escaping @MainActor (ClipboardPasteResult) -> Void)
     throws -> NSView {
-        Log.d(TAG, "[makePasteButton] acceptedTypes: \(ClipboardLog.types(acceptedTypes)), "
-              + "timeout: \(timeout)")
+        pasteButtonFactoryLogger.debug("[makePasteButton] acceptedTypes: \(ClipboardLog.types(acceptedTypes), privacy: .public), timeout: \(timeout, privacy: .public)")
+        // One gate for the loader and its view: the view closes it the moment it goes away.
+        let gate = PasteLifetimeGate()
         let loader = try ClipboardPasteLoader(acceptedTypes: acceptedTypes,
                                               timeout: timeout,
                                               validator: validator,
+                                              gate: gate,
                                               onPaste: onPaste)
         // Resolved before the loader is registered. Throwing after registration would leave a
         // loader nothing can release.
         var contentTypes: [UTType] = []
         for identifier in acceptedTypes {
             guard let type = UTType(identifier) else {
-                Log.e(TAG, "[makePasteButton] no UTType declaration for an accepted type")
+                pasteButtonFactoryLogger.error("[makePasteButton] no UTType declaration for an accepted type")
                 throw ClipboardError.invalidTypeIdentifier(identifier)
             }
             contentTypes.append(type)
@@ -98,6 +103,7 @@ enum PasteButtonFactory {
         }
         return ClipboardPasteContainerView(handle: handle,
                                            content: NSHostingView(rootView: button),
+                                           gate: gate,
                                            onCancel: cancel)
     }
 }

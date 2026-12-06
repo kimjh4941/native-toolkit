@@ -9,7 +9,7 @@
 ///
 /// - Important: `id` must be 1–128 characters using only alphanumerics, `-`, or `_`.
 ///   `title` must be 1–128 characters. `body` is optional and must not exceed 1024 characters.
-public struct NotificationContent {
+public struct NotificationContent: Sendable {
     /// Unique identifier for the notification (1–128 chars, `[A-Za-z0-9\-_]`).
     public let id: String
     /// Short headline shown in the notification banner (1–128 chars).

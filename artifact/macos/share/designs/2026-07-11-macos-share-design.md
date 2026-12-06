@@ -8,6 +8,14 @@
 
 ---
 
+> **2026-12-06 の追記: Objective-C ブリッジと `mac/UnityMacPlugin` の部分は古い**
+>
+> macOS 2.0.0（製品 1.15.0）で `mac/UnityMacPlugin` とその Objective-C ブリッジを削除し、汎用の C ABI `MacLibraryCApi` に置き換えた。Swift の API も 2.0.0 で変わり（Swift 6、型付きの `Result`）、プロジェクトは Swift 6 になった。この設計書のブリッジ（Unity Bridge、`.m`、JSON の受け渡し、`(Bool, String?)` の返し方）に関する部分は、次に置き換わっている。本文は当時の記録として残す。
+>
+> - Swift の API: `artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-swift-api-design.md`
+> - C ABI: `artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`（第 1 部）と `artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md`（第 2 部）
+> - 利用者向けの説明: `manual/1.15.0/`（macOS の章、C ABI の節、2.0.0 への移行）
+
 ## 1. 設計目的
 
 企画書で網羅した macOS 共有 API のうち、native-toolkit（Unity 向けネイティブプラグイン）の既存アーキテクチャに適合する範囲を、Clean Architecture に沿って実装可能な粒度まで設計する。

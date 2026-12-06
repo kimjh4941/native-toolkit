@@ -67,7 +67,7 @@ SOURCE_ROOTS = {
     "android-clipboard": ["android/android_library", "android/android_library_capi",
                           "android/AndroidLibraryExample"],
     "ios-clipboard": ["ios/IosLibrary", "ios/IosLibraryCApi", "ios/IosLibraryExample"],
-    "macos-clipboard": ["mac/MacLibrary", "mac/UnityMacPlugin", "mac/MacLibraryExample"],
+    "macos-clipboard": ["mac/MacLibrary", "mac/MacLibraryCApi", "mac/MacLibraryExample"],
 }
 
 # Build output and vendored dependencies carry thousands of identifiers that would dilute

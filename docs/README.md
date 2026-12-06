@@ -38,7 +38,7 @@ By default, `publish_docs.sh` generates docs first when possible:
 
 - Android: Dokka (`android_library`), and Doxygen of the C ABI headers (`android_library_capi`) if `doxygen` is installed
 - iOS: DocC (`ios/generate_docc.sh`), and Doxygen of the C ABI headers (`IosLibraryCApi`) if `doxygen` is installed
-- macOS: DocC (`mac/generate_docc.sh`)
+- macOS: DocC (`mac/generate_docc.sh`), and Doxygen of the C ABI headers (`MacLibraryCApi`) if `doxygen` is installed
 - Windows: Doxygen (if `doxygen` is installed)
 
 With `--skip-build`, the script only copies existing outputs and refreshes `latest/`.

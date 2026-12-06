@@ -4,16 +4,17 @@
 //
 
 import Foundation
+import os
 
-/// OP-03. Reads every item and every representation.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ReadContentUseCase")
+
+/// Reads every item and every representation.
 ///
 /// - Important: The result can contain more representations than were written. The pasteboard
-///   derives convertible types, so a written `public.rtf` also reads back as plain text
-///   (RK-24).
+///   derives convertible types, so a written `public.rtf` also reads back as plain text.
 @MainActor
 public struct ReadContentUseCase {
 
-    private let TAG = "ReadContentUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -24,7 +25,7 @@ public struct ReadContentUseCase {
 
     /// Reads every item and representation.
     public func callAsFunction(scope: PasteboardScope) throws -> ClipboardReadResult {
-        Log.d(TAG, "[callAsFunction] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.read(scope: scope)
     }
 }

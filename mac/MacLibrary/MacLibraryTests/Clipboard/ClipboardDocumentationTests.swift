@@ -16,17 +16,17 @@ import Foundation
 @Suite("Clipboard documentation")
 struct ClipboardDocumentationTests {
 
-    /// Both clipboard source trees.
+    /// The clipboard source tree.
     ///
-    /// An earlier revision walked only `MacLibrary/Clipboard`, so the Unity facade's public
-    /// API went undocumented while the DoD item stayed ticked (R11-M4).
+    /// Until stage 0e this also walked `UnityMacPlugin/Clipboard` (R11-M4: the Unity facade's
+    /// public API had gone undocumented). The plugin is out of the build and the test baseline
+    /// since 0e (D-22) and is removed in stage 3, so only the library's tree is checked.
     private static let sourceRoots: [URL] = {
         var url = URL(filePath: #filePath)
         while url.pathComponents.count > 1, url.lastPathComponent != "mac" {
             url.deleteLastPathComponent()
         }
-        return [url.appending(path: "MacLibrary/MacLibrary/Clipboard"),
-                url.appending(path: "UnityMacPlugin/UnityMacPlugin/Clipboard")]
+        return [url.appending(path: "MacLibrary/MacLibrary/Clipboard")]
     }()
 
     private static let sources: [(name: String, lines: [String])] = {

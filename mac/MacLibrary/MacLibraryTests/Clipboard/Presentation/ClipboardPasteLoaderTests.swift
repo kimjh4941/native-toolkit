@@ -3,6 +3,7 @@
 //  MacLibraryTests
 //
 
+import Synchronization
 import Testing
 import AppKit
 import Foundation
@@ -517,6 +518,124 @@ struct PasteButtonLifetimeTests {
         #expect(cancelled == [handle])
     }
 
+    @Test("PT-08: releasing the cancellation holder on main cancels before the release returns")
+    func cancellationReleasedOnMainRunsInPlace() {
+        var cancelled: [ClipboardPasteHandle] = []
+        let handle = ClipboardPasteHandle()
+        var holder: PasteCancellation? = PasteCancellation(handle: handle, onCancel: { cancelled.append($0) })
+        holder = nil
+        #expect(holder == nil)
+        #expect(cancelled == [handle])
+    }
+
+    /// Stage 0f: the view's nonisolated `deinit` used `MainActor.assumeIsolated` and stopped the
+    /// process when the last reference went away off the main thread. The holder's `isolated
+    /// deinit` is enqueued on the main actor instead. The holder is released off main directly,
+    /// so no `NSView` is deallocated off the main thread here.
+    @Test("PT-08: releasing the cancellation holder off main cancels on main, once, without stopping")
+    func cancellationReleasedOffMainRunsOnMainOnce() async throws {
+        let handle = ClipboardPasteHandle()
+        let recorder = MainThreadCallRecorder()
+        let seen = Captured<ClipboardPasteHandle>()
+        let box = CancellationBox(PasteCancellation(handle: handle, onCancel: { cancelledHandle in
+            seen.value = cancelledHandle
+            recorder.record()
+        }))
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            Thread {
+                box.release()
+                continuation.resume()
+            }.start()
+        }
+        for _ in 0..<500 where recorder.mainThreadFlags.isEmpty {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        #expect(recorder.mainThreadFlags == [true])
+        #expect(seen.value == handle)
+    }
+
+    /// 0f review v1/v2, Codex A-1 and B-1: released off the main thread, the view's cancellation
+    /// reaches the main actor a little later, so the loader can be delivering a result while the
+    /// view is already gone. The test releases the lifetime on another thread from inside the
+    /// loader's delivery, after the result is built and before the last gate check (a test
+    /// hook), and waits for that release: the order "the result is being delivered, then the
+    /// view goes away, then the cancellation runs" is fixed, not left to timing. The gate,
+    /// closed synchronously on the releasing thread, keeps the result from `onPaste`. The real
+    /// loader and coordinator are used with a synthetic provider; no `NSView` is involved.
+    @Test("PT-08: a view released off main while a result is delivered stops it before onPaste")
+    func viewReleasedOffMainDuringDeliveryDropsTheResult() async throws {
+        let coordinator = makeCoordinator()
+        let gate = PasteLifetimeGate()
+        let deliveries = Captured<Int>()
+        let delivered = Captured<Bool>()
+        let loader = try ClipboardPasteLoader(acceptedTypes: ["public.utf8-plain-text"],
+                                              timeout: 5,
+                                              validator: MockClipboardTypeIdentifierValidating(),
+                                              gate: gate,
+                                              onPaste: { _ in deliveries.value = (deliveries.value ?? 0) + 1 })
+        let handle = coordinator.registerPasteLoader(loader)
+        let box = LifetimeBox(PasteViewLifetime(
+            gate: gate,
+            cancellation: PasteCancellation(handle: handle, onCancel: { coordinator.cancelPaste($0) })))
+        let stillRegisteredAtRelease = Captured<Bool>()
+        let gateClosedAtRelease = Captured<Bool>()
+        loader.beforeFinalGateCheckForTesting = {
+            // The result for this press is built; the view goes away now, on another thread.
+            Self.releaseOnAnotherThreadAndWait(box)
+            gateClosedAtRelease.value = !gate.isOpen
+            // The cancellation was queued behind this delivery, so it has not run yet.
+            stillRegisteredAtRelease.value = coordinator.registeredPasteLoaderCount == 1
+            delivered.value = true
+        }
+
+        loader.load(from: [ImmediateSource()])
+        // The delivery runs on the main actor; wait until it has (the hook ran).
+        for _ in 0..<500 where delivered.value == nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        #expect(delivered.value == true)
+        #expect(gateClosedAtRelease.value == true)
+        #expect(stillRegisteredAtRelease.value == true)
+        #expect(deliveries.value == nil)  // stopped by the gate, before onPaste
+        // The cancellation then runs on the main actor.
+        for _ in 0..<500 where coordinator.registeredPasteLoaderCount != 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        #expect(coordinator.registeredPasteLoaderCount == 0)
+        #expect(deliveries.value == nil)
+    }
+
+    @Test("PT-08: releasing the lifetime on main closes the gate and cancels before returning")
+    func lifetimeReleasedOnMainClosesAndCancelsInPlace() throws {
+        let coordinator = makeCoordinator()
+        let gate = PasteLifetimeGate()
+        let loader = try ClipboardPasteLoader(acceptedTypes: ["public.utf8-plain-text"],
+                                              timeout: 5,
+                                              validator: MockClipboardTypeIdentifierValidating(),
+                                              gate: gate,
+                                              onPaste: { _ in })
+        let handle = coordinator.registerPasteLoader(loader)
+        var lifetime: PasteViewLifetime? = PasteViewLifetime(
+            gate: gate,
+            cancellation: PasteCancellation(handle: handle, onCancel: { coordinator.cancelPaste($0) }))
+        #expect(lifetime != nil)
+        lifetime = nil
+        #expect(!gate.isOpen)
+        #expect(coordinator.registeredPasteLoaderCount == 0)
+    }
+
+    /// Releases the box's lifetime on another thread and waits for that release. Synchronous
+    /// on purpose: the main actor does not run in between.
+    private static func releaseOnAnotherThreadAndWait(_ box: LifetimeBox) {
+        let released = DispatchSemaphore(value: 0)
+        Thread {
+            box.release()
+            released.signal()
+        }.start()
+        released.wait()
+    }
+
     @Test("PT-16: an accepted type the system cannot resolve is rejected, not dropped")
     func undeclaredAcceptedTypeThrows() {
         // The pasteboard takes any well formed identifier, but PasteButton is built from
@@ -579,5 +698,44 @@ struct PasteButtonLifetimeTests {
                                               onPaste: { _ in })
         _ = coordinator.registerPasteLoader(loader)
         #expect(coordinator.registeredPasteLoaderCount == 1)
+    }
+}
+
+/// Carries the only reference to a `PasteCancellation` to another thread, so that the release
+/// happens there.
+private final class CancellationBox: Sendable {
+    private let holder: Mutex<PasteCancellation?>
+
+    init(_ holder: PasteCancellation) {
+        self.holder = Mutex(holder)
+    }
+
+    func release() {
+        holder.withLock { $0 = nil }
+    }
+}
+
+/// Carries the only reference to a `PasteViewLifetime` to another thread, so that the release
+/// happens there.
+private final class LifetimeBox: Sendable {
+    private let lifetime: Mutex<PasteViewLifetime?>
+
+    init(_ lifetime: PasteViewLifetime) {
+        self.lifetime = Mutex(lifetime)
+    }
+
+    func release() {
+        lifetime.withLock { $0 = nil }
+    }
+}
+
+/// A provider that returns its data at once.
+private struct ImmediateSource: ClipboardPasteLoader.Source {
+    func conforms(to identifier: String) async -> Bool {
+        true
+    }
+
+    func loadData(for identifier: String) async throws -> Data {
+        Data("x".utf8)
     }
 }

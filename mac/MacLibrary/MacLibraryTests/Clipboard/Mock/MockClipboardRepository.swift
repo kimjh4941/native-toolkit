@@ -16,6 +16,10 @@ final class MockClipboardRepository: ClipboardRepository {
     /// Thrown by every operation when set. Lets a test prove a use case passes errors through
     /// rather than translating them.
     var shouldFail: ClipboardError?
+    /// Awaited by the three detections before they answer, so a test can act while one waits
+    /// (stage 1b C4: cancelling a detection).
+    var detectionGate: (@MainActor () async -> Void)?
+    private(set) var detectionCallCount = 0
 
     // MARK: Recorded calls
 
@@ -137,17 +141,23 @@ final class MockClipboardRepository: ClipboardRepository {
 
     func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>,
                         scope: PasteboardScope) async throws -> Set<ClipboardDetectionPattern> {
+        detectionCallCount += 1
+        await detectionGate?()
         try failIfNeeded()
         return []
     }
 
     func detectValues(_ patterns: Set<ClipboardDetectionPattern>,
                       scope: PasteboardScope) async throws -> ClipboardDetectedValues {
+        detectionCallCount += 1
+        await detectionGate?()
         try failIfNeeded()
         return ClipboardDetectedValues(patterns: [])
     }
 
     func detectMetadata(scope: PasteboardScope) async throws -> ClipboardDetectedMetadata {
+        detectionCallCount += 1
+        await detectionGate?()
         try failIfNeeded()
         return ClipboardDetectedMetadata(metadataTypes: [], contentTypeIdentifier: nil)
     }

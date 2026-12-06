@@ -6,15 +6,17 @@
 import SwiftUI
 import AppKit
 import MacLibrary
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.mac.nativetoolkit.example", category: "ClipboardSampleView")
 
 /// Exercises every public operation of `MacClipboardManager` from the native library alone.
 ///
-/// The sample imports `MacLibrary` and never `UnityMacPlugin` (common.md). AppKit appears only
+/// The sample imports `MacLibrary` and never the C ABI `MacLibraryCApi` (common.md). AppKit appears only
 /// to host the paste button `MacClipboardManager` hands back (OP-19); no clipboard operation is
 /// performed against AppKit directly.
 struct ClipboardSampleView: View {
 
-    private let TAG = "ClipboardSampleView"
 
     private let sampleName = "nt-sample"
     private let acceptedPasteTypes = ["public.utf8-plain-text", "public.png"]
@@ -34,6 +36,9 @@ struct ClipboardSampleView: View {
     @State private var reachedCodes: Set<Int> = []
     @State private var pasteButton: NSView?
     @State private var pasteButtonError: String?
+    /// The box of the DetectPatterns request in progress, cancelled when the view goes away
+    /// (`cancelLoad`, 2.0.0).
+    @State private var pendingDetection: RequestBox?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -128,7 +133,7 @@ struct ClipboardSampleView: View {
     /// section 1, so choosing a pasteboard nobody has made yet is reported and refused rather
     /// than quietly making a second one and orphaning the first (R-SA9).
     private func selectScope(_ choice: ScopeChoice) {
-        Log.d(TAG, "[selectScope] choice: \(choice)")
+        logger.debug("[selectScope] choice: \(String(describing: choice), privacy: .public)")
         switch choice {
         case .general:
             activeScope = .general
@@ -141,7 +146,7 @@ struct ClipboardSampleView: View {
     }
 
     private func select(created scope: PasteboardScope?, kind: String) {
-        Log.d(TAG, "[select] kind: \(kind), exists: \(scope != nil)")
+        logger.debug("[select] kind: \(String(describing: kind), privacy: .public), exists: \(scope != nil, privacy: .public)")
         guard let scope else {
             updateResult(.otherFailure(
                 label: "scopePicker",
@@ -418,11 +423,16 @@ struct ClipboardSampleView: View {
                         reportFailure(label: "detectPatternsArrange", error: error)
                         return
                     }
+                    // With a box, so that leaving the screen cancels a detection still waiting (for
+                    // example on the paste confirmation); the result is the same otherwise.
+                    let box = RequestBox()
+                    pendingDetection = box
                     await run(label: "detectPatterns") {
                         let found = try await MacClipboardManager.shared.detectPatterns(
-                            ClipboardSampleFixtures.detectionPatterns, scope: scope)
+                            ClipboardSampleFixtures.detectionPatterns, scope: scope, requestBox: box)
                         return "found=[\(found.map(\.rawValue).sorted().joined(separator: ", "))]"
                     }
+                    if pendingDetection === box { pendingDetection = nil }
                 }
             }
             sampleButton("DetectValues") { inputs in
@@ -631,7 +641,7 @@ struct ClipboardSampleView: View {
     /// `CreateNamedPasteboard` throw the contents away without saying so (R-SA20). A unique
     /// one gets a new system name every time, so the previous handle would be lost.
     private func releasePrevious(for request: PasteboardCreationRequest) async throws -> String {
-        Log.d(TAG, "[releasePrevious]")
+        logger.debug("[releasePrevious]")
         if case .named = request { return "" }
         guard let previous = createdUnique else { return "" }
         // The scope moves off the doomed pasteboard before the call, but the handle is kept
@@ -664,7 +674,7 @@ struct ClipboardSampleView: View {
     }
 
     private func buildPasteButton() {
-        Log.d(TAG, "[buildPasteButton]")
+        logger.debug("[buildPasteButton]")
         // Built once. makePasteButton registers a loader, so calling it per re-evaluation
         // would pile registrations up (sample plan section 5.4).
         guard pasteButton == nil else { return }
@@ -686,16 +696,21 @@ struct ClipboardSampleView: View {
     }
 
     private func teardown() {
-        Log.d(TAG, "[teardown] observing: \(isObserving)")
+        logger.debug("[teardown] observing: \(isObserving, privacy: .public)")
         // The manager is shared, so observation outlives this view unless it is stopped here.
         MacClipboardManager.shared.stopObserving()
         isObserving = false
+        // A detection still waiting ends now (its completion reports the cancellation).
+        if let box = pendingDetection {
+            MacClipboardManager.shared.cancelLoad(box)
+            pendingDetection = nil
+        }
     }
 
     // MARK: - Runners
 
     private func run(label: String, _ body: () async throws -> String) async {
-        Log.d(TAG, "[run] label: \(label)")
+        logger.debug("[run] label: \(label, privacy: .public)")
         do {
             updateResult(.success(label: label, detail: try await body()))
         } catch {
@@ -705,7 +720,7 @@ struct ClipboardSampleView: View {
 
     /// The synchronous operations report through the same rules as the asynchronous ones.
     private func runSync(label: String, _ body: () throws -> String) {
-        Log.d(TAG, "[runSync] label: \(label)")
+        logger.debug("[runSync] label: \(label, privacy: .public)")
         do {
             updateResult(.success(label: label, detail: try body()))
         } catch {
@@ -719,7 +734,7 @@ struct ClipboardSampleView: View {
     /// buttons recorded them, a 1513 or 1514 met by an ordinary operation was shown and then
     /// left out of the list the screen calls "reached" (R-SA10).
     private func reportFailure(label: String, error: Error) {
-        Log.d(TAG, "[reportFailure] label: \(label)")
+        logger.debug("[reportFailure] label: \(label, privacy: .public)")
         guard let clipboardError = error as? ClipboardError else {
             updateResult(.otherFailure(label: label, description: error.localizedDescription))
             return
@@ -732,7 +747,7 @@ struct ClipboardSampleView: View {
     /// For a call that is supposed to fail. Succeeding is itself a failure.
     private func runExpectingError(label: String, expected: Int,
                                    _ body: () async throws -> Void) async {
-        Log.d(TAG, "[runExpectingError] label: \(label), expected: \(expected)")
+        logger.debug("[runExpectingError] label: \(label, privacy: .public), expected: \(String(describing: expected), privacy: .public)")
         var actual: Int?
         // Whether the code is one the library produced. A code invented here to stand for
         // "something else went wrong" must not join the list of codes the run has reached
@@ -751,7 +766,7 @@ struct ClipboardSampleView: View {
     }
 
     private func runSyncExpectingError(label: String, expected: Int, _ body: () throws -> Void) {
-        Log.d(TAG, "[runSyncExpectingError] label: \(label), expected: \(expected)")
+        logger.debug("[runSyncExpectingError] label: \(label, privacy: .public), expected: \(String(describing: expected), privacy: .public)")
         var actual: Int?
         // Whether the code is one the library produced. A code invented here to stand for
         // "something else went wrong" must not join the list of codes the run has reached
@@ -799,7 +814,7 @@ struct ClipboardSampleView: View {
     }
 
     private func updateResult(_ outcome: SampleOutcome) {
-        Log.d(TAG, "[updateResult] \(outcome.logText)")
+        logger.debug("[updateResult] \(outcome.logText, privacy: .public)")
         DispatchQueue.main.async {
             resultText = outcome.displayText
             // A test cannot tell a repeat of the same operation from a click that did nothing

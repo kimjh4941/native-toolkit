@@ -11,6 +11,11 @@
 > このため、下の iOS の件数・`UnityIosPlugin` の計測コマンド・Bridge の記述は当時の記録として残す。
 > macOS（`MacLibrary` / `UnityMacPlugin`。Swift 5.0 のまま）はこのファイルの対象として残る。
 
+> **2026-12-06 の追記（macOS）:** macOS も `macos-c-abi` の段階 0e（strict concurrency complete、警告 0）と 0f（UI テストの
+> ターゲットを除いて Swift 6 の言語モード）で移った（`artifact/topics/macos-c-abi/results/` の 0e・0f の作業の記録）。
+> `UnityMacPlugin` は macOS 2.0.0（製品 1.15.0）で削除され、C ABI の `MacLibraryCApi` に置き換わった。このため、下の
+> macOS の移行経路・Objective-C Bridge の DoD も当時の記録として残す。Apple の 2 OS の分はこのファイルでは閉じた。
+
 > **現在の状態: baseline 未固定。** 本ファイルに記載する診断件数はすべて**暫定観測値**であり、
 > baseline ではない。`artifact/baselines/` と `scripts/check_baseline.sh` が揃った時点で
 > 「baseline 固定済み」へ移行し、本文中の件数はすべて生成ファイルへの参照に置き換える。

@@ -1,0 +1,395 @@
+{
+  "schema": 1,
+  "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
+  "auditedAt": "2026-12-05",
+  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit; stage 4 DocC re-audit; stage 4 nil completion and notification id re-audit); stage 4 correction of the id comments",
+  "auditedModel": "Claude",
+  "review": {
+    "by": "Codex",
+    "model": "GPT-6",
+    "file": "artifact/topics/macos-c-abi/reviews/2026-12-05-macos-c-abi-unit-audit-review-v12.md",
+    "date": "2026-12-05",
+    "treeHash": "658ede5f557b8a888ebdd7d9345e0b13ad83d5956ef87e60399846980a3f41a9",
+    "tableDigest": "6974588690cf373d3f1eb9ed618ba6130990af6dca0f5a6ed1b4640989582ac0"
+  },
+  "treeHash": "658ede5f557b8a888ebdd7d9345e0b13ad83d5956ef87e60399846980a3f41a9",
+  "suites": [
+    {
+      "suite": "MacLibraryTests",
+      "file": "MacLibraryTests.swift",
+      "reason": "the template test; touches nothing",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardContentValidatorTests",
+      "file": "Clipboard/Application/ClipboardContentValidatorTests.swift",
+      "reason": "the validator only, no pasteboard",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardChangeTrackerTests",
+      "file": "Clipboard/Application/ClipboardChangeTrackerTests.swift",
+      "reason": "the change tracker keyed by scope values; no pasteboard is resolved",
+      "allowed": [
+        {
+          "word": ".general",
+          "count": 13,
+          "reason": "a scope value passed to a mock or a tracker key; never resolved to a pasteboard"
+        }
+      ]
+    },
+    {
+      "suite": "DetectionUseCaseTests",
+      "file": "Clipboard/Application/DetectionUseCaseTests.swift",
+      "reason": "use cases over MockClipboardRepository; .general is a value passed to the mock",
+      "allowed": [
+        {
+          "word": ".general",
+          "count": 13,
+          "reason": "a scope value passed to a mock or a tracker key; never resolved to a pasteboard"
+        }
+      ]
+    },
+    {
+      "suite": "SynchronousUseCaseTests",
+      "file": "Clipboard/Application/SynchronousUseCaseTests.swift",
+      "reason": "use cases over MockClipboardRepository and mock validators; .general is a value passed to the mock",
+      "allowed": [
+        {
+          "word": ".general",
+          "count": 15,
+          "reason": "a scope value passed to a mock or a tracker key; never resolved to a pasteboard"
+        }
+      ]
+    },
+    {
+      "suite": "ClipboardDocumentationTests",
+      "file": "Clipboard/ClipboardDocumentationTests.swift",
+      "reason": "reads the Swift sources of MacLibrary/Clipboard through #filePath and checks their text (the tree is in treeHash; the Unity plugin's sources are no longer read since stage 0e)",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardMappersTests",
+      "file": "Clipboard/Data/ClipboardMappersTests.swift",
+      "reason": "pure mappers",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardTypeIdentifierValidatorTests",
+      "file": "Clipboard/Data/ClipboardTypeIdentifierValidatorTests.swift",
+      "reason": "string syntax, and UTType resolution and conformance of synthetic type identifiers; no app registration, no file opening, no settings change",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardLimitsTests",
+      "file": "Clipboard/Domain/ClipboardConfigurationTests.swift",
+      "reason": "pure limits",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardErrorTests",
+      "file": "Clipboard/Domain/ClipboardErrorTests.swift",
+      "reason": "pure error values",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationCategoryUseCasesTests",
+      "file": "Notification/NotificationCategoryUseCasesTests.swift",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDispatchUseCasesTests",
+      "file": "Notification/NotificationDispatchUseCasesTests.swift",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added; they pin the behaviour, since the 1.x pattern rejected these ids too) use the same mock",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDomainErrorTests",
+      "file": "Notification/NotificationDomainErrorTests.swift",
+      "reason": "pure error values (FailureDetail since stage 1b C6), and isCategoryNotReadBack (MP2-23, TB-0b): MacNotificationManager(repository:categoryCenter:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, whose registerCategory and removeCategory with an empty id fail their check before the queue and the center; UNUserNotificationCenter.current() is not reached",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationQueryUseCasesTests",
+      "file": "Notification/NotificationQueryUseCasesTests.swift",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationScheduleUseCasesTests",
+      "file": "Notification/NotificationScheduleUseCasesTests.swift",
+      "reason": "use cases over MockNotificationRepository (state behind a Mutex since stage 0e); completions are read through Captured, which the same mock file defines; the parameterized id tests (stage 4: ids with a line break are rejected, valid ids are added; they pin the behaviour, since the 1.x pattern rejected these ids too) use the same mock",
+      "allowed": []
+    },
+    {
+      "suite": "MacNotificationManagerTests",
+      "file": "Notification/MacNotificationManagerTests.swift",
+      "reason": "MacNotificationManager(repository:categoryCenter:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter (required since the stage 1b review v2: a missing center is never filled with the system's): no shared instance, no setup(), no NotificationRepositoryImpl, so UNUserNotificationCenter and the authorization are never reached; requestPermission and setBadgeCount go to the mock; openNotificationSettings (NSWorkspace) is not called; the handler setters only write a Mutex",
+      "allowed": []
+    },
+    {
+      "suite": "MacShareManagerTests",
+      "file": "Share/MacShareManagerTests.swift",
+      "reason": "the manager over MockShareRepository (MacShareManager(repository:) builds no ShareRepositoryImpl or SharePickerPresenter); since stage 1b C3 the picker requests wait in the manager's own ModalPresentationQueue (a CFRunLoopPerformBlock on the main run loop, nothing shown) and reach the mock; the stage 0e cases start from a global queue and record the thread through MainThreadCallRecorder",
+      "allowed": []
+    },
+    {
+      "suite": "ShareErrorTests",
+      "file": "Share/ShareErrorTests.swift",
+      "reason": "pure error values (FailureDetail since stage 1b C3; the legacy mapping is a pure function)",
+      "allowed": []
+    },
+    {
+      "suite": "ShareItemConverterTests",
+      "file": "Share/ShareItemConverterTests.swift",
+      "reason": "item conversion only; no picker or service. Two cases write synthetic data to a UUID-named temporary file and delete it with defer; the others check missing synthetic paths (file existence, NSImage(contentsOfFile:) on a path that does not exist) and build URLs without opening them. It lists or reads none of the user's files",
+      "allowed": []
+    },
+    {
+      "suite": "ShareUseCasesTests",
+      "file": "Share/ShareUseCasesTests.swift",
+      "reason": "use cases over MockShareRepository (main actor since stage 0e)",
+      "allowed": []
+    },
+    {
+      "suite": "MacDialogManagerTests",
+      "file": "Dialog/MacDialogManagerTests.swift",
+      "reason": "MacDialogManager.shared with configuration errors only (empty title, no buttons, two default buttons, an icon that fails validation, open panel with an empty title): showDialog and showOpenDialog return before the block that presents, so no NSAlert, NSOpenPanel or NSSavePanel is created and nothing reaches the screen (the failure itself is queued on the main queue); the icon is only validated, no image is built; the shared init only logs",
+      "allowed": []
+    },
+    {
+      "suite": "FailureDetailTests",
+      "file": "Common/FailureDetailTests.swift",
+      "reason": "builds FailureDetail values from NSError and Swift errors and compares them; touches no system service",
+      "allowed": []
+    },
+    {
+      "suite": "RequestBoxTests",
+      "file": "Common/RequestBoxTests.swift",
+      "reason": "closes RequestBox values from the main thread and background threads (Thread, concurrentPerform) and waits on the main queue; one test runs a nested CFRunLoopRunInMode (default mode, up to 5 s) inside a main-queue block to see a cancellation delivered from a main run loop block; touches no system service",
+      "allowed": []
+    },
+    {
+      "suite": "PresenterResolverTests",
+      "file": "Common/PresenterResolverTests.swift",
+      "reason": "resolves PresenterSelection against a fake environment whose windows are plain NSObject values; the AppKit environment (NSApp) is never used",
+      "allowed": []
+    },
+    {
+      "suite": "ModalPresentationQueueTests",
+      "file": "Common/ModalPresentationQueueTests.swift",
+      "reason": "drives ModalPresentationQueue with a fake environment and fake items, and one SharePresentationItem whose perform is a closure of the test (no alert, panel or picker is created); one test runs a block through the real environment, which is CFRunLoopPerformBlock and CFRunLoopWakeUp on the main run loop only, and shows nothing",
+      "allowed": []
+    },
+    {
+      "suite": "DialogResponseMapperTests",
+      "file": "Dialog/DialogResponseMapperTests.swift",
+      "reason": "maps runModal return values with DialogResponseMapper; only the NSApplication.ModalResponse constants of AppKit are read, nothing is created or shown",
+      "allowed": []
+    },
+    {
+      "suite": "DialogPresentationItemTests",
+      "file": "Dialog/DialogPresentationItemTests.swift",
+      "reason": "drives DialogPresentationItem with fake sessions (plain objects, run returns at once), a fake presenter environment, a fake abortModal and a ModalPresentationQueue on a fake run loop; no alert, panel or window is created",
+      "allowed": []
+    },
+    {
+      "suite": "ShowDialogUseCaseTests",
+      "file": "Dialog/ShowDialogUseCaseTests.swift",
+      "reason": "checks ShowDialogUseCase (pure), converts DialogOptions (NSAlert.Style constants only) and creates and frees AlertHelpDelegate (an NSObject) on a background thread; no NSAlert is created",
+      "allowed": []
+    },
+    {
+      "suite": "MacDialogManagerRequestTests",
+      "file": "Dialog/MacDialogManagerRequestTests.swift",
+      "reason": "MacDialogManager.shared on the paths that end before anything is queued: a used box (invalidRequest), failed checks (also the save panel's empty title and the async form) and a cancellation before the request (the box is closed when the main-queue block reaches it, so nothing is queued; the cancellation's completion comes from a main run loop block); reads ModalPresentationQueue.shared's counters only",
+      "allowed": []
+    },
+    {
+      "suite": "ShareRequestTests",
+      "file": "Share/ShareRequestTests.swift",
+      "reason": "MacShareManager(repository:) over a repository stand-in in the file (its presentPicker waits on a continuation the test resumes, its performService returns a value at once); the named service of part 2 MP2-20 also through MacShareManager(namedServiceRepository:environment:queue:), the library's path over ShareRepositoryImpl(presenter:) with a stand-in SharePickerPresenting in the file (no picker, its performService waits on a continuation), PresenterResolverTests.FakeEnvironment for the app state (plain objects as windows) and a ModalPresentationQueue whose run-loop blocks the test runs (ModalPresentationQueueTests.FakeEnvironment, a FakeItem as the dialog); no NSSharingService, SharePickerPresenter or window; nothing is shown",
+      "allowed": []
+    },
+    {
+      "suite": "LibraryLogAuditTests",
+      "file": "Common/LibraryLogAuditTests.swift",
+      "reason": "reads the library's Swift sources (Clipboard, Common, Dialog, Notification, Share) as text and checks the log calls' interpolations, and calls ClipboardLog's pure description helpers (scope, request, pasteboard name, types, url, path); replaces ClipboardLogAuditTests (stage 1b C4)",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardCancellableDetectionTests",
+      "file": "Clipboard/Manager/ClipboardCancellableDetectionTests.swift",
+      "reason": "MacClipboardManager(coordinator:useCases:typeValidator:) over MockClipboardRepository (its detections wait on a gate the test opens); the refusal mapping is a static function on NSError values; no pasteboard is touched",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardNilCompletionTests",
+      "file": "Clipboard/Manager/ClipboardNilCompletionTests.swift",
+      "reason": "MacClipboardManager(coordinator:useCases:typeValidator:) over MockClipboardRepository; every callback form is called with a nil completion and the mock's call counts are read. Every scope is an explicit unique scope value the mock only records, and createPasteboard(.unique) and removePasteboard reach the mock only; no pasteboard is touched",
+      "allowed": []
+    },
+    {
+      "suite": "ClipboardChangeHubTests",
+      "file": "Clipboard/Presentation/ClipboardChangeHubTests.swift",
+      "reason": "ClipboardChangeHub over monitors that read a change count from a closure (no pasteboard), plus a MacClipboardManager over MockClipboardRepository; the monitors' polling tasks and NSApplication activation observers are stopped when the registrations are removed",
+      "allowed": [
+        {
+          "word": ".general",
+          "count": 26,
+          "reason": "a scope value given to the hub, whose monitors read a change count from a closure, or to MacClipboardManager over MockClipboardRepository; never resolved to a pasteboard (stage 1b review v1: three more in the test that changes the interval, whose monitor reads a fake count; .general is only the scope value)"
+        }
+      ]
+    },
+    {
+      "suite": "NotificationDelegateRouterTableTests",
+      "file": "Notification/Delegate/NotificationDelegateRouterTests.swift",
+      "reason": "the router's table of the three delegate methods x the previous delegate's behaviour x the kind of notification, with plain values and closures; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDelegateRouterCycleTests",
+      "file": "Notification/Delegate/NotificationDelegateRouterTests.swift",
+      "reason": "cycle prevention with closures that call the router again; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDelegateRouterLaunchTests",
+      "file": "Notification/Delegate/NotificationDelegateRouterTests.swift",
+      "reason": "the launch-response classification (SW-18) with plain values; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationDelegateInstallerTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "installs the proxy on a FakeNotificationCenter (with its own NotificationInstallState, never the process one: part 2 MP2-22) and posts didBecomeActive on a private NotificationCenter; the delegate router, proxy, installer and hub over stand-ins (DelegateTestSupport.swift: notifications as plain values, a FakeNotificationCenter NSObject whose delegate is observed, fake previous delegates, a private NotificationCenter for didBecomeActive); UNUserNotificationCenter.current() is never called and nothing is delivered by the system",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationInstallProcessStateTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "an exit test: the body runs in a child process of the test runner, where MacNotificationManager.libraryInstaller (the process NotificationInstallState) installs the proxy on a FakeNotificationCenter and isDelegateInstalled is read; the parent's process state is not touched; MacNotificationManager.shared is not made (checked) and UNUserNotificationCenter.current() is never called",
+      "allowed": []
+    },
+    {
+      "suite": "LibraryNotificationEventSinkTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "the library's sink handing plain response values to its hub and to closures standing for the deprecated receivers; nothing of the system is used",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationEventHubTests",
+      "file": "Notification/Delegate/NotificationDelegateInstallerTests.swift",
+      "reason": "the event hub with plain events; nothing of the system is used",
+      "allowed": []
+    },
+    {
+      "suite": "NotificationOperationTests",
+      "file": "Notification/NotificationOperationTests.swift",
+      "reason": "MacNotificationManager(repository:categoryCenter:hasAppBundle:) over MockNotificationRepository and an in-memory FakeNotificationCategoryCenter, NotificationRepositoryImpl(centerProvider:hasAppBundle:) and ProvidedNotificationCategoryCenter whose provider is only counted (the tests expect it never to be called: no app bundle (injected, or the xctest process, which is not an .app), or a userInfo rejected before the center); UNUserNotificationCenter.current() is not reached; the removals with a completion (part 2 MP2-10; called from a global queue and held inside MockNotificationRepository on semaphores the test signals) and the trigger check (MP2-21) go to MockNotificationRepository or to the counted provider, which they must not reach; the read-back failure is also read through isCategoryNotReadBack (MP2-23); the system's answers to requestAuthorization in the 1.x meaning (NotificationRepositoryImpl.requestResult, a pure function over NSError values) and what the new and the 1.x requests make of them, through MockNotificationRepository",
+      "allowed": [
+        {
+          "word": "UNUserNotificationCenter.current",
+          "count": 1,
+          "reason": "the return value of the one counted center provider (countedProvider), used by NotificationRepositoryImpl(centerProvider:) and ProvidedNotificationCategoryCenter; the tests expect the provider never to be called (no app bundle, or the userInfo rejected first), and fail if it is"
+        }
+      ]
+    }
+  ],
+  "helpers": [
+    {
+      "file": "Clipboard/Mock/MockClipboardPromiseRegistry.swift",
+      "allowed": []
+    },
+    {
+      "file": "Clipboard/Mock/MockClipboardRepository.swift",
+      "allowed": [
+        {
+          "word": ".general",
+          "count": 1,
+          "reason": "a scope value a mock records or returns; the mock never resolves a pasteboard"
+        }
+      ]
+    },
+    {
+      "file": "Clipboard/Mock/MockClipboardTypeIdentifierValidating.swift",
+      "allowed": []
+    },
+    {
+      "file": "Notification/MockNotificationRepository.swift",
+      "allowed": []
+    },
+    {
+      "file": "Share/Mock/MockShareRepository.swift",
+      "allowed": []
+    }
+  ],
+  "notListed": [
+    {
+      "suite": "ClipboardRepositoryImplTests",
+      "file": "Clipboard/Data/ClipboardRepositoryImplTests.swift",
+      "reason": "integration tests against real unique and named pasteboards; removing the general or a standard pasteboard checks the refusal before any resolve; adding it to the allowed suites needs its own review"
+    },
+    {
+      "suite": "ClipboardDetectionMapperTests",
+      "file": "Clipboard/Data/ClipboardDetectionMapperTests.swift",
+      "reason": "a real ClipboardRepositoryImpl reads accessBehavior of .general"
+    },
+    {
+      "suite": "PasteboardResolverTests",
+      "file": "Clipboard/Data/PasteboardResolverTests.swift",
+      "reason": "resolve(.general) returns the real general pasteboard (design 7, U-29)"
+    },
+    {
+      "suite": "LazyDataProviderTests",
+      "file": "Clipboard/Data/LazyDataProviderTests.swift",
+      "reason": "a real ClipboardRepositoryImpl and ClipboardSystemCoordinator; not read through to the end"
+    },
+    {
+      "suite": "ClipboardSystemCoordinatorTests",
+      "file": "Clipboard/Manager/ClipboardSystemCoordinatorTests.swift",
+      "reason": "the real coordinator; not read through to the end"
+    },
+    {
+      "suite": "MacClipboardManagerTests",
+      "file": "Clipboard/Manager/MacClipboardManagerTests.swift",
+      "reason": "builds MacClipboardManager() with its real default repository; not read through to the end"
+    },
+    {
+      "suite": "ClipboardChangeMonitorTests",
+      "file": "Clipboard/Presentation/ClipboardChangeMonitorTests.swift",
+      "reason": "the change monitor with .general scopes; not read through to the end"
+    },
+    {
+      "suite": "ClipboardPasteLoaderTests",
+      "file": "Clipboard/Presentation/ClipboardPasteLoaderTests.swift",
+      "reason": "PasteButtonFactory and the coordinator; not read through to the end"
+    },
+    {
+      "suite": "ClipboardPasteLoaderTests.ItemProviderSourceTests",
+      "file": "Clipboard/Presentation/ClipboardPasteLoaderTests.swift",
+      "reason": "nested in ClipboardPasteLoaderTests: NSItemProvider with synthetic data through PasteButtonFactory.ItemProviderSource; it stays out with its outer suite"
+    },
+    {
+      "suite": "PasteButtonLifetimeTests",
+      "file": "Clipboard/Presentation/ClipboardPasteLoaderTests.swift",
+      "reason": "PasteButtonFactory.makePasteButton and the real coordinator"
+    },
+    {
+      "suite": "SharePickerPresenterTests",
+      "file": "Share/SharePickerPresenterTests.swift",
+      "reason": "a 50 ms fixed wait guards a real Mail compose (U-29: VM only until fixed)"
+    },
+    {
+      "suite": "AlertHelpDelegateTests",
+      "file": "Dialog/AlertHelpDelegateTests.swift",
+      "reason": "creates NSAlert objects (never shown) to call the help delegate; a real AppKit object, so it runs in the VM (Swift design 13.1)"
+    },
+    {
+      "suite": "ShareStageTests",
+      "file": "Share/ShareStageTests.swift",
+      "reason": "creates real NSSharingService and NSSharingServicePicker objects (with a handler or items, never performed or shown) and NSView objects, and a SharePickerPresenter; nothing is shown, but they are AppKit objects, so it runs in the VM (Swift design 13.1)"
+    }
+  ]
+}

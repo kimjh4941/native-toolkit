@@ -99,5 +99,55 @@ class ModuleCheckTest(ScriptTreeCase):
                      message="Unknown module 'UnityIosPlugin'. Valid modules: IosLibrary, IosLibraryCApi")
 
 
+class RemovalGuardTest(ScriptTreeCase):
+    """The review v1 of macos-c-abi TB-9, A-1, applied to iOS: what the script deletes and replaces (the archives,
+    the xcframeworks, include/NativeToolkitC) is checked by its physical path before anything is written or
+    deleted, and an existing one is replaced only when it is what the script makes. Each case also asserts that
+    nothing was archived and that the headers are untouched (refuses)."""
+
+    def test_an_output_that_is_not_an_xcframework(self):
+        self.refuses(self.tree, "-m", "IosLibrary", "-o", "ios/IosLibrary", message="does not end in .xcframework")
+
+    def test_an_output_xcframework_in_the_sources(self):
+        self.refuses(self.tree, "-m", "IosLibrary", "-o", "ios/IosLibrary/x.xcframework",
+                     message="this script would delete it")
+
+    def test_an_output_folder_in_the_sources(self):
+        self.refuses(self.tree, "-m", "IosLibrary", "--output-dir", "scripts", message="this script would delete it")
+
+    def test_an_output_through_a_link_into_the_sources(self):
+        link = self.base / "out-link"
+        link.symlink_to(self.tree / "ios")
+        self.refuses(self.tree, "-m", "IosLibrary", "-o", str(link / "IosLibrary.xcframework"),
+                     message="this script would delete it")
+
+    def test_an_existing_output_that_is_not_an_xcframework(self):
+        target = self.base / "kept.xcframework"
+        target.mkdir()
+        (target / "notes.txt").write_text("keep\n")
+        self.refuses(self.tree, "-m", "IosLibrary", "-o", str(target), message="is not one this script made")
+        self.assertTrue((target / "notes.txt").is_file())
+
+    def test_the_sources_as_the_build_folder(self):
+        # The archives would be ios/IosLibrary/IosLibrary-iOS.xcarchive: inside the sources.
+        self.refuses(self.tree, "-m", "IosLibrary", "--output-dir", str(self.base / "out"), "--build-dir", "ios",
+                     message="this script would delete it")
+
+    def test_an_existing_archive_that_is_not_one(self):
+        archive = self.base / "build" / "IosLibrary" / "IosLibrary-iOS.xcarchive"
+        archive.mkdir(parents=True)
+        (archive / "notes.txt").write_text("keep\n")
+        self.refuses(self.tree, "-m", "IosLibrary", "--output-dir", str(self.base / "out"),
+                     "--build-dir", str(self.base / "build"), message="is not one this script made")
+        self.assertTrue((archive / "notes.txt").is_file())
+
+    def test_the_dependency_is_guarded_too(self):
+        # -m IosLibraryCApi builds IosLibrary first: its archives are checked as well.
+        archive = self.base / "build" / "IosLibrary" / "IosLibrary-Simulator.xcarchive"
+        archive.mkdir(parents=True)
+        self.refuses(self.tree, "-m", "IosLibraryCApi", "--output-dir", str(self.base / "out"),
+                     "--build-dir", str(self.base / "build"), message="is not one this script made")
+
+
 if __name__ == "__main__":
     unittest.main()

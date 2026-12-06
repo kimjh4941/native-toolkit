@@ -5,6 +5,9 @@
 
 import AppKit
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardMappers")
 
 /// Converts between domain clipboard values and `NSPasteboardItem`.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 enum ClipboardMappers {
 
-    private static let TAG = "ClipboardMappers"
 
     /// Builds pasteboard items for a write.
     ///
@@ -24,7 +26,7 @@ enum ClipboardMappers {
     ///   rejects a uniform type identifier. `NSPasteboardItem` reports a malformed identifier
     ///   by returning `false` rather than by raising, so the rejection is surfaced here.
     static func makeItems(from content: ClipboardContent) throws -> [NSPasteboardItem] {
-        Log.d(TAG, "[makeItems] content: \(ClipboardLog.content(content))")
+        logger.debug("[makeItems] content: \(ClipboardLog.content(content), privacy: .public)")
         return try content.items.map { item in
             let pasteboardItem = NSPasteboardItem()
             // Sorted so that a write produces the same representation order every time, which
@@ -49,7 +51,7 @@ enum ClipboardMappers {
     /// A type that reports no data is omitted rather than treated as an error: the pasteboard
     /// advertises promised types whose provider may decline to deliver.
     static func makeItemData(from items: [NSPasteboardItem]) -> [ClipboardItemData] {
-        Log.d(TAG, "[makeItemData] items: \(items.count)")
+        logger.debug("[makeItemData] items: \(items.count, privacy: .public)")
         return items.map { item in
             var representations: [String: Data] = [:]
             for type in item.types {
@@ -65,7 +67,7 @@ enum ClipboardMappers {
     /// No payload is read, which is what lets the snapshot operation describe a pasteboard
     /// without pulling its contents.
     static func makeItemTypes(from items: [NSPasteboardItem]) -> [[String]] {
-        Log.d(TAG, "[makeItemTypes] items: \(items.count)")
+        logger.debug("[makeItemTypes] items: \(items.count, privacy: .public)")
         return items.map { $0.types.map(\.rawValue) }
     }
 }

@@ -4,12 +4,14 @@
 //
 
 import Foundation
+import os
 
-/// OP-08. Releases a pasteboard's server side resources.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "RemovePasteboardUseCase")
+
+/// Releases a pasteboard's server side resources.
 @MainActor
 public struct RemovePasteboardUseCase {
 
-    private let TAG = "RemovePasteboardUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -20,9 +22,9 @@ public struct RemovePasteboardUseCase {
 
     /// - Throws: ``ClipboardError/cannotReleaseStandardPasteboard(name:)`` for the general
     ///   pasteboard and the other standard names. Releasing one would break other apps, so the
-    ///   refusal is unconditional (RK-07).
+    ///   refusal is unconditional.
     public func callAsFunction(_ scope: PasteboardScope) throws {
-        Log.d(TAG, "[callAsFunction] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         try repository.removePasteboard(scope)
     }
 }

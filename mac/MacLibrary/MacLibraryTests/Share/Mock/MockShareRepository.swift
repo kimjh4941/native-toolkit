@@ -5,6 +5,10 @@
 @testable import MacLibrary
 
 /// A mock implementation of `ShareRepository` for unit testing.
+///
+/// Isolated to the main actor so that its mutable stubs and counters can be `Sendable`
+/// (`ShareRepository` is `Sendable`). The suites that use it are `@MainActor` too.
+@MainActor
 final class MockShareRepository: ShareRepository {
 
     // MARK: - Stubs

@@ -53,12 +53,11 @@ struct ClipboardErrorTests {
         }
     }
 
-    @Test("error codes do not collide with the bridge band")
-    func noBridgeCollision() {
-        let bridgeCodes = [BridgeError.parseFailed(reason: "x").errorCode,
-                           BridgeError.contractViolation(reason: "x").errorCode]
+    /// `BridgeError` (1301, 1302) was removed in 2.0.0 (SW-21); 1301〜1399 is now `DialogError`'s band.
+    @Test("error codes do not collide with the Dialog band")
+    func noDialogCollision() {
         for error in Self.allCases {
-            #expect(!bridgeCodes.contains(error.errorCode))
+            #expect(!(1301...1399).contains(error.errorCode))
         }
     }
 

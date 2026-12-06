@@ -5,6 +5,9 @@
 
 import AppKit
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "LazyDataProvider")
 
 /// Supplies pasteboard bytes only when another app actually asks for them.
 ///
@@ -13,14 +16,13 @@ import Foundation
 /// provider defers that work to the moment a reader requests the type.
 ///
 /// This is an internal optimisation, chosen automatically for items over the warn threshold.
-/// It is not exposed publicly: the closure it needs cannot cross the Unity bridge, and putting
-/// a non-`Sendable` closure in the domain would violate the port contract.
+/// It is not exposed publicly: a caller-supplied provider would put a non-`Sendable` closure in
+/// the domain, which would violate the port contract.
 ///
 /// - Important: The coordinator holds the strong reference. `NSPasteboard` retaining the
 ///   provider is unverified (RK-17 / V-3), so the safe assumption is that it does not.
 final class LazyDataProvider: NSObject, NSPasteboardItemDataProvider, @unchecked Sendable {
 
-    private let TAG = "LazyDataProvider"
 
     private let provide: @Sendable (String) -> Data?
     /// Called when the pasteboard says it no longer needs this provider, so the coordinator
@@ -29,7 +31,7 @@ final class LazyDataProvider: NSObject, NSPasteboardItemDataProvider, @unchecked
 
     init(provide: @escaping @Sendable (String) -> Data?,
          onFinished: @escaping @Sendable () -> Void) {
-        Log.d("LazyDataProvider", "[init]")
+        logger.debug("[init]")
         self.provide = provide
         self.onFinished = onFinished
         super.init()
@@ -38,18 +40,18 @@ final class LazyDataProvider: NSObject, NSPasteboardItemDataProvider, @unchecked
     func pasteboard(_ pasteboard: NSPasteboard?,
                     item: NSPasteboardItem,
                     provideDataForType type: NSPasteboard.PasteboardType) {
-        Log.d(TAG, "[provideDataForType] type: \(type.rawValue)")
+        logger.debug("[provideDataForType] type: \(type.rawValue, privacy: .private)")
         guard let data = provide(type.rawValue) else {
             // Declining is legitimate: the reader asked for a type this item cannot produce.
             // Setting nothing leaves the type absent rather than empty.
-            Log.e(TAG, "[provideDataForType] no data for type: \(type.rawValue)")
+            logger.error("[provideDataForType] no data for type: \(type.rawValue, privacy: .private)")
             return
         }
         item.setData(data, forType: type)
     }
 
     func pasteboardFinishedWithDataProvider(_ pasteboard: NSPasteboard) {
-        Log.d(TAG, "[pasteboardFinishedWithDataProvider]")
+        logger.debug("[pasteboardFinishedWithDataProvider]")
         // The only signal that the provider will never be asked again (L-03).
         onFinished()
     }

@@ -7,7 +7,7 @@
 import Foundation
 
 /// Represents a delivered (already shown) notification.
-public struct ActiveNotification {
+public struct ActiveNotification: Sendable {
     /// The unique identifier of the notification.
     public let identifier: String
     /// The title that was displayed.

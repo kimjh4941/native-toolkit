@@ -7,13 +7,14 @@ set -euo pipefail
 #   ./scripts/build_xcode16_library_xcframework.sh [--module <name>]... [--configuration <debug|release>] [--library-version <version>] [--output <path>]
 #
 # Examples:
-#   ./scripts/build_xcode16_library_xcframework.sh
-#   ./scripts/build_xcode16_library_xcframework.sh --configuration debug
-#   ./scripts/build_xcode16_library_xcframework.sh --library-version 1.1.0
-#   ./scripts/build_xcode16_library_xcframework.sh --module MacLibrary --module UnityMacPlugin --library-version 1.1.0
-#   ./scripts/build_xcode16_library_xcframework.sh --configuration release --output dist/1.1.0/mac/mac-native-toolkit-1.1.0.xcframework
-#   ./scripts/build_xcode16_library_xcframework.sh -c debug -v 1.1.0 -o /tmp/NativeToolkit-debug.xcframework
-#   ./scripts/build_xcode16_library_xcframework.sh -c release -m MacLibrary -m UnityMacPlugin -v 1.1.0
+#   ./scripts/build_xcode16_library_xcframework.sh --library-version 2.0.0
+#   ./scripts/build_xcode16_library_xcframework.sh -c debug -v 2.0.0 -o /tmp/MacLibrary-debug.xcframework
+#
+# --library-version is required unless --output is given. The distributable of 1.15.0 (macOS 2.0.0, with the
+# C ABI MacLibraryCApi) is built by build_xcode26_library_xcframework.sh.
+#
+# The only module is MacLibrary. The 1.x Unity bridge UnityMacPlugin was removed in macOS 2.0.0
+# (artifact/topics/macos-c-abi, D-2 and D-22).
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 ROOT_DIR="$(cd -- "${SCRIPT_DIR}/.." >/dev/null 2>&1 && pwd)"
@@ -32,7 +33,7 @@ Usage:
   ./scripts/build_xcode16_library_xcframework.sh [--module <name>]... [--configuration <debug|release>] [--library-version <version>] [--output <path>]
 
 Options:
-  -m, --module         Module to build (repeatable). Examples: MacLibrary, UnityMacPlugin
+  -m, --module         Module to build (repeatable). Only MacLibrary
                        Default: MacLibrary
   -c, --configuration  Build configuration (debug or release). Default: release
   -v, --library-version
@@ -41,7 +42,6 @@ Options:
   -o, --output         Output XCFramework path. Relative paths are resolved from repository root.
                        Default (when omitted): per-module default output path
                        MacLibrary:     dist/<version>/mac/mac-native-toolkit-<version>.xcframework
-                       UnityMacPlugin: dist/<version>/mac/unity-mac-native-toolkit-<version>.xcframework
                        Note: --library-version is required when --output is omitted.
                        Note: --output is allowed only for single-module builds.
   -h, --help           Show this help message.
@@ -51,9 +51,8 @@ USAGE
 resolve_xcframework_output_name() {
   local module=$1
   case "${module}" in
-    MacLibrary)     echo "mac-native-toolkit" ;;
-    UnityMacPlugin) echo "unity-mac-native-toolkit" ;;
-    *)              echo "${module}" ;;
+    MacLibrary) echo "mac-native-toolkit" ;;
+    *)          echo "${module}" ;;
   esac
 }
 
@@ -111,6 +110,13 @@ done
 if [[ ${#MODULES[@]} -eq 0 ]]; then
   MODULES=("MacLibrary")
 fi
+
+for _m in "${MODULES[@]}"; do
+  if [[ "${_m}" != "MacLibrary" ]]; then
+    echo "Error: Unknown module '${_m}'. The only module is MacLibrary." >&2
+    exit 1
+  fi
+done
 
 if [[ "${CONFIGURATION}" != "debug" && "${CONFIGURATION}" != "release" ]]; then
   echo "Error: --configuration must be 'debug' or 'release'." >&2
@@ -227,85 +233,48 @@ update_pbxproj_versions() {
   mv "${tmp_file}" "${pbxproj_path}"
 }
 
-# UnityMacPlugin depends on MacLibrary — ensure MacLibrary is always built first.
-_IMPLICIT_MODULES=()
-_has_UnityMacPlugin=false
-_has_MacLibrary=false
-for _m in "${MODULES[@]}"; do
-  [[ "${_m}" == "UnityMacPlugin" ]] && _has_UnityMacPlugin=true
-  [[ "${_m}" == "MacLibrary" ]] && _has_MacLibrary=true
-done
-if [[ "${_has_UnityMacPlugin}" == "true" && "${_has_MacLibrary}" == "false" ]]; then
-  _IMPLICIT_MODULES+=("MacLibrary")
-fi
-
-# Canonical build order: MacLibrary always before UnityMacPlugin.
+# Each module once, in the order given (only MacLibrary is accepted above).
 BUILD_MODULES=()
-for _ord_m in MacLibrary UnityMacPlugin; do
-  _found_m=false
-  for _cm in ${_IMPLICIT_MODULES[@]+"${_IMPLICIT_MODULES[@]}"} "${MODULES[@]}"; do
-    [[ "${_cm}" == "${_ord_m}" ]] && _found_m=true && break
+for _cm in "${MODULES[@]}"; do
+  _seen=false
+  for _bm in ${BUILD_MODULES[@]+"${BUILD_MODULES[@]}"}; do
+    [[ "${_bm}" == "${_cm}" ]] && _seen=true && break
   done
-  [[ "${_found_m}" == "true" ]] && BUILD_MODULES+=("${_ord_m}")
+  [[ "${_seen}" == "false" ]] && BUILD_MODULES+=("${_cm}")
 done
-
-# Track MacLibrary archive path so UnityMacPlugin can use it as FRAMEWORK_SEARCH_PATHS.
-_MACLIB_ARCHIVE=""
 
 for MODULE in "${BUILD_MODULES[@]}"; do
   case "${MODULE}" in
     MacLibrary)
-      MODULE_WORKSPACE_PATH=""
       MODULE_PROJECT_PATH="${ROOT_DIR}/mac/MacLibrary/MacLibrary.xcodeproj"
       MODULE_SCHEME="MacLibrary"
       MODULE_FRAMEWORK="MacLibrary"
       MODULE_BUILD_ROOT="${ROOT_DIR}/mac/Build/MacLibrary"
       ;;
-    UnityMacPlugin)
-      MODULE_WORKSPACE_PATH="${ROOT_DIR}/mac/MacWorkspace.xcworkspace"
-      MODULE_PROJECT_PATH="${ROOT_DIR}/mac/UnityMacPlugin/UnityMacPlugin.xcodeproj"
-      MODULE_SCHEME="UnityMacPlugin"
-      MODULE_FRAMEWORK="UnityMacPlugin"
-      MODULE_BUILD_ROOT="${ROOT_DIR}/mac/Build/UnityMacPlugin"
-      ;;
     *)
-      echo "Error: Unknown module '${MODULE}'. Valid modules: MacLibrary, UnityMacPlugin" >&2
+      echo "Error: Unknown module '${MODULE}'. The only module is MacLibrary." >&2
       exit 1
       ;;
   esac
 
-  _is_implicit=false
-  for _im in ${_IMPLICIT_MODULES[@]+"${_IMPLICIT_MODULES[@]}"}; do
-    [[ "${_im}" == "${MODULE}" ]] && _is_implicit=true && break
-  done
-
   MODULE_ARCHIVE_PATH="${MODULE_BUILD_ROOT}/${MODULE_SCHEME}-macOS.xcarchive"
   MODULE_DERIVED_DATA_PATH="${MODULE_BUILD_ROOT}/DerivedData"
-  MODULE_ARCHIVE_PRODUCTS_PATH="${MODULE_DERIVED_DATA_PATH}/Build/Intermediates.noindex/ArchiveIntermediates/${MODULE_SCHEME}/BuildProductsPath/${XCODE_CONFIGURATION}"
 
-  if [[ -n "${MODULE_WORKSPACE_PATH}" ]]; then
-    if [[ ! -d "${MODULE_WORKSPACE_PATH}" ]]; then
-      echo "Error: macOS workspace not found at ${MODULE_WORKSPACE_PATH}" >&2
-      exit 1
-    fi
-    MODULE_XCODE_CONTAINER_ARGS=("-workspace" "${MODULE_WORKSPACE_PATH}")
-  else
-    if [[ ! -d "${MODULE_PROJECT_PATH}" ]]; then
-      echo "Error: macOS project not found at ${MODULE_PROJECT_PATH}" >&2
-      exit 1
-    fi
-    MODULE_XCODE_CONTAINER_ARGS=("-project" "${MODULE_PROJECT_PATH}")
+  if [[ ! -d "${MODULE_PROJECT_PATH}" ]]; then
+    echo "Error: macOS project not found at ${MODULE_PROJECT_PATH}" >&2
+    exit 1
   fi
+  MODULE_XCODE_CONTAINER_ARGS=("-project" "${MODULE_PROJECT_PATH}")
 
   MODULE_XCODE_EXTRA_SETTINGS=("${XCODE_EXTRA_SETTINGS[@]}")
   MODULE_NEXT_BUILD_NUMBER=""
-  if [[ "${_is_implicit}" == "false" && "${CONFIGURATION}" == "release" ]]; then
+  if [[ "${CONFIGURATION}" == "release" ]]; then
     MODULE_NEXT_BUILD_NUMBER="$(resolve_next_build_number "${MODULE_PROJECT_PATH}" "${MODULE_SCHEME}")"
     MODULE_XCODE_EXTRA_SETTINGS+=("CURRENT_PROJECT_VERSION=${MODULE_NEXT_BUILD_NUMBER}")
     echo "[info] [${MODULE}] Increment release build number: ${MODULE_NEXT_BUILD_NUMBER}"
   fi
 
-  if [[ "${_is_implicit}" == "false" && ( -n "${LIBRARY_VERSION}" || "${CONFIGURATION}" == "release" ) ]]; then
+  if [[ -n "${LIBRARY_VERSION}" || "${CONFIGURATION}" == "release" ]]; then
     update_pbxproj_versions \
       "${MODULE_PROJECT_PATH}/project.pbxproj" \
       "${LIBRARY_VERSION}" \
@@ -313,28 +282,10 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     echo "[info] [${MODULE}] Updated project.pbxproj: MARKETING_VERSION=${LIBRARY_VERSION:-unchanged} CURRENT_PROJECT_VERSION=${MODULE_NEXT_BUILD_NUMBER:-unchanged}"
   fi
 
-  # Pass MacLibrary framework path to UnityMacPlugin's build so the import can be resolved.
   _build_settings=("${MODULE_XCODE_EXTRA_SETTINGS[@]}")
-  if [[ "${MODULE}" == "UnityMacPlugin" && -n "${_MACLIB_ARCHIVE}" ]]; then
-    _build_settings+=("FRAMEWORK_SEARCH_PATHS=${_MACLIB_ARCHIVE}/Products/Library/Frameworks")
-  fi
 
   echo "[clean] [${MODULE}] Cleaning previous archive"
   rm -rf "${MODULE_ARCHIVE_PATH}" "${MODULE_DERIVED_DATA_PATH}"
-
-  # UnityMacPlugin embeds MacLibrary from archive BuildProductsPath during install phase.
-  if [[ "${MODULE}" == "UnityMacPlugin" && -n "${_MACLIB_ARCHIVE}" ]]; then
-    _dep_framework_src="${_MACLIB_ARCHIVE}/Products/Library/Frameworks/MacLibrary.framework"
-    _dep_framework_dst="${MODULE_ARCHIVE_PRODUCTS_PATH}/MacLibrary.framework"
-    if [[ ! -d "${_dep_framework_src}" ]]; then
-      echo "Error: Dependency framework not found at ${_dep_framework_src}" >&2
-      exit 1
-    fi
-    mkdir -p "${MODULE_ARCHIVE_PRODUCTS_PATH}"
-    rm -rf "${_dep_framework_dst}"
-    ditto "${_dep_framework_src}" "${_dep_framework_dst}"
-    echo "[dep] [${MODULE}] Staged MacLibrary.framework at ${_dep_framework_dst}"
-  fi
 
   echo "[archive] [${MODULE}] Building ${MODULE_SCHEME} (${XCODE_CONFIGURATION}) for macOS"
   xcodebuild archive \
@@ -347,15 +298,6 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     SKIP_INSTALL=NO \
     BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
     "${_build_settings[@]}"
-
-  if [[ "${MODULE}" == "MacLibrary" ]]; then
-    _MACLIB_ARCHIVE="${MODULE_ARCHIVE_PATH}"
-  fi
-
-  if [[ "${_is_implicit}" == "true" ]]; then
-    echo "[dep] [${MODULE}] Built dependency archive (no xcframework output)"
-    continue
-  fi
 
   if [[ "${OUTPUT_PATH_SET}" == "true" ]]; then
     MODULE_OUTPUT_PATH="${OUTPUT_PATH}"

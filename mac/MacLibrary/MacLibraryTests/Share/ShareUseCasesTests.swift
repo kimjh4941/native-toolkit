@@ -5,6 +5,7 @@
 import Testing
 @testable import MacLibrary
 
+@MainActor
 struct ShareUseCasesTests {
 
     // MARK: - SharePickerUseCase

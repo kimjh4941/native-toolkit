@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "ClipboardContentValidator")
 
 /// The single place where clipboard content is checked before it reaches a pasteboard.
 ///
@@ -12,7 +15,6 @@ import Foundation
 @MainActor
 public struct ClipboardContentValidator {
 
-    private let TAG = "ClipboardContentValidator"
 
     private let limits: ClipboardLimits
     private let typeValidator: any ClipboardTypeIdentifierValidating
@@ -32,7 +34,7 @@ public struct ClipboardContentValidator {
     /// content would need one registration each and a rollback across all of them for no
     /// benefit that has been measured.
     public func shouldUseLazyProvision(_ content: ClipboardContent) -> Bool {
-        Log.d(TAG, "[shouldUseLazyProvision] content: \(ClipboardLog.content(content))")
+        logger.debug("[shouldUseLazyProvision] content: \(ClipboardLog.content(content), privacy: .public)")
         guard content.items.count == 1 else { return false }
         return content.totalBytes > limits.warnBytesPerRepresentation
     }
@@ -42,7 +44,7 @@ public struct ClipboardContentValidator {
     /// - Throws: ``ClipboardError/emptyContent``, ``ClipboardError/emptyRepresentations(itemIndex:)``,
     ///   ``ClipboardError/invalidTypeIdentifier(_:)`` or ``ClipboardError/contentTooLarge(bytes:limit:)``.
     public func validate(_ content: ClipboardContent) throws {
-        Log.d(TAG, "[validate] content: \(ClipboardLog.content(content))")
+        logger.debug("[validate] content: \(ClipboardLog.content(content), privacy: .public)")
         guard !content.items.isEmpty else {
             throw ClipboardError.emptyContent
         }
@@ -64,8 +66,7 @@ public struct ClipboardContentValidator {
                     // A warning only. Every pasteboard write is synchronous IPC on the main
                     // actor, so the caller should know it is getting expensive, but a large
                     // payload is not by itself an error.
-                    Log.e(TAG, "[validate] representation over warn threshold: "
-                          + "\(identifier), bytes: \(bytes), warn: \(limits.warnBytesPerRepresentation)")
+                    logger.error("[validate] representation over warn threshold: \(identifier, privacy: .private), bytes: \(bytes, privacy: .public), warn: \(limits.warnBytesPerRepresentation, privacy: .public)")
                 }
             }
         }

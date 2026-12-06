@@ -10,7 +10,7 @@ import Testing
 struct NotificationQueryUseCasesTests {
 
     private func makeUseCase(repo: MockNotificationRepository) -> NotificationQueryUseCases {
-        NotificationQueryUseCases(repository: repo)
+        NotificationQueryUseCases(port: repo)
     }
 
     // MARK: - getDelivered
@@ -18,24 +18,26 @@ struct NotificationQueryUseCasesTests {
     @Test func getDeliveredSuccessReturnsEmpty() {
         let repo = MockNotificationRepository()
         let useCase = makeUseCase(repo: repo)
-        var notifications: [ActiveNotification]?
+        let notifications = Captured<[ActiveNotification]>()
         useCase.getDelivered { r in
-            if case .success(let list) = r { notifications = list }
+            if case .success(let list) = r { notifications.value = list }
         }
-        #expect(notifications != nil)
-        #expect(notifications?.isEmpty == true)
+        #expect(notifications.value != nil)
+        #expect(notifications.value?.isEmpty == true)
     }
 
     @Test func getDeliveredPropagatesQueryFailure() {
         let repo = MockNotificationRepository()
         repo.shouldFail = true
-        repo.stubError = .queryFailed(underlying: NSError(domain: "t", code: 0))
+        repo.stubError = .addFailed(underlying: FailureDetail(domain: "t", code: 0))
         let useCase = makeUseCase(repo: repo)
-        var errorCode: Int?
+        let errorCode = Captured<Int>()
         useCase.getDelivered { r in
-            if case .failure(let e) = r { errorCode = e.errorCode }
+            if case .failure(let e) = r { errorCode.value = e.errorCode }
         }
-        #expect(errorCode == 1203)
+        // The repository's own failure comes through unchanged (`queryFailed` (1203) was removed in
+        // C6: nothing made it; the stub fails with addFailed).
+        #expect(errorCode.value == 1201)
     }
 
     // MARK: - removeDelivered

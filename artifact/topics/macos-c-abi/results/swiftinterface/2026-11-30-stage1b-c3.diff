@@ -1,0 +1,34 @@
+--- MacLibrary-after-1b-c2.swiftinterface	2026-11-29 19:57:04
++++ MacLibrary-after-1b-c3.swiftinterface	2026-11-29 20:37:26
+@@ -1053,8 +1053,11 @@
+   case noAnchorView
+   case serviceUnavailable(name: Swift.String)
+   case alreadyInProgress
+-  case presentationFailed(any Swift.Error)
+-  case unknown(any Swift.Error)
++  case presentationFailed(MacLibrary.FailureDetail)
++  case invalidItem
++  case notForeground
++  case noPresenter
++  case cancelledBySystem
+   public var errorCode: Swift.Int {
+     get
+   }
+@@ -1091,9 +1094,17 @@
+   public init(completed: Swift.Bool, serviceName: Swift.String?)
+   #endif
+ }
++public enum ShareAnchor : Swift.Sendable {
++  case presenter
++  case view(@_Concurrency.MainActor @Sendable () -> AppKit.NSView?, rect: CoreFoundation.CGRect?)
++}
+ @objc @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class MacShareManager : ObjectiveC.NSObject, Swift.Sendable {
+   public static let shared: MacLibrary.MacShareManager
+   #if compiler(>=5.3) && $NonescapableTypes
++  final public func share(content: MacLibrary.ShareContent, presenter: MacLibrary.PresenterSelection = .keyOrMainWindow, anchor: MacLibrary.ShareAnchor = .presenter, completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<MacLibrary.ShareResult, MacLibrary.ShareError>) -> Swift.Void)
++  #endif
++  final public func share(content: MacLibrary.ShareContent, presenter: MacLibrary.PresenterSelection = .keyOrMainWindow, anchor: MacLibrary.ShareAnchor = .presenter) async throws(MacLibrary.ShareError) -> MacLibrary.ShareResult
++  #if compiler(>=5.3) && $NonescapableTypes
+   final public func share(content: MacLibrary.ShareContent, completion: (@_Concurrency.MainActor @Sendable (Swift.Bool, Swift.Bool, Swift.String?, Swift.String?) -> Swift.Void)? = nil)
+   #endif
+   #if compiler(>=5.3) && $NonescapableTypes
