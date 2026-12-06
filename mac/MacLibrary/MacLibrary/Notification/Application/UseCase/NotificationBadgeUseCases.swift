@@ -5,14 +5,28 @@
 //  Created by Kim Jong Hyun on 2026/05/10.
 //
 
-/// Use cases for managing the application badge count.
-public final class NotificationBadgeUseCases {
+import Foundation
+import os
 
-    private let TAG = "NotificationBadgeUseCases"
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationBadgeUseCases")
+
+/// Use cases for managing the application badge count.
+public final class NotificationBadgeUseCases: Sendable {
+
     private let repository: NotificationRepository
 
-    public init(repository: NotificationRepository) {
-        Log.d(TAG, "init")
+    /// Creates the use cases.
+    ///
+    /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
+    ///   after 2.x.
+    @available(*, deprecated, message: "Use MacNotificationManager.")
+    public convenience init(repository: NotificationRepository) {
+        self.init(port: repository)
+    }
+
+    /// The library's initializer (``MacNotificationManager``).
+    init(port repository: NotificationRepository) {
+        logger.debug("init")
         self.repository = repository
     }
 
@@ -23,9 +37,9 @@ public final class NotificationBadgeUseCases {
     ///   - completion: Called with `.success` or `.failure(NotificationDomainError)`.
     public func setBadgeCount(
         _ count: Int,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "setBadgeCount called with count: \(count)")
+        logger.debug("setBadgeCount called with count: \(count, privacy: .public)")
         repository.setBadgeCount(count, completion: completion)
     }
 }

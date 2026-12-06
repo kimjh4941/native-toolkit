@@ -4,6 +4,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "GetChangeCountUseCase")
 
 /// Reads a pasteboard's current change count.
 ///
@@ -13,7 +16,6 @@ import Foundation
 @MainActor
 public struct GetChangeCountUseCase {
 
-    private let TAG = "GetChangeCountUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -26,7 +28,7 @@ public struct GetChangeCountUseCase {
     /// - Throws: Whatever resolving `scope` reports. A pasteboard that no longer exists is an
     ///   error here; callers decide what that means for them.
     public func callAsFunction(scope: PasteboardScope) throws -> Int {
-        Log.d(TAG, "[callAsFunction] scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.changeCount(scope: scope)
     }
 }

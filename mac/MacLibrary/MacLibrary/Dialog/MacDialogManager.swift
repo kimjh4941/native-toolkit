@@ -5,378 +5,215 @@
 //  Created by Kim Jong Hyun on 2025/04/20.
 //
 import AppKit
-import UniformTypeIdentifiers
+import os
 
-/// Errors that can occur while configuring or presenting dialogs.
-///
-/// - Important: All errors are surfaced via the `Result` returned in completion handlers.
-/// Use the `localizedDescription` for a developer‑friendly message. Do **not** show
-/// these raw messages directly to end users unless you provide localization.
-public enum DialogError: Error {
-    case noButtons
-    case invalidConfiguration(String)
-    case executionFailed(String)
-    
-    /// Human readable description for debugging.
-    public var localizedDescription: String {
-        switch self {
-        case .noButtons:
-            return "No buttons specified for dialog"
-        case .invalidConfiguration(let message):
-            return "Invalid dialog configuration: \(message)"
-        case .executionFailed(let message):
-            return "Dialog execution failed: \(message)"
-        }
-    }
-}
-
-/// Represents a single alert action button that can optionally be the default action
-/// or expose a custom key equivalent.
-///
-/// - Parameters:
-///   - title: Visible text shown on the button.
-///   - isDefault: Marks the button as the default action (Return key) when `true`.
-///   - keyEquivalent: Optional single-character shortcut. Defaults to Return for default buttons.
-public struct DialogButton {
-    /// Visible title text.
-    public let title: String
-    /// Indicates that this button should act as the default (Return key binding if no custom key).
-    public let isDefault: Bool
-    /// Custom key equivalent (single character). If `nil` and `isDefault == true`, Return is used.
-    public let keyEquivalent: String?
-    
-    public init(title: String, isDefault: Bool = false, keyEquivalent: String? = nil) {
-        self.title = title
-        self.isDefault = isDefault
-        self.keyEquivalent = keyEquivalent
-    }
-    
-    var description: String {
-        return "DialogButton(title: \(title), isDefault: \(isDefault), keyEquivalent: \(String(describing: keyEquivalent)))"
-    }
-}
-
-/// Container describing how an `NSAlert` should be rendered, including button ordering,
-/// optional suppression checkbox, and an icon/accessory view.
-///
-/// - Important: The order of `buttons` determines `DialogResult.buttonIndex`.
-public struct DialogOptions {
-    /// The visual style of the alert (`informational`, `warning`, `critical`).
-    public var alertStyle: NSAlert.Style
-    /// Buttons displayed in the alert (in the provided order).
-    public var buttons: [DialogButton]
-    /// Whether the help button is shown.
-    public var showsHelp: Bool
-    /// Whether a suppression checkbox ("Do not show again") is shown.
-    public var showsSuppressionButton: Bool
-    /// Custom title for the suppression checkbox.
-    public var suppressionButtonTitle: String?
-    /// Optional icon (overrides the default app icon).
-    public var icon: IconConfiguration?
-    /// Optional accessory view embedded below the message text.
-    public var accessoryView: NSView?
-    
-    public init(
-        alertStyle: NSAlert.Style,
-        buttons: [DialogButton],
-        showsHelp: Bool = false,
-        showsSuppressionButton: Bool = false,
-        suppressionButtonTitle: String? = nil,
-        icon: IconConfiguration? = nil,
-        accessoryView: NSView? = nil
-    ) {
-        self.alertStyle = alertStyle
-        self.buttons = buttons
-        self.showsHelp = showsHelp
-        self.showsSuppressionButton = showsSuppressionButton
-        self.suppressionButtonTitle = suppressionButtonTitle
-        self.icon = icon
-        self.accessoryView = accessoryView
-    }
-    
-    var description: String {
-        return "DialogOptions(alertStyle: \(alertStyle), buttons: \(buttons), showsHelp: \(showsHelp), showsSuppressionButton: \(showsSuppressionButton), suppressionButtonTitle: \(String(describing: suppressionButtonTitle)), icon: \(String(describing: icon)), accessoryView: \(String(describing: accessoryView)))"
-    }
-}
-
-/// Result returned after a dialog (alert) is dismissed.
-///
-/// The `buttonIndex` maps directly to `DialogOptions.buttons`. When the help button is
-/// tapped, `helpButtonPressed` is flagged while the dialog remains visible until the
-/// user selects a regular button.
-public struct DialogResult {
-    /// Index of the pressed button (0-based).
-    public let buttonIndex: Int
-    /// Title of the pressed button (convenience mirror of `buttons[index].title`).
-    public let buttonTitle: String
-    /// Whether the suppression checkbox is in the ON state.
-    public let suppressionButtonState: Bool
-    /// `true` if the help button was pressed.
-    public let helpButtonPressed: Bool
-    /// Indicates logical success (currently always `true` for a completed alert dismissal).
-    public let isSuccess: Bool
-    
-    public init(
-        buttonIndex: Int,
-        buttonTitle: String,
-        suppressionButtonState: Bool,
-        helpButtonPressed: Bool,
-        isSuccess: Bool
-    ) {
-        self.buttonIndex = buttonIndex
-        self.buttonTitle = buttonTitle
-        self.suppressionButtonState = suppressionButtonState
-        self.helpButtonPressed = helpButtonPressed
-        self.isSuccess = isSuccess
-    }
-    
-    var description: String {
-        return "DialogResult(buttonIndex: \(buttonIndex), buttonTitle: \(buttonTitle), suppressionButtonState: \(suppressionButtonState), helpButtonPressed: \(helpButtonPressed), isSuccess: \(isSuccess))"
-    }
-}
-
-/// Configuration options for an open panel (file / folder picker).
-///
-/// Combine flags to allow files, directories, single or multiple selection.
-/// `allowedContentTypes` should contain filename extensions (no leading dot).
-public struct OpenDialogOptions {
-    /// Allow picking regular files.
-    public var canChooseFiles: Bool
-    /// Allow picking directories.
-    public var canChooseDirectories: Bool
-    /// Allow selecting more than one item.
-    public var allowsMultipleSelection: Bool
-    /// Show hidden files (dotfiles) in the panel.
-    public var showsHiddenFiles: Bool
-    /// Allow user to create new directories from the panel.
-    public var canCreateDirectories: Bool
-    /// Allow selection of hidden extensions.
-    public var canSelectHiddenExtension: Bool
-    /// Treat package bundles (e.g. .app) as directories.
-    public var treatsFilePackagesAsDirectories: Bool
-    /// Allow other file types outside the allowed list.
-    public var allowsOtherFileTypes: Bool
-    /// Initial directory.
-    public var directoryURL: URL?
-    /// Pre-filled value in the name field (when relevant).
-    public var nameFieldStringValue: String?
-    /// The confirmation button label (e.g. "Choose").
-    public var prompt: String
-    /// Whether aliases are resolved automatically.
-    public var resolvesAliases: Bool
-    /// Whether to hide the file extension in the name field.
-    public var isExtensionHidden: Bool
-    /// List of filename extensions (no leading dot) used to build UTTypes for filtering.
-    public var allowedContentTypes: [String]?
-    
-    public init(
-        canChooseFiles: Bool = true,
-        canChooseDirectories: Bool = false,
-        allowsMultipleSelection: Bool = false,
-        showsHiddenFiles: Bool = false,
-        canCreateDirectories: Bool = false,
-        canSelectHiddenExtension: Bool = false,
-        treatsFilePackagesAsDirectories: Bool = false,
-        allowsOtherFileTypes: Bool = false,
-        directoryURL: URL? = nil,
-        nameFieldStringValue: String? = nil,
-        prompt: String = "Choose",
-        resolvesAliases: Bool = true,
-        isExtensionHidden: Bool = false,
-        allowedContentTypes: [String]? = nil
-    ) {
-        self.canChooseFiles = canChooseFiles
-        self.canChooseDirectories = canChooseDirectories
-        self.allowsMultipleSelection = allowsMultipleSelection
-        self.showsHiddenFiles = showsHiddenFiles
-        self.canCreateDirectories = canCreateDirectories
-        self.canSelectHiddenExtension = canSelectHiddenExtension
-        self.treatsFilePackagesAsDirectories = treatsFilePackagesAsDirectories
-        self.allowsOtherFileTypes = allowsOtherFileTypes
-        self.directoryURL = directoryURL
-        self.nameFieldStringValue = nameFieldStringValue
-        self.prompt = prompt
-        self.resolvesAliases = resolvesAliases
-        self.isExtensionHidden = isExtensionHidden
-        self.allowedContentTypes = allowedContentTypes
-    }
-    
-    var description: String {
-        return "OpenDialogOptions(canChooseFiles: \(canChooseFiles), canChooseDirectories: \(canChooseDirectories), allowsMultipleSelection: \(allowsMultipleSelection), showsHiddenFiles: \(showsHiddenFiles), canCreateDirectories: \(canCreateDirectories), canSelectHiddenExtension: \(canSelectHiddenExtension), treatsFilePackagesAsDirectories: \(treatsFilePackagesAsDirectories), allowsOtherFileTypes: \(allowsOtherFileTypes), directoryURL: \(String(describing: directoryURL)), nameFieldStringValue: \(String(describing: nameFieldStringValue)), prompt: \(prompt), resolvesAliases: \(resolvesAliases), isExtensionHidden: \(isExtensionHidden), allowedContentTypes: \(String(describing: allowedContentTypes)))"
-    }
-}
-
-/// Result from an open dialog (files and/or folders).
-///
-/// - Note: When the user cancels the panel, `filePaths` is empty and `isCancelled == true`.
-public struct OpenDialogResult {
-    /// Absolute paths of selected items.
-    public let filePaths: [String]
-    /// Number of selected items.
-    public let fileCount: Int
-    /// Final directory presented by the panel (may differ from initial directory if user navigated).
-    public let directoryURL: String
-    /// Indicates user cancelled the panel.
-    public let isCancelled: Bool
-    /// Indicates logical success (panel closed normally).
-    public let isSuccess: Bool
-    
-    public init(
-        filePaths: [String],
-        fileCount: Int,
-        directoryURL: String,
-        isCancelled: Bool,
-        isSuccess: Bool
-    ) {
-        self.filePaths = filePaths
-        self.fileCount = fileCount
-        self.directoryURL = directoryURL
-        self.isCancelled = isCancelled
-        self.isSuccess = isSuccess
-    }
-    
-    var description: String {
-        return "OpenDialogResult(filePaths: \(filePaths), fileCount: \(fileCount), directoryURL: \(directoryURL), isCancelled: \(isCancelled), isSuccess: \(isSuccess))"
-    }
-}
-
-/// Result returned from a save panel.
-///
-/// A save dialog always returns at most one path. `fileCount` is provided for API
-/// symmetry with `OpenDialogResult`.
-public struct SaveDialogResult {
-    /// Absolute path chosen by the user (empty if cancelled).
-    public let filePath: String
-    /// File count (1 for success, 0 if cancelled).
-    public let fileCount: Int
-    /// Directory containing the saved item (empty if cancelled).
-    public let directoryURL: String
-    /// `true` if the user cancelled the panel.
-    public let isCancelled: Bool
-    /// Logical success (panel concluded; does not imply file creation was performed on disk).
-    public let isSuccess: Bool
-    
-    public init(
-        filePath: String,
-        fileCount: Int,
-        directoryURL: String,
-        isCancelled: Bool,
-        isSuccess: Bool
-    ) {
-        self.filePath = filePath
-        self.fileCount = fileCount
-        self.directoryURL = directoryURL
-        self.isCancelled = isCancelled
-        self.isSuccess = isSuccess
-    }
-    
-    var description: String {
-        return "SaveDialogResult(filePath: \(filePath), fileCount: \(fileCount), directoryURL: \(directoryURL), isCancelled: \(isCancelled), isSuccess: \(isSuccess))"
-    }
-}
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "MacDialogManager")
 
 /// Central manager providing convenience APIs to present alerts, open panels and save panels.
 ///
-/// - Thread Safety: All UI presentation is automatically marshalled onto the main thread.
-/// - Usage: Call the relevant `show*` method with a completion closure to receive a typed `Result`.
-public class MacDialogManager: NSObject {
-    /// Internal tag for logging.
-    private let TAG = "MacDialogManager"
-    
+/// - Thread Safety: Every method can be called from any thread.
+/// - Presentation: A request is accepted on the main queue, in the order the requests reach it,
+///   and waits in one queue with the other dialogs, panels and share pickers of this library: one
+///   is shown at a time, and the next one starts after the previous one closed. A dialog starts
+///   from a block of the main run loop and runs `runModal()` (application-modal). **While it is
+///   open, other work queued on the main queue and on the main actor keeps running**, including
+///   the completions of other operations (since 2.0.0; before, it waited until the dialog
+///   closed). A completion may therefore start another dialog: it waits in the queue. While a
+///   modal session of the app itself is open, a dialog of this library opens on top of it.
+/// - Completion: Called on the main thread, always asynchronously, exactly once: the answer, a
+///   failure found before presentation (empty title, no buttons, more than one default button,
+///   an invalid icon), a cancellation, or the app ending the modal session.
+/// - Help button: Pressing it calls the request's help handler (`onHelp`), not the completion; the
+///   alert stays open. The handler runs on the main thread inside the alert's modal session, and
+///   the alert waits for it: return quickly. A dialog requested from the handler waits in the
+///   queue until this alert closes.
+/// - Cancellation: the completion of ``cancel(_:)`` comes from a block of the main run loop, not
+///   the main queue, so it is not ordered with completions the main queue delivers, and it can run
+///   inside a modal session of the app.
+/// - Closing: Close a dialog with ``cancel(_:)``, `NSApp.abortModal()` or `NSApp.stopModal()`.
+///   Closing its window (`close()`) does not end `runModal()`: the dialog stays modal and no
+///   completion comes.
+public final class MacDialogManager: NSObject, Sendable {
+
     /// Shared singleton instance.
     public static let shared = MacDialogManager()
-        
-    private var helpButtonHandler: ((Result<DialogResult, DialogError>) -> Void)?
-    
+
+    private let useCase = ShowDialogUseCase()
+
     private override init() {
-        Log.d(TAG, "init")
+        logger.debug("[init]")
         super.init()
     }
 
+    // MARK: - Requests
+
+    /// Shows a dialog: an alert, an open panel or a save panel.
+    ///
+    /// The request waits in the library's presentation queue (see ``MacDialogManager``), then is
+    /// shown application-modal. `presenter` decides what is checked first:
+    /// ``PresenterSelection/applicationModal`` (the default) checks nothing, also in an app
+    /// without windows; ``PresenterSelection/foreground`` fails with ``DialogError/notForeground``
+    /// when the app is not in the foreground; the other values fail with ``DialogError/noPresenter``
+    /// when they find no window. The dialog is application-modal in every case.
+    ///
+    /// - Parameters:
+    ///   - request: What to show.
+    ///   - presenter: What to check before showing it.
+    ///   - requestBox: The box to cancel the request with (``cancel(_:)``). A box belongs to one
+    ///     request: a box that is already used fails with ``DialogError/invalidRequest``.
+    ///   - completion: Called once on the main thread with the answer or the error.
+    public func show(_ request: DialogRequest, presenter: PresenterSelection = .applicationModal,
+                     requestBox: RequestBox = RequestBox(),
+                     completion: @escaping @MainActor @Sendable (Result<DialogAnswer, DialogError>) -> Void) {
+        logger.debug("[show] kind: \(request.logName, privacy: .public), presenter: \(presenter.logName, privacy: .public)")
+        present(request, presenter: presenter, box: requestBox, accessoryView: nil, completion: completion)
+    }
+
+    /// Shows a dialog and returns its answer. See ``show(_:presenter:requestBox:completion:)``.
+    ///
+    /// - Parameters:
+    ///   - request: What to show.
+    ///   - presenter: What to check before showing it.
+    ///   - requestBox: The box to cancel the request with (``cancel(_:)``).
+    /// - Returns: The answer.
+    /// - Throws: ``DialogError``.
+    public func show(_ request: DialogRequest, presenter: PresenterSelection = .applicationModal,
+                     requestBox: RequestBox = RequestBox()) async throws(DialogError) -> DialogAnswer {
+        logger.debug("[show async] kind: \(request.logName, privacy: .public), presenter: \(presenter.logName, privacy: .public)")
+        let result = await withCheckedContinuation { (continuation: CheckedContinuation<Result<DialogAnswer, DialogError>, Never>) in
+            present(request, presenter: presenter, box: requestBox, accessoryView: nil) { continuation.resume(returning: $0) }
+        }
+        return try result.get()
+    }
+
+    /// Cancels the request of `requestBox`.
+    ///
+    /// The completion is called at once with ``DialogError/cancelled``, also before the request
+    /// started; after that, the request's help handler is not called. The completion and the end
+    /// of the UI go to the main thread through a block of the main run loop (not the main queue),
+    /// so they arrive also while the app runs its own modal session from inside a block of the
+    /// main queue (for example an `NSAlert` opened in `DispatchQueue.main.async`). The UI
+    /// closes on its own: a waiting request never shows; an open dialog closes at once, or, while a
+    /// modal session of the app is above it, as soon as that session closes. Nothing happens when
+    /// the request has already completed.
+    ///
+    /// - Parameter requestBox: The box passed to ``show(_:presenter:requestBox:completion:)``.
+    nonisolated public func cancel(_ requestBox: RequestBox) {
+        logger.debug("[cancel] isClosed: \(requestBox.isClosed, privacy: .public)")
+        guard requestBox.close(.canceled) else { return }
+        // A block of the main run loop, like the completion (stage 1b C6b, D21).
+        MainRunLoop.perform { ModalPresentationQueue.shared.cancel(requestBox) }
+    }
+
+    /// The one path of every request: ties the box, checks the request, and queues it on main.
+    ///
+    /// `showsHelp` is the help button of `DialogOptions.showsHelp` (shown also without a handler,
+    /// as before 2.0.0); `nil` shows it when the request has `onHelp`.
+    private func present(_ request: DialogRequest, presenter: PresenterSelection, box: RequestBox,
+                         accessoryView: NSView?, showsHelp: Bool? = nil,
+                         completion: @escaping @MainActor @Sendable (Result<DialogAnswer, DialogError>) -> Void) {
+        logger.debug("[present] kind: \(request.logName, privacy: .public), presenter: \(presenter.logName, privacy: .public), accessoryView: \(accessoryView != nil, privacy: .public), showsHelp: \(String(describing: showsHelp), privacy: .public)")
+        guard box.attach(cancellationOnMainRunLoop: true, { completion(DialogItemResult.of($0)) }) else {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { completion(.failure(.invalidRequest)) }
+            }
+            return
+        }
+        if let error = useCase.validate(request) {
+            box.close(.completed(DialogItemResult.failure(error)))
+            return
+        }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                guard !box.isClosed else { return }
+                let item = DialogPresentationItem(box: box, presenter: presenter,
+                                                  makeSession: { Self.session(for: request, box: box, accessoryView: accessoryView, showsHelp: showsHelp) })
+                _ = ModalPresentationQueue.shared.enqueue(item)
+            }
+        }
+    }
+
+    @MainActor
+    private static func session(for request: DialogRequest, box: RequestBox, accessoryView: NSView?,
+                                showsHelp: Bool?) -> any DialogModalSession {
+        logger.debug("[session] kind: \(request.logName, privacy: .public)")
+        switch request {
+        case .alert(let title, let message, let style, let buttons, let suppression, let icon, let onHelp):
+            return AlertPresenter(AlertContent(title: title, message: message, style: style, buttons: buttons,
+                                               suppression: suppression, icon: icon, showsHelp: showsHelp ?? (onHelp != nil),
+                                               onHelp: onHelp, accessoryView: accessoryView), box: box)
+        case .openPanel(let title, let message, let options):
+            return OpenPanelPresenter(title: title, message: message, options: options)
+        case .savePanel(let title, let message, let nameFieldStringValue, let allowedContentTypes, let directoryURL):
+            return SavePanelPresenter(title: title, message: message, nameFieldStringValue: nameFieldStringValue,
+                                      allowedContentTypes: allowedContentTypes, directoryURL: directoryURL)
+        }
+    }
+
+    // MARK: - The 1.x entry points (SW-7: on the same queue, always applicationModal)
+
     /// Presents an `NSAlert` using the provided options.
+    ///
+    /// The alert waits in the library's presentation queue and is application-modal (no window is
+    /// needed). The help button (``DialogOptions/showsHelp``) calls ``DialogOptions/onHelp`` and
+    /// does not complete the request.
     ///
     /// - Parameters:
     ///   - title: Main alert title.
     ///   - message: Informative text displayed under the title.
     ///   - options: Configuration controlling style, buttons, checkbox, and icon.
-    ///   - completion: Completion handler returning a `DialogResult` or `DialogError`.
+    ///   - completion: Completion handler returning a `DialogResult` or `DialogError`, once.
     public func showDialog(
         title: String,
         message: String? = nil,
         options: DialogOptions,
-        completion: ((Result<DialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<DialogResult, DialogError>) -> Void)? = nil
     ) {
-        Log.d(TAG, "showDialog called with title: \(title), message: \(String(describing: message)), options: \(options), completion: \(String(describing: completion))")
-        guard !title.isEmpty else {
-            Log.e(TAG, "Empty title provided")
-            completion?(.failure(.invalidConfiguration("Title cannot be null or empty.")))
-            return
-        }
-        
-        guard validateDialogOptions(options: options, completion: completion) else {
-            return
-        }
-        
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else {
-                completion?(.failure(.executionFailed("MacDialogManager instance deallocated")))
-                return
-            }
-            
-            do {
-                helpButtonHandler = completion
-                let result = try self.executeDialog(title: title, message: message, options: options)
-                completion?(.success(result))
-            } catch let error as DialogError {
-                Log.e(self.TAG, "Dialog execution failed: \(error.localizedDescription)")
-                completion?(.failure(error))
-            } catch {
-                Log.e(self.TAG, "Unexpected error: \(error)")
-                completion?(.failure(.executionFailed(error.localizedDescription)))
-            }
+        logger.debug("[showDialog] hasMessage: \(message != nil, privacy: .public), buttons: \(options.buttons.count, privacy: .public), showsHelp: \(options.showsHelp, privacy: .public), completion: \(completion != nil, privacy: .public)")
+        let request = options.request(title: title, message: message)
+        let showsHelp = options.showsHelp
+        present(request, presenter: .applicationModal, box: RequestBox(), accessoryView: options.accessoryView,
+                showsHelp: showsHelp) { result in
+            completion?(result.map { answer in
+                if case .button(let index, let buttonTitle, let suppressionChecked) = answer {
+                    return DialogResult(buttonIndex: index, buttonTitle: buttonTitle, suppressionButtonState: suppressionChecked,
+                                        helpButtonPressed: false, isSuccess: true)
+                }
+                // An alert only answers with a button.
+                return DialogResult(buttonIndex: -1, buttonTitle: "", suppressionButtonState: false,
+                                    helpButtonPressed: false, isSuccess: false)
+            })
         }
     }
-    
+
     /// Presents an open panel (`NSOpenPanel`) with the supplied configuration.
+    ///
+    /// The panel waits in the library's presentation queue and is application-modal.
     ///
     /// - Parameters:
     ///   - title: Window title shown in the sheet/dialog.
     ///   - message: Helper text displayed beneath the title.
     ///   - options: `OpenDialogOptions` controlling selection behavior and filtering.
-    ///   - completion: Returns `OpenDialogResult` or `DialogError` via `Result`.
+    ///   - completion: Returns `OpenDialogResult` or `DialogError` via `Result`, once.
     public func showOpenDialog(
         title: String,
         message: String? = nil,
         options: OpenDialogOptions = OpenDialogOptions(),
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
-        Log.d(TAG, "showOpenDialog called with title: \(title), message: \(String(describing: message)), options: \(options), completion: \(String(describing: completion))")
-        
-        guard !title.isEmpty else {
-            Log.e(TAG, "Empty title provided")
-            completion?(.failure(.invalidConfiguration("title cannot be empty")))
-            return
-        }
-
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else {
-                completion?(.failure(.executionFailed("MacDialogManager instance deallocated")))
-                return
-            }
-
-            do {
-                let result = try self.executeOpenDialog(title: title, message: message, options: options)
-                completion?(.success(result))
-            } catch let error as DialogError {
-                Log.e(self.TAG, "Open dialog execution failed: \(error.localizedDescription)")
-                completion?(.failure(error))
-            } catch {
-                Log.e(self.TAG, "Unexpected error: \(error)")
-                completion?(.failure(.executionFailed(error.localizedDescription)))
-            }
+        logger.debug("[showOpenDialog] hasMessage: \(message != nil, privacy: .public), files: \(options.canChooseFiles, privacy: .public), directories: \(options.canChooseDirectories, privacy: .public), multiple: \(options.allowsMultipleSelection, privacy: .public), completion: \(completion != nil, privacy: .public)")
+        present(.openPanel(title: title, message: message, options: options), presenter: .applicationModal,
+                box: RequestBox(), accessoryView: nil) { result in
+            completion?(result.map { answer in
+                guard case .openPanel(let paths, let directory) = answer else {
+                    return OpenDialogResult(filePaths: [], fileCount: 0, directoryURL: "", isCancelled: true, isSuccess: false)
+                }
+                return OpenDialogResult(filePaths: paths, fileCount: paths.count, directoryURL: directory,
+                                        isCancelled: paths.isEmpty, isSuccess: true)
+            })
         }
     }
-    
+
     /// Convenience wrapper for a single file selection panel.
     ///
     /// - Parameters mirror `showOpenDialog` but force single file selection.
@@ -385,10 +222,9 @@ public class MacDialogManager: NSObject {
         message: String? = nil,
         allowedContentTypes: [String]? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
-        Log.d(TAG, "showFileDialog called with title: \(title), message: \(String(describing: message)), allowedContentTypes: \(String(describing: allowedContentTypes)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
-        
+        logger.debug("[showFileDialog] hasMessage: \(message != nil, privacy: .public), types: \(allowedContentTypes?.count ?? 0, privacy: .public), hasDirectory: \(directoryURL != nil, privacy: .public), completion: \(completion != nil, privacy: .public)")
         let options = OpenDialogOptions(
             canChooseFiles: true,
             canChooseDirectories: false,
@@ -396,15 +232,9 @@ public class MacDialogManager: NSObject {
             directoryURL: directoryURL,
             allowedContentTypes: allowedContentTypes
         )
-        
-        showOpenDialog(
-            title: title,
-            message: message,
-            options: options,
-            completion: completion
-        )
+        showOpenDialog(title: title, message: message, options: options, completion: completion)
     }
-    
+
     /// Convenience wrapper for a multi file selection panel.
     ///
     /// - Parameters mirror `showOpenDialog` but allow multiple files.
@@ -413,10 +243,9 @@ public class MacDialogManager: NSObject {
         message: String? = nil,
         allowedContentTypes: [String]? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
-        Log.d(TAG, "showMultiFileDialog called with title: \(title), message: \(String(describing: message)), allowedContentTypes: \(String(describing: allowedContentTypes)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
-        
+        logger.debug("[showMultiFileDialog] hasMessage: \(message != nil, privacy: .public), types: \(allowedContentTypes?.count ?? 0, privacy: .public), hasDirectory: \(directoryURL != nil, privacy: .public), completion: \(completion != nil, privacy: .public)")
         let options = OpenDialogOptions(
             canChooseFiles: true,
             canChooseDirectories: false,
@@ -424,15 +253,9 @@ public class MacDialogManager: NSObject {
             directoryURL: directoryURL,
             allowedContentTypes: allowedContentTypes
         )
-        
-        showOpenDialog(
-            title: title,
-            message: message,
-            options: options,
-            completion: completion
-        )
+        showOpenDialog(title: title, message: message, options: options, completion: completion)
     }
-    
+
     /// Convenience wrapper for a single folder selection panel.
     ///
     /// - Parameters mirror `showOpenDialog` but allow only one directory.
@@ -440,23 +263,16 @@ public class MacDialogManager: NSObject {
         title: String = "Select Folder",
         message: String? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
-        Log.d(TAG, "showFolderDialog called with title: \(title), message: \(String(describing: message)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
-        
+        logger.debug("[showFolderDialog] hasMessage: \(message != nil, privacy: .public), hasDirectory: \(directoryURL != nil, privacy: .public), completion: \(completion != nil, privacy: .public)")
         let options = OpenDialogOptions(
             canChooseFiles: false,
             canChooseDirectories: true,
             allowsMultipleSelection: false,
             directoryURL: directoryURL
         )
-        
-        showOpenDialog(
-            title: title,
-            message: message,
-            options: options,
-            completion: completion
-        )
+        showOpenDialog(title: title, message: message, options: options, completion: completion)
     }
 
     /// Convenience wrapper for a multi folder selection panel.
@@ -466,26 +282,23 @@ public class MacDialogManager: NSObject {
         title: String = "Select Folders",
         message: String? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<OpenDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<OpenDialogResult, DialogError>) -> Void)? = nil
     ) {
-        Log.d(TAG, "showMultiFolderDialog called with title: \(title), message: \(String(describing: message)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
-        
+        logger.debug("[showMultiFolderDialog] hasMessage: \(message != nil, privacy: .public), hasDirectory: \(directoryURL != nil, privacy: .public), completion: \(completion != nil, privacy: .public)")
         let options = OpenDialogOptions(
             canChooseFiles: false,
             canChooseDirectories: true,
             allowsMultipleSelection: true,
             directoryURL: directoryURL
         )
-        
-        showOpenDialog(
-            title: title,
-            message: message,
-            options: options,
-            completion: completion
-        )
+        showOpenDialog(title: title, message: message, options: options, completion: completion)
     }
-    
+
     /// Presents a save panel (`NSSavePanel`).
+    ///
+    /// The panel waits in the library's presentation queue and is application-modal. An empty
+    /// `title` fails with ``DialogError/invalidConfiguration(_:)`` before anything is shown (since
+    /// 2.0.0, as the other panels).
     ///
     /// - Parameters:
     ///   - title: Window title of the save panel.
@@ -493,344 +306,27 @@ public class MacDialogManager: NSObject {
     ///   - nameFieldStringValue: Default file name (user may change).
     ///   - allowedContentTypes: Filename extensions used to build UTType filters.
     ///   - directoryURL: Initial directory (optional).
-    ///   - completion: Returns `SaveDialogResult` or `DialogError`.
+    ///   - completion: Returns `SaveDialogResult` or `DialogError`, once.
     public func showSaveFileDialog(
         title: String = "Save File",
         message: String? = nil,
         nameFieldStringValue: String? = nil,
         allowedContentTypes: [String]? = nil,
         directoryURL: URL? = nil,
-        completion: ((Result<SaveDialogResult, DialogError>) -> Void)? = nil
+        completion: (@MainActor @Sendable (Result<SaveDialogResult, DialogError>) -> Void)? = nil
     ) {
-        Log.d(TAG, "showSaveFileDialog called with title: \(title), message: \(String(describing: message)), nameFieldStringValue: \(String(describing: nameFieldStringValue)), allowedContentTypes: \(String(describing: allowedContentTypes)), directoryURL: \(String(describing: directoryURL)), completion: \(String(describing: completion))")
-        
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else {
-                completion?(.failure(.executionFailed("MacDialogManager instance deallocated")))
-                return
-            }
-            
-            do {
-                let result = try self.executeSaveDialog(
-                    title: title,
-                    message: message,
-                    nameFieldStringValue: nameFieldStringValue,
-                    allowedContentTypes: allowedContentTypes,
-                    directoryURL: directoryURL
-                )
-                completion?(.success(result))
-            } catch let error as DialogError {
-                Log.e(self.TAG, "Save dialog execution failed: \(error.localizedDescription)")
-                completion?(.failure(error))
-            } catch {
-                Log.e(self.TAG, "Unexpected error: \(error)")
-                completion?(.failure(.executionFailed(error.localizedDescription)))
-            }
-        }
-    }
-    
-    private func executeSaveDialog(
-        title: String,
-        message: String? = nil,
-        nameFieldStringValue: String? = nil,
-        allowedContentTypes: [String]? = nil,
-        directoryURL: URL? = nil
-    ) throws -> SaveDialogResult {
-        Log.d(TAG, "[executeSaveDialog] title: \(title), message: \(String(describing: message)), nameFieldStringValue: \(String(describing: nameFieldStringValue)), allowedContentTypes: \(String(describing: allowedContentTypes)), directoryURL: \(String(describing: directoryURL))")
-        let savePanel = NSSavePanel()
-        
-        savePanel.title = title
-        Log.d(TAG, "[executeSaveDialog] Configured save panel with title: \(String(describing: savePanel.title))")
-        if let message = message {
-            savePanel.message = message
-            Log.d(TAG, "[executeSaveDialog] Configured save panel with message: \(String(describing: savePanel.message))")
-        }
-        if let nameFieldStringValue = nameFieldStringValue {
-            savePanel.nameFieldStringValue = nameFieldStringValue
-            Log.d(TAG, "[executeSaveDialog] Configured save panel with nameFieldStringValue: \(String(describing: savePanel.nameFieldStringValue))")
-        }
-        savePanel.canCreateDirectories = true
-        Log.d(TAG, "[executeSaveDialog] Configured save panel canCreateDirectories: \(String(describing: savePanel.canCreateDirectories))")
-        savePanel.isExtensionHidden = false
-        Log.d(TAG, "[executeSaveDialog] Configured save panel isExtensionHidden: \(String(describing: savePanel.isExtensionHidden))")
-        
-        if let allowedContentTypes = allowedContentTypes, !allowedContentTypes.isEmpty {
-            let utTypes = allowedContentTypes.compactMap { UTType(filenameExtension: $0) }
-            if !utTypes.isEmpty {
-                savePanel.allowedContentTypes = utTypes
-                Log.d(TAG, "[executeSaveDialog] Configured save panel allowedContentTypes: \(String(describing: savePanel.allowedContentTypes))")
-            }
-        }
-        savePanel.allowsOtherFileTypes = true;
-        Log.d(TAG, "[executeSaveDialog] Configured save panel allowsOtherFileTypes: \(String(describing: savePanel.allowsOtherFileTypes))")
-        
-        if let directoryURL = directoryURL {
-            savePanel.directoryURL = directoryURL
-            Log.d(TAG, "[executeSaveDialog] Configured save panel directoryURL: \(String(describing: savePanel.directoryURL))")
-        }
-        
-        let response = savePanel.runModal()
-        
-        if response == .OK {
-            guard let url = savePanel.url else {
-                throw DialogError.executionFailed("Save panel returned OK but no URL")
-            }
-            
-            let result = SaveDialogResult(
-                filePath: url.path,
-                fileCount: 1,
-                directoryURL: url.deletingLastPathComponent().path,
-                isCancelled: false,
-                isSuccess: true
-            )
-            
-            Log.d(TAG, "Save dialog completed: \(url.path)")
-            return result
-        } else {
-            let result = SaveDialogResult(
-                filePath: "",
-                fileCount: 0,
-                directoryURL: "",
-                isCancelled: true,
-                isSuccess: true
-            )
-            
-            Log.d(TAG, "Save dialog cancelled")
-            return result
-        }
-    }
-    
-    private func executeDialog(
-        title: String,
-        message: String? = nil,
-        options: DialogOptions
-    ) throws -> DialogResult {
-        Log.d(TAG, "[executeDialog] title: \(title), message: \(String(describing: message)), options: \(options)")
-        let alert = NSAlert()
-        
-        alert.messageText = title
-        Log.d(TAG, "[executeDialog] Configured alert with title: \(String(describing: alert.messageText))")
-        if let message = message {
-            alert.informativeText = message
-            Log.d(TAG, "[executeDialog] Configured alert with message: \(String(describing: alert.informativeText))")
-        }
-        alert.alertStyle = options.alertStyle
-        Log.d(TAG, "[executeDialog] Configured alert with style: \(String(describing: alert.alertStyle))")
-        alert.showsHelp = options.showsHelp
-        Log.d(TAG, "[executeDialog] Configured alert showsHelp: \(String(describing: alert.showsHelp))")
-        alert.showsSuppressionButton = options.showsSuppressionButton
-        Log.d(TAG, "[executeDialog] Configured alert showsSuppressionButton: \(String(describing: alert.showsSuppressionButton))")
-        
-        if options.showsHelp {
-            alert.delegate = self
-            Log.d(TAG, "[executeDialog] Set alert delegate for help button handling")
-        } else {
-            alert.delegate = nil
-            Log.d(TAG, "[executeDialog] No help button; alert delegate set to nil")
-        }
-        
-        if let suppressionTitle = options.suppressionButtonTitle {
-            alert.suppressionButton?.title = suppressionTitle
-            Log.d(TAG, "[executeDialog] Configured alert suppression button title: \(String(describing: alert.suppressionButton?.title))")
-        }
-        
-        if let icon = options.icon {
-            alert.icon = {
-                switch icon.createImage() {
-                case .success(let image):
-                    return image
-                case .failure(_):
-                    return nil
+        logger.debug("[showSaveFileDialog] hasMessage: \(message != nil, privacy: .public), hasName: \(nameFieldStringValue != nil, privacy: .public), types: \(allowedContentTypes?.count ?? 0, privacy: .public), hasDirectory: \(directoryURL != nil, privacy: .public), completion: \(completion != nil, privacy: .public)")
+        let request = DialogRequest.savePanel(title: title, message: message, nameFieldStringValue: nameFieldStringValue,
+                                              allowedContentTypes: allowedContentTypes, directoryURL: directoryURL)
+        present(request, presenter: .applicationModal, box: RequestBox(), accessoryView: nil) { result in
+            completion?(result.map { answer in
+                guard case .savePanel(let path?) = answer else {
+                    return SaveDialogResult(filePath: "", fileCount: 0, directoryURL: "", isCancelled: true, isSuccess: true)
                 }
-            }()
-            Log.d(TAG, "[executeDialog] Configured alert icon: \(String(describing: alert.icon))")
+                return SaveDialogResult(filePath: path, fileCount: 1,
+                                        directoryURL: (path as NSString).deletingLastPathComponent,
+                                        isCancelled: false, isSuccess: true)
+            })
         }
-        
-        if let accessoryView = options.accessoryView {
-            alert.accessoryView = accessoryView
-            Log.d(TAG, "[executeDialog] Configured alert accessory view: \(String(describing: alert.accessoryView))")
-        }
-        
-        for button in options.buttons {
-            Log.d(TAG, "Adding button: \(button.title), isDefault: \(button.isDefault), keyEquivalent: \(button.keyEquivalent ?? "nil")")
-            let alertButton = alert.addButton(withTitle: button.title)
-            
-            if button.isDefault {
-                alertButton.keyEquivalent = "\r"
-            } else if let keyEquivalent = button.keyEquivalent {
-                alertButton.keyEquivalent = keyEquivalent
-            }
-            Log.d(TAG, "Button added with keyEquivalent: \(alertButton.keyEquivalent)")
-        }
-        
-        let response = alert.runModal()
-        let buttonIndex = getButtonIndex(from: response)
-        
-        guard buttonIndex >= 0 && buttonIndex < options.buttons.count else {
-            throw DialogError.executionFailed("Invalid button response: \(response.rawValue)")
-        }
-        
-        let buttonTitle = options.buttons[buttonIndex].title
-        let suppressionButtonState = alert.suppressionButton?.state == .on
-        
-        let result = DialogResult(
-            buttonIndex: buttonIndex,
-            buttonTitle: buttonTitle,
-            suppressionButtonState: suppressionButtonState,
-            helpButtonPressed: false,
-            isSuccess: true
-        )
-        Log.d(TAG, "Dialog completed: \(result)")
-        return result
-    }
-    
-    private func getButtonIndex(from response: NSApplication.ModalResponse) -> Int {
-        switch response {
-        case .alertFirstButtonReturn:
-            return 0
-        case .alertSecondButtonReturn:
-            return 1
-        case .alertThirdButtonReturn:
-            return 2
-        default:
-            let baseValue = NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
-            let index = Int(response.rawValue) - Int(baseValue)
-            return max(0, index)
-        }
-    }
-    
-    private func executeOpenDialog(
-        title: String,
-        message: String? = nil,
-        options: OpenDialogOptions
-    ) throws -> OpenDialogResult {
-        Log.d(TAG, "[executeOpenDialog] title: \(title), message: \(String(describing: message)), options: \(options)")
-        let openPanel = NSOpenPanel()
-
-        openPanel.title = title
-        Log.d(TAG, "[executeOpenDialog] Configured open panel with title: \(String(describing: openPanel.title))")
-        if let message = message {
-            openPanel.message = message
-            Log.d(TAG, "[executeOpenDialog] Configured open panel with message: \(String(describing: openPanel.message))")
-        }
-        openPanel.canChooseFiles = options.canChooseFiles
-        Log.d(TAG, "[executeOpenDialog] Configured open panel canChooseFiles: \(openPanel.canChooseFiles)")
-        openPanel.canChooseDirectories = options.canChooseDirectories
-        Log.d(TAG, "[executeOpenDialog] Configured open panel canChooseDirectories: \(openPanel.canChooseDirectories)")
-        openPanel.allowsMultipleSelection = options.allowsMultipleSelection
-        Log.d(TAG, "[executeOpenDialog] Configured open panel allowsMultipleSelection: \(openPanel.allowsMultipleSelection)")
-        openPanel.showsHiddenFiles = options.showsHiddenFiles
-        Log.d(TAG, "[executeOpenDialog] Configured open panel showsHiddenFiles: \(openPanel.showsHiddenFiles)")
-        openPanel.canCreateDirectories = options.canCreateDirectories
-        Log.d(TAG, "[executeOpenDialog] Configured open panel canCreateDirectories: \(openPanel.canCreateDirectories)")
-        openPanel.canSelectHiddenExtension = options.canSelectHiddenExtension
-        Log.d(TAG, "[executeOpenDialog] Configured open panel canSelectHiddenExtension: \(openPanel.canSelectHiddenExtension)")
-        openPanel.treatsFilePackagesAsDirectories = options.treatsFilePackagesAsDirectories
-        Log.d(TAG, "[executeOpenDialog] Configured open panel treatsFilePackagesAsDirectories: \(openPanel.treatsFilePackagesAsDirectories)")
-        openPanel.allowsOtherFileTypes = options.allowsOtherFileTypes
-        Log.d(TAG, "[executeOpenDialog] Configured open panel allowsOtherFileTypes: \(openPanel.allowsOtherFileTypes)")
-        if let nameFieldStringValue = options.nameFieldStringValue {
-            openPanel.nameFieldStringValue = nameFieldStringValue
-            Log.d(TAG, "[executeOpenDialog] Configured open panel nameFieldStringValue: \(openPanel.nameFieldStringValue)")
-        }
-        openPanel.prompt = options.prompt
-        Log.d(TAG, "[executeOpenDialog] Configured open panel prompt: \(String(describing: openPanel.prompt))")
-        openPanel.resolvesAliases = options.resolvesAliases
-        Log.d(TAG, "[executeOpenDialog] Configured open panel resolvesAliases: \(openPanel.resolvesAliases)")
-        openPanel.isExtensionHidden = options.isExtensionHidden
-        Log.d(TAG, "[executeOpenDialog] Configured open panel isExtensionHidden: \(openPanel.isExtensionHidden)")
-        
-        if let allowedContentTypes = options.allowedContentTypes, !allowedContentTypes.isEmpty {
-            let utTypes = allowedContentTypes.compactMap { UTType(filenameExtension: $0) }
-            if !utTypes.isEmpty {
-                openPanel.allowedContentTypes = utTypes
-                Log.d(TAG, "[executeOpenDialog] Configured open panel allowedContentTypes: \(String(describing: openPanel.allowedContentTypes))")
-            }
-        }
-        
-        if let directoryURL = options.directoryURL {
-            openPanel.directoryURL = directoryURL
-            Log.d(TAG, "[executeOpenDialog] Configured open panel directoryURL: \(String(describing: openPanel.directoryURL))")
-        }
-
-        let response = openPanel.runModal()
-
-        if response == .OK {
-            let urls = openPanel.urls
-            let filePaths = urls.map { $0.path }
-
-            let result = OpenDialogResult(
-                filePaths: filePaths,
-                fileCount: filePaths.count,
-                directoryURL: openPanel.directoryURL?.path ?? "",
-                isCancelled: false,
-                isSuccess: true
-            )
-
-            Log.d(TAG, "Open dialog completed: \(filePaths.count) files selected")
-            return result
-        } else {
-            let result = OpenDialogResult(
-                filePaths: [],
-                fileCount: 0,
-                directoryURL: "",
-                isCancelled: true,
-                isSuccess: true
-            )
-
-            Log.d(TAG, "Open dialog cancelled")
-            return result
-        }
-    }
-
-    /// Validates `DialogOptions` before showing a dialog. Returns `false` and completes with an error on failure.
-    private func validateDialogOptions(
-        options: DialogOptions,
-        completion: ((Result<DialogResult, DialogError>) -> Void)? = nil
-    ) -> Bool {
-        guard !options.buttons.isEmpty else {
-            Log.e(TAG, "No buttons provided for the dialog.")
-            completion?(.failure(.noButtons))
-            return false
-        }
-        
-        // Ensure only one default button is specified
-        let defaultButtonCount = options.buttons.filter { $0.isDefault }.count
-        guard defaultButtonCount <= 1 else {
-            Log.e(TAG, "Multiple default buttons provided for the dialog.")
-            completion?(.failure(.invalidConfiguration("Multiple default buttons provided for the dialog.")))
-            return false
-        }
-        
-        // Validate icon configuration (if provided)
-        if let iconConfig = options.icon {
-            switch iconConfig.validateIconConfiguration() {
-            case .success:
-                break
-            case .failure(let error):
-                Log.e(TAG, error.localizedDescription)
-                completion?(.failure(error))
-                return false
-            }
-        }
-        return true
-    }
-}
-
-extension MacDialogManager: NSAlertDelegate {
-    public func alertShowHelp(_ alert: NSAlert) -> Bool {
-        Log.d(TAG, "Help button pressed")
-        helpButtonHandler?(
-            .success(
-                DialogResult(
-                    buttonIndex: -1,
-                    buttonTitle: "",
-                    suppressionButtonState: alert.suppressionButton?.state == .on,
-                    helpButtonPressed: true,
-                    isSuccess: true
-                )
-            )
-        )
-        return true
     }
 }

@@ -5,21 +5,38 @@
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
 
-/// Use cases for managing pending (scheduled) notifications.
-public final class NotificationScheduleUseCases {
+import Foundation
+import os
 
-    private let TAG = "NotificationScheduleUseCases"
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationScheduleUseCases")
+
+/// Use cases for managing pending (scheduled) notifications.
+public final class NotificationScheduleUseCases: Sendable {
+
     private let repository: NotificationRepository
 
-    public init(repository: NotificationRepository) {
-        Log.d(TAG, "init")
+    /// Creates the use cases.
+    ///
+    /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
+    ///   after 2.x.
+    @available(*, deprecated, message: "Use MacNotificationManager.")
+    public convenience init(repository: NotificationRepository) {
+        self.init(port: repository)
+    }
+
+    /// The library's initializer (``MacNotificationManager``).
+    init(port repository: NotificationRepository) {
+        logger.debug("init")
         self.repository = repository
     }
 
     // MARK: - Validation
 
     private func validateContent(_ content: NotificationContent) -> NotificationDomainError? {
-        let idPattern = "^[A-Za-z0-9\\-_]{1,128}$"
+        // `\A` and `\z` say that the id is the whole string. `^` and `$` already rejected "abc\n"
+        // with this API on macOS 15.8.3 and 26.6 (checked in the VMs, 2026-12-05); `\z` does not
+        // depend on how `$` treats a final line break.
+        let idPattern = "\\A[A-Za-z0-9\\-_]{1,128}\\z"
         guard content.id.range(of: idPattern, options: .regularExpression) != nil else {
             return .invalidContent(reason: "id must be 1-128 chars using [A-Za-z0-9\\-_]")
         }
@@ -57,16 +74,16 @@ public final class NotificationScheduleUseCases {
     public func schedule(
         content: NotificationContent,
         trigger: NotificationTrigger,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "schedule called with id: \(content.id), trigger: \(trigger)")
+        logger.debug("schedule called with id: \(content.id, privacy: .private), trigger: \(NotificationRepositoryImpl.triggerName(trigger), privacy: .public)")
         if let error = validateContent(content) {
-            Log.e(TAG, "schedule validation failed: \(error.errorMessage)")
+            logger.error("schedule validation failed: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
         if let error = validateTriggerForSchedule(trigger) {
-            Log.e(TAG, "schedule trigger invalid: \(error.errorMessage)")
+            logger.error("schedule trigger invalid: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
@@ -77,13 +94,13 @@ public final class NotificationScheduleUseCases {
     ///
     /// - Parameter identifier: The notification identifier to cancel.
     public func cancelScheduled(identifier: String) {
-        Log.d(TAG, "cancelScheduled called with identifier: \(identifier)")
+        logger.debug("cancelScheduled called with identifier: \(identifier, privacy: .private)")
         repository.removePending(identifiers: [identifier])
     }
 
     /// Cancels all pending notifications.
     public func cancelAllScheduled() {
-        Log.d(TAG, "cancelAllScheduled called")
+        logger.debug("cancelAllScheduled called")
         repository.removeAllPending()
     }
 
@@ -91,9 +108,9 @@ public final class NotificationScheduleUseCases {
     ///
     /// - Parameter completion: Called with the list of scheduled notifications or a domain error.
     public func getScheduled(
-        completion: @escaping (Result<[ScheduledNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ScheduledNotification], NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "getScheduled called")
+        logger.debug("getScheduled called")
         repository.getScheduled(completion: completion)
     }
 }

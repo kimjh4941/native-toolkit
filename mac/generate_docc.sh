@@ -12,14 +12,6 @@ MACLIBRARY_DESTINATION="generic/platform=macOS"
 MACLIBRARY_OUTPUT_PATH="$PWD/Docs/MacLibrary"
 MACLIBRARY_HOSTING_BASE_PATH="MacLibrary"
 
-# Define variables for UnityMacPlugin
-UNITYMACPLUGIN_BUILD_PATH="Build/UnityMacPlugin"
-UNITYMACPLUGIN_PROJECT_PATH="UnityMacPlugin/UnityMacPlugin.xcodeproj"
-UNITYMACPLUGIN_SCHEME="UnityMacPlugin"
-UNITYMACPLUGIN_DESTINATION="generic/platform=macOS"
-UNITYMACPLUGIN_OUTPUT_PATH="$PWD/Docs/UnityMacPlugin"
-UNITYMACPLUGIN_HOSTING_BASE_PATH="UnityMacPlugin"
-
 clean_docc() {
     local build_path=$1
     local output_path=$2
@@ -37,21 +29,6 @@ clean_docc() {
     fi
 }
 
-build_project() {
-    local project=$1
-    local scheme=$2
-    local destination=$3
-    local derived_data_path=$4
-
-    echo "Building project $project (scheme: $scheme) ..."
-    BUILD_LIBRARY_FOR_DISTRIBUTION=NO xcodebuild build \
-      -project "$project" \
-      -scheme "$scheme" \
-      -destination "$destination" \
-      -derivedDataPath "$derived_data_path" \
-      -sdk macosx
-}
-
 generate_docc() {
     local project=$1
     local scheme=$2
@@ -61,13 +38,6 @@ generate_docc() {
     local hosting_base_path=$6
 
     echo "Running xcodebuild docbuild for $scheme..."
-    # If building UnityMacPlugin, ensure MacLibrary is built first so the module is available
-    if [ "$scheme" = "$UNITYMACPLUGIN_SCHEME" ]; then
-        if [ -n "$MACLIBRARY_PROJECT_PATH" ]; then
-            build_project "$MACLIBRARY_PROJECT_PATH" "$MACLIBRARY_SCHEME" "$MACLIBRARY_DESTINATION" "$derived_data_path"
-        fi
-    fi
-
     # Run docbuild for the target
     BUILD_LIBRARY_FOR_DISTRIBUTION=NO xcodebuild docbuild \
       -project "$project" \
@@ -99,9 +69,5 @@ generate_docc() {
 # Generate DocC for MacLibrary (build + docbuild)
 clean_docc "$MACLIBRARY_BUILD_PATH" "$MACLIBRARY_OUTPUT_PATH"
 generate_docc "$MACLIBRARY_PROJECT_PATH" "$MACLIBRARY_SCHEME" "$MACLIBRARY_DESTINATION" "$MACLIBRARY_BUILD_PATH" "$MACLIBRARY_OUTPUT_PATH" "$MACLIBRARY_HOSTING_BASE_PATH"
-
-# Generate DocC for UnityMacPlugin (build MacLibrary first if needed, then docbuild)
-clean_docc "$UNITYMACPLUGIN_BUILD_PATH" "$UNITYMACPLUGIN_OUTPUT_PATH"
-generate_docc "$UNITYMACPLUGIN_PROJECT_PATH" "$UNITYMACPLUGIN_SCHEME" "$UNITYMACPLUGIN_DESTINATION" "$UNITYMACPLUGIN_BUILD_PATH" "$UNITYMACPLUGIN_OUTPUT_PATH" "$UNITYMACPLUGIN_HOSTING_BASE_PATH"
 
 echo "DocC generation completed."

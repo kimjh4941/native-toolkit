@@ -7,12 +7,12 @@ set -euo pipefail
 #   ./scripts/publish_docs.sh <version> [--skip-build] [--os <targets>]
 #
 # Examples:
-#   ./scripts/publish_docs.sh 1.3.0
-#   ./scripts/publish_docs.sh 1.3.0 --skip-build
-#   ./scripts/publish_docs.sh 1.3.0 --os android
-#   ./scripts/publish_docs.sh 1.3.0 --os ios
-#   ./scripts/publish_docs.sh 1.3.0 --os mac
-#   ./scripts/publish_docs.sh 1.3.0 --os all
+#   ./scripts/publish_docs.sh 1.15.0
+#   ./scripts/publish_docs.sh 1.15.0 --skip-build
+#   ./scripts/publish_docs.sh 1.15.0 --os android
+#   ./scripts/publish_docs.sh 1.15.0 --os ios
+#   ./scripts/publish_docs.sh 1.15.0 --os mac
+#   ./scripts/publish_docs.sh 1.15.0 --os all
 
 usage() {
   cat <<'USAGE'
@@ -27,7 +27,7 @@ Creates/updates:
 By default, this script tries to generate docs first:
   - Android: Dokka (android_library), and Doxygen of the C ABI headers (android_library_capi) if `doxygen` is available
   - iOS: DocC via ios/generate_docc.sh (IosLibrary), and Doxygen of the C ABI headers (IosLibraryCApi) if `doxygen` is available
-  - macOS: DocC via mac/generate_docc.sh
+  - macOS: DocC via mac/generate_docc.sh (MacLibrary), and Doxygen of the C ABI headers (MacLibraryCApi) if `doxygen` is available
   - Windows: Doxygen if `doxygen` is available
 
 If you already generated docs manually, pass --skip-build to only copy/refresh.
@@ -39,9 +39,9 @@ Optional OS-scoped build:
                    This option affects build step only; copy step still stages all existing outputs.
 
 Examples:
-  ./scripts/publish_docs.sh 1.0.0 --os android
-  ./scripts/publish_docs.sh 1.0.0 --os ios,mac
-  ./scripts/publish_docs.sh 1.0.0 --os all
+  ./scripts/publish_docs.sh 1.15.0 --os android
+  ./scripts/publish_docs.sh 1.15.0 --os ios,mac
+  ./scripts/publish_docs.sh 1.15.0 --os all
 
 Manual source is expected at:
   manual/<version>/
@@ -280,6 +280,14 @@ generate_mac() {
   fi
   echo "[build] macOS DocC"
   (cd "${ROOT_DIR}/mac" && ./generate_docc.sh)
+
+  # The C ABI's headers, as the iOS C ABI's (MacLibraryCApi/docs/html is kept in the tree).
+  if run_if_exists doxygen; then
+    echo "[build] macOS C ABI Doxygen"
+    (cd "${ROOT_DIR}/mac/MacLibraryCApi" && rm -rf docs && doxygen Doxyfile)
+  else
+    echo "[skip] doxygen not found; keeping MacLibraryCApi/docs as it is" >&2
+  fi
 }
 
 generate_windows() {
@@ -341,7 +349,7 @@ copy_dir "${ROOT_DIR}/ios/IosLibraryCApi/docs/html" "${VERSION_DIR}/ios/IosLibra
 
 # macOS
 copy_dir "${ROOT_DIR}/mac/Docs/MacLibrary" "${VERSION_DIR}/mac/MacLibrary"
-copy_dir "${ROOT_DIR}/mac/Docs/UnityMacPlugin" "${VERSION_DIR}/mac/UnityMacPlugin"
+copy_dir "${ROOT_DIR}/mac/MacLibraryCApi/docs/html" "${VERSION_DIR}/mac/MacLibraryCApi"
 
 # Windows
 copy_dir "${ROOT_DIR}/windows/WindowsLibrary/docs/html" "${VERSION_DIR}/windows/WindowsLibrary"

@@ -20,9 +20,9 @@ an explicit output path; run one with `--help` (or `-Help`) for its options.
 | Script | Platform | Notes |
 |---|---|---|
 | `build_android_library_aar.sh` | Android | `android_library`, `android_library_capi`（`--m2` で Maven のリポジトリも） |
-| `build_ios_library_xcframework.sh` | iOS | `IosLibrary`, `IosLibraryCApi` (Release only; builds `IosLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityIosPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, README D-18). `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects |
-| `build_xcode26_library_xcframework.sh` | macOS | What the implement-feature workflow uses. Takes `--minimum-macos` (default 15.0) |
-| `build_xcode16_library_xcframework.sh` | macOS | The earlier variant, named after the Xcode it was written for; no `--minimum-macos` |
+| `build_ios_library_xcframework.sh` | iOS | `IosLibrary`, `IosLibraryCApi` (Release only; builds `IosLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityIosPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, README D-18), and the `*.abi.json` that name the builder's paths are left out. It deletes and replaces only folders strictly inside `dist/` or `ios/Build/` of the repository or outside it (never the repository, a folder that holds it or the home folder; by physical path), an existing archive or output only when it is one. `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects |
+| `build_xcode26_library_xcframework.sh` | macOS | What the implement-feature workflow uses. `MacLibrary`, `MacLibraryCApi` (Release only, Xcode 26.4 or later: build the distributable with 26.6; builds `MacLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityMacPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, macos-c-abi D-18); `create-xcframework` keeps the versioned frameworks' links (D-9), and the `*.abi.json` that name the builder's paths are left out. It deletes and replaces only folders strictly inside `dist/` or `mac/Build/` of the repository or outside it (never the repository, a folder that holds it or the home folder; by physical path), a build folder only with its mark or holding only what it writes there, and an existing output only when it is an xcframework. `--library-version` writes `MARKETING_VERSION` into both `MacLibrary.xcodeproj` and `MacLibraryCApi.xcodeproj` (MP1-21) and a release increments the build number of the projects it builds; `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects. Takes `--minimum-macos` (default 15.0) |
+| `build_xcode16_library_xcframework.sh` | macOS | The earlier variant, named after the Xcode it was written for; `MacLibrary` only, like the one above; no `--minimum-macos` |
 | `build_windows_library_dll.ps1` | Windows | Builds both modules and, with `-Package`, packs the two NuGet packages. See `agent-rules/coding-rules/windows.md` ("配布") |
 
 For iOS, a build that is not a release goes outside `dist/` and leaves the
@@ -33,6 +33,15 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
   ./scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
   --output-dir /tmp/ntk-ios --build-dir /tmp/ntk-ios-build --keep-project-versions
 python3 scripts/check_ios_dist.py --dist /tmp/ntk-ios
+```
+
+The same for macOS, checked with `check_mac_dist.py --dist`:
+
+```bash
+DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
+  ./scripts/build_xcode26_library_xcframework.sh -m MacLibrary -m MacLibraryCApi -v 2.0.0 \
+  --output-dir /tmp/ntk-mac --build-dir /tmp/ntk-mac-build --keep-project-versions
+python3 scripts/check_mac_dist.py --dist /tmp/ntk-mac
 ```
 
 The Windows script is the one that differs most, because Windows ships two
@@ -61,14 +70,15 @@ Android ones (`--library`, the compile check) use the NDK's `llvm-nm` and
 `clang`, those of the iOS ones `nm` and Xcode's `clang`, and they say SKIP
 without them. The C ABI and manual example checkers are one file per OS; what
 they share is `c_abi_contract_common.py` and `manual_c_examples_common.py`. The
-cross-OS `Common.h` check compares all three OSes in the iOS checker and Android
-with Windows in the Android checker, so run both after changing any `Common.h`.
+cross-OS `Common.h` check compares all four OSes in the macOS checker, the three
+other than macOS in the iOS checker and Android with Windows in the Android
+checker, so run all three after changing any `Common.h`.
 
 `c_abi_error_numbers.json` holds one table per feature of the C ABI's error
-names and numbers across iOS and Android (`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-c-abi-design.md`,
+names and numbers across iOS, Android and macOS (`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-c-abi-design.md`,
 P1-7): the same name has the same number, a number has one name, and a name an
-OS lacks is a gap there. Both checkers compare their headers with it, so run
-both after changing it or an error enumeration. Windows numbers its errors by
+OS lacks is a gap there. The three checkers compare their headers with it, so run
+all three after changing it or an error enumeration. Windows numbers its errors by
 another rule and is not in it; neither is `Android.h`, which no other OS has.
 
 | Script | Compares |
@@ -78,11 +88,14 @@ another rule and is not in it; neither is `Android.h`, which no other OS has.
 | `check_c_abi_contract_windows.py` | The Windows C ABI: the `.def`, the public headers, the design's tables and Appendix A, and the C++ API it mirrors |
 | `check_c_abi_contract_android.py [--design-only] [--library <libntk.so> [--nm <llvm-nm>]]` | The Android C ABI: the public headers, the design's tables and Appendix A, the Kotlin entries it calls, the behaviours of chapter 10, the numbers table, and its `Common.h` against the Windows one. `--design-only` reads Appendix A in place of the headers until stage 2b writes them; `--library` also compares the symbols `libntk.so` exports |
 | `check_c_abi_contract_ios.py [--design-only] [--require-compile] [--require-complete] [--clang <clang>] [--library <binary> [--nm <nm>] [--architectures <a,b>]]` | The iOS C ABI: the public headers (their preprocessor lines too), the design's tables and Appendix A, the Swift entries it calls (in the swiftinterface of TB-0), the behaviours of chapter 10, every case of the Swift errors in the sources and the baseline against chapter 11, the numbers table against the iOS and Android headers, and the `Common.h` of the three OSes. It also compares the capi's Swift sources with the headers (every function has its `@c @implementation` entry or is in `NOT_IMPLEMENTED_YET`; nothing else is `public`), the module map with the header folder, the layout test with the structs, the framework target's settings with part 1, 5.4, and compiles each header alone as C99, C11, C++ and Objective-C and the layout test for the three slices. `--design-only` reads Appendix A in place of the headers, and fails now that they exist; `--library` takes one binary and also compares what `nm -arch all -gU` lists with the implemented `_ntk_*` of 8.2 in every architecture it has, and `--architectures` says which it must have; `--require-compile` makes a missing Xcode a failure rather than a SKIP; `--require-complete` makes a non-empty `NOT_IMPLEMENTED_YET` a failure, which TB-10, TB-11 and TB-12 ask for: only that stops a function hiding in the list. The capi's C sources, if it has any, may define no `ntk_` function and name no `ntk_` the headers lack (`csources`). What the distributable ships is `check_ios_dist.py`'s |
+| `check_c_abi_contract_mac.py [--design-only] [--require-compile] [--require-complete] [--library <binary> [--architectures <a,b>]]` | The macOS C ABI, as the iOS checker does for iOS (the head of the file lists the checks): the headers against the design (part 1 and part 2 of `artifact/topics/macos-c-abi/designs/`), the Swift entries, the numbers table, the `Common.h` of the four OSes, the copy of the iOS `Common` sources, the capi's logs, and with `--library` the symbols the binary exports in each architecture it has (`--architectures arm64,x86_64` also requires both) |
 | `check_sample_app_inputs.py` | That no sample app screen declares a text input field (`agent-rules/coding-rules/common.md`) |
 | `check_manual_c_examples_windows.py [<version>]` | The manual's Windows C examples against the C ABI: every exported function is shown, every name exists, the three languages carry the same code, and the examples compile as C (MSBuild) |
 | `check_manual_c_examples_android.py [<version>] [--require-examples]` | The same for the Android C examples, compiled with the NDK's clang. Says SKIP while no page has an Android C ABI section, unless `--require-examples` is given |
 | `check_manual_c_examples_ios.py [<version>] [--require-examples]` | The same for the iOS C examples, compiled with Xcode's clang against the iOS SDK. Says SKIP while no page has an iOS C ABI section, unless `--require-examples` is given |
-| `check_ios_dist.py [<release> \| --dist <folder>]` | The iOS distributable (README 7.3 of `artifact/topics/ios-c-abi/`): both xcframeworks with the slices `ios-arm64` and `ios-arm64_x86_64-simulator`; per architecture, the capi exports exactly the functions of the tree's headers, needs only `@rpath/IosLibrary.framework`, the OS and `/usr/lib/swift/`, and neither framework imports what runs at exit; the install names; the versions, minimum iOS and bundle ids; no Swift module, interface or `-Swift.h` in the capi; the module map, the headers (loose and in the framework) and `IosLibrary`'s privacy manifest against the tree and the required-reason APIs its sources use; no signature but the simulator linker's ad-hoc one. `--dist` takes a build outside `dist/`. Run before a release |
+| `check_manual_c_examples_mac.py [<version>] [--require-examples] [--require-compile]` | The same for the macOS C examples, compiled with Xcode's clang against the macOS SDK. Says SKIP while no page has a macOS C ABI section, unless `--require-examples` is given |
+| `check_ios_dist.py [<release> \| --dist <folder>]` | The iOS distributable (README 7.3 of `artifact/topics/ios-c-abi/`): both xcframeworks with the slices `ios-arm64` and `ios-arm64_x86_64-simulator`; per architecture, the capi exports exactly the functions of the tree's headers, needs only `@rpath/IosLibrary.framework`, the OS and `/usr/lib/swift/`, and neither framework imports what runs at exit; the install names; the versions, minimum iOS and bundle ids; no Swift module, interface or `-Swift.h` in the capi; the module map, the headers (loose and in the framework) and `IosLibrary`'s privacy manifest against the tree and the required-reason APIs its sources use; no signature but the simulator linker's ad-hoc one; no symbolic link; no file that names a path of the builder's machine (`c_abi_contract_common.builder_paths_in`; `dist/1.14.0/ios` fails it with its `*.abi.json`), and a report that prints no such path. `--dist` takes a build outside `dist/`. Run before a release |
+| `check_mac_dist.py [<release> \| --dist <folder>]` | The macOS distributable (7.3 of the macos-c-abi plan, part 2 12.6): both xcframeworks with the one slice `macos-arm64_x86_64` and nothing else in the folder (no debug capi, no `unity-mac-native-toolkit`); the capi exports exactly the functions of the tree's headers, needs only `@rpath/MacLibrary.framework/Versions/A/MacLibrary`, the OS and `/usr/lib/swift/`, embeds no framework and ships no Swift module; the install names, the capi's run paths (MP1-4) and no absolute run path; the versioned layout with its links, and that an ad-hoc signed copy passes `codesign --verify --strict`; versions, minimum macOS and bundle ids; no signature but the linker's ad-hoc one; the headers; no symbolic link but the frameworks' own relative ones (none absolute, out of the folder or broken; the loose headers are files); and no file, link or archive entry that names a path of the builder's machine, read as `c_abi_contract_common.builder_paths_in` says (bytes, UTF-16, JSON escapes, JSON and property-list strings, zip entries; deeper archives fail). A failure prints no such path. Shares its tool readers with `check_ios_dist.py`. Run before a release |
 | `check_windows_dist.py [<release>]` | `dist/<release>/windows/` against the tree: built from the current sources, the same public headers (loose and in both packages), the declared versions in the file names, every `.def` export in the DLL. Run before a release |
 
 ## Test
@@ -196,6 +209,7 @@ Neither app is removed afterwards (that needs its own approval).
 | Script | Runs |
 |---|---|
 | `run_android_capi_smoke.sh` | The Android C ABI smoke (`android/android_library_capi_smoke`) on one device, against a Maven repository the build wrote |
+| `run_mac_capi_smoke.sh` | The macOS C ABI smoke (`mac/MacLibraryCApiSmoke`, a C and Objective-C app with no Swift). `build` (host): with the Xcode `DEVELOPER_DIR` names (26.6 and 26.3), copies the smoke and the two xcframeworks into a new `--work` folder and builds five variants ad hoc (plain, Hardened Runtime, Hardened Runtime with `disable-library-validation`, sandbox, both), and checks what each app embeds, needs and imports, its signature and its effective entitlements; runs nothing. `run` and `panel-share`: in a qualified VM only, on arm64 and under Rosetta. **Run them only in a VM that passed `test_mac.sh`'s qualification** (its identity, OS and Xcode, no shared clipboard or folder, no personal account): the smoke's own gate checks that it is a VM and that the runner says so, not which VM it is; the gate is that of the C ABI test apps' `VMGate` and more (`kern.hv_vmm_present` is 1, `hw.model` is a VirtualMac, and `NTK_HOST=vm` or the run marker of `test_mac.sh`), and `vm-check` evaluates it alone. A run's order (`plan` prints it): the gate, each variant's load and steps, and the hardened variant's refused load last (its crash opens a system report window that can take the foreground); a step that needs the foreground first waits while Problem Reporter and the like are up, and one that fails while one is up is `ENV` (exit status 4), not `FAIL`; nothing is closed or pressed. The app checks the same gate first in `main` (`VMGate.c`, a C port of the test apps' `VMGate.swift`: the smoke has no Swift) and ends with status 3 elsewhere; the runner passes it `NTK_HOST=vm`. Entitlements count only when their value is the boolean true. `interface` (host, builds only): Xcode 26.3 verifies the distributed `MacLibrary` interface and builds a Swift consumer against it |
 | `run_ios_capi_smoke.sh` | The iOS C ABI smoke (`ios/IosLibraryCApiSmoke`, a C and Objective-C app with no Swift) built from the two xcframeworks of a build alone, with the Xcode `DEVELOPER_DIR` names (26.6 builds the library; 26.3 is the users' lowest). It copies the smoke and the xcframeworks into a new `--work` folder and builds there, checks what the app embeds and imports, and with `--udid` runs it on a simulator: `ntk_notification_install`, a named pasteboard written and read, a dialog shown and cancelled to its completion. `--device-build` also builds for a device, unsigned, and never installs it; `--signed-device-build` (with `NTK_SMOKE_DEVELOPMENT_TEAM`, for `test_ios.sh --capi-device` only) builds it signed, only with `--plan` and `--approved` of a consumed approval (the same gate), and never installs it either |
 
 ```bash
@@ -206,20 +220,104 @@ DEVELOPER_DIR=/Applications/Xcode26.3.app/Contents/Developer \
 It does not run while Simulator.app is open (`agent-rules/device-testing.md`), and boots and shuts down
 a simulator it found shut down.
 
+| Script | Runs |
+|---|---|
+| `test_mac.sh` | The macOS unit tests and the sample's UI tests in a qualified tart VM (`--where vm` for macOS 15, `--where vm26` for macOS 26), the C ABI's tests (`--capi`, `--capi-ui`) and the 1.x to 2.0.0 update test (`--upgrade`) there too. On this Mac (`--where mac`) it runs only the audited unit suites, after the user approved the list; no UI test ever runs on this Mac (D-21 revised 2026-11-28). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29). Every run holds the lock of the shared VMs (`ntk_vm_lock.py`; [below](#the-lock-of-the-shared-vms)) and stops at once when another run holds it |
+| `test_mac.baseline.<vm\|vm26>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (an earlier one is kept with its date) |
+| `test_mac.baseline.removed.json` | The tests removed on purpose since the previous baseline (renamed, moved, or deleted with what they tested): each with its reason, its replacement and the commit that removed it. Only `--baseline` reads it, and only these tests may be missing from the new run; a listed test that is still in the tree, or any error of the file, refuses the save (`test_mac.capi-ui.baseline.removed.json` for `--capi-ui`) |
+
+```bash
+scripts/test_mac.sh --where vm                               # everything in the macOS 15 VM (no approval)
+scripts/test_mac.sh --where vm26 --baseline                  # everything in the macOS 26 VM, saved as its baseline
+scripts/test_mac.sh --where vm --feature Dialog              # one feature's UI tests in the VM
+scripts/test_mac.sh --where mac --dry-run                    # the unit suites to approve; nothing starts on this Mac
+scripts/test_mac.sh --where mac --approved <approval.json>   # after the user approved the list
+```
+
+The VM must pass the qualification of `artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md`
+6.3 every time (no Apple account, `--no-clipboard`, no shared folder; macOS 15.8.3 with Xcode 26.3, or for `vm26`
+macOS 26.6.2 with Xcode 26.6); the runner
+never falls back to this Mac, and every command it sends checks the VM's UUID, boot time and tart arguments
+again. The script's VM half (`--in-vm`) restarts itself in an empty environment and stops unless
+`kern.hv_vmm_present`, `hw.model` and the qualified VM's UUID say it is that VM; never call it on this Mac.
+On this Mac only the values of design 3.4 leave the run (test keys, results, the `NTK-` codes); the raw
+things (the VM's facts, LaunchServices dumps, DerivedData, result bundles) stay in private temporary
+folders that are removed on every exit (xcodebuild's `TMPDIR` too), and every xcodebuild is checked to
+name only paths inside them. Every run, `--dry-run` too, first removes the runner's own private folders an
+earlier run left when it was killed. A message that still names a place is replaced by a fixed code.
+On this Mac the runner signals only its own children it has not reaped (the perl that supervises each
+xcodebuild stops its group on the time limit, on the run's stop file, or when the runner's shell is gone);
+it never stops what an earlier run left: it says what still runs (`NTK-STALE:alive`, counts by kind) and
+removes a run's folder only when nothing of that run runs (quit it, or restart the Mac).
+A run on this Mac needs an approval that is used once and is good for 12 hours
+(`~/Library/Application Support/native-toolkit/test_mac-approvals.log`), and the checks in the VM that
+`MAC_RUN_PREREQUISITES` lists must be recorded first. The hashes of the trusted test files are pinned in
+`mac_ui_runner.py`; change them only after another model has reviewed the change.
+The runner does not start the VM: start it first with `tart run <vm> --no-graphics --no-clipboard` (one
+VM at a time; a stopped VM can still answer `tart ip` with an old address, and the runner's ssh then times out).
+
+On this Mac `tests/test_mac_ui_runner.py` reaches no real signal, process list, removal, LaunchServices or
+ssh (it replaces them with guards that fail the test); only in the VM, `RealProcessesInTheVM` runs the
+supervisor perl with its own sh and sleep children. `tests/mac_ui_runner_mutations.py` runs only in the VM:
+copy the runner, its tests and fixtures, the UI test folder, the sample's sources and the project file
+there and run it with `/usr/bin/python3`.
+
+### `test_mac.sh --upgrade`
+
+The upgrade test from the 1.14.0 sample (`MacLibrary` 1.3.0) to 2.0.0, in the macOS 15 or 26 VM only
+(`artifact/topics/macos-c-abi/designs/2026-12-05-macos-c-abi-upgrade-test-design.md`, chapter 8):
+
+```bash
+scripts/test_mac.sh --where vm --upgrade                     # groups A, B and C in the macOS 15 VM
+scripts/test_mac.sh --where vm26 --upgrade --group B         # one group (to look into it, and for the mutations)
+```
+
+It runs the seven tests of `UpgradeUITests` (six in each VM: `UC2` replies on 15, `UC2b` opens on 26), which
+the normal runs leave out as `scriptOnly`. On this Mac it only reads: the tag `1.14.0` must name the fixed
+commit (`#upgradeTag`), and the fixed commit's `mac/` goes to the VM by `git archive`. In the VM the 1.x
+sample is built ad hoc from it, and its outer app is re-signed with an identifier-only designated requirement
+(`usernoted` checks the scheduled and delivered notifications against the requirement it saved when the
+1.x app registered). Each group starts from the sample's notification state removed (its settings entry,
+then its rows of `usernoted`'s database while `usernoted`, `NotificationCenter` and, on 26,
+`usernotificationsd` are stopped), places the 1.x app at `install/MacLibraryExample.app` in the run folder,
+runs the 1.x half, replaces the app there with the run's 2.0.0 build and runs the 2.0.0 half. The 1.x half
+presses `ScheduleCalendar(+1m)` in seconds 1 to 4 and prints the fire time; the 2.0.0 half gets it and
+fails as `NTK-PRECONDITION:upgradeTiming` when it is too late. A failed half restarts the notification UI
+before the next group; there is no retry.
+
+It takes `--vm`, `--group` and `--keep-vm-run`, and refuses `--where mac`, `--capi`, `--capi-ui`,
+`--feature`, `--skip-unit`, `--baseline`, `--qualification` and `--name-each-test`. Its plan has
+`"mode": "upgrade"`; its summary reads no baseline and needs no button coverage, but needs every record
+of the design's 5.5 exactly once. The results folder also holds `upgrade.json` (the placed copy's mark,
+the registered copies and the framework of each half) and, in `environment.json`, how many times the
+notification UI was restarted and how many times `usernoted` re-created its database (counted from before
+the clean). Every deletion from that database, the normal runs' prepare included, happens only while
+`usernoted`, `NotificationCenter` and (26) `usernotificationsd` are shown stopped, and fails the step
+otherwise. Every exit of a run past its clean puts the sample's notification state back before the VM's
+finish; a run that was killed, or whose copies stay registered, leaves `~/ntk/state/upgrade-active` (its
+run id) in the VM, and the next run's clean (of any kind) unregisters that run's copies and puts the state
+back first, or stops before it changes anything. A run never removes another run's marker.
+
+Its mutations UM-1 to UM-5 break `test_mac.sh` in a throwaway clone, never in the repository:
+`python3 scripts/tests/mac_ui_runner_mutations.py --apply-upgrade UM-1 --to <clone>`, then
+`<clone>/scripts/test_mac.sh --where vm --upgrade --group <group>` and
+`python3 scripts/tests/mac_ui_runner_mutations.py --judge-upgrade UM-1 --results <results.jsonl>`.
+
 ## `tests/` is not the test suite
 
 `scripts/tests/` holds the **self-tests of the `check_` scripts** and of the
-decisions of `test_ios.sh` (`ios_ui_runner.py`, and `ios_capi_runner.py` for `--capi`), not tests of the product. Each case copies the files a checker reads into a temporary tree,
+decisions of `test_ios.sh` (`ios_ui_runner.py`, and `ios_capi_runner.py` for `--capi`) and of `test_mac.sh` (`mac_ui_runner.py`), not tests of the product. Each case copies the files a checker reads into a temporary tree,
 breaks exactly one of them there, and asserts that the matching check fails - so
 a checker cannot quietly stop checking. The real tree is never touched.
 
 ```bash
-python -m unittest discover -s scripts/tests    # 856 cases
+python -m unittest discover -s scripts/tests    # 1335 cases
 ```
 
-`test_check_android_dist.py` and `test_check_ios_dist.py` break copies of a real build, so they
-skip without one: the iOS one reads the folder `NTK_IOS_DIST` names (a build's `--output-dir`) or
-the highest `dist/<release>/ios/`, and `NTK_REQUIRE_DIST_FIXTURE=1` turns the skip into a failure.
+`test_check_android_dist.py`, `test_check_ios_dist.py` and `test_check_mac_dist.py` break copies of a
+real build, so they skip without one: the iOS one reads the folder `NTK_IOS_DIST` names (a build's
+`--output-dir`) or the highest `dist/<release>/ios/`, the macOS one `NTK_MAC_DIST` or the highest
+`dist/<release>/mac/` with a capi, and `NTK_REQUIRE_DIST_FIXTURE=1` turns the skip into a failure.
 
 `tests/ios_ui_runner_mutations.py` is not a unit test: it breaks one decision of the iOS runner
 at a time in a copy (with the copy's approval ledger moved into the copy) and checks that the
@@ -239,12 +337,55 @@ Check 2 of `verify_manual.sh` compares code examples against the sample app,
 which is Swift (iOS, macOS), Kotlin (Android) or C++ (Windows), so the C examples
 are outside it.
 `check_manual_c_examples_<os>.py` is what covers those; the compile check needs
-Visual Studio (Windows), the NDK's clang (Android) or Xcode's clang (iOS) and
+Visual Studio (Windows), the NDK's clang (Android) or Xcode's clang (iOS, macOS) and
 reports SKIP without it, unless `--require-compile` is given.
 
 `publish_docs.sh` also moves `docs/latest/`, so it belongs to a release rather
 than to day-to-day work. The workflows that call these two are
 `agent-rules/workflows/write-manual/` and `.../verify-manual/`.
+
+## The lock of the shared VMs
+
+The two tart VMs (`ntk-macos-15-new`, `ntk-macos-26`) are driven by this repository
+(`test_mac.sh`) and by unity-native-plugin (`verify_unity_mac.sh`). A run logs in with
+`tart ip`, stops the VM's `xcodebuild` with `pkill -x` and clears other apps'
+notification records, so two runs at once break each other. Whoever starts, boots,
+logs into or stops one of the VMs holds one lock for the whole time.
+
+| Item | Rule |
+|---|---|
+| Name and place | `~/.tart/ntk-vm.lock`, `~` the account's home (`pwd`), not `$HOME`. Created `0600` (its folder `0700`) by the first holder. |
+| The lock | `flock(2)` `LOCK_EX \| LOCK_NB` on that file, held by one process for as long as the run uses a VM. macOS has no `flock(1)`: Python's `fcntl.flock` and Perl's `flock` are `flock(2)`. |
+| Contents | One JSON object and a newline, written by the holder after it got the lock: `{"pid": 123, "repo": "native-toolkit", "runId": "20261201T140000Z-a1b2c3", "started": "2026-12-01T14:00:00Z", "version": 1}`. `repo` is a name (`[A-Za-z0-9._-]{1,64}`), never a path; `runId` is `[A-Za-z0-9._:-]{1,80}`; `started` is UTC. The holder empties the file when it lets go. |
+| Who holds it | Only the flock decides. The contents say who holds it, for the message of the one refused; they are never read to decide. |
+| A stale holder | None can exist: the kernel releases a flock when the process holding it ends in any way (exit, a signal, `kill -9`). Contents left by a holder killed with `-9` mean nothing, and the next holder overwrites them. |
+| Refused | Do not start, boot, log into or stop a VM. Show the holder (the contents) and stop. |
+| How long | From before the first `tart` or `ssh` to after the VM's finish (`--capi`, `--capi-ui`, the unit and UI runs, the baseline, and this Mac's runs, which enumerate in the macOS 15 VM). Let go on every exit (an EXIT trap). |
+
+`ntk_vm_lock.py` (Python 3, standard library only; copy it as it is) holds it for a shell:
+
+```bash
+answer="${PRIVATE}/vm-lock.answer"; stop="${PRIVATE}/vm-lock.stop"
+python3 -I -B ntk_vm_lock.py hold --repo unity-native-plugin --run-id "${RUN_ID}" --pid "$$" \
+  --answer "${answer}" --stop "${stop}" &
+lock_pid=$!
+trap ': > "${stop}"; wait "${lock_pid}" 2>/dev/null || true' EXIT   # let go after the VM's finish
+until [[ -s "${answer}" ]]; do sleep 0.2; done                     # with a timeout in real use
+[[ "$(cat "${answer}")" == held ]] || { wait "${lock_pid}" || true; echo "the VMs are in use" >&2; exit 1; }
+# ... start, boot, log into and stop the VMs ...
+```
+
+- `hold` writes `held` to the answer file (whole, by a rename) once it has the lock, or
+  `busy` with the holder on stderr and exits 75 at once. Held, it lets go when the stop file
+  exists, when the process `--pid` is gone or its own parent changes (the shell was killed
+  without its trap), or on TERM, INT or HUP.
+- `status` prints `free` (exit 0) or the holder's contents (exit 75).
+- From Python: `with ntk_vm_lock.held("unity-native-plugin", run_id): ...` raises
+  `ntk_vm_lock.Busy` (its `.owner` is the contents) when another holds it.
+- Without Python, Perl's `flock($fh, LOCK_EX | LOCK_NB)` on the same file, kept open by a
+  process for the whole run, is the same lock; it must write the same contents.
+
+`--lock <file>` names another file, for self-tests only (`tests/test_ntk_vm_lock.py`).
 
 ## Other entries
 

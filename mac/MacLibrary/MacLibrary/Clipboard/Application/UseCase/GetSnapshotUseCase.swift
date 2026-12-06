@@ -4,15 +4,17 @@
 //
 
 import Foundation
+import os
 
-/// OP-05. Describes a pasteboard's types without reading any payload.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "GetSnapshotUseCase")
+
+/// Describes a pasteboard's types without reading any payload.
 ///
 /// - Important: Not reading the payload does **not** guarantee the system will refrain from
-///   telling the user the pasteboard was accessed (RK-01 / RK-22).
+///   telling the user the pasteboard was accessed.
 @MainActor
 public struct GetSnapshotUseCase {
 
-    private let TAG = "GetSnapshotUseCase"
 
     private let repository: any ClipboardRepository
 
@@ -21,13 +23,14 @@ public struct GetSnapshotUseCase {
         self.repository = repository
     }
 
-    /// - Parameter matchingTypes: `nil` disables filtering; matching is by UTI conformance.
+    /// - Parameters:
+    ///   - matchingTypes: `nil` disables filtering; matching is by UTI conformance.
+    ///   - scope: The pasteboard to read.
     /// - Throws: ``ClipboardError/emptyTypeFilter`` for an empty array, which would otherwise
     ///   be indistinguishable from an empty pasteboard at the call site.
     public func callAsFunction(matchingTypes: [String]?,
                                scope: PasteboardScope) throws -> ClipboardSnapshot {
-        Log.d(TAG, "[callAsFunction] matchingTypes: "
-              + "\(matchingTypes.map(ClipboardLog.types) ?? "nil"), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil", privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         return try repository.snapshot(matchingTypes: matchingTypes, scope: scope)
     }
 }

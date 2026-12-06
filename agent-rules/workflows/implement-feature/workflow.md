@@ -77,7 +77,8 @@
      - ビルドスクリプトの `-v <version>` には OS ライブラリの実際のバージョンを指定する
    - 追加・更新したテストを実行し、失敗時は原因を修正する
      - Android: `android/` で `./gradlew :<module>:testDebugUnitTest`（または対象テストタスク。AGP 9 は単体テストを debug にだけ作る）。Gradle のルートは `android/` で、サンプルのモジュールは `:app`
-     - iOS / macOS: `xcodebuild test -scheme <scheme> -destination <destination>`
+     - iOS: `xcodebuild test -scheme <scheme> -destination <destination>`（実機は `agent-rules/device-testing.md` の許可を得る）
+     - macOS: `scripts/test_mac.sh --where vm|vm26`（資格のある VM。この Mac では UI テストを流さず、単体テストも `agent-rules/device-testing.md` の区分と許可に従う）
      - Windows: MSBuild でテストプロジェクトをビルド後、`vstest.console.exe <TestProject>\x64\Debug\<TestProject>.dll`（CppUnitTest）を実行し、全ケース passed を確認する
    - 実機依存で自動化できない項目は「手動確認が必要」と明記する
 

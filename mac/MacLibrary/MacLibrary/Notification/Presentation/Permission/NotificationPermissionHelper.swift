@@ -4,86 +4,107 @@
 //
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
-import UserNotifications
 import AppKit
+import os
+import UserNotifications
 
-/// Helper that wraps permission-related notification operations.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationPermissionHelper")
+
+/// Requests notification permission, reads the authorization status, and opens the system
+/// notification settings.
 ///
-/// All completion callbacks are dispatched to the **main queue**.
-public final class NotificationPermissionHelper {
+/// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``
+///   (``MacNotificationManager/requestPermission(options:presenter:completion:)``,
+///   ``MacNotificationManager/getAuthorizationStatus(completion:)``,
+///   ``MacNotificationManager/openNotificationSettings(completion:)``). Kept until after 2.x;
+///   it keeps its 1.x meaning (a denial is ``NotificationDomainError/permissionDenied``).
+@available(*, deprecated, message: "Use MacNotificationManager.")
+public final class NotificationPermissionHelper: Sendable {
 
-    private let TAG = "NotificationPermissionHelper"
     private let repository: NotificationRepository
+    /// Whether the process has an app bundle (``NotificationProcess/hasAppBundle()``): every entry
+    /// checks it first, as ``MacNotificationManager`` does (stage 1b review v1, Codex A-2).
+    private let hasAppBundle: @Sendable () -> Bool
 
+    /// Creates the helper over `repository`.
     public init(repository: NotificationRepository) {
-        Log.d(TAG, "init")
+        logger.debug("[init]")
         self.repository = repository
+        self.hasAppBundle = { NotificationProcess.hasAppBundle() }
+    }
+
+    /// Creates the helper with the app-bundle check (tests).
+    init(repository: NotificationRepository, hasAppBundle: @escaping @Sendable () -> Bool) {
+        logger.debug("[init] hasAppBundle: provided")
+        self.repository = repository
+        self.hasAppBundle = hasAppBundle
+    }
+
+    /// Without an app bundle, completes once on main with ``NotificationDomainError/unavailableInProcess``
+    /// and returns `false`; nothing else is touched.
+    private func checkAppBundle<T: Sendable>(
+        _ operation: String,
+        _ completion: @escaping @MainActor @Sendable (Result<T, NotificationDomainError>) -> Void
+    ) -> Bool {
+        logger.debug("[checkAppBundle] operation: \(operation, privacy: .public)")
+        guard hasAppBundle() else {
+            logger.error("[checkAppBundle] operation: \(operation, privacy: .public): the process has no app bundle")
+            DispatchQueue.main.async { completion(.failure(.unavailableInProcess)) }
+            return false
+        }
+        return true
     }
 
     // MARK: - Public API
 
-    /// Requests notification authorization with the specified options.
-    ///
-    /// - Parameters:
-    ///   - options: The authorization options (alert, sound, badge, etc.).
-    ///   - completion: Called on the main queue with `true` if granted, or a domain error.
+    /// Requests notification authorization. The completion runs on the main queue.
     public func requestPermission(
         options: UNAuthorizationOptions = [.alert, .sound, .badge],
-        completion: @escaping (Result<Bool, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Bool, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "requestPermission called with options: \(options.rawValue)")
+        logger.debug("[requestPermission] options: \(options.rawValue, privacy: .public)")
+        guard checkAppBundle("requestPermission", completion) else { return }
         repository.requestAuthorization(options: options) { result in
-            DispatchQueue.main.async {
-                completion(result)
-            }
+            DispatchQueue.main.async { completion(result) }
         }
     }
 
-    /// Returns the current authorization status.
-    ///
-    /// - Parameter completion: Called on the main queue with the domain status value.
+    /// Reads the authorization status. The completion runs on the main queue.
     public func getAuthorizationStatus(
-        completion: @escaping (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<NotificationAuthorizationStatus, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "getAuthorizationStatus called")
+        logger.debug("[getAuthorizationStatus]")
+        guard checkAppBundle("getAuthorizationStatus", completion) else { return }
         repository.getAuthorizationStatus { result in
-            DispatchQueue.main.async {
-                completion(result)
-            }
+            DispatchQueue.main.async { completion(result) }
         }
     }
 
-    /// Opens the system Notification Settings for this application.
-    ///
-    /// - Parameter completion: Called on the main queue with `.success` or a domain error.
+    /// Opens the system notification settings. The completion runs on the main queue.
     public func openNotificationSettings(
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "openNotificationSettings called")
+        logger.debug("[openNotificationSettings]")
+        guard checkAppBundle("openNotificationSettings", completion) else { return }
         DispatchQueue.main.async {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.notifications") {
-                let opened = NSWorkspace.shared.open(url)
-                if opened {
-                    Log.d(self.TAG, "openNotificationSettings opened successfully")
-                    completion(.success(()))
-                } else {
-                    Log.e(self.TAG, "openNotificationSettings failed to open URL")
-                    let error = NSError(
-                        domain: "NotificationPermissionHelper",
-                        code: -1,
-                        userInfo: [NSLocalizedDescriptionKey: "Failed to open notification settings URL"]
-                    )
-                    completion(.failure(.openSettingsFailed(underlying: error)))
-                }
-            } else {
-                Log.e(self.TAG, "openNotificationSettings invalid URL")
-                let error = NSError(
-                    domain: "NotificationPermissionHelper",
-                    code: -1,
-                    userInfo: [NSLocalizedDescriptionKey: "Invalid settings URL"]
-                )
-                completion(.failure(.openSettingsFailed(underlying: error)))
-            }
+            completion(NotificationSettingsOpener.open())
         }
+    }
+}
+
+/// Opens the system notification settings (System Settings > Notifications).
+enum NotificationSettingsOpener {
+    /// The detail of a failure that has no system error: `NSWorkspace.open(_:)` returned `false`.
+    static let notOpenedDetail = FailureDetail(domain: "NSWorkspace", code: 0)
+
+    @MainActor
+    static func open() -> Result<Void, NotificationDomainError> {
+        logger.debug("[NotificationSettingsOpener.open]")
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.notifications"),
+              NSWorkspace.shared.open(url) else {
+            logger.error("[NotificationSettingsOpener.open] the settings could not be opened")
+            return .failure(.openSettingsFailed(underlying: notOpenedDetail))
+        }
+        return .success(())
     }
 }

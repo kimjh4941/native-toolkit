@@ -4,7 +4,7 @@ A cross-platform toolkit that bundles native platform features for native apps.
 
 - Android: a Kotlin API, with a C ABI over it
 - iOS: a Swift API, with a C ABI over it
-- macOS: a Swift API
+- macOS: a Swift API, with a C ABI over it
 - Windows: a C++ API, with a C ABI over it
 
 The features of each OS are listed in the manual (`docs/<version>/manual/index.md`).
@@ -22,10 +22,10 @@ Other languages:
 2. For integration steps, read `docs/<version>/manual/index.md`.
 3. For API references, use `docs/<version>/` (or `docs/latest/`).
 
-Example (`1.14.0`):
+Example (`1.15.0`):
 
-- Manual: `docs/1.14.0/manual/index.md`
-- Published docs: `docs/1.14.0/manual/`
+- Manual: `docs/1.15.0/manual/index.md`
+- Published docs: `docs/1.15.0/manual/`
 
 ## Detailed Documentation
 
@@ -35,30 +35,30 @@ Example (`1.14.0`):
 
 ## Version
 
-- Current release: 1.14.0
+- Current release: 1.15.0
 - Latest published docs version: [docs/latest/VERSION.txt](docs/latest/VERSION.txt)
 
-## Supported OS (1.14.0)
+## Supported OS (1.15.0)
 
 - Android 12+
 - iOS 18+
 - Windows 11+
 - macOS 15+
 
-## Distributables (1.14.0)
+## Distributables (1.15.0)
 
 - Android:
-  - `dist/1.14.0/android/android-native-toolkit-2.0.0.aar` (Kotlin API)
-  - `dist/1.14.0/android/android-native-toolkit-capi-2.0.0.aar` (C ABI)
+  - `dist/1.15.0/android/android-native-toolkit-2.0.0.aar` (Kotlin API)
+  - `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar` (C ABI)
 - iOS:
-  - `dist/1.14.0/ios/ios-native-toolkit-2.0.0.xcframework` (Swift API)
-  - `dist/1.14.0/ios/ios-native-toolkit-capi-2.0.0.xcframework` (C ABI), headers in `dist/1.14.0/ios/include/NativeToolkitC/`
+  - `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework` (Swift API)
+  - `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework` (C ABI), headers in `dist/1.15.0/ios/include/NativeToolkitC/`
 - macOS:
-  - `dist/1.14.0/mac/mac-native-toolkit-1.3.0.xcframework`
-  - `dist/1.14.0/mac/unity-mac-native-toolkit-1.3.0.xcframework`
+  - `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework` (Swift API)
+  - `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework` (C ABI), headers in `dist/1.15.0/mac/include/NativeToolkitC/`
 - Windows:
-  - `dist/1.14.0/windows/windows-native-toolkit-2.0.0.nupkg` (C++ API)
-  - `dist/1.14.0/windows/windows-native-toolkit-capi-2.0.0.nupkg` (C ABI)
+  - `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg` (C++ API)
+  - `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg` (C ABI)
 
 ## Modules (overview)
 
@@ -94,9 +94,10 @@ Example (`1.14.0`):
   - Variants: Alert / File / MultiFile / Folder / MultiFolder / Save / Notification / Share / Clipboard
   - Docs: DocC (`.docc`)
 
-- `mac/UnityMacPlugin`
-  - Optional integration module: Swift + ObjC/C bridge
-  - Docs: DocC (`.docc`)
+- `mac/MacLibraryCApi` (`MacLibraryCApi.framework` in the XCFramework `mac-native-toolkit-capi`, from macOS 2.0.0)
+  - The general-purpose C ABI over the Swift API: `ntk_*` functions, UTF-8 strings, opaque handles
+  - Headers: `mac/MacLibraryCApi/include/NativeToolkitC/`
+  - For C, C++, C#, Rust and other languages
 
 ### Windows
 
@@ -127,8 +128,9 @@ ios/
   generate_docc.sh
 
 mac/
+  MacWorkspace.xcworkspace  # opens the three projects below
   MacLibrary/
-  UnityMacPlugin/
+  MacLibraryCApi/
   MacLibraryExample/
   generate_docc.sh
 
@@ -149,20 +151,20 @@ docs/
 
 - Android: JDK 11 / Android SDK / Android Studio
 - iOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source (1.14.0 was built with Xcode 26.6). Apps that use the prebuilt frameworks: see the manual (Xcode 26.3 or later; any Xcode 26 when the app uses only the C ABI)
-- macOS: Xcode
+- macOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source (the macOS 2.0.0 frameworks in `dist/1.15.0/mac` were built with Xcode 26.6)
 - Windows: Visual Studio 2022 (C++), Doxygen when generating docs
 
 ## Build (distributables)
 
 ```bash
 # Android AAR (all modules)
-./scripts/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.14.0 --m2
+./scripts/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.15.0 --m2
 
 # iOS XCFramework (all modules). Needs Xcode 26.4 or later; select it with DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer
-./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios
+./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/ios
 
-# macOS XCFramework (all modules)
-./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m UnityMacPlugin -v 1.1.0 --minimum-macos 15.0
+# macOS XCFramework (all modules). Needs Xcode 26.4 or later; select it with DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer
+./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
 
 # Windows C ABI (DLL, import library and headers)
 ./scripts/build_windows_library_dll.ps1 -c release -v 2.0.0
@@ -198,6 +200,13 @@ cd mac
 ./generate_docc.sh
 ```
 
+### macOS C ABI (Doxygen)
+
+```bash
+cd mac/MacLibraryCApi
+doxygen Doxyfile
+```
+
 ### Windows (Doxygen)
 
 ```bash
@@ -210,13 +219,13 @@ doxygen Doxyfile
 Publishes to `docs/<version>/`, and refreshes `docs/latest/` from the highest version under `docs/`.
 
 ```bash
-./scripts/publish_docs.sh 1.14.0
+./scripts/publish_docs.sh 1.15.0
 ```
 
 Copy only (skip generation):
 
 ```bash
-./scripts/publish_docs.sh 1.14.0 --skip-build
+./scripts/publish_docs.sh 1.15.0 --skip-build
 ```
 
 Manual source path is `manual/<version>/`.

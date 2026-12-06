@@ -1,0 +1,7 @@
+<map id="ntk_dialog_alert_request" name="ntk_dialog_alert_request">
+<area shape="rect" id="Node000001" title=" " alt="" coords="80,102,243,128"/>
+<area shape="rect" id="Node000002" href="$structntk__dialog__alert__button.html" title=" " alt="" coords="5,5,161,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,41,154,101,149,102,101,45"/>
+<area shape="rect" id="Node000003" href="$structntk__dialog__icon.html" title=" " alt="" coords="185,5,296,31"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="223,42,173,103,170,99,218,44"/>
+</map>

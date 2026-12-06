@@ -6,7 +6,7 @@
 //
 
 /// Represents a pending (not yet delivered) scheduled notification.
-public struct ScheduledNotification {
+public struct ScheduledNotification: Sendable {
     /// The unique identifier of the notification request.
     public let identifier: String
     /// The title of the notification.

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "tests": [
+    {
+      "test": "MacLibraryTests/ClipboardErrorTests/noBridgeCollision",
+      "kind": "renamed",
+      "reason": "BridgeError (1301, 1302) was removed in 2.0.0 (SW-21); 1301-1399 is now DialogError's band, so the check against the bridge band became the check against the Dialog band",
+      "replacement": "MacLibraryTests/ClipboardErrorTests/noDialogCollision",
+      "commit": "665cbf0b7d01291465ff207c2f00e7641a681e78"
+    },
+    {
+      "test": "MacLibraryTests/ClipboardLogAuditTests/auditHasSubjects",
+      "kind": "moved",
+      "reason": "ClipboardLogAuditTests was widened into LibraryLogAuditTests over Common, Dialog and Share (1b C4); the test kept its name",
+      "replacement": "MacLibraryTests/LibraryLogAuditTests/auditHasSubjects",
+      "commit": "d2930bc3e4c31028ea472ab30796ef19d610fcf6"
+    },
+    {
+      "test": "MacLibraryTests/ClipboardLogAuditTests/noValueReachesTheLogVerbatim",
+      "kind": "moved",
+      "reason": "ClipboardLogAuditTests was widened into LibraryLogAuditTests over Common, Dialog and Share (1b C4); the test kept its name",
+      "replacement": "MacLibraryTests/LibraryLogAuditTests/noValueReachesTheLogVerbatim",
+      "commit": "d2930bc3e4c31028ea472ab30796ef19d610fcf6"
+    },
+    {
+      "test": "MacLibraryTests/ClipboardLogAuditTests/requestIsHashed",
+      "kind": "moved",
+      "reason": "ClipboardLogAuditTests was widened into LibraryLogAuditTests over Common, Dialog and Share (1b C4); the test kept its name",
+      "replacement": "MacLibraryTests/LibraryLogAuditTests/requestIsHashed",
+      "commit": "d2930bc3e4c31028ea472ab30796ef19d610fcf6"
+    },
+    {
+      "test": "MacLibraryTests/NotificationDomainErrorTests/notificationNotFoundErrorMessageContainsIdentifier",
+      "kind": "removed",
+      "reason": "NotificationDomainError lost the case notificationNotFound in 2.0.0 (1b C6; nothing in the library made it); the 2.0.0 cases are checked by NotificationDomainErrorTests/theCasesOf2HaveTheirCodes",
+      "replacement": null,
+      "commit": "665cbf0b7d01291465ff207c2f00e7641a681e78"
+    },
+    {
+      "test": "MacLibraryTests/NotificationDomainErrorTests/notificationNotFoundHasCode1104",
+      "kind": "removed",
+      "reason": "NotificationDomainError lost the case notificationNotFound (1104) in 2.0.0 (1b C6; nothing in the library made it); the 2.0.0 cases are checked by NotificationDomainErrorTests/theCasesOf2HaveTheirCodes",
+      "replacement": null,
+      "commit": "665cbf0b7d01291465ff207c2f00e7641a681e78"
+    },
+    {
+      "test": "MacLibraryTests/NotificationDomainErrorTests/queryFailedHasCode1203",
+      "kind": "removed",
+      "reason": "NotificationDomainError lost the case queryFailed (1203) in 2.0.0 (1b C6; nothing in the library made it); the 2.0.0 cases are checked by NotificationDomainErrorTests/theCasesOf2HaveTheirCodes",
+      "replacement": null,
+      "commit": "665cbf0b7d01291465ff207c2f00e7641a681e78"
+    },
+    {
+      "test": "MacLibraryTests/NotificationDomainErrorTests/removeFailedHasCode1202",
+      "kind": "removed",
+      "reason": "NotificationDomainError lost the case removeFailed (1202) in 2.0.0 (1b C6; nothing in the library made it); the 2.0.0 cases are checked by NotificationDomainErrorTests/theCasesOf2HaveTheirCodes",
+      "replacement": null,
+      "commit": "665cbf0b7d01291465ff207c2f00e7641a681e78"
+    },
+    {
+      "test": "MacLibraryTests/NotificationDomainErrorTests/unknownHasCode1999",
+      "kind": "removed",
+      "reason": "NotificationDomainError lost the case unknown (1999) in 2.0.0 (1b C6; nothing in the library made it); the 2.0.0 cases are checked by NotificationDomainErrorTests/theCasesOf2HaveTheirCodes",
+      "replacement": null,
+      "commit": "665cbf0b7d01291465ff207c2f00e7641a681e78"
+    },
+    {
+      "test": "MacLibraryTests/ShareErrorTests/unknownHasCode1499",
+      "kind": "removed",
+      "reason": "ShareError lost the case unknown (1499) in 2.0.0 (1b C3; nothing made it); the 2.0.0 cases are checked by ShareErrorTests/theCasesOf2HaveCodes1409To1411",
+      "replacement": null,
+      "commit": "c97ed1f6cda39001c6a4c7bedb50afaef61c06ea"
+    },
+    {
+      "test": "MacLibraryExampleTests/ClipboardSampleTests/sampleDoesNotDependOnTheUnityPlugin",
+      "kind": "renamed",
+      "reason": "UnityMacPlugin, the 1.x Unity bridge, was removed in 2.0.0 (C ABI stage 3); ST-06 now checks that no sample file imports MacLibraryCApi, the module that took its place",
+      "replacement": "MacLibraryExampleTests/ClipboardSampleTests/sampleDoesNotDependOnTheCApi",
+      "commit": "a54f61ab2ef4cd874f711aa519bac8e48364e3ce"
+    }
+  ]
+}

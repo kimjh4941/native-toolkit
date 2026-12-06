@@ -5,14 +5,28 @@
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
 
-/// Use cases for querying and removing delivered notifications.
-public final class NotificationQueryUseCases {
+import Foundation
+import os
 
-    private let TAG = "NotificationQueryUseCases"
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationQueryUseCases")
+
+/// Use cases for querying and removing delivered notifications.
+public final class NotificationQueryUseCases: Sendable {
+
     private let repository: NotificationRepository
 
-    public init(repository: NotificationRepository) {
-        Log.d(TAG, "init")
+    /// Creates the use cases.
+    ///
+    /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
+    ///   after 2.x.
+    @available(*, deprecated, message: "Use MacNotificationManager.")
+    public convenience init(repository: NotificationRepository) {
+        self.init(port: repository)
+    }
+
+    /// The library's initializer (``MacNotificationManager``).
+    init(port repository: NotificationRepository) {
+        logger.debug("init")
         self.repository = repository
     }
 
@@ -22,9 +36,9 @@ public final class NotificationQueryUseCases {
     ///
     /// - Parameter completion: Called with the list of active notifications or a domain error.
     public func getDelivered(
-        completion: @escaping (Result<[ActiveNotification], NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<[ActiveNotification], NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "getDelivered called")
+        logger.debug("getDelivered called")
         repository.getDelivered(completion: completion)
     }
 
@@ -32,13 +46,13 @@ public final class NotificationQueryUseCases {
     ///
     /// - Parameter identifier: The notification identifier to remove.
     public func removeDelivered(identifier: String) {
-        Log.d(TAG, "removeDelivered called with identifier: \(identifier)")
+        logger.debug("removeDelivered called with identifier: \(identifier, privacy: .private)")
         repository.removeDelivered(identifiers: [identifier])
     }
 
     /// Removes all delivered notifications.
     public func removeAllDelivered() {
-        Log.d(TAG, "removeAllDelivered called")
+        logger.debug("removeAllDelivered called")
         repository.removeAllDelivered()
     }
 }

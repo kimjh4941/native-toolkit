@@ -4,17 +4,19 @@
 //
 
 import Foundation
+import os
 
-/// OP-01. Validates content, then takes ownership of the pasteboard and writes it.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "CopyContentUseCase")
+
+/// Validates content, then takes ownership of the pasteboard and writes it.
 ///
 /// Large single-item content is written through a lazy data provider instead: the pasteboard
 /// is told which types are available and the bytes are produced only if a reader asks. That
 /// keeps a big copy off the main actor for data nobody may ever paste. The choice is internal
-/// and invisible to callers (RK-17).
+/// and invisible to callers.
 @MainActor
 public struct CopyContentUseCase {
 
-    private let TAG = "CopyContentUseCase"
 
     private let repository: any ClipboardRepository
     private let registry: any ClipboardPromiseRegistry
@@ -33,8 +35,7 @@ public struct CopyContentUseCase {
     public func callAsFunction(_ content: ClipboardContent,
                                options: ClipboardCopyOptions,
                                scope: PasteboardScope) throws -> PasteboardOwnership {
-        Log.d(TAG, "[callAsFunction] content: \(ClipboardLog.content(content)), "
-              + "localOnly: \(options.localOnly), scope: \(ClipboardLog.scope(scope))")
+        logger.debug("[callAsFunction] content: \(ClipboardLog.content(content), privacy: .public), localOnly: \(options.localOnly, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         try validator.validate(content)
         guard validator.shouldUseLazyProvision(content), let item = content.items.first else {
             return try repository.write(content, options: options, scope: scope)
@@ -46,7 +47,7 @@ public struct CopyContentUseCase {
     private func writeLazily(_ item: ClipboardItemData,
                              options: ClipboardCopyOptions,
                              scope: PasteboardScope) throws -> PasteboardOwnership {
-        Log.d(TAG, "[writeLazily] reps: \(item.representations.count)")
+        logger.debug("[writeLazily] reps: \(item.representations.count, privacy: .public)")
         // Captured by value so the closure is Sendable and the bytes outlive this call.
         let representations = item.representations
         let types = representations.keys.sorted()

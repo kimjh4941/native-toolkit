@@ -4,16 +4,18 @@
 //
 
 import Foundation
+import os
 
-/// OP-02. Adds items to a pasteboard this app still owns.
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "AppendContentUseCase")
+
+/// Adds items to a pasteboard this app still owns.
 ///
 /// - Important: Unlike the iOS clipboard, appending requires ownership. The repository
 ///   compares the change count and reports ``ClipboardError/ownershipLost(expected:actual:)``
-///   rather than silently doing nothing (RK-23).
+///   rather than silently doing nothing.
 @MainActor
 public struct AppendContentUseCase {
 
-    private let TAG = "AppendContentUseCase"
 
     private let repository: any ClipboardRepository
     private let validator: ClipboardContentValidator
@@ -27,8 +29,7 @@ public struct AppendContentUseCase {
     /// Validates the content, then appends it.
     public func callAsFunction(_ content: ClipboardContent,
                                ownership: PasteboardOwnership) throws -> PasteboardOwnership {
-        Log.d(TAG, "[callAsFunction] content: \(ClipboardLog.content(content)), "
-              + "scope: \(ClipboardLog.scope(ownership.scope)), expected: \(ownership.changeCount)")
+        logger.debug("[callAsFunction] content: \(ClipboardLog.content(content), privacy: .public), scope: \(ClipboardLog.scope(ownership.scope), privacy: .public), expected: \(ownership.changeCount, privacy: .public)")
         try validator.validate(content)
         return try repository.append(content, ownership: ownership)
     }

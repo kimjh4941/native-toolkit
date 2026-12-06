@@ -1,0 +1,233 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "2150290d73c8ee3602c9700daee42afa0bcc3237",
+      "deviceName" : "My Mac",
+      "modelName" : "Apple Virtual Machine 1",
+      "osBuildNumber" : "24H241",
+      "osVersion" : "15.8.3",
+      "platform" : "macOS"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "20s",
+                  "durationInSeconds" : 20.88822090625763,
+                  "name" : "testD10_showMultiFileDialogChoosesTwoFiles()",
+                  "nodeIdentifier" : "DialogUITests/testD10_showMultiFileDialogChoosesTwoFiles()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD10_showMultiFileDialogChoosesTwoFiles",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "17s",
+                  "durationInSeconds" : 17.94477391242981,
+                  "name" : "testD11_showFolderDialogChoosesAFolder()",
+                  "nodeIdentifier" : "DialogUITests/testD11_showFolderDialogChoosesAFolder()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD11_showFolderDialogChoosesAFolder",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "20s",
+                  "durationInSeconds" : 20.374966979026794,
+                  "name" : "testD12_showMultiFolderDialogChoosesTwoFolders()",
+                  "nodeIdentifier" : "DialogUITests/testD12_showMultiFolderDialogChoosesTwoFolders()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD12_showMultiFolderDialogChoosesTwoFolders",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "16s",
+                  "durationInSeconds" : 16.096109986305237,
+                  "name" : "testD13_showSaveFileDialogReplacesDefault()",
+                  "nodeIdentifier" : "DialogUITests/testD13_showSaveFileDialogReplacesDefault()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD13_showSaveFileDialogReplacesDefault",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "10s",
+                  "durationInSeconds" : 10.157908082008362,
+                  "name" : "testD14_showSaveFileDialogCancel()",
+                  "nodeIdentifier" : "DialogUITests/testD14_showSaveFileDialogCancel()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD14_showSaveFileDialogCancel",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "14s",
+                  "durationInSeconds" : 14.768980026245117,
+                  "name" : "testD15_showSaveFileDialogNewName()",
+                  "nodeIdentifier" : "DialogUITests/testD15_showSaveFileDialogNewName()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD15_showSaveFileDialogNewName",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "20s",
+                  "durationInSeconds" : 20.451798915863037,
+                  "name" : "testD16_eachAlertButtonCompletesOnce()",
+                  "nodeIdentifier" : "DialogUITests/testD16_eachAlertButtonCompletesOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD16_eachAlertButtonCompletesOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "34s",
+                  "durationInSeconds" : 34.64830207824707,
+                  "name" : "testD17_eachPanelCancelCompletesOnce()",
+                  "nodeIdentifier" : "DialogUITests/testD17_eachPanelCancelCompletesOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD17_eachPanelCancelCompletesOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "11s",
+                  "durationInSeconds" : 11.578395962715149,
+                  "name" : "testD18_queuedDialogsOpenOneAfterTheOther()",
+                  "nodeIdentifier" : "DialogUITests/testD18_queuedDialogsOpenOneAfterTheOther()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD18_queuedDialogsOpenOneAfterTheOther",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "11s",
+                  "durationInSeconds" : 11.654468059539795,
+                  "name" : "testD19_aCancelledDialogCompletesAndCloses()",
+                  "nodeIdentifier" : "DialogUITests/testD19_aCancelledDialogCompletesAndCloses()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD19_aCancelledDialogCompletesAndCloses",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "9s",
+                  "durationInSeconds" : 9.676573038101196,
+                  "name" : "testD1_showDialogOK()",
+                  "nodeIdentifier" : "DialogUITests/testD1_showDialogOK()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD1_showDialogOK",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "9s",
+                  "durationInSeconds" : 9.986400961875916,
+                  "name" : "testD20_theMainQueueRunsWhileADialogIsOpen()",
+                  "nodeIdentifier" : "DialogUITests/testD20_theMainQueueRunsWhileADialogIsOpen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD20_theMainQueueRunsWhileADialogIsOpen",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "13s",
+                  "durationInSeconds" : 13.74429202079773,
+                  "name" : "testD21_aDialogCancelledUnderTheAppsAlertClosesAfterIt()",
+                  "nodeIdentifier" : "DialogUITests/testD21_aDialogCancelledUnderTheAppsAlertClosesAfterIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD21_aDialogCancelledUnderTheAppsAlertClosesAfterIt",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "9s",
+                  "durationInSeconds" : 9.116338968276978,
+                  "name" : "testD2_showDialogCancel()",
+                  "nodeIdentifier" : "DialogUITests/testD2_showDialogCancel()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD2_showDialogCancel",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "9s",
+                  "durationInSeconds" : 9.102347016334534,
+                  "name" : "testD3_showDialogDelete()",
+                  "nodeIdentifier" : "DialogUITests/testD3_showDialogDelete()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD3_showDialogDelete",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "9s",
+                  "durationInSeconds" : 9.8248291015625,
+                  "name" : "testD4_showDialogSuppressionChecked()",
+                  "nodeIdentifier" : "DialogUITests/testD4_showDialogSuppressionChecked()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD4_showDialogSuppressionChecked",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "12s",
+                  "durationInSeconds" : 12.07028603553772,
+                  "name" : "testD5_showDialogHelpThenOK()",
+                  "nodeIdentifier" : "DialogUITests/testD5_showDialogHelpThenOK()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD5_showDialogHelpThenOK",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "18s",
+                  "durationInSeconds" : 18.93565797805786,
+                  "name" : "testD6_showDialogKeys()",
+                  "nodeIdentifier" : "DialogUITests/testD6_showDialogKeys()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD6_showDialogKeys",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "9s",
+                  "durationInSeconds" : 9.806259036064148,
+                  "name" : "testD7_showFileDialogCancel()",
+                  "nodeIdentifier" : "DialogUITests/testD7_showFileDialogCancel()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD7_showFileDialogCancel",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "18s",
+                  "durationInSeconds" : 18.43202304840088,
+                  "name" : "testD8_showFileDialogChoosesAFile()",
+                  "nodeIdentifier" : "DialogUITests/testD8_showFileDialogChoosesAFile()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD8_showFileDialogChoosesAFile",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "14s",
+                  "durationInSeconds" : 14.959046006202698,
+                  "name" : "testD9_showFileDialogMovesToTheFixture()",
+                  "nodeIdentifier" : "DialogUITests/testD9_showFileDialogMovesToTheFixture()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests/testD9_showFileDialogMovesToTheFixture",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DialogUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests/DialogUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "MacLibraryExampleUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/MacLibraryExample/MacLibraryExampleUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "MacLibraryExample",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

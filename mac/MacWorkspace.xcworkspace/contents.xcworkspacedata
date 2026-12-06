@@ -8,6 +8,6 @@
       location = "container:MacLibrary/MacLibrary.xcodeproj">
    </FileRef>
    <FileRef
-      location = "group:UnityMacPlugin/UnityMacPlugin.xcodeproj">
+      location = "group:MacLibraryCApi/MacLibraryCApi.xcodeproj">
    </FileRef>
 </Workspace>

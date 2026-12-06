@@ -65,7 +65,9 @@
     "FILE_COPY_FAILED": 26,
     "CANCELED": 27,
     "TIMED_OUT": 28,
-    "DETECTION_FAILED": 29
+    "DETECTION_FAILED": 29,
+    "WRITE_REJECTED": 30,
+    "OWNERSHIP_LOST": 31
   },
   "share": {
     "NONE": 0,

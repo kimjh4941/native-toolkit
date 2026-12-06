@@ -1,0 +1,223 @@
+--- MacLibrary-after-1b-c1.swiftinterface	2026-11-29 19:33:14
++++ MacLibrary-after-1b-c2.swiftinterface	2026-11-29 19:57:04
+@@ -536,8 +536,103 @@
+ extension MacLibrary.PresenterSelection {
+   #if compiler(>=5.3) && $NonescapableTypes
+   public static func window(_ provider: @escaping @_Concurrency.MainActor @Sendable () -> AppKit.NSWindow?) -> MacLibrary.PresenterSelection
++  #endif
++}
++public enum DialogError : Swift.Error {
++  case invalidConfiguration(Swift.String)
++  case noButtons
++  case noPresenter
++  case notForeground
++  case cancelled
++  case cancelledBySystem
++  case invalidRequest
++  case executionFailed(MacLibrary.FailureDetail?)
++  public var errorCode: Swift.Int {
++    get
++  }
++  public var localizedDescription: Swift.String {
++    get
++  }
++}
++public struct DialogButton : Swift.Sendable {
++  public let title: Swift.String
++  public let isDefault: Swift.Bool
++  public let keyEquivalent: Swift.String?
++  #if compiler(>=5.3) && $NonescapableTypes
++  public init(title: Swift.String, isDefault: Swift.Bool = false, keyEquivalent: Swift.String? = nil)
+   #endif
++}
++public struct DialogResult : Swift.Sendable {
++  public let buttonIndex: Swift.Int
++  public let buttonTitle: Swift.String
++  public let suppressionButtonState: Swift.Bool
++  @available(*, deprecated, message: "Always false. The help button is reported through DialogOptions.onHelp and does not complete the request.")
++  public let helpButtonPressed: Swift.Bool
++  public let isSuccess: Swift.Bool
++  public init(buttonIndex: Swift.Int, buttonTitle: Swift.String, suppressionButtonState: Swift.Bool, helpButtonPressed: Swift.Bool, isSuccess: Swift.Bool)
++}
++public struct OpenDialogOptions : Swift.Sendable {
++  public var canChooseFiles: Swift.Bool
++  public var canChooseDirectories: Swift.Bool
++  public var allowsMultipleSelection: Swift.Bool
++  public var showsHiddenFiles: Swift.Bool
++  public var canCreateDirectories: Swift.Bool
++  public var canSelectHiddenExtension: Swift.Bool
++  public var treatsFilePackagesAsDirectories: Swift.Bool
++  public var allowsOtherFileTypes: Swift.Bool
++  public var directoryURL: Foundation.URL?
++  public var nameFieldStringValue: Swift.String?
++  public var prompt: Swift.String
++  public var resolvesAliases: Swift.Bool
++  public var isExtensionHidden: Swift.Bool
++  public var allowedContentTypes: [Swift.String]?
++  #if compiler(>=5.3) && $NonescapableTypes
++  public init(canChooseFiles: Swift.Bool = true, canChooseDirectories: Swift.Bool = false, allowsMultipleSelection: Swift.Bool = false, showsHiddenFiles: Swift.Bool = false, canCreateDirectories: Swift.Bool = false, canSelectHiddenExtension: Swift.Bool = false, treatsFilePackagesAsDirectories: Swift.Bool = false, allowsOtherFileTypes: Swift.Bool = false, directoryURL: Foundation.URL? = nil, nameFieldStringValue: Swift.String? = nil, prompt: Swift.String = "Choose", resolvesAliases: Swift.Bool = true, isExtensionHidden: Swift.Bool = false, allowedContentTypes: [Swift.String]? = nil)
++  #endif
++}
++public struct OpenDialogResult : Swift.Sendable {
++  public let filePaths: [Swift.String]
++  public let fileCount: Swift.Int
++  public let directoryURL: Swift.String
++  public let isCancelled: Swift.Bool
++  public let isSuccess: Swift.Bool
++  public init(filePaths: [Swift.String], fileCount: Swift.Int, directoryURL: Swift.String, isCancelled: Swift.Bool, isSuccess: Swift.Bool)
++}
++public struct SaveDialogResult : Swift.Sendable {
++  public let filePath: Swift.String
++  public let fileCount: Swift.Int
++  public let directoryURL: Swift.String
++  public let isCancelled: Swift.Bool
++  public let isSuccess: Swift.Bool
++  public init(filePath: Swift.String, fileCount: Swift.Int, directoryURL: Swift.String, isCancelled: Swift.Bool, isSuccess: Swift.Bool)
++}
++public enum DialogStyle : Swift.Sendable {
++  case informational
++  case warning
++  case critical
++  public static func == (a: MacLibrary.DialogStyle, b: MacLibrary.DialogStyle) -> Swift.Bool
++  public func hash(into hasher: inout Swift.Hasher)
++  public var hashValue: Swift.Int {
++    get
++  }
++}
++public struct DialogSuppression : Swift.Sendable {
++  public let title: Swift.String?
++  #if compiler(>=5.3) && $NonescapableTypes
++  public init(title: Swift.String?)
++  #endif
++}
++public enum DialogRequest : Swift.Sendable {
++  case alert(title: Swift.String, message: Swift.String?, style: MacLibrary.DialogStyle, buttons: [MacLibrary.DialogButton], suppression: MacLibrary.DialogSuppression?, icon: MacLibrary.IconConfiguration?, onHelp: (@_Concurrency.MainActor @Sendable () -> Swift.Void)?)
++  case openPanel(title: Swift.String, message: Swift.String?, options: MacLibrary.OpenDialogOptions)
++  case savePanel(title: Swift.String, message: Swift.String?, nameFieldStringValue: Swift.String?, allowedContentTypes: [Swift.String]?, directoryURL: Foundation.URL?)
+ }
++public enum DialogAnswer : Swift.Sendable, Swift.Equatable {
++  case button(index: Swift.Int, title: Swift.String, suppressionChecked: Swift.Bool)
++  case openPanel(paths: [Swift.String], directory: Swift.String)
++  case savePanel(path: Swift.String?)
++  public static func == (a: MacLibrary.DialogAnswer, b: MacLibrary.DialogAnswer) -> Swift.Bool
++}
+ public struct IconConfiguration : Swift.Sendable {
+   public enum IconType : Swift.String, Swift.Sendable {
+     case systemSymbol
+@@ -612,31 +707,13 @@
+ }
+ extension MacLibrary.IconConfiguration {
+   #if compiler(>=5.3) && $NonescapableTypes
++  @available(*, deprecated, message: "Build the value with init(type:value:renderingMode:colors:size:weight:scale:).")
+   public static func from(json: [Swift.String : Any]) -> MacLibrary.IconConfiguration?
+   #endif
+   #if compiler(>=5.3) && $NonescapableTypes
+   public func validateIconConfiguration() -> Swift.Result<Swift.Void, MacLibrary.DialogError>
+   #endif
+-  #if compiler(>=5.3) && $NonescapableTypes
+-  public func createImage() -> Swift.Result<AppKit.NSImage, MacLibrary.DialogError>
+-  #endif
+ }
+-public enum DialogError : Swift.Error {
+-  case noButtons
+-  case invalidConfiguration(Swift.String)
+-  case executionFailed(Swift.String)
+-  public var localizedDescription: Swift.String {
+-    get
+-  }
+-}
+-public struct DialogButton : Swift.Sendable {
+-  public let title: Swift.String
+-  public let isDefault: Swift.Bool
+-  public let keyEquivalent: Swift.String?
+-  #if compiler(>=5.3) && $NonescapableTypes
+-  public init(title: Swift.String, isDefault: Swift.Bool = false, keyEquivalent: Swift.String? = nil)
+-  #endif
+-}
+ public struct DialogOptions : Swift.Sendable {
+   public var alertStyle: AppKit.NSAlert.Style
+   public var buttons: [MacLibrary.DialogButton]
+@@ -645,56 +722,24 @@
+   public var suppressionButtonTitle: Swift.String?
+   public var icon: MacLibrary.IconConfiguration?
+   public var accessoryView: AppKit.NSView?
++  public var onHelp: (@_Concurrency.MainActor @Sendable () -> Swift.Void)?
+   #if compiler(>=5.3) && $NonescapableTypes
+   public init(alertStyle: AppKit.NSAlert.Style, buttons: [MacLibrary.DialogButton], showsHelp: Swift.Bool = false, showsSuppressionButton: Swift.Bool = false, suppressionButtonTitle: Swift.String? = nil, icon: MacLibrary.IconConfiguration? = nil, accessoryView: AppKit.NSView? = nil)
+   #endif
+ }
+-public struct DialogResult : Swift.Sendable {
+-  public let buttonIndex: Swift.Int
+-  public let buttonTitle: Swift.String
+-  public let suppressionButtonState: Swift.Bool
+-  public let helpButtonPressed: Swift.Bool
+-  public let isSuccess: Swift.Bool
+-  public init(buttonIndex: Swift.Int, buttonTitle: Swift.String, suppressionButtonState: Swift.Bool, helpButtonPressed: Swift.Bool, isSuccess: Swift.Bool)
+-}
+-public struct OpenDialogOptions : Swift.Sendable {
+-  public var canChooseFiles: Swift.Bool
+-  public var canChooseDirectories: Swift.Bool
+-  public var allowsMultipleSelection: Swift.Bool
+-  public var showsHiddenFiles: Swift.Bool
+-  public var canCreateDirectories: Swift.Bool
+-  public var canSelectHiddenExtension: Swift.Bool
+-  public var treatsFilePackagesAsDirectories: Swift.Bool
+-  public var allowsOtherFileTypes: Swift.Bool
+-  public var directoryURL: Foundation.URL?
+-  public var nameFieldStringValue: Swift.String?
+-  public var prompt: Swift.String
+-  public var resolvesAliases: Swift.Bool
+-  public var isExtensionHidden: Swift.Bool
+-  public var allowedContentTypes: [Swift.String]?
++extension MacLibrary.IconConfiguration {
+   #if compiler(>=5.3) && $NonescapableTypes
+-  public init(canChooseFiles: Swift.Bool = true, canChooseDirectories: Swift.Bool = false, allowsMultipleSelection: Swift.Bool = false, showsHiddenFiles: Swift.Bool = false, canCreateDirectories: Swift.Bool = false, canSelectHiddenExtension: Swift.Bool = false, treatsFilePackagesAsDirectories: Swift.Bool = false, allowsOtherFileTypes: Swift.Bool = false, directoryURL: Foundation.URL? = nil, nameFieldStringValue: Swift.String? = nil, prompt: Swift.String = "Choose", resolvesAliases: Swift.Bool = true, isExtensionHidden: Swift.Bool = false, allowedContentTypes: [Swift.String]? = nil)
++  public func createImage() -> Swift.Result<AppKit.NSImage, MacLibrary.DialogError>
+   #endif
+ }
+-public struct OpenDialogResult : Swift.Sendable {
+-  public let filePaths: [Swift.String]
+-  public let fileCount: Swift.Int
+-  public let directoryURL: Swift.String
+-  public let isCancelled: Swift.Bool
+-  public let isSuccess: Swift.Bool
+-  public init(filePaths: [Swift.String], fileCount: Swift.Int, directoryURL: Swift.String, isCancelled: Swift.Bool, isSuccess: Swift.Bool)
+-}
+-public struct SaveDialogResult : Swift.Sendable {
+-  public let filePath: Swift.String
+-  public let fileCount: Swift.Int
+-  public let directoryURL: Swift.String
+-  public let isCancelled: Swift.Bool
+-  public let isSuccess: Swift.Bool
+-  public init(filePath: Swift.String, fileCount: Swift.Int, directoryURL: Swift.String, isCancelled: Swift.Bool, isSuccess: Swift.Bool)
+-}
+ @objc @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class MacDialogManager : ObjectiveC.NSObject, Swift.Sendable {
+   public static let shared: MacLibrary.MacDialogManager
+   #if compiler(>=5.3) && $NonescapableTypes
++  final public func show(_ request: MacLibrary.DialogRequest, presenter: MacLibrary.PresenterSelection = .applicationModal, requestBox: MacLibrary.RequestBox = RequestBox(), completion: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<MacLibrary.DialogAnswer, MacLibrary.DialogError>) -> Swift.Void)
++  #endif
++  final public func show(_ request: MacLibrary.DialogRequest, presenter: MacLibrary.PresenterSelection = .applicationModal, requestBox: MacLibrary.RequestBox = RequestBox()) async throws(MacLibrary.DialogError) -> MacLibrary.DialogAnswer
++  nonisolated final public func cancel(_ requestBox: MacLibrary.RequestBox)
++  #if compiler(>=5.3) && $NonescapableTypes
+   final public func showDialog(title: Swift.String, message: Swift.String? = nil, options: MacLibrary.DialogOptions, completion: (@_Concurrency.MainActor @Sendable (Swift.Result<MacLibrary.DialogResult, MacLibrary.DialogError>) -> Swift.Void)? = nil)
+   #endif
+   #if compiler(>=5.3) && $NonescapableTypes
+@@ -717,9 +762,6 @@
+   #endif
+   @objc deinit
+ }
+-extension MacLibrary.MacDialogManager : AppKit.NSAlertDelegate {
+-  @_Concurrency.MainActor @preconcurrency @objc final public func alertShowHelp(_ alert: AppKit.NSAlert) -> Swift.Bool
+-}
+ public protocol NotificationRepository : Swift.Sendable {
+   #if compiler(>=5.3) && $NonescapableTypes
+   func requestAuthorization(options: UserNotifications.UNAuthorizationOptions, completion: @escaping @Sendable (Swift.Result<Swift.Bool, MacLibrary.NotificationDomainError>) -> Swift.Void)
+@@ -1088,6 +1130,8 @@
+ extension MacLibrary.ClipboardAccessBehavior : Swift.Hashable {}
+ extension MacLibrary.ClipboardAccessBehavior : Swift.RawRepresentable {}
+ extension MacLibrary.MacClipboardManager : Swift.Sendable {}
++extension MacLibrary.DialogStyle : Swift.Equatable {}
++extension MacLibrary.DialogStyle : Swift.Hashable {}
+ extension MacLibrary.IconConfiguration.IconType : Swift.Equatable {}
+ extension MacLibrary.IconConfiguration.IconType : Swift.Hashable {}
+ extension MacLibrary.IconConfiguration.IconType : Swift.RawRepresentable {}

@@ -4,16 +4,32 @@
 //
 //  Created by Kim Jong Hyun on 2026/05/09.
 //
+import Synchronization
+import os
+
+private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLibrary", category: "NotificationCategoryUseCases")
 
 /// Use cases for registering and removing notification categories and actions.
-public final class NotificationCategoryUseCases {
+public final class NotificationCategoryUseCases: Sendable {
 
-    private let TAG = "NotificationCategoryUseCases"
     private let repository: NotificationRepository
-    private var registeredCategories: [NotificationCategory] = []
+    /// The categories registered through this instance. Guarded by a `Mutex` so the use case can be
+    /// `Sendable` and called from any thread; the read, the change and `setCategories` happen under
+    /// the lock, so two calls cannot write back a stale set.
+    private let registeredCategories = Mutex<[NotificationCategory]>([])
 
-    public init(repository: NotificationRepository) {
-        Log.d(TAG, "init")
+    /// Creates the use cases.
+    ///
+    /// - Important: Deprecated since 2.0.0: use ``MacNotificationManager``. The type stays until
+    ///   after 2.x.
+    @available(*, deprecated, message: "Use MacNotificationManager.")
+    public convenience init(repository: NotificationRepository) {
+        self.init(port: repository)
+    }
+
+    /// The library's initializer (``MacNotificationManager``).
+    init(port repository: NotificationRepository) {
+        logger.debug("init")
         self.repository = repository
     }
 
@@ -26,18 +42,20 @@ public final class NotificationCategoryUseCases {
     ///   - completion: Called with `.success` or `.failure(NotificationDomainError)`.
     public func registerCategory(
         _ category: NotificationCategory,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "registerCategory called with id: \(category.id)")
+        logger.debug("registerCategory called with id: \(category.id, privacy: .private)")
         guard !category.id.isEmpty, category.id.count <= 64 else {
             let error = NotificationDomainError.invalidCategory(reason: "id must be 1-64 characters")
-            Log.e(TAG, "registerCategory validation failed: \(error.errorMessage)")
+            logger.error("registerCategory validation failed: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
-        registeredCategories = registeredCategories.filter { $0.id != category.id }
-        registeredCategories.append(category)
-        repository.setCategories(registeredCategories)
+        registeredCategories.withLock { categories in
+            categories = categories.filter { $0.id != category.id }
+            categories.append(category)
+            repository.setCategories(categories)
+        }
         completion(.success(()))
     }
 
@@ -48,17 +66,19 @@ public final class NotificationCategoryUseCases {
     ///   - completion: Called with `.success` or `.failure(NotificationDomainError)`.
     public func removeCategory(
         identifier: String,
-        completion: @escaping (Result<Void, NotificationDomainError>) -> Void
+        completion: @escaping @Sendable (Result<Void, NotificationDomainError>) -> Void
     ) {
-        Log.d(TAG, "removeCategory called with identifier: \(identifier)")
+        logger.debug("removeCategory called with identifier: \(identifier, privacy: .private)")
         guard !identifier.isEmpty else {
             let error = NotificationDomainError.invalidCategory(reason: "identifier must not be empty")
-            Log.e(TAG, "removeCategory validation failed: \(error.errorMessage)")
+            logger.error("removeCategory validation failed: \(error.logName, privacy: .public)")
             completion(.failure(error))
             return
         }
-        registeredCategories = registeredCategories.filter { $0.id != identifier }
-        repository.setCategories(registeredCategories)
+        registeredCategories.withLock { categories in
+            categories = categories.filter { $0.id != identifier }
+            repository.setCategories(categories)
+        }
         completion(.success(()))
     }
 }

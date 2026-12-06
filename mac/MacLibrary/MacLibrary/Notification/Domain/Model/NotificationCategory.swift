@@ -6,7 +6,7 @@
 //
 
 /// An action attached to a notification category.
-public struct NotificationAction {
+public struct NotificationAction: Sendable {
     /// Unique identifier for this action.
     public let id: String
     /// Title displayed on the action button.
@@ -34,7 +34,7 @@ public struct NotificationAction {
 }
 
 /// A category that groups a set of actions for a notification type.
-public struct NotificationCategory {
+public struct NotificationCategory: Sendable {
     /// Unique identifier for this category (1–64 chars).
     public let id: String
     /// Actions available for notifications of this category.
