@@ -39,6 +39,21 @@ Windows / WinRT API
 
 UseCase / Repository を**最初から作らない**。後述のトリガーが出た箇所にのみ層を足す。
 
+### 公開の入口の形と名前
+
+2026-12-08 に決めた（`artifact/topics/windows-architecture/README.md` の 5.3 の 3）。
+
+- 資源を持つ機能は、**利用者が作って閉じる所有オブジェクト**を入口にする。`static Result<T> Create(...)` で作り、`Close()` で閉じ、移動だけできる（コピー不可）。C ABI はそのハンドル（`ntk_<機能>_<名前>`）と `_create` / `_close` にする
+- 公開面を **singleton にしない**。資源の寿命（作る時機、閉じるスレッド、片付けの順番）は利用者が決める。プロセスに 1 つしか持てないものは、2 つ目の `Create` を `NotSupported` で拒否して表す
+- 名前は**それが表すもの**で付ける。ほかの OS の `*Manager` と名前をそろえない
+  - プロセス全体のサービス（通知の登録など）: `Manager`（例: `Notification::Manager`）
+  - スレッドやウィンドウに縛られ、開いている期間を持つ接続: `Session`（例: `Clipboard::Session`）
+  - 入口の前提になる補助のオブジェクト: 役割の名前（例: `Notification::Runtime`）
+- 持ち続ける資源が無い機能は、`NativeToolkit::<機能>` の**関数**にする（例: `Dialog::ShowAlert`）。名前をそろえるためだけにクラスを作らない
+- 公開の `<機能>::Manager` と、内部の singleton の `Windows<機能>Manager` は別物として扱う。公開面から内部の singleton を見せない
+
+理由: ほかの OS の Manager はライブラリが持つ singleton で、利用者は閉じない。Windows の入口は作ったスレッドで閉じる約束を持つので、同じ `Manager` の名前を付けると閉じる約束を誤解させる。名前をそろえても C ABI の形（macOS はリスナーの付け外し、Windows は所有するハンドル）はそろわず、改名は利用者に中身の無い移行を強いる。
+
 ### C ABI の配置
 
 - 機能の実装と C++ API は **`windows/WindowsLibrary`（`WindowsLibrary`、静的ライブラリ）** に置く。

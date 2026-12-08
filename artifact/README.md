@@ -41,7 +41,7 @@
 | [memory-sanitizers](topics/memory-sanitizers/README.md) | テスト債務 | 未着手 | 2026-12-06 | Windows・iOS・macOS でメモリのサニタイザー（MSVC / Xcode の AddressSanitizer）を使ったテストをしたことが無い（2026-10-10）。Android の C ABI は TB-9 で HWASan を入れた。iOS は ios-c-abi で C ABI のテストをシミュレーターの ASan・TSan と実機の ASan で流した（2026-11-22 の追記）。macOS も macos-c-abi で C ABI のテストを VM の ASan・TSan で流した（2026-12-06 の追記）。残りは Windows（C ABI、優先度 高） |
 | [repository-size](topics/repository-size/README.md) | リポジトリ運用 | 未着手 | 2026-10-25 | リリースのたびに `dist/`・`docs/`・`manual/` を版ごとに丸ごとコミットしていて、リポジトリが増え続ける。今は約 126 MB（上限 10 GB）で急がないが、長く運用すると clone と作業ツリーが重くなる。案は、配布物を GitHub Releases の添付にする、ドキュメントを別のブランチかリポジトリにする、など。過去の履歴の書き換えは最後の手段。着手は ios-c-abi の後 |
 | [topic-document-size](topics/topic-document-size/README.md) | ドキュメント | 未着手 | 2026-10-31 | 大きいトピックの README（ios-c-abi 119 KB、android-c-abi 108 KB）が一度に読めず、agent が決定の 1 行を確かめるにも長い範囲を読む。README には状態・要約・リンクだけを置き、決定・段階・検証・DoD を別のファイルに分ける案。進行中のトピックの途中では参照が崩れるので、ios-c-abi のリリースの後か、新しいトピックから行う |
-| [windows-architecture](topics/windows-architecture/README.md) | アーキテクチャ | 進行中 | 2026-10-10 | Windows ライブラリの構成再編と、C++ API（`WindowsLibrary`）/ 汎用 C ABI（`WindowsLibraryCApi`）への分離。段階 0〜6 と、その後に見つかった 4 件の対処は完了し、1.12.0 でリリースした（2026-10-03）。活性化の自動テストと段階 7（CI）が残り、ほかに API リファレンス（Doxygen）を C++ の API と C ABI に分ける小さな作業がある（README 5.3） |
+| [windows-architecture](topics/windows-architecture/README.md) | アーキテクチャ | 進行中 | 2026-12-08 | Windows ライブラリの構成再編と、C++ API（`WindowsLibrary`）/ 汎用 C ABI（`WindowsLibraryCApi`）への分離。段階 0〜6 と、その後に見つかった 4 件の対処は完了し、1.12.0 でリリースした（2026-10-03）。活性化の自動テストと段階 7（CI）が残り、ほかに API リファレンス（Doxygen）を C++ の API と C ABI に分ける小さな作業がある（README 5.3）。公開の入口は今の C++ API の形のままにすると決めた（2026-12-08） |
 
 状態の語彙: 未着手 / 企画中 / 設計済 / 進行中 / 一部対応 / 完了
 

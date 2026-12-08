@@ -75,10 +75,10 @@ Domain → Application → Data
 |---|---|---|
 | iOS / macOS | `Ios*Manager` / `Mac*Manager`（`shared`） | プロセスに 1 つ |
 | Android | `Android*Manager`（`getInstance`） | プロセスに 1 つ |
-| Windows | 今は C++ API（`NativeToolkit::<機能>`）。`windows.md` の「基本構造」のとおり。**今のままにするか Manager に変えるかは要検討**（下） | 所有するオブジェクト（`Session`・`Manager`）か関数。その下に内部の singleton の `Windows*Manager` を置く |
+| Windows | C++ API（`NativeToolkit::<機能>`）。`windows.md` の「基本構造」と「公開の入口の形と名前」のとおり | 利用者が作って閉じる所有オブジェクト（`Clipboard::Session`・`Notification::Manager`）か関数（`Dialog`）。その下に内部の singleton の `Windows*Manager` を置く |
 
 - 入口の形は、その OS の資源の寿命に合わせる
-- Windows の入口は確定していない。今のまま C++ API を入口にするか、Manager に変えるか（C++ API の上に Manager の包みを足す案を含む）を `artifact/topics/windows-architecture/README.md` の 5.3 の 3 で検討する。決まるまでは、新しい Windows のコードも今の `windows.md` の形に従う
+- Windows の入口は C++ API のままにする（2026-12-08 に決めた。`artifact/topics/windows-architecture/README.md` の 5.3 の 3）。Windows の資源（クリップボードのオーナーウィンドウ、通知の登録）は利用者が寿命を決めるので、singleton の Manager にも、Manager の包みにもしない。名前もほかの OS とそろえない。同じ `Manager` の名前で「閉じなくてよい singleton」と「作ったスレッドで閉じる所有オブジェクト」を並べると、閉じる約束を誤解させるため
 
 判定の自己チェック:
 
