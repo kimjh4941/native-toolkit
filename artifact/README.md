@@ -42,6 +42,7 @@
 | [repository-size](topics/repository-size/README.md) | リポジトリ運用 | 未着手 | 2026-10-25 | リリースのたびに `dist/`・`docs/`・`manual/` を版ごとに丸ごとコミットしていて、リポジトリが増え続ける。今は約 126 MB（上限 10 GB）で急がないが、長く運用すると clone と作業ツリーが重くなる。案は、配布物を GitHub Releases の添付にする、ドキュメントを別のブランチかリポジトリにする、など。過去の履歴の書き換えは最後の手段。着手は ios-c-abi の後 |
 | [topic-document-size](topics/topic-document-size/README.md) | ドキュメント | 未着手 | 2026-10-31 | 大きいトピックの README（ios-c-abi 119 KB、android-c-abi 108 KB）が一度に読めず、agent が決定の 1 行を確かめるにも長い範囲を読む。README には状態・要約・リンクだけを置き、決定・段階・検証・DoD を別のファイルに分ける案。進行中のトピックの途中では参照が崩れるので、ios-c-abi のリリースの後か、新しいトピックから行う |
 | [windows-architecture](topics/windows-architecture/README.md) | アーキテクチャ | 進行中 | 2026-12-08 | Windows ライブラリの構成再編と、C++ API（`WindowsLibrary`）/ 汎用 C ABI（`WindowsLibraryCApi`）への分離。段階 0〜6 と、その後に見つかった 4 件の対処は完了し、1.12.0 でリリースした（2026-10-03）。活性化の自動テストと段階 7（CI）が残り、ほかに API リファレンス（Doxygen）を C++ の API と C ABI に分ける小さな作業がある（README 5.3）。公開の入口は今の C++ API の形のままにすると決めた（2026-12-08） |
+| [agent-interface](topics/agent-interface/README.md) | アーキテクチャ | 企画中 | 2026-12-08 | AI の agent が native-toolkit の利用者になる前提で、agent 向けの入口（CLI・MCP・文書）をどう持つか。案: CLI と agent が読みやすい文書（`llms.txt`）を本体にし、MCP は CLI の上に薄く載せる。組み込むとき（開発時）から始めるのを推奨。決定はまだ無い |
 
 状態の語彙: 未着手 / 企画中 / 設計済 / 進行中 / 一部対応 / 完了
 
