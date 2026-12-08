@@ -79,6 +79,9 @@ Domain → Application → Data
 
 - 入口の形は、その OS の資源の寿命に合わせる
 - Windows の入口は C++ API のままにする（2026-12-08 に決めた。`artifact/topics/windows-architecture/README.md` の 5.3 の 3）。Windows の資源（クリップボードのオーナーウィンドウ、通知の登録）は利用者が寿命を決めるので、singleton の Manager にも、Manager の包みにもしない。名前もほかの OS とそろえない。同じ `Manager` の名前で「閉じなくてよい singleton」と「作ったスレッドで閉じる所有オブジェクト」を並べると、閉じる約束を誤解させるため
+- **OS をまたぐ共通の C ABI は作らない**（2026-12-08 に決めた）。C ABI は OS ごとに持ち、版も OS ごとに上げる。4 OS で同じに使える共通 API は、binding（Unity など）の側に、OS ごとの API を呼び分けるだけの薄い窓口として作る。理由: binding はどのみちエンジンの流儀に合わせた包みが要り、ネイティブの共通層で省けるのは呼び分けだけである。共通 ABI は 4 OS の版を縛り、一番小さい共通の意味に引っぱられる。ネイティブを直接使う人は 1 つの OS しか対象にしないので得をしない
+  - 考え直す条件: binding が 3 つ以上になったとき、または窓口が呼び分けだけで済まなくなったとき（ある OS に無い動きを真似る、エラーの変換が大きくなる）
+  - 詳細と、共通の仕様（操作の一覧、意味の約束、エラーの対応、共通のテスト）の置き場所: `unity-native-plugin` の `artifact/topics/cross-platform-api/README.md`
 
 判定の自己チェック:
 
