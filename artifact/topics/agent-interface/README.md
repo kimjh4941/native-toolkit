@@ -1,6 +1,6 @@
 # agent 向けの入口（CLI・MCP・文書）
 
-- 記録日: 2026-12-08
+- 記録日: 2026-12-08（2026-12-10 に OS の公式の道具と、スキルを配る案を追記）
 - 分類: アーキテクチャ（利用者としての agent）
 - 状態: 企画中（方向の案を話した段階。決定はまだ無い）
 - 関連: `agent-rules/coding-rules/common.md`「機能の公開の入口」（OS をまたぐ共通の C ABI は作らない）、`unity-native-plugin` の `artifact/topics/cross-platform-api/README.md`
@@ -57,9 +57,41 @@ CLI と MCP は、Unity に続く binding になる。Godot も入れば 3 つ�
 
 ただし CLI は 2 OS の C ABI を呼び分けるだけなので、「共通の仕様は書く、共通の C ABI は作らない」という今の方針のままで作れる見込みである。そのときは、共通の仕様（操作の一覧、意味の約束、エラーの対応、共通のテスト）を `unity-native-plugin` の `cross-platform-api` から native-toolkit の `artifact/` に移し、Unity と CLI の両方が同じ仕様を見る形にする。
 
+## OS の公式の agent 向けの道具（2026-12-10 に調べた）
+
+各 OS は、agent がアプリを開発するための公式の道具を出している。native-toolkit の入口の形を決める材料と、native-toolkit 自身の開発で使うかの判断のために記録する。Web で確かめた時点の情報で、版が進むと変わる。
+
+| OS | 道具 | 状態 | 形 |
+|---|---|---|---|
+| Android | Android CLI | 2026-04-16 にプレビュー、Google I/O 2026 で 1.0（stable） | 1 つにまとめた CLI に、スキル（Android Skills）と知識ベースを付けたもの |
+| iOS / macOS | Xcode の MCP（`xcrun mcpbridge`） | Xcode 26.3 から。Xcode 27（WWDC26、2026 年 6 月）で広がった | 起動している Xcode が出す MCP サーバー。Xcode 27 からは、agent を中に組み込む側（Agent Client Protocol）も兼ねる |
+| Windows | winapp CLI（Windows App Development CLI） | 2026-01-22 にパブリックプレビュー。2026 年 11 月の時点でも実験的（v0.8 系）で、GA ではない | CLI に、agent 用のプラグインとスキル（`microsoft/win-dev-skills`）を付けたもの |
+
+確かめた主な点と、確かめられなかった点:
+
+- Android CLI: `android sdk`・`create`・`emulator`・`layout`（UI を JSON で返し、`--diff` で変わった部分だけを返す）・`screen capture --annotate`・`docs`・`skills`（`add` / `list` / `find`）。Compose のプレビューの描画と Journeys は 1.0 で対応。**Windows では `android emulator` が今は使えない**（公式文書）。`android init` は確かめられなかった
+- Xcode の MCP: Settings > Intelligence で有効にし、`xcrun mcpbridge` を stdio で起動する。Xcode の起動が要る。`RenderPreview`（SwiftUI のプレビューを画像で取る）と `DocumentationSearch`（Apple の文書と WWDC の書き起こしを引く）を確かめた。公式の条件は macOS 26.2 以上で、Apple Silicon が必須かは公式には確かめられない。ツールの数は 26.3 で約 20、27 で約 53 という報告（二次情報）。ローカライズの編集とシミュレータの UI 操作は確かめられなかった
+- winapp CLI: Electron・Rust・Tauri・Flutter・.NET・C++ に対応（`init`・`run`・`pack` で MSIX、署名）。API を調べる、WinUI のコントロールやサンプルを探す、Windows Sandbox で動かす、動いているアプリの UI を調べる、という機能は公式のプラグインの説明にある。`winapp ui`・`find-ui`・`find-api` というサブコマンド名と、画面の録画は確かめられなかった
+
+native-toolkit への示唆: Android と Windows の公式は「CLI ＋ スキル」の形を選び、Apple は「動いている IDE の MCP」を選んだ。この topic の方向（CLI と文書を本体にし、MCP は補助）と合う。
+
+### native-toolkit の開発で使うか（案、2026-12-10）
+
+| 道具 | 推奨 | 理由 |
+|---|---|---|
+| Android CLI | 導入する | 1.0 で stable。`android docs` は research-feature のワークフローの「公式文書を最優先」と合う。`android layout` はサンプルアプリの確認で、スクリーンショットより確実。Windows ではエミュレーターの操作に使えない |
+| Xcode の MCP | Mac の作業で導入する | Xcode に入っていて追加の費用が無い。`DocumentationSearch` が iOS と macOS の調査に効き、ビルドの診断を構造化された形で受け取れる。ツールが多く context を食うので、iOS と macOS の作業のときだけ有効にする |
+| winapp CLI | 今は入れない。GA になったら見直す | 実験的でコマンドが変わりうるので、ワークフローや段階 7 の CI を依存させない。主な機能は今の MSBuild・Visual Studio・FlaUI の構成で足りている。例外: Windows Sandbox で動かす機能は、`windows-architecture` の 5.3 の 1（パッケージ化しないアプリの通知の活性化の自動テスト）で、まっさらな環境で AUMID の登録を確かめるのに使えるかもしれない。そのタスクに着手するときに試す |
+
+試す手順の案: Android CLI と Xcode の MCP を入れ、research-feature とサンプルアプリの確認で 1 回使う。効いたら `agent-rules/workflows/` の該当するワークフローに使い方を書く。どの機械で試すかは決まっていない。
+
+### native-toolkit もスキルを配る案
+
+Android（Android Skills）も Windows（`win-dev-skills`）も、公式に agent 用のスキル（Agent Skills 形式の手順書）を配っている。native-toolkit でも「Unity・C++・Swift などのアプリに native-toolkit を組み込むスキル」を配れば、CLI を作るよりずっと安く、利用者の agent にすぐ効く。組み込むときの入口を `llms.txt` だけでなく、スキルにまで広げる。
+
 ## 進める順番（案）
 
-1. agent 向けの入口の文書（`llms.txt`）。小さく、すぐ効く
+1. agent 向けの入口の文書（`llms.txt`）と、組み込み用のスキル。小さく、すぐ効く（2026-12-10 にスキルを足した）
 2. デスクトップ向けの CLI。最初は通知と確認のダイアログだけ
 3. その上に MCP
 
@@ -73,3 +105,5 @@ CLI と MCP は、Unity に続く binding になる。Godot も入れば 3 つ�
 - CLI と MCP をどこで配るか（`dist/` に入れるか、パッケージマネージャーか）。版を native-toolkit の製品の版に合わせるか
 - パッケージ化しない Windows アプリの通知には AUMID の登録が要る（`windows-architecture` の通知の活性化の修正 c9f4071b を参照）。CLI が自分で登録するか、初回に案内するか
 - `llms.txt` を版ごとに置くか、最新だけにするか。マニュアルの 3 言語のうち英語だけでよいか
+- 組み込み用のスキルを、どの形（Agent Skills の `SKILL.md`）で、どこから配るか（このリポジトリ、`dist/`、各 agent のプラグインの仕組み）。OS ごとに分けるか、1 つにするか
+- Android CLI と Xcode の MCP を、どの機械で試すか
