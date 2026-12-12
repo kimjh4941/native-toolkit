@@ -475,7 +475,7 @@ MUTATIONS = [
     ("v4 A-3: a changed runner not refused", M,
      "    return not plan.get(\"runnerFiles\") or runner_file_hashes(repo) != plan[\"runnerFiles\"]", "    return False"),
     ("v4 A-3: the tar from the repository, not the snapshot", S,
-     "  (cd \"${PRIVATE}/runner-snapshot\" && COPYFILE_DISABLE=1 tar", "  (cd \"${ROOT_DIR}/scripts\" && COPYFILE_DISABLE=1 tar"),
+     "  (cd \"${PRIVATE}/runner-snapshot\" && COPYFILE_DISABLE=1 tar", "  (cd \"${ROOT_DIR}/scripts/mac\" && COPYFILE_DISABLE=1 tar"),
     ("v4 B-2: more runs not shown", M,
      "                if current_runs[t] != baseline_runs[t]:", "                if current_runs[t] < baseline_runs[t]:"),
     ("v3 Claude C-6: a prelude copy with a destructive command run", "scripts/mac/tests/test_mac_ui_runner.py",

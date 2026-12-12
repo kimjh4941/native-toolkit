@@ -90,7 +90,7 @@
 - 実行コマンド:
   - `MSBuild.exe windows\WindowsLibraryTest\WindowsLibraryTest.vcxproj /t:Rebuild /p:Configuration=Debug /p:Platform=x64 /m`
   - `MSBuild.exe windows\WindowsLibrary\WindowsLibrary.vcxproj /t:Rebuild /p:Configuration=Release /p:Platform=x64 /m`
-  - `powershell -File scripts\build_windows_library_dll.ps1 -c release -m WindowsLibrary -v 1.1.0 -o "$env:TEMP\windows-native-toolkit-clipboard-review-v3-fix.dll"`
+  - `powershell -File scripts\windows\build_windows_library_dll.ps1 -c release -m WindowsLibrary -v 1.1.0 -o "$env:TEMP\windows-native-toolkit-clipboard-review-v3-fix.dll"`
 - 結果: SUCCESS
 - 成果物:
   - `%TEMP%\windows-native-toolkit-clipboard-review-v3-fix.dll`

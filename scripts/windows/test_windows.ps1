@@ -38,13 +38,13 @@
   Skips step 1.
 
 .EXAMPLE
-  powershell -File scripts\test_windows.ps1
+  powershell -File scripts\windows\test_windows.ps1
 
 .EXAMPLE
-  powershell -File scripts\test_windows.ps1 -Filter "TestCategory=Notification"
+  powershell -File scripts\windows\test_windows.ps1 -Filter "TestCategory=Notification"
 
 .EXAMPLE
-  powershell -File scripts\test_windows.ps1 -IncludeDestructive -Baseline
+  powershell -File scripts\windows\test_windows.ps1 -IncludeDestructive -Baseline
 #>
 [CmdletBinding()]
 param(

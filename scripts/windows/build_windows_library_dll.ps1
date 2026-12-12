@@ -533,7 +533,7 @@ $fullBuild = (-not $OutputSet) -and $Package -and ($Configuration -eq 'release')
 if ($fullBuild) {
     $python = Get-Command python, python3 -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $python) { Fail "python not found; cannot record the source hash. Run: python scripts/windows/check_windows_dist.py $DistVersion --stamp" }
-    & $python.Source (Join-Path $RepoRoot 'scripts\check_windows_dist.py') $DistVersion --stamp
+    & $python.Source (Join-Path $RepoRoot 'scripts\windows\check_windows_dist.py') $DistVersion --stamp
     if ($LASTEXITCODE -ne 0) { Fail "Recording the source hash failed." }
 } else {
     Write-Step 'info' "Not a full release build; dist\$DistVersion\windows\SOURCE-HASH.txt left as it was"

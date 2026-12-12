@@ -12,11 +12,11 @@
 | `scripts/windows/test_windows.ps1` | ユニットテスト、サンプルのビルドと配置、UI テスト、OS の設定の確認、基準との比較を 1 回で行う（設計書 8 章） |
 | `scripts/windows/baselines/test_windows.baseline.json` | 基準の結果。テストごとの結果（200 件）と、記録した日時とコミット |
 
-段階 1 〜 6 では、段階の終わりに `powershell -File scripts\test_windows.ps1` を実行する。基準と結果が違うテストがあれば、スクリプトが一覧にする。基準は、動作を変えると決めた段階（3 以降で API が変わるときなど）で、確かめたうえで `-Baseline` で保存し直す。
+段階 1 〜 6 では、段階の終わりに `powershell -File scripts\windows\test_windows.ps1` を実行する。基準と結果が違うテストがあれば、スクリプトが一覧にする。基準は、動作を変えると決めた段階（3 以降で API が変わるときなど）で、確かめたうえで `-Baseline` で保存し直す。
 
 ## 2. 基準の結果（2026-09-19 14:51）
 
-`powershell -File scripts\test_windows.ps1 -Baseline` の結果。
+`powershell -File scripts\windows\test_windows.ps1 -Baseline` の結果。
 
 | 部分 | 件数 | 結果 | 所要時間 |
 |---|---|---|---|
