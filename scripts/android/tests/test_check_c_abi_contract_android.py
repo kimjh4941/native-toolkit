@@ -28,7 +28,7 @@ import c_abi_contract_common  # noqa: E402
 import check_c_abi_contract_android  # noqa: E402
 
 DESIGN = "artifact/topics/android-c-abi/designs/2026-10-05-android-c-abi-c-abi-design-part2.md"
-README = "artifact/topics/android-c-abi/README.md"
+README = "artifact/topics/android-c-abi/plans/2026-10-03-android-c-abi-plan.md"
 KOTLIN = "android/android_library/src/main/java"
 INCLUDE = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
 WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"

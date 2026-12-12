@@ -2,7 +2,7 @@
 
 - 記録日: 2026-10-31
 - 分類: ドキュメント（agent の作業のしやすさ）
-- 状態: 未着手
+- 状態: **完了（2026-12-12）**。`sdk-maintenance` の段階 3 で行った（下の「結果」）
 - 関連: [ios-c-abi](../ios-c-abi/README.md)、[android-c-abi](../android-c-abi/README.md)、[artifact/README.md](../../README.md)
 
 ## 何が問題か
@@ -29,3 +29,20 @@ agent はファイルを分けて読むことになり、決定（D-x）の 1 �
 
 - 着手の時期: 進行中のトピックの途中で分けると、作業の記録や設計書からの参照（「README の D-16」「5 章の 0e の行」など）が崩れる。ios-c-abi の区切り（リリースの後）で行うか、新しいトピックから新しい形で始める
 - 分けた後も、ワークフローやスクリプト（`scripts/common/check_design_consistency.py` など）が README の決まった場所を読んでいないか
+
+## 結果（2026-12-12）
+
+- 分けた README と、移した先（どれも章の番号と中身を変えずに移し、README に「章の行き先」の表を置いた）:
+
+| README | 前 | 後 | 移した先 |
+|---|---|---|---|
+| `ios-c-abi` | 164 KB | 6 KB | `plans/2026-10-18-ios-c-abi-{plan,decisions,dod}.md` |
+| `android-c-abi` | 108 KB | 5 KB | `plans/2026-10-03-android-c-abi-{plan,decisions,dod}.md` |
+| `windows-architecture` | 51 KB | 5 KB | `plans/2026-09-19-windows-architecture-{plan,decisions,dod}.md` |
+| `migration` | 36 KB | 4 KB | `plans/2026-09-19-migration-management.md` |
+| `sdk-maintenance` | 25 KB | 4 KB | `plans/2026-12-06-sdk-maintenance-items.md`、`results/2026-12-06-sdk-maintenance-log.md` |
+
+- 照合器: Android と iOS の C ABI の照合器は README の 6 章（公開面の規模）を読んでいたので、読む先を企画のファイルに変えた（自己テストも直した。実際のリポジトリで FAIL 0）。`check_design_consistency.py` は README を読まない
+- 古い参照（「README の 8.1」「README D-16」など）は記録なので書き換えず、「章の行き先」の表で引けるようにした。今の規則（`agent-rules/`）からの sdk-maintenance の項目への参照だけは、項目のファイルを直に指すように直した
+- また大きくならないように、`artifact/README.md` に「README に書くもの」を書き、リリースのチェックに大きさ（20 KB 以下）を足した
+

@@ -190,7 +190,8 @@ IOS = {
     "OS": "iOS",
     "SCRIPT": "check_c_abi_contract_ios.py",
     "DESIGN": "artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md",
-    "README": "artifact/topics/ios-c-abi/README.md",
+    # The plan: chapters 0-7 of the topic README until 2026-12-12, when they moved to plans/ unchanged.
+    "README": "artifact/topics/ios-c-abi/plans/2026-10-18-ios-c-abi-plan.md",
     # The public API after TB-0, the baseline part 2 cites (12.3).
     "SWIFT_INTERFACE": "artifact/topics/ios-c-abi/results/swiftinterface/IosLibrary-after-tb0.swiftinterface",
     "CAPI": _IOS_CAPI,
@@ -239,7 +240,7 @@ IOS = {
     # "header" for | ヘッダー | 数 | 関数 | (section_8_2_by_header).
     "FUNCTIONS_TABLE": "ops",
     # How chapter 10 is read: "bridge" checks the kinds of iOS part 2 against
-    # README chapter 6 and 8.3; "kinds" the kinds the design counts itself.
+    # chapter 6 of the plan and 8.3; "kinds" the kinds the design counts itself.
     "BEHAVIOURS": "bridge",
     # The kinds of chapter 10, and which kinds each ID allows.
     "KINDS_OF": {
@@ -625,26 +626,26 @@ def check_behaviours(design, readme, expected, rep):
         if not numbers or numbers != list(range(1, len(numbers) + 1)):
             problems.append(f"the {prefix} rows are not {prefix}-01 to {prefix}-N without gaps")
 
-    # What README chapter 6 counts: the operations of its total row, and the
+    # What chapter 6 of the plan counts: the operations of its total row, and the
     # events its row lists.
     total = re.search(r"^\| 計 \| (\d+) \| (\d+) \|", readme or "", re.M)
     if total is None:
-        problems.append("README chapter 6 has no total row")
+        problems.append("chapter 6 of the plan has no total row")
     elif by_prefix.get("BH") != int(total.group(2)):
-        problems.append(f"chapter 10 has {by_prefix.get('BH')} operations, README chapter 6 counts {total.group(2)}")
+        problems.append(f"chapter 10 has {by_prefix.get('BH')} operations, chapter 6 of the plan counts {total.group(2)}")
     # The bridge: README's number of functions, the rows of 8.3, and that every
     # one of them has a behaviour.
     bridge = {cells[0] for cells in table_rows(design, "### 8.3") if re.fullmatch(r"[A-Z]{2}-\d+", cells[0])}
     if total is not None and len(bridge) != int(total.group(1)):
-        problems.append(f"8.3 has {len(bridge)} functions of the bridge, README chapter 6 counts {total.group(1)}")
+        problems.append(f"8.3 has {len(bridge)} functions of the bridge, chapter 6 of the plan counts {total.group(1)}")
     behaved = {b for cells in rows if len(cells) > 4 for b in re.split(r"、", cells[4]) if b != "-"}
     if behaved != bridge:
         problems.append(f"column B of chapter 10 and 8.3 differ in {', '.join(sorted(behaved ^ bridge))}")
     events = re.search(r"^\| 自発のイベント \| ([^|]+) \|", readme or "", re.M)
     if events is None:
-        problems.append("README chapter 6 does not list the events")
+        problems.append("chapter 6 of the plan does not list the events")
     elif by_prefix.get("EV") != len(events.group(1).split("、")):
-        problems.append(f"chapter 10 has {by_prefix.get('EV')} events, README chapter 6 lists {events.group(1).strip()}")
+        problems.append(f"chapter 10 has {by_prefix.get('EV')} events, chapter 6 of the plan lists {events.group(1).strip()}")
 
     named = {SYNC: set(), COMPLETION: set(), REGISTRATION: set()}
     for cells in rows:
@@ -1822,7 +1823,7 @@ def main(argv, profile=None):
 
     rep = Report(f"C ABI contract ({OS})")
     design = read(DESIGN, rep, "the C ABI design")
-    readme = read(README, rep, "the README") if README else None
+    readme = read(README, rep, "the plan") if README else None
     if design is None:
         return 0 if rep.dump() else 1
     appendix = appendix_headers(design)

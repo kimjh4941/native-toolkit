@@ -32,7 +32,7 @@ import c_abi_contract_common  # noqa: E402
 import check_c_abi_contract_ios  # noqa: E402
 
 DESIGN = "artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md"
-README = "artifact/topics/ios-c-abi/README.md"
+README = "artifact/topics/ios-c-abi/plans/2026-10-18-ios-c-abi-plan.md"
 SWIFT = "artifact/topics/ios-c-abi/results/swiftinterface/IosLibrary-after-tb0.swiftinterface"
 SOURCES = {enumeration: f"ios/IosLibrary/IosLibrary/{feature}/Domain/Model/{enumeration}.swift"
            for enumeration, feature in (("DialogError", "Dialog"), ("NotificationError", "Notification"),
@@ -217,7 +217,7 @@ class IosCAbiContractChecker(unittest.TestCase):
         self.assert_catches("the C ABI design", removed=(DESIGN,))
 
     def test_a_missing_readme_fails(self):
-        self.assert_catches("the README", removed=(README,))
+        self.assert_catches("the plan", removed=(README,))
 
     def test_an_unknown_argument_is_a_usage_error(self):
         output, code = self.run_checker(arguments=("--libary", "x"))

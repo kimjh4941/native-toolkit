@@ -24,6 +24,15 @@
 - `plans/` `designs/` `results/` `reviews/` は必要になったものだけ作る
 - ディレクトリ名は kebab-case
 
+### README に書くもの
+
+README は agent も人も最初に一度で読む入口なので、小さく保つ（2026-12-12 に決めた。`topics/topic-document-size/README.md`）。
+
+- 書くもの: 状態（1〜2 文）、要約、次にすること（残り）、文書の表（ほかのファイルへのリンク）、関連
+- 書かないもの: 決定（D-x）、段階の表、検証、DoD、項目の一覧、作業の経過と記録。これらは `plans/`・`results/` のファイルに置き、README の文書の表から指す
+- 経過は README の状態の行や表の行に書き足さず、`results/` の記録に足す
+- 大きさは 20 KB 以下にする。リリースのチェックで機械で見る（`release/workflow.md`）。超えたら、上の書かないものを `plans/`・`results/` へ移す。移すときは章の番号と中身を変えず、README に「章の行き先」の表を置く
+
 ### トピック一覧
 
 1 行 1 トピック。詳細は各 README に書き、ここには要約だけを置く。要約は 1〜2 文にし、段階の経過は書き足さない（経過は各 README か `results/` に書く。2026-12-06 に、1 行が 3,000 文字を超えていた要約を縮めた）。
@@ -41,7 +50,7 @@
 | [macos-c-abi](topics/macos-c-abi/README.md) | アーキテクチャ | 完了 | 2026-12-06 | macOS の汎用 C ABI（`MacLibraryCApi`）を作り、`UnityMacPlugin` を消した。1.15.0（macOS 2.0.0）でリリース。残りは [終わりの記録](topics/macos-c-abi/results/2026-12-06-macos-c-abi-closing.md) の 3 章 |
 | [memory-sanitizers](topics/memory-sanitizers/README.md) | テスト債務 | 一部対応 | 2026-12-06 | メモリのサニタイザーでテストを流す。Android・iOS・macOS は済んだ。残りは Windows の C ABI（優先度 高） |
 | [repository-size](topics/repository-size/README.md) | リポジトリ運用 | 未着手 | 2026-10-25 | `dist/`・`docs/`・`manual/` を版ごとにコミットしていて、リポジトリが増え続ける。急がない |
-| [topic-document-size](topics/topic-document-size/README.md) | ドキュメント | 未着手 | 2026-10-31 | 大きいトピックの README が一度に読めない。README を状態とリンクだけにし、決定・段階・DoD を分ける |
+| [topic-document-size](topics/topic-document-size/README.md) | ドキュメント | 完了 | 2026-12-12 | 大きいトピックの README が一度に読めなかった。ios-c-abi・android-c-abi・windows-architecture・migration・sdk-maintenance の README を状態とリンクだけにし、章は番号を保ったまま `plans/`・`results/` へ移した（2026-12-12）。大きさはリリースのチェックで見る |
 | [windows-architecture](topics/windows-architecture/README.md) | アーキテクチャ | 進行中 | 2026-12-08 | Windows の C++ API と C ABI への分離。1.12.0 でリリース。公開の入口は今の C++ API の形のままにすると決めた（2026-12-08）。残りは通知の活性化の自動テスト、CI、Doxygen の分割（README 5.3） |
 | [agent-interface](topics/agent-interface/README.md) | アーキテクチャ | 企画中 | 2026-12-10 | AI の agent が利用者になる前提で、agent 向けの入口（CLI・MCP・`llms.txt` などの文書）をどう持つか。OS の公式の道具の導入の案と、組み込み用のスキルを配る案もある。決定はまだ無い |
 
@@ -57,7 +66,7 @@
 
 ## 文書の残し方と畳み方
 
-artifact は経緯の記録の置き場で、すべての記録は git の履歴に残す。作業ツリーには、進行中の作業と、完了したものの最終版だけを置く（2026-12-12 に決めた。`topics/sdk-maintenance/README.md` の L）。
+artifact は経緯の記録の置き場で、すべての記録は git の履歴に残す。作業ツリーには、進行中の作業と、完了したものの最終版だけを置く（2026-12-12 に決めた。`topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の L）。
 
 ### 作業中
 

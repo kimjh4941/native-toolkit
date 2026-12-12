@@ -45,6 +45,7 @@ squash は使用しない。
 | dist 整合（Windows） | `python3 scripts/windows/check_windows_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/windows/` が今のソースから作られたか、ヘッダー・版番号付きのファイル名・DLL の関数名が合っているかを見る。`source` が ❌ なら `build_windows_library_dll.ps1` の全体ビルドで作り直す） |
 | manual | `manual/<version>/` に `*.md`, `*.ja.md`, `*.ko.md` の各マニュアルが存在すること |
 | docs | `docs/<version>/` が存在すること |
+| artifact の README | `find artifact -name README.md -size +20k` が何も出さないこと（README を小さく保つ。`artifact/README.md`「README に書くもの」） |
 | manual 整合 | `./scripts/common/verify_manual.sh <version>` が停止項目 0 件で終了すること（画像リンク切れ・アンカー切れ・成果物名の不一致を検出する。警告項目は ❌ にしない） |
 
 ❌ が1件でもある場合はユーザーに「チェックに未通過の項目があります。続行しますか？」を確認する。

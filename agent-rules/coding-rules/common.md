@@ -145,7 +145,7 @@ Manager の公開 API は、**システム API / UseCase の同期性 × スレ�
 - **ネイティブ版**: C ABI を通らない呼び出し元向け。同期処理は通常の関数と型付きエラー、非同期処理は Swift の `async throws`、Kotlin の `suspend fun` + 例外など、処理の性質に合う形式で公開する。
 
 **方針:**
-- 既存の API は互換性のため維持する（既存 API を壊さない）。1.x から残る `(Bool, ..., String?)` の callback も残すが、新しい呼び出し元（C ABI の受け口を含む）からは使わない。印の付け方と消す版は非推奨の方針で決める（`artifact/topics/sdk-maintenance/README.md` の N9）
+- 既存の API は互換性のため維持する（既存 API を壊さない）。1.x から残る `(Bool, ..., String?)` の callback も残すが、新しい呼び出し元（C ABI の受け口を含む）からは使わない。印の付け方と消す版は非推奨の方針で決める（`artifact/topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の N9）
 - C ABI が使う新しい口は、同期処理かつ呼び出しスレッド制約がない場合は同期形式でよい。スレッドアフィニティ要件がある非同期処理、または任意スレッドから UI へ配送する処理は callback 形式にする。スレッドアフィニティ要件がない非同期処理は上表の例外に従い、ワーカースレッドで待機して同期形式にしてもよい。
 - ネイティブ版は UseCase の同期 / 非同期を維持して公開する薄いラッパーとし、Manager 内でロジックを重複させない。
 - callback 版もネイティブ版も、エラーを型付き（Domain Error）のまま渡し、文字列にしない。エラー番号への変換は C ABI の受け口で行う（下の「エラー処理」）。
@@ -303,7 +303,7 @@ mutant を作れない」は、変異検査を省く理由にならない。
 - Manager はドメインエラーを型付きのまま公開する（Swift の `throws`・`Result<T, DomainError>`、Kotlin の例外・sealed の結果型・`Result<T>`、C++ の `Result<T>`）。文字列に変えない
 - C ABI の受け口が、ドメインエラーを機能ごとのエラー番号（`NTK_<機能>_ERROR_*`）に変える。OS に無いエラーは返さないだけで、番号は変えない
   - Android・iOS・macOS の番号は共通の表 `scripts/common/c_abi_error_numbers.json` に従い、照合器（`check_c_abi_contract_<os>.py`。macOS は `scripts/mac/` で iOS の照合器の仕組みを使う）が照らす。`Android.h` にだけある値は表に入れない
-  - Windows の C ABI はこの表の外で、番号の数え方が違う（例: Dialog の `CANCELED` が Windows は 2、表は 6）。Windows の機能の番号は表に足さない（直すかどうかは `artifact/topics/sdk-maintenance/README.md` の N1）
+  - Windows の C ABI はこの表の外で、番号の数え方が違う（例: Dialog の `CANCELED` が Windows は 2、表は 6）。Windows の機能の番号は表に足さない（直すかどうかは `artifact/topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の N1）
 
 ```
 システムエラー → RepositoryImpl → DomainError → Manager（型付き）→ C ABI の受け口 → NTK_<機能>_ERROR_*
@@ -333,12 +333,12 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
   - iOS・macOS: `@c @implementation` の入口、`module.modulemap` の `header`、Xcode のプロジェクトで公開ヘッダー（Public）にする。`.exp` は `_ntk_*` のワイルドカードなので足すものは無い
 - 照合器: `scripts/<os>/check_c_abi_contract_<os>.py` を通す（ここの `<os>` は `android`・`ios`・`mac`・`windows`。artifact の `macos` とは違う）。新しい機能（新しいヘッダー）は、照合器に登録しないと照らされない
   - 照合器が持つ一覧に足す: Android はヘッダーの一覧（`check_c_abi_contract_android.py` の `HEADERS`）、iOS・macOS は機能の一覧（`check_c_abi_contract_ios.py` の `FEATURE_OF`。macOS も同じ表を使う）、Windows は `check_c_abi_contract_windows.py` の同じ役の表
-  - 照合器は、宣言の正本として閉じた課題の C ABI の設計書を名指しし、付録の宣言のほかに設計書の章（操作表・振る舞い・エラーの表）、README の数、凍結した swiftinterface（iOS・macOS）、module map、構造体の並びのテストなども照らす。各照合器の先頭の説明に挙がっているものをすべて更新する（正本をヘッダーへ移すことは `artifact/topics/sdk-maintenance/README.md` の K で行う）
+  - 照合器は、宣言の正本として閉じた課題の C ABI の設計書を名指しし、付録の宣言のほかに設計書の章（操作表・振る舞い・エラーの表）、README の数、凍結した swiftinterface（iOS・macOS）、module map、構造体の並びのテストなども照らす。各照合器の先頭の説明に挙がっているものをすべて更新する（正本をヘッダーへ移すことは `artifact/topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の K で行う）
   - エラー番号の表に機能を足すと、照合器（`scripts/common/c_abi_contract_common.py`）は表を照らす 3 つの OS すべてにその機能のエラーの宣言を求め、どの OS も宣言していない名前は古いものとして落とす。1 つの OS にだけ機能を足すときの扱いはまだ決まっていない（未対応の OS をどう表すかは K で決める）。設計の段階で利用者に確かめる
   - 照合器を変えたら、その自己テスト（`scripts/<os>/tests/`）も直して通す（`scripts/common/test_scripts.sh <os>`）
 - C ABI のテスト: Android は `android_library_capi_test`（GoogleTest）と `android_library_capi/src/test` を `scripts/android/test_android.sh` が流す。iOS は `scripts/ios/test_ios.sh --capi`（`IosLibraryCApiTests`）、macOS は `scripts/mac/test_mac.sh --where vm|vm26 --capi`、Windows は `WindowsLibraryCApiTest` を `scripts/windows/test_windows.ps1` が流す
 - smoke（組んだ成果物を利用者と同じ形で使う確かめ）: Android・iOS・macOS は `scripts/<os>/run_<os>_capi_smoke.sh`（引数は各スクリプトの Usage。Android は adb の端末、macOS は VM が要るので `agent-rules/device-testing.md` に従う）。Windows は `WindowsLibraryCApiSmoke` を `scripts/windows/test_windows.ps1` が単体テストの後に流す
-- 版: その OS のライブラリの版をどう上げるか（足すだけか、変える・消すか）を設計書に書き、版を反映する箇所（ビルドの `-v`、ヘッダーの版のマクロ、配布物の名前）を実装タスクに挙げる。OS ごとのライブラリの版（例: 2.0.0）と製品の版（例: 1.15.0、`dist/<製品の版>/`）は別の番号なので、どちらの話かを必ず書く。版の方針そのものはまだ無い（同じ README の N3）
+- 版: その OS のライブラリの版をどう上げるか（足すだけか、変える・消すか）を設計書に書き、版を反映する箇所（ビルドの `-v`、ヘッダーの版のマクロ、配布物の名前）を実装タスクに挙げる。OS ごとのライブラリの版（例: 2.0.0）と製品の版（例: 1.15.0、`dist/<製品の版>/`）は別の番号なので、どちらの話かを必ず書く。版の方針そのものはまだ無い（`artifact/topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の N3）
 
 ---
 

@@ -15,7 +15,7 @@ here, so neither can drift without the other noticing:
   kotlin      the Kotlin entry each row of 8.1 calls exists in
               android_library (AP-1).
   behaviours  every behaviour of chapter 10 has operations of 8.1, the rows
-              of each kind are as many as README chapter 6 numbers, each
+              of each kind are as many as chapter 6 of the plan numbers, each
               row's kind agrees with its functions (a completion callback, a
               listener, or neither) and with chapter 9, and every function
               that takes a callback belongs to a row.
@@ -63,7 +63,8 @@ from c_abi_contract_common import Report, appendix_headers, backticked, declarat
 ROOT = Path(__file__).resolve().parents[2]
 
 DESIGN = "artifact/topics/android-c-abi/designs/2026-10-05-android-c-abi-c-abi-design-part2.md"
-README = "artifact/topics/android-c-abi/README.md"
+# The plan: chapters 0-7 of the topic README until 2026-12-12, when they moved to plans/ unchanged.
+README = "artifact/topics/android-c-abi/plans/2026-10-03-android-c-abi-plan.md"
 KOTLIN = "android/android_library/src/main/java"
 INCLUDE = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
 HEADERS = {name: f"{INCLUDE}/{name}" for name in
@@ -299,7 +300,7 @@ def check_kotlin(design, sources, rep):
 
 
 def readme_ranges(readme):
-    """ID prefix -> how many README chapter 6 numbers ('BH-01〜BH-45', 'PR-01')."""
+    """ID prefix -> how many chapter 6 of the plan numbers ('BH-01〜BH-45', 'PR-01')."""
     counts = {}
     for prefix, last in re.findall(r"\b(BH|EV|RG|PR)-01〜(?:BH|EV|RG|PR)-(\d+)", readme or ""):
         counts[prefix] = int(last)
@@ -322,15 +323,15 @@ def check_behaviours(design, readme, expected, rep):
             problems.append(f"the {prefix} rows are not {prefix}-01 to {prefix}-N without gaps")
     expected_counts = readme_ranges(readme)
     if set(expected_counts) != set(KINDS_OF):
-        problems.append(f"README chapter 6 does not number every kind: {expected_counts}")
+        problems.append(f"chapter 6 of the plan does not number every kind: {expected_counts}")
     for prefix, count in sorted(expected_counts.items()):
         if by_prefix.get(prefix) != count:
-            problems.append(f"chapter 10 has {by_prefix.get(prefix)} {prefix} rows, README chapter 6 numbers {count}")
+            problems.append(f"chapter 10 has {by_prefix.get(prefix)} {prefix} rows, chapter 6 of the plan numbers {count}")
     total = re.search(r"^\| 計 \| (\d+) \| (\d+) \|", readme or "", re.M)
     if total is None:
-        problems.append("README chapter 6 has no total row")
+        problems.append("chapter 6 of the plan has no total row")
     elif by_prefix.get("BH") != int(total.group(2)):
-        problems.append(f"chapter 10 has {by_prefix.get('BH')} operations, README chapter 6 counts {total.group(2)}")
+        problems.append(f"chapter 10 has {by_prefix.get('BH')} operations, chapter 6 of the plan counts {total.group(2)}")
 
     for cells in rows:
         prefix = cells[0].split("-")[0]
@@ -526,7 +527,7 @@ def main(argv):
 
     rep = Report("C ABI contract (Android)")
     design = read(DESIGN, rep, "the C ABI design")
-    readme = read(README, rep, "the README")
+    readme = read(README, rep, "the plan")
     if design is None:
         return 0 if rep.dump() else 1
     appendix = appendix_headers(design)
