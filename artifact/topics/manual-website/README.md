@@ -1,6 +1,6 @@
 # マニュアルの Web 化と仕様のページ
 
-- 状態: 企画は v3（2026-12-12）。版・言語・置き場所と公開先、企画の Q1〜Q6（道具は Astro Starlight など）を利用者が決めた。次は段階 0
+- 状態: 段階 0 が済んだ（2026-12-12。9 つの確かめがすべて通り、道具は Astro Starlight で確定）。次は段階 1
 - 記録日: 2026-12-12
 - 分類: ドキュメント（横断課題。機能追加ではない）
 - 出所: [sdk-maintenance](../sdk-maintenance/README.md) の段階 5（項目 K）
@@ -13,7 +13,8 @@
 
 ## 次にすること
 
-1. 段階 0（GitHub Actions の上の試作。企画 v3 の 5.1 の 9 つを確かめ、道具を確定する）。ワークフローを置くことと Pages を有効にすることは外に出る操作なので、利用者の許可を得てから
+1. 段階 0 の片付け（タグ `records/site-proto`、下書きの Release と環境の許可を外す、Pages を無効に）。外への操作なので利用者の許可を得てから
+2. 段階 1（源を 1 つにする）。段階 0 で分かった直し（DocC の道、GitHub 形のリンクを組むときに直す、API の絶対の URL、unified の処理系）を入れる
 
 ## 文書
 
@@ -22,6 +23,7 @@
 | [plans/2026-12-12-manual-website-plan-v3.md](plans/2026-12-12-manual-website-plan-v3.md) | 企画（最新）: 何が問題か、決まったこと、3 つの層、道具と版の出し方、段階と段階 0 の確かめ、外すもの、影響を受けるもの |
 | [plans/2026-12-12-manual-website-plan-v2.md](plans/2026-12-12-manual-website-plan-v2.md) | 企画の v2 |
 | [plans/2026-12-12-manual-website-plan.md](plans/2026-12-12-manual-website-plan.md) | 企画の v1 |
+| [results/2026-12-12-stage0-prototype.md](results/2026-12-12-stage0-prototype.md) | 段階 0（Actions の上の試作）の結果: 9 つの確かめ、測った数、企画への直し 4 つ |
 | [reviews/2026-12-12-manual-website-plan-review-v1.md](reviews/2026-12-12-manual-website-plan-review-v1.md) | 企画のレビュー 1 回目（サブエージェントと Codex。A はすべて v2 で直した） |
 | [reviews/2026-12-12-manual-website-tool-review.md](reviews/2026-12-12-manual-website-tool-review.md) | 道具の選び方の見直し（Codex が一から選び、同じ結論。指摘は v3 に入れた） |
 
