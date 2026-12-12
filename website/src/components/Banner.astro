@@ -1,0 +1,30 @@
+---
+// Old-version banner (plan v3, 3.3). Shown when this build is not the latest version.
+import Default from '@astrojs/starlight/components/Banner.astro';
+
+declare const __SITE_VERSION__: string;
+declare const __LATEST_VERSION__: string;
+const isOld = __SITE_VERSION__ !== __LATEST_VERSION__;
+const latestHref = Astro.url.pathname.replace(`/native-toolkit/${__SITE_VERSION__}/`, `/native-toolkit/${__LATEST_VERSION__}/`);
+---
+
+{isOld ? (
+	<div class="sl-banner old-version" data-pagefind-ignore>
+		This is the documentation for {__SITE_VERSION__}. The latest version is {__LATEST_VERSION__}:
+		<a href={latestHref}>see this page in {__LATEST_VERSION__}</a>.
+	</div>
+) : (
+	<Default />
+)}
+
+<style>
+	.old-version {
+		padding: var(--sl-nav-pad-y) var(--sl-nav-pad-x);
+		background-color: var(--sl-color-orange-low);
+		color: var(--sl-color-orange-high);
+		text-align: center;
+	}
+	.old-version a {
+		color: inherit;
+	}
+</style>

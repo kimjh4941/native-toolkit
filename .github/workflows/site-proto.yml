@@ -1,0 +1,114 @@
+# Stage 0 prototype of the documentation site (artifact/topics/manual-website, plan v3, 5.1).
+# Runs only on the prototype branch. A commit message with [build] builds 1.15.0 once and attaches it
+# to the draft release; a commit message with [deploy] gathers the versions in website/versions.json
+# and publishes them to GitHub Pages.
+name: site-proto
+
+on:
+  push:
+    branches: [feature/NTKIT-20-site-proto]
+    paths: [website/**, .github/workflows/site-proto.yml]
+
+concurrency:
+  group: site-proto
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 26.15.0
+  RELEASE_TAG: docs-proto
+
+jobs:
+  build-version:
+    if: contains(github.event.head_commit.message, '[build]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            website
+            manual/1.15.0
+            docs/1.15.0
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install
+        working-directory: website
+        run: npm ci --no-fund --no-audit
+      - name: Import the 1.15.0 manual
+        working-directory: website
+        run: python3 scripts/import_manual.py ../manual/1.15.0 . --omit dialog.ja.md dialog.ko.md
+      - name: Build
+        working-directory: website
+        env:
+          SITE_VERSION: 1.15.0
+          LATEST_VERSION: 1.15.0
+        run: |
+          start=$(date +%s)
+          npx astro build
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+      - name: Assemble and check
+        working-directory: website
+        run: |
+          scripts/assemble_version.sh 1.15.0 dist ../docs/1.15.0 "$RUNNER_TEMP/out"
+          python3 scripts/check_site.py "$RUNNER_TEMP/out/1.15.0" /native-toolkit/1.15.0/
+      - name: Attach to the draft release (never overwrite)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
+              --title "Docs site prototype (stage 0)" \
+              --notes "Test assets for the documentation site prototype. Not a product release; removed after stage 0."
+          fi
+          asset="$RUNNER_TEMP/out/site-1.15.0.tar.gz"
+          gh release upload "$RELEASE_TAG" "$asset"
+          sha=$(sha256sum "$asset" | cut -d' ' -f1)
+          size=$(stat -c %s "$asset")
+          {
+            echo "### site-1.15.0.tar.gz"
+            echo "- sha256: \`$sha\`"
+            echo "- bytes: $size"
+            echo "- astro build seconds: $BUILD_SECONDS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  gather:
+    if: contains(github.event.head_commit.message, '[deploy]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # gh release download from a draft release needs write access
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: website
+          sparse-checkout-cone-mode: true
+      - name: Gather the listed versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          start=$(date +%s)
+          python3 website/scripts/deploy_site.py website/versions.json "$RUNNER_TEMP/work" "$RUNNER_TEMP/site"
+          echo "gather seconds: $(( $(date +%s) - start ))" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: gather
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

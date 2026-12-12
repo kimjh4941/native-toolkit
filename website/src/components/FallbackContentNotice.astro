@@ -1,0 +1,15 @@
+---
+// Two notices (plan v3, 3.5): guides that are not translated yet, and spec pages that are English only.
+import ContentNotice from '@astrojs/starlight/components/ContentNotice.astro';
+
+const id = Astro.locals.starlightRoute.id;
+const englishOnly = /(^|\/)spec\//.test(id);
+const lang = Astro.locals.starlightRoute.lang;
+const labels: Record<string, string> = {
+	ja: 'このページは英語だけで提供しています（仕様のページは翻訳しません）。',
+	ko: '이 페이지는 영어로만 제공합니다(사양 페이지는 번역하지 않습니다).',
+};
+const label = englishOnly ? (labels[lang] ?? 'This page is provided in English only.') : Astro.locals.t('i18n.untranslatedContent');
+---
+
+<ContentNotice icon={englishOnly ? 'information' : 'warning'} label={label} />

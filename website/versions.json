@@ -1,0 +1,15 @@
+{
+  "comment": "Stage 0 prototype manifest (plan v3, 4.2 item 2). The deploy job reads only this file.",
+  "release_tag": "docs-proto",
+  "latest": "1.15.0",
+  "keep_on_site": 3,
+  "size_limit_mb": 700,
+  "versions": [
+    {
+      "version": "1.15.0",
+      "asset": "site-1.15.0.tar.gz",
+      "sha256": "PENDING"
+    }
+  ],
+  "before_website": ["1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]
+}
