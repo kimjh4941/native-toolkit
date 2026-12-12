@@ -1,0 +1,33 @@
+---
+title: "Windows"
+sidebar:
+  order: 1
+translation:
+  intro: "d598026a"
+---
+
+<!-- id: supported-platform-windows-x64-win-x64 src: 6b74cc3b -->
+## 対応プラットフォーム: Windows x64（win-x64）
+
+Windows ライブラリは、1 つの実装を 2 つの NuGet パッケージとして配布します。呼び出し方に合う方を入れてください。両方入れても構いません。
+
+| パッケージ | 対象 | 内容 |
+|---|---|---|
+| `NativeToolkit` | C++ から呼ぶ場合 | C++ API の公開ヘッダー（`NativeToolkit/`）と静的ライブラリ |
+| `NativeToolkit.CApi` | C から、また他の言語から呼ぶ場合 | C ABI の公開ヘッダー（`NativeToolkitC/`）、`NativeToolkitC.dll`、その import ライブラリ |
+
+`NativeToolkit` は MSVC v143、`/std:c++20`、DLL ランタイム（`/MD`、`/MDd`）、x64 で作った静的ライブラリです。これらの設定が異なるプロジェクトは LNK2038 でリンクに失敗します。`NativeToolkit.CApi` にはこの制約はありません。ヘッダーが C99 だけで書かれているためです。
+
+どちらも `Microsoft.WindowsAppSDK` を依存として宣言しており、NuGet が一緒に復元します。パッケージ識別子を持たないアプリでは、`Microsoft.WindowsAppRuntime.Bootstrap.dll` を実行ファイルの隣に置く必要もあります。
+
+1. `windows-native-toolkit-{{lib.windows}}.nupkg` と `windows-native-toolkit-capi-{{lib.windows}}.nupkg` を `C:\packages` にコピーします。
+2. Visual Studio 2022 を起動し、**ツール** → **オプション** → **NuGet パッケージ マネージャー** → **パッケージ ソース** を開きます。
+3. 右上の **+** を押し、次の内容を入力します。
+   - 名前: LocalPackages
+   - ソース: C:\packages  
+     入力後、**更新** ボタンを押して保存します。
+4. 対象のソリューションを開きます。
+5. **ソリューション エクスプローラー** でプロジェクトを右クリックし、**NuGet パッケージの管理** を選択します。
+6. 右上の **パッケージ ソース** を **LocalPackages** に切り替えます。
+7. 検索欄で **NativeToolkit** または **NativeToolkit.CApi** を検索し、**インストール** をクリックします。
+8. ライセンス確認が表示された場合は承諾し、インストール完了です。

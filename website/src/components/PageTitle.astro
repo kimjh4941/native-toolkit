@@ -1,0 +1,65 @@
+---
+// The page title, and under it a notice when a translated page is behind its English page (stage 1 design v2,
+// 3.2): sections changed in English after they were translated (each has a note under its heading, from
+// stale-notes.mjs), an intro that changed, and sections the translation does not have yet (listed here with a
+// link to the English section). Starlight renders PageTitle on translated pages too, which
+// FallbackContentNotice (shown only when there is no translation at all) is not.
+// The state is translation-status.json, written before every build by scripts/common/translation_status.py.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { Aside } from '@astrojs/starlight/components';
+import status from '../../translation-status.json';
+
+type PageState = {
+	english: string;
+	intro: string;
+	sections: Record<string, string>;
+	missing: { id: string; title: string }[];
+	stale: boolean;
+};
+const route = Astro.locals.starlightRoute;
+const file = route.entry.filePath?.replace(/^.*src\/content\/docs\//, '');
+const page = !route.isFallback && file ? (status.pages as Record<string, PageState>)[file] : undefined;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const englishUrl = page ? `${base}/${page.english.replace(/\.md$/, '').replace(/(^|\/)index$/, '')}/`.replace(/\/+$/, '/') : '';
+const changed = page ? Object.values(page.sections).some((v) => v === 'stale') : false;
+const text: Record<string, Record<string, string>> = {
+	ja: {
+		changed: 'このページの英語は、訳した後に更新されています。印の付いた節は英語の節も見てください。',
+		intro: 'ページの冒頭の英語が、訳した後に更新されています。',
+		missing: '次の節はまだ訳していません。英語で読めます:',
+		english: '英語のページ',
+	},
+	ko: {
+		changed: '이 페이지의 영어 원문은 번역한 뒤에 바뀌었습니다. 표시된 절은 영어 절도 확인하세요.',
+		intro: '페이지 첫머리의 영어 원문이 번역한 뒤에 바뀌었습니다.',
+		missing: '다음 절은 아직 번역하지 않았습니다. 영어로 읽을 수 있습니다:',
+		english: '영어 페이지',
+	},
+};
+const t = text[route.lang];
+---
+
+<Default />
+{
+	page?.stale && t && (
+		<Aside type="caution">
+			{changed && <p>{t.changed}</p>}
+			{page.intro !== 'ok' && <p>{t.intro}</p>}
+			{page.missing.length > 0 && (
+				<>
+					<p>{t.missing}</p>
+					<ul>
+						{page.missing.map((s) => (
+							<li>
+								<a href={`${englishUrl}#${s.id}`} lang="en">{s.title}</a>
+							</li>
+						))}
+					</ul>
+				</>
+			)}
+			<p>
+				<a href={englishUrl} lang="en">{t.english}</a>
+			</p>
+		</Aside>
+	)
+}

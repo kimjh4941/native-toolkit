@@ -1,0 +1,47 @@
+spec_page	under	guide_page	guide_id	source_section
+spec/clipboard	android	guide/android/clipboard	threads-and-callbacks	clipboard.md / Android / AndroidClipboardManager / Threads and callbacks
+spec/clipboard	android	guide/android/clipboard	error-values	clipboard.md / Android / C ABI / Error values
+spec/clipboard	ios	guide/ios/clipboard	threading	clipboard.md / iOS / IosClipboardManager / Threading
+spec/clipboard	ios	guide/ios/clipboard	defaults	clipboard.md / iOS / IosClipboardManager / Defaults
+spec/clipboard	ios	guide/ios/clipboard	named-and-unique-pasteboards-are-not-a-persistent-store	clipboard.md / iOS / Scope / Named and unique pasteboards are not a persistent store
+spec/clipboard	ios	guide/ios/clipboard	append-does-not-carry-privacy-options	clipboard.md / iOS / Append / append does not carry privacy options
+spec/clipboard	ios	guide/ios/clipboard	privacy-prompts-and-notifications	clipboard.md / iOS / Read / Inspect / Privacy: prompts and notifications
+spec/clipboard	ios	guide/ios/clipboard	detection-has-no-cancellation-token	clipboard.md / iOS / Detect / Detection has no cancellation token
+spec/clipboard	ios	guide/ios/clipboard	error-values	clipboard.md / iOS / C ABI / Error values
+spec/clipboard	macos	guide/macos/clipboard	threading	clipboard.md / macOS / MacClipboardManager / Threading
+spec/clipboard	macos	guide/macos/clipboard	defaults	clipboard.md / macOS / MacClipboardManager / Defaults
+spec/clipboard	macos	guide/macos/clipboard	privacy-what-macos-may-ask	clipboard.md / macOS / MacClipboardManager / Privacy: what macOS may ask
+spec/clipboard	macos	guide/macos/clipboard	error-values	clipboard.md / macOS / C ABI / Error values
+spec/clipboard	windows	guide/windows/clipboard	the-owner-sta-thread	clipboard.md / Windows / Setup / The owner STA thread
+spec/clipboard	windows	guide/windows/clipboard	synchronous-and-asynchronous-operations	clipboard.md / Windows / Setup / Synchronous and asynchronous operations
+spec/notification	android	guide/android/notification	notification-errors	notification.md / Android / C ABI / Notification errors
+spec/notification	ios	guide/ios/notification	other-notifications-and-the-previous-delegate	notification.md / iOS / Notification Events / Other Notifications and the Previous Delegate
+spec/notification	ios	guide/ios/notification	error-cases	notification.md / iOS / Errors and async Forms / Error Cases
+spec/notification	ios	guide/ios/notification	error-values-and-the-swift-api	notification.md / iOS / C ABI / Error values and the Swift API
+spec/notification	windows	guide/windows/notification	error-codes	notification.md / Windows / Error Codes
+spec/notification	macos	guide/macos/notification	error-cases	notification.md / macOS / Errors and async Forms / Error Cases
+spec/notification	macos	guide/macos/notification	error-values-and-the-swift-api	notification.md / macOS / C ABI / Error values and the Swift API
+spec/share	android	guide/android/share	threads-and-events	share.md / Android / Setup / Threads and events
+spec/share	android	guide/android/share	error-values	share.md / Android / C ABI / Error values
+spec/share	ios	guide/ios/share	threads-and-presenting	share.md / iOS / Setup / Threads and presenting
+spec/share	ios	guide/ios/share	one-share-sheet-at-a-time	share.md / iOS / C ABI / One share sheet at a time
+spec/share	ios	guide/ios/share	error-values	share.md / iOS / C ABI / Error values
+spec/share	macos	guide/macos/share	threads-and-presenting	share.md / macOS / Setup / Threads and presenting
+spec/share	macos	guide/macos/share	one-share-at-a-time	share.md / macOS / C ABI / One share at a time
+spec/share	macos	guide/macos/share	error-values	share.md / macOS / C ABI / Error values
+spec/clipboard	macos	guide/macos/clipboard	append-keeps-the-privacy-of-what-it-appends-to	clipboard.md / macOS / Append / Append keeps the privacy of what it appends to  (stays in the guide: it refers to the measurement pairing in Copy Options above)
+spec/clipboard	windows	guide/windows/clipboard	setup-write-options	clipboard.md / Windows / Setup / Write options  (stays in the guide: the options of the Copy steps; whether it is a contract is for stage 4)
+spec/clipboard	android	guide/android/clipboard	error-handling	clipboard.md / Android / Error Handling  (stays in the guide: the error table comes with a code example)
+spec/clipboard	ios	guide/ios/clipboard	error-handling	clipboard.md / iOS / Error Handling  (stays in the guide: the error table comes with a code example)
+spec/clipboard	macos	guide/macos/clipboard	error-handling	clipboard.md / macOS / Error Handling  (stays in the guide: the error table comes with a code example, and its notes (About 1514 and 1515, ...) stay with it)
+spec/clipboard	windows	guide/windows/clipboard	error-handling	clipboard.md / Windows / Error Handling  (stays in the guide: the error table comes with a code example)
+spec/dialog	windows	guide/windows/dialog	nativetoolkitdialog	dialog.md / Windows / NativeToolkit::Dialog  (stays in the guide: its own part is a contract (modal, Result, Canceled), but the examples are under it)
+spec/dialog	ios	guide/ios/dialog	one-request-one-result	dialog.md / iOS / IosDialogManager / One request, one result  (stays in the guide: comes with code and an image)
+spec/dialog	macos	guide/macos/dialog	showqueueddialogs-one-request-one-result	dialog.md / macOS / MacDialogManager / ShowQueuedDialogs - One request, one result  (stays in the guide: comes with code)
+spec/dialog	android	guide/android/dialog	canceling-a-dialog	dialog.md / Android / AndroidDialogManager / Canceling a dialog  (stays in the guide: comes with code)
+spec/dialog	ios	guide/ios/dialog	canceling-a-dialog	dialog.md / iOS / IosDialogManager / Canceling a dialog  (stays in the guide: comes with code and an image)
+spec/dialog	macos	guide/macos/dialog	showdialogthencancel-canceling-a-dialog	dialog.md / macOS / MacDialogManager / ShowDialogThenCancel - Canceling a dialog  (stays in the guide: comes with code)
+spec/notification	android	guide/android/notification	permissions-and-components	notification.md / Android / Setup / Permissions and Components  (stays in the guide: setup text; the permission list itself is in the Android setup page)
+spec/share	android	guide/android/share	error-handling	share.md / Android / Error Handling  (stays in the guide: the error table comes with a code example)
+spec/share	ios	guide/ios/share	error-handling	share.md / iOS / Error Handling  (stays in the guide: the error table comes with a code example)
+spec/share	macos	guide/macos/share	error-handling	share.md / macOS / Error Handling  (stays in the guide: the error table comes with a code example)

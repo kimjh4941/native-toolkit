@@ -66,7 +66,10 @@ def page_os(page: str) -> str | None:
 
 
 def main() -> int:
-    routes_path, dst = Path(sys.argv[1]), Path(sys.argv[2])
+    return run(Path(sys.argv[1]), Path(sys.argv[2]))
+
+
+def run(routes_path: Path, dst: Path, quiet: bool = False) -> int:
     dst.mkdir(parents=True, exist_ok=True)
     cfg = tomllib.loads(routes_path.read_text(encoding="utf-8"))
     root = Path(__file__).resolve().parents[6]
@@ -345,13 +348,14 @@ def main() -> int:
     (dst / "links.tsv").write_text("\n".join(link_rows) + "\n", encoding="utf-8")
     (dst / "markers.tsv").write_text("\n".join(marker_rows) + "\n", encoding="utf-8")
 
-    print(f"spec mode: {mode}")
-    print("English units (not blank) by destination:")
-    for to, n in sorted(counts.items()):
-        print(f"  {to}\t{n}")
-    print("ja/ko units merged into the English spec:", dict(lost))
-    print("links in placed units (3 languages):", dict(links))
-    print("spec-todo markers:", len(marker_rows) - 1)
+    if not quiet:
+        print(f"spec mode: {mode}")
+        print("English units (not blank) by destination:")
+        for to, n in sorted(counts.items()):
+            print(f"  {to}\t{n}")
+        print("ja/ko units merged into the English spec:", dict(lost))
+        print("links in placed units (3 languages):", dict(links))
+        print("spec-todo markers:", len(marker_rows) - 1)
     for e in errors:
         print("ERROR", e)
     return 1 if errors else 0

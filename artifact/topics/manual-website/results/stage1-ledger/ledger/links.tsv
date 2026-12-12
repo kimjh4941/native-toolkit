@@ -1,0 +1,493 @@
+unit	line	link	new_page	new_id
+index.md#50	54	#migrating-the-macos-library-to-200	guide/macos/migrate-2-0	
+index.md#54	58	#migrating-the-ios-library-to-200	guide/ios/migrate-2-0	
+index.md#58	62	#migrating-the-android-library-to-200	guide/android/migrate-2-0	
+index.md#76	109	#c-abi	guide/android/index	c-abi
+index.md#85	149	#c-abi-1	guide/ios/index	c-abi
+index.md#101	214	#c-abi-2	guide/macos/index	c-abi
+index.md#280	490	notification.md	guide/ios/notification	
+index.md#389	602	#code-signing-and-library-validation	guide/macos/index	code-signing-and-library-validation
+index.md#410	623	dialog.md#macdialogmanager	guide/macos/dialog	macdialogmanager
+index.md#419	632	notification.md#installing-the-delegate-1	guide/macos/notification	installing-the-delegate
+index.md#429	642	clipboard.md#privacy-what-macos-may-ask	guide/macos/clipboard	privacy-what-macos-may-ask
+index.md#458	671	#notification-delegate-1	guide/macos/index	notification-delegate
+index.md#476	689	#code-signing-and-library-validation	guide/macos/index	code-signing-and-library-validation
+index.md#478	691	#c-abi-2	guide/macos/index	c-abi
+clipboard.md#35	242	index.md#migrating-the-android-library-to-200	guide/android/migrate-2-0	
+clipboard.md#43	258	#error-handling	guide/android/clipboard	error-handling
+clipboard.md#70	299	index.md#library-integration	guide/android/index	
+clipboard.md#78	307	index.md#library-integration	guide/android/index	
+clipboard.md#80	309	#copy-uri	guide/android/clipboard	copy-uri
+clipboard.md#86	315	#copy---sensitive	guide/android/clipboard	copy-sensitive
+clipboard.md#242	597	index.md#c-abi	guide/android/index	c-abi
+clipboard.md#330	859	#cancel-one-load-requestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.md#330	859	index.md#migrating-the-ios-library-to-200	guide/ios/migrate-2-0	
+clipboard.md#348	881	#read	guide/ios/clipboard	read
+clipboard.md#590	1318	#load-async	guide/ios/clipboard	load-async
+clipboard.md#590	1318	#cancel-one-load-requestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.md#609	1355	#paste-control	guide/ios/clipboard	paste-control
+clipboard.md#635	1391	#privacy-prompts-and-notifications	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.md#684	1489	#cancel-one-load-requestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.md#694	1504	#number-and-probablewebsearch-classify-the-whole-clipboard	guide/ios/clipboard	number-and-probablewebsearch-classify-the-whole-clipboard
+clipboard.md#706	1526	#privacy-prompts-and-notifications	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.md#883	1844	#privacy-prompts-and-notifications	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.md#918	2076	#read	guide/ios/clipboard	read
+clipboard.md#918	2076	#loading-and-cancelling	guide/ios/clipboard	loading-and-cancelling
+clipboard.md#1031	2399	index.md#migrating-the-macos-library-to-200	guide/macos/migrate-2-0	
+clipboard.md#1042	2410	#c-abi-2	guide/macos/clipboard	c-abi
+clipboard.md#1043	2411	#several-receivers-changes	guide/macos/clipboard	several-receivers-changes
+clipboard.md#1044	2412	#cancel-a-detection-requestbox	guide/macos/clipboard	cancel-a-detection-requestbox
+clipboard.md#1079	2471	#scope-1	guide/macos/clipboard	scope
+clipboard.md#1087	2485	#paste-control-1	guide/macos/clipboard	paste-control
+clipboard.md#1108	2506	#detect-metadata	guide/macos/clipboard	detect-metadata
+clipboard.md#1121	2519	index.md#supported-platform-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+clipboard.md#1192	2677	#paste-control-1	guide/macos/clipboard	paste-control
+clipboard.md#1382	3067	#copy-partial-paste-content	guide/macos/clipboard	copy-partial-paste-content
+clipboard.md#1447	3157	#privacy-what-macos-may-ask	guide/macos/clipboard	privacy-what-macos-may-ask
+clipboard.md#1452	3162	index.md#supported-platform-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+clipboard.md#1452	3162	index.md#c-abi-2	guide/macos/index	c-abi
+clipboard.md#1488	3416	#privacy-what-macos-may-ask	guide/macos/clipboard	privacy-what-macos-may-ask
+dialog.md#32	86	index.md#migrating-the-android-library-to-200	guide/android/migrate-2-0	
+dialog.md#136	453	index.md#c-abi	guide/android/index	c-abi
+dialog.md#208	759	index.md#migrating-the-ios-library-to-200	guide/ios/migrate-2-0	
+dialog.md#227	784	#choosing-the-view-controller	guide/ios/dialog	choosing-the-view-controller
+dialog.md#355	1178	index.md#supported-platform-ios-device-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+dialog.md#355	1178	index.md#c-abi-1	guide/ios/index	c-abi
+dialog.md#523	1801	index.md#migrating-the-macos-library-to-200	guide/macos/migrate-2-0	
+dialog.md#523	1801	#showdialog---basic-dialog	guide/macos/dialog	showdialog-basic-dialog
+dialog.md#549	1835	#presenter---what-is-checked-before-showing	guide/macos/dialog	presenter-what-is-checked-before-showing
+dialog.md#623	2072	#showdialogthencancel---canceling-a-dialog	guide/macos/dialog	showdialogthencancel-canceling-a-dialog
+dialog.md#642	2143	#showdialog---basic-dialog	guide/macos/dialog	showdialog-basic-dialog
+dialog.md#696	2290	index.md#supported-platform-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+dialog.md#696	2290	index.md#c-abi-2	guide/macos/index	c-abi
+dialog.md#708	2302	#macdialogmanager	guide/macos/dialog	macdialogmanager
+notification.md#31	179	#c-abi	guide/android/notification	c-abi
+notification.md#31	179	#changes-from-1x	guide/android/notification	changes-from-1x
+notification.md#31	179	index.md#migrating-the-android-library-to-200	guide/android/migrate-2-0	
+notification.md#53	201	#interaction	guide/android/notification	interaction
+notification.md#55	203	#schedules-saved-by-1x	guide/android/notification	schedules-saved-by-1x
+notification.md#62	210	index.md#option-a-the-maven-repository-recommended	guide/android/index	option-a-the-maven-repository-recommended
+notification.md#71	219	index.md#permissions-and-components-added-to-your-app	guide/android/index	permissions-and-components-added-to-your-app
+notification.md#108	309	#initialization	guide/android/notification	initialization
+notification.md#158	407	#platform-options	guide/android/notification	platform-options
+notification.md#233	649	#call-style-fgs-call-notifications	guide/android/notification	call-style-fgs-call-notifications
+notification.md#245	661	#fullscreenintent-full-screen-display	guide/android/notification	fullscreenintent-full-screen-display
+notification.md#249	665	#custom-view-styles	guide/android/notification	custom-view-styles
+notification.md#255	693	#interaction	guide/android/notification	interaction
+notification.md#283	778	#media	guide/android/notification	media
+notification.md#441	1226	index.md#c-abi	guide/android/index	c-abi
+notification.md#443	1228	index.md#c-abi	guide/android/index	c-abi
+notification.md#542	1671	#c-abi-1	guide/ios/notification	c-abi
+notification.md#542	1671	#changes-from-1x-1	guide/ios/notification	changes-from-1x
+notification.md#542	1671	index.md#migrating-the-ios-library-to-200	guide/ios/migrate-2-0	
+notification.md#547	1676	#setup-1	guide/ios/notification	setup
+notification.md#551	1680	#c-abi-1	guide/ios/notification	c-abi
+notification.md#563	1694	#other-notifications-and-the-previous-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.md#564	1695	#notification-events	guide/ios/notification	notification-events
+notification.md#566	1697	#userinfo-checks	guide/ios/notification	userinfo-checks
+notification.md#567	1698	#error-cases	guide/ios/notification	error-cases
+notification.md#571	1702	index.md#migrating-the-ios-library-to-200	guide/ios/migrate-2-0	
+notification.md#586	1717	#other-notifications-and-the-previous-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.md#596	1758	#permission-and-settings-from-the-foreground	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.md#616	1815	#permission-and-settings-from-the-foreground	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.md#691	2030	#show-notification	guide/ios/notification	show-notification
+notification.md#725	2119	#listening-at-launch	guide/ios/notification	listening-at-launch
+notification.md#745	2147	#listening-at-launch	guide/ios/notification	listening-at-launch
+notification.md#833	2301	index.md#supported-platform-ios-device-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+notification.md#833	2301	index.md#c-abi-1	guide/ios/index	c-abi
+notification.md#834	2302	#installing-the-delegate	guide/ios/notification	installing-the-delegate
+notification.md#834	2302	#other-notifications-and-the-previous-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.md#841	2309	#permission-and-settings-from-the-foreground	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.md#1176	3409	#c-abi-3	guide/macos/notification	c-abi
+notification.md#1177	3410	#changes-from-1x-2	guide/macos/notification	changes-from-1x
+notification.md#1177	3410	index.md#migrating-the-macos-library-to-200	guide/macos/migrate-2-0	
+notification.md#1182	3415	#setup-3	guide/macos/notification	setup
+notification.md#1186	3419	#c-abi-3	guide/macos/notification	c-abi
+notification.md#1196	3429	#other-notifications-and-the-previous-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+notification.md#1197	3430	#notification-events-1	guide/macos/notification	notification-events
+notification.md#1202	3435	#error-cases-1	guide/macos/notification	error-cases
+notification.md#1203	3436	#permission-request-forms	guide/macos/notification	permission-request-forms
+notification.md#1206	3439	index.md#migrating-the-macos-library-to-200	guide/macos/migrate-2-0	
+notification.md#1219	3452	#launch-response-1	guide/macos/notification	launch-response
+notification.md#1222	3455	#other-notifications-and-the-previous-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+notification.md#1274	3598	#permission-request-forms	guide/macos/notification	permission-request-forms
+notification.md#1421	3905	#listening-at-launch-1	guide/macos/notification	listening-at-launch
+notification.md#1474	4018	#show-notification-2	guide/macos/notification	show-notification
+notification.md#1488	4032	index.md#supported-platform-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+notification.md#1488	4032	index.md#c-abi-2	guide/macos/index	c-abi
+notification.md#1489	4033	#installing-the-delegate-1	guide/macos/notification	installing-the-delegate
+notification.md#1489	4033	#other-notifications-and-the-previous-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+share.md#33	127	index.md#migrating-the-android-library-to-200	guide/android/migrate-2-0	
+share.md#35	129	#c-abi	guide/android/share	c-abi
+share.md#75	186	index.md#library-integration	guide/android/index	
+share.md#89	200	index.md#migrating-the-android-library-to-200	guide/android/migrate-2-0	
+share.md#98	209	index.md#initialization	guide/android/index	initialization
+share.md#118	247	#fileprovider	guide/android/share	fileprovider
+share.md#130	276	#chooser-action-events	guide/android/share	chooser-action-events
+share.md#166	374	#fileprovider	guide/android/share	fileprovider
+share.md#236	510	#selection-event	guide/android/share	selection-event
+share.md#252	559	#selection-event	guide/android/share	selection-event
+share.md#298	671	#fileprovider	guide/android/share	fileprovider
+share.md#334	741	index.md#c-abi	guide/android/index	c-abi
+share.md#342	763	#fileprovider	guide/android/share	fileprovider
+share.md#359	920	#direct-share-target	guide/android/share	direct-share-target
+share.md#413	974	index.md#migrating-the-ios-library-to-200	guide/ios/migrate-2-0	
+share.md#413	974	#error-handling-1	guide/ios/share	error-handling
+share.md#413	974	#presenter-and-result	guide/ios/share	presenter-and-result
+share.md#413	974	#two-shares-in-one-turn	guide/ios/share	two-shares-in-one-turn
+share.md#415	976	#c-abi-1	guide/ios/share	c-abi
+share.md#438	1003	#error-handling-1	guide/ios/share	error-handling
+share.md#439	1004	#presenter-and-result	guide/ios/share	presenter-and-result
+share.md#461	1030	#presenter-and-result	guide/ios/share	presenter-and-result
+share.md#462	1031	#two-shares-in-one-turn	guide/ios/share	two-shares-in-one-turn
+share.md#578	1305	#two-shares-in-one-turn	guide/ios/share	two-shares-in-one-turn
+share.md#633	1437	#threads-and-presenting	guide/ios/share	threads-and-presenting
+share.md#644	1460	index.md#supported-platform-ios-device-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+share.md#644	1460	index.md#c-abi-1	guide/ios/index	c-abi
+share.md#669	1579	#two-shares-in-one-turn	guide/ios/share	two-shares-in-one-turn
+share.md#722	1632	index.md#migrating-the-macos-library-to-200	guide/macos/migrate-2-0	
+share.md#722	1632	#error-handling-2	guide/macos/share	error-handling
+share.md#722	1632	#share-after-a-dialog	guide/macos/share	share-after-a-dialog
+share.md#722	1632	#threads-and-presenting-1	guide/macos/share	threads-and-presenting
+share.md#724	1639	#c-abi-2	guide/macos/share	c-abi
+share.md#755	1677	#error-handling-2	guide/macos/share	error-handling
+share.md#756	1678	#choosing-the-window	guide/macos/share	choosing-the-window
+share.md#757	1679	#share-anchored-to-a-view	guide/macos/share	share-anchored-to-a-view
+share.md#767	1691	index.md#supported-platform-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+share.md#780	1706	#two-shares-at-once	guide/macos/share	two-shares-at-once
+share.md#781	1707	#share-after-a-dialog	guide/macos/share	share-after-a-dialog
+share.md#854	1873	#direct-service	guide/macos/share	direct-service
+share.md#953	2084	dialog.md	guide/macos/dialog	
+share.md#967	2108	index.md#supported-platform-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+share.md#967	2108	index.md#c-abi-2	guide/macos/index	c-abi
+share.md#989	2222	#share-excluding-services	guide/macos/share	share-excluding-services
+share.md#999	2270	#two-shares-at-once	guide/macos/share	two-shares-at-once
+share.md#999	2270	#share-after-a-dialog	guide/macos/share	share-after-a-dialog
+index.ja.md#50	54	#macos-ライブラリを-200-へ移行する	guide/macos/migrate-2-0	
+index.ja.md#54	58	#ios-ライブラリを-200-へ移行する	guide/ios/migrate-2-0	
+index.ja.md#58	62	#android-ライブラリを-200-へ移行する	guide/android/migrate-2-0	
+index.ja.md#76	109	#c-abi	guide/android/index	c-abi
+index.ja.md#85	149	#c-abi-1	guide/ios/index	c-abi
+index.ja.md#101	214	#c-abi-2	guide/macos/index	c-abi
+index.ja.md#280	490	notification.ja.md	guide/ios/notification	
+index.ja.md#389	602	#コード署名と-library-validation	guide/macos/index	code-signing-and-library-validation
+index.ja.md#410	623	dialog.ja.md#macdialogmanager	guide/macos/dialog	macdialogmanager
+index.ja.md#419	632	notification.ja.md#delegate-のインストール-1	guide/macos/notification	installing-the-delegate
+index.ja.md#429	642	clipboard.ja.md#プライバシー-macos-が確認すること	guide/macos/clipboard	privacy-what-macos-may-ask
+index.ja.md#458	671	#通知の-delegate-1	guide/macos/index	notification-delegate
+index.ja.md#476	689	#コード署名と-library-validation	guide/macos/index	code-signing-and-library-validation
+index.ja.md#478	691	#c-abi-2	guide/macos/index	c-abi
+index.ko.md#50	54	#macos-라이브러리를-200으로-마이그레이션	guide/macos/migrate-2-0	
+index.ko.md#54	58	#ios-라이브러리를-200으로-마이그레이션	guide/ios/migrate-2-0	
+index.ko.md#58	62	#android-라이브러리를-200으로-마이그레이션	guide/android/migrate-2-0	
+index.ko.md#76	109	#c-abi	guide/android/index	c-abi
+index.ko.md#85	149	#c-abi-1	guide/ios/index	c-abi
+index.ko.md#101	214	#c-abi-2	guide/macos/index	c-abi
+index.ko.md#280	490	notification.ko.md	guide/ios/notification	
+index.ko.md#389	602	#코드-서명과-library-validation	guide/macos/index	code-signing-and-library-validation
+index.ko.md#410	623	dialog.ko.md#macdialogmanager	guide/macos/dialog	macdialogmanager
+index.ko.md#419	632	notification.ko.md#delegate-설치-1	guide/macos/notification	installing-the-delegate
+index.ko.md#429	642	clipboard.ko.md#개인정보-보호-macos가-묻는-것	guide/macos/clipboard	privacy-what-macos-may-ask
+index.ko.md#458	671	#알림-delegate-1	guide/macos/index	notification-delegate
+index.ko.md#476	689	#코드-서명과-library-validation	guide/macos/index	code-signing-and-library-validation
+index.ko.md#478	691	#c-abi-2	guide/macos/index	c-abi
+clipboard.ja.md#36	243	index.ja.md#android-ライブラリを-200-へ移行する	guide/android/migrate-2-0	
+clipboard.ja.md#44	259	#エラー処理	guide/android/clipboard	error-handling
+clipboard.ja.md#71	300	index.ja.md#ライブラリ組み込み方法	guide/android/index	
+clipboard.ja.md#79	308	index.ja.md#ライブラリ組み込み方法	guide/android/index	
+clipboard.ja.md#81	310	#uri-をコピー	guide/android/clipboard	copy-uri
+clipboard.ja.md#87	316	#コピー---機微情報	guide/android/clipboard	copy-sensitive
+clipboard.ja.md#243	598	index.ja.md#c-abi	guide/android/index	c-abi
+clipboard.ja.md#331	860	#1-件のロードをキャンセルrequestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.ja.md#331	860	index.ja.md#ios-ライブラリを-200-へ移行する	guide/ios/migrate-2-0	
+clipboard.ja.md#349	882	#読み取り	guide/ios/clipboard	read
+clipboard.ja.md#591	1319	#非同期ロード	guide/ios/clipboard	load-async
+clipboard.ja.md#591	1319	#1-件のロードをキャンセルrequestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.ja.md#610	1356	#ペーストコントロール	guide/ios/clipboard	paste-control
+clipboard.ja.md#636	1392	#プライバシー-確認ダイアログと通知	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.ja.md#685	1490	#1-件のロードをキャンセルrequestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.ja.md#695	1505	#number-と-probablewebsearch-はクリップボード全体を分類します	guide/ios/clipboard	number-and-probablewebsearch-classify-the-whole-clipboard
+clipboard.ja.md#707	1527	#プライバシー-確認ダイアログと通知	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.ja.md#884	1845	#プライバシー-確認ダイアログと通知	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.ja.md#919	2077	#読み取り	guide/ios/clipboard	read
+clipboard.ja.md#919	2077	#ロードとキャンセル	guide/ios/clipboard	loading-and-cancelling
+clipboard.ja.md#1032	2400	index.ja.md#macos-ライブラリを-200-へ移行する	guide/macos/migrate-2-0	
+clipboard.ja.md#1043	2411	#c-abi-2	guide/macos/clipboard	c-abi
+clipboard.ja.md#1044	2412	#複数の受け手changes	guide/macos/clipboard	several-receivers-changes
+clipboard.ja.md#1045	2413	#検出のキャンセルrequestbox	guide/macos/clipboard	cancel-a-detection-requestbox
+clipboard.ja.md#1080	2472	#スコープ-1	guide/macos/clipboard	scope
+clipboard.ja.md#1088	2486	#ペーストコントロール-1	guide/macos/clipboard	paste-control
+clipboard.ja.md#1109	2507	#メタデータの検出	guide/macos/clipboard	detect-metadata
+clipboard.ja.md#1122	2520	index.ja.md#対応プラットフォーム-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+clipboard.ja.md#1193	2678	#ペーストコントロール-1	guide/macos/clipboard	paste-control
+clipboard.ja.md#1383	3068	#一部だけ貼り付けられる内容のコピー	guide/macos/clipboard	copy-partial-paste-content
+clipboard.ja.md#1448	3158	#プライバシー-macos-が確認すること	guide/macos/clipboard	privacy-what-macos-may-ask
+clipboard.ja.md#1453	3163	index.ja.md#対応プラットフォーム-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+clipboard.ja.md#1453	3163	index.ja.md#c-abi-2	guide/macos/index	c-abi
+clipboard.ja.md#1489	3417	#プライバシー-macos-が確認すること	guide/macos/clipboard	privacy-what-macos-may-ask
+clipboard.ko.md#35	242	index.ko.md#android-라이브러리를-200으로-마이그레이션	guide/android/migrate-2-0	
+clipboard.ko.md#43	258	#에러-처리	guide/android/clipboard	error-handling
+clipboard.ko.md#70	299	index.ko.md#라이브러리-통합-방법	guide/android/index	
+clipboard.ko.md#78	307	index.ko.md#라이브러리-통합-방법	guide/android/index	
+clipboard.ko.md#80	309	#uri-복사	guide/android/clipboard	copy-uri
+clipboard.ko.md#86	315	#복사---민감-정보	guide/android/clipboard	copy-sensitive
+clipboard.ko.md#242	597	index.ko.md#c-abi	guide/android/index	c-abi
+clipboard.ko.md#330	859	#로드-하나-취소requestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.ko.md#330	859	index.ko.md#ios-라이브러리를-200으로-마이그레이션	guide/ios/migrate-2-0	
+clipboard.ko.md#348	881	#읽기	guide/ios/clipboard	read
+clipboard.ko.md#590	1318	#비동기-로드	guide/ios/clipboard	load-async
+clipboard.ko.md#590	1318	#로드-하나-취소requestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.ko.md#609	1355	#붙여넣기-컨트롤	guide/ios/clipboard	paste-control
+clipboard.ko.md#635	1391	#개인정보-권한-요청과-접근-알림	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.ko.md#684	1489	#로드-하나-취소requestbox	guide/ios/clipboard	cancel-one-load-requestbox
+clipboard.ko.md#694	1504	#number와-probablewebsearch는-클립보드-전체를-분류합니다	guide/ios/clipboard	number-and-probablewebsearch-classify-the-whole-clipboard
+clipboard.ko.md#706	1526	#개인정보-권한-요청과-접근-알림	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.ko.md#883	1844	#개인정보-권한-요청과-접근-알림	guide/ios/clipboard	privacy-prompts-and-notifications
+clipboard.ko.md#918	2076	#읽기	guide/ios/clipboard	read
+clipboard.ko.md#918	2076	#로드와-취소	guide/ios/clipboard	loading-and-cancelling
+clipboard.ko.md#1031	2399	index.ko.md#macos-라이브러리를-200으로-마이그레이션	guide/macos/migrate-2-0	
+clipboard.ko.md#1042	2410	#c-abi-2	guide/macos/clipboard	c-abi
+clipboard.ko.md#1043	2411	#여러-수신자changes	guide/macos/clipboard	several-receivers-changes
+clipboard.ko.md#1044	2412	#감지-하나-취소requestbox	guide/macos/clipboard	cancel-a-detection-requestbox
+clipboard.ko.md#1079	2471	#스코프-1	guide/macos/clipboard	scope
+clipboard.ko.md#1087	2485	#붙여넣기-컨트롤-1	guide/macos/clipboard	paste-control
+clipboard.ko.md#1108	2506	#메타데이터-감지	guide/macos/clipboard	detect-metadata
+clipboard.ko.md#1121	2519	index.ko.md#지원-플랫폼-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+clipboard.ko.md#1192	2677	#붙여넣기-컨트롤-1	guide/macos/clipboard	paste-control
+clipboard.ko.md#1382	3067	#부분-붙여넣기-콘텐츠-복사	guide/macos/clipboard	copy-partial-paste-content
+clipboard.ko.md#1447	3157	#개인정보-보호-macos가-묻는-것	guide/macos/clipboard	privacy-what-macos-may-ask
+clipboard.ko.md#1452	3162	index.ko.md#지원-플랫폼-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+clipboard.ko.md#1452	3162	index.ko.md#c-abi-2	guide/macos/index	c-abi
+clipboard.ko.md#1488	3416	#개인정보-보호-macos가-묻는-것	guide/macos/clipboard	privacy-what-macos-may-ask
+dialog.ja.md#32	86	index.ja.md#android-ライブラリを-200-へ移行する	guide/android/migrate-2-0	
+dialog.ja.md#136	453	index.ja.md#c-abi	guide/android/index	c-abi
+dialog.ja.md#208	759	index.ja.md#ios-ライブラリを-200-へ移行する	guide/ios/migrate-2-0	
+dialog.ja.md#227	784	#表示元のビューコントローラーを選ぶ	guide/ios/dialog	choosing-the-view-controller
+dialog.ja.md#355	1178	index.ja.md#対応プラットフォーム-ios実機-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+dialog.ja.md#355	1178	index.ja.md#c-abi-1	guide/ios/index	c-abi
+dialog.ja.md#520	1798	index.ja.md#macos-ライブラリを-200-へ移行する	guide/macos/migrate-2-0	
+dialog.ja.md#520	1798	#showdialog---基本ダイアログ	guide/macos/dialog	showdialog-basic-dialog
+dialog.ja.md#546	1832	#presenter---表示の前に確認すること	guide/macos/dialog	presenter-what-is-checked-before-showing
+dialog.ja.md#620	2069	#showdialogthencancel---ダイアログをキャンセルする	guide/macos/dialog	showdialogthencancel-canceling-a-dialog
+dialog.ja.md#639	2140	#showdialog---基本ダイアログ	guide/macos/dialog	showdialog-basic-dialog
+dialog.ja.md#693	2287	index.ja.md#対応プラットフォーム-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+dialog.ja.md#693	2287	index.ja.md#c-abi-2	guide/macos/index	c-abi
+dialog.ja.md#705	2299	#macdialogmanager	guide/macos/dialog	macdialogmanager
+dialog.ko.md#32	86	index.ko.md#android-라이브러리를-200으로-마이그레이션	guide/android/migrate-2-0	
+dialog.ko.md#136	453	index.ko.md#c-abi	guide/android/index	c-abi
+dialog.ko.md#208	759	index.ko.md#ios-라이브러리를-200으로-마이그레이션	guide/ios/migrate-2-0	
+dialog.ko.md#227	784	#표시할-뷰-컨트롤러-선택	guide/ios/dialog	choosing-the-view-controller
+dialog.ko.md#355	1178	index.ko.md#지원-플랫폼-ios실기기-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+dialog.ko.md#355	1178	index.ko.md#c-abi-1	guide/ios/index	c-abi
+dialog.ko.md#520	1798	index.ko.md#macos-라이브러리를-200으로-마이그레이션	guide/macos/migrate-2-0	
+dialog.ko.md#520	1798	#showdialog---기본-다이얼로그	guide/macos/dialog	showdialog-basic-dialog
+dialog.ko.md#546	1832	#presenter---표시하기-전에-확인하는-것	guide/macos/dialog	presenter-what-is-checked-before-showing
+dialog.ko.md#620	2069	#showdialogthencancel---다이얼로그-취소	guide/macos/dialog	showdialogthencancel-canceling-a-dialog
+dialog.ko.md#639	2140	#showdialog---기본-다이얼로그	guide/macos/dialog	showdialog-basic-dialog
+dialog.ko.md#693	2287	index.ko.md#지원-플랫폼-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+dialog.ko.md#693	2287	index.ko.md#c-abi-2	guide/macos/index	c-abi
+dialog.ko.md#705	2299	#macdialogmanager	guide/macos/dialog	macdialogmanager
+notification.ja.md#30	178	#c-abi	guide/android/notification	c-abi
+notification.ja.md#30	178	#1x-からの変更点	guide/android/notification	changes-from-1x
+notification.ja.md#30	178	index.ja.md#android-ライブラリを-200-へ移行する	guide/android/migrate-2-0	
+notification.ja.md#52	200	#インタラクション	guide/android/notification	interaction
+notification.ja.md#54	202	#1x-が保存したスケジュール	guide/android/notification	schedules-saved-by-1x
+notification.ja.md#61	209	index.ja.md#方法-a-maven-リポジトリ推奨	guide/android/index	option-a-the-maven-repository-recommended
+notification.ja.md#70	218	index.ja.md#アプリに加わる権限とコンポーネント	guide/android/index	permissions-and-components-added-to-your-app
+notification.ja.md#107	308	#初期化	guide/android/notification	initialization
+notification.ja.md#157	406	#プラットフォームオプション	guide/android/notification	platform-options
+notification.ja.md#232	648	#call-style-fgs通話通知	guide/android/notification	call-style-fgs-call-notifications
+notification.ja.md#244	660	#fullscreenintentフルスクリーン表示	guide/android/notification	fullscreenintent-full-screen-display
+notification.ja.md#248	664	#カスタムビュースタイル	guide/android/notification	custom-view-styles
+notification.ja.md#254	692	#インタラクション	guide/android/notification	interaction
+notification.ja.md#282	777	#media	guide/android/notification	media
+notification.ja.md#440	1225	index.ja.md#c-abi	guide/android/index	c-abi
+notification.ja.md#442	1227	index.ja.md#c-abi	guide/android/index	c-abi
+notification.ja.md#541	1670	#c-abi-1	guide/ios/notification	c-abi
+notification.ja.md#541	1670	#1x-からの変更点-1	guide/ios/notification	changes-from-1x
+notification.ja.md#541	1670	index.ja.md#ios-ライブラリを-200-へ移行する	guide/ios/migrate-2-0	
+notification.ja.md#546	1675	#セットアップ-1	guide/ios/notification	setup
+notification.ja.md#550	1679	#c-abi-1	guide/ios/notification	c-abi
+notification.ja.md#562	1693	#ほかの通知と以前の-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.ja.md#563	1694	#通知イベント	guide/ios/notification	notification-events
+notification.ja.md#565	1696	#userinfo-の確認	guide/ios/notification	userinfo-checks
+notification.ja.md#566	1697	#エラーケース	guide/ios/notification	error-cases
+notification.ja.md#570	1701	index.ja.md#ios-ライブラリを-200-へ移行する	guide/ios/migrate-2-0	
+notification.ja.md#585	1716	#ほかの通知と以前の-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.ja.md#595	1757	#フォアグラウンドからの権限と設定	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.ja.md#615	1814	#フォアグラウンドからの権限と設定	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.ja.md#690	2029	#通知の表示	guide/ios/notification	show-notification
+notification.ja.md#724	2118	#起動時のリスナー登録	guide/ios/notification	listening-at-launch
+notification.ja.md#744	2146	#起動時のリスナー登録	guide/ios/notification	listening-at-launch
+notification.ja.md#832	2300	index.ja.md#対応プラットフォーム-ios実機-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+notification.ja.md#832	2300	index.ja.md#c-abi-1	guide/ios/index	c-abi
+notification.ja.md#833	2301	#delegate-のインストール	guide/ios/notification	installing-the-delegate
+notification.ja.md#833	2301	#ほかの通知と以前の-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.ja.md#840	2308	#フォアグラウンドからの権限と設定	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.ja.md#1175	3408	#c-abi-3	guide/macos/notification	c-abi
+notification.ja.md#1176	3409	#1x-からの変更点-2	guide/macos/notification	changes-from-1x
+notification.ja.md#1176	3409	index.ja.md#macos-ライブラリを-200-へ移行する	guide/macos/migrate-2-0	
+notification.ja.md#1181	3414	#セットアップ-3	guide/macos/notification	setup
+notification.ja.md#1185	3418	#c-abi-3	guide/macos/notification	c-abi
+notification.ja.md#1195	3428	#ほかの通知と以前の-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+notification.ja.md#1196	3429	#通知イベント-1	guide/macos/notification	notification-events
+notification.ja.md#1201	3434	#エラーケース-1	guide/macos/notification	error-cases
+notification.ja.md#1202	3435	#権限リクエストの形式	guide/macos/notification	permission-request-forms
+notification.ja.md#1205	3438	index.ja.md#macos-ライブラリを-200-へ移行する	guide/macos/migrate-2-0	
+notification.ja.md#1218	3451	#起動時の応答-1	guide/macos/notification	launch-response
+notification.ja.md#1221	3454	#ほかの通知と以前の-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+notification.ja.md#1273	3597	#権限リクエストの形式	guide/macos/notification	permission-request-forms
+notification.ja.md#1420	3904	#起動時のリスナー登録-1	guide/macos/notification	listening-at-launch
+notification.ja.md#1473	4017	#通知の表示-2	guide/macos/notification	show-notification
+notification.ja.md#1487	4031	index.ja.md#対応プラットフォーム-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+notification.ja.md#1487	4031	index.ja.md#c-abi-2	guide/macos/index	c-abi
+notification.ja.md#1488	4032	#delegate-のインストール-1	guide/macos/notification	installing-the-delegate
+notification.ja.md#1488	4032	#ほかの通知と以前の-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+notification.ko.md#31	179	#c-abi	guide/android/notification	c-abi
+notification.ko.md#31	179	#1x에서-바뀐-점	guide/android/notification	changes-from-1x
+notification.ko.md#31	179	index.ko.md#android-라이브러리를-200으로-마이그레이션	guide/android/migrate-2-0	
+notification.ko.md#53	201	#인터랙션	guide/android/notification	interaction
+notification.ko.md#55	203	#1x가-저장한-예약	guide/android/notification	schedules-saved-by-1x
+notification.ko.md#62	210	index.ko.md#방법-a-maven-저장소권장	guide/android/index	option-a-the-maven-repository-recommended
+notification.ko.md#71	219	index.ko.md#앱에-추가되는-권한과-컴포넌트	guide/android/index	permissions-and-components-added-to-your-app
+notification.ko.md#108	309	#초기화	guide/android/notification	initialization
+notification.ko.md#158	407	#플랫폼-옵션	guide/android/notification	platform-options
+notification.ko.md#233	649	#call-style-fgs통화-알림	guide/android/notification	call-style-fgs-call-notifications
+notification.ko.md#245	661	#fullscreenintent전체-화면-표시	guide/android/notification	fullscreenintent-full-screen-display
+notification.ko.md#249	665	#커스텀-뷰-스타일	guide/android/notification	custom-view-styles
+notification.ko.md#255	693	#인터랙션	guide/android/notification	interaction
+notification.ko.md#283	778	#media	guide/android/notification	media
+notification.ko.md#441	1226	index.ko.md#c-abi	guide/android/index	c-abi
+notification.ko.md#443	1228	index.ko.md#c-abi	guide/android/index	c-abi
+notification.ko.md#542	1671	#c-abi-1	guide/ios/notification	c-abi
+notification.ko.md#542	1671	#1x에서-바뀐-점-1	guide/ios/notification	changes-from-1x
+notification.ko.md#542	1671	index.ko.md#ios-라이브러리를-200으로-마이그레이션	guide/ios/migrate-2-0	
+notification.ko.md#547	1676	#설정-1	guide/ios/notification	setup
+notification.ko.md#551	1680	#c-abi-1	guide/ios/notification	c-abi
+notification.ko.md#563	1694	#다른-알림과-이전-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.ko.md#564	1695	#알림-이벤트	guide/ios/notification	notification-events
+notification.ko.md#566	1697	#userinfo-확인	guide/ios/notification	userinfo-checks
+notification.ko.md#567	1698	#오류-케이스	guide/ios/notification	error-cases
+notification.ko.md#571	1702	index.ko.md#ios-라이브러리를-200으로-마이그레이션	guide/ios/migrate-2-0	
+notification.ko.md#586	1717	#다른-알림과-이전-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.ko.md#596	1758	#포어그라운드에서의-권한과-설정	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.ko.md#616	1815	#포어그라운드에서의-권한과-설정	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.ko.md#691	2030	#알림-표시	guide/ios/notification	show-notification
+notification.ko.md#725	2119	#실행-시-리스너-등록	guide/ios/notification	listening-at-launch
+notification.ko.md#745	2147	#실행-시-리스너-등록	guide/ios/notification	listening-at-launch
+notification.ko.md#833	2301	index.ko.md#지원-플랫폼-ios실기기-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+notification.ko.md#833	2301	index.ko.md#c-abi-1	guide/ios/index	c-abi
+notification.ko.md#834	2302	#delegate-설치	guide/ios/notification	installing-the-delegate
+notification.ko.md#834	2302	#다른-알림과-이전-delegate	guide/ios/notification	other-notifications-and-the-previous-delegate
+notification.ko.md#841	2309	#포어그라운드에서의-권한과-설정	guide/ios/notification	permission-and-settings-from-the-foreground
+notification.ko.md#1176	3409	#c-abi-3	guide/macos/notification	c-abi
+notification.ko.md#1177	3410	#1x에서-바뀐-점-2	guide/macos/notification	changes-from-1x
+notification.ko.md#1177	3410	index.ko.md#macos-라이브러리를-200으로-마이그레이션	guide/macos/migrate-2-0	
+notification.ko.md#1182	3415	#설정-3	guide/macos/notification	setup
+notification.ko.md#1186	3419	#c-abi-3	guide/macos/notification	c-abi
+notification.ko.md#1196	3429	#다른-알림과-이전-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+notification.ko.md#1197	3430	#알림-이벤트-1	guide/macos/notification	notification-events
+notification.ko.md#1202	3435	#오류-케이스-1	guide/macos/notification	error-cases
+notification.ko.md#1203	3436	#권한-요청-형식	guide/macos/notification	permission-request-forms
+notification.ko.md#1206	3439	index.ko.md#macos-라이브러리를-200으로-마이그레이션	guide/macos/migrate-2-0	
+notification.ko.md#1219	3452	#실행-시-응답-1	guide/macos/notification	launch-response
+notification.ko.md#1222	3455	#다른-알림과-이전-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+notification.ko.md#1274	3598	#권한-요청-형식	guide/macos/notification	permission-request-forms
+notification.ko.md#1421	3905	#실행-시-리스너-등록-1	guide/macos/notification	listening-at-launch
+notification.ko.md#1474	4018	#알림-표시-2	guide/macos/notification	show-notification
+notification.ko.md#1488	4032	index.ko.md#지원-플랫폼-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+notification.ko.md#1488	4032	index.ko.md#c-abi-2	guide/macos/index	c-abi
+notification.ko.md#1489	4033	#delegate-설치-1	guide/macos/notification	installing-the-delegate
+notification.ko.md#1489	4033	#다른-알림과-이전-delegate-1	guide/macos/notification	other-notifications-and-the-previous-delegate
+share.ja.md#33	127	index.ja.md#android-ライブラリを-200-へ移行する	guide/android/migrate-2-0	
+share.ja.md#35	129	#c-abi	guide/android/share	c-abi
+share.ja.md#75	186	index.ja.md#ライブラリ組み込み方法	guide/android/index	
+share.ja.md#89	200	index.ja.md#android-ライブラリを-200-へ移行する	guide/android/migrate-2-0	
+share.ja.md#98	209	index.ja.md#初期化	guide/android/index	initialization
+share.ja.md#118	247	#fileprovider	guide/android/share	fileprovider
+share.ja.md#130	276	#チューザーアクションのイベント	guide/android/share	chooser-action-events
+share.ja.md#166	374	#fileprovider	guide/android/share	fileprovider
+share.ja.md#236	510	#選択イベント	guide/android/share	selection-event
+share.ja.md#252	559	#選択イベント	guide/android/share	selection-event
+share.ja.md#298	671	#fileprovider	guide/android/share	fileprovider
+share.ja.md#334	741	index.ja.md#c-abi	guide/android/index	c-abi
+share.ja.md#342	763	#fileprovider	guide/android/share	fileprovider
+share.ja.md#359	920	#direct-share-target	guide/android/share	direct-share-target
+share.ja.md#413	974	index.ja.md#ios-ライブラリを-200-へ移行する	guide/ios/migrate-2-0	
+share.ja.md#413	974	#エラー処理-1	guide/ios/share	error-handling
+share.ja.md#413	974	#表示元と結果	guide/ios/share	presenter-and-result
+share.ja.md#413	974	#同じターンでの-2-つの共有	guide/ios/share	two-shares-in-one-turn
+share.ja.md#415	976	#c-abi-1	guide/ios/share	c-abi
+share.ja.md#438	1003	#エラー処理-1	guide/ios/share	error-handling
+share.ja.md#439	1004	#表示元と結果	guide/ios/share	presenter-and-result
+share.ja.md#461	1030	#表示元と結果	guide/ios/share	presenter-and-result
+share.ja.md#462	1031	#同じターンでの-2-つの共有	guide/ios/share	two-shares-in-one-turn
+share.ja.md#578	1305	#同じターンでの-2-つの共有	guide/ios/share	two-shares-in-one-turn
+share.ja.md#633	1437	#スレッドと表示	guide/ios/share	threads-and-presenting
+share.ja.md#644	1460	index.ja.md#対応プラットフォーム-ios実機-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+share.ja.md#644	1460	index.ja.md#c-abi-1	guide/ios/index	c-abi
+share.ja.md#669	1579	#同じターンでの-2-つの共有	guide/ios/share	two-shares-in-one-turn
+share.ja.md#722	1632	index.ja.md#macos-ライブラリを-200-へ移行する	guide/macos/migrate-2-0	
+share.ja.md#722	1632	#エラー処理-2	guide/macos/share	error-handling
+share.ja.md#722	1632	#ダイアログの後の共有	guide/macos/share	share-after-a-dialog
+share.ja.md#722	1632	#スレッドと表示-1	guide/macos/share	threads-and-presenting
+share.ja.md#724	1639	#c-abi-2	guide/macos/share	c-abi
+share.ja.md#755	1677	#エラー処理-2	guide/macos/share	error-handling
+share.ja.md#756	1678	#ウィンドウを選ぶ	guide/macos/share	choosing-the-window
+share.ja.md#757	1679	#ビューをアンカーにして共有	guide/macos/share	share-anchored-to-a-view
+share.ja.md#767	1691	index.ja.md#対応プラットフォーム-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+share.ja.md#780	1706	#同時に-2-つの共有	guide/macos/share	two-shares-at-once
+share.ja.md#781	1707	#ダイアログの後の共有	guide/macos/share	share-after-a-dialog
+share.ja.md#854	1873	#個別サービスの直接実行	guide/macos/share	direct-service
+share.ja.md#953	2084	dialog.ja.md	guide/macos/dialog	
+share.ja.md#967	2108	index.ja.md#対応プラットフォーム-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+share.ja.md#967	2108	index.ja.md#c-abi-2	guide/macos/index	c-abi
+share.ja.md#989	2222	#特定サービスを除外して共有	guide/macos/share	share-excluding-services
+share.ja.md#999	2270	#同時に-2-つの共有	guide/macos/share	two-shares-at-once
+share.ja.md#999	2270	#ダイアログの後の共有	guide/macos/share	share-after-a-dialog
+share.ko.md#32	126	index.ko.md#android-라이브러리를-200으로-마이그레이션	guide/android/migrate-2-0	
+share.ko.md#34	128	#c-abi	guide/android/share	c-abi
+share.ko.md#74	185	index.ko.md#라이브러리-통합-방법	guide/android/index	
+share.ko.md#88	199	index.ko.md#android-라이브러리를-200으로-마이그레이션	guide/android/migrate-2-0	
+share.ko.md#97	208	index.ko.md#초기화	guide/android/index	initialization
+share.ko.md#117	246	#fileprovider	guide/android/share	fileprovider
+share.ko.md#129	275	#chooser-action-이벤트	guide/android/share	chooser-action-events
+share.ko.md#165	373	#fileprovider	guide/android/share	fileprovider
+share.ko.md#235	509	#선택-이벤트	guide/android/share	selection-event
+share.ko.md#251	558	#선택-이벤트	guide/android/share	selection-event
+share.ko.md#297	670	#fileprovider	guide/android/share	fileprovider
+share.ko.md#333	740	index.ko.md#c-abi	guide/android/index	c-abi
+share.ko.md#341	762	#fileprovider	guide/android/share	fileprovider
+share.ko.md#358	919	#direct-share-target	guide/android/share	direct-share-target
+share.ko.md#412	973	index.ko.md#ios-라이브러리를-200으로-마이그레이션	guide/ios/migrate-2-0	
+share.ko.md#412	973	#에러-처리-1	guide/ios/share	error-handling
+share.ko.md#412	973	#프레젠터와-결과	guide/ios/share	presenter-and-result
+share.ko.md#412	973	#같은-턴에서-두-번-공유	guide/ios/share	two-shares-in-one-turn
+share.ko.md#414	975	#c-abi-1	guide/ios/share	c-abi
+share.ko.md#437	1002	#에러-처리-1	guide/ios/share	error-handling
+share.ko.md#438	1003	#프레젠터와-결과	guide/ios/share	presenter-and-result
+share.ko.md#460	1029	#프레젠터와-결과	guide/ios/share	presenter-and-result
+share.ko.md#461	1030	#같은-턴에서-두-번-공유	guide/ios/share	two-shares-in-one-turn
+share.ko.md#577	1304	#같은-턴에서-두-번-공유	guide/ios/share	two-shares-in-one-turn
+share.ko.md#632	1436	#스레드와-표시	guide/ios/share	threads-and-presenting
+share.ko.md#643	1459	index.ko.md#지원-플랫폼-ios실기기-arm64--simulator-arm64-x86_64	guide/ios/index	supported-platform-ios-device-arm64-simulator-arm64-x86-64
+share.ko.md#643	1459	index.ko.md#c-abi-1	guide/ios/index	c-abi
+share.ko.md#668	1578	#같은-턴에서-두-번-공유	guide/ios/share	two-shares-in-one-turn
+share.ko.md#721	1631	index.ko.md#macos-라이브러리를-200으로-마이그레이션	guide/macos/migrate-2-0	
+share.ko.md#721	1631	#에러-처리-2	guide/macos/share	error-handling
+share.ko.md#721	1631	#다이얼로그-뒤의-공유	guide/macos/share	share-after-a-dialog
+share.ko.md#721	1631	#스레드와-표시-1	guide/macos/share	threads-and-presenting
+share.ko.md#723	1638	#c-abi-2	guide/macos/share	c-abi
+share.ko.md#754	1676	#에러-처리-2	guide/macos/share	error-handling
+share.ko.md#755	1677	#윈도우-선택	guide/macos/share	choosing-the-window
+share.ko.md#756	1678	#뷰를-앵커로-공유	guide/macos/share	share-anchored-to-a-view
+share.ko.md#766	1690	index.ko.md#지원-플랫폼-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+share.ko.md#779	1705	#동시에-두-번-공유	guide/macos/share	two-shares-at-once
+share.ko.md#780	1706	#다이얼로그-뒤의-공유	guide/macos/share	share-after-a-dialog
+share.ko.md#853	1872	#개별-서비스-직접-실행	guide/macos/share	direct-service
+share.ko.md#952	2083	dialog.ko.md	guide/macos/dialog	
+share.ko.md#966	2107	index.ko.md#지원-플랫폼-macos-arm64-x86_64	guide/macos/index	supported-platform-macos-arm64-x86-64
+share.ko.md#966	2107	index.ko.md#c-abi-2	guide/macos/index	c-abi
+share.ko.md#988	2221	#특정-서비스-제외하고-공유	guide/macos/share	share-excluding-services
+share.ko.md#998	2269	#동시에-두-번-공유	guide/macos/share	two-shares-at-once
+share.ko.md#998	2269	#다이얼로그-뒤의-공유	guide/macos/share	share-after-a-dialog

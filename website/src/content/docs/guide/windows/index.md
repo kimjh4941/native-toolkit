@@ -1,0 +1,31 @@
+---
+title: "Windows"
+sidebar:
+  order: 1
+---
+
+<!-- id: supported-platform-windows-x64-win-x64 -->
+## Supported platform: Windows x64 (win-x64)
+
+The Windows library ships as two NuGet packages over one implementation. Install the one that matches how you call it; installing both is fine.
+
+| Package | For | Contents |
+|---|---|---|
+| `NativeToolkit` | C++ callers | The C++ API headers (`NativeToolkit/`) and the static library |
+| `NativeToolkit.CApi` | C callers, and other languages | The C ABI headers (`NativeToolkitC/`), `NativeToolkitC.dll` and its import library |
+
+`NativeToolkit` is a static library built with MSVC v143, `/std:c++20` and the DLL runtime (`/MD`, `/MDd`), x64 only; a project that differs in those settings fails the link with LNK2038. `NativeToolkit.CApi` carries no such requirement, because its headers are plain C99.
+
+Both declare `Microsoft.WindowsAppSDK` as a dependency, which NuGet restores with them. An app without package identity also needs `Microsoft.WindowsAppRuntime.Bootstrap.dll` next to its executable.
+
+1. Copy `windows-native-toolkit-{{lib.windows}}.nupkg` and `windows-native-toolkit-capi-{{lib.windows}}.nupkg` to `C:\packages`.
+2. Launch Visual Studio 2022 and open **Tools** → **Options** → **NuGet Package Manager** → **Package Sources**.
+3. Click **+** and enter:
+   - Name: LocalPackages
+   - Source: C:\packages
+     Then click **Update** to save.
+4. Open your target solution.
+5. In **Solution Explorer**, right-click your project and select **Manage NuGet Packages**.
+6. Change **Package source** to **LocalPackages**.
+7. Search for **NativeToolkit** or **NativeToolkit.CApi** and click **Install**.
+8. If a license prompt appears, accept it to complete installation.

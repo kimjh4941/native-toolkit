@@ -84,7 +84,7 @@ title_from = "index.md#1"   # native-toolkit Manual
 path = "guide/android/index"
 order = 1
 [[page]]
-path = "guide/android/migrate-2.0"
+path = "guide/android/migrate-2-0"
 order = 2
 [[page]]
 path = "guide/android/clipboard"
@@ -103,7 +103,7 @@ order = 13
 path = "guide/ios/index"
 order = 1
 [[page]]
-path = "guide/ios/migrate-2.0"
+path = "guide/ios/migrate-2-0"
 order = 2
 [[page]]
 path = "guide/ios/clipboard"
@@ -122,7 +122,7 @@ order = 13
 path = "guide/macos/index"
 order = 1
 [[page]]
-path = "guide/macos/migrate-2.0"
+path = "guide/macos/migrate-2-0"
 order = 2
 [[page]]
 path = "guide/macos/clipboard"
@@ -141,7 +141,7 @@ order = 13
 path = "guide/windows/index"
 order = 1
 [[page]]
-path = "guide/windows/migrate-2.0"
+path = "guide/windows/migrate-2-0"
 order = 2
 [[page]]
 path = "guide/windows/clipboard"
@@ -207,7 +207,10 @@ shift = 1
 file = "index.md"
 section = "What you can learn on this page"
 to = "drop"
-reason = "toc"
+# A plain outline of the old page (no links), so not a table of contents of links: replaced.
+reason = "replaced"
+target = "the sidebar (an OS group per platform) and the table of contents of each page"
+keeps = "the same topics, as page titles in the sidebar and section titles in each page's table of contents"
 
 [[route]]
 file = "index.md"
@@ -272,7 +275,7 @@ shift = -2           # #### Supported platform → ##
 [[route]]
 file = "index.md"
 section = "Feature list / Library integration / Android / Supported platform: Android 12 (API 31) and later / Migrating the Android library to 2.0.0"
-to = "guide/android/migrate-2.0"
+to = "guide/android/migrate-2-0"
 heading = "title"
 
 [[route]]
@@ -284,7 +287,7 @@ shift = -2
 [[route]]
 file = "index.md"
 section = "Feature list / Library integration / iOS / Supported platform: iOS (Device: arm64 / Simulator: arm64, x86_64) / Migrating the iOS library to 2.0.0"
-to = "guide/ios/migrate-2.0"
+to = "guide/ios/migrate-2-0"
 heading = "title"
 
 [[route]]
@@ -296,7 +299,7 @@ shift = -2
 [[route]]
 file = "index.md"
 section = "Feature list / Library integration / Windows / Migrating from 1.x"
-to = "guide/windows/migrate-2.0"
+to = "guide/windows/migrate-2-0"
 heading = "title"
 
 [[route]]
@@ -308,7 +311,7 @@ shift = -2
 [[route]]
 file = "index.md"
 section = "Feature list / Library integration / macOS / Supported platform: macOS arm64, x86_64 / Migrating the macOS library to 2.0.0"
-to = "guide/macos/migrate-2.0"
+to = "guide/macos/migrate-2-0"
 heading = "title"
 
 [[route]]
