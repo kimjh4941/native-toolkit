@@ -1,11 +1,9 @@
 """Break each check of the manual macOS C example checker and confirm it notices.
 
-The manual has no macOS C ABI section yet, so each case writes a small manual
-of its own into a temporary tree: one page in three languages whose macOS
-chapter has a C ABI section. Its first block lists every function in a comment
-(coverage reads the block as written); the second is real code. The macOS
-headers do not exist until TB-1, so the examples are checked against Appendix
-A of part 2, copied into the tree; the cases with headers write them from it.
+Each case writes a small source of its own into a temporary tree: one feature
+page of guide/macos/ in three languages (manual_pages.py) whose C ABI section
+(id c-abi) has two blocks. The first uses every function, one `(void)ntk_x;` a line
+(coverage reads code, not comments); the second is real code. The examples are checked against Appendix A of part 2, copied into the tree; the cases with headers write them from it.
 The real tree is never touched.
 
 The compile cases need Xcode's clang and are skipped, saying so, without it.
@@ -22,15 +20,16 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CHECKER = ROOT / "scripts" / "mac" / "check_manual_c_examples_mac.py"
-sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ('mac', 'ios', 'common')]
+sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ('mac', 'ios', 'common', 'common/tests')]
 import c_abi_contract_common  # noqa: E402
 import check_manual_c_examples_mac  # noqa: E402
 import manual_c_examples_common  # noqa: E402
+import manual_pages  # noqa: E402
 
 DESIGN = check_manual_c_examples_mac.DESIGN
 INCLUDE = check_manual_c_examples_mac.INCLUDE
-VERSION = "9.9.9"
-PAGE = f"manual/{VERSION}/clipboard"
+OS = "macos"
+FEATURE = "clipboard"
 CLANG = check_manual_c_examples_mac.find_clang(None) and check_manual_c_examples_mac.find_sdk()
 
 CODE = """\
@@ -49,12 +48,6 @@ if (error == NTK_CLIPBOARD_ERROR_NONE) {
 """
 
 
-def page(functions, comment):
-    every = " ".join(sorted(functions))
-    return (f"# Clipboard\n\n## macOS\n\nSwift first.\n\n### C ABI\n\n{comment}\n\n"
-            f"```c\n/* {every} */\n```\n\n```c\n{CODE}```\n\n---\n\n## Android\n\nNothing here.\n")
-
-
 def failures(output):
     return [line.strip() for line in output.splitlines() if line.strip().startswith("FAIL")]
 
@@ -70,10 +63,8 @@ class MacManualChecker(unittest.TestCase):
         self.appendix = c_abi_contract_common.appendix_headers(design)
         self.functions = set(c_abi_contract_common.declarations(
             c_abi_contract_common.appendix_code(design))["function"])
-        for suffix, comment in (("", "Each block in C."), (".ja", "C のブロック。"), (".ko", "C 블록.")):
-            path = self.tree / f"{PAGE}{suffix}.md"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(page(self.functions, comment), encoding="utf-8")
+        every = "".join(f"(void){name};\n" for name in sorted(self.functions))
+        manual_pages.write(self.tree, OS, FEATURE, [every, CODE])
 
     def write_headers(self, names=None):
         folder = self.tree / INCLUDE / "NativeToolkitC"
@@ -82,16 +73,26 @@ class MacManualChecker(unittest.TestCase):
             if names is None or name in names:
                 (folder / name).write_text(code, encoding="utf-8")
 
-    def run_checker(self, *arguments, version=VERSION):
-        result = subprocess.run([sys.executable, str(CHECKER), version, "--root", str(self.tree), *arguments],
+    def run_checker(self, *arguments):
+        result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.tree), *arguments],
                                 capture_output=True, text=True, encoding="utf-8", errors="replace")
         return result.returncode, result.stdout + result.stderr
 
-    def edit(self, fragment, old, new):
+    def edit_file(self, fragment, old, new):
         path = self.tree / fragment
         text = path.read_text(encoding="utf-8")
         self.assertIn(old, text, f"the anchor is gone from {fragment}")
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def edit(self, suffix, old, new):
+        """Edit the page of one language ("", ".ja" or ".ko")."""
+        self.edit_file(manual_pages.path(self.tree, OS, FEATURE, suffix).relative_to(self.tree), old, new)
+
+    def edit_all(self, old, new):
+        """Edit all three languages the same way, the translations brought up to date."""
+        for suffix in ("", ".ja", ".ko"):
+            self.edit(suffix, old, new)
+        manual_pages.rehash(self.tree, OS, FEATURE)
 
     def assertFails(self, check, *arguments):
         code, output = self.run_checker(*arguments)
@@ -114,19 +115,6 @@ class MacManualChecker(unittest.TestCase):
         self.assertEqual((code, failures(output)), (0, []), output)
         self.assertIn("OK   headers: the examples are checked against the macOS headers", output)
 
-    def test_a_manual_without_a_macos_c_abi_section_skips(self):
-        # A real manual with macOS chapters and an iOS C ABI section, neither of them a macOS one: 1.14.0, the last
-        # before the macOS C ABI (manual 1.15.0 has a macOS C ABI section, so the latest manual no longer fits).
-        version = "1.14.0"
-        shutil.copytree(ROOT / "manual" / version, self.tree / "manual" / version, ignore=shutil.ignore_patterns("images"))
-        code, output = self.run_checker(version=version)
-        self.assertEqual(code, 0, output)
-        self.assertIn("SKIP the manual has C examples", output)
-        self.assertIn("a macOS C ABI section", output)
-        code, output = self.run_checker("--require-examples", version=version)
-        self.assertEqual(code, 1, output)
-        self.assertIn("FAIL the manual is readable", output)
-
     # --- headers ------------------------------------------------------------
 
     def test_some_headers_written_and_others_not(self):
@@ -138,34 +126,91 @@ class MacManualChecker(unittest.TestCase):
         self.assertFails("headers")
 
     def test_an_appendix_a_that_cannot_be_read(self):
-        self.edit(DESIGN, "NTK_SHARE_ERROR_NONE = 0", "NTK_SHARE_ERROR_NONE = 0 + 0")
+        self.edit_file(DESIGN, "NTK_SHARE_ERROR_NONE = 0", "NTK_SHARE_ERROR_NONE = 0 + 0")
         self.assertFails("headers")
 
     # --- coverage, symbols and parity ---------------------------------------
 
     def test_a_function_no_example_shows(self):
-        for suffix in ("", ".ja", ".ko"):
-            self.edit(f"{PAGE}{suffix}.md", " ntk_share_content_async ", " ")
+        self.edit_all("(void)ntk_share_content_async;\n", "")
         self.assertFails("coverage")
 
     def test_a_name_appendix_a_does_not_declare(self):
-        for suffix in ("", ".ja", ".ko"):
-            self.edit(f"{PAGE}{suffix}.md", "ntk_clipboard_cancel_detection(1)", "ntk_clipboard_cancel_all(1)")
+        self.edit_all("ntk_clipboard_cancel_detection(1)", "ntk_clipboard_cancel_all(1)")
         self.assertFails("symbols")
 
     def test_a_constant_appendix_a_does_not_declare(self):
-        for suffix in ("", ".ja", ".ko"):
-            self.edit(f"{PAGE}{suffix}.md", "NTK_CLIPBOARD_ERROR_NONE", "NTK_CLIPBOARD_ERROR_NOTHING")
+        self.edit_all("NTK_CLIPBOARD_ERROR_NONE", "NTK_CLIPBOARD_ERROR_NOTHING")
         self.assertFails("symbols")
 
-    def test_a_translation_with_other_code(self):
-        self.edit(f"{PAGE}.ja.md", "ntk_clipboard_cancel_detection(1)", "ntk_clipboard_cancel_detection(2)")
+    # --- where the examples are --------------------------------------------
+
+    def test_another_os_folder_is_not_read_as_macos(self):
+        # A C ABI section of another OS's folder must not stand in for guide/macos/.
+        docs = self.tree / manual_pages.DOCS
+        for lang in ("", "ja/", "ko/"):
+            shutil.move(str(docs / f"{lang}guide/macos"), str(docs / f"{lang}guide/windows"))
+        self.assertFails("the manual is readable")
+
+    def test_a_block_under_the_next_heading_is_not_of_the_section(self):
+        self.edit_all("Nothing here.", "```c\nntk_not_declared();\n```")
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+
+    def test_a_block_in_a_section_under_c_abi_is_of_it(self):
+        self.edit_all("<!-- id: next", "<!-- id: more -->\n### More\n\n```c\nntk_not_declared();\n```\n\n<!-- id: next")
+        self.assertFails("symbols")
+
+    def test_a_c_abi_heading_under_another_id(self):
+        manual_pages.second(self.tree, OS)
+        self.edit_all("<!-- id: c-abi", "<!-- id: c-api")
+        self.assertFails("the manual is readable")
+        self.assertIn("reads as the C ABI section but its id is c-api", self.run_checker()[1])
+
+    def test_a_feature_page_without_the_section(self):
+        manual_pages.second(self.tree, OS)
+        self.edit_all("<!-- id: c-abi", "<!-- id: native")
+        self.edit_all("## C ABI", "## Native")
+        self.assertFails("the manual is readable")
+        self.assertIn(f"guide/{OS}/{FEATURE}.md has no section with the id c-abi", self.run_checker()[1])
+
+    def test_a_translation_with_a_section_english_lacks(self):
+        self.edit("", "<!-- id: c-abi -->\n## C ABI", "<!-- id: native -->\n## Native")
+        self.assertFails("the manual is readable")
+
+    # --- arguments ----------------------------------------------------------
+
+    def test_the_old_version_argument_is_a_usage_error(self):
+        code, output = self.run_checker("1.15.0")
+        self.assertEqual(code, 2, output)
+        self.assertIn("release.json", output)
+
+    def test_the_old_require_examples_is_a_usage_error(self):
+        code, output = self.run_checker("--require-examples")
+        self.assertEqual(code, 2, output)
+
+    # --- parity -------------------------------------------------------------
+
+    def test_an_up_to_date_translation_whose_code_differs_fails(self):
+        self.edit(".ja", 'ntk_clipboard_cancel_detection(1)', 'ntk_clipboard_cancel_detection(2)')
         self.assertFails("parity")
 
-    def test_a_heading_that_nearly_reads_the_chapter(self):
-        for suffix in ("", ".ja", ".ko"):
-            self.edit(f"{PAGE}{suffix}.md", "## macOS\n", "## macOS (Swift)\n")
-        self.assertFails("the manual is readable")
+    def test_a_stale_translation_whose_code_differs_warns(self):
+        self.edit("", 'ntk_clipboard_cancel_detection(1)', 'ntk_clipboard_cancel_detection(2)')
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+        self.assertIn("WARN parity: stale translations show other code", output)
+
+    def test_the_code_a_stale_translation_shows_is_still_checked(self):
+        self.edit("", "Each block in C.", "Each block in C, as plain C.")
+        self.edit(".ja", 'ntk_clipboard_cancel_detection(1)', 'ntk_clipboard_cancel_all(1)')
+        self.assertFails("symbols")
+
+    def test_a_language_without_the_page_is_skipped(self):
+        manual_pages.path(self.tree, OS, FEATURE, ".ko").unlink()
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+        self.assertIn("SKIP parity: languages without the C ABI section", output)
 
     # --- compile ------------------------------------------------------------
 
@@ -177,8 +222,7 @@ class MacManualChecker(unittest.TestCase):
 
     @unittest.skipUnless(CLANG, "Xcode's clang and macOS SDK are needed")
     def test_an_example_that_does_not_compile(self):
-        for suffix in ("", ".ja", ".ko"):
-            self.edit(f"{PAGE}{suffix}.md", "ntk_share_result_free(NULL);", "ntk_share_result_free(NULL, 1);")
+        self.edit_all("ntk_share_result_free(NULL);", "ntk_share_result_free(NULL, 1);")
         self.assertFails("compile")
 
     def test_a_clang_that_does_not_exist(self):

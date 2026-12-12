@@ -66,10 +66,10 @@ translation:
 <!-- id: feature-list src: ba0fd084 -->
 ## 기능 목록
 
-<!-- id: android src: 30e0ce96 -->
+<!-- id: android src: b6d0cfe4 -->
 ### Android
 
-- 다이얼로그 기능
+- [다이얼로그 기능](guide/android/dialog.md)
   - 기본 다이얼로그
   - 확인 다이얼로그
   - 단일 선택 다이얼로그
@@ -78,7 +78,7 @@ translation:
   - 로그인 다이얼로그
   - 코루틴으로 결과 기다리기
   - 다이얼로그 취소
-- 알림 기능
+- [알림 기능](guide/android/notification.md)
   - 알림 권한 (확인, 요청, 요청 취소, 설정 열기)
   - 알림 표시 / 업데이트 / 취소
   - 알림 채널 관리
@@ -86,7 +86,7 @@ translation:
   - 진행 상황 알림
   - 포어그라운드 서비스 알림
   - 예약 알림
-- 공유 기능
+- [공유 기능](guide/android/share.md)
   - 텍스트 / URL 공유
   - 이미지 공유
   - 파일 공유
@@ -96,7 +96,7 @@ translation:
   - 콜백 포함 공유
   - 선택 이벤트 (선택된 앱)
   - 수신 공유 콘텐츠 처리
-- 클립보드 기능
+- [클립보드 기능](guide/android/clipboard.md)
   - 복사 (일반 텍스트, HTML, URI, 여러 텍스트)
   - 민감 정보 복사 (미리보기 억제, Android 13+)
   - 읽기 / 데이터 존재 확인 / 메타데이터 확인
@@ -105,10 +105,10 @@ translation:
 
 위의 Android 기능은 C ABI(`libntk.so`의 `ntk_*` 함수)를 통해 C, C++, 그리고 다른 언어(C#, Rust, Dart 등)에서도 사용할 수 있습니다. 단, 수신 공유 콘텐츠 처리는 앱 자체의 Activity에서 하는 작업이므로 제외됩니다. C 함수는 각 기능 페이지에 정리되어 있습니다. "라이브러리 통합 방법"의 [C ABI](guide/android/index.md#c-abi)도 참조해 주세요.
 
-<!-- id: ios src: da80c7d6 -->
+<!-- id: ios src: 1c679e8c -->
 ### iOS
 
-- 다이얼로그 기능
+- [다이얼로그 기능](guide/ios/dialog.md)
   - 기본 다이얼로그
   - 확인 다이얼로그
   - 파괴적 다이얼로그
@@ -118,7 +118,7 @@ translation:
   - 하나의 요청에 하나의 결과 (`DialogRequest`, async)
   - 표시에 사용할 뷰 컨트롤러 지정 (presenter)
   - 다이얼로그 취소
-- 알림 기능
+- [알림 기능](guide/ios/notification.md)
   - 앱 시작 시 설치하는 delegate (이전 delegate로 전달)
   - 권한 (확인, 요청, 권한 상태, 설정 열기)
   - 알림 표시 / 업데이트 / 취소 / 제거
@@ -127,13 +127,13 @@ translation:
   - 배지
   - 카테고리 및 액션
   - 알림 이벤트 (탭, 액션, 텍스트 입력, 설정 앱의 링크)와 앱을 실행한 알림
-- 공유 기능
+- [공유 기능](guide/ios/share.md)
   - 텍스트 / URL 공유
   - 리치 프리뷰
   - 이미지 / 파일 공유 (단일 및 여러 개)
   - 결합 콘텐츠 (제목, 액티비티 타입 제외)
   - presenter와 결과 (시트가 닫힌 방식)
-- 클립보드 기능
+- [클립보드 기능](guide/ios/clipboard.md)
   - 복사 (일반 텍스트, HTML, URL, 이미지 파일 / 데이터, 색상, 커스텀 데이터, 여러 텍스트, 다중 표현)
   - 복사 옵션 (localOnly, 만료 시각)
   - 추가
@@ -146,24 +146,24 @@ translation:
 
 위의 iOS 기능은 C ABI(`ios-native-toolkit-capi-{{lib.ios}}.xcframework`의 `ntk_*` 함수)를 통해 C, C++, Objective-C, 그리고 다른 언어에서도 사용할 수 있습니다. 단, 시스템 붙여넣기 버튼, 클립보드 로드 일괄 취소, 클립보드 타임아웃과 제한의 사용자 지정, 표시에 사용할 뷰 컨트롤러 지정(C ABI는 포그라운드에 있는 것을 사용합니다), 알림의 포그라운드 표시 옵션, 임시(provisional) 알림 권한, 연·월·일·시·분·초 이외의 날짜 구성 요소를 사용하는 캘린더 트리거, 목록으로 가져온 알림의 `userInfo`는 제외됩니다. C 함수는 각 기능 페이지에 정리되어 있습니다. "라이브러리 통합 방법"의 [C ABI](guide/ios/index.md#c-abi)도 참조해 주세요.
 
-<!-- id: windows src: 8fa18d9a -->
+<!-- id: windows src: 9ac8a807 -->
 ### Windows
 
-- 다이얼로그 기능
+- [다이얼로그 기능](guide/windows/dialog.md)
   - 기본 다이얼로그
   - 파일 선택 다이얼로그
   - 다중 파일 선택 다이얼로그
   - 폴더 선택 다이얼로그
   - 다중 폴더 선택 다이얼로그
   - 파일 저장 다이얼로그
-- 알림 기능
+- [알림 기능](guide/windows/notification.md)
   - 알림 표시 / 업데이트 / 취소
   - 예약 알림
   - 진행 알림
   - 배지 (패키지 앱)
   - 액션 버튼 및 텍스트 입력
 
-- 클립보드 기능
+- [클립보드 기능](guide/windows/clipboard.md)
   - 복사 (텍스트, HTML, 파일, 이미지, 사용자 정의 형식, 여러 형식 동시 지정)
   - 쓰기 옵션 (히스토리 제외, 동기화 제외, 민감 정보)
   - 붙여넣기 (텍스트, HTML, 파일, 이미지, 사용자 정의 형식)
@@ -173,10 +173,10 @@ translation:
   - 지연 렌더링 (형식 예약, 요청 시 생성)
   - 클립보드 히스토리 (사용 가능 여부, 목록, 복원, 삭제, 고정되지 않은 항목 지우기, 취소)
 
-<!-- id: mac src: ce283d82 -->
+<!-- id: mac src: 6435c010 -->
 ### Mac
 
-- 다이얼로그 기능
+- [다이얼로그 기능](guide/macos/dialog.md)
   - 기본 다이얼로그 (아이콘, suppression 체크박스, 도움말 버튼)
   - 파일 선택 다이얼로그
   - 다중 파일 선택 다이얼로그
@@ -186,7 +186,7 @@ translation:
   - 하나의 요청에 하나의 결과 (`DialogRequest`, async)
   - 다이얼로그 취소
   - 표시하기 전에 확인하는 것 (presenter)
-- 알림 기능
+- [알림 기능](guide/macos/notification.md)
   - 앱 시작 시 설치하는 delegate (이전 delegate로 전달)
   - 권한 (확인, 요청, 권한 상태, 설정 열기)
   - 알림 표시 / 업데이트 / 취소 / 제거
@@ -194,13 +194,13 @@ translation:
   - 배지
   - 카테고리 및 액션
   - 알림 이벤트 (클릭, 액션, 텍스트 입력, 앱의 알림 설정을 표시해 달라는 시스템의 요청)와 앱을 실행한 알림
-- Share 기능
+- [Share 기능](guide/macos/share.md)
   - 피커를 통한 텍스트 / URL / 이미지 / 파일 공유(단일 및 다중)
   - 피커에서 서비스 제외
   - 개별 서비스 직접 실행(recipients, subject)
   - 서비스 실행 가능 여부 확인
   - 윈도와 앵커 뷰 선택 (presenter)
-- 클립보드 기능
+- [클립보드 기능](guide/macos/clipboard.md)
   - 복사 (텍스트, URL, 이미지, 여러 항목, 다중 표현)
   - 복사 옵션 (localOnly, 기본값 활성)
   - 추가

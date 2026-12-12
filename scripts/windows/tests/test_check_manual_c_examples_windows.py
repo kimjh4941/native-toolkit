@@ -22,28 +22,19 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CHECKER = ROOT / "scripts" / "windows" / "check_manual_c_examples_windows.py"
+sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ("windows", "common")]
+import check_manual_c_examples_windows  # noqa: E402
 
 DEF = "windows/WindowsLibraryCApi/WindowsLibraryCApi.def"
 INCLUDE = "windows/WindowsLibraryCApi/include"
-MANUAL = "manual"
+DOCS = "website/src/content/docs"
 
 
-def latest_version():
-    versions = [p.name for p in (ROOT / MANUAL).iterdir()
-                if p.is_dir() and re.fullmatch(r"\d+(\.\d+)*", p.name)]
-    return max(versions, key=lambda v: tuple(int(part) for part in v.split(".")))
+def page(feature, lang=""):
+    return f"{DOCS}/{lang + '/' if lang else ''}guide/windows/{feature}.md"
 
 
-VERSION = latest_version()
-PAGES = [f"{MANUAL}/{VERSION}/dialog.md",
-         f"{MANUAL}/{VERSION}/dialog.ja.md",
-         f"{MANUAL}/{VERSION}/dialog.ko.md",
-         f"{MANUAL}/{VERSION}/clipboard.md",
-         f"{MANUAL}/{VERSION}/clipboard.ja.md",
-         f"{MANUAL}/{VERSION}/clipboard.ko.md",
-         f"{MANUAL}/{VERSION}/notification.md",
-         f"{MANUAL}/{VERSION}/notification.ja.md",
-         f"{MANUAL}/{VERSION}/notification.ko.md"]
+PAGES = [page(feature, lang) for feature in ("dialog", "clipboard", "notification") for lang in ("", "ja", "ko")]
 
 
 class CheckerCase(unittest.TestCase):
@@ -56,11 +47,11 @@ class CheckerCase(unittest.TestCase):
             shutil.copy2(ROOT / fragment, target)
         shutil.copytree(ROOT / INCLUDE, self.tree / INCLUDE)
 
-    def run_checker(self):
+    def run_checker(self, *arguments):
         # --require-compile is left off: the compile check reports SKIP without
         # Visual Studio, and these cases are about the other three.
         result = subprocess.run(
-            [sys.executable, str(CHECKER), VERSION, "--root", str(self.tree)],
+            [sys.executable, str(CHECKER), "--root", str(self.tree), *arguments],
             capture_output=True, text=True, encoding="utf-8", errors="replace")
         return result.returncode, result.stdout + result.stderr
 
@@ -89,40 +80,47 @@ class Coverage(CheckerCase):
         self.assertFails("coverage")
 
     def test_an_example_that_drops_a_function(self):
-        self.edit(f"{MANUAL}/{VERSION}/clipboard.md",
+        self.edit(page("clipboard"),
                   "ntk_clipboard_clear(session)", "ntk_clipboard_session_free(session)")
         self.assertFails("coverage")
 
 
 class Symbols(CheckerCase):
     def test_a_function_the_headers_do_not_declare(self):
-        self.edit(f"{MANUAL}/{VERSION}/dialog.md",
+        self.edit(page("dialog"),
                   "ntk_dialog_show_alert(&request", "ntk_dialog_show_alert_box(&request")
         self.assertFails("symbols")
 
     def test_a_constant_the_headers_do_not_declare(self):
-        self.edit(f"{MANUAL}/{VERSION}/clipboard.md",
+        self.edit(page("clipboard"),
                   "NTK_CLIPBOARD_WRITE_SENSITIVE", "NTK_CLIPBOARD_WRITE_SECRET")
         self.assertFails("symbols")
 
 
 class Parity(CheckerCase):
-    def test_a_language_whose_code_differs(self):
+    def test_an_up_to_date_translation_whose_code_differs(self):
         # Inside a C block, so that the C++ examples above it are not the ones
         # being edited: only the C ABI section is compared.
-        self.edit(f"{MANUAL}/{VERSION}/clipboard.ja.md",
+        self.edit(page("clipboard", "ja"),
                   'ntk_clipboard_copy_text(session, "Hello from native-toolkit"',
                   'ntk_clipboard_copy_text(session, "Hello"')
         self.assertFails("parity")
 
-    def test_a_language_missing_a_block(self):
-        page = self.tree / f"{MANUAL}/{VERSION}/dialog.ko.md"
-        text = page.read_text(encoding="utf-8-sig")
-        # The Windows section's C ABI; the Android section has one too, earlier in the page.
-        start = text.index("```c\n", text.index("### C ABI", text.index("## Windows")))
+    def test_an_up_to_date_translation_missing_a_block(self):
+        path = self.tree / page("dialog", "ko")
+        text = path.read_text(encoding="utf-8-sig")
+        start = text.index("```c\n", text.index("<!-- id: c-abi"))
         end = text.index("```", start + 5) + 3
-        page.write_text(text[:start] + text[end:], encoding="utf-8")
+        path.write_text(text[:start] + text[end:], encoding="utf-8")
         self.assertFails("parity")
+
+    def test_a_stale_translation_whose_code_differs_warns(self):
+        self.edit(page("clipboard"),
+                  'ntk_clipboard_copy_text(session, "Hello from native-toolkit"',
+                  'ntk_clipboard_copy_text(session, "Hello"')
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+        self.assertIn("WARN parity: stale translations show other code", output)
 
 
 class MissingFiles(CheckerCase):
@@ -134,23 +132,47 @@ class MissingFiles(CheckerCase):
         shutil.rmtree(self.tree / INCLUDE)
         self.assertFails("symbols")
 
-    def test_a_missing_translation_fails(self):
-        (self.tree / f"{MANUAL}/{VERSION}/clipboard.ko.md").unlink()
+    def test_a_missing_translation_is_skipped(self):
+        (self.tree / page("clipboard", "ko")).unlink()
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+        self.assertIn("SKIP parity: languages without the C ABI section", output)
+
+    def test_a_missing_source_fails(self):
+        shutil.rmtree(self.tree / "website")
         self.assertFails("the manual is readable")
 
-    def test_a_missing_manual_fails(self):
-        shutil.rmtree(self.tree / MANUAL)
+    def test_a_feature_page_without_the_section_fails(self):
+        self.edit(page("dialog"), "<!-- id: c-abi -->", "<!-- id: c-api -->")
         self.assertFails("the manual is readable")
+        output = self.run_checker()[1]
+        self.assertIn("guide/windows/dialog.md has no section with the id c-abi", output)
+        self.assertIn("reads as the C ABI section but its id is c-api", output)
 
 
 class Options(CheckerCase):
+    @unittest.skipIf(check_manual_c_examples_windows.find_msbuild(), "MSBuild is here: the examples compile instead")
     def test_require_compile_fails_when_msbuild_is_absent(self):
-        """Only meaningful where MSBuild is missing; elsewhere it must pass."""
-        result = subprocess.run(
-            [sys.executable, str(CHECKER), VERSION, "--root", str(self.tree), "--require-compile"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace")
-        output = result.stdout + result.stderr
-        self.assertNotIn("SKIP", output, output)
+        code, output = self.run_checker("--require-compile")
+        self.assertEqual(code, 1, output)
+        self.assertIn("FAIL compile", output)
+        self.assertNotIn("SKIP compile", output)
+
+    def test_without_require_compile_an_absent_msbuild_skips(self):
+        if check_manual_c_examples_windows.find_msbuild():
+            self.skipTest("MSBuild is here: the examples compile instead")
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+        self.assertIn("SKIP compile", output)
+
+    def test_the_old_version_argument_is_a_usage_error(self):
+        code, output = self.run_checker("1.15.0")
+        self.assertEqual(code, 2, output)
+        self.assertIn("release.json", output)
+
+    def test_an_unknown_argument_is_a_usage_error(self):
+        code, output = self.run_checker("--require-compiles")
+        self.assertEqual(code, 2, output)
 
 
 if __name__ == "__main__":

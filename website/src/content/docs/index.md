@@ -67,7 +67,7 @@ title: "native-toolkit Manual"
 <!-- id: android -->
 ### Android
 
-- Dialog features
+- [Dialog features](guide/android/dialog.md)
   - Basic dialog
   - Confirmation dialog
   - Single-choice dialog
@@ -76,7 +76,7 @@ title: "native-toolkit Manual"
   - Login dialog
   - Waiting for the result with a coroutine
   - Canceling a dialog
-- Notification features
+- [Notification features](guide/android/notification.md)
   - Notification permission (check, request, cancel a request, open the settings)
   - Show / update / cancel notifications
   - Manage notification channels
@@ -84,7 +84,7 @@ title: "native-toolkit Manual"
   - Progress notifications
   - Foreground service notifications
   - Schedule notifications
-- Share features
+- [Share features](guide/android/share.md)
   - Text / URL share
   - Image share
   - File share
@@ -94,7 +94,7 @@ title: "native-toolkit Manual"
   - Share with callback
   - Selection event (which app was chosen)
   - Receive incoming shares
-- Clipboard features
+- [Clipboard features](guide/android/clipboard.md)
   - Copy (plain text, HTML, URI, multiple text)
   - Sensitive content copy (preview suppression, Android 13+)
   - Read / has clip / metadata inspection
@@ -106,7 +106,7 @@ The Android features above are also available from C, C++ and other languages (C
 <!-- id: ios -->
 ### iOS
 
-- Dialog features
+- [Dialog features](guide/ios/dialog.md)
   - Basic dialog
   - Confirmation dialog
   - Destructive dialog
@@ -116,7 +116,7 @@ The Android features above are also available from C, C++ and other languages (C
   - One request, one result (`DialogRequest`, async)
   - Choosing the view controller (presenter)
   - Canceling a dialog
-- Notification features
+- [Notification features](guide/ios/notification.md)
   - Delegate installed at launch, forwarding to the previous delegate
   - Permission (check, request, authorization status, open the settings)
   - Show / update / cancel / remove notifications
@@ -125,13 +125,13 @@ The Android features above are also available from C, C++ and other languages (C
   - Badge
   - Categories and actions
   - Notification events (taps, actions, text input, the Settings app's link) and the launch notification
-- Share features
+- [Share features](guide/ios/share.md)
   - Text / URL share
   - Rich preview
   - Image / file share (single and multiple)
   - Combined content (subject, exclude activity types)
   - Presenter and result (how the sheet was closed)
-- Clipboard features
+- [Clipboard features](guide/ios/clipboard.md)
   - Copy (plain text, HTML, URL, image file / data, color, custom data, multiple text, multiple representations)
   - Copy options (localOnly, expiration date)
   - Append
@@ -147,21 +147,21 @@ The iOS features above are also available from C, C++, Objective-C and other lan
 <!-- id: windows -->
 ### Windows
 
-- Dialog features
+- [Dialog features](guide/windows/dialog.md)
   - Basic dialog
   - File picker dialog
   - Multi-file picker dialog
   - Folder picker dialog
   - Multi-folder picker dialog
   - Save file dialog
-- Notification features
+- [Notification features](guide/windows/notification.md)
   - Show / update / cancel notifications
   - Scheduled notifications
   - Progress notifications
   - Badge (packaged apps)
   - Action buttons and text input
 
-- Clipboard features
+- [Clipboard features](guide/windows/clipboard.md)
   - Copy (text, HTML, files, image, custom format, multiple formats at once)
   - Write options (exclude from history, exclude from roaming, sensitive)
   - Paste (text, HTML, files, image, custom format)
@@ -174,7 +174,7 @@ The iOS features above are also available from C, C++, Objective-C and other lan
 <!-- id: mac -->
 ### Mac
 
-- Dialog features
+- [Dialog features](guide/macos/dialog.md)
   - Basic dialog (icon, suppression check box, help button)
   - File picker dialog
   - Multi-file picker dialog
@@ -184,7 +184,7 @@ The iOS features above are also available from C, C++, Objective-C and other lan
   - One request, one result (`DialogRequest`, async)
   - Canceling a dialog
   - What is checked before showing (presenter)
-- Notification features
+- [Notification features](guide/macos/notification.md)
   - Delegate installed at launch, forwarding to the previous delegate
   - Permission (check, request, authorization status, open the settings)
   - Show / update / cancel / remove notifications
@@ -192,13 +192,13 @@ The iOS features above are also available from C, C++, Objective-C and other lan
   - Badge
   - Categories and actions
   - Notification events (clicks, actions, text input, the system's request to show the app's notification settings) and the launch notification
-- Share features
+- [Share features](guide/macos/share.md)
   - Text / URL / image / file share via the picker (single and multiple items)
   - Exclude services from the picker
   - Direct service execution (recipients, subject)
   - Check whether a service can perform
   - Choosing the window and the anchor view (presenter)
-- Clipboard features
+- [Clipboard features](guide/macos/clipboard.md)
   - Copy (text, URL, image, multiple items, multiple representations)
   - Copy options (localOnly, on by default)
   - Append

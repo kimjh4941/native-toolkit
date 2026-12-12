@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Check the manual's iOS C examples against the C ABI they demonstrate.
 
-The manual's iOS chapters will document the C ABI in a "C ABI" section whose
-code blocks are plain C (README stage 4). Until a page has one, this says SKIP
-and passes: there is nothing to check yet, and the checks below are ready for
-when there is. --require-examples makes that absence a failure, which is what
-a manual that should have the section (2.0.0 on) asks for. A heading that
-nearly reads "### C ABI" fails either way.
+The examples are the ```c blocks of the C ABI section (the section whose id is
+c-abi, with the sections under it) of each iOS feature page of the site's
+source, website/src/content/docs/guide/ios/ (manual_c_examples_common.py).
+Every feature page must have that section, and a heading that reads "C ABI"
+under another id fails.
 
   coverage   every function the public headers declare appears in an example
   symbols    every ntk_ and NTK_ name an example uses exists in the headers
-  parity     the three languages carry the same code, comments aside
+  parity     a translation that matches its English hash carries the same
+             code, comments aside (a stale one that differs is a warning)
   compile    the examples compile as plain C99 with Xcode's clang against the
              iOS SDK (-Wall -Wextra -Werror)
 
@@ -22,11 +22,10 @@ know is a usage error.
 What every OS checks the same way lives in manual_c_examples_common.py.
 
 Usage:
-    python3 scripts/ios/check_manual_c_examples_ios.py [<version>] [--root <tree>]
-                                                   [--require-examples] [--require-compile]
+    python3 scripts/ios/check_manual_c_examples_ios.py [--root <tree>] [--require-compile]
+                                                   
                                                    [--keep] [--clang <clang>]
 
-<version> is a folder under manual/ (default: the highest one).
 --root aims every path at another copy of the repository, which is how the
 self-test breaks one thing at a time without editing the real one.
 --keep leaves the generated C files behind, for looking at a compile failure.
@@ -50,7 +49,6 @@ INCLUDE = "ios/IosLibraryCApi/include"
 # The public headers that must be there: coverage asks for each function of
 # each, so a header that is missing has to fail rather than shrink what is asked for.
 HEADERS = ("Common.h", "Clipboard.h", "Dialog.h", "Notification.h", "Share.h")
-MANUAL = common.MANUAL
 OS_NAME = "iOS"
 # The lowest iOS the library supports (README D-15).
 TARGET = "arm64-apple-ios18.0"
@@ -153,14 +151,14 @@ def check_compile(found, rep, require, keep, clang):
             shutil.rmtree(work, ignore_errors=True)
 
 
-USAGE = ("usage: check_manual_c_examples_ios.py [<version>] [--root <tree>] [--require-examples] "
+USAGE = ("usage: check_manual_c_examples_ios.py [--root <tree>] "
          "[--require-compile] [--keep] [--clang <clang>]")
 
 
 def parse_arguments(argv):
-    """The options and the version; None on a usage error."""
+    """The options; None on a usage error."""
     with_value = {"--root", "--clang"}
-    flags = {"--require-examples", "--require-compile", "--keep"}
+    flags = {"--require-compile", "--keep"}
     parsed, rest = {}, list(argv)
     while rest:
         argument = rest.pop(0)
@@ -174,8 +172,9 @@ def parse_arguments(argv):
             parsed[argument] = rest.pop(0)
         elif argument in flags:
             parsed[argument] = True
-        elif not argument.startswith("--") and "version" not in parsed:
-            parsed["version"] = argument
+        elif common.gone_version_argument(argument):
+            print(f"{common.gone_version_argument(argument)}\n{USAGE}", file=sys.stderr)
+            return None
         else:
             print(f"unknown argument {argument}\n{USAGE}", file=sys.stderr)
             return None
@@ -196,16 +195,10 @@ def main(argv):
     require = parsed.get("--require-compile", False)
     keep = parsed.get("--keep", False)
 
-    version = parsed.get("version") or common.latest_version(ROOT)
     rep = Report()
-    if version is None:
-        rep.check(False, "the manual is readable", f"cannot read {MANUAL}")
-        rep.title = "manual/? iOS C examples"
-        return 0 if rep.dump() else 1
-    rep.title = f"manual/{version} iOS C examples"
+    rep.title = f"website (release {common.release(ROOT) or '?'}) iOS C examples"
 
-    found = common.pages(ROOT, version, rep, OS_NAME,
-                         missing_is_failure=parsed.get("--require-examples", False))
+    found = common.pages(ROOT, rep, "ios")
     if found is not None:
         exports = exported(rep)
         if exports is not None:

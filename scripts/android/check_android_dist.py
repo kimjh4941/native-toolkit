@@ -31,16 +31,23 @@ The rules come from the C ABI design (part 1 chapter 6 "配布物の名前", par
             publishes the AAR (with or without dependencies), which Gradle reads
             in preference to the POM. Every other Kotlin core library there is
             at that version too
-  manual    the dependency list that manual/<release>/index.md, index.ja.md and
-            index.ko.md tell AAR users to add (the code block right before the
-            <!-- ntk-android-dependencies --> marker) is what the runtime variants
-            of the Module Metadata need, the toolkit's own artifacts aside
+  manual    the dependency list that the Android introduction of the site's
+            source (website/src/content/docs/guide/android/index.md and its ja
+            and ko pages) tells AAR users to add (the code block right before
+            the <!-- ntk-android-dependencies --> marker) is what the runtime
+            variants of the Module Metadata need, the toolkit's own artifacts
+            aside. A language without the page, or without the section that
+            holds the marker on the English page, is skipped (the site shows
+            English there; verify_manual.sh warns on it). Fails when
+            website/release.json is another release, unless --skip-manual says
+            that an older release's dist is being checked on purpose (its manual
+            is the one in that release's tag)
 
 A file that cannot be read fails its check: a check that skips because its
 subject is missing reports agreement it never checked.
 
 Usage:
-    python3 scripts/android/check_android_dist.py [<release>] [--root <tree>] [--readelf <path>] [--nm <path>] [--strip <path>]
+    python3 scripts/android/check_android_dist.py [<release>] [--root <tree>] [--readelf <path>] [--nm <path>] [--strip <path>] [--skip-manual]
 
 <release> is a folder under dist/ (default: the highest one with an
 android/android-native-toolkit-capi-<version>.aar). --root aims every path at
@@ -62,6 +69,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('android', 'common')]  # this folder and the shared ones (scripts/README.md)
 from c_abi_contract_common import Report  # noqa: E402
+import docs_source  # noqa: E402
 from check_c_abi_contract_android import check_symbols, find_ndk_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -334,19 +342,59 @@ def runtime_dependencies(dist, version):
     return found
 
 
-def check_manual(root, dist, release, version, rep):
-    """The dependency list the manual tells AAR users to add (Option B of the index) is what the AARs
-    need at run time, in every language (README D-17)."""
-    name = f"manual: the dependency list in manual/{release}/index*.md matches the Module Metadata"
+DOCS = "website/src/content/docs"
+
+
+def site_release(root):
+    """The release of website/release.json, or None."""
+    try:
+        return json.loads((root / "website" / "release.json").read_text(encoding="utf-8"))["release"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def marker_section(path):
+    """The id of the section whose own part holds the marker, or None."""
+    try:
+        page = docs_source.parse(path)
+    except (OSError, UnicodeDecodeError):
+        return None
+    return next((s.id for s in page.sections if any(MANUAL_MARKER in line for line in s.own)), None)
+
+
+def check_manual(root, dist, release, version, rep, skip=False):
+    """The dependency list the site's Android introduction tells AAR users to add (Option B) is what the
+    AARs need at run time, in every language that has the page (README D-17)."""
+    name = f"manual: the dependency list in {DOCS}/{{,ja/,ko/}}guide/android/index.md matches the Module Metadata"
+    site = site_release(root)
+    if site is None:
+        rep.check(False, name, "cannot read the release of website/release.json")
+        return
+    if site != release:
+        if skip:
+            rep.skip(name, f"--skip-manual: the site's source documents release {site}, not {release}")
+        else:
+            rep.check(False, name, f"the site's source documents release {site}, not {release} (to check an "
+                                   "older release's dist on purpose, pass --skip-manual)")
+        return
     expected = runtime_dependencies(dist, version)
     if isinstance(expected, str):
         rep.check(False, name, expected)
         return
-    problems = []
-    for language in ("index.md", "index.ja.md", "index.ko.md"):
-        listed = manual_dependencies(root / "manual" / release / language)
+    problems, skipped = [], []
+    section = marker_section(root / DOCS / "guide/android/index.md")
+    for prefix in ("",) + tuple(f"{lang}/" for lang in docs_source.LANGS):
+        language = f"{prefix}guide/android/index.md"
+        path = root / DOCS / language
+        if prefix and not path.exists():
+            skipped.append(f"{language} (no page)")
+            continue
+        if prefix and section and section not in {s.id for s in docs_source.parse(path).sections}:
+            skipped.append(f"{language} (no section {section})")
+            continue
+        listed = manual_dependencies(path)
         if isinstance(listed, str):
-            problems.append(listed)
+            problems.append(listed if prefix == "" else f"{prefix}{listed}")
             continue
         missing = sorted(f"{g}:{m}:{v}" for g, m, v in expected - listed)
         extra = sorted(f"{g}:{m}:{v}" for g, m, v in listed - expected)
@@ -355,6 +403,8 @@ def check_manual(root, dist, release, version, rep):
         if extra:
             problems.append(f"{language} lists {extra}, which the AARs do not need")
     rep.check(not problems, name, "; ".join(problems))
+    if skipped:
+        rep.skip(name, "the site shows English for " + ", ".join(skipped))
 
 
 def consumer_kotlin(root):
@@ -412,6 +462,8 @@ def parse_arguments(argv):
             if not rest or rest[0].startswith("--"):
                 return None
             parsed[argument] = rest.pop(0)
+        elif argument == "--skip-manual":
+            parsed[argument] = True
         elif argument.startswith("--"):
             return None
         else:
@@ -446,7 +498,7 @@ def main(argv):
     check_prefab(capi, version, rep)
     check_native(root, capi, parsed.get("--readelf"), parsed.get("--nm"), parsed.get("--strip"), rep)
     check_m2(root, dist, version, rep)
-    check_manual(root, dist, release, version, rep)
+    check_manual(root, dist, release, version, rep, parsed.get("--skip-manual", False))
     return 0 if rep.dump() else 1
 
 

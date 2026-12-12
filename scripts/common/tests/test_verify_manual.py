@@ -1,0 +1,310 @@
+"""Tests for verify_manual.sh / verify_manual.py over the site's source.
+
+The checker guards what review misses (a broken anchor, an artifact name of another version), so a checker that
+quietly passes would be worse than none. Each case builds a small source tree, breaks one thing and expects the
+check that owns it to fail; the near misses (a translation linking a page it has not translated, a link to
+another site's page) must pass.
+
+Run: python3 -m unittest discover -s scripts/common/tests -p test_verify_manual.py  (all of them: ./scripts/common/test_scripts.sh)
+"""
+
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "common"))
+import docs_source  # noqa: E402
+
+SCRIPT = ROOT / "scripts" / "common" / "verify_manual.py"
+SHELL = ROOT / "scripts" / "common" / "verify_manual.sh"
+
+INDEX = """---
+title: "native-toolkit Manual"
+---
+
+<!-- id: artifact-locations -->
+## Artifact locations
+
+- iOS: `dist/{{release}}/ios/ios-native-toolkit-{{lib.ios}}.xcframework`
+- Android: `io.github.kimjh4941:android-native-toolkit:{{lib.android}}`
+
+<!-- id: feature-list -->
+## Feature list
+
+<!-- id: ios -->
+### iOS
+
+- [Clipboard features](guide/ios/clipboard.md)
+  - Copy
+
+<!-- id: mac -->
+### mac
+
+<!-- id: android -->
+### Android
+
+<!-- id: windows -->
+### Windows
+"""
+
+CLIPBOARD = """---
+title: "Clipboard Feature (iOS)"
+sidebar:
+  label: "Clipboard Feature"
+  order: 10
+---
+
+The clipboard. See [the overview](../../index.md#feature-list) and [Apple](https://developer.apple.com/).
+
+<!-- id: copy -->
+## Copy
+
+Copy text, then [read](#read) it.
+
+<p align="center"><img src="/images/ios/clipboard/copy.webp" width="300"></p>
+
+<!-- id: read -->
+## Read
+
+Read text with `read()`. 2.0.0 of the library reads it the same way.
+
+<!-- id: example -->
+## Example
+
+```swift
+let item = "com.example.item"
+```
+"""
+
+SPEC = """---
+title: "Clipboard (specification draft)"
+draft: true
+---
+
+<!-- id: purpose-and-terms -->
+## Purpose and terms
+
+<!-- spec-todo: ../guide/ios/clipboard.md#copy -->
+"""
+
+
+def translate(english: str, title: str, bodies: dict) -> str:
+    page = docs_source.parse(pathlib.Path("x.md"), english)
+    out = ["---", f'title: "{title}"', "translation:", f'  intro: "{page.intro_hash}"', "---", ""]
+    out += page.intro + [""]
+    for s in page.sections:
+        out += [f"<!-- id: {s.id} src: {s.hash} -->", bodies.get(s.id, "\n".join(s.own)), ""]
+    return "\n".join(out)
+
+
+def tree() -> dict:
+    files = {
+        "website/release.json": '{"release": "1.15.0", "lib": {"android": "2.0.0", "ios": "2.0.0", "macos": "2.0.0", "windows": "2.0.0"}}',
+        "website/src/content/docs/index.md": INDEX,
+        "website/src/content/docs/guide/ios/clipboard.md": CLIPBOARD,
+        "website/src/content/docs/spec/clipboard.md": SPEC,
+        "website/public/images/ios/clipboard/copy.webp": "x",
+        "ios/IosLibraryExample/IosLibraryExample/ClipboardSampleView.swift": 'let item = "com.example.item"\n',
+        "dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework/Info.plist": "x",
+        "dist/1.15.0/android/m2/io/github/kimjh4941/android-native-toolkit/2.0.0/x.pom": "x",
+    }
+    files["website/src/content/docs/ja/guide/ios/clipboard.md"] = translate(
+        CLIPBOARD, "Clipboard 機能 (iOS)",
+        {"copy": "## コピー\n\nテキストをコピーし、[読み取り](#read)ます。\n\n<p align=\"center\"><img src=\"/images/ios/clipboard/copy.webp\" width=\"300\"></p>",
+         "read": "## 読み取り\n\n`read()` でテキストを読み取ります。ライブラリの 2.0.0 も同じです。"})
+    files["website/src/content/docs/ja/guide/ios/clipboard.md"] = files["website/src/content/docs/ja/guide/ios/clipboard.md"].replace(
+        "The clipboard. See [the overview](../../index.md#feature-list) and [Apple](https://developer.apple.com/).",
+        "クリップボードです。[概要](../../index.md#feature-list) と [Apple](https://developer.apple.com/jp/) を参照してください。")
+    files["website/src/content/docs/ko/guide/ios/clipboard.md"] = translate(
+        CLIPBOARD, "Clipboard 기능 (iOS)",
+        {"copy": "## 복사\n\n텍스트를 복사하고 [읽기](#read)합니다.\n\n<p align=\"center\"><img src=\"/images/ios/clipboard/copy.webp\" width=\"300\"></p>",
+         "read": "## 읽기\n\n`read()`로 텍스트를 읽습니다."})
+    for lang, title in (("ja", "native-toolkit マニュアル"), ("ko", "native-toolkit 매뉴얼")):
+        files[f"website/src/content/docs/{lang}/index.md"] = translate(INDEX, title, {})
+    return files
+
+
+def run(files: dict, *args: str) -> subprocess.CompletedProcess:
+    with tempfile.TemporaryDirectory() as directory:
+        root = pathlib.Path(directory)
+        for name, text in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", str(root), *args],
+                              capture_output=True, text=True, encoding="utf-8")
+
+
+def edit(name: str, old: str, new: str) -> dict:
+    files = tree()
+    key = name if name.startswith(("website/", "dist/", "ios/")) else f"website/src/content/docs/{name}"
+    assert old in files[key], (name, old)
+    files[key] = files[key].replace(old, new, 1)
+    return files
+
+
+class VerifyManual(unittest.TestCase):
+    def assertFails(self, files, check, *args):
+        r = run(files, *args)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        line = next(l for l in r.stdout.splitlines() if f"] {check}" in l)
+        self.assertIn("FAIL", line, r.stdout)
+
+    def assertWarns(self, files, check):
+        r = run(files)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        line = next(l for l in r.stdout.splitlines() if f"] {check}" in l)
+        self.assertIn("WARN", line, r.stdout)
+
+    def test_the_tree_passes(self):
+        r = run(tree())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Warnings:          0", r.stdout)
+
+    def test_an_image_without_its_file_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "copy.webp", "paste.webp"), "images")
+
+    def test_an_image_not_from_the_root_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", 'src="/images/', 'src="images/'), "images")
+
+    def test_an_unused_image_warns_and_fails_when_strict(self):
+        files = tree()
+        files["website/public/images/ios/clipboard/old.webp"] = "x"
+        self.assertWarns(files, "unused images")
+        self.assertFails(files, "unused images", "--strict")
+
+    def test_a_missing_anchor_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "(#read)", "(#reading)"), "links and anchors")
+
+    def test_a_missing_page_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "../../index.md#", "../../overview.md#"), "links and anchors")
+
+    def test_a_link_that_is_not_a_page_file_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "../../index.md#", "../../#"), "links and anchors")
+
+    def test_a_translation_linking_an_untranslated_page_passes(self):
+        # without ja/index.md the site shows the English overview there, which has the id
+        files = tree()
+        del files["website/src/content/docs/ja/index.md"]
+        r = run(files)
+        self.assertIn("links and anchors      OK", r.stdout)
+        self.assertIn("ja/index.md: no translation", r.stdout)
+
+    def test_a_version_written_as_a_number_fails(self):
+        self.assertFails(edit("index.md", "dist/{{release}}/", "dist/1.15.0/"), "artifact names")
+
+    def test_an_artifact_not_in_dist_fails(self):
+        files = tree()
+        files["website/release.json"] = files["website/release.json"].replace('"ios": "2.0.0"', '"ios": "2.1.0"')
+        self.assertFails(files, "artifact names")
+
+    def test_a_maven_version_not_in_dist_fails(self):
+        files = tree()
+        files["website/release.json"] = files["website/release.json"].replace('"android": "2.0.0"', '"android": "2.1.0"')
+        self.assertFails(files, "artifact names")
+
+    def test_prose_2_0_0_is_not_a_version_mark(self):
+        r = run(tree())  # "2.0.0 of the library" in Read stays a number
+        self.assertIn("artifact names         OK", r.stdout)
+
+    def test_a_heading_without_id_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "<!-- id: read -->\n", ""), "source format")
+
+    def test_an_unknown_mark_fails(self):
+        self.assertFails(edit("index.md", "{{lib.ios}}", "{{lib.iOS}}"), "artifact names")
+
+    def test_an_ok_translation_with_other_code_fails(self):
+        self.assertFails(edit("ja/guide/ios/clipboard.md", "(#read)", "(#copy)"), "source format")
+
+    def test_a_stale_translation_warns(self):
+        self.assertWarns(edit("guide/ios/clipboard.md", "Read text with", "Read the text with"), "translations behind")
+
+    def test_a_plain_form_in_japanese_warns(self):
+        self.assertWarns(edit("ja/guide/ios/clipboard.md", "読み取ります。ライブラリ", "読み取ることができる。ライブラリ"), "prose style")
+
+    def test_an_overview_list_short_of_a_page_fails(self):
+        self.assertFails(edit("index.md", "- [Clipboard features](guide/ios/clipboard.md)\n  - Copy\n", ""), "overview features")
+
+    def test_an_overview_item_without_its_link_fails(self):
+        self.assertFails(edit("index.md", "- [Clipboard features](guide/ios/clipboard.md)", "- Clipboard features"), "overview features")
+
+    def test_an_overview_item_under_another_os_fails(self):
+        files = edit("index.md", "### mac\n", "### mac\n\n- [Clipboard features](guide/ios/clipboard.md)\n")
+        self.assertFails(files, "overview features")
+
+    def test_an_overview_without_an_os_fails(self):
+        self.assertFails(edit("index.md", "<!-- id: mac -->\n### mac\n", "<!-- id: linux -->\n### Linux\n"), "overview features")
+
+    def test_an_ok_translated_overview_without_the_link_fails(self):
+        self.assertFails(edit("ja/index.md", "- [Clipboard features](guide/ios/clipboard.md)", "- Clipboard features"), "overview features")
+
+    def test_a_stale_translated_overview_without_the_link_is_a_note(self):
+        files = edit("index.md", "  - Copy\n", "  - Copy text\n")
+        files["website/src/content/docs/ja/index.md"] = files["website/src/content/docs/ja/index.md"].replace(
+            "- [Clipboard features](guide/ios/clipboard.md)", "- Clipboard features")
+        r = run(files)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("overview features      OK", r.stdout)
+        self.assertIn("note: ja/index.md", r.stdout)
+        self.assertIn("translations behind    WARN", r.stdout)
+
+    def test_an_image_path_in_another_case_fails(self):
+        # macOS and Windows find the file anyway; GitHub Pages does not
+        self.assertFails(edit("guide/ios/clipboard.md", 'src="/images/ios/', 'src="/images/iOS/'), "images")
+
+    def test_an_image_from_another_site_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", 'src="/images/ios/clipboard/copy.webp"', 'src="https://example.com/copy.webp"'), "images")
+
+    def test_a_link_with_a_title_to_no_anchor_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "(#read)", '(#reading "Read")'), "links and anchors")
+
+    def test_a_link_in_angle_brackets_passes(self):
+        r = run(edit("guide/ios/clipboard.md", "(#read)", "(<#read>)"))
+        self.assertIn("links and anchors      OK", r.stdout)
+
+    def test_a_mark_with_its_braces_wrong_fails(self):
+        for broken in ("{{lib.ios}", "{lib.ios}}", "{{lib.ios}}}"):
+            with self.subTest(broken=broken):
+                self.assertFails(edit("index.md", "{{lib.ios}}", broken), "artifact names")
+
+    def test_a_dist_path_that_is_not_there_fails(self):
+        self.assertFails(edit("index.md", "- Android:", "- Headers: `dist/{{release}}/ios/include/`\n- Android:"), "artifact names")
+
+    def test_a_dist_folder_that_is_there_passes(self):
+        r = run(edit("index.md", "- Android:", "- iOS folder: `dist/{{release}}/ios/`\n- Android:"))
+        self.assertIn("artifact names         OK", r.stdout)
+
+    def test_a_literal_not_in_the_sample_warns(self):
+        self.assertWarns(edit("ios/IosLibraryExample/IosLibraryExample/ClipboardSampleView.swift", "com.example.item", "com.example.other"), "sample conformance")
+
+    def test_a_missing_sample_screen_warns(self):
+        files = tree()
+        del files["ios/IosLibraryExample/IosLibraryExample/ClipboardSampleView.swift"]
+        self.assertWarns(files, "sample conformance")
+
+    def test_an_id_twice_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "<!-- id: read -->", "<!-- id: copy -->"), "source format")
+
+    def test_a_malformed_id_comment_fails(self):
+        self.assertFails(edit("guide/ios/clipboard.md", "<!-- id: read -->", "<!-- id:read -->"), "source format")
+
+    def test_an_inline_name_dropped_in_an_ok_translation_fails(self):
+        self.assertFails(edit("ja/guide/ios/clipboard.md", "`read()`", "`reads()`"), "source format")
+
+    def test_a_spec_marker_to_no_section_fails(self):
+        self.assertFails(edit("spec/clipboard.md", "clipboard.md#copy", "clipboard.md#paste"), "spec markers")
+
+    def test_a_malformed_spec_marker_fails(self):
+        self.assertFails(edit("spec/clipboard.md", "<!-- spec-todo: ", "<!-- spec-todo:"), "spec markers")
+
+    def test_the_old_version_argument_stops_with_a_reason(self):
+        r = subprocess.run(["bash", str(SHELL), "1.15.0"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("release.json", r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

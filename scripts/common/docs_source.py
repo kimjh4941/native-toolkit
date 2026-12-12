@@ -29,17 +29,23 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HASH_VERSION = 1
+LANGS = ("ja", "ko")  # the translations, each a folder; English is the root
+OSES = ("android", "ios", "macos", "windows")
 FENCE = re.compile(r"^ {0,3}(`{3,}(?!.*`)|~{3,})")  # CommonMark: indented 3 at most; a ``` info has no backtick
 HEADING = re.compile(r"^(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
 NESTED_HEADING = re.compile(r"^(?:\s+|(?:\s*>\s*)+|\s*(?:[-*+]|\d+[.)])\s+)#{1,6}[ \t]")
 ID_COMMENT = re.compile(r"^<!-- id: ([^ ]+)(?: src: ([0-9a-f]{8}))? -->$")
 ANY_ID_COMMENT = re.compile(r"^\s*<!--\s*id:")
+REFERENCE_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:\s*\S")
 MARK = re.compile(r"\{\{(release|lib\.[a-z]+)\}\}")
 # Anything that looks like a mark (letters, digits, dots, spaces between {{ }}) must be a known one, so that a
 # typo such as {{relese}} or {{lib.iOS}} stops the build instead of reaching the page. {{1, 2}} in C++ is not one.
 MARK_LIKE = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_.]*)\s*\}\}")
+# What is left of a mark with its braces wrong ({{lib.ios}, {lib.ios}}, {{lib.ios}}}) once the marks are replaced.
+BROKEN_MARK = re.compile(r"\{\s*(?:release|lib\.[A-Za-z]+)\b|\b(?:release|lib\.[A-Za-z]+)\s*\}")
 FRONT_KEYS = {"title": str, "description": str, "draft": bool, "sidebar": {"label": str, "order": int}, "translation": {"intro": str}}
 
 
@@ -138,6 +144,7 @@ def parse(path: Path, text: str | None = None) -> Page:
     front, front_lines, errors = parse_front(lines)
     sections: list[Section] = []
     fence: str | None = None
+    fence_line = 0
     pending: tuple[int, str, str | None] | None = None  # the id comment waiting for its heading
     for i in range(front_lines, len(lines)):
         line = lines[i]
@@ -147,10 +154,13 @@ def parse(path: Path, text: str | None = None) -> Page:
                 fence = None
             continue
         if m:
-            fence = m.group(1)
+            fence, fence_line = m.group(1), i
             if pending:
                 errors.append(f"line {pending[0] + 1}: id comment not followed by a heading")
                 pending = None
+            continue
+        if REFERENCE_DEFINITION.match(line):
+            errors.append(f"line {i + 1}: a reference-style link definition (not supported; write the link inline)")
             continue
         c = ID_COMMENT.match(line)
         if c:
@@ -180,6 +190,8 @@ def parse(path: Path, text: str | None = None) -> Page:
             pending = None
     if pending:
         errors.append(f"line {pending[0] + 1}: id comment not followed by a heading")
+    if fence:
+        errors.append(f"line {fence_line + 1}: a code block that is not closed")
     for k, s in enumerate(sections):
         s.end_line = sections[k + 1].comment_line if k + 1 < len(sections) else len(lines)
         own = lines[s.heading_line : s.end_line]
@@ -198,8 +210,35 @@ def parse(path: Path, text: str | None = None) -> Page:
     return Page(path, front, front_lines, lines, sections, errors)
 
 
-OSES = ("android", "ios", "macos", "windows")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+@dataclass
+class Kind:
+    lang: str          # "en", or one of LANGS
+    kind: str          # overview, os-index, migrate, feature, spec
+    os: str | None     # one of OSES for the guide pages
+    name: str | None   # the page's name in its folder (clipboard, migrate-2-0, share)
+
+
+def classify(rel: str) -> Kind | None:
+    """What a page is, from its path under website/src/content/docs/; None for a place the site does not have
+    (an unknown language or OS folder, a page outside guide/<os>/ and spec/), which the checks stop on."""
+    parts = rel.split("/")
+    lang = "en"
+    if parts[0] in LANGS:
+        lang, parts = parts[0], parts[1:]
+    if not parts[-1].endswith(".md"):
+        return None
+    if parts == ["index.md"]:
+        return Kind(lang, "overview", None, None)
+    if len(parts) == 2 and parts[0] == "spec":
+        return Kind(lang, "spec", None, parts[1][:-3])
+    if len(parts) == 3 and parts[0] == "guide" and parts[1] in OSES:
+        name = parts[2][:-3]
+        kind = "os-index" if name == "index" else "migrate" if name.startswith("migrate-") else "feature"
+        return Kind(lang, kind, parts[1], name)
+    return None
 
 
 def release_values(release_json: Path) -> dict[str, str]:
@@ -225,3 +264,153 @@ def apply_release(text: str, values: dict[str, str]) -> str:
         return values[m.group(1)]
 
     return MARK_LIKE.sub(one, text)
+
+
+# --- the shape of a section, for comparing a translation with English (3.2, 3.3) -------------------------------
+
+SLASH_LANGS = {"c", "cpp", "c++", "kotlin", "kt", "swift", "java", "groovy", "gradle", "kts", "objc", "js", "ts"}
+HASH_LANGS = {"cmake", "sh", "bash", "shell", "powershell", "ps1", "yaml", "toml", "properties", "python"}
+XML_LANGS = {"xml", "html", "plist"}
+# A link's destination, bare or in <...>, with an optional title ("t", 't' or (t)) after it (CommonMark).
+DEST = r"\(\s*(?:<([^<>\n]*)>|([^()\s<>]*))(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)"
+LINK = re.compile(r"\]" + DEST)
+RAW_URL = re.compile(r"<(?:a|img)\b[^>]*?\s(?:href|src)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))", re.I)
+IMAGE = re.compile(r"!\[[^\]]*\]" + DEST)
+
+
+def destinations(pattern: re.Pattern, text: str) -> list[str]:
+    """The destinations LINK or IMAGE finds in text."""
+    return [m.group(1) if m.group(1) is not None else m.group(2) for m in pattern.finditer(text)]
+NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::|->)[A-Za-z_][A-Za-z0-9_]*)*(?:\([^()`]*\))?$")
+INLINE_CODE = re.compile(r"(`+)(?:(?!\1).)+?\1")
+
+
+def _strip(code: str, line_comment: str | None, block: tuple[str, str] | None, quotes: str = "\"'") -> str:
+    out = []
+    i = 0
+    n = len(code)
+    quote = None
+    while i < n:
+        ch = code[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(code[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in quotes:
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if block and code.startswith(block[0], i):
+            j = code.find(block[1], i + len(block[0]))
+            i = n if j < 0 else j + len(block[1])
+            continue
+        if line_comment and code.startswith(line_comment, i):
+            j = code.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def code_only(body: str, lang: str) -> list[str]:
+    """A code block's lines without comments and blank lines, trailing spaces removed (3.3: a translation may
+    translate the comments, nothing else). The comment syntax comes from the block's language; a block of
+    another or no language is compared as it is. Known limit: in the `#` languages, a `#` inside an unquoted
+    word (`${x#y}`, a URL's #frag) also starts a comment; review this before such a block is written. A
+    language whose comments this cannot read must be compared as it is, not given another's rule."""
+    if lang in SLASH_LANGS:
+        body = _strip(body, "//", ("/*", "*/"))
+    elif lang in HASH_LANGS:
+        # cmake has no single-quoted strings; the shells, Python, YAML, TOML and PowerShell do
+        body = _strip(body, "#", None, quotes='"' if lang == "cmake" else "\"'")
+    elif lang in XML_LANGS:
+        body = _strip(body, None, ("<!--", "-->"), quotes="")  # text like Don't is not a string in XML
+    return [line.rstrip() for line in body.split("\n") if line.strip()]
+
+
+@dataclass
+class Shape:
+    level: int
+    code: list[tuple[str, tuple[str, ...]]]  # (language, lines without comments), in order
+    images: list[str]  # in order
+    links: list[str]  # targets in the site outside code, sorted (a translation may reorder a sentence)
+    hosts: list[str]  # the hosts of links to other sites, sorted: a translation may use the page of the
+                      # same site in its language (developer.apple.com/jp/...), not another site
+    names: set[str] = field(default_factory=set)  # inline code that reads as a name (`loadItem`, `Foo.bar()`):
+                      # a translation keeps every one and may add more (it may name in code what English says in words)
+
+
+def shape(section: Section) -> Shape:
+    """What a translation must keep of its English section while the two hashes match."""
+    return shape_of(section.level, section.own[1:])
+
+
+def shape_of(level: int, lines: list[str]) -> Shape:
+    """The shape of some lines of body text (a section without its heading line, or a page's intro)."""
+    code: list[tuple[str, tuple[str, ...]]] = []
+    text: list[str] = []
+    fence: str | None = None
+    lang = ""
+    body: list[str] = []
+    names: set[str] = set()
+    for line in lines:
+        m = FENCE.match(line)
+        if fence:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and line.strip() == m.group(1):
+                code.append((lang, tuple(code_only("\n".join(body), lang))))
+                fence, body = None, []
+            else:
+                body.append(line)
+            continue
+        if m:
+            fence = m.group(1)
+            lang = line.strip()[len(fence):].strip().split(" ")[0].lower()
+            continue
+        names.update(c for c in (m.group(0).strip("`").strip() for m in INLINE_CODE.finditer(line)) if NAME.match(c))
+        text.append(INLINE_CODE.sub("", line))
+    if fence:  # an unclosed block runs to the end, as in CommonMark
+        code.append((lang, tuple(code_only("\n".join(body), lang))))
+    joined = "\n".join(text)
+    images = destinations(IMAGE, joined) + [next(g for g in m.groups() if g is not None) for m in RAW_URL.finditer(joined) if m.group(0).lower().startswith("<img")]
+    links = destinations(LINK, joined) + [next(g for g in m.groups() if g is not None) for m in RAW_URL.finditer(joined)]
+    outside = [u for u in links if re.match(r"^[a-z][a-z0-9+.-]*:|^//", u, re.I)]
+    inside = [u for u in links if u not in outside]
+    hosts = [(urlsplit(u).hostname or urlsplit(u).scheme or u).lower() for u in outside]
+    return Shape(level, code, images, sorted(inside), sorted(hosts), names)
+
+
+def shape_differences(en: Section, tr: Section) -> list[str]:
+    """How a translated section differs in shape from its English section (empty when it keeps it)."""
+    return shape_compare(shape(en), shape(tr))
+
+
+def shape_compare(a: Shape, b: Shape) -> list[str]:
+    """How shape b (a translation) differs from shape a (English)."""
+    out = []
+    if a.level != b.level:
+        out.append(f"heading level {b.level}, English {a.level}")
+    if [l for l, _ in a.code] != [l for l, _ in b.code]:
+        out.append(f"code blocks {[l for l, _ in b.code]}, English {[l for l, _ in a.code]}")
+    else:
+        for k, ((lang, x), (_, y)) in enumerate(zip(a.code, b.code)):
+            if x != y:
+                first = next((i for i in range(max(len(x), len(y))) if i >= len(x) or i >= len(y) or x[i] != y[i]), 0)
+                out.append(f"code block {k + 1} ({lang or 'no language'}) differs without comments, from line {first + 1}")
+    if a.images != b.images:
+        out.append(f"images {b.images}, English {a.images}")
+    if a.links != b.links:
+        out.append(f"link targets {sorted(set(b.links) - set(a.links)) or 'fewer'}, English {sorted(set(a.links) - set(b.links)) or 'fewer'}")
+    if a.hosts != b.hosts:
+        out.append(f"links to other sites {b.hosts}, English {a.hosts}")
+    if a.names - b.names:
+        out.append(f"inline code names English has and the translation lacks: {sorted(a.names - b.names)}")
+    return out
+

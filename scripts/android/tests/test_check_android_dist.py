@@ -30,6 +30,7 @@ M2 = ROOT / "android" / "build" / "m2"
 GROUP_DIR = "io/github/kimjh4941"
 HEADERS = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
 VERSIONS = "android/gradle/libs.versions.toml"
+DOCS = "website/src/content/docs"
 
 
 def built_release():
@@ -64,6 +65,8 @@ def rewrite_zip(path, name, data):
 @unittest.skipIf(RELEASE is None and not REQUIRE_FIXTURE,
                  "no android/build/m2: build the AARs with --m2 (or the publish tasks) first")
 class AndroidDistCheckTest(unittest.TestCase):
+    LANGUAGES = ("", "ja/", "ko/")
+
     def setUp(self):
         if RELEASE is None:
             self.fail("no android/build/m2, and NTK_REQUIRE_DIST_FIXTURE=1 asks for it")
@@ -78,11 +81,14 @@ class AndroidDistCheckTest(unittest.TestCase):
             shutil.copy(self.dist / "m2" / GROUP_DIR / artifact / RELEASE / f"{artifact}-{RELEASE}.aar",
                         self.dist / f"{artifact}-{RELEASE}.aar")
         shutil.copytree(ROOT / HEADERS, self.dist / "include" / "NativeToolkitC")
-        # The manual's dependency list of the latest manual, as the release's manual.
-        manual = sorted((ROOT / "manual").glob("*/index.md"), key=lambda p: [int(x) for x in p.parent.name.split(".")])[-1].parent
-        (self.root / "manual" / RELEASE).mkdir(parents=True)
-        for language in ("index.md", "index.ja.md", "index.ko.md"):
-            shutil.copy(manual / language, self.root / "manual" / RELEASE / language)
+        # The site's Android introduction in three languages, its release being the one checked here.
+        for language in self.LANGUAGES:
+            target = self.root / DOCS / f"{language}guide/android/index.md"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / DOCS / f"{language}guide/android/index.md", target)
+        release = json.loads((ROOT / "website/release.json").read_text(encoding="utf-8"))
+        release["release"] = RELEASE
+        (self.root / "website/release.json").write_text(json.dumps(release), encoding="utf-8")
 
     def run_checker(self, *extra):
         finished = subprocess.run([sys.executable, str(CHECKER), RELEASE, "--root", str(self.root), *extra],
@@ -267,11 +273,11 @@ class AndroidDistCheckTest(unittest.TestCase):
         self.rewrite_capi("jni/armeabi-v7a/libother.so", library)
         self.assert_only("native: jni/")
 
-    def manual_index(self, language="index.md"):
-        return self.root / "manual" / RELEASE / language
+    def manual_index(self, language=""):
+        return self.root / DOCS / f"{language}guide/android/index.md"
 
     def test_a_dependency_at_another_version_in_the_manual_fails_manual(self):
-        self.edit(self.manual_index("index.ja.md"), 'androidx.fragment:fragment:1.9.1', 'androidx.fragment:fragment:1.8.0')
+        self.edit(self.manual_index("ja/"), 'androidx.fragment:fragment:1.9.1', 'androidx.fragment:fragment:1.8.0')
         self.assert_only("manual")
 
     def test_a_dependency_missing_from_the_manual_fails_manual(self):
@@ -279,8 +285,39 @@ class AndroidDistCheckTest(unittest.TestCase):
         self.assert_only("manual")
 
     def test_a_manual_without_the_marker_fails_manual(self):
-        self.edit(self.manual_index("index.ko.md"), "<!-- ntk-android-dependencies", "<!-- dependencies")
+        self.edit(self.manual_index("ko/"), "<!-- ntk-android-dependencies", "<!-- dependencies")
         self.assert_only("manual")
+
+    def test_a_language_without_the_page_is_skipped(self):
+        self.manual_index("ko/").unlink()
+        code, output = self.run_checker()
+        self.assertEqual(0, code, output)
+        self.assertIn("OK   manual", output)
+        self.assertIn("ko/guide/android/index.md (no page)", output)
+
+    def test_a_translation_without_the_markers_section_is_skipped(self):
+        # The section that holds the marker is not translated yet: the site shows English there.
+        path = self.manual_index("ko/")
+        text = path.read_text(encoding="utf-8")
+        marker = text.index("<!-- ntk-android-dependencies")
+        start = text.rindex("<!-- id: ", 0, marker)
+        end = text.find("<!-- id: ", marker)
+        path.write_text(text[:start] + (text[end:] if end >= 0 else ""), encoding="utf-8")
+        code, output = self.run_checker()
+        self.assertEqual(0, code, output)
+        self.assertIn("OK   manual", output)
+        self.assertIn("ko/guide/android/index.md (no section", output)
+
+    def test_a_source_of_another_release_fails_manual(self):
+        self.edit(self.root / "website/release.json", f'"release": "{RELEASE}"', '"release": "0.0.1"')
+        self.assert_only("manual")
+
+    def test_a_source_of_another_release_skips_manual_when_asked(self):
+        self.edit(self.root / "website/release.json", f'"release": "{RELEASE}"', '"release": "0.0.1"')
+        self.edit(self.manual_index(), '    implementation("androidx.media:media:1.8.0")\n', '')
+        code, output = self.run_checker("--skip-manual")
+        self.assertEqual(0, code, output)
+        self.assertIn("SKIP manual", output)
 
     def test_an_extra_jni_abi_fails_native(self):
         # The C ABI is 64-bit only (README D-10), even when Prefab still lists two ABIs.

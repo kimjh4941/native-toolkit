@@ -8,7 +8,8 @@
   "scripts": {
     "status": "python3 -I ../scripts/common/translation_status.py --json translation-status.json",
     "build": "npm run status && astro build",
-    "dev": "npm run status && astro dev"
+    "dev": "npm run status && astro dev",
+    "check": "npm run build && python3 -I scripts/check_site.py"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.4.0",

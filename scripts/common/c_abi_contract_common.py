@@ -300,6 +300,10 @@ class Report:
         """A check the caller chose not to run. Never used for a missing file."""
         self.lines.append(f"  SKIP {name}: {reason}")
 
+    def warn(self, name, detail):
+        """Something to look at that does not fail the run."""
+        self.lines.append(f"  WARN {name}: {detail}")
+
     def dump(self):
         print(f"== {self.title}")
         for line in self.lines:

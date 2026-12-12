@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Check the manual's Windows C examples against the C ABI they demonstrate.
 
-The manual's Windows chapters document the C++ API in prose and the C ABI in a
-"C ABI" section whose code blocks are plain C. Nothing else checks those
-blocks: verify_manual.sh compares code examples against the sample app, and the
+The Windows feature pages of the site's source (website/src/content/docs/guide/
+windows/) document the C++ API in prose and the C ABI in a section whose id is
+c-abi (with the sections under it) and whose code blocks are plain C. Every
+feature page must have that section, and a heading that reads "C ABI" under
+another id fails. Nothing else checks those blocks: verify_manual.sh compares code examples against the sample app, and the
 sample app is C++, so a renamed or dropped C function would leave the examples
 wrong and silent.
 
   coverage   every function the .def exports appears in at least one example
   symbols    every ntk_ and NTK_ name an example uses exists in the headers
-  parity     the three languages carry the same code, comments aside
+  parity     a translation that matches its English hash carries the same
+             code, comments aside (a stale one that differs is a warning)
   compile    the examples compile as plain C (/TC, /W4, warnings as errors)
 
 A file that cannot be read fails its check: a check that skips because its
@@ -23,10 +26,9 @@ file keeps what only Windows has: the .def, the prelude and MSBuild (Android
 C ABI design part 2, 0.3).
 
 Usage:
-    python3 scripts/windows/check_manual_c_examples_windows.py [<version>] [--root <tree>]
+    python3 scripts/windows/check_manual_c_examples_windows.py [--root <tree>]
                                                        [--require-compile] [--keep]
 
-<version> is a folder under manual/ (default: the highest one).
 --root aims every path at another copy of the repository, which is how the
 self-test breaks one thing at a time without editing the real one.
 --keep leaves the generated C files behind, for looking at a compile failure.
@@ -49,7 +51,6 @@ ROOT = Path(__file__).resolve().parents[2]
 
 DEF = "windows/WindowsLibraryCApi/WindowsLibraryCApi.def"
 INCLUDE = "windows/WindowsLibraryCApi/include"
-MANUAL = common.MANUAL
 OS_NAME = "Windows"
 
 # What the examples take as given: the handles and buffers a reader already
@@ -224,15 +225,14 @@ def main(argv):
     if keep:
         arguments.remove("--keep")
 
-    version = arguments[0] if arguments else common.latest_version(ROOT)
+    for argument in arguments:
+        message = common.gone_version_argument(argument) or f"unknown argument {argument}"
+        print(f"{message}\nusage: check_manual_c_examples_windows.py [--root <tree>] [--require-compile] [--keep]", file=sys.stderr)
+        return 2
     rep = Report()
-    if version is None:
-        rep.check(False, "the manual is readable", f"cannot read {MANUAL}")
-        rep.title = "manual/? C examples"
-        return 0 if rep.dump() else 1
-    rep.title = f"manual/{version} C examples"
+    rep.title = f"website (release {common.release(ROOT) or '?'}) Windows C examples"
 
-    found = common.pages(ROOT, version, rep, OS_NAME)
+    found = common.pages(ROOT, rep, "windows")
     if found is not None:
         exports = exported(rep)
         if exports is not None:
