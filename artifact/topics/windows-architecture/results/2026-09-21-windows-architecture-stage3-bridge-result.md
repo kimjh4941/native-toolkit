@@ -16,7 +16,7 @@
 
 ## 2. 回帰確認（T-15）
 
-`scripts/test_windows.ps1` を 2 回実行した。
+`scripts/windows/test_windows.ps1` を 2 回実行した。
 
 | 回 | 結果 | 時間 | baseline との差分 |
 |---|---|---|---|

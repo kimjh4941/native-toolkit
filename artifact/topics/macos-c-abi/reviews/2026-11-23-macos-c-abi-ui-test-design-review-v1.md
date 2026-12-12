@@ -42,7 +42,7 @@
 | # | 出典 | 指摘 | 直したこと |
 |---|---|---|---|
 | RA-1 | 両方（Claude A-1、Codex A-01） | 片付けの `SetBadgeCount(0)` は `runWithPermission` を通るので、未決なら問い合わせを出し、アプリが止まると拒否に変わる。宣言の無い N1・N17 でも走り、`badge` を許していないテストが Dock のバッジを書く | 片付けを `RemoveAllDelivered`・`CancelAllScheduled`（問い合わせを出さない）だけにし、`NotificationToken` を受け取ったテストだけで行う形にした。`SetBadgeCount(0)` は `badge` を宣言し、`authorized` と読めたときだけ。この Mac の前提は「何も押す前に AuthorizationStatus だけを読む」と書いた（U-7、U-15）。権限の段は普段の片付けをせず VM で戻す。変異の表に足した |
-| RA-2 | 両方（Claude A-2、Codex A-04） | この Mac の道に単体テストの扱いが無い。`MacLibraryExampleTests`（サンプルをホストにする）と `SharePickerPresenterTests`（固定の待ちで本物の Mail を開きうる）が宣言の表の外にある | U-29 を足した: この Mac では `scripts/mac_unit_audit.json` に載せた hostless の suite だけを名指しし、`MacLibraryExampleTests` と未修正の `SharePickerPresenterTests` は VM だけ。単体の名指しも許可の一覧に入れる |
+| RA-2 | 両方（Claude A-2、Codex A-04） | この Mac の道に単体テストの扱いが無い。`MacLibraryExampleTests`（サンプルをホストにする）と `SharePickerPresenterTests`（固定の待ちで本物の Mail を開きうる）が宣言の表の外にある | U-29 を足した: この Mac では `scripts/mac/mac_unit_audit.json` に載せた hostless の suite だけを名指しし、`MacLibraryExampleTests` と未修正の `SharePickerPresenterTests` は VM だけ。単体の名指しも許可の一覧に入れる |
 | RA-3 | Claude A-3（Codex B-09 も） | iOS の 7 章に当たる変異の章が無い | 7 章「変異で確かめること」を足した（テストの側、片付け、根、柱 1〜3、二段目、VM の資格、出力の境界、中断、監視）。変異は VM だけで流す |
 | RA-4 | Claude A-4 | +1 分の予約は秒を切るので、2 件を読む前に発火しうる | U-14 に (c) 秒の窓（5〜30 秒になるまで最大 30 秒待ってから押す）を足し、N6・N9・N14・N16 に当てた。9.4 に書いた |
 | RA-5 | Claude A-5（Codex B-02 も） | 26.7.3 の木は一度も取っておらず、取り直しの手段の探りのテストは階層を出すので、この Mac では決まりに反する。ja のラベルの取り方も無い | U-30 を足した: ja は VM の言語を一時的に ja にして取る。26 は許可を得た区切りに、サンプルの部分木の中だけで候補がちょうど 1 つあるかを真偽と件数だけで出す適格性の確かめ（`MacQualificationProbeTests`）。それまで 2.1 のこの Mac の列はすべて `自動*`。探りのテストは VM だけと書いた |

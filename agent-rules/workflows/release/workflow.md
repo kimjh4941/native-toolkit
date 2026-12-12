@@ -2,7 +2,7 @@
 
 以下の手順を実行してください。
 
-**リリースは Mac で行う。** `docs/<version>/` を作る `./scripts/publish_docs.sh <version> --os all` は iOS / macOS の DocC を作り直すので Mac が要り、作れなかった OS を飛ばしたまま `docs/latest/` を置き換える。Windows の PC では `docs/` を sparse checkout から外していることもある。Mac 以外で実行されたら、続けずにその旨をユーザーに伝える。
+**リリースは Mac で行う。** `docs/<version>/` を作る `./scripts/common/publish_docs.sh <version> --os all` は iOS / macOS の DocC を作り直すので Mac が要り、作れなかった OS を飛ばしたまま `docs/latest/` を置き換える。Windows の PC では `docs/` を sparse checkout から外していることもある。Mac 以外で実行されたら、続けずにその旨をユーザーに伝える。
 
 ## ステップ1: 引数解析
 
@@ -39,18 +39,18 @@ squash は使用しない。
 | ブランチ | `git branch --show-current` が `feature/` または `release/` 系であること |
 | 未コミット変更 | `git status --porcelain` の出力が空であること |
 | dist | `dist/<version>/` が存在し、android / ios / mac / windows の各アーティファクトが揃っていること |
-| dist 整合（Android） | `python3 scripts/check_android_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/android/` の 2 つの AAR・`include/NativeToolkitC/`・`m2/` を見る。ヘッダーが今のソースと同じか、`libntk.so` の ABI・16 KB の整列・公開する関数、POM と Module Metadata の版と依存、マニュアルの依存の一覧が合っているか。NDK のツールは PATH・`ANDROID_NDK_HOME`・SDK の `ndk/` から探す。見つからなければ `--readelf` / `--nm` / `--strip` で渡す） |
-| dist 整合（iOS） | `python3 scripts/check_ios_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/ios/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス、capi が公開する関数が今のヘッダーと同じか、依存・install name・版・最小 iOS・bundle id、capi が Swift のモジュールを配らないこと、プライバシーマニフェスト、署名が無いこと。`artifact/topics/ios-c-abi/README.md` の 7.3） |
-| dist 整合（macOS） | `python3 scripts/check_mac_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/mac/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス `macos-arm64_x86_64`、capi が公開する関数が今のヘッダーと同じか、依存・install name・rpath・版・最小 macOS・bundle id、capi が Swift のモジュールを配らず `MacLibrary.framework` を埋め込まないこと、版付きの framework の symlink と ad-hoc で署名し直せること、署名が無いこと、組んだ Mac のパスがどのファイルにも無いこと。`artifact/topics/macos-c-abi/plans/2026-11-22-macos-c-abi-plan.md` の 7.3） |
-| dist 整合（Windows） | `python3 scripts/check_windows_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/windows/` が今のソースから作られたか、ヘッダー・版番号付きのファイル名・DLL の関数名が合っているかを見る。`source` が ❌ なら `build_windows_library_dll.ps1` の全体ビルドで作り直す） |
+| dist 整合（Android） | `python3 scripts/android/check_android_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/android/` の 2 つの AAR・`include/NativeToolkitC/`・`m2/` を見る。ヘッダーが今のソースと同じか、`libntk.so` の ABI・16 KB の整列・公開する関数、POM と Module Metadata の版と依存、マニュアルの依存の一覧が合っているか。NDK のツールは PATH・`ANDROID_NDK_HOME`・SDK の `ndk/` から探す。見つからなければ `--readelf` / `--nm` / `--strip` で渡す） |
+| dist 整合（iOS） | `python3 scripts/ios/check_ios_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/ios/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス、capi が公開する関数が今のヘッダーと同じか、依存・install name・版・最小 iOS・bundle id、capi が Swift のモジュールを配らないこと、プライバシーマニフェスト、署名が無いこと。`artifact/topics/ios-c-abi/README.md` の 7.3） |
+| dist 整合（macOS） | `python3 scripts/mac/check_mac_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/mac/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス `macos-arm64_x86_64`、capi が公開する関数が今のヘッダーと同じか、依存・install name・rpath・版・最小 macOS・bundle id、capi が Swift のモジュールを配らず `MacLibrary.framework` を埋め込まないこと、版付きの framework の symlink と ad-hoc で署名し直せること、署名が無いこと、組んだ Mac のパスがどのファイルにも無いこと。`artifact/topics/macos-c-abi/plans/2026-11-22-macos-c-abi-plan.md` の 7.3） |
+| dist 整合（Windows） | `python3 scripts/windows/check_windows_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/windows/` が今のソースから作られたか、ヘッダー・版番号付きのファイル名・DLL の関数名が合っているかを見る。`source` が ❌ なら `build_windows_library_dll.ps1` の全体ビルドで作り直す） |
 | manual | `manual/<version>/` に `*.md`, `*.ja.md`, `*.ko.md` の各マニュアルが存在すること |
 | docs | `docs/<version>/` が存在すること |
-| manual 整合 | `./scripts/verify_manual.sh <version>` が停止項目 0 件で終了すること（画像リンク切れ・アンカー切れ・成果物名の不一致を検出する。警告項目は ❌ にしない） |
+| manual 整合 | `./scripts/common/verify_manual.sh <version>` が停止項目 0 件で終了すること（画像リンク切れ・アンカー切れ・成果物名の不一致を検出する。警告項目は ❌ にしない） |
 
 ❌ が1件でもある場合はユーザーに「チェックに未通過の項目があります。続行しますか？」を確認する。
 
 **manual 整合が ❌ の場合は、続行前に内訳を提示する。**
-`./scripts/verify_manual.sh <前バージョン>` も実行して差分を取り、今回のリリースで作り込んだものか、前バージョンから引き継いだものかを区別して示す。
+`./scripts/common/verify_manual.sh <前バージョン>` も実行して差分を取り、今回のリリースで作り込んだものか、前バージョンから引き継いだものかを区別して示す。
 詳細は `agent-rules/workflows/verify-manual/workflow.md` を参照する。
 - 続行する: 次へ
 - キャンセル: 終了

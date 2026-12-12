@@ -158,7 +158,7 @@ xcodebuild -workspace mac/MacWorkspace.xcworkspace -scheme UnityMacPlugin \
   SWIFT_VERSION=5.0 SWIFT_STRICT_CONCURRENCY=complete \
   SWIFT_COMPILATION_MODE=wholemodule clean build
 
-python3 scripts/check_design_consistency.py \
+python3 scripts/common/check_design_consistency.py \
   artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v9.md
 
 git diff develop --check

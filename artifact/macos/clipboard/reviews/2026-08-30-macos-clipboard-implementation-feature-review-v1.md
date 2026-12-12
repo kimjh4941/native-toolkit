@@ -16,7 +16,7 @@
 - 設計書 §13 の T-01〜T-17 はコード差分で実装を確認した。T-18（サンプルアプリ）は未着手だが、確定済みのスコープどおりであり指摘対象にしていない。
 - 実装結果 v2 の記載対象が T-01 / T-02 / T-11a / T-11b に限られることは、T-03〜T-17 の未実装根拠として扱っていない。
 - 提示済みの検証結果（MacLibrary 405 件、UnityMacPlugin 72 件、失敗 0 件、Clipboard 由来 strict concurrency 診断 0 件）を前提事実として扱った。追加のテスト再実行はしていない。
-- `scripts/check_design_consistency.py` はレビュー時にも実行し、22 検査すべて通過した。
+- `scripts/common/check_design_consistency.py` はレビュー時にも実行し、22 検査すべて通過した。
 
 ## 重大な問題（high）
 

@@ -31,7 +31,7 @@ ID の `S2-C` は Claude、`S2-X` は Codex。
 | ID | 問題 | 出典 | 対処（第 3 版） |
 |---|---|---|---|
 | S2-B1、S2-X6 | Dialog の新しいボタンの文言に `<kind>` が無く、共通の表とずれる | 両方 | 共通の形（`<kind> - …`）にそろえた（4.5） |
-| S2-B2 | コルーチン版の権限の試験は `@CategoryHostState` のクラスにあり、`scripts/test_android.sh` の `HOST_STATE_CASES` に載せないと流れない | Claude | 2 行足すと書き、スクリプトを変更の一覧に入れた（5 章、8 章） |
+| S2-B2 | コルーチン版の権限の試験は `@CategoryHostState` のクラスにあり、`scripts/android/test_android.sh` の `HOST_STATE_CASES` に載せないと流れない | Claude | 2 行足すと書き、スクリプトを変更の一覧に入れた（5 章、8 章） |
 | S2-B3、S2-X3、S2-C5 | `statusText` は置き換えなので、二重に届いても同じ文言になり、「1 回だけ」「2 回とも」を見分けられない | 両方 | イベントの行に受けた順の通し番号を出し、番号の増え方で確かめる（4.2、5 章） |
 | S2-X1、S2-C3 | 画面へ渡す `SharedFlow` の容量と、溢れたとき（`tryEmit` が偽）の扱いが無い。購読の数は少し遅れて変わる | 両方 | 容量 64・溢れたら待つ既定の形にし、`tryEmit` が偽なら ACTION は Toast、ほかはログだけ。購読の切り替わりの隙間を受け入れると明記した（4.2） |
 | S2-X2、S2-C4 | Activity を壊すケースを Compose の rule のクラスに足す計画だが、rule は Activity を失うと使えない。壊す手順も無い | 両方 | 外からの起動の土台（`ExternalLaunchUiTest`）の新しいクラス `NotificationEventDeliveryUiTest` に分け、`finish()` と `recreate()` を instrumentation の main の上で呼ぶ手順を書いた。Toast を数える `count` を足す（5 章、8 章） |

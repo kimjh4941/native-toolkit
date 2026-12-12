@@ -15,7 +15,7 @@
 | R-20 | 直った。Test Case の子は `Failure Message` だけを許し、知らない名前・`Repetition`・`nodeType` の無い子は止める | `ios_ui_runner.py:1311,1326,1430` |
 | R-21 | 直った。サンプルにしか無い placeholder（`IosLibraryExample reply`）が両側で一致する。`expandedScope` は題と本文を照らし、アクションを押す前・入力の前・Send の前に対象を取り直す。固定したハッシュも作業の記録の値と一致する | `NotificationSampleView.swift:443`、`SystemLabels.swift:28`、`Springboard.swift:120,155,196` |
 
-変異の仕組み（`scripts/tests/ios_ui_runner_mutations.py`）は、写しの中の台帳の場所を一時フォルダーに替え（`getpwuid` が残れば流す前に止まる）、`HOME` も一時フォルダーに向けるので、本物の台帳には書かない。
+変異の仕組み（`scripts/ios/tests/ios_ui_runner_mutations.py`）は、写しの中の台帳の場所を一時フォルダーに替え（`getpwuid` が残れば流す前に止まる）、`HOME` も一時フォルダーに向けるので、本物の台帳には書かない。
 
 ## 新しい区分 A
 

@@ -62,11 +62,11 @@
 8. ビルド・テストを実行する（必須）
    - 対象OSモジュールのビルドを実行する
    - **Android / iOS / macOS / Windows の場合は、通常ビルドに加え成果物生成スクリプト（`scripts/`）を必ず実行し、成果物が問題なく生成できることを確認する**
-     - Android: `./scripts/build_android_library_aar.sh -b release -m <module> -v <version> -o /tmp/<module>-verify.aar`
+     - Android: `./scripts/android/build_android_library_aar.sh -b release -m <module> -v <version> -o /tmp/<module>-verify.aar`
        - 成功確認: `[done] Created /tmp/<module>-verify.aar`
-     - iOS: `./scripts/build_ios_library_xcframework.sh -c release -m <module> -v <version> -o /tmp/<module>-verify.xcframework`
+     - iOS: `./scripts/ios/build_ios_library_xcframework.sh -c release -m <module> -v <version> -o /tmp/<module>-verify.xcframework`
        - 成功確認: `** ARCHIVE SUCCEEDED **` と `[done] ... Created ...xcframework`
-     - macOS: `./scripts/build_xcode26_library_xcframework.sh -c release -m <module> -v <version> -o /tmp/<module>-verify.xcframework --minimum-macos 15.0`
+     - macOS: `./scripts/mac/build_mac_library_xcframework.sh -c release -m <module> -v <version> -o /tmp/<module>-verify.xcframework --minimum-macos 15.0`
        - 成功確認: `** ARCHIVE SUCCEEDED **` と `[done] ... Created ...xcframework`
      - Windows: `powershell -File scripts\build_windows_library_dll.ps1 -c release -m WindowsLibrary -v <version> -o "$env:TEMP\windows-native-toolkit-verify.dll"`
        - 成功確認: `[done] [WindowsLibrary] Created ...windows-native-toolkit-verify.dll and ...windows-native-toolkit-verify.lib`（終了コード 0）
@@ -78,7 +78,7 @@
    - 追加・更新したテストを実行し、失敗時は原因を修正する
      - Android: `android/` で `./gradlew :<module>:testDebugUnitTest`（または対象テストタスク。AGP 9 は単体テストを debug にだけ作る）。Gradle のルートは `android/` で、サンプルのモジュールは `:app`
      - iOS: `xcodebuild test -scheme <scheme> -destination <destination>`（実機は `agent-rules/device-testing.md` の許可を得る）
-     - macOS: `scripts/test_mac.sh --where vm|vm26`（資格のある VM。この Mac では UI テストを流さず、単体テストも `agent-rules/device-testing.md` の区分と許可に従う）
+     - macOS: `scripts/mac/test_mac.sh --where vm|vm26`（資格のある VM。この Mac では UI テストを流さず、単体テストも `agent-rules/device-testing.md` の区分と許可に従う）
      - Windows: MSBuild でテストプロジェクトをビルド後、`vstest.console.exe <TestProject>\x64\Debug\<TestProject>.dll`（CppUnitTest）を実行し、全ケース passed を確認する
    - 実機依存で自動化できない項目は「手動確認が必要」と明記する
 

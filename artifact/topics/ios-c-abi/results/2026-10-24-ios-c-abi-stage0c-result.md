@@ -40,7 +40,7 @@
 
 | 所 | 中身 |
 |---|---|
-| `Support/` の 8 ファイル（信頼する部分） | 基底 `SampleUITestCase`、`SampleApp`、`Springboard`、`ShareSheet`、`RunnerPasteboard`、`UnexpectedAlertGuard`、`NotificationCleanup`、`SystemLabels`。中身は `scripts/ios_ui_runner.py` の `TRUSTED_FILES` にハッシュで固定した（0d の結果の 2.3） |
+| `Support/` の 8 ファイル（信頼する部分） | 基底 `SampleUITestCase`、`SampleApp`、`Springboard`、`ShareSheet`、`RunnerPasteboard`、`UnexpectedAlertGuard`、`NotificationCleanup`、`SystemLabels`。中身は `scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES` にハッシュで固定した（0d の結果の 2.3） |
 | `Support/DeviceRequirements.json` | 宣言の表。99 件 |
 | `IosLibraryExampleUITests.swift` | 雛形のクラスを消し、`final class ClipboardUITests: SampleUITestCase` にした。setUp と tearDown を `setUpAfterGate()` / `tearDownAfterGate()` に改名した。本体は変えていない。ファイルのハッシュを固定した |
 | `IosLibraryExampleUITestsLaunchTests.swift` | 消した（雛形の `testLaunch`） |

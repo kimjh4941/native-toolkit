@@ -5,7 +5,7 @@
 - トピック名: android-c-abi（Kotlin の API の補完）
 - 判定: **合格**（5 回目で残った A を、利用者の決定に沿って第 6 版で直し、直した所だけを Codex が確かめて A が 0 になった）
 - 別モデルによる独立レビュー: 実施済み（これまでとは別の Claude のサブエージェントと Codex の 2 者で並行）
-- 機械照合: `python3 scripts/check_design_consistency.py` → FAIL 0
+- 機械照合: `python3 scripts/common/check_design_consistency.py` → FAIL 0
 
 ID の `V5-C` は Claude、`V5-X` は Codex。
 

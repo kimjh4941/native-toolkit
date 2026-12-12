@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-23
-- 対象: `scripts/mac_unit_audit.json`（U-29。この Mac で許可なしに流してよい `MacLibraryTests` の suite の表）と、それを照らすランナーの関数（`audit_state`、`_audit_for`、`AUDIT_TREE_PATHS`）
+- 対象: `scripts/mac/mac_unit_audit.json`（U-29。この Mac で許可なしに流してよい `MacLibraryTests` の suite の表）と、それを照らすランナーの関数（`audit_state`、`_audit_for`、`AUDIT_TREE_PATHS`）
 - トピック名: macos-c-abi（段階 0d の単体テストの監査、1 回目）
 - 判定: **区分 A は 0 → 直した**。`review` はまだ null のまま（直した表を Codex に短く確かめてもらってから埋める）
 - 別モデルによる独立レビュー: Codex（読むだけ。テストもスクリプトも流していない）

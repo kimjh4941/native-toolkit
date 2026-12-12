@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-29
-- 対象: `git diff 5ea96701 a7bf68e0 -- mac/MacLibraryExample/MacLibraryExampleUITests/ scripts/test_mac.sh`（26 の VM で他のアプリの通知を消す準備 `vm_nc_drop_other_apps`、落ち着き待ちのレビューの直し、`closingRoot` の 26 の広げ方）
+- 対象: `git diff 5ea96701 a7bf68e0 -- mac/MacLibraryExample/MacLibraryExampleUITests/ scripts/mac/test_mac.sh`（26 の VM で他のアプリの通知を消す準備 `vm_nc_drop_other_apps`、落ち着き待ちのレビューの直し、`closingRoot` の 26 の広げ方）
 - トピック名: macos-c-abi（段階 0d）
 - 判定: **区分 A は 1 件で致命的でない → 閉じる**（利用者の 11-23 の指示）。直しは 0e の始めに入れる
 - 別モデルによる独立レビュー: Codex（読むだけ。何も流していない）
@@ -27,7 +27,7 @@
 
 ## 追記: 15 の本文の押下の 2 つの形（`cc827700`）の短いレビュー
 
-- 対象: `git diff a7bf68e0 cc827700 -- mac/MacLibraryExample/MacLibraryExampleUITests/ scripts/test_mac.sh`
+- 対象: `git diff a7bf68e0 cc827700 -- mac/MacLibraryExample/MacLibraryExampleUITests/ scripts/mac/test_mac.sh`
 - 全文: scratchpad の `review/body15-codex-v1.md`（Codex。A 0（致命的 0）、B 1、C 1）
 - 判定: 区分 A は 0 → 閉じる。下の 2 件は上と同じく 0e の始めに直す（基準をこのコミットで取るため）
 

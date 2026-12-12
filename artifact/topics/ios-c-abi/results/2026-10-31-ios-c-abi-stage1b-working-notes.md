@@ -132,7 +132,7 @@ C1 のタスク（T-01〜T-05）に付いた測りは MS-10（T-03）。UT-15 �
 
 | 実行 | 結果 |
 |---|---|
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2>`（全体。単体テスト、`IosLibraryExampleTests`、UI テスト全件） | 377 件: 成功 376、skip 1。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`、320 件）との比べ合わせは `changed=0, added=56, removed=0`。足した 56 件は 1.5 の単体テスト。skip の 1 件は基準と同じ意図した skip（`ClipboardUITests/testU10b_namedPasteboardAfterProcessTermination`。M-08 がこの環境では決まらない）。ボタンの網羅（45 ボタン、77 テスト）も通った。基準は更新していない（`--baseline` は付けていない） |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2>`（全体。単体テスト、`IosLibraryExampleTests`、UI テスト全件） | 377 件: 成功 376、skip 1。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`、320 件）との比べ合わせは `changed=0, added=56, removed=0`。足した 56 件は 1.5 の単体テスト。skip の 1 件は基準と同じ意図した skip（`ClipboardUITests/testU10b_namedPasteboardAfterProcessTermination`。M-08 がこの環境では決まらない）。ボタンの網羅（45 ボタン、77 テスト）も通った。基準は更新していない（`--baseline` は付けていない） |
 | 内訳 | `IosLibraryTests` 267/267（基準 211 + 56）、`IosLibraryExampleTests` 10/10、UI テスト 99 件（権限 2、Navigation 2、IdentifierInventory 4、Dialog 15、Notification 23、NotificationEvent 7、NotificationColdStart 4、Share 16、Clipboard 21 + skip 1、ClipboardPaste 3、ClipboardPasteDeny 1）がすべて基準と同じ結果 |
 | UI テストの範囲 | ログの書き換えはすべての機能の Manager・Repository に及ぶので、「直した所に触れる UI テスト」は全件になった。信頼する部分と凍結したファイル（UI テストの設計書 2 章）は変えていない（`test_ios.sh` のハッシュの照合が通った） |
 | `IosLibraryTests` の全件（iPad Pro 11-inch (M4) / 18.3.1、iPhone 16 / 18.3.1） | どちらも 267/267。iOS 18 でも `OSLogStore` は `.debug` を返さず、`.private` を平文で返した（UT-15 の `privateValuesAreVisible` の出力）。`-only-testing` で Swift Testing の suite を選ぶと、この 2 つの環境では 0 件しか動かなかった（destination の `arch` が 2 つに合う警告が出た）ので、絞らずに全件を流した |
@@ -212,7 +212,7 @@ C1 のタスク（T-01〜T-05）に付いた測りは MS-10（T-03）。UT-15 �
 ## 4. C2 Dialog（T-06〜T-09、T-22）
 
 - 状態: ライブラリ・単体テスト・壊して確かめる・シミュレーターでの単体テストの全件と Dialog の UI テスト（今の 21 件）は済んだ。コードのレビューの指摘を直した（6 章）。コミットはしていない
-- **追記（6 章）**: 利用者の承認で、信頼する部分を含む patch をリポジトリに当て、レビューの指摘をその上で直した。信頼する部分のハッシュ（`scripts/ios_ui_runner.py` の `TRUSTED_FILES`）は、直した後の信頼する部分を別のモデルが再レビューしてから更新する。それまでランナーは信頼する部分が変わったと警告し、実機では流さない（下の「止めたところ」の段落は patch を当てる前の記録）
+- **追記（6 章）**: 利用者の承認で、信頼する部分を含む patch をリポジトリに当て、レビューの指摘をその上で直した。信頼する部分のハッシュ（`scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES`）は、直した後の信頼する部分を別のモデルが再レビューしてから更新する。それまでランナーは信頼する部分が変わったと警告し、実機では流さない（下の「止めたところ」の段落は patch を当てる前の記録）
 - **止めたところ**: 新しいボタン（SA-01〜SA-05）を UI テストから押すには、UI テストの信頼する部分（`Support/SampleApp.swift` の `DialogButton` と、D22 の Control Center の操作を足す `Support/Springboard.swift`）を変える必要がある（UI テストの設計書 U-17: サンプルの識別子の文字列は信頼する部分にしか書けない。I1a は `DialogButton.allCases` と照らす）。信頼する部分の変更は別のモデルのレビューとハッシュの更新が要るので、**リポジトリには入れず**、変更一式（サンプルの SA-01〜SA-05、信頼する部分の 2 ファイル、D16〜D23、`DeviceRequirements.json`、UI テストの設計書 5.1 の一覧）を patch にまとめ、リポジトリを写した使い捨ての場所でだけ当てて流した（4.8）。patch と記録は scratchpad に置いた
 - リポジトリに入れたもの: ライブラリ、テストのホストのアプリ、単体テスト、SA-16（ログインの結果の行のパスワードを長さだけにする）と D12 の期待値、swiftinterface、この章
 
@@ -339,8 +339,8 @@ C2 で足したのは 38 件、名前を替えたのが 2 件（上の 2 つ）�
 
 | 実行 | 結果 |
 |---|---|
-| `IosLibraryTests` の全件（iPhone 17 / 26.2、iPad Pro 11-inch (M4) / 18.3.1、iPhone 16 / 18.3.1。`xcodebuild test -parallel-testing-enabled NO`） | どれも 308/308。skip は 0（UT-14 などの TSan の skip は通常の回では効かない）。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）の `IosLibraryTests` 211 件のうち消えたのは名前を替えた `IosDialogManagerTests/showLoginDialogFailsThroughOnLoginOnTheMainThreadExactlyOnce` の 1 件だけで、ほかは同じ名前で成功 |
-| `scripts/test_ios.sh --feature Dialog`（iPhone 17 / 26.2、リポジトリ） | 21/21 成功（Navigation 2、IdentifierInventory 4、Dialog D1〜D15）。基準との比べ合わせは `changed=0, added=0, removed=0`。D12 は期待値を変えて成功。信頼する部分のハッシュの照合は通った（警告なし） |
+| `IosLibraryTests` の全件（iPhone 17 / 26.2、iPad Pro 11-inch (M4) / 18.3.1、iPhone 16 / 18.3.1。`xcodebuild test -parallel-testing-enabled NO`） | どれも 308/308。skip は 0（UT-14 などの TSan の skip は通常の回では効かない）。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）の `IosLibraryTests` 211 件のうち消えたのは名前を替えた `IosDialogManagerTests/showLoginDialogFailsThroughOnLoginOnTheMainThreadExactlyOnce` の 1 件だけで、ほかは同じ名前で成功 |
+| `scripts/ios/test_ios.sh --feature Dialog`（iPhone 17 / 26.2、リポジトリ） | 21/21 成功（Navigation 2、IdentifierInventory 4、Dialog D1〜D15）。基準との比べ合わせは `changed=0, added=0, removed=0`。D12 は期待値を変えて成功。信頼する部分のハッシュの照合は通った（警告なし） |
 | 同じもの（patch を当てた使い捨ての写し、iPhone 17 / 26.2） | 29/29 成功（Navigation 2、IdentifierInventory 4、Dialog D1〜D23）。基準との比べ合わせは `changed=0, added=8, removed=0`（足したのは D16〜D23）。I1a は 17 のボタンで一致した。ランナーは信頼する部分の 2 ファイルが変わったと警告した（シミュレーターでは流れる）。**最初の回は D18・D20 が落ちた**（1 秒後に閉じる Dialog を、ボタンの位置までスクロールして押す間に見逃した）。サンプルの待ちを 3 秒にして通した（4.4 の 10） |
 | D23 ほか（patch、iPad Pro 11-inch (M4) / 18.3.1。`xcodebuild test -only-testing` で D6・D7・D14・D16・D23） | 落ちる例外（`NSGenericException`）は 1 度も出ない。D16（新しい口の 6 種。アクションシートを含む）は成功。**今の口のアクションシート（D6、D23 の前半）は選択肢が出なかった**: サンプルが `sourceView: rootVC.view, sourceRect: nil` を渡し、今の口は `sourceRect` が `nil` なら `sourceView.bounds` を基点にする（1b の前から同じ）ので、画面全体を基点にした popover に置き場が無い。1b の前のコード（HEAD）でも D6 は同じく落ちた（C2 の後退ではない）。サンプルの基点を view の中央の点にすると（patch の中）、iPad で D6・D14・D23 が成功し、iPhone 17 / 26.2 でも D6・D7・D14・D23 が成功した。D7 は iPad では落ちる（D7 は OS の版で「iOS 18 はキャンセルのボタンがある」と決めているが、iPad の 18 は popover。D23 の範囲の外で、0c からの D7 の前提） |
 
@@ -377,7 +377,7 @@ C2 で足したのは 38 件、名前を替えたのが 2 件（上の 2 つ）�
 
 | 指摘 | 直したこと |
 |---|---|
-| Codex A: `Springboard.openControlCenter()`・`closeControlCenter()` が決まった座標をドラッグするだけで、何も確かめない。D22 の宣言は `systemui` だけなので、`--device-allow systemui` で私物の iPhone でもドラッグし、コントロールに当たって設定を変えうる | 2 層にした。(1) 信頼する部分の `Support/Springboard.swift`: 2 つとも、実機（`session.isDevice`）なら操作の前に throw する（文言に system のラベルは無い）。(2) `scripts/ios_ui_runner.py` に、`--device-allow` が何であっても実機の一覧に入れないテストの表 `SIMULATOR_ONLY_TESTS` を足した（D22 と、C10 の D17・D20・D21・D23）。選ぶ所（`select_tests`。一覧に `simulator only` と出る）、計画を作る所（`make_plan`）、実機の名指しの直前（`only-testing`）の 3 か所で照らす。表のキーが宣言に無ければ（名前を変えたら）2 の照合で止まる。`simulator-only` は区分ではないので `--device-allow` に書けない。UI テストの設計書（6.1 の `Springboard` の行、6.3 の 3）と `agent-rules/device-testing.md` に書いた |
+| Codex A: `Springboard.openControlCenter()`・`closeControlCenter()` が決まった座標をドラッグするだけで、何も確かめない。D22 の宣言は `systemui` だけなので、`--device-allow systemui` で私物の iPhone でもドラッグし、コントロールに当たって設定を変えうる | 2 層にした。(1) 信頼する部分の `Support/Springboard.swift`: 2 つとも、実機（`session.isDevice`）なら操作の前に throw する（文言に system のラベルは無い）。(2) `scripts/ios/ios_ui_runner.py` に、`--device-allow` が何であっても実機の一覧に入れないテストの表 `SIMULATOR_ONLY_TESTS` を足した（D22 と、C10 の D17・D20・D21・D23）。選ぶ所（`select_tests`。一覧に `simulator only` と出る）、計画を作る所（`make_plan`）、実機の名指しの直前（`only-testing`）の 3 か所で照らす。表のキーが宣言に無ければ（名前を変えたら）2 の照合で止まる。`simulator-only` は区分ではないので `--device-allow` に書けない。UI テストの設計書（6.1 の `Springboard` の行、6.3 の 3）と `agent-rules/device-testing.md` に書いた |
 | B1: `DialogPresenting` の DocC が、外の実装者にできないこと（`RequestBox` の close・attach・outcome は internal、UseCase の使い回しの検査は `isAttached` 頼み）を約束している | 外の実装者向けに書き直した: 完了は main で 1 回・呼び出しの中で呼ばない、出す前に `box.isClosed` を見て閉じていれば出さずに `.failure(.canceled)`、ボタンは `DialogAnswer(button:title:input:)` で返す。`cancel(_:)` で閉じる・使い回しの検査はライブラリの実装だけで効く（自分の実装では `cancel(_:)` は箱を閉じるだけ）と書いた。`ShowDialogUseCase` の DocC にも 1 文足した。公開の API は足していない |
 | B2: D18・D20（と D19 の上の画面）が、決まった時間のタイマーと XCUITest が Dialog を見つけるのとの競争になっている | サンプルが、取り消す・外から閉じる時点の状態を結果の行に足す: SA-03（`showThenCancel`）と SA-04 は `shown=<前面が UIAlertController か>`、上に重ねる方は `covered=<上の画面が Dialog の上にあり前面か>`。テストは Dialog を時間内に捕まえず、結果の行の `shown=true`・`covered=true` を比べる。D19 は、サンプルが上の画面を閉じた後に Dialog が残っていること（`waitShown`）を見る（Dialog を閉じていれば上の画面ごと消える）。識別子は信頼する部分の外に増やしていない（U-17） |
 | B3: D22 が `Thread.sleep(5)` の後に `alert.exists` | `alert.waitShown(timeout: SampleApp.dialogTimeout + 3)` にした（要求はタップの 3 秒後）。D21 の後ろでの 5 秒の待ちは避けられない（後ろにいる間は結果の行を読めない）ので、UI テストの設計書の U-14 の例外に足し、テストにも注を書いた |
@@ -404,7 +404,7 @@ C2 で足したのは 38 件、名前を替えたのが 2 件（上の 2 つ）�
 | M29 | `IosDialogManagerShownTests.theAsyncFormReturnsTheAnswerWhenTheTaskIsCancelledAfterTheButton`（ボタンの後、答えが届く前に `Task` を取り消しても答えを返す） | `async` 版の最後に `try Task.checkCancellation()` | 落ちた（`CancellationError`） |
 | M30 | `IosDialogManagerShownTests.showDialogIgnoresTheTextFieldsOfAnActionSheet` | `showDialog` がアクションシートにも入力欄を足す | 落ちた（UIKit の `NSInternalInconsistencyException` でホストが落ちる） |
 
-ランナーの自己テスト（`scripts/tests/test_ios_ui_runner.py`）に `SimulatorOnly` の 9 件を足した: 表の中身（5 件）、全区分を許しても実機では選ばれず `simulator only` で除かれる（近い外れ: D16・D18 は選ばれる）、`--device-allow systemui` で D22 が除かれ D19 は選ばれる、シミュレーターでは流れる、`simulator-only` は許せない、名前を変えると照合で止まる、選び方が漏らしても計画で止まる、実機の名指しの直前で止まる（種類が分からない計画も止まる）、計画・許可の一覧・表示・基準の範囲での扱い。あわせて、patch で古くなった自己テストを直した: 列挙と実機のバイナリの fixture（`enumeration.json`、`otool-ov-device.txt`、`otool-l-device.txt`）を、0d と同じ取り方（Xcode 26.3。列挙は iPhone 17 / 26.2 のシミュレーター、バイナリは `generic/platform=iOS` で署名なし。端末は使っていない）で取り直し（UI テストは 107 件）、サンプルのボタンの数を 56 にした。`scripts/tests/ios_ui_runner_mutations.py` に、表の 3 か所の照らしを壊す変異など 5 件を足した。
+ランナーの自己テスト（`scripts/ios/tests/test_ios_ui_runner.py`）に `SimulatorOnly` の 9 件を足した: 表の中身（5 件）、全区分を許しても実機では選ばれず `simulator only` で除かれる（近い外れ: D16・D18 は選ばれる）、`--device-allow systemui` で D22 が除かれ D19 は選ばれる、シミュレーターでは流れる、`simulator-only` は許せない、名前を変えると照合で止まる、選び方が漏らしても計画で止まる、実機の名指しの直前で止まる（種類が分からない計画も止まる）、計画・許可の一覧・表示・基準の範囲での扱い。あわせて、patch で古くなった自己テストを直した: 列挙と実機のバイナリの fixture（`enumeration.json`、`otool-ov-device.txt`、`otool-l-device.txt`）を、0d と同じ取り方（Xcode 26.3。列挙は iPhone 17 / 26.2 のシミュレーター、バイナリは `generic/platform=iOS` で署名なし。端末は使っていない）で取り直し（UI テストは 107 件）、サンプルのボタンの数を 56 にした。`scripts/ios/tests/ios_ui_runner_mutations.py` に、表の 3 か所の照らしを壊す変異など 5 件を足した。
 
 信頼する部分の変更（`ios/IosLibraryExample/IosLibraryExampleUITests/Support/`。HEAD からの差分。別のモデルの再レビューに出す）:
 
@@ -413,7 +413,7 @@ C2 で足したのは 38 件、名前を替えたのが 2 件（上の 2 つ）�
 | `SampleApp.swift` | `DialogButton` に SA-01〜SA-05 の 11 個（`showRequestLogin` は `credentials` の印が要る）、`DialogCover.identifier`（`dialog.cover`）と `dialogCoverExists`（数が 1 か。ラベルは読まない）。`showAfter3Seconds` に Debug のビルドだけの注 |
 | `Springboard.swift` | `openControlCenter()`（右上 `(0.95, 0.005)` から `(0.95, 0.6)` へ 0.1 秒押してドラッグ）と `closeControlCenter()`（`(0.5, 0.95)` から `(0.5, 0.2)` へ）。どちらも先頭で `session.isDevice` なら何もせずに throw し、操作の後に割り込みの印を読む |
 
-再レビューの後に固定するハッシュ（`python3 scripts/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 6 ファイルと `FROZEN_CLIPBOARD_SHA256` は変わらない）:
+再レビューの後に固定するハッシュ（`python3 scripts/ios/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 6 ファイルと `FROZEN_CLIPBOARD_SHA256` は変わらない）:
 
 | ファイル | 今の固定 | 新しい値 |
 |---|---|---|
@@ -428,11 +428,11 @@ C2 で足したのは 38 件、名前を替えたのが 2 件（上の 2 つ）�
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、`-parallel-testing-enabled NO`） | 314/314（4.8 の 308 + 6）。skip 0 |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`） | リポジトリ: 141 件のうち 5 件が落ちる（どれも信頼する部分のハッシュが固定と違うことによるもの: `SourceRules` の 2 件、`Commands` の 1 件、`EndToEnd` の 2 件）。ハッシュを固定した使い捨ての写し: 141/141、`scripts/tests` の全体も 349 件成功（skip 27） |
 | ランナーの変異（`ios_ui_runner_mutations.py --only`、写し） | 足した 5 件はすべて捕まり、変異なしは残った。本物の台帳は変わらない |
-| `scripts/test_ios.sh --feature Dialog`（iPhone 17 / 26.2、ハッシュを固定した写し） | 29/29 成功（Navigation 2、IdentifierInventory 4、Dialog D1〜D23）。基準との比べ合わせは `changed=0, added=8, removed=0`（足したのは D16〜D23）。信頼する部分の警告なし。D18・D19・D20 は `shown=true`・`covered=true` の結果の行で通った |
-| `scripts/test_ios.sh --dry-run --device-allow systemui`（写し。`--udid` はどの端末でもない値、列挙は iPhone 17 / 26.2。`--baseline` なし） | 実機に触れない（シミュレーターで組んで列挙し、計画と許可の一覧を書いて止まる。devicectl も実機の xcodebuild も呼ばない）。107 件のうち 52 件を選び 55 件を除いた。D22 は `[systemui] simulator only` で除かれ、D17・D20・D21・D23 も `simulator only`。Dialog で選ばれたのは D1〜D10、D14、D18、D19 の 13 件 |
+| `scripts/ios/test_ios.sh --feature Dialog`（iPhone 17 / 26.2、ハッシュを固定した写し） | 29/29 成功（Navigation 2、IdentifierInventory 4、Dialog D1〜D23）。基準との比べ合わせは `changed=0, added=8, removed=0`（足したのは D16〜D23）。信頼する部分の警告なし。D18・D19・D20 は `shown=true`・`covered=true` の結果の行で通った |
+| `scripts/ios/test_ios.sh --dry-run --device-allow systemui`（写し。`--udid` はどの端末でもない値、列挙は iPhone 17 / 26.2。`--baseline` なし） | 実機に触れない（シミュレーターで組んで列挙し、計画と許可の一覧を書いて止まる。devicectl も実機の xcodebuild も呼ばない）。107 件のうち 52 件を選び 55 件を除いた。D22 は `[systemui] simulator only` で除かれ、D17・D20・D21・D23 も `simulator only`。Dialog で選ばれたのは D1〜D10、D14、D18、D19 の 13 件 |
 | swiftinterface（4.6 と同じ組み方） | `IosLibrary-after-1b-c2.swiftinterface` と `2026-10-31-stage1b-c2.diff` を取り直した。前の版からの違いは `DialogAnswer.init(button:title:input:)` と `async` の `show` の `@discardableResult` だけ（5 章の決定）。`swift-frontend -typecheck-module-from-interface` は通った |
 
-信頼する部分の再レビュー（2026-10-31、Codex。設定のモデル。読むだけのコマンドで静的に見た）: 指摘は A・B・C とも無し。(a) Control Center の 2 つの操作は、実機では座標も操作も作る前に throw し、ほかに操作する経路は無い。(b) ランナーの simulator-only の除外は閉じた側に倒れる（名前を変えたキー、名指し、`--device-allow` の値、`-only-testing` の直前の確かめ）。U-9 の 3 つの柱は弱まらない。(c) 2 ファイルの差分で実機に届く新しい操作はサンプルの中だけで、ログインは `credentials` の印のまま。システムのラベルや個人のデータは読まない。U-17 と I1a は合う。(d) D16〜D23 の区分は正しい。2 つのハッシュは上の新しい値と一致したので、`TRUSTED_FILES` に固定した。固定した後、リポジトリで確かめた: ランナーの自己テストは 141/141、`scripts/test_ios.sh --feature Dialog`（iPhone 17 / 26.2）は 29/29 成功で、基準との比べ合わせは `changed=0, added=8, removed=0`（D16〜D23）。
+信頼する部分の再レビュー（2026-10-31、Codex。設定のモデル。読むだけのコマンドで静的に見た）: 指摘は A・B・C とも無し。(a) Control Center の 2 つの操作は、実機では座標も操作も作る前に throw し、ほかに操作する経路は無い。(b) ランナーの simulator-only の除外は閉じた側に倒れる（名前を変えたキー、名指し、`--device-allow` の値、`-only-testing` の直前の確かめ）。U-9 の 3 つの柱は弱まらない。(c) 2 ファイルの差分で実機に届く新しい操作はサンプルの中だけで、ログインは `credentials` の印のまま。システムのラベルや個人のデータは読まない。U-17 と I1a は合う。(d) D16〜D23 の区分は正しい。2 つのハッシュは上の新しい値と一致したので、`TRUSTED_FILES` に固定した。固定した後、リポジトリで確かめた: ランナーの自己テストは 141/141、`scripts/ios/test_ios.sh --feature Dialog`（iPhone 17 / 26.2）は 29/29 成功で、基準との比べ合わせは `changed=0, added=8, removed=0`（D16〜D23）。
 
 残ること:
 
@@ -462,8 +462,8 @@ C2 で足したのは 38 件、名前を替えたのが 2 件（上の 2 つ）�
 | サンプル（SA-14・SA-05） | `IosLibraryExample/ShareSampleView.swift` | 節「Swift API (2.0.0)」（`share.section.swiftAPI`）とボタン 3 つ: `ShareRequestText`（`async` 版、`.foreground`）、`ShareThenDismissFromOutside`（`Result` の callback 版、3 秒後にサンプルが外から `dismiss`。結果の行に `shown=<その時シートが前面か>`）、`ShareAfter3Seconds`（`#if DEBUG`。3 秒後に `Result` の callback 版、結果の行に要求の時点の scene の状態）。結果の行は `[<印>] success completed=…` / `[<印>] failure <case>`。今の 14 のボタンと結果の行は変えていない |
 | UI テスト | `IosLibraryExampleUITests/ShareUITests.swift`、`Support/DeviceRequirements.json` | S17〜S19 と宣言（7.8） |
 | UI テスト（信頼する部分） | `Support/SampleApp.swift` | 7.10 |
-| ランナー | `scripts/ios_ui_runner.py` | `SIMULATOR_ONLY_TESTS` に S18・S19 を足した（7 件）。ハッシュの表は変えていない |
-| ランナーの自己テスト | `scripts/tests/test_ios_ui_runner.py`、`scripts/tests/ios_ui_runner_mutations.py`（S19 を表から落とす変異を 1 件）、`scripts/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 7.8 |
+| ランナー | `scripts/ios/ios_ui_runner.py` | `SIMULATOR_ONLY_TESTS` に S18・S19 を足した（7 件）。ハッシュの表は変えていない |
+| ランナーの自己テスト | `scripts/ios/tests/test_ios_ui_runner.py`、`scripts/ios/tests/ios_ui_runner_mutations.py`（S19 を表から落とす変異を 1 件）、`scripts/ios/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 7.8 |
 | 文書 | `designs/2026-10-18-ios-c-abi-ui-test-design.md` | 5.1 の一覧（Share の節 1・ボタン 3）、U-14 の例外に S18、6.3 の 3 の simulator only を 7 件に |
 | 公開 API | `results/swiftinterface/IosLibrary-after-1b-c3.swiftinterface`、`2026-10-31-stage1b-c3.diff` | 7.6 |
 
@@ -588,11 +588,11 @@ MS-02 の Share の分（C2 の 4.7 で「まだ」だったもの。写しに�
 | 実行 | 結果 |
 |---|---|
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPad Pro 11-inch (M4) / 18.3.1、iPhone 16 / 18.3.1。`-parallel-testing-enabled NO`） | どれも 351/351。skip 0。C2 の 314 件の名前との比べ合わせは、足した 39 件と、消した 2 件（7.5）だけ |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --feature Share`（ハッシュを固定した写し） | 25/25 成功（Navigation 2、IdentifierInventory 4、Share S1〜S19）。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=3, removed=0`（足したのは S17〜S19）。S1〜S16 は今の期待値のまま通った（今の口の結果の行は変わらない）。I1c は Share の 17 のボタンと節 7 で一致した。信頼する部分の警告なし |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --feature Share`（ハッシュを固定した写し） | 25/25 成功（Navigation 2、IdentifierInventory 4、Share S1〜S19）。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=3, removed=0`（足したのは S17〜S19）。S1〜S16 は今の期待値のまま通った（今の口の結果の行は変わらない）。I1c は Share の 17 のボタンと節 7 で一致した。信頼する部分の警告なし |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`） | 写し: 142/142（C2 の 141 + `test_systemui_and_sharesheet_leave_s18_and_s19_out`）。`scripts/tests` の全体も 350 件成功（skip 27）。リポジトリ: 142 件のうち 4 件が落ちる（どれも `SampleApp.swift` のハッシュが固定と違うことによるもの: `SourceRules.test_the_real_tree_passes`、`Commands.test_preflight_refuses_the_device_when_the_trusted_part_changed`、`EndToEnd` の 2 件） |
 | 自己テストの fixture | 列挙（`enumeration.json`）は写しの `--feature Share` の回の列挙（iPhone 17 / 26.2、Xcode 26.3、flat）をそのまま写した。前の fixture との差は S17〜S19 の 3 行だけ（UI テストは 110 件）。実機のバイナリ（`otool-ov-device.txt`・`otool-l-device.txt`）は写しを `generic/platform=iOS`・`CODE_SIGNING_ALLOWED=NO` で組んだ UI テストのバンドルから取った（端末は使っていない）。どれにもローカルのパスは入っていない。数を照らす自己テスト（107 → 110、サンプルのボタン 56 → 59）と simulator only の表のテストを直した |
 | ランナーの変異（`ios_ui_runner_mutations.py --only simulator`、写し） | 足した 1 件（S19 を表から落とす）と既存の simulator only の 6 件がすべて捕まり、変異なしは残った。本物の台帳は変わらない |
-| `scripts/test_ios.sh --dry-run --device-allow systemui,sharesheet,clipboard`（写し。`--udid` はどの端末でもない値、`--enumerate-udid` は iPhone 17 / 26.2。`--baseline` なし） | 実機に触れない（`--dry-run` は計画と許可の一覧を書いた所で `exit 0` し、devicectl と実機の xcodebuild の前に止まることをスクリプトで確かめた。`--devicectl-id` も渡していない）。110 件のうち 94 件を選び 16 件を除いた。**S18（`[sharesheet,systemui]`）と S19（`[sharesheet]`）は `simulator only` で除かれた**（D17・D20〜D23 も同じ）。S17 は選ばれ、S8・S9 は `missing files`。写しには未コミットの変更があるので、実機の回は断ると表示した |
+| `scripts/ios/test_ios.sh --dry-run --device-allow systemui,sharesheet,clipboard`（写し。`--udid` はどの端末でもない値、`--enumerate-udid` は iPhone 17 / 26.2。`--baseline` なし） | 実機に触れない（`--dry-run` は計画と許可の一覧を書いた所で `exit 0` し、devicectl と実機の xcodebuild の前に止まることをスクリプトで確かめた。`--devicectl-id` も渡していない）。110 件のうち 94 件を選び 16 件を除いた。**S18（`[sharesheet,systemui]`）と S19（`[sharesheet]`）は `simulator only` で除かれた**（D17・D20〜D23 も同じ）。S17 は選ばれ、S8・S9 は `missing files`。写しには未コミットの変更があるので、実機の回は断ると表示した |
 | シミュレーター | 始める前に起動しているものは無かった。iPhone 17 / 26.2 は UI テストの前に自分で起動し、終わった後に止めた。iPad Pro 11-inch (M4) / 18.3.1 と iPhone 16 / 18.3.1 は xcodebuild が起動し、終わった後は止まっていた。最後にどれも起動していないことを確かめた |
 
 ### 7.9 警告
@@ -612,7 +612,7 @@ MS-02 の Share の分（C2 の 4.7 で「まだ」だったもの。写しに�
 
 守り: S18（`sharesheet`・`systemui`）と S19（`sharesheet`）は `SIMULATOR_ONLY_TESTS` に入れたので、`--device-allow` に何を渡しても実機の一覧に入らない（一覧に `simulator only`）。S17 は `sharesheet`・`clipboard` で、実機では両方を許したときだけ流れる（S1 と同じ Copy だけを押す）。識別子の文字列は信頼する部分の中だけにある（U-17。`ShareUITests.swift` は `ShareButton` の case だけを使う）。信頼する部分に `session.isDevice` の確かめは足していない（7.4 の 12）。
 
-再レビューの後に固定するハッシュ（`python3 scripts/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 7 ファイルと `FROZEN_CLIPBOARD_SHA256` は変わらない）:
+再レビューの後に固定するハッシュ（`python3 scripts/ios/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 7 ファイルと `FROZEN_CLIPBOARD_SHA256` は変わらない）:
 
 | ファイル | 今の固定 | 新しい値 |
 |---|---|---|
@@ -676,11 +676,11 @@ MS-02 の Share の分（C2 の 4.7 で「まだ」だったもの。写しに�
 | サンプル（SA-15） | `IosLibraryExample/ClipboardSampleView.swift` | 節「Swift API (2.0.0)」（`clipboard.section.swiftAPI`、画面の最後）とボタン 2 つ: `loadTextThenCancel`（箱で読み、呼んだ直後に `cancelLoad`）、`loadTextWithCancelledBox`（`cancelLoad` してから、その箱で読む）。識別子は `ClipboardSampleIdentifiers.SwiftAPIAction`。結果の行は `<種類> #<n> [<印>] <中身>, calls=<その要求の完了の回数>, closedAtCancel=<cancelLoad から戻った時点で箱が閉じていたか>`。今の 54 のボタンと結果の行は変えていない |
 | UI テスト | `IosLibraryExampleUITests/ClipboardPasteUITests.swift`、`Support/DeviceRequirements.json` | CB5・CB6 と宣言（どちらも `clipboard`。10.8） |
 | UI テスト（信頼する部分） | `Support/SampleApp.swift` | 10.10 |
-| ランナーの自己テスト | `scripts/tests/test_ios_ui_runner.py`、`scripts/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 数（110 → 112）と冒頭の注、fixture の取り直し（10.8） |
+| ランナーの自己テスト | `scripts/ios/tests/test_ios_ui_runner.py`、`scripts/ios/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 数（110 → 112）と冒頭の注、fixture の取り直し（10.8） |
 | 文書 | `designs/2026-10-18-ios-c-abi-ui-test-design.md` | 3.5 に CB5・CB6 の置き場所、5.1 の一覧（Clipboard の節 1・ボタン 2、数）、U-14 の例外に CB5・CB6 |
 | 公開 API | `results/swiftinterface/IosLibrary-after-1b-c4.swiftinterface`、`2026-10-31-stage1b-c4.diff` | 10.6 |
 
-`ios/IosLibrary/IosLibrary.xcodeproj` は変えていない（フォルダーと同期するターゲット）。ランナー（`scripts/ios_ui_runner.py`）の表も変えていない（CB5・CB6 は `ClipboardPasteUITests` に入れたので、クラスの下限 `clipboard` がそのまま効く。`SIMULATOR_ONLY_TESTS` には入れない: 10.4 の 4）。
+`ios/IosLibrary/IosLibrary.xcodeproj` は変えていない（フォルダーと同期するターゲット）。ランナー（`scripts/ios/ios_ui_runner.py`）の表も変えていない（CB5・CB6 は `ClipboardPasteUITests` に入れたので、クラスの下限 `clipboard` がそのまま効く。`SIMULATOR_ONLY_TESTS` には入れない: 10.4 の 4）。
 
 ### 10.2 公開 API（付録 A の Clipboard との照合）
 
@@ -775,12 +775,12 @@ MS-08（後ろにいるときの `UIPasteboard` の読み込み。第 1 部 5.13
 |---|---|
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1。`-parallel-testing-enabled NO`。18.3 の 2 つは 7.11 の注のとおり `-destination 'platform=iOS Simulator,id=<udid>,arch=arm64'`） | どれも 372/372（C3 の 351 + 21）。skip 0。消した・名前を替えたテストは無い |
 | TSan | 10.5 の末尾 |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --feature Clipboard`（ハッシュを固定した写し） | 34 件: 成功 33、skip 1（Navigation 2、IdentifierInventory 4、Clipboard 21 + skip 1、ClipboardPaste 5、ClipboardPasteDeny 1）。skip は基準と同じ意図した skip（`testU10b_namedPasteboardAfterProcessTermination`。M-08 がこの環境では決まらない）。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=2, removed=0`（足したのは CB5・CB6）。凍結した `ClipboardUITests` の 22 件と CB1〜CB4 は今の期待値のまま通った。I1d は Clipboard の 56 のボタンと節 12 で一致した。信頼する部分の警告なし |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --feature Clipboard`（ハッシュを固定した写し） | 34 件: 成功 33、skip 1（Navigation 2、IdentifierInventory 4、Clipboard 21 + skip 1、ClipboardPaste 5、ClipboardPasteDeny 1）。skip は基準と同じ意図した skip（`testU10b_namedPasteboardAfterProcessTermination`。M-08 がこの環境では決まらない）。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=2, removed=0`（足したのは CB5・CB6）。凍結した `ClipboardUITests` の 22 件と CB1〜CB4 は今の期待値のまま通った。I1d は Clipboard の 56 のボタンと節 12 で一致した。信頼する部分の警告なし |
 | CB5・CB6 の壊して確かめる（写し。ライブラリを壊し、`xcodebuild test -only-testing` で 2 件だけ） | UM1（開始の前に閉じた箱でも読む。M52 と同じ壊し方）: CB5 は通り、**CB6 が落ちた**（完了は `CLIPBOARD_CANCELLED` のまま来たが、貼り付けのダイアログが出た: `an alert appeared: the load read the pasteboard`）。UM2（`cancelLoad` が箱を閉じない）: **CB5 が落ちた**（`✅ #3 [loadTextThenCancel] textLength=28, calls=1, closedAtCancel=false`）、CB6 も落ちた（読み込みが貼り付けのダイアログで止まり、結果の行が来ない）。戻した版は上の `--feature Clipboard` の回で通っている |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`） | 写し: 142/142。リポジトリ: 142 件のうち 4 件が落ちる（どれも `SampleApp.swift` のハッシュが固定と違うことによるもの: `SourceRules.test_the_real_tree_passes`、`Commands.test_preflight_refuses_the_device_when_the_trusted_part_changed`、`EndToEnd` の 2 件。C3 と同じ）。`scripts/tests` の全体はリポジトリで 350 件のうち同じ 4 件だけが落ちる（写しは Android・Windows のフォルダーを写していないので、その照合のテストが流れない） |
 | 自己テストの fixture | 列挙（`enumeration.json`）は写しの `--feature Clipboard` の回の列挙（iPhone 17 / 26.2、Xcode 26.3、flat）をそのまま写した。前の fixture との差は CB5・CB6 の 2 つの項目だけ（UI テストは 112 件）。実機のバイナリ（`otool-ov-device.txt`・`otool-l-device.txt`）は写しを `generic/platform=iOS`・`CODE_SIGNING_ALLOWED=NO` で組んだ UI テストのバンドルから取った（端末は使っていない。テストのメソッドの差は CB5・CB6 の 4 つの記号だけ）。どれにもローカルのパスは入っていない。数を照らす自己テストを 110 → 112 にした（サンプルのボタンの数 59 は Dialog・Notification・Share だけを数えるので変わらない） |
-| ランナーの変異 | 流していない（ランナー `scripts/ios_ui_runner.py` は変えていない） |
-| `scripts/test_ios.sh --dry-run --device-allow clipboard`（写し。`--udid` はどの端末でもない値、`--enumerate-udid` は iPhone 17 / 26.2。`--baseline` なし。`--devicectl-id` なし） | 先に `test_ios.sh` を読んで、`--dry-run` の `exit 0` より前に呼ぶのは `simctl list`、`xcodebuild -version`、列挙のシミュレーターへの `xcodebuild`、ランナー（`git` だけを呼ぶ）だけで、`devicectl` と実機の `xcodebuild` は呼ばないことを確かめた。消費済みの台帳も変わっていない（更新日時が前のまま）。112 件のうち 47 件を選び 65 件を除いた。**CB5・CB6（`[clipboard]`）は選ばれた**（CB3・CB4・I1d・`ClipboardUITests` の 21 件と同じ）。CB1・CB2 は `missing systemui`、S1 などは `missing sharesheet`、D17・D20〜D23・S18・S19 は `simulator only`。写しには未コミットの変更があるので、実機の回は断ると表示した |
+| ランナーの変異 | 流していない（ランナー `scripts/ios/ios_ui_runner.py` は変えていない） |
+| `scripts/ios/test_ios.sh --dry-run --device-allow clipboard`（写し。`--udid` はどの端末でもない値、`--enumerate-udid` は iPhone 17 / 26.2。`--baseline` なし。`--devicectl-id` なし） | 先に `test_ios.sh` を読んで、`--dry-run` の `exit 0` より前に呼ぶのは `simctl list`、`xcodebuild -version`、列挙のシミュレーターへの `xcodebuild`、ランナー（`git` だけを呼ぶ）だけで、`devicectl` と実機の `xcodebuild` は呼ばないことを確かめた。消費済みの台帳も変わっていない（更新日時が前のまま）。112 件のうち 47 件を選び 65 件を除いた。**CB5・CB6（`[clipboard]`）は選ばれた**（CB3・CB4・I1d・`ClipboardUITests` の 21 件と同じ）。CB1・CB2 は `missing systemui`、S1 などは `missing sharesheet`、D17・D20〜D23・S18・S19 は `simulator only`。写しには未コミットの変更があるので、実機の回は断ると表示した |
 | シミュレーター | 始める前に起動しているものは無かった。iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1 は xcodebuild か `test_ios.sh` が起動し、終わった後に止めた（`test_ios.sh` は見つけたときの状態に戻す）。最後にどれも起動していないことを確かめた |
 
 ### 10.9 警告
@@ -801,7 +801,7 @@ MS-08（後ろにいるときの `UIPasteboard` の読み込み。第 1 部 5.13
 
 識別子の文字列は信頼する部分の中だけにある（U-17。`ClipboardPasteUITests.swift` は `ClipboardButton` の case だけを使う）。
 
-再レビューの後に固定するハッシュ（`python3 scripts/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 7 ファイルと `FROZEN_CLIPBOARD_SHA256`（`4612943d…6cf3`）は変わらない）:
+再レビューの後に固定するハッシュ（`python3 scripts/ios/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 7 ファイルと `FROZEN_CLIPBOARD_SHA256`（`4612943d…6cf3`）は変わらない）:
 
 | ファイル | 今の固定 | 新しい値 |
 |---|---|---|
@@ -864,7 +864,7 @@ MS-08（後ろにいるときの `UIPasteboard` の読み込み。第 1 部 5.13
 | Manager | `Notification/IosNotificationManager.swift` | `UNUserNotificationCenterDelegate` の extension（3 つの public のメソッド）を消した（S-P9）。`installDelegate()`（static、`@discardableResult`。`pthread_main_np()` で見て、main 以外は何もせず `.notMainThread`、main なら `MainActor.assumeIsolated` の中で installer を呼ぶ）と `isDelegateInstalled`（static、どのスレッドからでも）を足した。`setup()` は `installDelegate()` を呼ぶだけにした（main 以外は `.error` のログを出して何もしない。deprecated は後半）。router の受け手の口に internal で準拠し、`deliver(response:)` で今の受け手（返信があれば `onTextInputActionReceived`、無ければ `onActionReceived`）を main で呼ぶ。`deliver(settingsRequestFor:)` は**今の動作のまま `openNotificationSettings()`**（13.4 の 5）。`import UIKit` を足した。型の DocC（Overview・Threading・例）、`foregroundPresentationOptions`・2 つの受け手・受け手の typealias の DocC を直した |
 | テスト | `IosLibraryTests/Notification/Presentation/Delegate/`（新、5 ファイル）、`Common/LibraryLogPrivacyTests.swift` | 13.6 |
 
-`ios/IosLibrary/IosLibrary.xcodeproj` は変えていない（フォルダーと同期するターゲット）。サンプル・UI テスト・信頼する部分（`scripts/ios_ui_runner.py` の `TRUSTED_FILES`）・ブリッジは変えていない。
+`ios/IosLibrary/IosLibrary.xcodeproj` は変えていない（フォルダーと同期するターゲット）。サンプル・UI テスト・信頼する部分（`scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES`）・ブリッジは変えていない。
 
 ### 13.2 層と依存の向き
 
@@ -1004,7 +1004,7 @@ TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2）: `CompletionOnceTests`
 |---|---|
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1。`-parallel-testing-enabled NO`。18.3 の 2 つは `-destination 'platform=iOS Simulator,id=<udid>,arch=arm64'`） | どれも 430/430（C4 の 373 + 57）。skip 0。消した・名前を替えたテストは無い |
 | TSan | 13.6 の末尾 |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（リポジトリのまま。信頼する部分のハッシュは固定のとおり） | 42 件すべて成功（権限の NP2・NP1、Navigation 2、IdentifierInventory 4、Notification 23、NotificationEvent 7、NotificationColdStart 4）。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=0, removed=0`。N25〜N33（今の受け手の経路、コールドスタートのタップ・Open・Reply・Delete）は proxy と main の受け手で期待値を変えずに通った。信頼する部分の警告なし。この回の後に足したのは 3 つの先頭のログ（`WeakNotificationDelegate.Reference.init`、router の `launchResponse`・`isLaunchResponseSettled`）だけで、その後に全件の単体テストと警告の確かめを流し直した（上の行と 13.9） |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（リポジトリのまま。信頼する部分のハッシュは固定のとおり） | 42 件すべて成功（権限の NP2・NP1、Navigation 2、IdentifierInventory 4、Notification 23、NotificationEvent 7、NotificationColdStart 4）。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=0, removed=0`。N25〜N33（今の受け手の経路、コールドスタートのタップ・Open・Reply・Delete）は proxy と main の受け手で期待値を変えずに通った。信頼する部分の警告なし。この回の後に足したのは 3 つの先頭のログ（`WeakNotificationDelegate.Reference.init`、router の `launchResponse`・`isLaunchResponseSettled`）だけで、その後に全件の単体テストと警告の確かめを流し直した（上の行と 13.9） |
 | MS-05 の写しでの UI テスト | 13.7。HEAD の写しで N30〜N33・N25・N27・N28 を 2 つのシミュレーターで 2 回ずつ流し、どれも通った |
 | シミュレーター | 始める前に起動しているものは無かった。iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1 は xcodebuild・`simctl`・`test_ios.sh` が起動し、終わった後に止めた。MS-12 で写しの `IosLibraryTestHost` を入れた iPhone 17 からはそれを消した。iPhone 16 / 18.3.1 には MS-05 の写しのサンプル（probe のログ入り）が入ったまま（消すと通知の権限が戻るため。次の UI テストの回が入れ直す）。最後にどれも起動していないことを確かめた |
 
@@ -1055,12 +1055,12 @@ TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2）: `CompletionOnceTests`
 | サンプル（T-16） | `IosLibraryExample/NotificationSampleView.swift` | 節「Swift API (2.0.0)」（`notification.section.swiftAPI`）と、ボタン 4 つ（`addSecondListener`、`removeSecondListener`、`readLaunchResponse`、`showHostNotification`）、状態の行 4 つ（`notification.launchStatus`・`listenerCounts`・`lastSettingsRequest`・`hostEvent`）。最後のイベントの `notification.lastEvent.sequence` の `accessibilityValue` に `path=…,launch=…,delivery=…,mode=…,source=…`（見た目は変えない）。今の 25 のボタン・結果の行・最後のイベントの 5 行は変えていない。返信の全文はログに出さない（長さだけ。SA-07。前から） |
 | UI テスト | `NotificationUITests.swift`（N34b）、`NotificationEventUITests.swift`（N35、N41、N43、N44。N25〜N29 に経路の確かめ）、`NotificationColdStartUITests.swift`（N36、N37、N45。N30〜N33 に経路の確かめ）、`Support/DeviceRequirements.json`（8 件） | 13.18 |
 | UI テスト（信頼する部分） | `Support/SampleApp.swift`、`Support/SampleUITestCase.swift` | 13.20 |
-| ランナーの自己テスト | `scripts/tests/test_ios_ui_runner.py`、`scripts/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 数（112 → 120、サンプルのボタン 59 → 63）と冒頭の注、fixture の取り直し（13.18） |
+| ランナーの自己テスト | `scripts/ios/tests/test_ios_ui_runner.py`、`scripts/ios/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 数（112 → 120、サンプルのボタン 59 → 63）と冒頭の注、fixture の取り直し（13.18） |
 | 文書 | `designs/2026-10-18-ios-c-abi-ui-test-design.md` | 3.3 に C5 のテストの表と試験の形、5.1 の一覧（Notification の節 1・ボタン 4・状態の行 4、数）、U-14 の例外に N35・N36・N41 |
 | 文書 | `designs/2026-10-31-ios-c-abi-swift-api-design.md` | 13.2 の N34（`testN34b_…` と状態の行にしたこと）と N40（MS-07 の結果と、C6 で SA-13 と一緒に足すこと）に注を足した |
 | 公開 API | `results/swiftinterface/IosLibrary-after-1b-c5.swiftinterface`、`2026-10-31-stage1b-c5.diff` | 13.13 |
 
-`ios/IosLibrary/IosLibrary.xcodeproj` と `ios/IosLibraryExample/IosLibraryExample.xcodeproj` は変えていない（フォルダーと同期するターゲット）。ランナー（`scripts/ios_ui_runner.py`）の表も変えていない（新しいテストは今の 3 つのクラスに入れたので、クラスの下限 `systemui` がそのまま効く。`SIMULATOR_ONLY_TESTS` に足したものは無い: 13.18）。ブリッジ（`ios/UnityIosPlugin`）は変えていない（13.14 の末尾）。
+`ios/IosLibrary/IosLibrary.xcodeproj` と `ios/IosLibraryExample/IosLibraryExample.xcodeproj` は変えていない（フォルダーと同期するターゲット）。ランナー（`scripts/ios/ios_ui_runner.py`）の表も変えていない（新しいテストは今の 3 つのクラスに入れたので、クラスの下限 `systemui` がそのまま効く。`SIMULATOR_ONLY_TESTS` に足したものは無い: 13.18）。ブリッジ（`ios/UnityIosPlugin`）は変えていない（13.14 の末尾）。
 
 ### 13.12 層と依存の向き（後半）
 
@@ -1197,11 +1197,11 @@ TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2）: hub、値の木と印
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1。`-parallel-testing-enabled NO`。18.3 の 2 つは 7.11 の注のとおり `arch=arm64`） | どれも 471/471（前半の 430 + 41）。skip 0。消した・名前を替えたテストは無い（13.16） |
 | TSan | 13.16 の末尾 |
 | 新しい UI テストの下調べ（リポジトリの作業ツリーを `xcodebuild test-without-building -only-testing` で直に。iPhone 17 / 26.2） | 1 回目: N34b・N35・N41・N43・N45 は通り、**N36・N37 が落ちた**（起動のきっかけが `launch=false`。13.17 の 3）。サンプルの起動の処理を `didFinishLaunching` に移した後、`NotificationColdStartUITests` の 7 件（N30〜N33・N36・N37・N45）が通った |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（ハッシュを固定した写し） | 50 件すべて成功（権限の NP2・NP1、Navigation 2、IdentifierInventory 4、Notification 24、NotificationEvent 11、NotificationColdStart 7）。閉じた形のソースの規則が通り、列挙の 120 件が宣言と一致した。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=8, removed=0`（足したのは N34b・N35・N36・N37・N41・N43・N44・N45）。N25〜N33 は期待値を変えずに `path=hub` で通った。I1b は Notification の 29 のボタンと節 8・状態の行 4 で一致した。信頼する部分の警告なし |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（ハッシュを固定した写し） | 50 件すべて成功（権限の NP2・NP1、Navigation 2、IdentifierInventory 4、Notification 24、NotificationEvent 11、NotificationColdStart 7）。閉じた形のソースの規則が通り、列挙の 120 件が宣言と一致した。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）との比べ合わせは `changed=0, added=8, removed=0`（足したのは N34b・N35・N36・N37・N41・N43・N44・N45）。N25〜N33 は期待値を変えずに `path=hub` で通った。I1b は Notification の 29 のボタンと節 8・状態の行 4 で一致した。信頼する部分の警告なし |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`） | 写し: 142/142。リポジトリ: 142 件のうち 5 件が落ちる（どれも `SampleApp.swift`・`SampleUITestCase.swift` のハッシュが固定と違うことによるもの: `SourceRules` の 2 件（`test_the_real_tree_passes`・`test_a_trusted_file_that_changes_is_reported`）、`Commands.test_preflight_refuses_the_device_when_the_trusted_part_changed`、`EndToEnd` の 2 件。信頼する部分が 2 ファイル変わった C2 と同じ）。`scripts/tests` の全体はリポジトリで 350 件のうち同じ 5 件だけが落ちる |
 | 自己テストの fixture | 列挙（`enumeration.json`）は写しの `--feature Notification` の回の列挙（iPhone 17 / 26.2、Xcode 26.3、flat）をそのまま写した。前の fixture との差は足した 8 件の項目だけ（UI テストは 120 件）。実機のバイナリ（`otool-ov-device.txt`・`otool-l-device.txt`）は作業ツリーを `generic/platform=iOS`・`CODE_SIGNING_ALLOWED=NO` で組んだ UI テストのバンドルから取った（端末は使っていない。テストのメソッドは 120）。どれにもローカルのパスは入っていない。数を照らす自己テストを 112 → 120、サンプルのボタンの数を 59 → 63 にした |
-| ランナーの変異 | 流していない（ランナー `scripts/ios_ui_runner.py` は変えていない） |
-| `scripts/test_ios.sh --dry-run --device-allow systemui`（写し。`--udid` はどの端末でもない値、`--enumerate-udid` は iPhone 17 / 26.2。`--baseline` なし。`--devicectl-id` なし） | 先に `test_ios.sh` を読み、`--dry-run` の `exit 0` より前に呼ぶのは `simctl list`、`xcodebuild -version`、列挙のシミュレーターへの `xcodebuild`、ランナー（`git` だけを呼ぶ）だけで、`devicectl` と実機の `xcodebuild` は 3 の後にしか無いことを確かめた。消費済みの台帳は変わっていない（更新日時が前のまま）。列挙の 120 件が宣言と一致し、60 件を選び 60 件を除いた。**足した 8 件はどれも選ばれた**（N34b は区分なし、ほかは `[systemui]`）。D17・D20〜D23・S18・S19 は今のまま `simulator only`。写しには未コミットの変更とランナーの差（固定したハッシュ）があるので、実機の回は断ると表示した |
+| ランナーの変異 | 流していない（ランナー `scripts/ios/ios_ui_runner.py` は変えていない） |
+| `scripts/ios/test_ios.sh --dry-run --device-allow systemui`（写し。`--udid` はどの端末でもない値、`--enumerate-udid` は iPhone 17 / 26.2。`--baseline` なし。`--devicectl-id` なし） | 先に `test_ios.sh` を読み、`--dry-run` の `exit 0` より前に呼ぶのは `simctl list`、`xcodebuild -version`、列挙のシミュレーターへの `xcodebuild`、ランナー（`git` だけを呼ぶ）だけで、`devicectl` と実機の `xcodebuild` は 3 の後にしか無いことを確かめた。消費済みの台帳は変わっていない（更新日時が前のまま）。列挙の 120 件が宣言と一致し、60 件を選び 60 件を除いた。**足した 8 件はどれも選ばれた**（N34b は区分なし、ほかは `[systemui]`）。D17・D20〜D23・S18・S19 は今のまま `simulator only`。写しには未コミットの変更とランナーの差（固定したハッシュ）があるので、実機の回は断ると表示した |
 | シミュレーター | 始める前に起動しているものは無かった。iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1 は xcodebuild・`simctl`・`test_ios.sh` が起動し、終わった後に止めた。iPhone 17 / 26.2 には、写しの `--feature Notification` の回のサンプルが入っている。iPhone 16 / 18.3.1 の前半の MS-05 の写し（13.8）は入れ直していない（後半では iPhone 16 で UI テストを流していない）。最後にどれも起動していないことを確かめた |
 
 ### 13.19 警告
@@ -1224,7 +1224,7 @@ TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2）: hub、値の木と印
 
 識別子の文字列は信頼する部分の中だけにある（U-17。テストのクラスは `NotificationButton`・`NotificationStatusLine`・`SampleLaunch` の case だけを使う）。
 
-再レビューの後に固定するハッシュ（`python3 scripts/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 6 ファイルと `FROZEN_CLIPBOARD_SHA256`（`4612943d…6cf3`）は変わらない）:
+再レビューの後に固定するハッシュ（`python3 scripts/ios/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 6 ファイルと `FROZEN_CLIPBOARD_SHA256`（`4612943d…6cf3`）は変わらない）:
 
 | ファイル | 今の固定 | 新しい値 |
 |---|---|---|
@@ -1328,13 +1328,13 @@ TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2）: hub、値の木と印
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPhone 16 / 18.3、iPad Pro 11-inch (M4) / 18.3。`-parallel-testing-enabled NO`。18.3 の 2 つは `arch=arm64`。Xcode 26.6） | どれも 478/478（471 + 7）。消したテストは無い |
 | TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2） | delegate の 9 suite（installer 2、proxy、userInfo、受け手の口、router 3、`CompletionOnce`）、hub、manager のイベント、repository の印、値の木と印、`IosNotificationManagerTests` の 15 suite・119 件が成功。報告 0 件 |
 | B-4 の下調べ（使い捨ての写しのサンプルで、`NotificationEventRouting.start()` を `App.init` に移し `didFinishLaunching` から外した。`xcodebuild test-without-building -only-testing`。iPhone 17 / 26.2） | N31・N36・N37 が通った（`launch=true`、`[launchResponse] notificationId=sample-notification, …, isLaunchResponse=true`）。13.17 の 3 で `App.init` のまま落ちた N36・N37 が、`sharedApplication` の確かめで通るようになった。リポジトリのサンプルは `UIApplicationDelegateAdaptor` のまま |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（リポジトリのまま。信頼する部分は固定のハッシュのとおり） | 50 件すべて成功（NP2・NP1、Navigation 2、IdentifierInventory 4、Notification 24、NotificationEvent 11、NotificationColdStart 7）。基準との比べ合わせは `changed=0, added=8, removed=0`（13.18 と同じ 8 件）。N31 の `launch=true`、N32・N33 の `launch=false`（26.2）、N25〜N29 などの `launch=false`、5 秒の N36 が通った |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（リポジトリのまま。信頼する部分は固定のハッシュのとおり） | 50 件すべて成功（NP2・NP1、Navigation 2、IdentifierInventory 4、Notification 24、NotificationEvent 11、NotificationColdStart 7）。基準との比べ合わせは `changed=0, added=8, removed=0`（13.18 と同じ 8 件）。N31 の `launch=true`、N32・N33 の `launch=false`（26.2）、N25〜N29 などの `launch=false`、5 秒の N36 が通った |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`。リポジトリ） | 142/142（固定の後なので、13.18 の 5 件の失敗は無くなった） |
 | 2 つの scheme の `SWIFT_COMPILATION_MODE=wholemodule clean build-for-testing`（`generic/platform=iOS Simulator`。Xcode 26.3 と 26.6） | 4 つともエラー 0、警告 0（`appintentsmetadataprocessor` の「Metadata extraction skipped」だけ） |
 | swiftinterface（13.13 と同じ組み方。Xcode 26.3） | `IosLibrary-after-1b-c5.swiftinterface` と同じ（差 0）。公開面は変わらないので取り直していない |
 | シミュレーター | 始める前に起動しているものは無かった。iPhone 17 / 26.2、iPhone 16 / 18.3、iPad Pro 11-inch (M4) / 18.3 は xcodebuild と `test_ios.sh` が起動し、最後に `simctl shutdown all` で止め、どれも起動していないことを確かめた。iPhone 17 / 26.2 には `test_ios.sh` の回のサンプル（リポジトリの版）が入っている（下調べの写しは `test_ios.sh` の NP2 が消して入れ直した）。実機には触れていない（`devicectl` も実機の `xcodebuild` も使っていない） |
 
-信頼する部分（`scripts/ios_ui_runner.py` の `TRUSTED_FILES`）は変えていない。直しのどれも信頼する部分の変更を要しなかった。
+信頼する部分（`scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES`）は変えていない。直しのどれも信頼する部分の変更を要しなかった。
 ## 17. C6 通知の操作（T-17〜T-19、T-23）
 
 - 状態: ライブラリ（T-17 のエラー・`async` 版・一覧の型・userInfo の検査、T-18 の権限の要求と設定の画面の gate と 2 つの UseCase、T-23 の category の列）、単体テスト（UT-16 の通知の分、UT-18 の検査と一覧の分、UT-26〜UT-29、UT-32）、壊して確かめる、サンプル（SA-09、SA-10、SA-13、SA-05 の権限の分）、UI テスト（N38、N39、N40、N42）、MS-04・MS-09 は済んだ。**コミットはしていない**
@@ -1367,8 +1367,8 @@ TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2）: hub、値の木と印
 | サンプル（T-19） | `IosLibraryExample/NotificationSampleView.swift` | Swift API の節にボタン 6: `showReservedKey`・`showInvalidUserInfo`（SA-09。`async` 版の `show`）、`registerCategoryWithCompletion`（SA-10。完了で結果の行）、`requestPermissionWithAppSettings`（SA-13。`.providesAppNotificationSettings` を足して `.foreground`、`async` 版）、`openNotificationSettingsForeground`（SA-13。`.foreground`、C ABI が使う callback 版）、`requestPermissionAfter3Seconds`（SA-05。`#if DEBUG`、3 秒後に `.foreground` で求める。結果の行に要求の時点の scene の状態）。結果の行は `[<印>] success <値>` / `failure <case>`。category の組み立てを `makeCategory()` に、`makeContent` に userInfo の足しを出した（今のボタンの userInfo は変わらない）。今の 29 のボタンと結果の行は変えていない |
 | UI テスト | `NotificationUITests.swift`（N38）、`NotificationEventUITests.swift`（N39）、`NotificationPermissionUITests.swift`（N42・N40）、`Support/DeviceRequirements.json`（4 件） | 17.8 |
 | UI テスト（信頼する部分） | `Support/SampleApp.swift`、`Support/Springboard.swift`、`Support/SystemLabels.swift` | 17.10 |
-| ランナー | `scripts/ios_ui_runner.py` | `PERMISSION_ORDER` を NP2 → N42 → N40 → NP1 に、`SIMULATOR_ONLY_TESTS` に N40・N42（17.4 の 8） |
-| ランナーの自己テスト | `scripts/tests/test_ios_ui_runner.py`、`scripts/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 数（120 → 124、サンプルのボタン 63 → 69）、権限の順の 2 件と N40・N42 の simulator only の 1 件、fixture の取り直し（17.8） |
+| ランナー | `scripts/ios/ios_ui_runner.py` | `PERMISSION_ORDER` を NP2 → N42 → N40 → NP1 に、`SIMULATOR_ONLY_TESTS` に N40・N42（17.4 の 8） |
+| ランナーの自己テスト | `scripts/ios/tests/test_ios_ui_runner.py`、`scripts/ios/tests/fixtures/ios_ui_runner/enumeration.json`・`otool-ov-device.txt`・`otool-l-device.txt` | 数（120 → 124、サンプルのボタン 63 → 69）、権限の順の 2 件と N40・N42 の simulator only の 1 件、fixture の取り直し（17.8） |
 | 文書 | `designs/2026-10-18-ios-c-abi-ui-test-design.md` | U-14 の例外（N38・N40・N42）、3.3 に C6 のテストの表と置き場所、「テストに入れないもの」の `openSettingsFor` と文言の行、5.1 の一覧（ボタン 6、数 47 → 53） |
 | 文書 | `designs/2026-10-31-ios-c-abi-swift-api-design.md` | 偏りの注だけ（3.3 の S-P26 の行に `openNotificationSettings()`、6.1 に `NotificationBadgeUseCases.swift`、8.5.4 に gate の形と決まった状態での新しい選択肢、8.5.6 に同じ識別子の置き換えと読み直し、付録 A の後の注） |
 | 公開 API | `results/swiftinterface/IosLibrary-after-1b-c6.swiftinterface`、`2026-10-31-stage1b-c6.diff` | 17.6 |
@@ -1548,12 +1548,12 @@ Domain と Application に platform の型を足していない（`UNAuthorizati
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPhone 16 / 18.3、iPad Pro 11-inch (M4) / 18.3。`-parallel-testing-enabled NO`。18.3 の 2 つは `arch=arm64`。Xcode 26.6） | どれも 537/537（C5 の 478 + 59）。skip 0。消したテストは無い（名前を替えたのは 17.5 の 1 件）。この回の後に M142 のために `aChangeRacingTheEndOfADrainIsNeverLeft` を直したので、`NotificationCategoryQueueTests` だけを 3 台で流し直した（iPhone 17 / 26.2 は 5 回繰り返して 70/70、18.3 の 2 台は 14/14） |
 | TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2、Xcode 26.6） | 列・UseCase・gate・Manager の権限・`async` 版・エラー・一覧の型・userInfo の検査・印・権限の UseCase・helper・`IosNotificationManagerTests`・値の木の 13 suite・94 件が成功。TSan の報告は 0 件（8 スレッドの並行の積み、別のスレッドからの競争、main の `Task` の 300 回を含む）。M142 の後に直した競争のテストを含む `NotificationCategoryQueueTests` は TSan で流し直し、14 件成功・報告 0 件 |
 | 新しい UI テストの下調べ（写しを `xcodebuild test-without-building -only-testing` で直に。iPhone 17 / 26.2） | N38・N39・N42 は 1 回目で通った。**N40 は 1 回目に落ちた**（通知の行を label の `Notifications` で探したが、label は `Notifications, Banners, Sounds, Badges`。写しにだけ hierarchy を書き出す行を足して確かめた）。識別子 `NOTIFICATIONS` で探す形に直して通った（17.7 の 3） |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（ハッシュを固定した写し。Xcode 26.3、`xcode-select` のまま） | 54 件すべて成功（権限の NP2・N42・N40・NP1、Navigation 2、IdentifierInventory 4、Notification 25、NotificationEvent 12、NotificationColdStart 7）。閉じた形のソースの規則が通り、列挙の 124 件が宣言と一致した。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`。0g の後に取ったもの）との比べ合わせは `changed=0, added=12, removed=0`。**足した 12 件のうち C6 の分は 4 件**（N38・N39・N40・N42）で、残りの 8 件は C5 の分（N34b・N35・N36・N37・N41・N43・N44・N45。基準はまだ取り直していないので C5 の 13.18 と同じく足したものに出る）。今の N1〜N33 と NP1・NP2 は期待値を変えずに通った。I1b は Notification の 35 のボタンと節 8・状態の行 4 で一致した。信頼する部分の警告なし |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（ハッシュを固定した写し。Xcode 26.3、`xcode-select` のまま） | 54 件すべて成功（権限の NP2・N42・N40・NP1、Navigation 2、IdentifierInventory 4、Notification 25、NotificationEvent 12、NotificationColdStart 7）。閉じた形のソースの規則が通り、列挙の 124 件が宣言と一致した。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`。0g の後に取ったもの）との比べ合わせは `changed=0, added=12, removed=0`。**足した 12 件のうち C6 の分は 4 件**（N38・N39・N40・N42）で、残りの 8 件は C5 の分（N34b・N35・N36・N37・N41・N43・N44・N45。基準はまだ取り直していないので C5 の 13.18 と同じく足したものに出る）。今の N1〜N33 と NP1・NP2 は期待値を変えずに通った。I1b は Notification の 35 のボタンと節 8・状態の行 4 で一致した。信頼する部分の警告なし |
 | N40 の流し直し（同じ写し、`-only-testing`、消してから） | この回の後にサンプルの `requestPermissionWithAppSettings` を `async` 版に替えた（17.4 の 12）ので、写しに入れ直して N40 を 1 件だけ流し直し、通った（43.9 秒）。ほかのボタンと UI テストは変えていない |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`） | 写し: 144/144。リポジトリ: 144 件のうち 5 件が落ちる（どれも信頼する部分の 3 ファイルのハッシュが固定と違うことによるもの: `SourceRules` の 2 件、`Commands.test_preflight_refuses_the_device_when_the_trusted_part_changed`、`EndToEnd` の 2 件。C5 の 13.18 と同じ 5 件）。`scripts/tests` の全体はリポジトリで 352 件のうち同じ 5 件だけが落ちる |
 | 自己テストの fixture | 列挙（`enumeration.json`）は写しの `--feature Notification` の回の列挙（iPhone 17 / 26.2、Xcode 26.3、flat）をそのまま写した。前の fixture との差は足した 4 件の項目だけ（UI テストは 124 件）。実機のバイナリ（`otool-ov-device.txt`・`otool-l-device.txt`）は写しを `generic/platform=iOS`・`CODE_SIGNING_ALLOWED=NO` で組んだ UI テストのバンドルから取った（端末は使っていない。テストのメソッドの差は N38〜N40・N42 の 8 つの記号だけ）。どれにもローカルのパスと端末の識別子は入っていない。数を照らす自己テストを 120 → 124、サンプルのボタンの数を 63 → 69 にし、権限の順の自己テスト 2 件（シミュレーターは `PERMISSION_ORDER` のとおり 4 件を消してから、実機は NP2・NP1 だけをその順で）を足した |
 | ランナーの変異 | 流していない（表の値を足しただけで、判定の関数は変えていない。足した自己テストは、N40・N42 を `SIMULATOR_ONLY_TESTS` から外す・順を入れ替えると落ちる形） |
-| `scripts/test_ios.sh --dry-run` | 流していない（ランナーの判定の関数は変えていない。実機の選び方は自己テスト `test_systemui_and_reinstall_leave_n40_and_n42_out` が本物の宣言で確かめる） |
+| `scripts/ios/test_ios.sh --dry-run` | 流していない（ランナーの判定の関数は変えていない。実機の選び方は自己テスト `test_systemui_and_reinstall_leave_n40_and_n42_out` が本物の宣言で確かめる） |
 | シミュレーター | 始める前に起動しているものは無かった。iPhone 17 / 26.2（UI テスト・下調べ）、iPhone 16 / 26.2（変異）、iPhone 16 / 18.3・iPad Pro 11-inch (M4) / 18.3（全件と MS-09）は xcodebuild・`simctl`・`test_ios.sh` が起動し、終わった後に止めた。最後に `simctl shutdown all` で止め、どれも起動していないことを確かめた。iPhone 17 / 26.2 には写しのサンプル（MS-04 の下調べの後に入れ直した版）が入っている。実機には触れていない（`devicectl` も実機の `xcodebuild` も使っていない） |
 
 ### 17.9 警告
@@ -1577,7 +1577,7 @@ Domain と Application に platform の型を足していない（`UNAuthorizati
 
 識別子の文字列は信頼する部分の中だけにある（U-17。テストのクラスは `NotificationButton`・`NotificationStatusLine` の case だけを使う）。`DANGEROUS_NAMES` の新しい出現は無い（設定の App は今の `settings` の `XCUIApplication` を使う）。
 
-再レビューの後に固定するハッシュ（`python3 scripts/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 5 ファイルと `FROZEN_CLIPBOARD_SHA256`（`4612943d…6cf3`）は変わらない）:
+再レビューの後に固定するハッシュ（`python3 scripts/ios/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests`。ほかの 5 ファイルと `FROZEN_CLIPBOARD_SHA256`（`4612943d…6cf3`）は変わらない）:
 
 | ファイル | 今の固定 | 新しい値 |
 |---|---|---|
@@ -1659,7 +1659,7 @@ Domain と Application に platform の型を足していない（`UNAuthorizati
 | 直しの途中の suite（userInfo の検査、category の列、gate、Manager の権限、`LibraryLogPrivacyTests`、2 つの UseCase、`async` 版、`IosNotificationManagerTests`。iPhone 17 / 26.2、Xcode 26.6、`-parallel-testing-enabled NO`） | 9 suite・75 件が成功 |
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPhone 16 / 18.3、iPad Pro 11-inch (M4) / 18.3。`-parallel-testing-enabled NO`。18.3 の 2 つは `arch=arm64`。Xcode 26.6） | どれも 540/540（537 + 3）。消したテストは無い |
 | TSan（`-enableThreadSanitizer YES`、iPhone 17 / 26.2、Xcode 26.6） | userInfo の検査、列、gate、Manager の権限、`LibraryLogPrivacyTests`、category と権限の UseCase、`async` 版、`IosNotificationManagerTests`、一覧の型、エラー、印の 12 suite・92 件が成功。TSan の報告は 0 件 |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（ハッシュを 17.10 の値に固定した使い捨ての写し。Xcode 26.6。写しは、ランナーの `TRUSTED_FILES` の 3 つのハッシュの行のほかは、作業ツリーの `ios/` と `scripts/` と同じことを流した前と後に確かめた） | 54 件すべて成功（権限の NP2・N42・N40・NP1、Navigation 2、IdentifierInventory 4、Notification 25、NotificationEvent 12、NotificationColdStart 7）。列挙の 124 件が宣言と一致した。基準との比べ合わせは `changed=0, added=12, removed=0`（17.8 と同じ 12 件）。`async` 版の `requestPermissionWithAppSettings` と U-C2 の `pressSettingsRow` で N40 が通った |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --feature Notification`（ハッシュを 17.10 の値に固定した使い捨ての写し。Xcode 26.6。写しは、ランナーの `TRUSTED_FILES` の 3 つのハッシュの行のほかは、作業ツリーの `ios/` と `scripts/` と同じことを流した前と後に確かめた） | 54 件すべて成功（権限の NP2・N42・N40・NP1、Navigation 2、IdentifierInventory 4、Notification 25、NotificationEvent 12、NotificationColdStart 7）。列挙の 124 件が宣言と一致した。基準との比べ合わせは `changed=0, added=12, removed=0`（17.8 と同じ 12 件）。`async` 版の `requestPermissionWithAppSettings` と U-C2 の `pressSettingsRow` で N40 が通った |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`） | 写し: 144/144。リポジトリ（固定の前）: 144 件のうち 5 件が落ちる（信頼する部分の 3 ファイルのハッシュが固定と違うことによる、17.8 と同じ 5 件）。リポジトリ（固定の後）: 144/144、`scripts/tests` の全体（`python3 -m unittest discover -s scripts/tests`）も 352/352 |
 | 2 つの scheme の `SWIFT_COMPILATION_MODE=wholemodule clean build-for-testing`（`generic/platform=iOS Simulator`。Xcode 26.3 と 26.6） | 4 つともエラー 0、警告 0（`appintentsmetadataprocessor` の「Metadata extraction skipped」だけ） |
 | swiftinterface（17.6 と同じ組み方。Xcode 26.3） | `IosLibrary-after-1b-c6.swiftinterface` と同じ（差 0。足したのはログと internal の `isReadBack` だけ）。取り直していない |
@@ -1716,7 +1716,7 @@ Domain と Application に platform の型を足していない（`UNAuthorizati
 | 文書 | この記録 | 冒頭の行、20〜22 章 |
 | 文書 | `artifact/README.md` | トピックの一覧の ios-c-abi の行（22 章の直し） |
 
-信頼する部分（`scripts/ios_ui_runner.py` の `TRUSTED_FILES` と固定したハッシュ）、ランナー、サンプル、UI テスト、ライブラリのコードは変えていない。
+信頼する部分（`scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES` と固定したハッシュ）、ランナー、サンプル、UI テスト、ライブラリのコードは変えていない。
 
 ### 20.3 14 章の測り（MS-01〜MS-14）の記録
 
@@ -1795,8 +1795,8 @@ UT-31 のテストのソース（設計書 13.1「組める形を置く」）は
 |---|---|
 | `IosLibraryTests` の全件（iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1。Xcode 26.6、`-parallel-testing-enabled NO`。18.3 の 2 台は `-destination 'platform=iOS Simulator,id=<udid>,arch=arm64'`） | どれも **543/543 成功**、skip 0（C6 の 540 + C7 の 3）。消した・名前を替えたテストは無い |
 | TSan | 20.5（543/543、報告 0 件。D20・S19 も通った） |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2>`（全体。リポジトリのまま、Xcode 26.3、`--baseline` なし。信頼する部分のハッシュは固定のとおりで、閉じた形のソースの規則も通った） | **678 件: 成功 677、skip 1**（skip は基準と同じ意図した `ClipboardUITests/testU10b_namedPasteboardAfterProcessTermination`。M-08 がこの環境では決まらない）。内訳（`results.jsonl` の 678 行）: `IosLibraryTests` 543/543、`IosLibraryExampleTests` 10/10、UI テスト 124 件（列挙が `DeviceRequirements.json` とちょうど一致し、simulator only を含めて 0 件を除いた。権限 4（NP2 → N42 → N40 → NP1）、Navigation 2、IdentifierInventory 4、Dialog 23、Notification 25、NotificationEvent 12、NotificationColdStart 7、Share 19、Clipboard 21 + skip 1、ClipboardPaste 5、ClipboardPasteDeny 1）、ボタンの網羅の 1 行（`IosLibraryExampleUITests#buttonCoverage`。69 ボタン、102 テスト。成功）で、543 + 10 + 124 + 1 = 678。成功の 677 はボタンの網羅の 1 行を含む（UI テストは 123 件が成功、1 件が skip）。約 1 時間 55 分 |
-| 基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`。0g の後の 320 件）との比べ合わせ | **`changed=0, added=361, removed=4`**。終了の値は 1 で、理由は removed の 4 件（基準で通ったテストが流れなかった）だけ。4 件はどれも 1b で名前を替えた・消したと記録したもの: `IosDialogManagerTests/showLoginDialogFailsThroughOnLoginOnTheMainThreadExactlyOnce`（C2 で `…ThroughCompletion…` に替えた。4.5）、`ShareErrorTests/presentationFailedDescriptionContainsUnderlyingMessage`・`unknownDescriptionContainsUnderlyingMessage`（C3 で消した case の確かめ。7.5）、`NotificationPermissionHelperTests/requestPermissionThrowsPermissionDeniedWhenFailed`（C6 で `…WhenDenied` と port のエラーの件に分けた。17.5）。changed は 0（基準で通ったテストで、結果が変わったものは無い） |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2>`（全体。リポジトリのまま、Xcode 26.3、`--baseline` なし。信頼する部分のハッシュは固定のとおりで、閉じた形のソースの規則も通った） | **678 件: 成功 677、skip 1**（skip は基準と同じ意図した `ClipboardUITests/testU10b_namedPasteboardAfterProcessTermination`。M-08 がこの環境では決まらない）。内訳（`results.jsonl` の 678 行）: `IosLibraryTests` 543/543、`IosLibraryExampleTests` 10/10、UI テスト 124 件（列挙が `DeviceRequirements.json` とちょうど一致し、simulator only を含めて 0 件を除いた。権限 4（NP2 → N42 → N40 → NP1）、Navigation 2、IdentifierInventory 4、Dialog 23、Notification 25、NotificationEvent 12、NotificationColdStart 7、Share 19、Clipboard 21 + skip 1、ClipboardPaste 5、ClipboardPasteDeny 1）、ボタンの網羅の 1 行（`IosLibraryExampleUITests#buttonCoverage`。69 ボタン、102 テスト。成功）で、543 + 10 + 124 + 1 = 678。成功の 677 はボタンの網羅の 1 行を含む（UI テストは 123 件が成功、1 件が skip）。約 1 時間 55 分 |
+| 基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`。0g の後の 320 件）との比べ合わせ | **`changed=0, added=361, removed=4`**。終了の値は 1 で、理由は removed の 4 件（基準で通ったテストが流れなかった）だけ。4 件はどれも 1b で名前を替えた・消したと記録したもの: `IosDialogManagerTests/showLoginDialogFailsThroughOnLoginOnTheMainThreadExactlyOnce`（C2 で `…ThroughCompletion…` に替えた。4.5）、`ShareErrorTests/presentationFailedDescriptionContainsUnderlyingMessage`・`unknownDescriptionContainsUnderlyingMessage`（C3 で消した case の確かめ。7.5）、`NotificationPermissionHelperTests/requestPermissionThrowsPermissionDeniedWhenFailed`（C6 で `…WhenDenied` と port のエラーの件に分けた。17.5）。changed は 0（基準で通ったテストで、結果が変わったものは無い） |
 | 機能ごとの差（UI テスト） | Dialog: 足した 8（D16〜D23）、変えた 0、消した 0（D12 は C2 で期待値を変え、基準の名前のまま通った）。Notification: 足した 12（N34b・N38 は `NotificationUITests`、N35・N39・N41・N43・N44 は `NotificationEventUITests`、N36・N37・N45 は `NotificationColdStartUITests`、N40・N42 は `NotificationPermissionUITests`）、変えた 0、消した 0。Share: 足した 3（S17〜S19）、変えた 0、消した 0。Clipboard: 足した 2（CB5・CB6）、変えた 0、消した 0。共通（Navigation・IdentifierInventory）: 差なし。UI テストの合計は 99 → 124 |
 | 機能ごとの差（単体テスト） | 足した 336（C1〜C7 の単体テスト。`IosLibraryTests` は 211 → 543）、消した 4（上の表）、変えた 0。`IosLibraryExampleTests` は 10 で差なし |
 | ランナーの自己テスト（`python3 -m unittest discover -s scripts/tests -p 'test_ios_ui_runner.py'`。リポジトリ） | 144/144 |
@@ -1864,7 +1864,7 @@ UT-31 のテストのソース（設計書 13.1「組める形を置く」）は
 |---|---|---|
 | `.private` の見え方（MS-13） | 実機（iPhone XS / 18.7.2）でサンプルを動かし、Mac の Console.app で subsystem `com.jonghyunkim.nativetoolkit.IosLibrary` を見て、Dialog の題などの `.private` の値が `<private>` と伏せて見えることを確かめる | 2 章の 2（2.0.0 の前の実機の区切りにまとめる決定） |
 | MS-08 の前面での待ちと実機での振る舞い | 実機で、前面と後ろで Clipboard の同期の読み出しと非同期の読み込みをほかのアプリの内容で呼び、貼り付けのダイアログと main の止まり方を見る（クリップボードを読む操作なので、毎回の許可が要る） | 11 章の 5（C7 か第 2 部の設計の前に 1 回。11 章の「2a」は第 2 部の設計を指す） |
-| 1b で足した UI テストの実機の回と、実機の基準の取り直し | `scripts/test_ios.sh --dry-run --device-allow …` で選ばれるもの（1b で足した区分の無いもの・`systemui`・`sharesheet`・`clipboard` のテスト。simulator only の 9 件は選ばれない）を流し、0g の実機の基準（60 件）と比べる | 設計書 13.4、`agent-rules/device-testing.md` |
+| 1b で足した UI テストの実機の回と、実機の基準の取り直し | `scripts/ios/test_ios.sh --dry-run --device-allow …` で選ばれるもの（1b で足した区分の無いもの・`systemui`・`sharesheet`・`clipboard` のテスト。simulator only の 9 件は選ばれない）を流し、0g の実機の基準（60 件）と比べる | 設計書 13.4、`agent-rules/device-testing.md` |
 | 0c からの実機の残り | `clipboard`・`files`・`reinstall`・`credentials` の 39 件と、人の確認の手順書（HC1・HC4・HC7・HC8） | README の状態の行 |
 | 配布用の署名 | Distribution のアーカイブと Organizer の Validate App で、2 つの framework がアプリの証明書で署名し直されることを確かめる（2b の後の dist で） | README 9 章の 1 行目（D-18） |
 
@@ -1915,7 +1915,7 @@ TSan の skip を外した 3 件は、テストそのものは C1・C2 で壊し
 | # | 事柄 | 推奨 |
 |---|---|---|
 | 1 | 無いファイルの添付（20.4 の 3）。`UNNotificationAttachment` は投げず、`add` が `UNErrorDomain` の 100 で断り、通知は出ない。ライブラリは `addRequestFailed` で返す。`update` では今の予約を消した後に `add` が失敗するので、予約が消えたまま新しい要求も足されない。入口（`makeUNAttachment` の前）でファイルの有無を確かめるか | **確かめる形にする（第 2 部の設計の前の小さなコミットで。入口で `FileManager.fileExists` が偽なら `attachmentLoadFailed(identifier:detail:)` で何も足さず消さない）**。理由: 18 章の 5 で入口の確かめを取らなかった理由（今の利用者で添付なしで出ていた通知が出なくなりうる）は当たらない（今も出ない）。添付の失敗が決まった case になり、`update` が予約を消さない（L-B1 と同じ向き）。C ABI の利用者にも決まった失敗を返せる。逆の考え: 確かめから `add` までの間にファイルが消えれば今と同じ `addRequestFailed` になる（確かめは近道で、守りの全部ではない）。`detail` に入れる domain と code（`NSCocoaErrorDomain` の `NSFileNoSuchFileError` か、OS と同じ `UNErrorDomain` の 100 か）を決める必要があり、1b の「今の動作を変えない」の外の変更になる。変えないなら、今の形（`addRequestFailed`、`update` で予約が消える）を DocC・マニュアルに書く |
-| 2 | 基準の取り直し。シミュレーターの基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）は 0g の後のもの（320 件）で、1b で足したテストがすべて「足した」に出る。1b で名前を替えた・消した 4 件が「基準で通ったのに流れなかった」になり、全体の実行の `test_ios.sh` は終了の値 1 で終わる（20.7） | **C7 のコミットの後に、そのコミットの作業ツリーで `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --baseline` を 1 回流して取り直す**（シミュレーターだけで、許可は要らない）。2a 以降の差を 1b の後から見られる。逆の考え: 実機の基準（60 件）は取り直せないので、2 つの環境の基準の時点がずれる。実機は 20.10 の実機の回で取り直す |
+| 2 | 基準の取り直し。シミュレーターの基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）は 0g の後のもの（320 件）で、1b で足したテストがすべて「足した」に出る。1b で名前を替えた・消した 4 件が「基準で通ったのに流れなかった」になり、全体の実行の `test_ios.sh` は終了の値 1 で終わる（20.7） | **C7 のコミットの後に、そのコミットの作業ツリーで `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --baseline` を 1 回流して取り直す**（シミュレーターだけで、許可は要らない）。2a 以降の差を 1b の後から見られる。逆の考え: 実機の基準（60 件）は取り直せないので、2 つの環境の基準の時点がずれる。実機は 20.10 の実機の回で取り直す |
 | 3 | 20.10 の実機の項目をいつ行うか | **MS-08 の前面と実機の振る舞い、1b の UI テストの実機の回と実機の基準の取り直しを、第 2 部の設計の前に 1 回の実機の回にまとめる**。MS-08 の結果は第 2 部の C のヘッダーの文言に効くため。**`.private` の見え方は、2 章の 2 の決定のとおり 2.0.0 の前の実機の区切り（DoD）の 1 回で見る**（この回に移さない。移すなら 2 章の 2 の決め直しで、利用者が決める）。配布用の署名と 0c の残りの 39 件も、決まっているとおり 2b の後（2.0.0 の前）。どれも始める前に利用者の許可を得る。逆の考え: 実機の回を 2b の後（2.0.0 の前）の 1 回にまとめれば、私物の実機を使う回が 1 回減り、capi のログ（P1-18。2b で初めて出る）の `.private` も同じ回で見られる。ただし MS-08 の結果を第 2 部のヘッダーに入れられず、2b の後に文言を直すことになる |
 | 4 | D23（iPad のアクションシート）が `SIMULATOR_ONLY_TESTS` にある（6 章の「残ること」）。D23 はアクションシートを出して選ぶだけで、実機でも私物に触れない | **このまま（simulator only）にする**。設計書 13.2 の環境が「iPad のシミュレーター」で、実機（iPhone XS / 18.7.2）ではアクションシートが popover にならず確かめの意味が薄い。外すなら設計書 13.2 と UI テストの設計書 6.3 の 3、ランナーの表と自己テストを直す。逆の考え: D23 は私物に触れないので外しても危険は小さく、外せば実機の回でも Dialog のアクションシートを選ぶ確かめが 1 件増える。ただし実機では popover にならないので、確かめるのは iPad の基点でなく選択だけになり、D6（アクションシートの選択。設計書 13.2 の D23 は D6 と SA-01 を iPad で流すもの）と重なる |
 | 5 | Dialog の今の口の `sourceRect` の DocC（5 章の 5）。iPad で `sourceRect` を渡さないと `sourceView` 全体を基点にし、大きな view では選択肢の無い popover になる（1b の前から）。DocC に書くかは「C3 の Share と合わせて決める」のまま決まっていない | **DocC の `sourceRect` の説明に「`nil` は `sourceView` の bounds 全体。iPad で画面全体の view を渡すと置き場が無いので、点に近い矩形を渡す」を足す（第 2 部の設計の前の小さなコミットで。コメントだけ）。マニュアル（段階 4）にも書く**。Share は基点をライブラリが view の中央に付けるので同じ問題は無い（7.4 の 9）。逆の考え: 今の口の動作は変えないので、DocC だけ直しても既存の利用者は気づかない。サンプルは C2 で中央の点に直した |
@@ -1923,7 +1923,7 @@ TSan の skip を外した 3 件は、テストそのものは C1・C2 で壊し
 
 ## 22. C7 のレビューと直したこと
 
-C7 の未コミットの変更（文書とテスト）のレビュー（文書の観点と、テストのコードの観点。scratchpad の `c7review-docs`・`c7review-tests`）の指摘を直した。指摘はどれも文書の書き方とテストの確かめの細かさで、ライブラリのコード、信頼する部分（`scripts/ios_ui_runner.py` の `TRUSTED_FILES` とハッシュ）、ランナー、サンプル、UI テストは変えていない。21 章の 3 は 2 章の 2 の決定に戻し、C ABI から表示元を渡す口を新しい決定待ち（21 章の 6）に挙げた。
+C7 の未コミットの変更（文書とテスト）のレビュー（文書の観点と、テストのコードの観点。scratchpad の `c7review-docs`・`c7review-tests`）の指摘を直した。指摘はどれも文書の書き方とテストの確かめの細かさで、ライブラリのコード、信頼する部分（`scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES` とハッシュ）、ランナー、サンプル、UI テストは変えていない。21 章の 3 は 2 章の 2 の決定に戻し、C ABI から表示元を渡す口を新しい決定待ち（21 章の 6）に挙げた。
 
 | 指摘 | 直したこと |
 |---|---|
@@ -1936,7 +1936,7 @@ C7 の未コミットの変更（文書とテスト）のレビュー（文書�
 | 7: 第 1 部 P1-17 の (3)・(4) と 20.1 の「1b では使っていない」が、`CompletionOnce`（`NotificationDelegateRouter.swift` で使う）や要求の箱・解放の見張りを使っていないと読める | 「`@unchecked` は 1b では使っていない（`CompletionOnce` 自体は使い、`@unchecked` なしの `Sendable`）」と、`RequestBox` と解放の見張りの同じ形にした。第 1 部 5.12.4 の表の行も同じ |
 | 8: 20 章の状態の行が、行っていない UI テストの設計書の反映を挙げる | 「UI テストの設計書は C5 で書いたまま変えていない」にした |
 | 9: `artifact/README.md` のトピックの一覧の ios-c-abi の行が 2026-10-31 のまま（次は 2 回目の申し送りと 1b） | 前の段階の終わりと同じく、行の終わりに 1b の完了（シミュレーター）、残り（MS-10 と実機の項目）、次（第 2 部）を足し、日付を 2026-11-01 にした |
-| C1: 20.3 の MS-09 の行の 1 列目に RK の番号を書いたので、`scripts/check_design_consistency.py` がその行を RK の表の行と読み、記録の中の RK の参照を「表に無い」と落とす | RK の番号を 2 列目に移した（「C6（17.7 の 1。RK-10 の測り）」）。下の表のとおり FAIL は 0 |
+| C1: 20.3 の MS-09 の行の 1 列目に RK の番号を書いたので、`scripts/common/check_design_consistency.py` がその行を RK の表の行と読み、記録の中の RK の参照を「表に無い」と落とす | RK の番号を 2 列目に移した（「C6（17.7 の 1。RK-10 の測り）」）。下の表のとおり FAIL は 0 |
 | C3: README 5 章と 1b の結果 1 章が、iPad も 26.2 で流したと読める（iPad は 18.3 だけ） | 3 台を「iPhone 17 / 26.2、iPhone 16 / 18.3、iPad Pro 11-inch (M4) / 18.3」と書いた |
 | C4: README 5 章の 1b の行の「TSan）。 公開 API」の余分な空白 | 消した |
 | C5: 第 1 部 5.12.4 の例の `CompletionOnce<Value>: Sendable` がコードと違う | コードのとおり `CompletionOnce<Value: Sendable>: Sendable` にした |
@@ -1959,10 +1959,10 @@ C7 の未コミットの変更（文書とテスト）のレビュー（文書�
 | 同じ 10 件を TSan で（`-enableThreadSanitizer YES`。テストのホストに `libclang_rt.tsan` が入った） | 10/10 成功、TSan の報告 0 件。外した 3 件は 0.002 秒・2.7 秒・1.3 秒 |
 | `IosLibrary` の scheme の `SWIFT_COMPILATION_MODE=wholemodule clean build-for-testing`（`generic/platform=iOS Simulator`、Xcode 26.6） | エラー 0、警告 0（`appintentsmetadataprocessor` の「Metadata extraction skipped」だけ） |
 | M159・M160 の流し直し（`ios/IosLibrary` を scratchpad に写し、`completion` の `= nil` を外して `build-for-testing`。リポジトリは変えていない） | M159: テストのターゲットが組めない（`IosNotificationManagerCallFormTests.swift:67` の `setBadgeCount(2)`。ほかのテストのソースでは捕まらない）。M160: 組めない（先に `NotificationCategoryQueueTests.swift:329`、その呼び出しに `completion: nil` を書いた写しでは `IosNotificationManagerCallFormTests.swift:74` の `registerCategory(self.category)`）。20.12 の M160 の行に書き足した |
-| `scripts/check_design_consistency.py`（第 1 部、設計書、README、この記録、1b の結果） | 5 つとも FAIL 0（終了の値 0） |
+| `scripts/common/check_design_consistency.py`（第 1 部、設計書、README、この記録、1b の結果） | 5 つとも FAIL 0（終了の値 0） |
 | シミュレーター | 始める前に起動しているものは無かった。iPhone 17 / 26.2 は xcodebuild が起動し、最後に起動しているものが無いことを確かめた。実機には触れていない（`devicectl` も実機の `xcodebuild` も使っていない） |
 
-全体の実行（`scripts/test_ios.sh`）は流し直していない（直したのはテストの確かめの細かさとコメントで、関係するテストを両方の版で流したため）。
+全体の実行（`scripts/ios/test_ios.sh`）は流し直していない（直したのはテストの確かめの細かさとコメントで、関係するテストを両方の版で流したため）。
 
 ## 23. 1b の後の小さな直し（21 章の 1・5）
 
@@ -1984,7 +1984,7 @@ C7 の未コミットの変更（文書とテスト）のレビュー（文書�
 | `IosLibrary` の scheme の `SWIFT_COMPILATION_MODE=wholemodule clean build-for-testing`（`generic/platform=iOS Simulator`。Xcode 26.6 と 26.3、`DEVELOPER_DIR`。`ios/IosLibrary` を scratchpad に写して組んだ） | どちらもエラー 0、警告 0（`appintentsmetadataprocessor` の「Metadata extraction skipped」だけ） |
 | 公開 API（1.6 と同じ組み方: Release、`generic/platform=iOS`、`CODE_SIGNING_ALLOWED=NO`、Xcode 26.3。`arm64-apple-ios.swiftinterface`） | `results/swiftinterface/IosLibrary-after-1b-c6.swiftinterface` と 1 文字も違わない（DocC は swiftinterface に入らない）。取り直していない |
 | Dialog の基点と表示のテスト（`IosDialogManagerShownTests`・`AlertDialogPresenterTests`。iPhone 17 Pro / 26.2、Xcode 26.6、`-parallel-testing-enabled NO`、`-only-testing`。iPhone 17 / 26.2 は 21 章の 2 の取り直しで別の作業が使うので触れていない） | 32/32 成功（2 suite）。TSan（`-enableThreadSanitizer YES`）でも 32/32 成功、報告 0 件 |
-| `scripts/check_design_consistency.py`（README、第 1 部、この記録、1b の結果） | 4 つとも FAIL 0（終了の値 0） |
+| `scripts/common/check_design_consistency.py`（README、第 1 部、この記録、1b の結果） | 4 つとも FAIL 0（終了の値 0） |
 
 後の項目（この直しの外）: `ios/IosLibrary/IosLibrary/IosLibrary.docc/IosLibrary.md:96` の ``IosDialogManager/showActionSheet(title:message:actions:sourceView:sourceRect:animated:completion:)`` は今のコードに無い記号（今の口は `showActionSheet(title:message:options:cancelTitle:sourceView:sourceRect:animated:onAction:completion:)`）。DocC の目次の直しとして後で行う（レビューの C6）
 
@@ -2025,10 +2025,10 @@ C7 の未コミットの変更（文書とテスト）のレビュー（文書�
 | 同じ 66 件を TSan で（`-enableThreadSanitizer YES`。テストのホストに `libclang_rt.tsan_iossim_dynamic.dylib` が入った） | 66/66 成功、TSan の報告 0 件 |
 | `IosLibrary` の scheme の `SWIFT_COMPILATION_MODE=wholemodule clean build-for-testing`（`generic/platform=iOS Simulator`。Xcode 26.6 と 26.3、`DEVELOPER_DIR`） | どちらもエラー 0、警告 0（`appintentsmetadataprocessor` の「Metadata extraction skipped」だけ） |
 | 公開 API（23.1 と同じ組み方） | `IosLibrary-after-1b-c6.swiftinterface` と 1 文字も違わない（足したのは private の関数と DocC だけ）。取り直していない |
-| `scripts/check_design_consistency.py`（README、設計書、この記録、1b の結果） | 4 つとも FAIL 0（終了の値 0） |
+| `scripts/common/check_design_consistency.py`（README、設計書、この記録、1b の結果） | 4 つとも FAIL 0（終了の値 0） |
 | シミュレーター | iPhone 17 Pro / 26.2 だけを使った（xcodebuild が起動し、終わった後は起動していなかった）。iPhone 17 / 26.2（21 章の 2 の基準の取り直しで別の作業が使う）には触れていない。実機には触れていない |
 
-単体テストは 5 件増える（`IosLibraryTests` の `@Test` は 543 から 548）。全体の実行（`scripts/test_ios.sh`）と基準の取り直しは流していない（21 章の 2 は別の作業）。UI テストは変えていない（信頼する部分と `TRUSTED_FILES` のハッシュも変えていない）。
+単体テストは 5 件増える（`IosLibraryTests` の `@Test` は 543 から 548）。全体の実行（`scripts/ios/test_ios.sh`）と基準の取り直しは流していない（21 章の 2 は別の作業）。UI テストは変えていない（信頼する部分と `TRUSTED_FILES` のハッシュも変えていない）。
 
 23.1・23.2 は、この直しのレビュー（文書とコードの観点、Codex）の指摘を直した後の版。23.2 で直したのは、確かめるのが file URL だけであることとプロセスから見えないファイルの DocC（B1・C-1・C4）、テストの 2 件の追加と名前の符号化の確かめ（B2・C-2）、ディレクトリなどの扱い（C1）、拡張子の型の `detail` の変わり方（C2）、ブリッジの `errorMessage`（C3）、設計書 13.1 の UT-18 の行（C7）。DocC の目次の記号（C6）は 23.1 の後の項目に回した
 
@@ -2054,7 +2054,7 @@ C7 の未コミットの変更（文書とテスト）のレビュー（文書�
 
 **直しの確かめ**（iPhone 17 / 26.2）: N32・N33 を 3 回ずつ流し、6/6 成功。状態を読んでから `didBecomeActive` までは 3.8〜3.9 秒になった（直す前は 0.5 秒ほど）。もとの失敗が再現しないので、この直しで失敗が無くなることまでは確かめられていない。
 
-**基準の取り直し**（iPhone 17 / 26.2、`4ea74702`、2026-11-02 22:26〜11-03 00:22、1 時間 56 分。ほかのシミュレーターの作業は動かしていない）: 683 件（`IosLibraryTests` 548、`IosLibraryExampleTests` 10、UI テスト 124、ボタンの網羅の 1 行）のうち 682 件が成功し、skip は意図した U10b の 1 件で、N9・N32・N33 も通った。前の基準との比べ合わせは `changed=0, added=366, removed=4` で、足した 366 件は 1b の 361 件（20.7）と 23.2 の 5 件、removed の 4 件は 20.7 で記録した名前を替えた・消したテスト。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）は 682 件になった（ボタンの網羅の行は入らない）。ただし、待ちを足す前の C7 の全件の回も N32・N33 は通っていたので、1 回通ったことは直しの効き目の証拠にはならない。また落ちたら、原因の見込みから調べ直す。
+**基準の取り直し**（iPhone 17 / 26.2、`4ea74702`、2026-11-02 22:26〜11-03 00:22、1 時間 56 分。ほかのシミュレーターの作業は動かしていない）: 683 件（`IosLibraryTests` 548、`IosLibraryExampleTests` 10、UI テスト 124、ボタンの網羅の 1 行）のうち 682 件が成功し、skip は意図した U10b の 1 件で、N9・N32・N33 も通った。前の基準との比べ合わせは `changed=0, added=366, removed=4` で、足した 366 件は 1b の 361 件（20.7）と 23.2 の 5 件、removed の 4 件は 20.7 で記録した名前を替えた・消したテスト。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）は 682 件になった（ボタンの網羅の行は入らない）。ただし、待ちを足す前の C7 の全件の回も N32・N33 は通っていたので、1 回通ったことは直しの効き目の証拠にはならない。また落ちたら、原因の見込みから調べ直す。
 
 **ライブラリの限り**: 背景のアクションの直後に利用者がアプリを前面に出すと、その応答が起動のきっかけ（`isLaunchResponse`）と扱われることがある。iOS 18 だけのことと見ていたが、iOS 26 でも起こりうる。動作は変えない。マニュアル（段階 4）に書く候補として残す。
 
@@ -2092,7 +2092,7 @@ C7 の未コミットの変更（文書とテスト）のレビュー（文書�
 
 基準は失敗が無い回でしか保存されず、CB3・CB4 は実機で通らない見込みなので、`clipboard` を外して流した（利用者に 4 項目を示して、改めて許可を得た）。`ff2384be`、2026-11-03 08:48〜09:54、1 時間 6 分。`--device-allow systemui,sharesheet`、`--baseline`。
 
-72 件すべて成功（Navigation 2、IdentifierInventory 3、Dialog 13、Notification 25、NotificationEvent 12、NotificationColdStart 7、Share 10）。前の基準との比べ合わせは `changed=0, added=12, removed=0`。実機の基準（`scripts/test_ios.baseline.iPhone_XS-18.7.2.json`）は 60 件から 72 件になった。許した区分は `systemui`・`sharesheet` で、`clipboard`・`files`・`reinstall`・`credentials` は基準に入らない。2.0.0 の前の区切りで `clipboard` を許すときに広げる。
+72 件すべて成功（Navigation 2、IdentifierInventory 3、Dialog 13、Notification 25、NotificationEvent 12、NotificationColdStart 7、Share 10）。前の基準との比べ合わせは `changed=0, added=12, removed=0`。実機の基準（`scripts/ios/baselines/test_ios.baseline.iPhone_XS-18.7.2.json`）は 60 件から 72 件になった。許した区分は `systemui`・`sharesheet` で、`clipboard`・`files`・`reinstall`・`credentials` は基準に入らない。2.0.0 の前の区切りで `clipboard` を許すときに広げる。
 
 N32・N33 はどちらの回も実機で通った。ただし iOS 18.7.2 の結果で、23.3 の iOS 26 の見込みの証拠にはならない。
 

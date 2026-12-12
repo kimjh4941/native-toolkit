@@ -9,7 +9,7 @@ namespace WindowsLibraryExampleUITest.Tests.Clipboard;
 /// <remarks>
 /// This deletes every unpinned item in the user's clipboard history, and that
 /// cannot be undone. It only runs when NTK_UITEST_DESTRUCTIVE=1 is set, which
-/// scripts/test_windows.ps1 does for -IncludeDestructive (decision U-6 in the
+/// scripts/windows/test_windows.ps1 does for -IncludeDestructive (decision U-6 in the
 /// UI test design). The category alone is not enough: a plain "dotnet test"
 /// with no filter would run it.
 /// </remarks>

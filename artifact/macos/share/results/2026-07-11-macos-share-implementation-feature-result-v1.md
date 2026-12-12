@@ -30,7 +30,7 @@
   - Delegate コールバック（`didChoose` 等）と `continuation`/`excludedServiceTitles` は non-isolated のまま。AppKit がこれらを main thread から呼ぶ前提（企画書・設計書の要検証項目と同じ前提）は変わらない。
   - 設計の意図（delegate 単独所有、continuation 単一 resume、anchor フォールバック、mouseDown 前提の明示）は変更していない。ドキュメントコメントに actor 分離の理由を追記した。
 - **テスト用共有スキーム追加**: `mac/MacLibrary/MacLibrary.xcodeproj` に `MacLibraryTests` を実行する共有スキーム（`.xcscheme`）が存在せず `xcodebuild test` が `Scheme MacLibrary is not currently configured for the test action` で失敗した。`UnityMacPlugin.xcscheme` の構成を踏襲し `mac/MacLibrary/MacLibrary.xcodeproj/xcshareddata/xcschemes/MacLibrary.xcscheme` を新規追加した（Share 機能の実装ではなく、既存リポジトリのテスト実行基盤の欠落を補うインフラ変更）。
-- **verify ビルドでの意図しない version bump を revert**: `scripts/build_xcode26_library_xcframework.sh -v 1.6.0` を成果物生成確認のため実行したところ、スクリプトの仕様で `project.pbxproj` の `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` が実際に書き換えられた。任意のバージョン番号だったため、確認後に `git checkout` で両 `.pbxproj` の当該変更のみ破棄した（ソースコード変更は含まれていないことを diff で確認済み）。
+- **verify ビルドでの意図しない version bump を revert**: `scripts/mac/build_mac_library_xcframework.sh -v 1.6.0` を成果物生成確認のため実行したところ、スクリプトの仕様で `project.pbxproj` の `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` が実際に書き換えられた。任意のバージョン番号だったため、確認後に `git checkout` で両 `.pbxproj` の当該変更のみ破棄した（ソースコード変更は含まれていないことを diff で確認済み）。
 
 ## 2. 変更ファイル
 
@@ -86,8 +86,8 @@
 - 実行コマンド:
   - `xcodebuild -workspace mac/MacWorkspace.xcworkspace -scheme MacLibrary -configuration Debug build`
   - `xcodebuild -workspace mac/MacWorkspace.xcworkspace -scheme UnityMacPlugin -configuration Debug build`
-  - `./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -v 1.6.0 -o /tmp/MacLibrary-verify.xcframework --minimum-macos 15.0`
-  - `./scripts/build_xcode26_library_xcframework.sh -c release -m UnityMacPlugin -v 1.6.0 -o /tmp/UnityMacPlugin-verify.xcframework --minimum-macos 15.0`
+  - `./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -v 1.6.0 -o /tmp/MacLibrary-verify.xcframework --minimum-macos 15.0`
+  - `./scripts/mac/build_mac_library_xcframework.sh -c release -m UnityMacPlugin -v 1.6.0 -o /tmp/UnityMacPlugin-verify.xcframework --minimum-macos 15.0`
 - 結果: SUCCESS（4 件とも）
 - 補足ログ（必要箇所のみ）:
   - MacLibrary / UnityMacPlugin 通常ビルド: `** BUILD SUCCEEDED **`

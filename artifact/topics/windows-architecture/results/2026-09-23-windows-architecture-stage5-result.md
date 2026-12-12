@@ -66,7 +66,7 @@ Unity Editor はネイティブの DLL を下ろさない。ドメインリロ�
 
 | 確認 | 結果 |
 |---|---|
-| `scripts/test_windows.ps1 -IncludeDestructive -Baseline`（全件） | **495 件すべて成功、失敗 0**。9 分 43 秒。内訳は単体 404、スモーク 2、UI 89。Windows の設定は元に戻った |
+| `scripts/windows/test_windows.ps1 -IncludeDestructive -Baseline`（全件） | **495 件すべて成功、失敗 0**。9 分 43 秒。内訳は単体 404、スモーク 2、UI 89。Windows の設定は元に戻った |
 | 単体テスト（Debug / Release） | どちらも 404 件成功（C++ API 274、C ABI 130） |
 | `dumpbin /exports` と `.def` | 105 個で一致。DLL が読み込むのは C ABI の DLL と OS のものだけ |
 | 機械照合 | `check_c_abi_contract.py` 8 項目、`check_cpp_api_contract.py` 12 項目、`check_design_consistency.py`。`scripts/tests` の自己テスト 56 件 |

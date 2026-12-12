@@ -101,7 +101,7 @@
 
 - 切り替える前の値を、実行ごとにファイル（`%TEMP%` 配下）へ記録する
 - テストの終わりに元の値へ戻し、戻ったことを読み取りで確かめる
-- テストが途中で強制終了されても、`scripts/test_windows.ps1` の最後と、次回の実行の最初に、記録した値へ戻す
+- テストが途中で強制終了されても、`scripts/windows/test_windows.ps1` の最後と、次回の実行の最初に、記録した値へ戻す
 - **例外: アプリの通知は自動では戻せない。** オンに戻すための設定ページは、このアプリの通知のグループから開くが、通知がオフの間はそのグループが通知センターに無い。記録が残っていたら、次回の実行の最初に、戻し方（設定 > システム > 通知 > Native Toolkit Example）を示したメッセージで実行を止める
 
 ### 3.7 外部アプリの代わり（Clipboard）
@@ -260,14 +260,14 @@ Clipboard のテストの実行中は computer use を動かさない（Clipboar
 
 ## 8. 実行（段階 0d）
 
-`scripts/test_windows.ps1` で次を順に行う。
+`scripts/windows/test_windows.ps1` で次を順に行う。
 
 0. 画面がロックされていたら、分かりやすいメッセージで止める。実行中は `SetThreadExecutionState` で画面の消灯とスリープを抑える（電源の設定は変えない）
 1. `WindowsLibrary` と `WindowsLibraryTest` をビルドし（Debug）、`vstest.console.exe` でユニットテストを実行する
 2. `WindowsLibraryExample` をビルドし（Release。ソリューションのうち `WindowsLibraryExample` とその参照先だけ。`UnityWindowsPlugin` はビルドの後に regsvr32 で登録する設定があり、管理者権限が無いと失敗するため含めない）、`.appxrecipe` の一覧に従って AppX のレイアウトへコピーしてから `Add-AppxPackage -Register` で登録する（Visual Studio の配置と同じこと。スクリプトで登録しないと、テストが古いビルドを相手にしてしまう）
 3. `WindowsLibraryExampleUITest` を実行する。前回の実行で OS の設定の記録が残っていれば、テストの最初（`TestRunHooks`）がその値へ戻す（3.6）
 4. OS の設定の記録が残っていないこと（すべて戻ったこと）を確かめる
-5. 結果（件数と失敗の一覧）を表示し、基準の結果（`scripts/test_windows.baseline.json`）とテストごとに比べて、結果が変わったテスト、増えたテスト、無くなったテストを表示する。`-Baseline` を付けたときは、この実行の結果を新しい基準として保存する（失敗が無いときだけ）
+5. 結果（件数と失敗の一覧）を表示し、基準の結果（`scripts/windows/baselines/test_windows.baseline.json`）とテストごとに比べて、結果が変わったテスト、増えたテスト、無くなったテストを表示する。`-Baseline` を付けたときは、この実行の結果を新しい基準として保存する（失敗が無いときだけ）
 
 オプション:
 

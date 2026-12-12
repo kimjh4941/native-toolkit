@@ -53,8 +53,8 @@
 ### 3.1 `UnityMacPlugin` をワークスペースから外した（D-22）
 
 - `mac/MacWorkspace.xcworkspace/contents.xcworkspacedata` から `UnityMacPlugin.xcodeproj` の `FileRef` を消した。`xcodebuild -list` の scheme は `MacLibrary` と `MacLibraryExample` の 2 つになった。ソース（`mac/UnityMacPlugin/`）は 1b の参照のために残した（段階 3 で消す）
-- `scripts/test_mac.sh` は、もともと `MacLibraryExample` と `MacLibrary` の scheme だけを組み、`UnityMacPlugin` を組まない。`scripts/mac_ui_runner.py` は単体テストの監査（U-29）の対象の木に `mac/UnityMacPlugin/UnityMacPlugin/Clipboard` とワークスペースのファイルを持つ。75 件の後に外した（3.7）
-- **ワークスペースを外したことで壊れるもの**: `scripts/build_xcode26_library_xcframework.sh` と `build_xcode16_library_xcframework.sh` の `-m UnityMacPlugin` は `-workspace mac/MacWorkspace.xcworkspace -scheme UnityMacPlugin` で組むので、scheme が見つからずに止まる（`-m MacLibrary` は `-project` なので影響しない）。企画 5.2 の「0e（ブリッジを外す）」の行。75 件の後にスクリプトから `UnityMacPlugin` を外した（3.7）。`mac/generate_docc.sh` は `-project` で組むので影響しない（段階 3 で消す）
+- `scripts/mac/test_mac.sh` は、もともと `MacLibraryExample` と `MacLibrary` の scheme だけを組み、`UnityMacPlugin` を組まない。`scripts/mac/mac_ui_runner.py` は単体テストの監査（U-29）の対象の木に `mac/UnityMacPlugin/UnityMacPlugin/Clipboard` とワークスペースのファイルを持つ。75 件の後に外した（3.7）
+- **ワークスペースを外したことで壊れるもの**: `scripts/mac/build_mac_library_xcframework.sh` と `build_xcode16_library_xcframework.sh` の `-m UnityMacPlugin` は `-workspace mac/MacWorkspace.xcworkspace -scheme UnityMacPlugin` で組むので、scheme が見つからずに止まる（`-m MacLibrary` は `-project` なので影響しない）。企画 5.2 の「0e（ブリッジを外す）」の行。75 件の後にスクリプトから `UnityMacPlugin` を外した（3.7）。`mac/generate_docc.sh` は `-project` で組むので影響しない（段階 3 で消す）
 - `UnityMacPlugin` のソースがまだ組めるか: `-project` で、0e の後の `MacLibrary` の Debug の生成物を `FRAMEWORK_SEARCH_PATHS` に渡して組んだ。**Swift のコンパイルは通った**（警告は前からの `@unknown default` の 1 件と、`@Sendable` を期待する所に non-Sendable の `handler` を渡す 4 件（`UnityMacNotificationManager.swift:318`・`326`、`UnityMacShareManager.swift:62`・`85`）。Swift 5 の minimal でも出る）。ビルドは `MacLibrary.framework` を埋め込む段で、自分の生成物の場所に framework が無いために止まった（ワークスペースの外で組んだため。リリースのスクリプトは archive を渡す形）。D-22 のとおりブリッジには手を入れない
 
 ### 3.2 最小 macOS を 15.0 にした（D-15、知見 11）
@@ -104,17 +104,17 @@
 
 | ファイル | 変更 |
 |---|---|
-| `scripts/build_xcode26_library_xcframework.sh`、`build_xcode16_library_xcframework.sh` | モジュールは `MacLibrary` だけにし、ほかの名前（`UnityMacPlugin` を含む）は始めに断る（iOS の `build_ios_library_xcframework.sh` と同じ扱い）。`UnityMacPlugin` のための分岐（暗黙に `MacLibrary` を先に組む、ワークスペースで組む、`FRAMEWORK_SEARCH_PATHS`、`MacLibrary.framework` を置く段）と使い方の例を消した。26 の版は、リポジトリの外に写した木で `-c release -v 2.0.0-probe -o <scratchpad>` を流し、xcframework ができた（リポジトリの pbxproj は書き換えていない）。`-m UnityMacPlugin` は「The only module is MacLibrary」で止まる。前からの不備（debug で `-v` を付けないと、空の配列で `XCODE_EXTRA_SETTINGS[@]: unbound variable` で止まる）は直していない |
-| `scripts/mac_ui_runner.py` | 単体テストの監査（U-29）の木 `AUDIT_TREE_PATHS` から `mac/UnityMacPlugin/UnityMacPlugin/Clipboard` を外した |
+| `scripts/mac/build_mac_library_xcframework.sh`、`build_xcode16_library_xcframework.sh` | モジュールは `MacLibrary` だけにし、ほかの名前（`UnityMacPlugin` を含む）は始めに断る（iOS の `build_ios_library_xcframework.sh` と同じ扱い）。`UnityMacPlugin` のための分岐（暗黙に `MacLibrary` を先に組む、ワークスペースで組む、`FRAMEWORK_SEARCH_PATHS`、`MacLibrary.framework` を置く段）と使い方の例を消した。26 の版は、リポジトリの外に写した木で `-c release -v 2.0.0-probe -o <scratchpad>` を流し、xcframework ができた（リポジトリの pbxproj は書き換えていない）。`-m UnityMacPlugin` は「The only module is MacLibrary」で止まる。前からの不備（debug で `-v` を付けないと、空の配列で `XCODE_EXTRA_SETTINGS[@]: unbound variable` で止まる）は直していない |
+| `scripts/mac/mac_ui_runner.py` | 単体テストの監査（U-29）の木 `AUDIT_TREE_PATHS` から `mac/UnityMacPlugin/UnityMacPlugin/Clipboard` を外した |
 | `mac/MacLibrary/MacLibraryTests/Clipboard/ClipboardDocumentationTests.swift`、`ClipboardLogAuditTests.swift` | ブリッジの `UnityMacPlugin/Clipboard` のソースを読むのをやめ、`MacLibrary/Clipboard` だけを見る（監査の木から外すので、読む所も合わせた。ブリッジは段階 3 で消す） |
-| `scripts/mac_unit_audit.json` | 上の 2 つの理由と `about` を直した。0e で足した `MacDialogManagerTests` と `MacNotificationManagerTests` をいったん `notListed` に入れた（3.8 のやり直しで `suites` に移した）。`treeHash` を今の木で取り直し、`auditedAt`・`auditedBy` を 0e にした。**`review` は 0d の Codex のもののまま**で、木と表の digest が合わないので、別のモデルのレビューを通すまで `--where mac` の単体テストは 0 件（正しい振る舞い）。残りの載せた suite の語の数は今のファイルと合っている（`audit_state` で確かめた。残る問題はレビューが無いことだけ） |
-| `scripts/tests/test_mac_ui_runner.py` | 監査の木の確かめを「`MacLibrary` のソースが入り、`mac/UnityMacPlugin` が入っていない」に替えた。断る scheme の例を `UnityMacPlugin` から `SomeOtherScheme` に |
-| `scripts/tests/mac_ui_runner_mutations.py` | 監査の木の変異（B-2）を、ブリッジの行を消す形から `mac/MacLibrary/MacLibrary` を消す形に替えた（VM でしか流さない） |
+| `scripts/mac/mac_unit_audit.json` | 上の 2 つの理由と `about` を直した。0e で足した `MacDialogManagerTests` と `MacNotificationManagerTests` をいったん `notListed` に入れた（3.8 のやり直しで `suites` に移した）。`treeHash` を今の木で取り直し、`auditedAt`・`auditedBy` を 0e にした。**`review` は 0d の Codex のもののまま**で、木と表の digest が合わないので、別のモデルのレビューを通すまで `--where mac` の単体テストは 0 件（正しい振る舞い）。残りの載せた suite の語の数は今のファイルと合っている（`audit_state` で確かめた。残る問題はレビューが無いことだけ） |
+| `scripts/mac/tests/test_mac_ui_runner.py` | 監査の木の確かめを「`MacLibrary` のソースが入り、`mac/UnityMacPlugin` が入っていない」に替えた。断る scheme の例を `UnityMacPlugin` から `SomeOtherScheme` に |
+| `scripts/mac/tests/mac_ui_runner_mutations.py` | 監査の木の変異（B-2）を、ブリッジの行を消す形から `mac/MacLibrary/MacLibrary` を消す形に替えた（VM でしか流さない） |
 | `scripts/README.md` | 2 つの macOS のビルドのスクリプトの行に、`MacLibrary` だけで、ほかは断ると書いた |
 
-`scripts/test_mac.sh` には `UnityMacPlugin` を組む所も名前も無い（変えていない）。fixture（`scripts/tests/fixtures/mac_ui_runner/unit-enumeration.json`）は 0d の列挙のままで、新しい 2 つの suite は入っていない（この Mac で列挙を取り直さない。VM の本物の列挙では 2 つは `notListed` に当たる）。UI テストの信頼する部分のハッシュは変わらない（UI テストのフォルダーは変えていない）。`scripts/check_design_consistency.py` と `scripts/publish_docs.sh` の `UnityMacPlugin` は、DocC とブリッジの文書と一緒に段階 3 で外す。
+`scripts/mac/test_mac.sh` には `UnityMacPlugin` を組む所も名前も無い（変えていない）。fixture（`scripts/mac/tests/fixtures/mac_ui_runner/unit-enumeration.json`）は 0d の列挙のままで、新しい 2 つの suite は入っていない（この Mac で列挙を取り直さない。VM の本物の列挙では 2 つは `notListed` に当たる）。UI テストの信頼する部分のハッシュは変わらない（UI テストのフォルダーは変えていない）。`scripts/common/check_design_consistency.py` と `scripts/common/publish_docs.sh` の `UnityMacPlugin` は、DocC とブリッジの文書と一緒に段階 3 で外す。
 
-ランナーの自己テスト（`python3 -m unittest scripts/tests/test_mac_ui_runner.py`、この Mac では偽の口だけ）: 213 件、成功（skip 8）。直す前は、0e で監査の木が変わったため `test_the_repository_table_is_bound_to_the_tree` が 1 件落ちていた。`MacLibrary` の scheme は直した後も clean・whole-module で警告 0。
+ランナーの自己テスト（`python3 -m unittest scripts/mac/tests/test_mac_ui_runner.py`、この Mac では偽の口だけ）: 213 件、成功（skip 8）。直す前は、0e で監査の木が変わったため `test_the_repository_table_is_bound_to_the_tree` が 1 件落ちていた。`MacLibrary` の scheme は直した後も clean・whole-module で警告 0。
 
 ### 3.8 単体テストの監査（U-29）のやり直し（2026-11-29、0e のコミット `91cca1be` の後）
 
@@ -136,7 +136,7 @@ U-29 の観点（hostless の `MacLibraryTests` のうち、この Mac の私物
 - `helpers`: ランナーは `**/Mock*.swift` だけを helper として語を照らす（`AUDIT_HELPER_GLOB`）。0e で足した `MainThreadCallRecorder.swift` はこれに当たらないので、表の `helpers` には入れていない（入れると「missing」になる）。語の照らしの外だが、`treeHash` の木に入っているので、変われば表は失効する。照らす範囲を広げるかは、次のレビューで決める
 - `treeHash` を今の木で取り直した。`auditedAt` 2026-11-29、`auditedBy` は `Claude (stage 0e re-audit)`、**`review` は null**（表が変わったので、0d の Codex のレビューは失効した。別のモデルのレビューは親が頼む）。レビューが入るまで、`--where mac` の単体テストは 0 件（ランナーの `_audit_for` の問題はレビューが無いことの 1 つだけ）
 - 表は `suites` 22（0d の 20 に、足した 2 つ）、`notListed` 11（0d と同じ）
-- ランナーの自己テスト（`python3 -m unittest scripts/tests/test_mac_ui_runner.py`）: 213 件、成功（skip 8）
+- ランナーの自己テスト（`python3 -m unittest scripts/mac/tests/test_mac_ui_runner.py`）: 213 件、成功（skip 8）
 
 #### 3.8.1 監査のやり直し（2 回目、監査表のレビュー v3 の後）
 
@@ -336,7 +336,7 @@ Swift 6 で入る `DynamicActorIsolation` は、Objective-C から呼べる `@Ma
 
 ## 8. VM の比べ（2026-11-29 昼。基準は取り直していない）
 
-全件を 15 と 26 の VM で 1 回ずつ流し、0d の基準（15: `scripts/test_mac.baseline.vm-15.8.3.json`、26: `scripts/test_mac.baseline.vm26-26.6.2.json`）と比べた。どちらも `--where vm` / `--where vm26` の全件（`--baseline` なし）。
+全件を 15 と 26 の VM で 1 回ずつ流し、0d の基準（15: `scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json`、26: `scripts/mac/baselines/test_mac.baseline.vm26-26.6.2.json`）と比べた。どちらも `--where vm` / `--where vm26` の全件（`--baseline` なし）。
 
 | VM | 流した木 | 件数 | 落ちた | changed | added | removed |
 |---|---|---|---|---|---|---|

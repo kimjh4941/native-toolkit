@@ -100,7 +100,7 @@
    - ファイル名は `YYYY-MM-DD-<os>-<feature>-design.md` 形式を推奨する
    - 保存後に保存先パスを明示する
    - 保存後、当該 Markdown ファイルを現在の VS Code で新しいタブとして開いて表示する
-   - **保存後に機械照合を実行する（必須）**: `python3 scripts/check_design_consistency.py <保存した設計書>`
+   - **保存後に機械照合を実行する（必須）**: `python3 scripts/common/check_design_consistency.py <保存した設計書>`
      - Windows で実行する場合、`python3` は Microsoft Store のエイリアスに解決されることがある。これはコードを実行せず終了するため、検査が走らないまま成功に見える。`python3 -c "print(1)"` が `1` を出さない環境では `python` を使う
      - FAIL が 1 件でもある間は Step 10 の確認へ進まない。修正して再実行する
      - SKIP は「その検査の対象が文書に存在しない」意味であり、合格ではない。設計書に本来あるべき節が欠けていないか確認する

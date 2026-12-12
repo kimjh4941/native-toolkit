@@ -5,7 +5,7 @@
 - トピック名: android-c-abi（Kotlin の API の補完）
 - 判定: **要修正**（新しい A が Claude 4 件、Codex 4 件。第 4 版で反映した）
 - 別モデルによる独立レビュー: 実施済み（これまでとは別の Claude のサブエージェントと Codex の 2 者で並行）
-- 機械照合: `python3 scripts/check_design_consistency.py` → FAIL 0
+- 機械照合: `python3 scripts/common/check_design_consistency.py` → FAIL 0
 
 ID の `Y-C` は Claude、`Y-X` は Codex。
 

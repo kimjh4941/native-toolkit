@@ -55,7 +55,7 @@
   - `MSBuild.exe WindowsLibrary.sln /t:WindowsLibrary /p:Configuration=Debug /p:Platform=x64`
   - `MSBuild.exe WindowsLibrary.vcxproj /t:Rebuild /p:Configuration=Release /p:Platform=x64`（クリーン再ビルドで新規 clipboard ファイルの警告を確認）
   - `MSBuild.exe WindowsLibraryTest.vcxproj /t:Rebuild /p:Configuration=Debug /p:Platform=x64`
-  - `scripts/build_windows_library_dll.ps1 -c release -v 1.4.1 -o "$env:TEMP\windows-native-toolkit-verify2.dll"`
+  - `scripts/windows/build_windows_library_dll.ps1 -c release -v 1.4.1 -o "$env:TEMP\windows-native-toolkit-verify2.dll"`
 - 結果: SUCCESS（全て）
 - 補足ログ:
   - Release|x64 のクリーン再ビルドで Clipboard 関連の `C4273`/`C4819` が解消されたことを確認（M7）。残存する `C4190`/`C4273`（`common.h`）や `WindowsNotificationManager.cpp` 等の `C4819` は本タスクが触れていない既存コード由来で、対象外

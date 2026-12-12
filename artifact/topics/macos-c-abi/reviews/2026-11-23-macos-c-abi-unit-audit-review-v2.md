@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-23
-- 対象: `scripts/mac_unit_audit.json`（U-29）の v1 の直し（`88700f2a`）
+- 対象: `scripts/mac/mac_unit_audit.json`（U-29）の v1 の直し（`88700f2a`）
 - トピック名: macos-c-abi（段階 0d の単体テストの監査、2 回目）
 - 判定: **区分 A・B・C とも 0 → 決定**。表の `review` に、この記録と Codex の値を書いた
 - 別モデルによる独立レビュー: Codex（読むだけ。B-4 のため、読むだけの git・`shasum`・`python3 -I` でのハッシュの計算だけを許した。テスト・ランナー・自己テストは流していない）

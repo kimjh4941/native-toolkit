@@ -175,7 +175,7 @@
 #### 低 3. 機械照合の扱いが書かれていない
 
 - 対象: §7
-- 参考として `python3 scripts/check_design_consistency.py <本計画>` を実行したところ、OK 4 / FAIL 2 / 残り SKIP だった。FAIL 2 件はいずれも**誤検知**である。
+- 参考として `python3 scripts/common/check_design_consistency.py <本計画>` を実行したところ、OK 4 / FAIL 2 / 残り SKIP だった。FAIL 2 件はいずれも**誤検知**である。
   - `named symbols exist in the implementation`: `ClipboardSampleView` / `PasteButtonHost` / `ClipboardSampleFixtures` は**これから作るファイル**なので実装にないのが正しい。`PBXFileSystemSynchronizedRootGroup` は `.pbxproj` にあるが走査対象外。
   - `referenced IDs exist in their tables`: §1.1 の OP 表が 1 行に 2 OP（`OP-01 copy / OP-02 append`）を書いているためパーサが拾えない。
 - 現状この文書には機械照合の位置づけがない。「サンプルアプリ計画書は本スクリプトの対象外」と §7 に明記するか、§1.1 を 1 行 1 OP に直して ID 検査だけ通すか、どちらかを決めるとよい。実装結果 v14 の再現コマンドには機械照合が入っているので、入れないなら理由を書くほうが揃う。

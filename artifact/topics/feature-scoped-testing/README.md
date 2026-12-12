@@ -2,7 +2,7 @@
 
 - 記録日: 2026-10-10
 - 分類: テスト基盤（横断課題）
-- 状態: 未着手（2026-11-22 の追記: iOS には `scripts/test_ios.sh --feature` ができた。下の「今あるもの」）
+- 状態: 未着手（2026-11-22 の追記: iOS には `scripts/ios/test_ios.sh --feature` ができた。下の「今あるもの」）
 - 関連: [feature-split-distribution](../feature-split-distribution/README.md)（機能ごとの配布物。境目が同じ）、[android-c-abi](../android-c-abi/README.md)（2b のレビューの対処で、関係するテストだけを流して確かめた）
 
 ## 何が問題か
@@ -13,10 +13,10 @@
 
 | OS | テストのスクリプト | 絞り込み | 機能ごとに分かれているもの |
 |---|---|---|---|
-| Android | `scripts/test_android.sh` | `--filter <Category>`（サンプルの UI テストのカテゴリ）、`HostState`・`Library`・`Probe`・`CApi`（決まった区分）。Gradle の `tests_regex` は手で渡す | C ABI の GoogleTest の名前（`Clipboard.*`、`Share.*` など）、サンプルの UI テストのカテゴリの印、Kotlin の単体テストのパッケージ（`...clipboard` など） |
-| Windows | `scripts/test_windows.ps1` | `-Filter`（dotnet test のフィルター。例: `TestCategory=Notification`） | UI テストの `TestCategory` |
-| iOS（2026-11-22 の追記。`ios-c-abi` の段階 0d で作った） | `scripts/test_ios.sh` | `--feature Dialog\|Notification\|Share\|Clipboard`（サンプルの UI テストのうちその機能のクラスと共通のクラス。単体テストは流さない）、`--skip-unit`。C ABI のテストは `--capi`・`--capi-ui` で全件だけ（機能では絞れない）。ほかは `xcodebuild` の `-only-testing:` を手で渡す | サンプルの UI テストのクラス、C ABI のテストのクラス（`ClipboardEntryTests`、`DialogEntryTests` など） |
-| macOS（2026-12-06 の追記。`macos-c-abi` の段階 0d で作った） | `scripts/test_mac.sh`（資格のある VM だけ。`--where vm`・`vm26`） | `--feature Dialog\|Notification\|Share\|Clipboard`（サンプルの UI テストのうちその機能のクラスと共通のクラス。単体テストは流さない）、`--skip-unit`。C ABI のテストは `--capi`・`--capi-ui` で全件だけ（機能では絞れない） | サンプルの UI テストのクラス、C ABI のテストのクラス |
+| Android | `scripts/android/test_android.sh` | `--filter <Category>`（サンプルの UI テストのカテゴリ）、`HostState`・`Library`・`Probe`・`CApi`（決まった区分）。Gradle の `tests_regex` は手で渡す | C ABI の GoogleTest の名前（`Clipboard.*`、`Share.*` など）、サンプルの UI テストのカテゴリの印、Kotlin の単体テストのパッケージ（`...clipboard` など） |
+| Windows | `scripts/windows/test_windows.ps1` | `-Filter`（dotnet test のフィルター。例: `TestCategory=Notification`） | UI テストの `TestCategory` |
+| iOS（2026-11-22 の追記。`ios-c-abi` の段階 0d で作った） | `scripts/ios/test_ios.sh` | `--feature Dialog\|Notification\|Share\|Clipboard`（サンプルの UI テストのうちその機能のクラスと共通のクラス。単体テストは流さない）、`--skip-unit`。C ABI のテストは `--capi`・`--capi-ui` で全件だけ（機能では絞れない）。ほかは `xcodebuild` の `-only-testing:` を手で渡す | サンプルの UI テストのクラス、C ABI のテストのクラス（`ClipboardEntryTests`、`DialogEntryTests` など） |
+| macOS（2026-12-06 の追記。`macos-c-abi` の段階 0d で作った） | `scripts/mac/test_mac.sh`（資格のある VM だけ。`--where vm`・`vm26`） | `--feature Dialog\|Notification\|Share\|Clipboard`（サンプルの UI テストのうちその機能のクラスと共通のクラス。単体テストは流さない）、`--skip-unit`。C ABI のテストは `--capi`・`--capi-ui` で全件だけ（機能では絞れない） | サンプルの UI テストのクラス、C ABI のテストのクラス |
 
 ## 足すもの（案）
 

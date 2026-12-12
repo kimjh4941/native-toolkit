@@ -158,16 +158,16 @@ docs/
 
 ```bash
 # Android AAR（全モジュール）
-./scripts/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.15.0 --m2
+./scripts/android/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.15.0 --m2
 
 # iOS XCFramework（全モジュール）。Xcode 26.4 以降が必要。DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer で選択
-./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/ios
+./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/ios
 
 # macOS XCFramework（全モジュール）。Xcode 26.4 以降が必要。DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer で選択
-./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
+./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
 
 # Windows C ABI（DLL、import ライブラリ、ヘッダ）
-./scripts/build_windows_library_dll.ps1 -c release -v 2.0.0
+./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0
 ```
 
 ## API ドキュメント生成
@@ -219,13 +219,13 @@ doxygen Doxyfile
 `docs/<version>/` を作成し、`docs/latest/` は `docs/` 配下の最大バージョンで更新されます。
 
 ```bash
-./scripts/publish_docs.sh 1.15.0
+./scripts/common/publish_docs.sh 1.15.0
 ```
 
 既存の生成物をコピーだけする場合:
 
 ```bash
-./scripts/publish_docs.sh 1.15.0 --skip-build
+./scripts/common/publish_docs.sh 1.15.0 --skip-build
 ```
 
 manual のコピー元は `manual/<version>/` です。

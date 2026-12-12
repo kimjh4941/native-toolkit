@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-29
-- 対象: `scripts/mac_unit_audit.json`（U-29）の 0e の後のやり直し（`91cca1be` の後の作業ツリー）と、その直し（`11ef5730`）
+- 対象: `scripts/mac/mac_unit_audit.json`（U-29）の 0e の後のやり直し（`91cca1be` の後の作業ツリー）と、その直し（`11ef5730`）
 - トピック名: macos-c-abi（段階 0e の単体テストの監査、3 回目と 4 回目）
 - 判定: **区分 A・B・C とも 0 → 決定**。表の `review` に Codex の値を書いた
 - 別モデルによる独立レビュー: Codex（モデルは Codex の申告で GPT-6。読むだけ。`treeHash` の独立な計算のため、読むだけの git・`shasum`・`python3 -I` の短い式だけを許した）

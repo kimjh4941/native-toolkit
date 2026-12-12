@@ -126,7 +126,7 @@ iOS の 8.5 と重なるもの（SE-0495、Swift 6.3、XCFramework、ビルド�
 | Dialog の C の名前と種類（alert・confirm を Android / iOS に合わせるか、ファイルのパネルの名前、アイコンと抑止のチェックとヘルプの形）、Share のサービスを名指しする口の名前 | C ABI 第 2 部 |
 | イベントを保つ件数・期限・順序・重複 | Swift の API（iOS の S-P10 を写す見込み） |
 | 1.x が OS に保存したもの（予約した通知の identifier と userInfo、登録した category、表示中の通知）が 2.0.0 でどう扱われるか。category を OS の今の一覧から読み直すか | Swift の API |
-| エラーの case の直し方と、C ABI のエラーの番号への対応表（`scripts/c_abi_error_numbers.json` に macOS の名前を足す） | Swift の API・C ABI 第 2 部 |
+| エラーの case の直し方と、C ABI のエラーの番号への対応表（`scripts/common/c_abi_error_numbers.json` に macOS の名前を足す） | Swift の API・C ABI 第 2 部 |
 | ログの規則（`mac.md` を直してから 1b に入る） | Swift の API |
 | ブリッジのためだけの公開（`BridgeError`、`IconConfiguration.from(json:)`、`Log`、`ClipboardLog`、public の UseCase と Repository）を消すか残すか | Swift の API |
 | 戻り値の無い Notification の操作を完了を持つ `_async` にするか（iOS は P2-6 でそうした） | C ABI 第 2 部 |

@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 
 /**
  * Cases whose device state the host prepares, one test at a time (6.3, U-5). Each method names the
- * state it expects; scripts/test_android.sh sets that state before running the method:
+ * state it expects; scripts/android/test_android.sh sets that state before running the method:
  *
  * - `exactAlarmDenied`: notification permission granted, `SCHEDULE_EXACT_ALARM` reset to default
  * - `permissionRevoked`: `POST_NOTIFICATIONS` revoked and its user-set / user-fixed flags cleared

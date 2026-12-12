@@ -45,7 +45,7 @@ ID の `Y-C` は Claude、`Y-X` は Codex。区分は止める基準（A: 実装
 
 | 確かめ | 結果 |
 |---|---|
-| `scripts/check_design_consistency.py` | FAIL 0 |
+| `scripts/common/check_design_consistency.py` | FAIL 0 |
 | 付録 A の関数の数 | 155（重複なし。8.2 と同じ） |
 | 付録 A を抜き出して `clang`（C99、`-pedantic`）と `clang++`（C++17）、`-Wall -Wextra -Werror -Wpadded` | 通る |
 | 古い書き方の残り（「取り消しの印」「0 に戻ったら外す」「完了と `release`」「importance 0〜5」） | 残っていない |

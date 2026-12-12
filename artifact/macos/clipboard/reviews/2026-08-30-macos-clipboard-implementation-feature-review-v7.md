@@ -90,7 +90,7 @@
 - cancellation / exactly-once / timeout 契約: ○
 - CT-17 の3境界検証: ○
 - T-18 / 手動確認の未完了表示: ○
-- `scripts/check_design_consistency.py`: 22 / 22成功
+- `scripts/common/check_design_consistency.py`: 22 / 22成功
 
 ## プロジェクトルール適合チェック
 

@@ -96,7 +96,7 @@ isolated deinit {
 | UnityIosPlugin | 同上 | **BUILD SUCCEEDED** |
 | IosLibrary（strict / wholemodule） | `+ SWIFT_VERSION=6.0 SWIFT_STRICT_CONCURRENCY=complete SWIFT_COMPILATION_MODE=wholemodule` | 失敗（exit 65、既存機能由来 error 13 件） |
 | UnityIosPlugin（strict） | 同上 | 依存先 IosLibrary の同一エラーにより失敗（exit 65） |
-| xcframework | `scripts/build_ios_library_xcframework.sh --library-version 1.2.0` | 両モジュール **ARCHIVE SUCCEEDED**（IosLibrary build 11 / UnityIosPlugin build 10） |
+| xcframework | `scripts/ios/build_ios_library_xcframework.sh --library-version 1.2.0` | 両モジュール **ARCHIVE SUCCEEDED**（IosLibrary build 11 / UnityIosPlugin build 10） |
 
 新規追加した `isolated deinit` は strict build で新たな診断を発生させていない。
 
@@ -195,7 +195,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibrary \
 ### 7.3 build number
 
 - 本 v4 の成果物再生成後: IosLibrary **10 → 11**、UnityIosPlugin **9 → 10**
-- 由来は `scripts/build_ios_library_xcframework.sh` の自動インクリメント仕様（同スクリプト 184〜305 行）
+- 由来は `scripts/ios/build_ios_library_xcframework.sh` の自動インクリメント仕様（同スクリプト 184〜305 行）
 
 ### 7.4 observer 世代 gate の直接再現（v3 から継続・未達）
 
@@ -205,7 +205,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibrary \
 
 - `ClipboardTypeIdentifierValidator` を `internal` → `public`（default 引数の可視性制約）
 - `UIColor` の表現型識別子 `"com.apple.uikit.color"` は公式ドキュメント未確認の実装時判断。**要検証**
-- `scripts/build_ios_library_xcframework.sh:292` は `--library-version` 省略時に `unbound variable` で失敗する（Clipboard スコープ外のため未修正）
+- `scripts/ios/build_ios_library_xcframework.sh:292` は `--library-version` 省略時に `unbound variable` で失敗する（Clipboard スコープ外のため未修正）
 - T-00（実機プライバシー検証）/ T-12（サンプルアプリ）/ T-13（実機手動確認 M-01〜M-16）は未実施
 
 ## 8. ステップ10 実行確認

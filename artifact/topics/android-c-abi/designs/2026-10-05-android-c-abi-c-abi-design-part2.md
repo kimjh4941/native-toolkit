@@ -767,7 +767,7 @@ README 6 章の振る舞いの集合に ID を付け、C ABI の OP に対応さ
 
 ### 12.3 機械照合（2a）
 
-- 照合のスクリプトは、共通のモジュール `scripts/c_abi_contract_common.py` と OS ごとの `scripts/check_c_abi_contract_windows.py`・`scripts/check_c_abi_contract_android.py` に分ける（0.3、13 章 TA-1）。Android の入力: 付録 A、8.1、8.2、10 章、11 章、`android/android_library_capi/src/main/cpp/include/NativeToolkitC/*.h`
+- 照合のスクリプトは、共通のモジュール `scripts/common/c_abi_contract_common.py` と OS ごとの `scripts/windows/check_c_abi_contract_windows.py`・`scripts/android/check_c_abi_contract_android.py` に分ける（0.3、13 章 TA-1）。Android の入力: 付録 A、8.1、8.2、10 章、11 章、`android/android_library_capi/src/main/cpp/include/NativeToolkitC/*.h`
 - 照らすもの: 8.2 = ヘッダー = 付録 A の関数（合計 155）、宣言の一致（関数、コールバック、構造体、列挙の値、typedef）、10 章のどの振る舞いにも OP がある、11 章の値 = ヘッダー、11.3 と 11.4 の順 = Kotlin の宣言の順、10 章の「C ABI での区分」の数、名前の規則、ASCII、2 つの OS の `Common.h` の一致（第 1 部 5.2）
 - ビルドの後: `llvm-nm -D --defined-only libntk.so` の `ntk_*` = 8.2（AP-15）
 - 照合のスクリプトの自己テストで、各照合を 1 つずつ壊すと落ちることを確かめる

@@ -84,7 +84,7 @@ Picker の再作成）と合わせて **13 件**。
 - 件数は xcresult から取得。clipboard 分の合計は **30 宣言 / 31 展開 / 失敗 0**。
 - `clean test` の警告は `appintentsmetadataprocessor` の定型出力のみ。**Clipboard 由来 0 件。**
 - `git diff develop --check`: 0 件。
-- `scripts/check_design_consistency.py`: 計画 v5・機能設計 v9 とも全項目 OK。
+- `scripts/common/check_design_consistency.py`: 計画 v5・機能設計 v9 とも全項目 OK。
 
 ### UI テストターゲット全体を回した場合
 

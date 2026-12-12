@@ -25,7 +25,7 @@ agent が native-toolkit を使う場面は 2 つある。
 組み込みで agent がつまずくのは、版ごとの正しい API、OS ごとの約束（どのスレッドで閉じるか、コールバックは何回来るか）、書いたコードが本当に合っているかの確かめである。MCP は文書の検索ぐらいにしか役立たないので、文書そのものを読みやすくするほうが確実である。
 
 - 版を固定した agent 向けの入口の文書（`llms.txt` の形）。どの OS のどのファイルを読めばよいかを示す
-- 確かめる CLI（例: `ntk doctor`）。組み込んだ dist の版、同梱物、書き出し関数の数を確かめる。今ある `scripts/check_windows_dist.py` や `scripts/check_c_abi_contract.py` の考え方を、利用者の側で使える形にする
+- 確かめる CLI（例: `ntk doctor`）。組み込んだ dist の版、同梱物、書き出し関数の数を確かめる。今ある `scripts/windows/check_windows_dist.py` や `scripts/check_c_abi_contract.py` の考え方を、利用者の側で使える形にする
 
 ### 動かすとき: デスクトップ向けの CLI
 

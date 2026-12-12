@@ -15,7 +15,7 @@ S2-A1（Chooser Action の名前）、S2-B1〜B3、S2-X1〜X6、S2-C1〜C7 は�
 
 | ID | 区分 | 問題 | 対処 |
 |---|---|---|---|
-| S3-X1 | B | 新しい `NotificationEventDeliveryUiTest` を `scripts/test_android.sh` の `UI_CLASSES` に足すと書いていない。スクリプトは並べたクラスだけを流す | 5 章と 8 章に、`UI_CLASSES` に足すと書いた |
+| S3-X1 | B | 新しい `NotificationEventDeliveryUiTest` を `scripts/android/test_android.sh` の `UI_CLASSES` に足すと書いていない。スクリプトは並べたクラスだけを流す | 5 章と 8 章に、`UI_CLASSES` に足すと書いた |
 | S3-X2 | C | Activity の取り方と、`finish()` の後・`recreate()` の後の待ち方が書かれていない | `runOnMainSync` の中で `ActivityLifecycleMonitorRegistry` から RESUMED の MainActivity を取り、DESTROYED・RESUMED になるまで上限つきで待つと書いた（5 章） |
 | S3-X3 | C | まだイベントを受けていない間のイベントの行の文言が無い（試験は「#0」を前提にする） | 「ℹ️ #0 No events yet」と決めた（4.2） |
 

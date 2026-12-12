@@ -100,8 +100,8 @@
 - 実行コマンド:
   - `xcodebuild -project ios/IosLibrary/IosLibrary.xcodeproj -scheme IosLibrary -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' build`
   - `xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme UnityIosPlugin -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' build`
-  - `./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -v 1.1.0 -o /tmp/IosLibrary-share-verify.xcframework`
-  - `./scripts/build_ios_library_xcframework.sh -c release -m UnityIosPlugin -v 1.1.0 -o /tmp/UnityIosPlugin-share-verify.xcframework`
+  - `./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -v 1.1.0 -o /tmp/IosLibrary-share-verify.xcframework`
+  - `./scripts/ios/build_ios_library_xcframework.sh -c release -m UnityIosPlugin -v 1.1.0 -o /tmp/UnityIosPlugin-share-verify.xcframework`
 - 結果: SUCCESS（4件とも）
 - 補足ログ:
   - `IosLibrary` 単体プロジェクトビルド: `** BUILD SUCCEEDED **`

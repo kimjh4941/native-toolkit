@@ -40,7 +40,7 @@ windows/WindowsLibrary/
 | `WindowsLibrary.vcxproj.filters` | ソリューションエクスプローラーの表示を `src` のフォルダと同じ構成に作り直した |
 | `WindowsLibraryTest` | テストの `#include "../WindowsLibrary/..."` を `src` からのパスにした。直接コンパイルしているライブラリの `.cpp` 8 つのパス。インクルードのパスに `..\WindowsLibrary\src` を足した。ライブラリの `.cpp` は、今までどおりインクルードのパス（`..\WindowsLibrary`）からライブラリの `pch.h` を読み込む |
 | `WindowsLibraryExample` | `#include` を `src` からのパスにした（5 ファイル）。インクルードのパスにあった**絶対パス**（`C:\Users\User\Desktop\...\WindowsLibrary`）を、相対パス `$(ProjectDir)..\WindowsLibrary\src` にした。これまでは、ほかの PC やフォルダではビルドできなかった |
-| `scripts/build_windows_library_dll.ps1` | NuGet に入れる公開ヘッダー 3 つのパス。公開ヘッダーはほかのヘッダーを読み込まないので、パッケージの中は今までどおり平らに並べる。NuGet の利用者に影響は無い |
+| `scripts/windows/build_windows_library_dll.ps1` | NuGet に入れる公開ヘッダー 3 つのパス。公開ヘッダーはほかのヘッダーを読み込まないので、パッケージの中は今までどおり平らに並べる。NuGet の利用者に影響は無い |
 | `README.md` / `README.ja.md` / `README.ko.md` | 公開ヘッダーのパス（各 2 か所） |
 
 `#include` の書き換えは、`#include` の行だけが変わったことを差分で確かめた。`common.h` は元から Shift_JIS で保存されており、中身を変えずに移動しただけである。

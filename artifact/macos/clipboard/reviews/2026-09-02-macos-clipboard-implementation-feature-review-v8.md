@@ -82,7 +82,7 @@
 - 公開 OP 16 / Bridge endpoint 15 / UseCase 14 / Port 3: ○
 - lazy data provider / paste loader の保持: ○
 - File Promise / receipt 実行経路の削除: ○
-- `scripts/check_design_consistency.py`: 22 / 22成功。ただし H-1 / H-2 / M-2 を検出できない
+- `scripts/common/check_design_consistency.py`: 22 / 22成功。ただし H-1 / H-2 / M-2 を検出できない
 
 ## プロジェクトルール適合チェック
 

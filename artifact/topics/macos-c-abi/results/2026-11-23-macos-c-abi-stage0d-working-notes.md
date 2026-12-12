@@ -1,7 +1,7 @@
 # 段階 0d の作業の記録
 
 - 記録日: 2026-11-23
-- 段階: 0d（テストのランナー `scripts/test_mac.sh` と基準。企画 5 章、UI テストの設計書 `designs/2026-11-23-macos-c-abi-ui-test-design.md` の 3 章・6 章・7 章・8 章）
+- 段階: 0d（テストのランナー `scripts/mac/test_mac.sh` と基準。企画 5 章、UI テストの設計書 `designs/2026-11-23-macos-c-abi-ui-test-design.md` の 3 章・6 章・7 章・8 章）
 - 状態: ランナーを作り、VM の道で全件を 1 回流して VM の基準を取った。この Mac の道は `--dry-run` の出力までを確かめた（流していない）。`036dc083` でコミットした。ランナーのレビュー v1（`reviews/2026-11-23-macos-c-abi-runner-review-v1.md`）の直しを `da6889a5` でコミットした（10 章）。レビュー v2（`reviews/2026-11-23-macos-c-abi-runner-review-v2.md`）の直しを `d89f9d46` でコミットした（11 章）。レビュー v3（`reviews/2026-11-23-macos-c-abi-runner-review-v3.md`）の直しと取り直した VM の基準を `1473c7ca` でコミットした（12 章）。レビュー v4（`reviews/2026-11-23-macos-c-abi-runner-review-v4.md`）の直しを `92b984ee` でコミットした（13 章）。レビュー v5（`reviews/2026-11-23-macos-c-abi-runner-review-v5.md`）の直しを `8834eb6f` でコミットした（14 章）。レビュー v6（`reviews/2026-11-23-macos-c-abi-runner-review-v6.md`。致命的な A は 0 で、利用者の指示によりランナーのレビューはこれで閉じる）の直しは 15 章で、コミットしていない
 - 元にした版: `623a919b`（feature/NTKIT-19、0c の終わり）
 - 環境: この Mac では UI・通知・クリップボードを使うものを何も動かしていない（組むのも VM の中だけ。この Mac で動かしたのはランナーの自己テスト、`--dry-run` の読むだけの操作と、レビュー v1 の前に限り変異のハーネス。設計書 7 章は変異を VM だけとしているので差。10 章のとおり、レビュー v1 の後は変異を VM の中だけで流し、この Mac の自己テストは本物の OS の操作に届かない形にした）。動かす確かめは VM `ntk-macos-15-new`（macOS 15.8.3、Xcode 26.3、en-US、`--no-graphics --no-clipboard`）だけ。区分 1 の単体テストもこの Mac では流していない
@@ -10,17 +10,17 @@
 
 | ファイル | 中身 |
 |---|---|
-| `scripts/test_mac.sh` | 薄い殻（bash 3.2。この Mac と VM の両方の `/bin/bash`）。`--where vm\|mac` で道を選ぶ。VM の中の半分（`--in-vm <op>`。clean・build・enumerate・check-build・prepare・unit・ui・privacy-begin/end・coverage・finish）も同じファイルにあり、tar で VM に渡して ssh で呼ぶ。`--in-vm` は最初に `kern.hv_vmm_present` が 1 でなければ 96 で止まる |
-| `scripts/mac_ui_runner.py` | 判定のすべて（純粋な関数と小さな CLI）。VM の `/usr/bin/python3`（3.9）でも動く形 |
-| `scripts/mac_unit_audit.json` | U-29 の監査の表（この Mac で流してよい `MacLibraryTests` の suite。2 章の 2.6） |
-| `scripts/tests/test_mac_ui_runner.py` | 自己テスト（4 章） |
-| `scripts/tests/mac_ui_runner_mutations.py` | 変異を流す仕組み（4 章。単体テストではない） |
-| `scripts/tests/fixtures/mac_ui_runner/` | VM で取った実物（列挙の JSON、`otool -ov` / `-l`、`xcresulttool` の JSON。VM のホームは `<home>` に置き換えた） |
-| `scripts/test_mac.baseline.vm-15.8.3.json` | VM の基準（5 章） |
+| `scripts/mac/test_mac.sh` | 薄い殻（bash 3.2。この Mac と VM の両方の `/bin/bash`）。`--where vm\|mac` で道を選ぶ。VM の中の半分（`--in-vm <op>`。clean・build・enumerate・check-build・prepare・unit・ui・privacy-begin/end・coverage・finish）も同じファイルにあり、tar で VM に渡して ssh で呼ぶ。`--in-vm` は最初に `kern.hv_vmm_present` が 1 でなければ 96 で止まる |
+| `scripts/mac/mac_ui_runner.py` | 判定のすべて（純粋な関数と小さな CLI）。VM の `/usr/bin/python3`（3.9）でも動く形 |
+| `scripts/mac/mac_unit_audit.json` | U-29 の監査の表（この Mac で流してよい `MacLibraryTests` の suite。2 章の 2.6） |
+| `scripts/mac/tests/test_mac_ui_runner.py` | 自己テスト（4 章） |
+| `scripts/mac/tests/mac_ui_runner_mutations.py` | 変異を流す仕組み（4 章。単体テストではない） |
+| `scripts/mac/tests/fixtures/mac_ui_runner/` | VM で取った実物（列挙の JSON、`otool -ov` / `-l`、`xcresulttool` の JSON。VM のホームは `<home>` に置き換えた） |
+| `scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json` | VM の基準（5 章） |
 | `mac/.gitignore` | `/MacLibraryExample/build/`（ランナーの出力。3.4） |
 | `scripts/README.md` | `test_mac.sh` と基準のファイルの行、使い方、`tests/` の説明に `test_mac.sh` を足した |
 
-U-24（共通化）は**写して始めた**: 共通のモジュールにするには「iOS の信頼する部分の変更として別のモデルのレビューを通す」ことが条件で、この作業の中では満たせないため（設計書の推奨の「満たせなければ写して始め、0d の後に共通化を別の作業にする」）。iOS のファイルは変えていない。iOS の自己テスト（`scripts/tests/test_ios_ui_runner.py`）は 228 件が通った（変えていないことの確かめ）。iOS の変異は、iOS のファイルを変えていないので流していない。
+U-24（共通化）は**写して始めた**: 共通のモジュールにするには「iOS の信頼する部分の変更として別のモデルのレビューを通す」ことが条件で、この作業の中では満たせないため（設計書の推奨の「満たせなければ写して始め、0d の後に共通化を別の作業にする」）。iOS のファイルは変えていない。iOS の自己テスト（`scripts/ios/tests/test_ios_ui_runner.py`）は 228 件が通った（変えていないことの確かめ）。iOS の変異は、iOS のファイルを変えていないので流していない。
 
 ### 1.1 オプション
 
@@ -93,7 +93,7 @@ VM の中の結果の読み取り（`xcresulttool`）と 3.4 の一覧への変�
 
 設計書のとおり、`Reply` の前の根の枠・前と後の通知センターの窓の枠・後の返信の欄から「一覧」「バナーの中」「分からない」を返す純粋な関数を作り、判定表を自己テストにした。余白の値は VM で決めることになっている（9.1）が、まだ測っていないので引数のまま（呼ぶ所は `--qualification mac26-reply` の段で、まだ無い）。
 
-### 2.6 U-29 の監査（`scripts/mac_unit_audit.json`）
+### 2.6 U-29 の監査（`scripts/mac/mac_unit_audit.json`）
 
 `MacLibraryTests`（Swift Testing、ホストなし、31 suite）を読み、私物に届かないと読めた **20 suite** を載せた。語の照らし（`AUDIT_WORDS`）の数は suite ごとに「許した出現」として理由つきで書いた（`.general` は mock や追跡の鍵に渡す値だけ）。載せなかった 10 suite と理由も `notListed` に書いた（本物の `NSPasteboard` を使う `ClipboardRepositoryImplTests`、`.general` の `accessBehavior` を読む `ClipboardDetectionMapperTests`、`resolve(.general)` の `PasteboardResolverTests`、本物の coordinator や既定の manager を作るもの、`SharePickerPresenterTests`）。読み切っていない suite は載せていない。
 
@@ -115,7 +115,7 @@ VM の中の結果の読み取り（`xcresulttool`）と 3.4 の一覧への変�
 
 ## 4. 自己テストと変異
 
-**自己テスト**: `python3 -m unittest scripts/tests/test_mac_ui_runner.py` で **102 件、すべて通った**。VM もこの Mac の UI も使わない（例外は「強制終了の後」の 1 件で、一時フォルダーに `clang` で組んだ 60 秒眠るだけの実行ファイルを置いて起こし、印から見つけて止めてフォルダーを消すことを確かめる。`/bin/sleep` の写しは署名で殺されたので使わない）。シェルを呼ぶ 1 件は、`dirname`・`basename`・`python3` だけを置いた PATH で引数の検査だけを呼ぶ（壊れた検査がその先へ進んでも ssh・tart・xcodebuild・pkill・defaults に届かない）。
+**自己テスト**: `python3 -m unittest scripts/mac/tests/test_mac_ui_runner.py` で **102 件、すべて通った**。VM もこの Mac の UI も使わない（例外は「強制終了の後」の 1 件で、一時フォルダーに `clang` で組んだ 60 秒眠るだけの実行ファイルを置いて起こし、印から見つけて止めてフォルダーを消すことを確かめる。`/bin/sleep` の写しは署名で殺されたので使わない）。シェルを呼ぶ 1 件は、`dirname`・`basename`・`python3` だけを置いた PATH で引数の検査だけを呼ぶ（壊れた検査がその先へ進んでも ssh・tart・xcodebuild・pkill・defaults に届かない）。
 
 | まとまり | 確かめること |
 |---|---|
@@ -133,7 +133,7 @@ VM の中の結果の読み取り（`xcresulttool`）と 3.4 の一覧への変�
 | 組んだバンドル（1） | 実物の `otool` で 118 件が列挙と一致、1 件欠け・重複で落ちる |
 | シェルの順（6） | trap（EXIT・INT・TERM・HUP）が最初の xcodebuild より前で許可の消費より後、片付けが止めてから消す、この Mac の xcodebuild はすべて `mac_gate` を通る、ssh の命令がすべて同一性を照らす、`--in-vm` の最初の行が VM の確かめ、引数の検査 |
 
-**変異**: `python3 scripts/tests/mac_ui_runner_mutations.py`。ランナーの写し（スクリプト、自己テスト、fixture、UI テストのフォルダー、サンプルのソース、pbxproj）で 1 つずつ壊して自己テストを流す。設計書 7 章のうちランナーに当たる行（柱 1〜3、二段目は 0c で済み、VM の資格、出力の境界、中断、強制終了の後、止める相手の取り違え、監査の照らし、段の符号）と、`classify_reply_state`・基準・押したボタン・fixture の判定を壊す **84 個**。
+**変異**: `python3 scripts/mac/tests/mac_ui_runner_mutations.py`。ランナーの写し（スクリプト、自己テスト、fixture、UI テストのフォルダー、サンプルのソース、pbxproj）で 1 つずつ壊して自己テストを流す。設計書 7 章のうちランナーに当たる行（柱 1〜3、二段目は 0c で済み、VM の資格、出力の境界、中断、強制終了の後、止める相手の取り違え、監査の照らし、段の符号）と、`classify_reply_state`・基準・押したボタン・fixture の判定を壊す **84 個**。
 
 | 回 | 結果 |
 |---|---|
@@ -148,7 +148,7 @@ VM の中の結果の読み取り（`xcresulttool`）と 3.4 の一覧への変�
 
 ## 5. VM の基準
 
-`scripts/test_mac.sh --where vm --baseline` を 3 回呼んだ（`mac/` はコミットと同じ状態にした。`mac/.gitignore` の変更は回の間だけ退けて戻した）。
+`scripts/mac/test_mac.sh --where vm --baseline` を 3 回呼んだ（`mac/` はコミットと同じ状態にした。`mac/.gitignore` の変更は回の間だけ退けて戻した）。
 
 | 回 | 結果 | 時間 |
 |---|---|---|
@@ -156,7 +156,7 @@ VM の中の結果の読み取り（`xcresulttool`）と 3.4 の一覧への変�
 | 2 | **443/444**。`NotificationEventUITests/testN21_bodyClickInTheBackground` が `NTK-STEP:finder` で落ちた（Finder を前に出した直後にサンプルがまだ前面と読めた。Support の `OtherApps` の待ちの揺れで、0c の 3 回では起きていない。直していない）。基準は条件（失敗なし）で保存されなかった。通知の UI の立て直しは 4 回（決まった 3 回と N21 の後） | 33 分 |
 | 3 | **444/444**。基準を保存した | 33 分（01:27〜02:00 UTC） |
 
-基準 `scripts/test_mac.baseline.vm-15.8.3.json`:
+基準 `scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json`:
 
 | 項目 | 値 |
 |---|---|
@@ -173,7 +173,7 @@ VM の中の結果の読み取り（`xcresulttool`）と 3.4 の一覧への変�
 
 ## 6. この Mac の道（`--dry-run` まで）と、基準を取る回の案
 
-`scripts/test_mac.sh --where mac --dry-run --allow notification,settings,badge,clipboard,sharepicker,panels,coldstart`（基準の条件の 7 区分）を 1 回呼んだ。この Mac で起動したのは読むだけの操作（`sw_vers`、`ps`、`lsregister -dump` を私的な一時フォルダーに書いて読みすぐ消す、`sysctl`）だけで、組み立ては VM の中。出力に、この Mac の名前・ユーザー名・ホームのパスは出なかった（確かめた）。この回で、列挙だけに使った VM の終わり方の不具合（fixture の照合を、fixture を作っていない回にも呼んだ）が出たので直した。
+`scripts/mac/test_mac.sh --where mac --dry-run --allow notification,settings,badge,clipboard,sharepicker,panels,coldstart`（基準の条件の 7 区分）を 1 回呼んだ。この Mac で起動したのは読むだけの操作（`sw_vers`、`ps`、`lsregister -dump` を私的な一時フォルダーに書いて読みすぐ消す、`sysctl`）だけで、組み立ては VM の中。出力に、この Mac の名前・ユーザー名・ホームのパスは出なかった（確かめた）。この回で、列挙だけに使った VM の終わり方の不具合（fixture の照合を、fixture を作っていない回にも呼んだ）が出たので直した。
 
 出力の要点:
 
@@ -265,9 +265,9 @@ Claude（A 4、B 16、C 11）と Codex（A 10、B 6、C 1）の静的なレビ�
 
 ### 10.1 この Mac の自己テスト
 
-`python3 -m unittest scripts/tests/test_mac_ui_runner.py`: **138 件、すべて通った**。ランナーを読み込む前に、`os.kill`・`os.killpg` と、`git` と「PATH に害の無い 3 つの道具しかない `/bin/bash`」のほかのすべての subprocess を、テストを落とす偽物に差し替える（差し替えが効いていることも 1 件で確かめる）。止める処理は偽の `OsPort` で確かめる（待つ間の番号の再利用、止まらない書き手、印の無いフォルダー、消す順）。`--in-vm` は本文を読むだけで呼ばない。前の版の「`clang` で組んだ実行ファイルを起こして本物の停止の道を通す」1 件は消した。
+`python3 -m unittest scripts/mac/tests/test_mac_ui_runner.py`: **138 件、すべて通った**。ランナーを読み込む前に、`os.kill`・`os.killpg` と、`git` と「PATH に害の無い 3 つの道具しかない `/bin/bash`」のほかのすべての subprocess を、テストを落とす偽物に差し替える（差し替えが効いていることも 1 件で確かめる）。止める処理は偽の `OsPort` で確かめる（待つ間の番号の再利用、止まらない書き手、印の無いフォルダー、消す順）。`--in-vm` は本文を読むだけで呼ばない。前の版の「`clang` で組んだ実行ファイルを起こして本物の停止の道を通す」1 件は消した。
 
-iOS の自己テスト（`scripts/tests/test_ios_ui_runner.py`）も 1 回流し、通った（iOS のファイルは変えていない。このテストは道具を差し替えた `test_ios.sh` を自分の一時フォルダーの中で動かす）。
+iOS の自己テスト（`scripts/ios/tests/test_ios_ui_runner.py`）も 1 回流し、通った（iOS のファイルは変えていない。このテストは道具を差し替えた `test_ios.sh` を自分の一時フォルダーの中で動かす）。
 
 ### 10.2 VM の中の自己テストと変異
 
@@ -488,7 +488,7 @@ Codex のレビュー（A 0、B 4、C 2）の直しと、treeHash を shell で�
 
 ## 18. VM の全件と基準の取り直し（2026-11-24。`4ceaec17` の木）
 
-- `scripts/test_mac.sh --where vm --baseline` を 1 回（run id `20261123T211442Z-49bcad`、06:14〜06:47、約 33 分）。ゲストは前の再起動から 49 分、load average は 0.5〜1.7 で始めた
+- `scripts/mac/test_mac.sh --where vm --baseline` を 1 回（run id `20261123T211442Z-49bcad`、06:14〜06:47、約 33 分）。ゲストは前の再起動から 49 分、load average は 0.5〜1.7 で始めた
 - **444/444 passed**。資格の 10 項目、VM の写しの木とランナーの写しの照合、組み立て（警告 0）、列挙（UI 118・選ぶ 113・除く 5）、単体を通った。通知の UI の立て直しは 3 回。`NTK-VM settle calls=45 left-after-15s=0 most=0 longest-wait=0.1s`
 - 前の基準との差: `changed=0, added=0, removed=0, excluded changed=0, fewer runs=0, more runs=0`
 - **基準を取り直した**（コミットしていない）: `source.head` は `4ceaec17`、`runnerFiles` の 3 つはそのコミットのファイルと一致した。前の基準（`d89f9d46` の木）からの変化は `macTree`（Support とテストの直し）と、テストごとの秒（合計 1742 → 1700 秒。最も延びたのは N6 の +4.1 秒）だけで、`results`・`runs`・`counts`・`eligible`/`executed`（113）・宣言・表・監査のハッシュは同じ。ランナーが前の基準を日付つきの名前に移したが、中身はコミット済みのものと同じで git の履歴にあるので消した
@@ -524,7 +524,7 @@ Codex のレビュー（A 0、B 4、C 2）の直しと、treeHash を shell で�
 ### 20.1 VM の同一性の照らしに起動の時刻の幅（2026-11-28。親が推奨案で決めた）
 
 - 理由: ゲストの時計の調整で `kern.boottime` の秒の端がずれ、同じ VM を別の VM と見て長い回が止まった（11-28 の実測 `…503.017` → `…502.948`）
-- 直したこと: `scripts/test_mac.sh` の `vm_ssh` の前置きの照らしを `vm_identity_check` に分け、UUID は今のまま完全一致、`kern.boottime` の秒だけを `VM_BOOT_SLACK="5"` 秒の幅で比べる（数でない値は別の VM）。再起動（分単位）は別の VM のまま。hv と VirtualMac の照らし（`--in-vm` の前置き）は変えていない
+- 直したこと: `scripts/mac/test_mac.sh` の `vm_ssh` の前置きの照らしを `vm_identity_check` に分け、UUID は今のまま完全一致、`kern.boottime` の秒だけを `VM_BOOT_SLACK="5"` 秒の幅で比べる（数でない値は別の VM）。再起動（分単位）は別の VM のまま。hv と VirtualMac の照らし（`--in-vm` の前置き）は変えていない
 - 自己テスト `test_the_vm_is_the_same_by_its_uuid_and_its_boot_within_seconds`（±5 秒は同じ、±6 秒・±60 秒・空・数でない値・違う UUID は別）。変異を 4 つ足し 1 つを新しい形に合わせた（照らしを外す、起動の時刻を比べない、UUID を比べない、幅を 600 秒に広げる、数でない値を同じと見る）。VM で流してすべて捕まった（変異なしの写しは通った）
 - 変異のハーネスの写しには `artifact/` が無いので、前提の値が実在の記録を指すことの照らし（20 章で足した自己テスト）は、`artifact/` のある所でだけ行う形に直した（ハーネスの変異なしの写しが落ちていた）
 - `runnerFiles` と基準: 前提の値とこの直しで `mac_ui_runner.py`・`test_mac.sh` のハッシュは基準（`6d2ff80a` のもの）と違うが、ランナーは基準の `runnerFiles` を今のファイルと照らさない（照らすのは計画と今のファイル、保存の時の計画と今のファイル）。基準は「どのランナーで取ったか」の記録なので、前提の値や同一性の照らしの直しのたびに取り直す必要は無いと判断した。照らしは弱めていない。次に基準を取るのは、この Mac の基準を取る区切りか、結果の形が変わる直しの後
@@ -745,7 +745,7 @@ U-30 `mac26` の段: `MacQualificationProbeTests` を書いた（Q1 窓の持ち
 3. **D8・D10 の巻き込み**: 26 では、許可の段（NP1〜NP3）が落ちた後、通知の UI の立て直しに加えて、サンプルの通知の許可を戻し（`vm_nc_group drop`）、立て直してから、通知センターの窓がパネルの右上の範囲に残っていないかを次のクラスの前に読む（VM の半分で窓の一覧の数と枠だけ）。残っていれば 1 回立て直し、それでも残れば残りを止めずに「巻き込みの疑い」として記録する。どこまで要るかは、許可の段をわざと落とす回（VM の写しだけ）で確かめる
 4. **N12 などの「10 秒でバナーが出ない」**: 26 の VM で `ShowImmediate` からバナーの根が出るまでの時間を 20 回測り、最大値に余裕を足した待ちを 26 だけに使う（15 は 10 秒のまま）。測った値は作業の記録に書く
 5. 26 の基準はこの 4 つの後、全件が 2 回続けて失敗なしになってから取る（27.2）
-- 15 の基準の取り直し（`64448b86`）: 1 回目は N21 が「10 秒で根が出ない」で落ち、基準は保存されなかった（揺れ。15 でも 26 と同じ型が出る）。2 回目は 448 件すべてが通り、`scripts/test_mac.baseline.vm-15.8.3.json` を保存した（前の基準は `test_mac.baseline.vm-15.8.3.2026-11-23.json` に残る）。前との差は changed 0・removed 0・fewer runs 0、added 4（`SupportRuleTests` の 4 件）。基準の `runnerFiles` の 3 つのハッシュは、今のランナーのファイルと一致した。15 の VM は止めた
+- 15 の基準の取り直し（`64448b86`）: 1 回目は N21 が「10 秒で根が出ない」で落ち、基準は保存されなかった（揺れ。15 でも 26 と同じ型が出る）。2 回目は 448 件すべてが通り、`scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json` を保存した（前の基準は `test_mac.baseline.vm-15.8.3.2026-11-23.json` に残る）。前との差は changed 0・removed 0・fewer runs 0、added 4（`SupportRuleTests` の 4 件）。基準の `runnerFiles` の 3 つのハッシュは、今のランナーのファイルと一致した。15 の VM は止めた
 
 ## 30. 26 の揺れの直し（29 章の案。2026-11-28 夜。26 の VM だけ。コミットしていない）
 
@@ -794,16 +794,16 @@ U-30 `mac26` の段: `MacQualificationProbeTests` を書いた（Q1 窓の持ち
 
 ## 33. 26 の基準と、15 への「他のアプリの通知を消す」準備（2026-11-29 早朝。コミットしていない）
 
-- **26 の基準**: `a7bf68e0` で `--where vm26 --baseline` を流し、451 件すべてが通って `scripts/test_mac.baseline.vm26-26.6.2.json` を保存した（eligible・executed 120、excluded 2 は N24・NC3 の `macDeferred`）。基準の `runnerFiles` の 3 つは、そのときのランナーのファイルと一致した。26 の VM は止めた。`~/ntk/probe26` は消し損ねた（シェルのワイルドカードの扱いで、同じ行の消去が止まった）ので、次に 26 の VM を起こしたときに消す
+- **26 の基準**: `a7bf68e0` で `--where vm26 --baseline` を流し、451 件すべてが通って `scripts/mac/baselines/test_mac.baseline.vm26-26.6.2.json` を保存した（eligible・executed 120、excluded 2 は N24・NC3 の `macDeferred`）。基準の `runnerFiles` の 3 つは、そのときのランナーのファイルと一致した。26 の VM は止めた。`~/ntk/probe26` は消し損ねた（シェルのワイルドカードの扱いで、同じ行の消去が止まった）ので、次に 26 の VM を起こしたときに消す
 - **15 の VM の通知の記録**: usernoted の記録（26 と同じ場所）に、Tips が 1 件、おとりの試作（`dev.ntkprobe.decoya`。2026-11-28 のおとりの確かめの残り）が 100 件あった。26 と同じく、VM の準備で消す形を 15 にも当てた（`vm_prepare` の OS の分岐の後で `vm_nc_drop_other_apps`）。自己テストと変異（3 個、15 の写しで CAUGHT）を直した
-- この直しで `scripts/test_mac.sh` が変わったので、26 の基準の `runnerFiles` は、この直しを入れた木とは合わなくなる（26 の基準を今の木で取り直すかは親の判断）
+- この直しで `scripts/mac/test_mac.sh` が変わったので、26 の基準の `runnerFiles` は、この直しを入れた木とは合わなくなる（26 の基準を今の木で取り直すかは親の判断）
 - **15 の 1 回目の確かめ（当てた後）**: `--feature Notification` の 2 回と全件 1 回で、N21・N22・NC1 が毎回 `overlay`（`.cannotTell`）で落ち、NP2 の `permissionReset` が 1 回落ちた。差 0 にならなかった
 - **15 の読み**（VM の写しで N21・N22）: 押す前は全画面の 2 つの group と根（`(664,40,344,73)`、親無し）。押した直後の 1 回の読みで、根がそのまま残り、その上に identifier の無い group が根の強調の付いた枠（`(658,36,350,77)`）で、同じ親で出た。次の読みからは根もそれも消え、全画面の 2 つだけで落ち着いた。26 と違い、根が残ったまま強調の層が重なる形
 - **規則**: 落ち着く前の読みのうち `.clear` でないものを、15 では、本文の押下に限り、押す前に根が 1 つあり、その読みに根がそのまま残り、identifier の無い group が根の強調の付いた枠で同じ親に 1 つだけあり、それを除くと `.clear`、のときだけ通す（`CenterLayoutRule.highlightLayerStep`）。反例（`Options` の押下、1 pt ずれ、2 つ、根が無い、ほかの group もある）は `.cannotTell`。`SupportRuleTests` に足し、VM の写しで 28 件と N21・N22 が通った（NC1 は写しでは起動の確かめで止まるので、ランナーの回で確かめる）
 - **2 回目の確かめ**: `--feature Notification` の 2 回とも NC1 だけが `overlay` で落ちた（N21・N22 は通った）。全件は始めたところで止めた（直しの後に流し直すため）。止めた回の VM 側のビルドは、終わるのを待ってから次へ進んだ
 - **NC1 の読み**（VM の写しで、期待する写しの印を写しの app から計算して渡した）: 押す前は全画面の 2 つ、高さ 689 の大きな group、根。押した後は、強調の層の読み → 根の無い読み（大きな group は 689 のまま）→ 大きな group だけ高さ 691（左上と幅は同じ）→ 空（通知センターが閉じた）が 2 回で落ち着いた。N21 の押す前の大きな group は 691 で、高さは 689 と 691 を行き来する
 - **規則**: 落ち着く前の読みを、15 では、本文の押下に限り、根が消え、identifier のある group が無く、ほかは押す前と同じで、押す前の identifier の無い group がちょうど 1 つ、左上・幅・親が同じで高さだけ 2 pt 以内で違う、ときも通す（`CenterLayoutRule.containerHeightStep`）。反例（メニューの項目の押下、3 pt、幅、位置、根が残る、通知が来る（`arrived`）、ほかの group もある、2 つ変わる）を `SupportRuleTests` に足した。VM の写しで 28 件と NC1・N21 が通った
-- **3 回目の確かめ**（この形の木）: `--feature Notification` の 2 回とも 64 件すべて、全件 1 回も 448 件すべてが通り、前の基準との差は 0（`CHANGED` 無し）。15 の基準は、`scripts/test_mac.sh` と `Support` の変更をコミットした後に取る。VM の `~/ntk/probe15` と、読み終えた失敗の結果の束は消した
+- **3 回目の確かめ**（この形の木）: `--feature Notification` の 2 回とも 64 件すべて、全件 1 回も 448 件すべてが通り、前の基準との差は 0（`CHANGED` 無し）。15 の基準は、`scripts/mac/test_mac.sh` と `Support` の変更をコミットした後に取る。VM の `~/ntk/probe15` と、読み終えた失敗の結果の束は消した
 - **15 の基準（`cc827700`）**: `--where vm --baseline` は 448 件中 2 件が落ちて保存されなかった。N11（`notificationRoot`: Immediate Notification の根が 10 秒で出ない）と N14b（`secondsWindow`: 待った後も時計が窓に入らない）。どちらも直前の 3 回（Notification 2 回・全件 1 回）では通っていた。26 の基準の取り直しには進んでいない。失敗の結果の束は読んでから消した
 
 ## 34. 15 の基準の回の N11 と N14b（2026-11-29 朝。コミットしていない）
@@ -811,6 +811,6 @@ U-30 `mac26` の段: `MacQualificationProbeTests` を書いた（Q1 窓の持ち
 - **N14b（`secondsWindow`）**: VM の timed は 15 分ごとに NTP で時刻を合わせ、15 の VM の壁時計は 15 分で約 4 秒進む。基準の回では 22:28:53 に壁時計が 3.96 秒戻された（`settimeofday`、`adjust -3.955778837`）。N14b は 22:28:3x に窓（5〜30 秒）の外で始まり、次の分の 5.5 秒まで約 30 秒眠った。その間に時計が戻されたので、起きた時点の壁時計は 1 秒台で窓の外だった（後片づけの通知の全消しが 22:29:02）。時刻は合う。カレンダーの引き金は壁時計で決まるので単調時計は使えない。窓を読み直し、外ならもう 1 回待つ形にした（`SecondsWindow.waits = 2`、`NotificationScreen.waitForSecondsWindow`）。ハッシュは固定し直し、自己テストは OK。VM ではまだ流していない
 - **N11（`notificationRoot`）**: 22:26:06 の Immediate は usernoted が届けた（`Delivering`・`Presenting`）が、NotificationCenter が `canDisplayWhileCenterIsClosed: false` と決めて履歴にだけ入れ、バナーを出さなかった（`Setting visible banner` が無い）。このとき usernoted の記録に他のアプリの記録は無く、回の途中で他のアプリの通知も来ていない（記録は今も 0 件）。同じ `false` は直近 12 時間で 4 回（20:40、21:24、21:44、22:26）あり、22:26 の 1 回だけが失敗になった。DND の判定は `interruptionSuppression: none` で、true の回と違いが見えない。理由はログからは分からなかった。テストの間は XCTest の自動操作で `isScreenShared=1` になるが、通った回も同じなので原因ではない
 - **Codex の短いレビュー（`ab0bb969` の `SecondsWindow.waits`、設定のモデル）**: A 0、B 1、C 0。致命的なし。B: 窓に入った後、押すまでに窓を出るおそれ（29.9 秒で成功と見て、その後の結果の読み・スクロール・遮りの待ちで 30 秒を越えうる。この差分の前からある）。押す直前に余裕を付けて読み直すのが望ましい。0e の始めに直す。2 回待っても最大 73 秒で、240 秒の上限には収まる見込み
-- **`ab0bb969` の 15 の確かめ**: `--feature Notification` の 2 回（64/64 が 2 回）と全件 1 回（448/448）が通った。続けて `--where vm --baseline` で 448 件すべてが通り、前の基準との差は 0。`scripts/test_mac.baseline.vm-15.8.3.json` を保存した（前のものは `test_mac.baseline.vm-15.8.3.2026-11-28.json` として残った）。この間にも NotificationCenter の `canDisplayWhileCenterIsClosed: false` が 3 回（22:59、23:19、00:12）あったが、失敗にはならなかった（バナーを待たない場面か、待つ前に解けたか。分けていない）。15 の VM は止め、26 の VM を起こして `~/ntk/probe26` を消した
-- **26 の基準（`ab0bb969`）**: `--where vm26 --baseline` は保存されなかった。NP1 が `overlay`（「確かめの読みと `Allow` を押す直前の読みで通知センターが変わった。何も押していない」）で落ち、権限が与えられないまま見張りの N4 が `notAuthorized` で落ちたので、残りの UI テスト 66 件は走らなかった（`WATCHSTOPPED`、`privacyRestore` の結果も無し）。NP1 のこの形は、26 の全件 2 回（2026-11-29 2:13〜3:21）と a7bf68e0 の基準の回では出ていない。押す前の比べ（`beforeClick`）の揺れで、何も押していないので実害はない。読みは取っていない（写しの probe26 は消した後）。今の `scripts/test_mac.baseline.vm26-26.6.2.json` は a7bf68e0 のまま置いた。失敗の結果の束は読んでから消した
-- **26 の基準を `92b48486` で取り直した**: はじめから流す新しい回で、451 件すべてが通り、前の基準との差は 0。`scripts/test_mac.baseline.vm26-26.6.2.json` を保存した（a7bf68e0 の前のものは `test_mac.baseline.vm26-26.6.2.2026-11-28.json` として残った）。NP1 の押す前の止まりは出なかった
+- **`ab0bb969` の 15 の確かめ**: `--feature Notification` の 2 回（64/64 が 2 回）と全件 1 回（448/448）が通った。続けて `--where vm --baseline` で 448 件すべてが通り、前の基準との差は 0。`scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json` を保存した（前のものは `test_mac.baseline.vm-15.8.3.2026-11-28.json` として残った）。この間にも NotificationCenter の `canDisplayWhileCenterIsClosed: false` が 3 回（22:59、23:19、00:12）あったが、失敗にはならなかった（バナーを待たない場面か、待つ前に解けたか。分けていない）。15 の VM は止め、26 の VM を起こして `~/ntk/probe26` を消した
+- **26 の基準（`ab0bb969`）**: `--where vm26 --baseline` は保存されなかった。NP1 が `overlay`（「確かめの読みと `Allow` を押す直前の読みで通知センターが変わった。何も押していない」）で落ち、権限が与えられないまま見張りの N4 が `notAuthorized` で落ちたので、残りの UI テスト 66 件は走らなかった（`WATCHSTOPPED`、`privacyRestore` の結果も無し）。NP1 のこの形は、26 の全件 2 回（2026-11-29 2:13〜3:21）と a7bf68e0 の基準の回では出ていない。押す前の比べ（`beforeClick`）の揺れで、何も押していないので実害はない。読みは取っていない（写しの probe26 は消した後）。今の `scripts/mac/baselines/test_mac.baseline.vm26-26.6.2.json` は a7bf68e0 のまま置いた。失敗の結果の束は読んでから消した
+- **26 の基準を `92b48486` で取り直した**: はじめから流す新しい回で、451 件すべてが通り、前の基準との差は 0。`scripts/mac/baselines/test_mac.baseline.vm26-26.6.2.json` を保存した（a7bf68e0 の前のものは `test_mac.baseline.vm26-26.6.2.2026-11-28.json` として残った）。NP1 の押す前の止まりは出なかった

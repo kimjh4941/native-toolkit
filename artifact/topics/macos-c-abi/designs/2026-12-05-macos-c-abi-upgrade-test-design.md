@@ -4,8 +4,8 @@
 - 状態: **v4（前提の確かめ UQ-1・UQ-2・UQ-4・UQ-6・UQ-7 の後。どれも潰れでない）**。v1 は 4 つの組（A〜D）・14 の変異の下書きだった。v2 で利用者の「絞って作る」（2026-12-05）に合わせ、組を A・B・C の 3 つ（7 件）、変異を 5 つにし、Q-1〜Q-5 を決めた。v2（`1486b97d`）を Codex（A3 B1 C1）と Claude のサブエージェント（A0 B8 C11）がレビューし、v3 ではその指摘をソースで確かめて直した（対応は 14 章）。主な直し: 発火の時刻をテストが決めて後半に渡す（UG-6）、更新の型の計画と要約（UG-13）、公開する記録の名前と `upgrade.json`（UG-13・UG-20）、UX が落ちたときの扱い（UG-19）、前提の潰れの基準と順（10 章）、DoD に書く文（12.1）。v3.1: v3 を Codex が絞って確かめ（v2 の A 3 件は閉じた。新しい A 1 件）、`.xctestrun` の写しの `__TESTROOT__` を両方とも今の組み立ての置き場に展開する形に直した（UG-4）。16 章（2026-12-06）: 実装のレビューの対応（DB の削除の口、印の実行の id、登録の外しの確かめ、読めないことを失敗に、変異の厳しい判定）と、両 VM での確かめ
 - 対象: DoD（`plans/2026-11-22-macos-c-abi-dod.md`）の「1.x（1.14.0 のサンプル）から 2.0.0 への更新のテストで、予約した通知・category・表示中の通知が壊れない（起動したコピーの道を記録している）」。UI テストの設計書（`designs/2026-11-23-macos-c-abi-ui-test-design.md`）の 1 章の「対象外」の行で、「1b の後に別に設計する。iOS の更新のテストの設計書と同じ扱い」とした
 - 期待値の元: Swift の API の設計書（`designs/2026-11-30-macos-c-abi-swift-api-design.md`）の SW-23（1.x が OS に保存したものには何もしない。1.x の通知は取り消し・一覧で今と同じに扱い、クリックはホストの delegate が `didReceive` を持てばホスト、無ければライブラリのイベント。1.x が登録した category は残る）、SW-22（category の変更は OS の今の一覧を読み直して 1 つずつ当てる）、SW-20（印の無い通知の userInfo）、SW-17・SW-18（delegate を入れる口と起動のきっかけ）。決定の文書の D-12 と 0g の作業の記録（`results/2026-11-29-macos-c-abi-stage0g-working-notes.md` の 16 行: サンプルのアプリの bundle id は、この更新のテストのために変えなかった）
-- 手本: iOS の更新のテスト。設計書 `artifact/topics/ios-c-abi/designs/2026-11-21-ios-c-abi-upgrade-test-design.md`（`3b497665`、結果は `48189073` で 9 章に足した）、実装 `d6e7375a`（`scripts/test_ios_upgrade.sh`、`UpgradeUITests.swift`、`Support/LegacySampleApp.swift`、`ios_ui_runner.py` の `SCRIPT_ONLY_CLASSES`・`UPGRADE_STEPS`・`upgrade-judge`）、単体テスト `baa07dcb`（印の無い 1.x の要求が一覧にそのまま出て、`identifier` で取り消せる）
-- 土台にするもの: UI テストの設計書 6.3（`scripts/test_mac.sh` と `scripts/mac_ui_runner.py`。VM の資格・受け渡し・同一性の束ね・判定・通知の UI の立て直し）、`scripts/ntk_vm_lock.py`（共用の VM の錠）
+- 手本: iOS の更新のテスト。設計書 `artifact/topics/ios-c-abi/designs/2026-11-21-ios-c-abi-upgrade-test-design.md`（`3b497665`、結果は `48189073` で 9 章に足した）、実装 `d6e7375a`（`scripts/ios/test_ios_upgrade.sh`、`UpgradeUITests.swift`、`Support/LegacySampleApp.swift`、`ios_ui_runner.py` の `SCRIPT_ONLY_CLASSES`・`UPGRADE_STEPS`・`upgrade-judge`）、単体テスト `baa07dcb`（印の無い 1.x の要求が一覧にそのまま出て、`identifier` で取り消せる）
+- 土台にするもの: UI テストの設計書 6.3（`scripts/mac/test_mac.sh` と `scripts/mac/mac_ui_runner.py`。VM の資格・受け渡し・同一性の束ね・判定・通知の UI の立て直し）、`scripts/mac/ntk_vm_lock.py`（共用の VM の錠）
 - この文書を書く間にしたこと: ソースと git を読んだだけ（`git show 1.14.0:…`、今の木のサンプル・ライブラリ・テスト・スクリプト）。**VM もテストも動かしていない**。10 章の前提はどれも確かめていない
 
 印:
@@ -91,7 +91,7 @@
 | UG-8 | 更新の前に表示された通知を押すか | A: VM で通知センターの一覧を開き、サンプルの項目を押す（v1 の組 D）。B: 通知の形を「通知パネル」にして画面に残す。C: iOS と同じく対象外にする | **C（決めた。2026-12-05、Q-2）** | 1.15.0 では、一覧を押す口を作る時間を取らず、押せるかも測っていない。理由は 1 章の表 |
 | UG-9 | 26 の組 C の操作 | 15 は `Reply` で返信（UC2）、26 は `Open`（UC2b） | **そのとおり**（推奨） | 26 の返信は N24・NC3 と同じく保留のまま（F-10）。`mac26-reply` が解けたら 26 にも UC2 を足す。category が 1.x のものであることは、どちらでも `Options` のメニューの項目で見る。**26 では返信の欄を開かないので、1.x と 2.0.0 の category を文字で見分けられない**（違いは placeholder だけ。F-4）。26 では、組の始めに category を消したこと（UX-6）と、2.0.0 のサンプルがこの流れで category を登録しないことに頼る（DoD の記録に書く。12.1） |
 | UG-10 | 組の分け方と始めの状態 | 3 つの組（A〜C）。組ごとに VM の中で始めの状態に戻す（サンプルを止め、置いた束を消し、サンプルの通知の記録・予約・category と通知の設定の項目を消し、`NotificationCenter` と `usernoted` を立て直す。消し方は UQ-6 で決める）。始めの状態は、前半の最初の読み（`notDetermined`、予約 0、表示 0）と、組 C の対照（category の無い通知に `Options` が無い）で確かめる | **そのとおり**（推奨） | 1.x のサンプルは予約の id が 1 つで、ボタンは互いに置き換える（iOS の U-6）。普段の実行で 2.0.0 のサンプルが同じ id の category（placeholder が違う）を登録しているので、消さないと組 C が 1.x の category を見たと言えない。**前半と後半の間には立て直しも片付けもしない**（「更新を越えて残る」と「`usernoted` の立て直しを越えて残る」を混ぜない） |
-| UG-11 | スクリプトの形 | A: `scripts/test_mac.sh` に `--upgrade` の型を足す（`--capi`・`--capi-ui` と同じ並び）。B: 別の `scripts/test_mac_upgrade.sh`（UI テストの設計書 1 章の名前）。C: A に薄い入口 `test_mac_upgrade.sh` を足す | **A**（推奨） | 資格・錠・受け渡し・同一性・`capped_group`・記録・要約をそのまま使える。VM に渡して照らすランナーのファイルは `mac_ui_runner.py` と `test_mac.sh` の 2 つ（F-22）で、別のスクリプトを足すと受け渡しとハッシュの照合も増える。C は名前が 2 つになるだけ。A にしたら UI テストの設計書 1 章の名前を `test_mac.sh --upgrade` に直す |
+| UG-11 | スクリプトの形 | A: `scripts/mac/test_mac.sh` に `--upgrade` の型を足す（`--capi`・`--capi-ui` と同じ並び）。B: 別の `scripts/test_mac_upgrade.sh`（UI テストの設計書 1 章の名前）。C: A に薄い入口 `test_mac_upgrade.sh` を足す | **A**（推奨） | 資格・錠・受け渡し・同一性・`capped_group`・記録・要約をそのまま使える。VM に渡して照らすランナーのファイルは `mac_ui_runner.py` と `test_mac.sh` の 2 つ（F-22）で、別のスクリプトを足すと受け渡しとハッシュの照合も増える。C は名前が 2 つになるだけ。A にしたら UI テストの設計書 1 章の名前を `test_mac.sh --upgrade` に直す |
 | UG-12 | ランナーへの組み込み | 新しいクラス `UpgradeUITests` を今の UI テストの target に足す。表 `SCRIPT_ONLY_CLASSES = (("UpgradeUITests", "Notification"),)` を設け、`check_enumeration` の既知のクラスに含め、普段の計画の `select_tests` は除外の理由 `scriptOnly`（`EXCLUSION_REASONS` に足す）で除く（VM でも。`exclusion_reason` では資格の次、`osOnly` より前に見るので、普段の計画では 7 件とも `scriptOnly`）。UC2 は `OS_ONLY_TESTS` で 15、UC2b は 26。宣言はすべて `notification`・`ncsettings`、UB2 は `coldstart` も。`CLASS_MINIMUMS` に `{"notification", "ncsettings"}`。区分（3.3 の 10 個）は足さない。テストは環境変数 `NTK_UPGRADE_STEP` が自分の段の名前のときだけ動き、それ以外は `XCTSkip`（iOS の U-10）。`test_mac.sh` の先頭で消す変数の表に `NTK_UPGRADE_STEP`・`NTK_UPGRADE_INSTALLED_AT`・`NTK_UPGRADE_FIRE_AT` を足す（`TEST_RUNNER_*` は今も消している）。普段の `vm_ui` はこの 3 つを渡さない | **そのとおり**（推奨） | iOS の U-7・U-10 と同じ重ね方。区分を足すと、10 個の印の型・`TEST_RUNNER_NTK_ALLOW`・基準の `allowed` がすべて変わる。普段の計画では除外の理由が一覧と要約に出る |
 | UG-13 | 計画と判定（更新の型） | **v3 で書き直した（Codex の A3、Claude の B-1・B-2）**。(1) 入口: ランナーの新しい `upgrade-plan --where <vm\|vm26> --enumeration <列挙> --declarations <宣言> [--group A\|B\|C]`。単体テストの列挙は取らない（`preflight` の `--unit-enumeration` の要求は普段の型のまま）。(2) 計画は `"mode": "upgrade"` を持ち、`invocations` は組ごとの前半・後半（段 `upgrade`）、`unitInvocations` は空。もう一方の OS の 1 件（15 の UC2b、26 の UC2）は `osOnly` で除外に出す。(3) `record`・`accept` は今のまま使う（`record_invocation` の確かめ: ちょうど 1 件・名前の一致・`Passed`・終了コード 0・時間切れなし・宛先）。(4) `summary` は `mode` が `upgrade` のとき、`#buttonCoverage` を要らず、普段の基準を読まず比べず（`--baseline` と一緒なら止まる）、範囲は計画の `invocations` の 6 件だけ（`in_run_scope` で普段のテストを数えない）。要る記録は `#fixture` と、選んだ組の 5.5 の UX の記録の**それぞれちょうど 1 つ**で、欠け・重なり・計画の外の名前はどれも問題。(5) 流さなかった半分（前の段が落ちた）は `not-run --kind runStopped` の記録を置き、それがあれば実行は FAIL。(6) スクリプトの記録の名前は 5.5 の表（`_PUBLIC_TEST` に合う形。F-16）。`NTK-RUNNER:` の新しい名前（`upgradeFireAt`・`upgradeInstall`・`upgradeTables`）を `RUNNER_PROBLEMS` に、`upgradeTiming` を `PRECONDITION_NAMES` に足す | **そのとおり**（推奨） | 判定を新しく作らず、記録の確かめはそのまま当てる（iOS の `upgrade-judge` に当たる）。普段の要約のままでは、`#buttonCoverage` が無いことと、普段の基準の比べ（範囲の外の普段のテストが「消えた」と出る）で必ず落ちる（F-15）。全部の記録が `passed` で初めて PASS |
 | UG-14 | 普段の基準への影響 | A: 次に要る全件の回まで待つ。B: 更新のテストのクラスを入れた後の最後の全件の回で、両 VM の普段の基準を取り直す | **B（決めた。2026-12-05、Q-3）** | 普段の計画で `UpgradeUITests` の 7 件が `scriptOnly` で除かれ、前の基準との比べで「除外の追加」の差になる（6.3: 失敗には数えない）。最後の全件の回（12 章の段 9）でこの差を認め、両 VM の基準を取り直す |
@@ -220,7 +220,7 @@
 
 ## 8. 流し方
 
-`scripts/test_mac.sh --where vm|vm26 --upgrade [--vm <名前>] [--group A|B|C] [--keep-vm-run]`。`--feature`・`--skip-unit`・`--baseline`・`--qualification`・`--name-each-test`・`--capi`・`--capi-ui` と一緒に渡すと止まる。`--where mac` では止まる。単体テストは流さない（普段の実行が受け持つ）。
+`scripts/mac/test_mac.sh --where vm|vm26 --upgrade [--vm <名前>] [--group A|B|C] [--keep-vm-run]`。`--feature`・`--skip-unit`・`--baseline`・`--qualification`・`--name-each-test`・`--capi`・`--capi-ui` と一緒に渡すと止まる。`--where mac` では止まる。単体テストは流さない（普段の実行が受け持つ）。
 
 **この Mac**（何も起動しない。git・tar・ssh と、ランナーの純粋な関数だけ）:
 
@@ -256,11 +256,11 @@
 | `Support/DeviceRequirements.json` | 7 つの宣言（5.5） |
 | `MacLibraryExampleUITests/SupportRuleTests.swift` | 秒の窓 1〜4 と `fireAt` の計算、1.x の結果の文の読み方、段の列に同じ文が続かないこと |
 | `MacLibraryExample.xcodeproj/project.pbxproj` | 2 つの新しいファイルを UI テストの target に足すだけ |
-| `scripts/mac_ui_runner.py` | `SCRIPT_ONLY_CLASSES`、`EXCLUSION_REASONS` に `scriptOnly`（`exclusion_reason` の順）、`OS_ONLY_TESTS` に UC2・UC2b、`PRECONDITION_NAMES` に `upgradeTiming`、`RUNNER_PROBLEMS` に `upgradeFireAt`・`upgradeInstall`・`upgradeTables`、`CLASS_MINIMUMS`、`TRUSTED_FILES`、`RUN_APPS`（UG-18）、固定のコミット（`LEGACY_TAG`・`LEGACY_COMMIT`）、`UPGRADE_STEPS`（VM ごと）、`upgrade-plan` と計画の `mode`、更新の型の `summary`、`upgrade-check`・`upgrade-xctestrun`・`upgrade_copies`・`upgrade-framework`・`legacy-tree-hash`・`upgrade-tree-hash`・`NTK-UPGRADE-FIRE-AT`／`NTK-UPGRADE-COPY` の取り出し・`upgrade.json` の書き出し |
-| `scripts/tests/test_mac_ui_runner.py` とフィクスチャ | 列挙の件数、除外の理由、計画と判定、写しと登録の数え方、7 章の後半の自己テスト |
-| `scripts/test_mac.sh` | `--upgrade` の型と VM の段（8 章）、`in_vm_main` の新しい段、`on_exit`・`vm_finish`・`vm_clean` の変更（UG-18）、先頭で消す変数 |
+| `scripts/mac/mac_ui_runner.py` | `SCRIPT_ONLY_CLASSES`、`EXCLUSION_REASONS` に `scriptOnly`（`exclusion_reason` の順）、`OS_ONLY_TESTS` に UC2・UC2b、`PRECONDITION_NAMES` に `upgradeTiming`、`RUNNER_PROBLEMS` に `upgradeFireAt`・`upgradeInstall`・`upgradeTables`、`CLASS_MINIMUMS`、`TRUSTED_FILES`、`RUN_APPS`（UG-18）、固定のコミット（`LEGACY_TAG`・`LEGACY_COMMIT`）、`UPGRADE_STEPS`（VM ごと）、`upgrade-plan` と計画の `mode`、更新の型の `summary`、`upgrade-check`・`upgrade-xctestrun`・`upgrade_copies`・`upgrade-framework`・`legacy-tree-hash`・`upgrade-tree-hash`・`NTK-UPGRADE-FIRE-AT`／`NTK-UPGRADE-COPY` の取り出し・`upgrade.json` の書き出し |
+| `scripts/mac/tests/test_mac_ui_runner.py` とフィクスチャ | 列挙の件数、除外の理由、計画と判定、写しと登録の数え方、7 章の後半の自己テスト |
+| `scripts/mac/test_mac.sh` | `--upgrade` の型と VM の段（8 章）、`in_vm_main` の新しい段、`on_exit`・`vm_finish`・`vm_clean` の変更（UG-18）、先頭で消す変数 |
 | `scripts/README.md` | `--upgrade` の使い方 |
-| 普段の基準 `scripts/test_mac.baseline.vm-15.8.3.json`・`…vm26-26.6.2.json` | 最後の全件の回で取り直す（UG-14） |
+| 普段の基準 `scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json`・`…vm26-26.6.2.json` | 最後の全件の回で取り直す（UG-14） |
 | UI テストの設計書 1 章・3.4（`scriptOnly`、`upgrade.json`、更新の型の記録の名前）、DoD、README の状態の行、この文書の結果の章 | 結果と表 |
 
 サンプルとライブラリのコードは変えない（UG-7）。
@@ -275,7 +275,7 @@ VM に渡すランナーのファイルは今の 2 つのまま（F-22）。結�
 
 **測り方の決まり**（v3。Claude の B-7）:
 
-- 測る間はずっと共用の VM の錠を持つ（`python3 scripts/ntk_vm_lock.py hold --repo native-toolkit --run-id <測りの ID> …` を測りの始めから終わりまで動かしておく。F-13）。錠が取れなければ待ち、`unity-native-plugin` の回と重ねない
+- 測る間はずっと共用の VM の錠を持つ（`python3 scripts/mac/ntk_vm_lock.py hold --repo native-toolkit --run-id <測りの ID> …` を測りの始めから終わりまで動かしておく。F-13）。錠が取れなければ待ち、`unity-native-plugin` の回と重ねない
 - 画面で見るもの（UQ-4 の確認の窓、UQ-8 のメニュー）は、VM の中で `screencapture` を撮り、画像は VM の測りのフォルダーに置く。見るときだけこの Mac の作業用の一時フォルダー（リポジトリの外）に写し、測り終えたら両方から消す。リポジトリにもコミットにも入れない
 - 見るのは測る者（Claude）。確認の窓が出たとき（UQ-4 が潰れたかの判断）は、画像を利用者に見せて判断を仰ぐ
 - 測った数（秒、件数、窓の有無）は、この文書の結果の章に書く（画像は書かない）

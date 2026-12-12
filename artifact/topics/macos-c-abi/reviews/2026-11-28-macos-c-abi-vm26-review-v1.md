@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-28
-- 対象: `git diff a659da69 92d7e3d3`（26 の VM の準備と、26 で落ちた型の直し）。`Support/NotificationRules.swift`（`CenterLayoutRule` の 26 の例外）、`Support/NotificationCenterUI.swift`・`SampleApp.swift`・`SharePicker.swift`・`Panels.swift`、`MacQualificationProbeTests.swift`、`DialogUITests.swift`、`scripts/test_mac.sh`、`scripts/mac_ui_runner.py`、自己テスト、変異のハーネス、作業の記録の 24・25 章
+- 対象: `git diff a659da69 92d7e3d3`（26 の VM の準備と、26 で落ちた型の直し）。`Support/NotificationRules.swift`（`CenterLayoutRule` の 26 の例外）、`Support/NotificationCenterUI.swift`・`SampleApp.swift`・`SharePicker.swift`・`Panels.swift`、`MacQualificationProbeTests.swift`、`DialogUITests.swift`、`scripts/mac/test_mac.sh`、`scripts/mac/mac_ui_runner.py`、自己テスト、変異のハーネス、作業の記録の 24・25 章
 - トピック名: macos-c-abi（26 の VM の直し、1 回目）
 - 判定: **Codex は A-1・A-2 を致命的とした（VM の検出が働かない）。親は致命的でないと判定した**: UI テストは VM でだけ流し、普段の回におとりは無いので、私物にも基準にも届かない。利用者の指示どおり再レビューはせず、直して閉じる
 - 別モデルによる独立レビュー: Codex（読むだけ）

@@ -12,14 +12,14 @@
    - 最大バージョンを既定値として提示する
 
 3. 検査を実行する
-   - `./scripts/verify_manual.sh <version>` を実行する
-   - あわせて `python scripts/check_manual_c_examples_windows.py <version>`、`python scripts/check_manual_c_examples_android.py <version>`、`python scripts/check_manual_c_examples_ios.py <version>`、`python scripts/check_manual_c_examples_mac.py <version>` を実行する
+   - `./scripts/common/verify_manual.sh <version>` を実行する
+   - あわせて `python scripts/windows/check_manual_c_examples_windows.py <version>`、`python scripts/android/check_manual_c_examples_android.py <version>`、`python scripts/ios/check_manual_c_examples_ios.py <version>`、`python scripts/mac/check_manual_c_examples_mac.py <version>` を実行する
      （マニュアルの C の例を OS ごとの C ABI と照合する。検査 2 はサンプルアプリが C++ や Kotlin のため C の例を見ない）
      - Windows は Visual Studio がある環境で、Android は NDK の clang がある環境で compile も走る。無い環境では SKIP と表示される
      - Android は、マニュアルに Android の C ABI の節が無い間（README の段階 4 の前）は SKIP と表示される。Android の C ABI を載せる版（2.0.0 以降）では `--require-examples` を付け、節が無ければ失敗にする
      - iOS も同じ。iOS の C ABI を載せる版（マニュアル 1.14.0、iOS のライブラリ 2.0.0 以降）では `--require-examples` を付ける。compile は Xcode の clang と iOS の SDK で走る
      - macOS も同じ。macOS の C ABI を載せる版（マニュアル 1.15.0、macOS のライブラリ 2.0.0 以降）では `--require-examples` を付ける。compile は Xcode の clang と macOS の SDK で走る
-   - `--strict` 指定時は `./scripts/verify_manual.sh <version> --strict` を実行する
+   - `--strict` 指定時は `./scripts/common/verify_manual.sh <version> --strict` を実行する
    - スクリプトが 8 項目を検査し、終了コードで停止項目の有無を返す
 
    | # | 検査 | 区分 | 内容 |
@@ -101,7 +101,7 @@
 
 ## 呼び出し元
 
-このワークフローの実体は `scripts/verify_manual.sh` です。次の 2 箇所から使われます。
+このワークフローの実体は `scripts/common/verify_manual.sh` です。次の 2 箇所から使われます。
 
 - `/verify-manual`（単体起動。本ワークフロー）
 - `agent-rules/workflows/release/workflow.md` ステップ3 のリリース前チェックリスト

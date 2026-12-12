@@ -10,7 +10,7 @@
 
 ## 1. 結論
 
-`scripts/test_ios.sh` と `scripts/ios_ui_runner.py` を作った。単体テストと UI テストを 1 つのシミュレーターか実機で流し、`.xcresult` から結果を読み、基準と比べる。実機は利用者の私物なので、設計の 3 本柱（ランナーが選ぶ、宣言の正しさの照合、毎回の利用者の許可）をランナーに入れた。
+`scripts/ios/test_ios.sh` と `scripts/ios/ios_ui_runner.py` を作った。単体テストと UI テストを 1 つのシミュレーターか実機で流し、`.xcresult` から結果を読み、基準と比べる。実機は利用者の私物なので、設計の 3 本柱（ランナーが選ぶ、宣言の正しさの照合、毎回の利用者の許可）をランナーに入れた。
 
 ランナーと信頼する部分は、別モデルのレビューを 3 回通して区分 A を 0 にした。その後の実機の 1 回目で見つかった直しも、Codex の確かめを 3 回通して区分 A を 0 にした（4 章）。
 
@@ -20,11 +20,11 @@
 
 | ファイル | 中身 |
 |---|---|
-| `scripts/test_ios.sh` | 薄い殻。xcodebuild・simctl・devicectl を呼ぶだけで、決めることは Python に渡す。実機に触れる関数（`device_xcodebuild`、`device_devicectl`）は、許可の消費と片付けの trap の登録が済むまで止まり、呼ぶたびに `device_guard` を通る |
-| `scripts/ios_ui_runner.py` | 純粋な関数と小さな CLI。宛先の判定、列挙の読み取りと正規化、宣言の表との照合、クラスの下限、`ClipboardUITests` の固定、閉じた形のソースの規則、信頼する部分のハッシュ、選び方、名指し、許可の一覧と台帳、実機のバイナリの一覧、結果の読み方と skip の分類、押したボタンの照合、基準との比べ方 |
-| `scripts/tests/test_ios_ui_runner.py` | 自己テスト 132 件（3 章） |
-| `scripts/tests/ios_ui_runner_mutations.py` | 変異を流す仕組み（3 章）。単体テストではない |
-| `scripts/tests/fixtures/ios_ui_runner/` | 実物の出力の写し（列挙の JSON、`otool -ov` / `-l`、xcresult の JSON、添付の manifest、simctl の一覧。パスは置き換えた） |
+| `scripts/ios/test_ios.sh` | 薄い殻。xcodebuild・simctl・devicectl を呼ぶだけで、決めることは Python に渡す。実機に触れる関数（`device_xcodebuild`、`device_devicectl`）は、許可の消費と片付けの trap の登録が済むまで止まり、呼ぶたびに `device_guard` を通る |
+| `scripts/ios/ios_ui_runner.py` | 純粋な関数と小さな CLI。宛先の判定、列挙の読み取りと正規化、宣言の表との照合、クラスの下限、`ClipboardUITests` の固定、閉じた形のソースの規則、信頼する部分のハッシュ、選び方、名指し、許可の一覧と台帳、実機のバイナリの一覧、結果の読み方と skip の分類、押したボタンの照合、基準との比べ方 |
+| `scripts/ios/tests/test_ios_ui_runner.py` | 自己テスト 132 件（3 章） |
+| `scripts/ios/tests/ios_ui_runner_mutations.py` | 変異を流す仕組み（3 章）。単体テストではない |
+| `scripts/ios/tests/fixtures/ios_ui_runner/` | 実物の出力の写し（列挙の JSON、`otool -ov` / `-l`、xcresult の JSON、添付の manifest、simctl の一覧。パスは置き換えた） |
 | `ios/.gitignore` | `IosLibraryExample/build/`（ランナーの DerivedData と結果のフォルダー） |
 | `scripts/README.md` | `test_ios.sh` と基準のファイルの行 |
 
@@ -65,13 +65,13 @@
 | 台帳の書き方 | 専用のロックの下で全行を形で照らし、壊れた行・改行の無い最後の行・symlink なら実機を拒む。書き込みは一時ファイル → fsync → rename → フォルダーの fsync（R-7） |
 | 消費 | 実機に触れる前に ID を記録する。台帳にある ID は拒む。止まった後の流し直しにも、新しい `--dry-run` と許可が要る |
 | 許可の後 | 計画を一時フォルダーの読むだけの写し（`plan.approved.json`、0444）に替え、それだけを使う。実機のどの呼び出し（devicectl、xcodebuild）の前にも `device_guard` → `device-gate` が、計画の digest、台帳の ID、ランナーのファイル、木を照らし、外れれば 97 で止まる（R-19） |
-| 木 | `ios/` に、`ios/IosLibraryExample/build/` のほかのコミットしていない変更があれば実機を拒む（R-9）。`scripts/ios_ui_runner.py` と `scripts/test_ios.sh` も、コミット済みで計画のときと同じであることを求める（R-18） |
+| 木 | `ios/` に、`ios/IosLibraryExample/build/` のほかのコミットしていない変更があれば実機を拒む（R-9）。`scripts/ios/ios_ui_runner.py` と `scripts/ios/test_ios.sh` も、コミット済みで計画のときと同じであることを求める（R-18） |
 
 台帳は、実機の 3 回で 3 行になった。
 
 ### 2.3 信頼する部分のハッシュ
 
-`scripts/ios_ui_runner.py` の `TRUSTED_FILES`（ファイルごと）と `FROZEN_CLIPBOARD_SHA256`。今の値は `python3 scripts/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests` で出る。
+`scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES`（ファイルごと）と `FROZEN_CLIPBOARD_SHA256`。今の値は `python3 scripts/ios/ios_ui_runner.py hashes --tests-dir ios/IosLibraryExample/IosLibraryExampleUITests` で出る。
 
 | ファイル | sha256 | 最後に変えた所 |
 |---|---|---|
@@ -132,9 +132,9 @@ swift-syntax は使わず、Python で字句に分けて照らす（コメント
 
 ## 3. 自己テストと変異
 
-**自己テスト**: `python3 -m unittest scripts/tests/test_ios_ui_runner.py` で 132 件。すべて通った。実物の出力の fixture で正規化と照合を確かめるほか、`cmd_*` を subprocess で呼ぶテストと、xcodebuild・xcrun・otool・git を記録するだけの差し替えで `test_ios.sh` を最後まで流すテストを持つ（実機の dry-run は devicectl も実機の宛先も呼ばない、使用済みの許可は devicectl の前に止まる、読めない名前の結果で exit 3 になり一時フォルダーが消える、どの xcodebuild の呼び出しも自分のフォルダーを名指す、など）。
+**自己テスト**: `python3 -m unittest scripts/ios/tests/test_ios_ui_runner.py` で 132 件。すべて通った。実物の出力の fixture で正規化と照合を確かめるほか、`cmd_*` を subprocess で呼ぶテストと、xcodebuild・xcrun・otool・git を記録するだけの差し替えで `test_ios.sh` を最後まで流すテストを持つ（実機の dry-run は devicectl も実機の宛先も呼ばない、使用済みの許可は devicectl の前に止まる、読めない名前の結果で exit 3 になり一時フォルダーが消える、どの xcodebuild の呼び出しも自分のフォルダーを名指す、など）。
 
-**変異**: `python3 scripts/tests/ios_ui_runner_mutations.py`。ランナーの写し（スクリプト、UI テストのフォルダー、サンプルのソース、pbxproj）で 1 つずつ壊して自己テストを流す。写しの台帳の場所と `HOME` を一時フォルダーに替え（替えられなければ流す前に止まる）、流す前と後に本物の台帳のフォルダーを比べる。
+**変異**: `python3 scripts/ios/tests/ios_ui_runner_mutations.py`。ランナーの写し（スクリプト、UI テストのフォルダー、サンプルのソース、pbxproj）で 1 つずつ壊して自己テストを流す。写しの台帳の場所と `HOME` を一時フォルダーに替え（替えられなければ流す前に止まる）、流す前と後に本物の台帳のフォルダーを比べる。
 
 | 時点 | 結果 |
 |---|---|
@@ -170,7 +170,7 @@ Codex のプラグインが使う `codex-cli` が 0.151.0 で、設定のモデ�
 
 | 対象 | シミュレーター | 実機 |
 |---|---|---|
-| 基準のファイル | `scripts/test_ios.baseline.iPhone_17-26.2.json` | `scripts/test_ios.baseline.iPhone_XS-18.7.2.json` |
+| 基準のファイル | `scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json` | `scripts/ios/baselines/test_ios.baseline.iPhone_XS-18.7.2.json` |
 | 機種・OS（ビルド） | iPhone 17、iOS 26.2（23C54） | iPhone XS、iOS 18.7.2（22H124） |
 | 言語 | en-JP | `unknown`（下） |
 | Xcode | 26.3（17C529） | 26.3（17C529） |

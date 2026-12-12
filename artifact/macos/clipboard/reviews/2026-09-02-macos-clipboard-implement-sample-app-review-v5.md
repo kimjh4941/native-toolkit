@@ -45,8 +45,8 @@
 | `mac/MacLibraryExample/MacLibraryExampleUITests/ClipboardSampleViewUITests.swift` | 新規（342 行） |
 | `mac/MacLibraryExample/MacLibraryExampleUITests/ClipboardSampleWaitRuleTests.swift` | 新規（58 行） |
 | `mac/MacLibraryExample/MacLibraryExample.xcodeproj/xcshareddata/` | 新規（共有 scheme） |
-| `scripts/check_design_consistency.py` | 変更（免除範囲を front matter に限定） |
-| `scripts/tests/test_check_design_consistency.py` | **新規**（本リポジトリで scripts に対する最初のテスト） |
+| `scripts/common/check_design_consistency.py` | 変更（免除範囲を front matter に限定） |
+| `scripts/common/tests/test_check_design_consistency.py` | **新規**（本リポジトリで scripts に対する最初のテスト） |
 | `agent-rules/coding-rules/common.md` | 変更（新節「検査の書き方（必須）」） |
 | `agent-rules/workflows/review-implementation-{feature,sample-app}/workflow.md` | 変更（停止基準の条件 2 から上記を参照） |
 
@@ -62,7 +62,7 @@
 - `xcresult` の `totalTestCount` = 32、`devicesAndConfigurations[].passedTests` = 33、`failedTests` = 0
 - `clean test` のログ中の `warning:` は 4 件すべて `appintentsmetadataprocessor` の
   `No AppIntents.framework dependency found`。**Clipboard 由来の警告 0 件**
-- `python3 scripts/check_design_consistency.py <計画 v5>`: FAIL 0
+- `python3 scripts/common/check_design_consistency.py <計画 v5>`: FAIL 0
 - 実装ファイルは変更していない。開始時と `shasum` および `git status --porcelain` が一致することを確認済み
 
 ### 前回からの変化
@@ -221,7 +221,7 @@ MU-8: 4 節ある文書の第 3 節に宣言を置いた文書が免除される
 
 ### B-07: `scripts/tests` の 5 件は「宣言の形」も「front matter の範囲」も固定していない
 
-- 対象: `scripts/tests/test_check_design_consistency.py`
+- 対象: `scripts/common/tests/test_check_design_consistency.py`
 - こちらで確認した 2 つの歴史的欠陥（トークンの出現だけで免除 / 宣言行がどこにあっても免除）は
   確かに落ちる。**抜けは 2 つある。**
 
@@ -257,7 +257,7 @@ MU-8: 4 節ある文書の第 3 節に宣言を置いた文書が免除される
 
 - 対象: 計画 §4.1 / §4.2（`artifact/macos/clipboard/designs/.../sample-app-design-v5.md:355-375`）
 - 一覧に無いのに作業ツリーで作成・変更されているもの:
-  - `scripts/tests/test_check_design_consistency.py`（**新規**）
+  - `scripts/common/tests/test_check_design_consistency.py`（**新規**）
   - `agent-rules/coding-rules/common.md`（**変更**）
   - `agent-rules/workflows/review-implementation-feature/workflow.md`（**変更**）
   - `agent-rules/workflows/review-implementation-sample-app/workflow.md`（**変更**）
@@ -267,7 +267,7 @@ MU-8: 4 節ある文書の第 3 節に宣言を置いた文書が免除される
 ### C-02: 計画 §7.3 の再現コマンドに python 側の 2 コマンドが無い
 
 - 対象: 計画 §7.3（同 `:734-750`）
-- 実際の検証には `python3 scripts/check_design_consistency.py <計画>` と
+- 実際の検証には `python3 scripts/common/check_design_consistency.py <計画>` と
   `python3 -m unittest discover -s scripts/tests` の 2 つが要るが、§7.3 は `xcodebuild` と
   `git diff develop --check` しか書いていない（B-08 と対）
 
@@ -567,7 +567,7 @@ xcrun xcresulttool get test-results summary --path /tmp/rev5.xcresult
 
 cd /Users/jonghyunkim/Desktop/native-toolkit
 python3 -m unittest discover -s scripts/tests
-python3 scripts/check_design_consistency.py \
+python3 scripts/common/check_design_consistency.py \
   artifact/macos/clipboard/designs/2026-09-02-macos-clipboard-sample-app-design-v5.md
 ```
 

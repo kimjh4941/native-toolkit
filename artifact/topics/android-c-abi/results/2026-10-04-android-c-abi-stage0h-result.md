@@ -21,7 +21,7 @@
 
 ## 3. 全体の実行（1 回目の区切り）
 
-`scripts/test_android.sh --serial <端末> --include-host`。
+`scripts/android/test_android.sh --serial <端末> --include-host`。
 
 | 環境 | 結果 | 0d の基準との比べ合わせ | 所要時間 |
 |---|---|---|---|

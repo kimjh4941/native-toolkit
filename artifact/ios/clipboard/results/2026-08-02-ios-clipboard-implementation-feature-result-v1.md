@@ -101,8 +101,8 @@
 - 実行コマンド:
   - `xcodebuild build -workspace ios/IosWorkspace.xcworkspace -scheme IosLibrary -destination "generic/platform=iOS Simulator"`
   - `xcodebuild build -workspace ios/IosWorkspace.xcworkspace -scheme UnityIosPlugin -destination "generic/platform=iOS Simulator"`
-  - `./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -v 1.2.0 -o /tmp/IosLibrary-verify.xcframework`
-  - `./scripts/build_ios_library_xcframework.sh -c release -m UnityIosPlugin -v 1.2.0 -o /tmp/UnityIosPlugin-verify.xcframework`
+  - `./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -v 1.2.0 -o /tmp/IosLibrary-verify.xcframework`
+  - `./scripts/ios/build_ios_library_xcframework.sh -c release -m UnityIosPlugin -v 1.2.0 -o /tmp/UnityIosPlugin-verify.xcframework`
 - 結果: SUCCESS（4 コマンドとも）
 - 補足ログ:
   - `** ARCHIVE SUCCEEDED **` / `[done] [IosLibrary] Created /tmp/IosLibrary-verify.xcframework`

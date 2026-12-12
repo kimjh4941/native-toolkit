@@ -13,7 +13,7 @@
 - 機能設計（参照のみ）: `artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v9.md`
 - 対象差分:
   - `git diff develop...HEAD`: clipboard 機能実装全体を含む 135 ファイル
-  - `git status --porcelain`: サンプル本体・unit test・UI test・共有 scheme は未追跡、`ContentView.swift` と `scripts/check_design_consistency.py` は変更済み
+  - `git status --porcelain`: サンプル本体・unit test・UI test・共有 scheme は未追跡、`ContentView.swift` と `scripts/common/check_design_consistency.py` は変更済み
   - 本再レビューは、指定された worktree のサンプル実装と v2 後の変更、およびその成立に必要な `MacLibrary` の公開契約を対象とした
 
 ## レビュー概要
@@ -105,7 +105,7 @@
 
 ### M-05 [B]: exemption の正規表現はコメントどおりの front matter 限定ではない
 
-- 対象: `scripts/check_design_consistency.py:354-373`
+- 対象: `scripts/common/check_design_consistency.py:354-373`
 - 本文中の単なる語への言及で免除される欠陥は解消し、v5 の 8 件の名称ずれを検出できた点は正しい。
 - ただし判定は `re.search(..., re.M)` で文書全体を走査するため、`- **\`PLANNED_SYMBOLS_EXEMPT\`**` で始まる行が appendix、変更履歴、コード例にあっても免除される。実際に同形式を `## Appendix` 下へ置いた入力で match することを確認した。コードコメントの「Only the front matter can declare it」は実装されていない。
 - front matter / 基本情報セクションの範囲を切り出してから宣言行を探すか、ファイル先頭から最初の見出しまで等の明確な境界を導入し、その誤配置ケースのテストを追加する必要がある。
@@ -115,7 +115,7 @@
 ### L-01 [C]: 計画の変更ファイル一覧が UI test と検査スクリプトを含まない
 
 - 対象: `artifact/macos/clipboard/designs/2026-09-02-macos-clipboard-sample-app-design-v5.md:350-378`
-- §7.2 は UI test を作成済みと明記するが、§4.1 の新規作成一覧に `ClipboardSampleViewUITests.swift` がない。今回の worktree 変更である `scripts/check_design_consistency.py` も一覧にない。
+- §7.2 は UI test を作成済みと明記するが、§4.1 の新規作成一覧に `ClipboardSampleViewUITests.swift` がない。今回の worktree 変更である `scripts/common/check_design_consistency.py` も一覧にない。
 - result v3 には両変更の理由があるため実装判断は追跡できるが、workflow の「変更ファイル一覧と実際の diff」の記述上は不一致である。
 
 ## design-consistency exemption 修正の影響範囲
@@ -178,8 +178,8 @@
 
 ### design consistency / whitespace
 
-- `python3 scripts/check_design_consistency.py artifact/macos/clipboard/designs/2026-09-02-macos-clipboard-sample-app-design-v5.md`: FAIL なし。`named symbols exist in the implementation` は OK（免除なし）。
-- `python3 scripts/check_design_consistency.py artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v9.md`: 全項目 OK。
+- `python3 scripts/common/check_design_consistency.py artifact/macos/clipboard/designs/2026-09-02-macos-clipboard-sample-app-design-v5.md`: FAIL なし。`named symbols exist in the implementation` は OK（免除なし）。
+- `python3 scripts/common/check_design_consistency.py artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v9.md`: 全項目 OK。
 - `git diff develop --check`: 出力なし。
 - 未追跡の sample Swift 4 ファイルも `git diff --no-index --check /dev/null <file>` で whitespace error なし。
 

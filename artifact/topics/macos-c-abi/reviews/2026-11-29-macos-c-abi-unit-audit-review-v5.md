@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-29
-- 対象: 段階 0g（`4fb27ae3`。`MacLibrary` の framework の bundle id とログの subsystem を `com.jonghyunkim.nativetoolkit.MacLibrary` に）と、その後の `scripts/mac_unit_audit.json`（U-29）
+- 対象: 段階 0g（`4fb27ae3`。`MacLibrary` の framework の bundle id とログの subsystem を `com.jonghyunkim.nativetoolkit.MacLibrary` に）と、その後の `scripts/mac/mac_unit_audit.json`（U-29）
 - トピック名: macos-c-abi（段階 0g のレビューと単体テストの監査）
 - 判定: **区分 A・B・C とも 0 → 決定**。表の `review` に Codex の値を書いた
 - 別モデルによる独立レビュー: Codex（モデルは Codex の申告で GPT-6。読むだけ。`treeHash` の独立な計算のため、読むだけの git・`shasum`・`python3 -I` の短い式だけを許した）

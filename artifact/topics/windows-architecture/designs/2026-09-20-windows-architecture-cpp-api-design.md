@@ -14,8 +14,8 @@
 
 > **機械照合（この設計書を更新したら必ず両方を実行する）**
 >
-> - `python3 scripts/check_design_consistency.py <この設計書>` — 設計書が**自分自身と**矛盾していないか（OP 件数、§8.1 と §9 の対応、タスクの粒度と合計、ID 昇順、表の列数、見出し順）
-> - `python3 scripts/check_cpp_api_contract.py` — 設計書が**外側と**矛盾していないか（T-13）。§8.1 の 47 操作を両端から導出（C 名は `.def` の輸出一覧、C++ 名は公開ヘッダー）、エラー列挙と `#define` の 1 対 1、`@retval` と §11.4、§10 が引く行番号と引用先。壊れたときに落ちることは `scripts/tests/test_check_cpp_api_contract.py` が検査する
+> - `python3 scripts/common/check_design_consistency.py <この設計書>` — 設計書が**自分自身と**矛盾していないか（OP 件数、§8.1 と §9 の対応、タスクの粒度と合計、ID 昇順、表の列数、見出し順）
+> - `python3 scripts/windows/check_cpp_api_contract.py` — 設計書が**外側と**矛盾していないか（T-13）。§8.1 の 47 操作を両端から導出（C 名は `.def` の輸出一覧、C++ 名は公開ヘッダー）、エラー列挙と `#define` の 1 対 1、`@retval` と §11.4、§10 が引く行番号と引用先。壊れたときに落ちることは `scripts/windows/tests/test_check_cpp_api_contract.py` が検査する
 
 ## 0. レビューの反映
 
@@ -197,7 +197,7 @@ common.md との差は次の 1 点で、`windows.md` の既定（Manager + フ�
 
 ### 6.5 既存のテスト（段階 0d の記録）
 
-`scripts/test_windows.baseline.json` の記録は **ユニットテスト 106 件**（Clipboard 85 = Core 13 + DeferredProvider 3 + Formats 39 + HistoryCoordinator 30、Notification 21）、**UI テスト 94 件**。README 7.1 の「Clipboard 88 件」は段階 0 以前の数であり、回帰の基準は baseline のほうである。
+`scripts/windows/baselines/test_windows.baseline.json` の記録は **ユニットテスト 106 件**（Clipboard 85 = Core 13 + DeferredProvider 3 + Formats 39 + HistoryCoordinator 30、Notification 21）、**UI テスト 94 件**。README 7.1 の「Clipboard 88 件」は段階 0 以前の数であり、回帰の基準は baseline のほうである。
 
 ### 6.6 破壊的変更
 
@@ -512,7 +512,7 @@ public:
 
 - `WindowsLibraryTest` は今、ライブラリの **8 つの `.cpp` だけ**を選んでコンパイルし、`WINDOWSLIBRARY_EXPORTS` を定義している（`WindowsClipboardManager.cpp` や WinRT 背面は意図的に外し、`SetHistoryBackendFactoryForTest` で差し替えている）。静的コア全体をリンクすると対象が変わるため、**今と同じ対象範囲を保つか、増える分を意図として記録する**（T-02 の完了条件）
 - `WindowsLibraryExample` は段階 4 で `WindowsLibraryCore.vcxproj` を参照するようにする。段階 3 では include パスの追加と、`.props` の骨組みが効くことの確認まで（T-03）
-- `scripts/build_windows_library_dll.ps1` の `Headers` には C ABI のヘッダー 4 つを置く（`common.h`、`WindowsDialogManager.h`、`WindowsNotificationManager.h`、`WindowsClipboardManager.h`。最後の 1 つは Clipboard の追加以来抜けていたため段階 3 で足した）。**`include/NativeToolkit` のヘッダーは DLL のパッケージには入れない**。DLL が出すのは C ABI だけで、C++ API は `WindowsLibraryCore.lib` が無いとリンクできないため、ヘッダーだけを入れると利用者はリンクエラーで初めて使えないと知ることになる。C++ API のヘッダーは段階 6 で Core の静的ライブラリ（`/MD`・`/MT` × Debug・Release の 4 種）と一緒に配布する（2026-09-21 に決定。当初の案は T-03 で `include/NativeToolkit` の 5 ヘッダーを加えるものだった）
+- `scripts/windows/build_windows_library_dll.ps1` の `Headers` には C ABI のヘッダー 4 つを置く（`common.h`、`WindowsDialogManager.h`、`WindowsNotificationManager.h`、`WindowsClipboardManager.h`。最後の 1 つは Clipboard の追加以来抜けていたため段階 3 で足した）。**`include/NativeToolkit` のヘッダーは DLL のパッケージには入れない**。DLL が出すのは C ABI だけで、C++ API は `WindowsLibraryCore.lib` が無いとリンクできないため、ヘッダーだけを入れると利用者はリンクエラーで初めて使えないと知ることになる。C++ API のヘッダーは段階 6 で Core の静的ライブラリ（`/MD`・`/MT` × Debug・Release の 4 種）と一緒に配布する（2026-09-21 に決定。当初の案は T-03 で `include/NativeToolkit` の 5 ヘッダーを加えるものだった）
 - 段階 5 でやることは「ブリッジ用の `.cpp` 群を `WindowsLibraryCApi` へ移し、中身を新しい C ABI に置き換える」だけになる
 
 ## 8. API 設計
@@ -1132,7 +1132,7 @@ README 5.1 が求める表。既存の設計書とコードが定めた契約が
 
 | ID | 内容 | 見積 | 依存 | 完了条件 | レビュー観点 |
 |---|---|---|---|---|---|
-| T-01 | `WindowsLibraryExample` を `stdcpp20` にし、段階 0d と同じ結果で通ることを確かめる | 0.5日 | 無し | `scripts/test_windows.ps1` が baseline と一致 | C++/WinRT のビルドが壊れていないか |
+| T-01 | `WindowsLibraryExample` を `stdcpp20` にし、段階 0d と同じ結果で通ることを確かめる | 0.5日 | 無し | `scripts/windows/test_windows.ps1` が baseline と一致 | C++/WinRT のビルドが壊れていないか |
 | T-02 | 成果物の分割（7.6）。`extern "C"` をブリッジ用の `.cpp` へ移して DLL プロジェクトにだけ登録し、`WINDOWSLIBRARY_EXPORTS` を DLL 限定にする。`.def` に 52 個を列挙し、`__declspec(dllexport)` を落とす。`WindowsLibraryCore`（静的）を作る | 1.5日 | T-01 | **分割前後の `dumpbin /exports` の差分が 0 件**。`WindowsLibraryTest` の対象範囲が今と同じ（変わる場合は意図を記録）。単体テストと UI テストが baseline と一致 | コアのヘッダーに `dllimport` / `dllexport` が残っていないか。`Common` の 5 関数が落ちていないか |
 | T-03 | **ビルドのスパイク（ブロッキング）**。`/MT` の 2 構成、配布構成の `/GL` 無効化、`detect_mismatch`、サンプルとテストの include パス、`build_windows_library_dll.ps1` の `Project` / `Headers`、`.props` / `.targets` の骨組み | 1.5日 | T-02 | `/MD` と `/MT` の両方でリンクできるか**結論が出ている**。伝播が要るライブラリと `WINRT_*` の一覧が実測で確定。**サンプル（WinUI 3 / MSIX）で `.props` が効くことを確認** | `/MT` が成立しない場合に 7.5 と DoD を書き換えたか |
 | T-04 | `Types.h` / `Error.h`（`Result<T, E>`、`Unexpected<E>`、`Failure<Code>`、条件付きの特殊メンバ、3 つの `enum class`、機能ごとの別名、`WindowHandle`）。U-A、U-D | 1.5日 | T-02 | U-A と U-D が通る。`Result<Session>` がムーブのみになる | 活性メンバの入れ替えの例外安全。無検査アクセサの `noexcept`。大域の `HWND__` |
@@ -1146,7 +1146,7 @@ README 5.1 が求める表。既存の設計書とコードが定めた契約が
 | T-12 | 履歴（OP-42〜OP-47）。`RequestId` をコールバックに渡す。C-1〜C-4 | 1.5日 | T-09 | C-1〜C-4 が通る | 完了の配送経路に手を入れていないか |
 | T-13 | 機械照合を `scripts/` に追加。47 操作の両辺からの導出、C-10、C-11、**10 章の引用行の照合**（引用行の前後 3 行に約束の語が現れること） | 1.0日 | T-06, T-08, T-12 | 照合が通り、壊すと落ちることを確認済み | 検査が主題を推移的に閉じているか |
 | T-14 | 既存の C ABI 52 関数を、DLL ブリッジとして C++ API（と Dialog の内部入口）の上に載せ替える | 1.5日 | T-06, T-08, T-11, T-12, T-17 | `dumpbin /exports` の差分 0 件。**T-17 の入力一覧の全項目が同じ結果になる**。単体テストと UI テストが baseline と一致 | `pError` が今と同じか（`uninit` の 5 通り、`cancel` の 2 通り、Dialog の戻り値の数え方） |
-| T-15 | 回帰の確認: `scripts/test_windows.ps1` と CU-01 | 0.5日 | T-13, T-14 | 3 層すべてが段階 0d の記録と一致 | 記録との差分が 0 件か |
+| T-15 | 回帰の確認: `scripts/windows/test_windows.ps1` と CU-01 | 0.5日 | T-13, T-14 | 3 層すべてが段階 0d の記録と一致 | 記録との差分が 0 件か |
 | T-16 | 公開ヘッダーの Doxygen（`@brief` / `@param` / `@return` / `@retval`、10 章で維持する注意書き、7.5.4 の前提） | 1.0日 | T-14 | 全公開宣言にコメントがある | スレッド・再入・寿命・`Close()` 必須が書かれているか |
 | T-17 | `designs/2026-09-20-windows-architecture-c-abi-input-inventory.md`（**作成済み**）を、分割後のコードに対して検証し直し、T-14 の突き合わせに使える形に保つ | 0.5日 | T-02 | 一覧の全項目が分割後も同じ結果になる | 一覧がサンプルの使う範囲に縮んでいないか |
 
@@ -1190,7 +1190,7 @@ README 5.1 が求める表。既存の設計書とコードが定めた契約が
 
 - [x] 既存の単体テスト 106 件が通る（4 件は `Test_BuildFromJson_*` から `Test_BuildPayload_*` へ改名）
 - [x] 契約テスト C-1〜C-8、C-10〜C-12 が通る（C-9 は意図的に書かない。C-5 は 5 通りのうち 3 通りを実状態で強制し、残る 2 通りは C-10 の照合が守る）
-- [x] `scripts/test_windows.ps1` の結果が `scripts/test_windows.baseline.json` と一致する（UI テストは段階 3 前の baseline と完全一致。baseline は 2026-09-21 に記録し直した）
+- [x] `scripts/windows/test_windows.ps1` の結果が `scripts/windows/baselines/test_windows.baseline.json` と一致する（UI テストは段階 3 前の baseline と完全一致。baseline は 2026-09-21 に記録し直した）
 - [x] CU-01 が合格で、証拠のスクリーンショットが残っている（2026-09-23 に段階 3・4・5 の分を兼ねて再実行。`evidence/CU-01/2026-09-23-5.png`。段階 5 の結果 3.2）
 - [x] 実装のシグネチャ、完了スレッド、キャンセルの契約が 9 章・10 章の表と一致する
 - [x] 公開ヘッダーの全宣言に Doxygen があり、スレッド・再入・寿命・`Close()` 必須が書かれている

@@ -26,8 +26,8 @@
 | 各モジュールの `build.gradle.kts`（4 つ） | `org.jetbrains.kotlin.android` を外した（AGP 9 の組み込みの Kotlin を使う）。`kotlinOptions` は AGP 9 の新しい DSL に無いので外し、ライブラリ 2 つは `kotlin { compilerOptions { jvmTarget, languageVersion, apiVersion } }` にした。アプリ 2 つは `jvmTarget` の既定（`compileOptions.targetCompatibility`）に任せる。`android_library` の `id("kotlin-parcelize")` は `alias(libs.plugins.kotlin.parcelize)` にした |
 | Dokka の設定（ライブラリ 2 つ） | `tasks.dokkaHtml` を `dokka { dokkaPublications.html { ... } }` に移した。Dokka v2 の Android の source set は variant の名前（`debug`、`release`、`debugUnitTest`、`debugAndroidTest`）で、遅れて作られるので、`configureEach` の中で `release` だけを残して `MODULE.md` を含めた（v1 の `main` は無い） |
 | `unity_android_plugin/build.gradle.kts` | Gradle 9 の Kotlin DSL は型を厳しく見るので、`version = libraryVersion` を `libraryVersion!!` にした（直前で空なら止めている。`android_library` と同じ形） |
-| `scripts/test_android.sh`、`agent-rules/workflows/implement-feature/workflow.md` | 単体テストを `testReleaseUnitTest` から `testDebugUnitTest` にした。AGP 9 は単体テストを、テストする build type（debug）にだけ作る（`android.onlyEnableUnitTestForTheTestedBuildType` の既定が true になった）。どちらも難読化は無効で、テストの中身は同じ。基準のテストの名前は build type を含まないので、そのまま比べられる |
-| `scripts/publish_docs.sh`、`README.md` / `README.ja.md` / `README.ko.md`、`MODULE.md` 2 つ | Dokka のタスクを `dokkaHtml` から `dokkaGeneratePublicationHtml` にした。出力先（`build/dokka/html`）は変えていない |
+| `scripts/android/test_android.sh`、`agent-rules/workflows/implement-feature/workflow.md` | 単体テストを `testReleaseUnitTest` から `testDebugUnitTest` にした。AGP 9 は単体テストを、テストする build type（debug）にだけ作る（`android.onlyEnableUnitTestForTheTestedBuildType` の既定が true になった）。どちらも難読化は無効で、テストの中身は同じ。基準のテストの名前は build type を含まないので、そのまま比べられる |
+| `scripts/common/publish_docs.sh`、`README.md` / `README.ja.md` / `README.ko.md`、`MODULE.md` 2 つ | Dokka のタスクを `dokkaHtml` から `dokkaGeneratePublicationHtml` にした。出力先（`build/dokka/html`）は変えていない |
 
 **手元の JDK:** Gradle 9 は起動に Java 17 以上を求める。利用者のターミナルは `JAVA_HOME` が Android Studio の JBR（21）を指しているので、そのまま動く。Claude の作業用のシェルは `~/.zprofile` を読まず `/usr/bin/java`（11）が使われるので、`JAVA_HOME` を明示して実行した。
 

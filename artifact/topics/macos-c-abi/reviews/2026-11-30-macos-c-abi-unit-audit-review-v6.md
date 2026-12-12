@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-30
-- 対象: TB-0（`d74c9469`。`MacLibrary` に第 2 部 7 章の MP2-10・MP2-20・MP2-21・MP2-22 を足した変更）、その直し（`fb42bfeb`）、`scripts/mac_unit_audit.json`（U-29）の取り直し
+- 対象: TB-0（`d74c9469`。`MacLibrary` に第 2 部 7 章の MP2-10・MP2-20・MP2-21・MP2-22 を足した変更）、その直し（`fb42bfeb`）、`scripts/mac/mac_unit_audit.json`（U-29）の取り直し
 - トピック名: macos-c-abi（段階 2b の TB-0 と単体テストの監査）
 - 判定: **v2 で区分 A・B・C とも 0 → 決定**。表の `review` に Codex の値を書いた
 - 別モデルによる独立レビュー: Codex（モデルは Codex の申告で GPT-6。読むだけ。`treeHash` の独立な計算のため、読むだけの git・`shasum`・`python3 -I` の短い式だけを許した）

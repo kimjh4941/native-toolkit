@@ -44,7 +44,7 @@
 
 | 範囲 | 内容 |
 |---|---|
-| 対象 | Dialog・Notification・Share の UI テストの新規作成。Clipboard の 4 件の追加。メニューの移動と識別子の一覧のテスト。テストの基盤（`Support/`）。人の確認の手順書。サンプルへの `accessibilityIdentifier`、結果の行の回数、最後のイベントの追加（段階 0b）。`scripts/test_ios.sh` と基準（段階 0d） |
+| 対象 | Dialog・Notification・Share の UI テストの新規作成。Clipboard の 4 件の追加。メニューの移動と識別子の一覧のテスト。テストの基盤（`Support/`）。人の確認の手順書。サンプルへの `accessibilityIdentifier`、結果の行の回数、最後のイベントの追加（段階 0b）。`scripts/ios/test_ios.sh` と基準（段階 0d） |
 | 対象外 | 実在のアプリへの共有（U-13）。iPad（試験の環境に無い。Share の手動確認 #14）。位置の予約の発火（位置の権限と移動が要る。N8・N18 は登録まで）。件名が Mail で使われること（シミュレーターに Mail が無く、実機では実在のアプリになる。S11）。通知センターからの操作（環境で効き方が逆になる。0a 7.3。人の確認 HC4）。`IosLibrary` の C ABI と Unity（このテストはサンプルを通すだけ。README 7.1） |
 
 **今の動作を基準にする。** 気になる動作（8.5）を見つけても段階 0 では直さず、今の動作を期待値にする。直すのは 1b 以降で、そのとき期待値を変えた理由を記録する（Android の 2 章と同じ）。
@@ -486,9 +486,9 @@ U-17 の名前の付け方。識別子は `Button` そのものに付ける（C-
 
 1 件の時間は、Dialog と Share が 9〜16 秒、権限が 10〜13 秒、通知が 26〜57 秒（0a 4 章）。既存の Clipboard の 22 件だけで 51〜53 分（0a 3.7）。全体の時間は 0d で測って README 7 章に書く。見積もり（未確認）: 新しい 77 件で 40〜60 分、全体で 1 時間半前後。category のテストを 5 秒の予約に替えた分、通知は少し長くなる。
 
-### 6.3 `scripts/test_ios.sh`（段階 0d）
+### 6.3 `scripts/ios/test_ios.sh`（段階 0d）
 
-Android の `scripts/test_android.sh` の形に合わせる。**実機で流すテストはこのスクリプトが決める**（U-9 の一段目）。
+Android の `scripts/android/test_android.sh` の形に合わせる。**実機で流すテストはこのスクリプトが決める**（U-9 の一段目）。
 
 `--capi-ui` は C ABI の UI テスト（`IosLibraryCApiUITests`。C ABI の設計書の第 2 部 TB-2b）を流す**流し方の 1 つ**で、U-9 の 7 つ目の区分ではない。シミュレーターだけで、この節の段（宣言の表、基準、許可）を通らない。
 
@@ -541,7 +541,7 @@ Android の `scripts/test_android.sh` の形に合わせる。**実機で流す�
 
 ランナーが 3 で除いたテストは、起動していないので結果に無い。これを「区分で除いた」として数える。
 
-**基準のファイル**: `scripts/test_ios.baseline.<機種>-<OS の版>.json`。機種名の空白は `_` にする。例: `scripts/test_ios.baseline.iPhone_XS-18.7.2.json`、`scripts/test_ios.baseline.iPhone_17-26.2.json`（Android の `test_android.baseline.<機種>-<API>.json` に合わせる）。中身:
+**基準のファイル**: `scripts/ios/baselines/test_ios.baseline.<機種>-<OS の版>.json`。機種名の空白は `_` にする。例: `scripts/ios/baselines/test_ios.baseline.iPhone_XS-18.7.2.json`、`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`（Android の `test_android.baseline.<機種>-<API>.json` に合わせる）。中身:
 
 | キー | 中身 |
 |---|---|
@@ -708,7 +708,7 @@ Android の `scripts/test_android.sh` の形に合わせる。**実機で流す�
 ### 8.4 後回しにすること
 
 - 通知センターの経路の自動化（U-5）。区切りのときに HC4 で確かめる
-- 更新のテスト（1.13.0 のサンプルから 2.0.0 へ。README 7 章）。この文書の範囲外で、1b の後に別に設計する → **設計して作った（2026-11-21。`designs/2026-11-21-ios-c-abi-upgrade-test-design.md`）**。`UpgradeUITests` はランナーの普段の計画に入らず（`SCRIPT_ONLY_CLASSES`）、`scripts/test_ios_upgrade.sh` だけがシミュレーターで流す
+- 更新のテスト（1.13.0 のサンプルから 2.0.0 へ。README 7 章）。この文書の範囲外で、1b の後に別に設計する → **設計して作った（2026-11-21。`designs/2026-11-21-ios-c-abi-upgrade-test-design.md`）**。`UpgradeUITests` はランナーの普段の計画に入らず（`SCRIPT_ONLY_CLASSES`）、`scripts/ios/test_ios_upgrade.sh` だけがシミュレーターで流す
 - iPad、位置の発火、件名、`openSettingsFor`
 - ライブラリの単体テストを機能で絞ること（`feature-scoped-testing`）
 - iOS の CI（README 8.4）
@@ -754,14 +754,14 @@ Android の `scripts/test_android.sh` の形に合わせる。**実機で流す�
 | `UI_CLASSES`（6.3、3.6） | `NavigationUITests`（M1、M2）は 0c で書かれていなかったので、0d で足した（`UI_CLASSES` の先頭、Common。区分はどちらも `[]`）。全体は 3.6 のとおり 99 件。M2 の `HasPermission` は権限の状態を読むだけで、区分の無いテストは権限を前提にしない（3.0）ので、結果の行は `[hasPermission] true` と `false` のどちらかの全文と比べる |
 | 閉じた形の規則の読み方（6.1、8.2） | swift-syntax ではなく、Python で字句に分けて照らす（コメントと文字列を外し、文字列の補間の中は照らす）。属性と `#` の名前も許すものだけにした |
 | 実機のバイナリの一覧（6.3 の 4） | テストのバンドルの `otool -ov` は相対のメソッドの一覧に selector を出さないので、`otool -l` の `__objc_selrefs` の番地から引く |
-| 信頼する部分のハッシュ（2 章、8.2） | ファイルごとに `scripts/ios_ui_runner.py` に固定した（コミット `8fdb429d` の中身。レビュー v1 の R-1〜R-5 で `Springboard`・`SampleUITestCase`・`NotificationCleanup`・`SystemLabels` を直し、値を更新した） |
+| 信頼する部分のハッシュ（2 章、8.2） | ファイルごとに `scripts/ios/ios_ui_runner.py` に固定した（コミット `8fdb429d` の中身。レビュー v1 の R-1〜R-5 で `Springboard`・`SampleUITestCase`・`NotificationCleanup`・`SystemLabels` を直し、値を更新した） |
 | 段の順（6.3 の 0〜4） | 実機の環境（devicectl）は許可を消費して trap を登録した後に読む。単体テストはシミュレーターのビルドの後に流す |
 | 添付の取り出し（3.7、8.2） | `xcresulttool export attachments`。名前は `ntk-button-coverage-v1_0_<UUID>.json` になる |
 | 返信の欄と Send（6.1 `Springboard`。レビュー v1 R-1、v2 R-21） | 広げた通知の根の外の別の window にある（26.2 のシミュレーターで測った）。根がちょうど 1 つで、その広げた表示がサンプルの題と本文であることを、アクションを押す前・入力の前・Send の前に取り直して確かめる。window は、サンプルにしか無い返信の placeholder（`IosLibraryExample reply`）の欄（入力の後は入力した文字の欄）をちょうど 1 つ持つものに限る。placeholder を変えるため、サンプルの `NotificationSampleView.swift` の 1 か所だけを変えた（0c の「サンプルは変えない」の例外。0b の結果の 5 章）。springboard 全体に戻る道は無い |
 | CB1 の Allow Paste（3.5。レビュー v1 R-3） | ラベルの `“…”` の引用がちょうど 2 つで、1 つ目がサンプル、2 つ目（出どころ）がランナー（`IosLibraryExampleUITests-Runner`。26.2 のシミュレーター、en）かサンプル自身（実機、ja。0a 7.2）のときだけ押す（`Springboard.pasteAlertNamesKnownSource`）。Mac の名前などほかの出どころ（Universal Clipboard）、引用の数の違いでは押さずに失敗する |
 | 許可（6.3。レビュー v1 R-6〜R-9） | 台帳はアカウントのホームの決まった場所だけ（環境変数と `$HOME` では動かない）。行の形を照らし、壊れていれば実機を拒む。許可の一覧は区分・順・除いたもの・知らないキーまで丸ごと比べる。`ios/` にコミットしていない変更（`build/` を除く）があれば実機を拒む |
 | シミュレーターの名指し（6.3 の 6。レビュー v1 R-17） | `--name-each-test` で、実機と同じく 1 件ずつ名指しして流せる |
-| 実機の前の照合（6.3。レビュー v2 R-18〜R-20） | 実機では、`scripts/ios_ui_runner.py` と `scripts/test_ios.sh` もコミット済みで、計画を作ったときと同じであることを求める（2 つの SHA-256 を計画と許可の一覧に入れる）。許可の一覧には計画全体の正規化した SHA-256 を入れ、許可を使った後は読むだけの計画の写しだけを使い、実機のどの呼び出しの前にも（`device_guard` → `device-gate`）計画・台帳・ランナー・木を照らす。xcresult の Test Case の子は `Failure Message` だけを許し、ほかの種類があれば止める |
+| 実機の前の照合（6.3。レビュー v2 R-18〜R-20） | 実機では、`scripts/ios/ios_ui_runner.py` と `scripts/ios/test_ios.sh` もコミット済みで、計画を作ったときと同じであることを求める（2 つの SHA-256 を計画と許可の一覧に入れる）。許可の一覧には計画全体の正規化した SHA-256 を入れ、許可を使った後は読むだけの計画の写しだけを使い、実機のどの呼び出しの前にも（`device_guard` → `device-gate`）計画・台帳・ランナー・木を照らす。xcresult の Test Case の子は `Failure Message` だけを許し、ほかの種類があれば止める |
 | I1 のナビゲーションバー（3.1。実機の最初の実行） | 戻るボタンの identifier は、iOS 26.2 のシミュレーターでは `BackButton`、iOS 18（実機 18.7.2、シミュレーター 18.3.1）では空で、ラベルは前の画面の題 `Main Menu`（サンプルの文字で、言語で変わらない。18.3.1 の ja のシミュレーターで確かめた）。I1 は、ナビゲーションバーのボタンがちょうど 1 つで、それが `BackButton`、または identifier が空でラベルが `Main Menu` であることを求める（ほかのボタンがあれば失敗）。ラベルを読むために、信頼する部分の `SampleApp.inventorySnapshot` がナビゲーションバーのボタンの identifier とラベルを返す形にした（ハッシュを更新した。Codex（`gpt-5.6-sol`）に変わった所を見てもらい、サンプル自身のナビゲーションバーを読むだけで何も押さないこと、ラベルを失敗の文に書かないこと、ハッシュが一致することを確かめた。0d の作業の記録 12.8 の前の確かめ）。失敗の文には identifier だけを書き、ラベルは書かない |
 | xcodebuild の DerivedData と結果のバンドル（6.3。実機の最初の実行、その直しの確認 A-1・A-2） | `-version` のほかの xcodebuild の呼び出しは、`-derivedDataPath` を（テストの呼び出しは `-resultBundlePath` も）ちょうど 1 回、`-option <値>` の 2 つの引数の形で渡す。値は、シミュレーターではその実行の出力のフォルダーの中、実機では実機の一時フォルダー（trap が消す）の中だけ。シミュレーターのビルドもその実行のフォルダーで組む（前の実行のビルドは使い回さない）。実機のビルドも一時フォルダーで組む。`sim_xcodebuild` と `device_xcodebuild` は、無い・2 回以上・値が無い・`=` の形やほかの綴り・外を指す・`.`／`..`／空の段・どの段かに symlink がある（壊れた symlink を含む）・実体のパス（`pwd -P`）と違う値を 97 で拒む。それまでは、列挙の xcresult が Xcode の既定の DerivedData にできていた |
 | 実機の言語（U-16、6.3。実機の最初の実行） | `devicectl device info details` の JSON に言語が無いので、実機の環境の言語は `unknown` になり、`Warning: the device's language is unknown, not ja (U-16)` が出る（警告だけで止めない）。devicectl のほかから言語を読む方法は確かめていない |

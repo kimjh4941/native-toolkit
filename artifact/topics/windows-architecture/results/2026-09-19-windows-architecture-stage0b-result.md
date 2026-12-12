@@ -30,7 +30,7 @@ AutomationId と `Schedule (+5s)` の確認は、調査用のテスト（`window
 
 MSBuild でビルドしただけでは、登録されている AppX のフォルダ（`x64\Release\WindowsLibraryExample\AppX`）は更新されない。Visual Studio の「配置」は、ビルドの出力にある `WindowsLibraryExample.build.appxrecipe` の一覧（コピー元とコピー先の組）に従って AppX のフォルダへコピーし、登録している。
 
-今回は同じことを PowerShell で行った。段階 0d の `scripts/test_windows.ps1` に組み込む。
+今回は同じことを PowerShell で行った。段階 0d の `scripts/windows/test_windows.ps1` に組み込む。
 
 1. `MSBuild WindowsLibraryExample.sln -p:Configuration=Release -p:Platform=x64`
 2. `.appxrecipe` の `AppxPackagedFile` と `AppXManifest` を読み、それぞれ `Include` から AppX のフォルダの `PackagePath` へコピーする（15 件のうち 13 件。2 件は元から AppX のフォルダの中にある）

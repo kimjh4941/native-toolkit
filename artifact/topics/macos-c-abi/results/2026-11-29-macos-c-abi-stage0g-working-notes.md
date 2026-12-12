@@ -74,8 +74,8 @@
 | 15（15.8.3、Xcode 26.3） | 比べ | `6ea81ea2` | 475 | 0 | 0 | 27 | 0 |
 | 15 | 基準 | `6ea81ea2` | 475 | 0 | 0 | 27 | 0 |
 
-- `4fb27ae3` から `6ea81ea2` までの間に `mac/` は変わっていない。`scripts/` は `scripts/mac_unit_audit.json`（0g の監査表のレビューの記録）だけ。間のコミットは設計書と 1b の前の試作
+- `4fb27ae3` から `6ea81ea2` までの間に `mac/` は変わっていない。`scripts/` は `scripts/mac/mac_unit_audit.json`（0g の監査表のレビューの記録）だけ。間のコミットは設計書と 1b の前の試作
 - **26 の基準の 1 回目**: NP3（`testNP3_showImmediateAsksThenShows`、`notificationRoot`: Immediate Notification の根が 10 秒で出ない）が落ちた。その時刻に NotificationCenter の `canDisplayWhileCenterIsClosed: false` があった（06:58:57、VM の時刻）。既知のバナーを出さない OS の揺れ（0d の 34 章）。その回は基準にせず、新しい回を最初から流した。2 回目は 478 件すべて通って保存された
 - **added の 27**: 0e・0f の 0f の作業の記録 11 章と同じ 27 個（0e の 20 個、0e の監査の直しの後の 2 個、0f の 5 個）。0g で足した単体テストは無い（0g の作業の記録 3 章）。ケースで数えると 0d の基準からおよそ +32
 - **UI テスト**: 15・26 とも changed=0。サンプルは新しい bundle id（`com.jonghyunkim.nativetoolkit.MacLibrary`）の framework で組めて起動し、UI テスト全件（Dialog・Notification・Share・Clipboard）が通った。単体テスト 335 件と `MacLibraryExampleTests` 20 件も両方で通った
-- **基準**: `scripts/test_mac.baseline.vm-15.8.3.json`（`6ea81ea2`、475 件）と `scripts/test_mac.baseline.vm26-26.6.2.json`（`6ea81ea2`、478 件）を保存した。前の基準は `test_mac.baseline.vm-15.8.3.2026-11-29.json` と `test_mac.baseline.vm26-26.6.2.2026-11-29.json` として残った（どちらも HEAD にコミットされている 0d の基準の写し。要らなければ消す）
+- **基準**: `scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json`（`6ea81ea2`、475 件）と `scripts/mac/baselines/test_mac.baseline.vm26-26.6.2.json`（`6ea81ea2`、478 件）を保存した。前の基準は `test_mac.baseline.vm-15.8.3.2026-11-29.json` と `test_mac.baseline.vm26-26.6.2.2026-11-29.json` として残った（どちらも HEAD にコミットされている 0d の基準の写し。要らなければ消す）

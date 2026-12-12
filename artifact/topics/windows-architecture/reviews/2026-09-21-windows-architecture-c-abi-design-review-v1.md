@@ -10,7 +10,7 @@
   - Claude ①: C++ API の設計書と実装との整合
   - Claude ②: C#（Unity）、Rust、Python、Go のバインディングから見た相互運用
   - Codex: 観点を指定しない独立レビュー
-- 機械照合: `python scripts/check_design_consistency.py` → 13 OK / 0 FAIL（v1 の時点）
+- 機械照合: `python scripts/common/check_design_consistency.py` → 13 OK / 0 FAIL（v1 の時点）
 
 ---
 

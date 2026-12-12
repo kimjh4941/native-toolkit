@@ -5,7 +5,7 @@
 - トピック名: android-c-abi（C ABI の設計書 第 1 部）
 - 判定: **合格**（第 5 版で足した文言から A が出たので第 6 版で直し、直した所だけを Codex が確かめた。そこで見つかった反映の漏れ 1 件を直して止めた）
 - 別モデルによる独立レビュー: 実施済み（これまでとは別の Claude のサブエージェントと Codex の 2 者で並行）
-- 機械照合: `python3 scripts/check_design_consistency.py` → FAIL 0
+- 機械照合: `python3 scripts/common/check_design_consistency.py` → FAIL 0
 
 ID の `V-C` は Claude、`V-X` は Codex。
 

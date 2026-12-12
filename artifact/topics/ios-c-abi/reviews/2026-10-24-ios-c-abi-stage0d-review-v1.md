@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-10-24
-- 対象: 段階 0d のランナー（`scripts/test_ios.sh`、`scripts/ios_ui_runner.py`、`scripts/tests/test_ios_ui_runner.py` と fixture）と、UI テストの信頼する部分（`Support/` の 8 ファイルと `DeviceRequirements.json`）。コミット前
+- 対象: 段階 0d のランナー（`scripts/ios/test_ios.sh`、`scripts/ios/ios_ui_runner.py`、`scripts/ios/tests/test_ios_ui_runner.py` と fixture）と、UI テストの信頼する部分（`Support/` の 8 ファイルと `DeviceRequirements.json`）。コミット前
 - 判定: **要修正**（実機で流す前に、下の A と B を直し、直した所を再レビューする）
 - 別モデルによる独立レビュー: 実施済み（Claude のサブエージェントと Codex（`gpt-5.6-sol`）の 2 者で並行）。読むだけで、実機には触れていない
 - 判定の分かれ: Codex は A 5 件で「実機は不可」。Claude は A 0 件で「手順の上では進めてよい」としたうえで、B 10 件を実機の前に直すよう勧めた。私物の端末を守る仕組みの本体なので、両方の指摘を実機の前に直す

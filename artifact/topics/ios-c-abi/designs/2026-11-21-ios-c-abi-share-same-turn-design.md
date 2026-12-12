@@ -203,7 +203,7 @@ iPhone 17 Pro / 26.2 と iPhone 16 / 18.3。iPad Pro 11-inch (M4) / 18.3 は MS-
 
 ## 8. `dist/1.14.0` の作り直し
 
-- 17.14 と同じ: `DEVELOPER_DIR=<Xcode 26.6> scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios`。スクリプトがビルド番号を上げて `project.pbxproj` の `CURRENT_PROJECT_VERSION` を書き換える（`IosLibrary` 18 → 19、`IosLibraryCApi` 2 → 3 の見込み。`build_ios_library_xcframework.sh:446-455`）ので、手で上げず、その差分を dist と同じコミットに入れる
+- 17.14 と同じ: `DEVELOPER_DIR=<Xcode 26.6> scripts/ios/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios`。スクリプトがビルド番号を上げて `project.pbxproj` の `CURRENT_PROJECT_VERSION` を書き換える（`IosLibrary` 18 → 19、`IosLibraryCApi` 2 → 3 の見込み。`build_ios_library_xcframework.sh:446-455`）ので、手で上げず、その差分を dist と同じコミットに入れる
 - `include/NativeToolkitC` も作り直したもの（新しい `Share.h`）にする
 - `check_ios_dist.py 1.14.0`、`check_c_abi_contract_ios.py`、`check_design_consistency.py`（直した設計書）を流す
 - 署名し直しは、作り直した dist から作った**新しい**アーカイブで確かめる（`run_ios_capi_smoke.sh --dist dist/1.14.0/ios --device-build` と、17.15 と同じ `codesign`）。17.14・17.15・手順書の値（ビルド番号など）を直す

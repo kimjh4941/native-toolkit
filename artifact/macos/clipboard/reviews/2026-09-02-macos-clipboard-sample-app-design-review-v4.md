@@ -4,14 +4,14 @@
 - 対象ファイル: `artifact/macos/clipboard/designs/2026-09-02-macos-clipboard-sample-app-design-v4.md`
 - 前版: `artifact/macos/clipboard/designs/2026-09-02-macos-clipboard-sample-app-design-v3.md`
 - 前回レビュー: `artifact/macos/clipboard/reviews/2026-09-02-macos-clipboard-sample-app-design-review-v3.md`（高 2 / 中 8 / 低 10 = 20 件）
-- 併せて確認したライブラリ側修正: `mac/MacLibrary/MacLibraryTests/Clipboard/ClipboardLogAuditTests.swift`、`scripts/check_design_consistency.py`
+- 併せて確認したライブラリ側修正: `mac/MacLibrary/MacLibraryTests/Clipboard/ClipboardLogAuditTests.swift`、`scripts/common/check_design_consistency.py`
 - レビュー範囲: 依頼どおり (1) 前回指摘 20 件の解消状況、(2) 着手をブロックするものの有無、(3) ライブラリ側の監査修正の実効性、の 3 点のみ。v3 から変えていない節は通読のみ。
 
 ## 検証環境
 
 | 検査 | 結果 |
 |---|---|
-| `python3 scripts/check_design_consistency.py <v4>` | **OK 6 / FAIL 0**（残り SKIP） |
+| `python3 scripts/common/check_design_consistency.py <v4>` | **OK 6 / FAIL 0**（残り SKIP） |
 | `xcodebuild clean test -scheme MacLibrary` | **宣言 307 / 実行 351 / 失敗 0**（申告値と一致） |
 | `ClipboardLogAuditTests` 単体 | 3 テスト全通過 |
 

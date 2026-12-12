@@ -107,7 +107,7 @@
 ## 4. ビルド結果
 
 - 実行コマンド:
-  - `scripts/build_android_library_aar.sh -b release -m android_library -v 1.1.0 -o /tmp/android_library-verify.aar`
+  - `scripts/android/build_android_library_aar.sh -b release -m android_library -v 1.1.0 -o /tmp/android_library-verify.aar`
 - 結果: SUCCESS
 - 補足: 26 tasks（15 executed, 11 up-to-date）
 

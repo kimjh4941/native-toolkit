@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-23
-- 対象: 段階 0d のランナーの v1 の直し（`da6889a5`）。`scripts/test_mac.sh`、`scripts/mac_ui_runner.py`、`scripts/mac_unit_audit.json`、自己テスト、変異のハーネス、fixture、作業の記録、v1 の記録
+- 対象: 段階 0d のランナーの v1 の直し（`da6889a5`）。`scripts/mac/test_mac.sh`、`scripts/mac/mac_ui_runner.py`、`scripts/mac/mac_unit_audit.json`、自己テスト、変異のハーネス、fixture、作業の記録、v1 の記録
 - トピック名: macos-c-abi（段階 0d のランナー、2 回目）
 - 判定: **要修正 → 直した**（Codex の区分 A 3 件をすべて直した。再レビューは親が決める）
 - 別モデルによる独立レビュー: 実施済み（Claude のサブエージェントと Codex の 2 者。どちらも読むだけ）

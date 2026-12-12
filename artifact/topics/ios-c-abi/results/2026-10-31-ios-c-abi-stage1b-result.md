@@ -12,7 +12,7 @@
 
 ブリッジ（`UnityIosPlugin`）にしか無かったロジックを `IosLibrary` に移し、ネイティブの利用者が Swift だけで全機能を使えるようにした（設計書 5.1、7 章）。C ABI の第 1 部が `IosLibrary` に求める条件（第 1 部 9.1 の S-1〜S-16）を満たす口を足した: 表示の口の `presenter` と要求の箱、Dialog と Clipboard の読み込みの要求ごとの取り消し、解放の見張り、通知の delegate の proxy と前の delegate への転送、イベントの口と保ち方、起動のきっかけ、安定したエラーの case、`async throws` 版、category の FIFO、ログの規則（`os.Logger`）、プライバシーマニフェスト。
 
-C7 の作業ツリーで全体を流した（シミュレーター iPhone 17 / 26.2、`scripts/test_ios.sh`）: 678 件（`IosLibraryTests` 543、`IosLibraryExampleTests` 10、UI テスト 124、ボタンの網羅の 1 行 `IosLibraryExampleUITests#buttonCoverage`）のうち 677 件が成功し（ボタンの網羅の 1 行を含む）、skip の 1 件は基準と同じ意図した U10b。0g の後の基準との差は、足した 361 件（単体テスト 336、UI テスト 25）と、1b で名前を替えた・消したと記録した 4 件だけで、結果が変わったテストは 0 件。`IosLibraryTests` は iPhone 17 / 26.2、iPhone 16 / 18.3、iPad Pro 11-inch (M4) / 18.3 と、TSan（iPhone 17 / 26.2）の全件で 543/543。TSan の回の skip は C7 で外せた（TSan の版でも見張りは働いた）。
+C7 の作業ツリーで全体を流した（シミュレーター iPhone 17 / 26.2、`scripts/ios/test_ios.sh`）: 678 件（`IosLibraryTests` 543、`IosLibraryExampleTests` 10、UI テスト 124、ボタンの網羅の 1 行 `IosLibraryExampleUITests#buttonCoverage`）のうち 677 件が成功し（ボタンの網羅の 1 行を含む）、skip の 1 件は基準と同じ意図した U10b。0g の後の基準との差は、足した 361 件（単体テスト 336、UI テスト 25）と、1b で名前を替えた・消したと記録した 4 件だけで、結果が変わったテストは 0 件。`IosLibraryTests` は iPhone 17 / 26.2、iPhone 16 / 18.3、iPad Pro 11-inch (M4) / 18.3 と、TSan（iPhone 17 / 26.2）の全件で 543/543。TSan の回の skip は C7 で外せた（TSan の版でも見張りは働いた）。
 
 ## 2. コミット
 
@@ -39,7 +39,7 @@ C7 の作業ツリーで全体を流した（シミュレーター iPhone 17 / 2
 |---|---|
 | `IosLibraryTests`（iPhone 17 / 26.2、iPhone 16 / 18.3.1、iPad Pro 11-inch (M4) / 18.3.1。Xcode 26.6） | どれも 543/543（1b の前は 211） |
 | `IosLibraryTests` の TSan（iPhone 17 / 26.2） | 543/543、skip 0、報告 0 件。D20・S19 もサンプルを TSan で組んで通った |
-| `scripts/test_ios.sh`（iPhone 17 / 26.2、Xcode 26.3、全体） | 678 件: 成功 677、skip 1（意図した U10b）。678 = `IosLibraryTests` 543 + `IosLibraryExampleTests` 10 + UI テスト 124（1b の前は 99）+ ボタンの網羅の 1 行（`results.jsonl` の `IosLibraryExampleUITests#buttonCoverage`）。成功の 677 はボタンの網羅の 1 行を含む（記録 20.7） |
+| `scripts/ios/test_ios.sh`（iPhone 17 / 26.2、Xcode 26.3、全体） | 678 件: 成功 677、skip 1（意図した U10b）。678 = `IosLibraryTests` 543 + `IosLibraryExampleTests` 10 + UI テスト 124（1b の前は 99）+ ボタンの網羅の 1 行（`results.jsonl` の `IosLibraryExampleUITests#buttonCoverage`）。成功の 677 はボタンの網羅の 1 行を含む（記録 20.7） |
 | 0g の後の基準（320 件）との比べ合わせ | `changed=0, added=361, removed=4`。removed の 4 件は名前を替えた・消したテスト（記録 20.7）。このため `test_ios.sh` の終了の値は 1 だった。基準は 2026-11-02〜03 に取り直した（682 件。記録 23.3） |
 | 機能ごとの UI テストの差 | Dialog +8（D16〜D23）、Notification +12（N34b・N35〜N45）、Share +3（S17〜S19）、Clipboard +2（CB5・CB6）。変えた結果は 0、消したテストは 0。D12 は期待値を変えた（パスワードを長さだけに。設計書 13.3） |
 | ランナーの自己テスト / `scripts/tests` の全体 | 144/144 / 352/352 |

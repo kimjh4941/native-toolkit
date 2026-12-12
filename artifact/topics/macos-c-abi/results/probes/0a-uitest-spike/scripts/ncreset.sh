@@ -4,7 +4,7 @@
 # (see nc-allow-when-shared.sh).
 #   15: ~/Library/Preferences/com.apple.ncprefs.plist (as before)
 #   26: usernoted's group container (2026-11-29: 26 keeps the settings there; written with defaults export /
-#       import, as scripts/test_mac.sh does for the sample on 26)
+#       import, as scripts/mac/test_mac.sh does for the sample on 26)
 # usage: ncreset.sh <bundle id>...
 [[ "$(/usr/sbin/sysctl -n kern.hv_vmm_present 2>/dev/null)" == 1 ]] || { echo "ncreset.sh runs only in the VM" >&2; exit 2; }
 DROP='import plistlib, sys

@@ -85,7 +85,7 @@
 
 - `android_library`: `AndroidDialogFragment`（要求の ID、ログ）、`ShareRepositoryImpl`・`ShareUseCases`・`ShareTextUseCase`、通知の repository と前景サービス、`AndroidManifest.xml`、`build.gradle.kts`（Startup、coroutines、consumer rule）
 - サンプル: `MainActivity`、`MainRouter`、各画面、manifest（受け手を消した）、UI テストと基盤
-- `scripts/test_android.sh`（段 5b・6b、`--filter Library`・`Probe`）、`scripts/android_instrument.py`（`--not-class`）、`android/settings.gradle.kts`
+- `scripts/android/test_android.sh`（段 5b・6b、`--filter Library`・`Probe`）、`scripts/android/android_instrument.py`（`--not-class`）、`android/settings.gradle.kts`
 - `agent-rules/coding-rules/android.md`・`common.md`（ログの例外、Manager の役と置き場所）
 - 設計書（0.7・0.8、6.1 のファイルの表、8.3 の表、IT-14 の表、IT の行）、UI テストの設計書（1b の改訂）
 
@@ -124,8 +124,8 @@
 ## 4. ビルド結果
 
 - 実行コマンド:
-  - `android/` で `./gradlew :android_library:testDebugUnitTest :android_library:assembleDebugAndroidTest :app:assembleDebug :releaseProbe:assembleFullRelease ...`（`scripts/test_android.sh` の中）
-  - `./scripts/build_android_library_aar.sh -b release -m android_library -v 2.0.0 -o <スクラッチ>/android_library-verify.aar`
+  - `android/` で `./gradlew :android_library:testDebugUnitTest :android_library:assembleDebugAndroidTest :app:assembleDebug :releaseProbe:assembleFullRelease ...`（`scripts/android/test_android.sh` の中）
+  - `./scripts/android/build_android_library_aar.sh -b release -m android_library -v 2.0.0 -o <スクラッチ>/android_library-verify.aar`
 - 結果: SUCCESS（`[done] Created .../android_library-verify.aar`）
 - 補足:
   - AAR の生成スクリプトは `android/gradle.properties` の `libraryVersion` を書き換える。確かめの版（2.0.0）が書かれたので 1.3.0 に戻した（版を決めるのはリリースの作業）
@@ -134,14 +134,14 @@
 ## 5. テスト結果
 
 - 実行したテスト:
-  - `scripts/test_android.sh --serial <端末> --include-host`（単体、UI、ライブラリの instrumented、HostState、段 5b、ホストの H-01〜H-04、段 6b、基準との比べ）を両方の環境で
+  - `scripts/android/test_android.sh --serial <端末> --include-host`（単体、UI、ライブラリの instrumented、HostState、段 5b、ホストの H-01〜H-04、段 6b、基準との比べ）を両方の環境で
   - 機能ごとの段階では、関係するテストのクラスだけを両方の環境で流した
 - 結果サマリー（最後の全体の実行、2026-10-05。`--include-host`、`b17011c0` の後のコード）:
   - 実行件数: 564（Pixel 6a・API 36）、564（エミュレーター・API 35）
   - 成功: 564、564
   - 失敗: 0、0
 - 0d の基準との比べ: 両方の環境で、結果が変わったテスト 0、増えたテスト 251、無くなったテスト 4。無くなった 4 件は、T-16 で書き直した `ShareCallbackCoordinatorTest` の古い単体テスト（新しい 12 件に置き換えた）
-- 基準の取り直し（実装レビューの直しの後、`58279989`。利用者の決定）: 両方の環境で `--include-host --baseline` を流し、567 件すべて成功して、`scripts/test_android.baseline.Pixel_6a-36.json` と `scripts/test_android.baseline.sdk_gphone64_arm64-35.json` を 1b の基準として保存した（0d の基準と比べて結果が変わったテスト 0、増えた 254、無くなった 4）。段階 2 からはこの基準と比べる
+- 基準の取り直し（実装レビューの直しの後、`58279989`。利用者の決定）: 両方の環境で `--include-host --baseline` を流し、567 件すべて成功して、`scripts/android/baselines/test_android.baseline.Pixel_6a-36.json` と `scripts/android/baselines/test_android.baseline.sdk_gphone64_arm64-35.json` を 1b の基準として保存した（0d の基準と比べて結果が変わったテスト 0、増えた 254、無くなった 4）。段階 2 からはこの基準と比べる
 - 失敗時の対応: 1.2 の後半（T-23 で直したもの）と 7 章
 - 未実施項目: 5.2
 

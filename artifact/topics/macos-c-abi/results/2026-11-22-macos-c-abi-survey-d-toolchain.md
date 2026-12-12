@@ -190,10 +190,10 @@ xcodebuild test -workspace mac/MacWorkspace.xcworkspace -scheme UnityMacPlugin .
 
 iOS の形:
 
-- `scripts/test_ios.sh`（1043 行）が xcodebuild・simctl・devicectl を動かし、判断と照合はすべて `scripts/ios_ui_runner.py`（2939 行、純粋な関数。`scripts/tests/test_ios_ui_runner.py` で自己テスト）
+- `scripts/ios/test_ios.sh`（1043 行）が xcodebuild・simctl・devicectl を動かし、判断と照合はすべて `scripts/ios/ios_ui_runner.py`（2939 行、純粋な関数。`scripts/ios/tests/test_ios_ui_runner.py` で自己テスト）
 - 柱は 3 つ: 区分（`systemui`・`sharesheet`・`clipboard`・`files`・`reinstall`・`credentials`）の宣言（`Support/DeviceRequirements.json`）と `--device-allow` による選別、宣言と信頼する部分のハッシュの照合、実機の実行ごとの許可（`--dry-run` で一覧と許可の ID、`--approved` で 1 回だけ。台帳はリポジトリの外）
 - UI のクラスを 1 つずつ別の xcodebuild で流す（`UI_CLASSES`）、`SIMULATOR_ONLY_TESTS`、意図した skip（`INTENDED_SKIPS`）
-- 基準 JSON（`scripts/test_ios.baseline.<model>-<os>.json`）: `model`・`os`・`osBuild`・`language`・`xcode`・`allowed`・`counts`（ターゲット → 機能 → passed/skipped）・`results`（`Target/Class/test` → 結果）。2 つの環境（iPhone 17 / 26.2 の全件、iPhone XS / 18.7.2 の許可した区分）
+- 基準 JSON（`scripts/ios/baselines/test_ios.baseline.<model>-<os>.json`）: `model`・`os`・`osBuild`・`language`・`xcode`・`allowed`・`counts`（ターゲット → 機能 → passed/skipped）・`results`（`Target/Class/test` → 結果）。2 つの環境（iPhone 17 / 26.2 の全件、iPhone XS / 18.7.2 の許可した区分）
 
 macOS で要る違い:
 
@@ -210,7 +210,7 @@ macOS で要る違い:
 
 ## 5. ビルドスクリプトと `dist/1.14.0/mac`
 
-`scripts/build_xcode26_library_xcframework.sh`（382 行）と `build_xcode16_library_xcframework.sh`（393 行）は、同じ流れで細部が違う。
+`scripts/mac/build_mac_library_xcframework.sh`（382 行）と `build_xcode16_library_xcframework.sh`（393 行）は、同じ流れで細部が違う。
 
 共通:
 
@@ -249,7 +249,7 @@ xcode26 版だけ:
 ## 7. DocC・docs・マニュアル
 
 - `mac/generate_docc.sh`（107 行）: `MacLibrary` と `UnityMacPlugin` をそれぞれ `xcodebuild docbuild`（`BUILD_LIBRARY_FOR_DISTRIBUTION=NO`、`generic/platform=macOS`）し、`docc process-archive transform-for-static-hosting` で `mac/Docs/<module>`（hosting base path は module 名）へ。中間物は `mac/Build/<module>`（どちらも `mac/.gitignore` の 1・2 行で除外。今 `mac/Build` は 1.6G、2026-11-22 09:14 の生成）。UnityMacPlugin の前に MacLibrary を同じ DerivedData で組む。Xcode は選ばない
-- `scripts/publish_docs.sh`: `--os mac` で `generate_docc.sh` を呼び（275–282 行）、`mac/Docs/MacLibrary`・`mac/Docs/UnityMacPlugin` を `docs/<version>/mac/` へ写す（342–344 行）
+- `scripts/common/publish_docs.sh`: `--os mac` で `generate_docc.sh` を呼び（275–282 行）、`mac/Docs/MacLibrary`・`mac/Docs/UnityMacPlugin` を `docs/<version>/mac/` へ写す（342–344 行）
 - `docs/1.0.0`〜`docs/1.14.0` と `latest`（`VERSION.txt` = 1.14.0）のどれにも `mac/MacLibrary`・`mac/UnityMacPlugin` がある（各 1664 ファイル）。1.14.0 は作り直されていて 1.13.0 と 787 ファイルが違うが、見た限り JSON のキーの並びと `platforms` の追加などの生成の差（内容の変更ではない）
 - マニュアル `manual/1.14.0`（en / ja / ko の 3 言語）:
   - `index.md`: 「Supported OS versions」に macOS 15+（59–64 行）、「Feature list」の `## Mac`（172–201 行。Dialog 6、Notification 5、Share 4、Clipboard 9 の項目）、「Samples」の Mac sample（240–248 行）、「Library integration」の `### macOS`（561–573 行。`mac-native-toolkit-1.3.0.xcframework` を Embed & Sign する 9 手順。手順 2 は「Xcode 26.2」と書いてあり、配布物を組んだ 26.3 とずれる）

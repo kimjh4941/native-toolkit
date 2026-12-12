@@ -22,8 +22,8 @@
 | `android/android_library/MODULE.md`（Dokka） | package の名前 |
 | `unity_android_plugin`（ブリッジ） | `android_library` を呼ぶ import だけ。ブリッジ自身の package（`android.unity.*`、テストは `android.plugin`）は変えない（段階 3 で消す） |
 | サンプル（`AndroidLibraryExample/app`）と、その androidTest | `android_library` を呼ぶ import だけ |
-| `scripts/test_android.sh` | ライブラリの instrumented テストの実行先を `com.jonghyunkim.nativetoolkit.test/...` とパッケージ `com.jonghyunkim.nativetoolkit` に |
-| `scripts/test_android.baseline.*.json` | ライブラリのテストの名前（単体テスト 83 件と instrumented テスト 20 件の計 103 件）を、新しいパッケージの名前に機械的に置き換えた。成否は変えていない（0h の後の比べ合わせで、名前の変わったテストが「無くなった・増えた」と出ないようにするため。0d の時点の内容は git の履歴にある） |
+| `scripts/android/test_android.sh` | ライブラリの instrumented テストの実行先を `com.jonghyunkim.nativetoolkit.test/...` とパッケージ `com.jonghyunkim.nativetoolkit` に |
+| `scripts/android/baselines/test_android.baseline.*.json` | ライブラリのテストの名前（単体テスト 83 件と instrumented テスト 20 件の計 103 件）を、新しいパッケージの名前に機械的に置き換えた。成否は変えていない（0h の後の比べ合わせで、名前の変わったテストが「無くなった・増えた」と出ないようにするため。0d の時点の内容は git の履歴にある） |
 
 置き換えは `.kt` と `.xml` の `android.library.` を `com.jonghyunkim.nativetoolkit.` に変える機械的なもので、Gradle のプラグインの id（`com.android.library`、`libs.plugins.android.library`）には触れていない。
 

@@ -99,7 +99,7 @@
 - テストIDのタスク／DoD追跡: ×（M-8、CT-17）
 - その他の実績チェック状態: △（L-2）
 - T-18とSwift 6移行の扱い: ○（範囲外として一貫）
-- `scripts/check_design_consistency.py`: 22 / 22通過。M-7、M-8、L-2はいずれも機械照合対象外の意味上の不整合である。
+- `scripts/common/check_design_consistency.py`: 22 / 22通過。M-7、M-8、L-2はいずれも機械照合対象外の意味上の不整合である。
 
 ## 検証結果
 

@@ -21,7 +21,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // android/build/m2 (scripts/build_android_library_aar.sh --m2), or dist/<version>/android/m2.
+        // android/build/m2 (scripts/android/build_android_library_aar.sh --m2), or dist/<version>/android/m2.
         val ntkRepo = providers.gradleProperty("ntkRepo").orElse("../build/m2").get()
         maven {
             url = uri(file(ntkRepo))

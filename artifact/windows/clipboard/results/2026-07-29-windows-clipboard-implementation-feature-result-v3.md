@@ -66,7 +66,7 @@ F-13 未パッケージ/MSIX 挙動、WinRT フォアグラウンド要件の実
   - `MSBuild.exe WindowsLibrary.sln /t:WindowsLibrary /p:Configuration=Debug /p:Platform=x64`
   - `MSBuild.exe WindowsLibrary.vcxproj /t:Rebuild /p:Configuration=Release /p:Platform=x64`
   - `MSBuild.exe WindowsLibraryTest.vcxproj /t:Rebuild /p:Configuration=Debug /p:Platform=x64`
-  - `scripts/build_windows_library_dll.ps1 -c release -v 1.4.3 -o "$env:TEMP\windows-native-toolkit-verify4.dll"`
+  - `scripts/windows/build_windows_library_dll.ps1 -c release -v 1.4.3 -o "$env:TEMP\windows-native-toolkit-verify4.dll"`
 - 結果: SUCCESS（全て）
 - 補足ログ:
   - クリーンリビルドで Clipboard 関連ファイルの `C4273`/`C4819`/`C4828` が一切出力されないことを確認

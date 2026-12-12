@@ -19,7 +19,7 @@ val hwasan = providers.gradleProperty("ntk.hwasan").orNull == "true"
 android {
     namespace = "com.jonghyunkim.nativetoolkit.capi"
     compileSdk = 36
-    // Pinned (AC-12). The pinned version is also what scripts/check_c_abi_contract_android.py prefers.
+    // Pinned (AC-12). The pinned version is also what scripts/android/check_c_abi_contract_android.py prefers.
     ndkVersion = "30.0.16248370"
 
     defaultConfig {

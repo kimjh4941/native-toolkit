@@ -67,7 +67,7 @@
 | 場所 | 直したこと |
 |---|---|
 | ルートの README（3 言語）の「Requirements」と iOS のビルドのコマンド | ソースから組むには Xcode 26.4 以降（Swift 6.3 の `@c @implementation`。1.14.0 は 26.6 で組んだ）、`DEVELOPER_DIR` で選ぶ。組んだ framework を使うアプリはマニュアルを見る（26.3 以降、C だけなら Xcode 26 のどれでも） |
-| `scripts/build_ios_library_xcframework.sh` の頭の例 | 古い版（1.2.0、1.3.0、`dist/1.6.0` など）を 2.0.0 と `dist/1.14.0/ios` に。`--library-version` の無い例は止まるので付けた。Xcode 26.4 以降が要ることを書いた（コメントだけ） |
+| `scripts/ios/build_ios_library_xcframework.sh` の頭の例 | 古い版（1.2.0、1.3.0、`dist/1.6.0` など）を 2.0.0 と `dist/1.14.0/ios` に。`--library-version` の無い例は止まるので付けた。Xcode 26.4 以降が要ることを書いた（コメントだけ） |
 | `agent-rules/workflows/release/workflow.md` | チェックリストに `check_ios_dist.py` と `check_android_dist.py`（どちらも FAIL 0）を足した |
 | `agent-rules/workflows/design-sample-app/workflow.md` | iOS の通知の初期化を 2.0.0 の形（起動の中の `installDelegate()`、`responses`・`settingsRequests` の listener）に。`setup()` と古い受け口は互換の確かめだけ |
 | `agent-rules/workflows/write-manual/workflow.md` | API が機能をまたいで変わる版では、`artifact/topics/<課題>/` の設計と結果も材料にし、後の記録を優先する |
@@ -87,5 +87,5 @@
 
 - 今の状態: この記録の 3 章と README の状態の行
 - 決定の一覧: README 8.1（D-1〜D-22）、第 1 部（P1-n）、Swift の API の設計書（S-P n）、第 2 部（P2-n）、段階 2 の作業の記録 17 章
-- テストの流し方: `scripts/test_ios.sh`（`--baseline`、`--feature`、`--capi`、`--capi-ui`、実機は `--dry-run` と `--approved`）、`agent-rules/device-testing.md`
+- テストの流し方: `scripts/ios/test_ios.sh`（`--baseline`、`--feature`、`--capi`、`--capi-ui`、実機は `--dry-run` と `--approved`）、`agent-rules/device-testing.md`
 - 次の課題の候補: macOS の C ABI（README 8.4）、3 章の未決の項目

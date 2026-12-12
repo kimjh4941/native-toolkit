@@ -5,7 +5,7 @@
 - トピック名: android-c-abi（Kotlin の API の補完）
 - 判定: **合格**（A 1 件、B 1 件を直して止めた）
 - レビュアー: Codex 1 者（第 7 版で直した所だけ）
-- 機械照合: `python3 scripts/check_design_consistency.py` → FAIL 0
+- 機械照合: `python3 scripts/common/check_design_consistency.py` → FAIL 0
 
 ## 第 7 版で変えたこと（利用者の決定。2026-10-04）
 

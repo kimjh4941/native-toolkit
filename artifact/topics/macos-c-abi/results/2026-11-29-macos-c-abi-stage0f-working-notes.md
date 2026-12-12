@@ -192,7 +192,7 @@ Codex の v2 は、loader がゲートを「開」と読んでから `onPaste` �
 
 ## 11. VM の比べ（2026-11-29 夕方。基準は取り直していない）
 
-全件を 15 と 26 の VM で 1 回ずつ流し、0d の基準（15: `scripts/test_mac.baseline.vm-15.8.3.json`、26: `scripts/test_mac.baseline.vm26-26.6.2.json`）と比べた（`--where vm` / `--where vm26`、`--baseline` なし）。
+全件を 15 と 26 の VM で 1 回ずつ流し、0d の基準（15: `scripts/mac/baselines/test_mac.baseline.vm-15.8.3.json`、26: `scripts/mac/baselines/test_mac.baseline.vm26-26.6.2.json`）と比べた（`--where vm` / `--where vm26`、`--baseline` なし）。
 
 | VM | 流した木 | 件数 | 落ちた | changed | added | removed |
 |---|---|---|---|---|---|---|

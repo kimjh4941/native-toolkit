@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-12-05
-- 対象: `scripts/mac_unit_audit.json`（U-29）の取り直し。木が変わったのは `85444b6d`（`MacLibrary` の公開の doc のコメントと DocC の表紙だけ）と `71b844c5`（Clipboard のコールバックの形で completion が nil でも操作する直し、通知の ID の検査を `\A…\z` に、`ClipboardNilCompletionTests` を足し、show と schedule の ID の parameterized の試験を足した）
+- 対象: `scripts/mac/mac_unit_audit.json`（U-29）の取り直し。木が変わったのは `85444b6d`（`MacLibrary` の公開の doc のコメントと DocC の表紙だけ）と `71b844c5`（Clipboard のコールバックの形で completion が nil でも操作する直し、通知の ID の検査を `\A…\z` に、`ClipboardNilCompletionTests` を足し、show と schedule の ID の parameterized の試験を足した）
 - トピック名: macos-c-abi（段階 4 の単体テストの監査）
 - 判定: **v1 で区分 A・B・C とも 0 → 決定**。表の `review` に Codex の値を書いた
 - 別モデルによる独立レビュー: Codex（モデルは Codex の申告で GPT-6。読むだけ。HEAD `a3a5a1b9`）

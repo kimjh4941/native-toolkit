@@ -66,7 +66,7 @@
 
 2.0.0 は「2c（`unity-native-plugin` の移行）の成功」がリリースの条件（README の D-2 の段落と、利用者の決定）。
 
-`dist/1.13.0/` は、2c で `unity-native-plugin` が試せるように先に作った（2026-10-10、利用者の指摘）。Android は `scripts/build_android_library_aar.sh -m android_library -m android_library_capi -v 2.0.0 -r 1.13.0 --m2`、ほかの OS は `dist/1.12.0/` から写した（マニュアルのワークフロー）。`check_android_dist.py 1.13.0` が通り、`verify_manual.sh 1.13.0` の成果物の名前も OK になった（止まる失敗は既知の画像の 30 件だけ）。`android/gradle.properties` の `libraryVersion` も 2.0.0 にした。
+`dist/1.13.0/` は、2c で `unity-native-plugin` が試せるように先に作った（2026-10-10、利用者の指摘）。Android は `scripts/android/build_android_library_aar.sh -m android_library -m android_library_capi -v 2.0.0 -r 1.13.0 --m2`、ほかの OS は `dist/1.12.0/` から写した（マニュアルのワークフロー）。`check_android_dist.py 1.13.0` が通り、`verify_manual.sh 1.13.0` の成果物の名前も OK になった（止まる失敗は既知の画像の 30 件だけ）。`android/gradle.properties` の `libraryVersion` も 2.0.0 にした。
 
 2c の後に次を行う。
 

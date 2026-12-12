@@ -42,7 +42,7 @@
 - §12.4 は total 15 endpoint に対して「資源を生成しない16 endpoint」と記載し、受領 terminal、`sourcePath`、receive `onEvent` を BT-09 / BT-15 / BT-16 / BT-19 に残す（同:1623-1638）。createPasteboard だけが callback 必須なので、NULL許容 operation endpoint は14件である。
 - T-16a は JSON実体を16型とし、File Promise staging / `sourcePath` をレビュー条件に残す（同:1693）。§14.1 の DV-04 / DV-05も File Promise lifecycle / timeout の要検証項目である（同:1739-1740）。
 - §15 は「File Promise完了条件25件を本リストから削除した」と宣言する一方、`OP-16 async throws` を実装済みDoDとして残し、削除済み範囲の IT-21〜53 / CT-17 を全通過とする（同:1795-1809）。設計を実装完了判定や後続サンプル設計へ使えない状態である。
-- 新しい `superseded counts removed` は current state を実装から導出せず、過去に見つかった8個の文字列だけを deny-list にしている（`scripts/check_design_consistency.py:56-64,297-313`）。そのため `16 endpoint`、`実体 16 JSON 型`、`全 25 ケース`、File Promise の意味を別名で書いたテスト行をすべて見逃し、25 / 25が false green になっている。
+- 新しい `superseded counts removed` は current state を実装から導出せず、過去に見つかった8個の文字列だけを deny-list にしている（`scripts/common/check_design_consistency.py:56-64,297-313`）。そのため `16 endpoint`、`実体 16 JSON 型`、`全 25 ケース`、File Promise の意味を別名で書いたテスト行をすべて見逃し、25 / 25が false green になっている。
 
 **修正方針**
 
@@ -79,7 +79,7 @@
 - エラーコード／メッセージ対応表との整合: ○
 - JSON wire format 17型: ○
 - 公開 OP 16 / Bridge endpoint 15 / UseCase 14 / Port 3: ○
-- `scripts/check_design_consistency.py`: 25 / 25成功。ただしH-3を検出できず、合格判定として不十分
+- `scripts/common/check_design_consistency.py`: 25 / 25成功。ただしH-3を検出できず、合格判定として不十分
 
 ## プロジェクトルール適合チェック
 

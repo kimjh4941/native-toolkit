@@ -238,7 +238,7 @@ ntk_notification_error NTK_CALL ntk_notification_install(void);
 | P1-4 | main への積み方 | A: C ABI の受け口は **`DispatchQueue.main.async`** だけで積み、ブロックの中で `MainActor.assumeIsolated` を使って `IosLibrary` の main actor の API を呼ぶ / B: `Task { @MainActor in }` で積む | **A（決定）** | 状態機械（5.7）は「挿入の後に外す」が積んだ順に動くことを前提にする。main キューが FIFO であることは GCD の文書にあるが、`Task` の開始の順は文書に無い。1a の雛形もこの形で、Swift 6 の complete で警告 0 件（1a 入口 2.2） |
 | P1-5 | 出力引数を書く時期 | A: **契約は Android と同じ**（出力が利用者に見える前に完了が来うる。対応付けは `user_data`）。**実装は積む前に書く**が、利用者に約束しない / B: 契約も「積む前に書く」にする / C: 実装も受け付けの後に書く | **A（決定）** | iOS では `dispatch_async` が失敗しないので、積む前に書くのがいちばん単純。B の強い約束に利用者が頼ると、2c の同じ C# のコードが Android では壊れる。約束は OS をまたいで同じにする |
 | P1-6 | `NOT_INITIALIZED`（共通の番号の 2）を iOS で返す場面（D-4 が第 1 部に任せたもの） | A: **通知のイベントの受け手の登録と、起動のきっかけの通知の取得だけ**が、**proxy がこのプロセスで一度も入っていない（C の口か Swift の口かを問わない）**ときに返す。印は `IosLibrary` の `Atomic` で、読む口を足す（S-14）。ほかの機能は返さない（番号は欠番にせず残す）/ B: 登録を受け付け、ログだけ出す / C: どこでも返さない | **A（決定）** | B では、入れ忘れた利用者がイベントの来ない理由を知れない（AP-8 の「黙って変えない」）。入れる関数はネイティブのコードが起動の中で呼び、受け手の登録は C# や Dart が起動の後に行うので、普通の順では起きない。表示・予約などは delegate が無くても動くので拒まない。入口の検査（引数）を先に、この確かめを後に行う（Android 第 2 部 11 章） |
-| P1-7 | 入れる関数を main 以外から呼んだときのエラーの名前と番号、機能のエラーの番号の付け方（1a-9。**v4 で番号の表の置き場所を決めた**。R3-13） | A: **名前は `NTK_NOTIFICATION_ERROR_WRONG_THREAD`、番号は 16**。**機能ごとに、OS をまたいだ 1 つの番号の表（名前 → 番号）を `scripts/c_abi_error_numbers.json` に持つ。同じ名前は同じ番号、ある OS が使った番号を別の OS が別の名前に使わない、ある OS に無い名前の番号はその OS では欠番**。2a の照合（`check_c_abi_contract_ios.py` と `_android.py`）が、各 OS のヘッダーとこの表を照らし、どちらかの OS のヘッダーかこの表を変えたら両方を流す。**Windows は対象外**（C++ の `enum class` の順を写した別の番号。Clipboard の `WRONG_THREAD = 14` など。AP-12）/ B: 名前は `NOT_MAIN_THREAD`、番号は 6（共通の名前の値がすべて Android と番号違いになる）/ C: 番号は第 2 部で決める | **A（決定）** | Windows の Clipboard に同じ意味の `WRONG_THREAD` があり、同じ意味には同じ名前を付ける（README 3.3）。Android の Notification は 6〜8 が `CANCELED`・`CANCELED_BY_SYSTEM`・`NOT_FOREGROUND` で、B ではすべて番号違いになる。表を 1 つのファイルにして照合で強制すれば、OS ごとに宣言する C# のバインディング（RP-5）でも同じ名前が同じ番号であることを機械で守れる |
+| P1-7 | 入れる関数を main 以外から呼んだときのエラーの名前と番号、機能のエラーの番号の付け方（1a-9。**v4 で番号の表の置き場所を決めた**。R3-13） | A: **名前は `NTK_NOTIFICATION_ERROR_WRONG_THREAD`、番号は 16**。**機能ごとに、OS をまたいだ 1 つの番号の表（名前 → 番号）を `scripts/common/c_abi_error_numbers.json` に持つ。同じ名前は同じ番号、ある OS が使った番号を別の OS が別の名前に使わない、ある OS に無い名前の番号はその OS では欠番**。2a の照合（`check_c_abi_contract_ios.py` と `_android.py`）が、各 OS のヘッダーとこの表を照らし、どちらかの OS のヘッダーかこの表を変えたら両方を流す。**Windows は対象外**（C++ の `enum class` の順を写した別の番号。Clipboard の `WRONG_THREAD = 14` など。AP-12）/ B: 名前は `NOT_MAIN_THREAD`、番号は 6（共通の名前の値がすべて Android と番号違いになる）/ C: 番号は第 2 部で決める | **A（決定）** | Windows の Clipboard に同じ意味の `WRONG_THREAD` があり、同じ意味には同じ名前を付ける（README 3.3）。Android の Notification は 6〜8 が `CANCELED`・`CANCELED_BY_SYSTEM`・`NOT_FOREGROUND` で、B ではすべて番号違いになる。表を 1 つのファイルにして照合で強制すれば、OS ごとに宣言する C# のバインディング（RP-5）でも同じ名前が同じ番号であることを機械で守れる |
 | P1-8 | 入れる関数の形と、外す関数 | A: **引数なし**（`ntk_notification_install(void)`）。外す関数は作らない / B: `struct_size` 付きの選択肢（前面の表示の選択肢など）を取る / C: A に加えて `ntk_notification_uninstall` を作る | **A（決定）** | 起動の処理から呼ぶ所で選ぶものが無い。前面の表示の選択肢は、今の `foregroundPresentationOptions` と同じく別の関数で後から変えられる（第 2 部）。関数は後から足せる。外すと、ホストの delegate を戻すか、前の delegate が既に無いか、で状態が増え、Unity の通知パッケージとの奪い合いも増える |
 | P1-9 | ライブラリの通知の印（D-7 の「userInfo の印」） | A: **userInfo のキー `com.jonghyunkim.nativetoolkit`、値は整数 `1`（印の形の版）**。ライブラリが作るすべての要求（表示・予約・更新）に付ける。**利用者の userInfo にこのキーがあれば `INVALID_PARAMETER`**。イベント・予約の一覧・表示中の一覧で利用者に返す userInfo からは外す / B: 利用者のキーと重なったら上書きする / C: identifier の接頭辞で見分ける | **A（決定）** | 1a の雛形のキーと同じ（1a delegate 1 章）。値は plist の型でなければ保存されないので整数にする。重なりを上書きすると利用者の値が黙って変わる（AP-8）。外して返せば、利用者から見た userInfo は入れたとおりになる。C は利用者が identifier を決める API（`content.id`）とぶつかる |
 | P1-10 | `openSettingsFor`（アプリの中の通知の設定の画面を開くよう求められた）を、ライブラリが受けるとき（**D-5 の決め直し**） | A: **イベントとして受け手に渡す**（通知のイベントの種類を 1 つ足す）/ B: 1.x と同じく設定の App を開く / C: 何もしない | **A（決定）** | これは「設定の App の中のリンクから、アプリの中の設定の画面を開いてほしい」という知らせで、1.x のように設定の App を開き直すのは意味が逆（1a delegate 3.4）。開く画面はアプリが持つので、アプリに知らせるしかない。1.x の動きは意味が逆なので、破壊的変更の 2.0.0 で直す。`notification` が `nil` のときは「ライブラリの通知でない」として扱う（5.12.3） |
@@ -453,7 +453,7 @@ public func ntk_clipboard_read_text(_ callback: ntk_clipboard_text_fn?, _ userDa
 | module map の `header` の並び = `include/NativeToolkitC/*.h` | ヘッダーを足して module map を忘れた |
 | `Headers/` に `-Swift.h` が無く、`Modules/` に `.swiftmodule` / `.swiftinterface` が無い | `SWIFT_INSTALL_MODULE` を戻した（README 7.3） |
 | `Common.h` の OS 間の照合（5.2） | 宣言を 1 つ変えた |
-| 機能のエラーの名前と番号 = `scripts/c_abi_error_numbers.json` の表（P1-7）。iOS と Android の両方のヘッダーで、両方向に | 片方の OS で番号を別の名前に使った、同じ名前を別の番号にした |
+| 機能のエラーの名前と番号 = `scripts/common/c_abi_error_numbers.json` の表（P1-7）。iOS と Android の両方のヘッダーで、両方向に | 片方の OS で番号を別の名前に使った、同じ名前を別の番号にした |
 
 照合の自己テストで、規則を 1 つずつ壊すと落ちることを確かめる（知見 2.2・4 章）。H と E はソースだけで比べられるので、ビルドの前にも流せる。S はビルドの後に流す。
 
@@ -581,7 +581,7 @@ iOS で新しく足す値: **`NTK_NOTIFICATION_ERROR_WRONG_THREAD = 16`**（入�
 | システムコードは 0 | `ntk_last_system_code()` は常に 0、完了の `system_code` も 0。`NSError` の code はログに出す | D-13、1a-3 |
 | 入口と完了の分け方 | `IosLibrary` を呼ばずに入口で決まる検査は、非同期の関数でも戻り値。受け付けた後に分かる失敗は完了の引数。同じ値が両方から来うる | AP-19 |
 | 検査の並び | 入口では、引数の検査（`NULL`、UTF-8、長さ、`struct_size`、範囲、予約したキー）を先に、`NOT_INITIALIZED` の確かめを後に行う | Android 第 2 部 11 章 |
-| 番号 | 6 以降を機能ごとに置く。欠番は詰めない。出した番号は変えない。同じ意味の値には Android と同じ名前を付ける（`CANCELED`、`CANCELED_BY_SYSTEM`、`NOT_FOREGROUND`、`PERMISSION_DENIED` など）。**機能ごとに OS をまたいだ 1 つの番号の表（`scripts/c_abi_error_numbers.json`）を持ち、同じ名前は同じ番号、ある OS が使った番号を別の OS が別の名前に使わない。無い名前の番号は欠番。2a が両方の OS のヘッダーと照らす。Windows は対象外**（P1-7）。同じ OS の中でも、同じ名前の番号は機能ごとに違いうる（Android の `NOT_FOREGROUND` は Share で 6、Dialog で 8） | AP-12、E-10、Android 第 2 部 RP-5 |
+| 番号 | 6 以降を機能ごとに置く。欠番は詰めない。出した番号は変えない。同じ意味の値には Android と同じ名前を付ける（`CANCELED`、`CANCELED_BY_SYSTEM`、`NOT_FOREGROUND`、`PERMISSION_DENIED` など）。**機能ごとに OS をまたいだ 1 つの番号の表（`scripts/common/c_abi_error_numbers.json`）を持ち、同じ名前は同じ番号、ある OS が使った番号を別の OS が別の名前に使わない。無い名前の番号は欠番。2a が両方の OS のヘッダーと照らす。Windows は対象外**（P1-7）。同じ OS の中でも、同じ名前の番号は機能ごとに違いうる（Android の `NOT_FOREGROUND` は Share で 6、Dialog で 8） | AP-12、E-10、Android 第 2 部 RP-5 |
 | 前面 | 前面が要る操作の「前面でない」は、呼び出しスレッドでは判定せず、main で判定して必ず完了で返す | AC-15。前面は main の上で変わる |
 
 ### 5.11 例外（D-10、P1-16）
@@ -840,7 +840,7 @@ Unity の通知パッケージ（`com.unity.mobile.notifications`）も `kUnityW
 | シミュレーター iPhone 17 / iOS 26.2 | `IosLibraryCApiTests` を通常・ASan・TSan の 3 通り（ASan と TSan は同時に使えないので別に） | 1a で雛形の 10 件が 3 通りとも通った。TSan は実際に報告し、テストのホストを止める（1a 入口 5.4） |
 | シミュレーター iPad Pro 11-inch (M4) / iOS 18.3 | 同上と、アクションシートと Share の UI テスト | popover の例外が出る唯一の環境（1a 入口 5.1） |
 | シミュレーター x86_64（iOS 18.3、Rosetta） | 組めること、公開シンボル、smoke | README 7.4 |
-| 実機 iPhone XS / iOS 18.7.2 | `IosLibraryCApiTests` の ASan と smoke を、2b の DoD の区切りでだけ。**流す前に毎回利用者の許可を得る** | 2026-11-07 の回 3 で、ASan の 474 件と smoke の 16 段が通った（段階 2 の作業の記録 17.8）。以下は書いた時点の記述: 未実施（`agent-rules/device-testing.md`）。流す経路は `scripts/test_ios.sh --capi-device`（`--dry-run` の許可の一覧と 1 回限りの `--approved`。段階 2 の作業の記録 17 章の回 0。推奨案。持ち主の確認待ち） |
+| 実機 iPhone XS / iOS 18.7.2 | `IosLibraryCApiTests` の ASan と smoke を、2b の DoD の区切りでだけ。**流す前に毎回利用者の許可を得る** | 2026-11-07 の回 3 で、ASan の 474 件と smoke の 16 段が通った（段階 2 の作業の記録 17.8）。以下は書いた時点の記述: 未実施（`agent-rules/device-testing.md`）。流す経路は `scripts/ios/test_ios.sh --capi-device`（`--dry-run` の許可の一覧と 1 回限りの `--approved`。段階 2 の作業の記録 17 章の回 0。推奨案。持ち主の確認待ち） |
 | 実機の TSan | 端末では試さない。Xcode の文書で対応を確かめて記録する | 確かめた: 実機の TSan は対応していない（`results/2026-10-31-ios-c-abi-unity-handoff-1-results.md` の U-10） |
 
 - framework もテストと同じプロジェクトでソースから組むので、サニタイザーは capi の中も計測する（1a 入口 5.4）。`IosLibrary` も同じワークスペースで組めば計測される
@@ -882,7 +882,7 @@ Unity の通知パッケージ（`com.unity.mobile.notifications`）も `kUnityW
 - `out_request_id` に `NULL` を渡してよいか（1a の雛形は `NULL` を許した）、0 で埋めた構造体のときの Dialog の既定の文言（今のライブラリの既定。README 4 章）、Clipboard の監視を `add` / `remove` の登録の形にするか（今のブリッジは開始と停止）（R-34）
 - 今のブリッジの `clipboardCancelLoads`（読み込みの一括の取り消し）を、P1-24 の要求ごとの取り消しに置き換えたことを対応表に書く（Unity の包みが一括を保つ。R-33）
 - P1-24 の取り消しの関数の名前（Dialog は Android の `ntk_dialog_cancel`）と、Clipboard の読み込みの取り消しの名前
-- `scripts/c_abi_error_numbers.json` の機能ごとの番号の表（P1-7）の中身: 同じ名前は Android と同じ番号、iOS だけの値は Android のその機能の最後の番号の次から、Android だけの番号は iOS で欠番。Clipboard の `CANCELED`、Share の `CANCELED_BY_SYSTEM` と表示の失敗など、Android に無い値の名前と番号（R4-6）
+- `scripts/common/c_abi_error_numbers.json` の機能ごとの番号の表（P1-7）の中身: 同じ名前は Android と同じ番号、iOS だけの値は Android のその機能の最後の番号の次から、Android だけの番号は iOS で欠番。Clipboard の `CANCELED`、Share の `CANCELED_BY_SYSTEM` と表示の失敗など、Android に無い値の名前と番号（R4-6）
 - 付録 A の全宣言
 
 ## 9. 後に続く文書に任せる条件

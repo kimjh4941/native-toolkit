@@ -2,7 +2,7 @@
 
 - 記録日: 2026-09-19
 - 分類: 横断課題（アーキテクチャ）。機能追加ではない
-- 対象: `windows/WindowsLibrary`、`windows/UnityWindowsPlugin`（`windows/WindowsLibraryCApi` に置き換える）、`windows/WindowsLibraryTest`、`windows/WindowsLibraryExample`、`scripts/build_windows_library_dll.ps1`、NuGet パッケージ `NativeToolkit`
+- 対象: `windows/WindowsLibrary`、`windows/UnityWindowsPlugin`（`windows/WindowsLibraryCApi` に置き換える）、`windows/WindowsLibraryTest`、`windows/WindowsLibraryExample`、`scripts/windows/build_windows_library_dll.ps1`、NuGet パッケージ `NativeToolkit`
 - チケット: 未採番
 - 関連: `artifact/topics/migration/README.md` の `windows-toolchain-migration`（重複あり。未決事項 D-1）
 
@@ -55,7 +55,7 @@ Dialog は Win32 の common dialog、Clipboard は Win32 + WinRT、Notification 
 
 ### 1.6 NuGet パッケージに Clipboard のヘッダーが入っていない
 
-`scripts/build_windows_library_dll.ps1` の `Headers` に書かれているのは `common.h`、`WindowsDialogManager.h`、`WindowsNotificationManager.h` の 3 つだけで、`WindowsClipboardManager.h` が無い。そのため NuGet 経由では Clipboard を使えない。
+`scripts/windows/build_windows_library_dll.ps1` の `Headers` に書かれているのは `common.h`、`WindowsDialogManager.h`、`WindowsNotificationManager.h` の 3 つだけで、`WindowsClipboardManager.h` が無い。そのため NuGet 経由では Clipboard を使えない。
 
 ### 1.7 構成によって C++ 標準が違う
 
@@ -164,7 +164,7 @@ C ABI でのデータの受け渡し形式は D-6 〜 D-10 で決める。どの
 | 0a | スパイク: FlaUI でトーストとバッジを扱えるかを確かめ、computer use で補う項目を確定する（7.2）。**完了** | 無し | `feature/NTKIT-16` | - |
 | 0b | `DialogPage.xaml` と `NotificationPage.xaml` に AutomationId を付ける（見た目も動作も変えない。例外として、Notification 画面に 5 秒後に予約するボタンを 1 つ足す）。**完了** | 無し | `feature/NTKIT-16` | - |
 | 0c | Dialog と Notification の UI テストを追加する。FlaUI で扱えない項目は computer use の確認手順書にする。**完了** | 無し | `feature/NTKIT-16` | - |
-| 0d | `scripts/test_windows.ps1` を作る。**今のコードで全件通ることを確かめ、結果を記録する**。**完了** | 無し | `feature/NTKIT-16` | - |
+| 0d | `scripts/windows/test_windows.ps1` を作る。**今のコードで全件通ることを確かめ、結果を記録する**。**完了** | 無し | `feature/NTKIT-16` | - |
 | 1 | `WindowsLibrary` と `WindowsLibraryTest` から MFC / COM の雛形を消し、C++ 標準をそろえる。**完了**（C++20） | 無し | `feature/NTKIT-16` | - |
 | 2 | ディレクトリを `src/<Feature>/{Application,Data,Domain}` に分ける。**完了**（ファイルの移動だけ。層が混ざったファイルは機能の直下に置き、段階 3 で分ける） | 無し | `feature/NTKIT-16` | - |
 | 3 | C++ API を `include/NativeToolkit/` に作り、中身を C++ の形に書き直す。**成果物を `WindowsLibraryCore`（静的ライブラリ）と `WindowsLibrary`（C ABI の DLL）に分け**、C ABI をコアの上に載せ替える。C ABI の 52 関数とその動作は変えない。**完了**（`results/2026-09-21-windows-architecture-stage3-bridge-result.md`） | ライブラリに C++ API が増える。配布物の構成が変わる | `feature/NTKIT-16` | - |
@@ -262,7 +262,7 @@ artifact/topics/windows-architecture/
 
 パッケージ化しないアプリの通知は、このリポジトリのサンプル（MSIX）と UI テストでは通らない経路なので、2 つの活性化の不具合は素の Win32 の試験プログラムで確かめた。そのソースは `results/probes/` に置いた。
 
-`dist/1.12.0/windows` が今のソースから作られたかは、`scripts/check_windows_dist.py` で確かめられる（リリースの手順に組み込み済み）。
+`dist/1.12.0/windows` が今のソースから作られたかは、`scripts/windows/check_windows_dist.py` で確かめられる（リリースの手順に組み込み済み）。
 
 ### 5.3 残っている作業（2026-10-03 時点）
 
@@ -307,9 +307,9 @@ artifact/topics/windows-architecture/
 | `WindowsLibraryTest.vcxproj` | `UseOfMfc: Dynamic` | 1 |
 | `WindowsLibrary.vcxproj.filters` | フォルダ定義をすべて書き直す | 2 |
 | `WindowsLibraryExample` | 3 画面が `WindowsClipboardManager.h` などを直接 include している | 4 |
-| `scripts/build_windows_library_dll.ps1` | `Project` / `Def` / `Rc` / `Headers` のパス | 2・3・5 |
+| `scripts/windows/build_windows_library_dll.ps1` | `Project` / `Def` / `Rc` / `Headers` のパス | 2・3・5 |
 | `windows/WindowsLibrary/docs/` | リポジトリに入っている Doxygen の生成物（html / latex） | 2・3・6 |
-| `UnityWindowsPlugin` という名前の参照 | `README.md` / `README.ja.md` / `README.ko.md`、`agent-rules/coding-rules/windows.md`、`scripts/build_windows_library_dll.ps1`、`scripts/check_design_consistency.py`、`WindowsLibraryExample.sln`（リポジトリ内で 15 ファイル・91 か所） | 5 |
+| `UnityWindowsPlugin` という名前の参照 | `README.md` / `README.ja.md` / `README.ko.md`、`agent-rules/coding-rules/windows.md`、`scripts/windows/build_windows_library_dll.ps1`、`scripts/common/check_design_consistency.py`、`WindowsLibraryExample.sln`（リポジトリ内で 15 ファイル・91 か所） | 5 |
 
 ## 7. 検証方法
 
@@ -317,8 +317,8 @@ artifact/topics/windows-architecture/
 
 | 層 | 手段 | 守るもの | 実行 |
 |---|---|---|---|
-| ユニットテスト | `WindowsLibraryTest`（CppUnitTest） | ライブラリ内部の動作 | `scripts/test_windows.ps1` |
-| UI テスト | `WindowsLibraryExampleUITest`（MSTest + FlaUI） | サンプルアプリから見た動作 | `scripts/test_windows.ps1` |
+| ユニットテスト | `WindowsLibraryTest`（CppUnitTest） | ライブラリ内部の動作 | `scripts/windows/test_windows.ps1` |
+| UI テスト | `WindowsLibraryExampleUITest`（MSTest + FlaUI） | サンプルアプリから見た動作 | `scripts/windows/test_windows.ps1` |
 | 画面の確認 | computer use | FlaUI で扱えない項目だけ | Claude のデスクトップアプリから確認手順書を実行する |
 
 ### 7.1 UI テストを回帰テストの基準にする理由
@@ -373,7 +373,7 @@ computer use は画面を AI が解釈して操作するので、FlaUI と違っ
 ### 7.4 実行環境
 
 - UI テストと computer use は、画面を操作できる環境で、サンプルを MSIX で配置してから実行する。CI には入れない
-- `scripts/test_windows.ps1` の中身: `WindowsLibrary` と `WindowsLibraryTest` をビルドして `vstest.console.exe` で CppUnitTest を実行し（`agent-rules/workflows/implement-feature/workflow.md` の Windows の手順と同じ）、続けて `WindowsLibraryExampleUITest` を実行する
+- `scripts/windows/test_windows.ps1` の中身: `WindowsLibrary` と `WindowsLibraryTest` をビルドして `vstest.console.exe` で CppUnitTest を実行し（`agent-rules/workflows/implement-feature/workflow.md` の Windows の手順と同じ）、続けて `WindowsLibraryExampleUITest` を実行する
 
 ## 8. 未決事項
 
@@ -445,7 +445,7 @@ ntk_clipboard_history_free(h);
 - [x] UI テストと C++ API の設計書を書いた（C ABI の設計書は段階 5 の前に書く）
 - [x] C++ API の設計書が別のモデルのレビューを通っている（`reviews/` に 2 ラウンド分を記録。C ABI の設計書は段階 5）
 - [x] Clipboard / Notification / Dialog のすべてに UI テストがある（`results/2026-09-19-windows-architecture-stage0c-result.md`）
-- [x] 段階 0d で、今のコードで全件通ることを確かめ、結果を記録する（`results/2026-09-19-windows-architecture-stage0d-result.md`、`scripts/test_windows.baseline.json`）
+- [x] 段階 0d で、今のコードで全件通ることを確かめ、結果を記録する（`results/2026-09-19-windows-architecture-stage0d-result.md`、`scripts/windows/baselines/test_windows.baseline.json`）
 - [ ] 段階 1 〜 6 を終え、段階ごとに 3 つの層（ユニットテスト、UI テスト、computer use）の結果が記録と変わらないことを確認する
 - [x] `WindowsLibrary` に MFC / COM への依存が無い（`results/2026-09-19-windows-architecture-stage1-result.md`）
 - [x] `WindowsLibrary` の公開ヘッダーに C ABI（`extern "C"`）が無い（段階 5 T-12）

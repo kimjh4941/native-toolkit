@@ -7,7 +7,7 @@
 - 対象版: v1（初版。700 行）
 - 判定: **要修正**（実装へ進まず改版する）
 - 別モデルによる独立レビュー: 実施済み（Claude のサブエージェントと Codex の 2 者で並行）
-- 機械照合: `python scripts/check_design_consistency.py` → 12 OK / 0 FAIL / 14 SKIP
+- 機械照合: `python scripts/common/check_design_consistency.py` → 12 OK / 0 FAIL / 14 SKIP
 
 ---
 

@@ -62,8 +62,8 @@
 
 - 実行コマンド:
   - `JAVA_HOME='/Applications/Android Studio Flamingo.app/Contents/jbr/Contents/Home' ./gradlew :android_library:testDebugUnitTest :android_library:assembleDebugAndroidTest :app:assembleDebug -PlibraryVersion=1.2.0`
-  - `./scripts/build_android_library_aar.sh -b release -m android_library -v 1.2.0 -o /tmp/android-native-toolkit-verify.aar`
-  - `./scripts/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.2.0 -o /tmp/unity-android-native-toolkit-verify.aar`
+  - `./scripts/android/build_android_library_aar.sh -b release -m android_library -v 1.2.0 -o /tmp/android-native-toolkit-verify.aar`
+  - `./scripts/android/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.2.0 -o /tmp/unity-android-native-toolkit-verify.aar`
 - 結果: SUCCESS
 - 補足ログ（必要箇所のみ）:
   - `:android_library:testDebugUnitTest` succeeded
@@ -93,7 +93,7 @@
 | Direct Share 異常系 | `android/android_library/src/test/java/android/library/share/data/ShareRepositoryImplTest.kt` | `registerDirectShareTarget_publisherThrows_convertsToDomainError` | ○ | 既存 unit test 継続成功 |
 | FileProvider 登録/共有パス | `android/android_library/src/androidTest/java/android/library/ExampleInstrumentedTest.kt` | `shareFileProvider_*`, `shareFile_*` | △ | `assembleDebugAndroidTest` でコンパイル成功、実機実行は未実施 |
 | サンプル app 統合 | `android/AndroidLibraryExample/app` | debug assemble | ○ | Manifest merge を含めて build 成功 |
-| 配布成果物 | `scripts/build_android_library_aar.sh` | `android_library` / `unity_android_plugin` release AAR 生成 | ○ | `/tmp` への出力成功 |
+| 配布成果物 | `scripts/android/build_android_library_aar.sh` | `android_library` / `unity_android_plugin` release AAR 生成 | ○ | `/tmp` への出力成功 |
 
 ### 5.2 未実施ケース詳細
 

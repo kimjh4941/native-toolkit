@@ -22,10 +22,10 @@
 ### 2.1 `UnityIosPlugin` をワークスペースから外した（D-22）
 
 - `ios/IosWorkspace.xcworkspace/contents.xcworkspacedata` から `UnityIosPlugin.xcodeproj` の `FileRef` を消した。`xcodebuild -list` の scheme は `IosLibrary` と `IosLibraryExample` の 2 つになった。ソース（`ios/UnityIosPlugin/`）は残した（段階 3 で消す）
-- `scripts/test_ios.sh` と `scripts/ios_ui_runner.py` は、もともと `UnityIosPlugin` を参照していない（`IosLibraryExample` と `IosLibrary` の scheme だけを使い、0d の実行の DerivedData にも `UnityIosPlugin.framework` は無い）。変える所は無かった
-- `scripts/build_ios_library_xcframework.sh` と `ios/generate_docc.sh` は、ワークスペースではなく `-project` で組む（`UnityIosPlugin` には `FRAMEWORK_SEARCH_PATHS` で `IosLibrary` の archive を渡す）。ワークスペースから外しても影響しない。スクリプトは変えていない（リリースの動作を黙って変えない）
+- `scripts/ios/test_ios.sh` と `scripts/ios/ios_ui_runner.py` は、もともと `UnityIosPlugin` を参照していない（`IosLibraryExample` と `IosLibrary` の scheme だけを使い、0d の実行の DerivedData にも `UnityIosPlugin.framework` は無い）。変える所は無かった
+- `scripts/ios/build_ios_library_xcframework.sh` と `ios/generate_docc.sh` は、ワークスペースではなく `-project` で組む（`UnityIosPlugin` には `FRAMEWORK_SEARCH_PATHS` で `IosLibrary` の archive を渡す）。ワークスペースから外しても影響しない。スクリプトは変えていない（リリースの動作を黙って変えない）
 - 第 2 部の後に、スクリプトの `UnityIosPlugin` の組み方（Release・`generic/platform=iOS Simulator`・`BUILD_LIBRARY_FOR_DISTRIBUTION=YES`・`FRAMEWORK_SEARCH_PATHS` に `IosLibrary` の archive）を scratchpad で同じように流し、**`UnityIosPlugin` はまだ組める**ことを確かめた。警告が 1 件増えた（`UnityIosShareManager.swift:56` の「`@Sendable` を期待する所に non-Sendable の `handler` を渡す」）。`.m` の block は C の関数ポインタしか持たないので（`migration` の案 C の監査）、動作は変わらない。ブリッジには手を入れない（README 4 章）。0f で `IosLibrary` の公開 API がさらに変わると、`-m UnityIosPlugin` の組み立ては失敗しうる。1.x の直しはタグ `1.13.0` から行う（D-22）
-- 残るもの: `scripts/README.md`、`ios/generate_docc.sh`、`scripts/publish_docs.sh`、ビルドスクリプトの `UnityIosPlugin` の記述は段階 3 で消す（README 5 章）
+- 残るもの: `scripts/README.md`、`ios/generate_docc.sh`、`scripts/common/publish_docs.sh`、ビルドスクリプトの `UnityIosPlugin` の記述は段階 3 で消す（README 5 章）
 
 ### 2.2 テストのターゲットの最小 iOS を 18.0 にした
 
@@ -148,11 +148,11 @@
 | 確かめ | 結果 |
 |---|---|
 | `IosLibraryTests` 全件（`xcodebuild test -scheme IosLibrary`、`-parallel-testing-enabled NO`） | 189 件すべて成功（0d の基準 186 件 + 3.3 で足した 3 件）。Share は 27 件 |
-| `scripts/test_ios.sh --udid <上の UDID> --feature Share --skip-unit` | 22 件すべて成功（6 章） |
+| `scripts/ios/test_ios.sh --udid <上の UDID> --feature Share --skip-unit` | 22 件すべて成功（6 章） |
 | `IosLibraryExampleTests`（`-only-testing`。最小 iOS を変えたので） | 10 件すべて成功（0d の基準と同じ件数） |
 | 閉じた形のソースの規則（`ios_ui_runner.py check-sources`） | 通った |
 | 信頼する部分のハッシュ（`ios_ui_runner.py hashes`） | 0d の結果の 2.3 の表と全部同じ。UI テストのフォルダーは変えていない |
-| ランナーの自己テスト（`python3 -m unittest scripts/tests/test_ios_ui_runner.py`） | 132 件すべて成功 |
+| ランナーの自己テスト（`python3 -m unittest scripts/ios/tests/test_ios_ui_runner.py`） | 132 件すべて成功 |
 | `UnityIosPlugin` がまだ組めるか（2.1） | 組めた |
 
 ## 6. `test_ios.sh --feature Share`
@@ -164,7 +164,7 @@
 | 列挙 | 99 件が `Support/DeviceRequirements.json` と完全に一致 |
 | 選んだテスト | 22 件（`NavigationUITests` 2、`IdentifierInventoryUITests` 4、`ShareUITests` 16）。区分で除いたものは 0 |
 | 結果 | 22 件すべて成功 |
-| 基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）との比べ | changed=0、added=0、removed=0（この実行の外の 273 件は比べていない） |
+| 基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）との比べ | changed=0、added=0、removed=0（この実行の外の 273 件は比べていない） |
 
 UI テストのビルドは、プロジェクトの設定（complete）のまま組まれた。実行の後、シミュレーターは Shutdown に戻り、`xcodebuild`・Simulator・テストのプロセスは残っていない。
 
@@ -265,7 +265,7 @@ UI テストのフォルダー、`Support`、`ClipboardUITests` には触れて�
 |---|---|
 | `IosLibraryTests` 全件（`-parallel-testing-enabled NO`） | 200 件すべて成功（第 2 部の後の 189 件 + 8.6 で足した 11 件。引数付きのテストは 1 件と数える） |
 | `IosLibraryExampleTests`（`-only-testing`） | 10 件すべて成功 |
-| `scripts/test_ios.sh --udid <シミュレーター> --feature Notification --skip-unit` | 列挙 99 件が `Support/DeviceRequirements.json` と完全に一致。42 件を選び（`NotificationPermissionUITests` 2、`NavigationUITests` 2、`IdentifierInventoryUITests` 4、`NotificationUITests` 23、`NotificationEventUITests` 7、`NotificationColdStartUITests` 4。区分で除いたものは 0）、42 件すべて成功。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）と比べて changed=0、added=0、removed=0（この実行の外の 253 件は比べていない）。結果のフォルダーは `ios/IosLibraryExample/build/test_ios/20261024-235044-iPhone_17-26.2/`（git の外） |
+| `scripts/ios/test_ios.sh --udid <シミュレーター> --feature Notification --skip-unit` | 列挙 99 件が `Support/DeviceRequirements.json` と完全に一致。42 件を選び（`NotificationPermissionUITests` 2、`NavigationUITests` 2、`IdentifierInventoryUITests` 4、`NotificationUITests` 23、`NotificationEventUITests` 7、`NotificationColdStartUITests` 4。区分で除いたものは 0）、42 件すべて成功。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）と比べて changed=0、added=0、removed=0（この実行の外の 253 件は比べていない）。結果のフォルダーは `ios/IosLibraryExample/build/test_ios/20261024-235044-iPhone_17-26.2/`（git の外） |
 | 閉じた形のソースの規則（`ios_ui_runner.py check-sources`） | 通った |
 | 信頼する部分のハッシュ（`ios_ui_runner.py hashes`） | `TRUSTED_FILES` の 8 個と `FROZEN_CLIPBOARD_SHA256` がピンの値と全部同じ。UI テストのフォルダーと `scripts/` は HEAD から変えていない |
 | `UnityIosPlugin` がまだ組めるか（2.1 と同じ組み方） | 組めた。警告が 6 件増えた（`UnityIosNotificationManager.swift` の「`@Sendable` を期待する所に non-Sendable の `completion` を渡す」。Share の 1 件と同じ種類）。ブリッジには手を入れない（D-22） |
@@ -294,7 +294,7 @@ UI テストのフォルダー、`Support`、`ClipboardUITests` には触れて�
 | 警告の数（2 つの scheme を clean・whole-module で） | `IosLibrary` の Dialog の 63 件だけ。Notification・Share・Clipboard、テスト、サンプル、UI テストは 0 件 |
 | `IosLibraryTests` 全件 | 200 件すべて成功 |
 | `IosLibraryExampleTests` | 10 件すべて成功 |
-| `scripts/test_ios.sh --feature Notification --skip-unit` | 列挙 99 件が一致。42 件を選んで 42 件すべて成功。基準と比べて changed=0、added=0、removed=0（この実行の外の 253 件は比べていない）。`registerCategory` のボタンを含む |
+| `scripts/ios/test_ios.sh --feature Notification --skip-unit` | 列挙 99 件が一致。42 件を選んで 42 件すべて成功。基準と比べて changed=0、added=0、removed=0（この実行の外の 253 件は比べていない）。`registerCategory` のボタンを含む |
 | swiftinterface | `IosLibrary-after-0e-notification.swiftinterface` を同じ組み方（2.6）で作り直し、`2026-10-24-stage0e-notification.diff` を取り直した。`allowAnnouncement` の `@available(*, deprecated, ...)` と、Share の completion の `@_Concurrency.MainActor @Sendable` が入る |
 
 実行の後、シミュレーターは Shutdown に戻り、`xcodebuild`・テストのプロセスは残っていない。
@@ -395,7 +395,7 @@ Dialog のテストはどのターゲットにも無かった（README 1.4）。
 |---|---|
 | `IosLibraryTests` 全件（`-parallel-testing-enabled NO`） | 209 件すべて成功（第 3 部の後の 200 件 + 9.5 の 9 件） |
 | `IosLibraryExampleTests`（`-only-testing`） | 10 件すべて成功 |
-| `scripts/test_ios.sh --udid <シミュレーター> --feature Dialog --skip-unit` | 列挙 99 件が `Support/DeviceRequirements.json` と完全に一致。21 件を選び（`NavigationUITests` 2、`IdentifierInventoryUITests` 4、`DialogUITests` 15。区分で除いたものは 0）、21 件すべて成功。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）と比べて changed=0、added=0、removed=0（この実行の外の 274 件は比べていない）。結果のフォルダーは `ios/IosLibraryExample/build/test_ios/20261025-090535-iPhone_17-26.2/`（git の外） |
+| `scripts/ios/test_ios.sh --udid <シミュレーター> --feature Dialog --skip-unit` | 列挙 99 件が `Support/DeviceRequirements.json` と完全に一致。21 件を選び（`NavigationUITests` 2、`IdentifierInventoryUITests` 4、`DialogUITests` 15。区分で除いたものは 0）、21 件すべて成功。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）と比べて changed=0、added=0、removed=0（この実行の外の 274 件は比べていない）。結果のフォルダーは `ios/IosLibraryExample/build/test_ios/20261025-090535-iPhone_17-26.2/`（git の外） |
 | 閉じた形のソースの規則（`ios_ui_runner.py check-sources`） | 通った |
 | 信頼する部分のハッシュ（`ios_ui_runner.py hashes`） | `TRUSTED_FILES` の 8 個と `FROZEN_CLIPBOARD_SHA256` がピンの値と全部同じ。UI テストのフォルダー、`scripts/`、サンプルは HEAD から変えていない |
 | swiftinterface | 9.3 のとおり。型検査が通った |
@@ -403,7 +403,7 @@ Dialog のテストはどのターゲットにも無かった（README 1.4）。
 
 実行の後、シミュレーターは Shutdown に戻り、`xcodebuild`・Simulator・テストのプロセスは残っていない。
 
-`UnityIosPlugin` が組めないことの影響: `scripts/build_ios_library_xcframework.sh`（`IosLibrary` の後に `UnityIosPlugin` を組む）と `ios/generate_docc.sh` は、このブランチでは `UnityIosPlugin` の所で失敗する。ワークスペースのビルドと `test_ios.sh` は `UnityIosPlugin` を使わないので影響しない（2.1）。2.1 で見込んでいた「0f で組めなくなりうる」が 0e で起きた形で、D-22 の A（1.x の直しはタグ `1.13.0` から。ブリッジは段階 3 で消す）の範囲にある。
+`UnityIosPlugin` が組めないことの影響: `scripts/ios/build_ios_library_xcframework.sh`（`IosLibrary` の後に `UnityIosPlugin` を組む）と `ios/generate_docc.sh` は、このブランチでは `UnityIosPlugin` の所で失敗する。ワークスペースのビルドと `test_ios.sh` は `UnityIosPlugin` を使わないので影響しない（2.1）。2.1 で見込んでいた「0f で組めなくなりうる」が 0e で起きた形で、D-22 の A（1.x の直しはタグ `1.13.0` から。ブリッジは段階 3 で消す）の範囲にある。
 
 もう 1 つの案として、`getRootViewController()` を nonisolated のままにし、中を `MainActor.assumeIsolated { }` で包む形を試した。`UnityIosPlugin` は第 3 部の後と同じ 9 件の警告で組めた。代わりに、main 以外から呼ぶと実行時に止まる（前は UIKit を main 以外で読んでいた）。型で約束を示せず、0f で `shared` などを `@MainActor` にするときにはブリッジがやはり組めなくなるので、採らなかった（利用者の決定待ち。9.9）。
 
@@ -446,7 +446,7 @@ Dialog のテストはどのターゲットにも無かった（README 1.4）。
 
 ### 10.2 iOS 18.3 のシミュレーター（iPhone 16）
 
-`scripts/test_ios.sh --feature Share --skip-unit` は 22 件のうち 21 件が成功（S5 だけが失敗。上の表）、`--feature Notification --skip-unit` は 42 件すべて成功（N5・N34 を含む）。この環境の基準は無い（D-21 の 2 つの環境ではない）。
+`scripts/ios/test_ios.sh --feature Share --skip-unit` は 22 件のうち 21 件が成功（S5 だけが失敗。上の表）、`--feature Notification --skip-unit` は 42 件すべて成功（N5・N34 を含む）。この環境の基準は無い（D-21 の 2 つの環境ではない）。
 
 ### 10.3 端末に残ったもの
 
@@ -478,7 +478,7 @@ iOS 18.3 のシミュレーターで出した見出しの階層（10.1）は次�
 
 区分 A は 0。Codex は設定のモデルのまま動いた。
 
-確かめ（シミュレーターだけ）: 直した後の S5 は、iOS 18.3（iPhone 16）と iOS 26.2（iPhone 17）の両方で通った（最初の形では S2・S3 も両方で通した。S2・S3 はこの関数を通らない）。新しいハッシュ `b32c3595080dfca93d415e6e70010373edd8cf9471fa41f4e024ef8893f69329` を `scripts/ios_ui_runner.py` の `TRUSTED_FILES` と 0d の結果の 2.3 の表に入れた。ランナーの自己テスト 132 件、閉じた形のソースの規則は通った。
+確かめ（シミュレーターだけ）: 直した後の S5 は、iOS 18.3（iPhone 16）と iOS 26.2（iPhone 17）の両方で通った（最初の形では S2・S3 も両方で通した。S2・S3 はこの関数を通らない）。新しいハッシュ `b32c3595080dfca93d415e6e70010373edd8cf9471fa41f4e024ef8893f69329` を `scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES` と 0d の結果の 2.3 の表に入れた。ランナーの自己テスト 132 件、閉じた形のソースの規則は通った。
 
 ## 11. 0g の後の実機の実行と、N34・N5 の調べ（2026-10-25）
 
@@ -519,7 +519,7 @@ N5 の 2 回のバナーの待ちだけを、待つ間に springboard で label 
 
 確かめ（シミュレーターだけ）: iOS 18.3 と 26.2 で、本物の N5 は通った。使い捨ての worktree で期待する本文をわざと違えると、失敗の文は `sample-named elements seen: NotificationShortLookView: <app>, <3>, <title>, <34>` になった（題は合い、本文は 34 文字の別の文）。閉じた形のソースの規則は通った。
 
-直した後に、Codex に区分 A の指摘だけを確かめ直してもらった（設定のモデルのまま）。A・B・C はどれも解消した（失敗の文に入りうるのは、固定の文字、`<app>` / `<title>` / `<body>`、数字、知っている識別子だけ）。新しく C が 1 つ: 1 件の中の区切りの数に上限が無いので「4 件なら 300 文字に収まる」とは言い切れない。1 件あたり 6 つまで（それより多ければ `…`）にし、コメントを「実際には収まる」に直した。直した後の N4・N5 は iOS 18.3 と 26.2 のシミュレーターで通った。新しいハッシュ `d87dee42f805a7d7daaf20cc46bf242fc0c6fab4538e32e97bac3585bc39d785` を `scripts/ios_ui_runner.py` の `TRUSTED_FILES` と 0d の結果の 2.3 の表に入れた。
+直した後に、Codex に区分 A の指摘だけを確かめ直してもらった（設定のモデルのまま）。A・B・C はどれも解消した（失敗の文に入りうるのは、固定の文字、`<app>` / `<title>` / `<body>`、数字、知っている識別子だけ）。新しく C が 1 つ: 1 件の中の区切りの数に上限が無いので「4 件なら 300 文字に収まる」とは言い切れない。1 件あたり 6 つまで（それより多ければ `…`）にし、コメントを「実際には収まる」に直した。直した後の N4・N5 は iOS 18.3 と 26.2 のシミュレーターで通った。新しいハッシュ `d87dee42f805a7d7daaf20cc46bf242fc0c6fab4538e32e97bac3585bc39d785` を `scripts/ios/ios_ui_runner.py` の `TRUSTED_FILES` と 0d の結果の 2.3 の表に入れた。
 
 ### 11.5 Notification の実機の実行（許可の ID `c2f840f441552cfb7eb8c28acd48caee`）と、N34・N5 の直し
 
@@ -565,6 +565,6 @@ N4 は、テストがサンプルを起動する所（`SampleApp.swift:285`）�
 
 ### 11.8 実機の基準の取り直し（2 回目。許可の ID `583130f14a42ad8305826a73fba92900`、2026-10-31）
 
-`ca6a35d7` で、11.7 と同じ 60 件を `--baseline` を付けて流した。**60 件すべてが通り、実機の基準（`scripts/test_ios.baseline.iPhone_XS-18.7.2.json`）を保存した**。前の基準の 19 件は changed=0、足されたのは 41 件（`systemui` と `sharesheet`）。基準の `allowed` は `sharesheet`・`systemui` で、`clipboard`・`credentials`・`files`・`reinstall` の 39 件は基準に入っていない（ランナーの表示のとおり）。基準のファイルに端末を特定する値は入っていない。実機の `.xcresult` はランナーが消した。
+`ca6a35d7` で、11.7 と同じ 60 件を `--baseline` を付けて流した。**60 件すべてが通り、実機の基準（`scripts/ios/baselines/test_ios.baseline.iPhone_XS-18.7.2.json`）を保存した**。前の基準の 19 件は changed=0、足されたのは 41 件（`systemui` と `sharesheet`）。基準の `allowed` は `sharesheet`・`systemui` で、`clipboard`・`credentials`・`files`・`reinstall` の 39 件は基準に入っていない（ランナーの表示のとおり）。基準のファイルに端末を特定する値は入っていない。実機の `.xcresult` はランナーが消した。
 
 これで 0e〜0g の後の区切り（README 7 章）を、シミュレーターの全件（0g の後に iPhone 17 / 26.2 で流し、`7919721a` で基準を取り直した。320 件成功、意図した skip 1 件）と、実機の 60 件で終えた。実機の残りの区分の 39 件と、人の確認の手順書（HC1・HC4・HC7・HC8）は残っている。

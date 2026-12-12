@@ -89,7 +89,7 @@ Share に `.applicationModal` を渡したときは、表示の前に `noPresent
 | `MacLibrary.docc/MacLibrary.md` | 新しい口の節と、開いている間も main キューが走ること | 3.3 |
 | サンプル `DialogSampleView.swift` | ShowDialog の `onHelp` で `dialog.helpEvents`（`Help pressed: <n>`）を数える。新しい口の 3 つのボタン: `ShowQueuedDialogs`（2 つを続けて要求）、`ShowDialogThenCancel`（1 秒後に別のスレッドから `cancel`）、`ShowDialogWithTick`（0.5 秒後の main キューの仕事が開いている間に結果を出す） | 13.2 |
 | UI テスト | `testD5` を DH1 に変えた（ヘルプは `dialog.helpEvents` が 1 になり結果は増えず、`OK` で結果が 1 回）。`testD18`〜`testD20` を足した（続けて 2 つが順に開く、取り消しで 1305 が 1 回来て閉じる、開いている間に main キューが走る）。`testD17` はパネルの 5 つのボタンだけを回す（`DialogButton.panelButtons`）。識別子の一覧に `dialog.helpEvents` と 3 つのボタンを足した。`DeviceRequirements.json` に 3 件を足した（カテゴリなし） | 13.2、13.3 |
-| `scripts/tests/test_mac_ui_runner.py` | サンプルのボタンの数の期待値 43 → 46 | - |
+| `scripts/mac/tests/test_mac_ui_runner.py` | サンプルのボタンの数の期待値 43 → 46 | - |
 
 **変えた今のテストの期待値と理由（DoD）**: `testD5` はヘルプで完了が来なくなった（SW-8）ので DH1 に。`testD17` は新しいボタンがパネルでないため。D1〜D4・D6・D16 の結果の行は同じ。
 
@@ -126,7 +126,7 @@ A 2（どちらも致命的）、B 1。Support の変更（押す前の確かめ
 | B-1（SW-4 (c) を見ていない） | D21 とサンプルの `ShowDialogUnderHostAlert` を足した。ライブラリのアラートがモーダルの window になったら、サンプル（ホスト）が自分の `NSAlert` を上に開き、0.5 秒後に別のスレッドからライブラリの要求を取り消し、自分のアラートを開いてから 5 秒後に `stopModal` で閉じる。完了の文に「その時点でホストのアラートがモーダルの window か」を入れ、ホストが閉じたら `host closed`、ライブラリのアラートが消えたら `ours closed`（5 秒で消えなければ失敗）を出す。D21 は、アラートが 2 つ見えること、`error: 1305, host open: true` が 1 回で、その後 2 秒増えず 2 つとも残ること、`host closed`、`ours closed`、すべて消えた後に番号が `before + 3` で 2 秒増えないことを見る | ホストのアラートを閉じてしまう実装（一番内側を `abortModal`）は、`host closed` が取り消しの直後に来るので 2 秒の見張りで落ちる。自分を閉じない実装は `ours still open` で落ちる。取り消しの完了がホストの後になる実装は `host open: false` で落ちる。完了が 2 回の実装は番号で落ちる |
 
 - 偽の実装を当てて確かめること: UI テストと `SupportRuleTests` は UI テストの bundle の中で、この Mac では流さない決まりなので、当てていない。上の表の理由は、サンプルとテストのコードを読んだ上での静的な推論。VM で確かめるなら、ライブラリの `ModalPresentationQueue.performOnMainRunLoop` を `DispatchQueue.main.async` に戻した木（main を塞ぐ）で D20 が、`cancel` の (c) を `abortModal` にした木で D21 が落ちることを見るのがよい（親が決める）
-- 変えたファイル: `DialogSampleView.swift`（tick の確かめ、`ShowDialogUnderHostAlert`、`SampleDialogState`）、`DialogUITests.swift`（D19・D20・D21、`waitForAlertCount`）、信頼する部分の `Support/SampleApp.swift`（`DialogButton.showDialogUnderHostAlert` の 1 行）、`DeviceRequirements.json`（D21）、`scripts/tests/test_mac_ui_runner.py`（ボタンの数 46 → 47）
+- 変えたファイル: `DialogSampleView.swift`（tick の確かめ、`ShowDialogUnderHostAlert`、`SampleDialogState`）、`DialogUITests.swift`（D19・D20・D21、`waitForAlertCount`）、信頼する部分の `Support/SampleApp.swift`（`DialogButton.showDialogUnderHostAlert` の 1 行）、`DeviceRequirements.json`（D21）、`scripts/mac/tests/test_mac_ui_runner.py`（ボタンの数 46 → 47）
 - 確かめ: サンプルの scheme を 26.6 と 26.3、ふつうと whole-module で組んで 4 回ともエラー 0・警告 0。`check-sources` は通った。ランナーの自己テストは 2.4 と同じ 2 件だけが落ちる（列挙の fixture と、信頼する部分のハッシュ）。ライブラリの木は変えていないので、監査表の `treeHash` はそのまま
 
 ### 2.7 UI テストの確かめ v2（Codex、`review/c2-support-codex-v2.md`）の直し
@@ -146,7 +146,7 @@ A 1（致命的）: D21 は、取り消しが自分のアラートだけを先�
 
 ### 2.9 信頼する部分のハッシュの固定し直し
 
-`Support/SampleApp.swift` の C2 の変更（`DialogButton` の 4 つと `panelButtons`、識別子の一覧の `dialog.helpEvents`、`dialogHelpEvents()`）は、Codex のレビュー v1〜v3（`review/c2-support-codex-v1.md`〜`v3.md`。押す前の確かめに穴が無いこと）を通った。親の指示で、`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`6f518341…`）に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。
+`Support/SampleApp.swift` の C2 の変更（`DialogButton` の 4 つと `panelButtons`、識別子の一覧の `dialog.helpEvents`、`dialogHelpEvents()`）は、Codex のレビュー v1〜v3（`review/c2-support-codex-v1.md`〜`v3.md`。押す前の確かめに穴が無いこと）を通った。親の指示で、`scripts/mac/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`6f518341…`）に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。
 
 ## 3. C3 Share（T5）
 
@@ -166,7 +166,7 @@ A 1（致命的）: D21 は、取り消しが自分のアラートだけを先�
 | `ShareUseCases`・`ShareItemConverter` | ログを `os.Logger` に | SW-24 |
 | サンプル `ShareSampleView.swift` | 新しい節 `share.section.api2` と 3 つのボタン: `ShareAnchoredToView`（`.view` と矩形）、`ShareTwiceAtOnce`（2 つを同時に。2 つの完了がそろってから数で 1 つの結果を出す。順に頼らない）、`ShareAfterDialog`（ライブラリのアラートとピッカーを同時に要求） | 13.2 |
 | UI テスト | `testS18`〜`testS20`（`.view` の基点、同時の 2 つでピッカーは 1 つで結果は「取り消し 1・1408 が 1」、アラートの間はピッカーが出ずに `OK` の後に出る）。`DeviceRequirements.json` に 3 件（`sharepicker`）。信頼する部分の `Support/SampleApp.swift`: `ShareButton` に 3 つの case と、識別子の一覧の Share の節に `api2` | 13.2 |
-| `scripts/tests/test_mac_ui_runner.py` | サンプルのボタンの数 47 → 50 | - |
+| `scripts/mac/tests/test_mac_ui_runner.py` | サンプルのボタンの数 47 → 50 | - |
 
 ### 3.2 足したテスト
 
@@ -217,7 +217,7 @@ A 4（どれも致命的）。Support の押す前の確かめと S20 の流れ�
 
 ### 3.7 Codex の確かめの終わりと、信頼する部分のハッシュの固定し直し
 
-C3 の UI テストと Support の変更は、Codex のレビュー v1（A 4）、確かめ v2（A 2）、確かめ v3（A 0・B 0・C 0）を通った（`review/c3-share-codex-v1.md`〜`v3.md`。押す前の確かめと VM の境界に穴が無いことも v1〜v3 で確かめられた）。親の指示で、`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift`（`736a1bea…`）と `Support/SharePicker.swift`（`40668448…`）を `hashes` の今の値に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 と S18〜S20 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。
+C3 の UI テストと Support の変更は、Codex のレビュー v1（A 4）、確かめ v2（A 2）、確かめ v3（A 0・B 0・C 0）を通った（`review/c3-share-codex-v1.md`〜`v3.md`。押す前の確かめと VM の境界に穴が無いことも v1〜v3 で確かめられた）。親の指示で、`scripts/mac/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift`（`736a1bea…`）と `Support/SharePicker.swift`（`40668448…`）を `hashes` の今の値に固定し直した。ほかの信頼する部分と凍結したファイルは変わっていない。ランナーの自己テスト 213 件は、`Enumeration.test_the_real_enumeration_matches_the_declarations`（`fixtures/enumeration.json` に D18〜D21 と S18〜S20 が無い。VM で列挙を取り直す）の 1 件を除いて通った（skip 8）。`check-sources` も通った。
 
 ## C1・C2 の VM（2026-11-29 夜。途中）
 
@@ -305,7 +305,7 @@ A 1（致命的）・C 1。`SampleApp.swift` の変更と install の時期に�
 
 - A-1（表示のときに応答を誤って届ける実装でも N21〜N24 が通る）: 本文のクリック（N21・N22）、Open（N23）、返信の送信（N24）を押す直前に、イベントの番号が 0 で `notification.lastEventLaunch` が `-` であることを確かめる（`expectNoEventYet`）。押した後に読む #1 は、その押下で来たものになる
 - C-1: `false` を見る範囲は N21〜N24（N20 はイベントが来ない試験）。記録の説明を直し、N20 の終わりで欄が `-` であることも見るようにした
-- 直しは UI テストの中だけなので Codex の確かめは回さない（親の指示）。`scripts/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`d3551351…`）に固定し直した
+- 直しは UI テストの中だけなので Codex の確かめは回さない（親の指示）。`scripts/mac/mac_ui_runner.py` の `TRUSTED_FILES` の `Support/SampleApp.swift` を `hashes` の今の値（`d3551351…`）に固定し直した
 
 - **C3 の木の 26 の全件**（`c97ed1f6` に `RequestBoxTests.swift` の直し（`92b37d6e` と同じ中身）だけを足した worktree、21:06〜21:46）: 581 件中 6 件が落ちた。0g の後の基準との差は changed=4、added=104、removed=1（`ShareErrorTests/unknownHasCode1499`。C3 で無くなった）。単体テストは `MacLibraryTests` 431 件すべて通った（直した `RequestBoxTests` を含む）
 
@@ -374,7 +374,7 @@ A 1（致命的）・C 1。`SampleApp.swift` の変更と install の時期に�
 
 - **v1**（`review/c6-notification-codex-v1.md`）: A 3（3 つとも致命的）、B 0、C 0。A-1 は N25 が転送と前の delegate の直接受信を見分けられないこと、A-2 は「押す前は未着」の確かめの後に Support が待つこと、A-3 は 2 秒の見張りが期限の後に読み直さないこと。直しは 6.5
 - **v2**（確かめ）: A 0、B 0、C 0
-- `scripts/mac_ui_runner.py` の `TRUSTED_FILES` で、今の Support の 5 ファイルのハッシュを固定し直した: `NotificationCenterUI.swift`・`NotificationRules.swift`（C6 の v1 の範囲）・`NotificationScreen.swift`・`SampleApp.swift`・`SharePicker.swift`。ランナーの自己テストは 213 件中 2 件だけ落ちる。2 件とも列挙の fixture（単体と UI）で、VM で取り直す
+- `scripts/mac/mac_ui_runner.py` の `TRUSTED_FILES` で、今の Support の 5 ファイルのハッシュを固定し直した: `NotificationCenterUI.swift`・`NotificationRules.swift`（C6 の v1 の範囲）・`NotificationScreen.swift`・`SampleApp.swift`・`SharePicker.swift`。ランナーの自己テストは 213 件中 2 件だけ落ちる。2 件とも列挙の fixture（単体と UI）で、VM で取り直す
 
 ### 26 で落ちた Share と Dialog の原因（2026-11-29 夜。HEAD `b4951897` の worktree で `--feature Share` と `--feature Dialog` を流し直し、VM の中だけでライブラリとサンプルの debug のログを残して読んだ。読んだ後に設定は戻した）
 
@@ -488,7 +488,7 @@ Swift の設計書 17 章と、企画の DoD（`plans/2026-11-22-macos-c-abi-dod
 | 公開 API の差分（swiftinterface）を機能ごとに保存した | 済み | `results/swiftinterface/` に c1〜c6 と c6b（c6b は `ShareError.cancelledBySystem` の削除だけ）。C7 は差 0 |
 | 26.6 で組んだ `MacLibrary` の swiftinterface を 26.3 で読める | 済み（dist でない Release の組み方で。dist は 2b） | 8.2 |
 | 理由の申告が要る API の棚卸しをした / 使っていない | 済み | 8.3 |
-| 単体テストの監査を読み直し、別のモデルのレビューを通した | 読み直しは済み・レビューは未 | 各コミットで `scripts/mac_unit_audit.json` を読み直した（今は `treeHash` `d2cc3387…`、40 の suite、仮のレビューで問題 0）。`review` は null のまま。別のモデル（Codex）のレビューが要る |
+| 単体テストの監査を読み直し、別のモデルのレビューを通した | 読み直しは済み・レビューは未 | 各コミットで `scripts/mac/mac_unit_audit.json` を読み直した（今は `treeHash` `d2cc3387…`、40 の suite、仮のレビューで問題 0）。`review` は null のまま。別のモデル（Codex）のレビューが要る |
 
 ### 8.5 1b を閉じるのに残っていること
 
@@ -611,6 +611,6 @@ v1 の指摘はすべて直っていると両者が確かめた。全文は `scr
 
 - **全件（`--where vm --keep-vm-run`）**: 646 件すべてが通った（`MacLibraryTests` 498 件、`MacLibraryExampleTests` 20 件、UI テスト全件。Dialog の D1〜D21・DH1、Share の S1〜S20、通知の N1〜N25・NC1〜NC3、Clipboard、識別子の一覧を含む）。0g の後の基準との差は changed=0、added=181、removed=10（C4〜C6 で名前の変わった・消えた単体テスト: `ClipboardLogAuditTests` の 3 件、`NotificationDomainErrorTests` の 5 件、`ClipboardErrorTests/noBridgeCollision`、`ShareErrorTests/unknownHasCode1499`）。基準は取り直していない
 - 同じ回の前に `9eaea7c2` で始めた 15 の全件は、HEAD が `aacf7f1b`（ライブラリと単体テストの直し）に進んだので、単体テストの段（498 件と 20 件が通った）の後で止め、HEAD で流し直した
-- **列挙の fixture の取り直し**: この回の出力（ランナーの公開の結果のフォルダーと、VM に残した回のフォルダー）から、`scripts/tests/fixtures/mac_ui_runner/` の 7 つ（`enumeration.json`・`unit-enumeration.json`・`otool-ov.txt`・`otool-l.txt`・`xcresult-unit-tests.json`・`xcresult-dialog-tests.json`・`xcresult-dialog-summary.json`）を取り直した（VM の home は `<home>` に置き換えた）。自己テストの数の決め打ち 6 か所を新しい列挙に合わせた（UI の列挙 127 → 135（D18〜D21、S18〜S20、N25 の 8 個）、VM で選ぶ 117 → 125、この Mac で選ぶ 103 → 111、Dialog の記録 17 → 21、単体の記録 308 → 498・実行 352 → 628）と、fixture の説明の日付。ランナーの自己テスト 213 件が通った（skip 8）。VM に残した回のフォルダーは、読んだ後に消した
+- **列挙の fixture の取り直し**: この回の出力（ランナーの公開の結果のフォルダーと、VM に残した回のフォルダー）から、`scripts/mac/tests/fixtures/mac_ui_runner/` の 7 つ（`enumeration.json`・`unit-enumeration.json`・`otool-ov.txt`・`otool-l.txt`・`xcresult-unit-tests.json`・`xcresult-dialog-tests.json`・`xcresult-dialog-summary.json`）を取り直した（VM の home は `<home>` に置き換えた）。自己テストの数の決め打ち 6 か所を新しい列挙に合わせた（UI の列挙 127 → 135（D18〜D21、S18〜S20、N25 の 8 個）、VM で選ぶ 117 → 125、この Mac で選ぶ 103 → 111、Dialog の記録 17 → 21、単体の記録 308 → 498・実行 352 → 628）と、fixture の説明の日付。ランナーの自己テスト 213 件が通った（skip 8）。VM に残した回のフォルダーは、読んだ後に消した
 - **15 の測り（`feb7eceb`）**: 26 と同じ結果だった。MM-9（bundle の無いツールと `Info.plist` を埋め込んだツール。どちらも止まらず、`installDelegate()` は `unavailable`、ほかの要求は 1007、`launchResponse` は 1006）、拒否で 1514、MM-1（全画面の Space にアラート・パネル・`.foreground` のピッカーが出た。別の Space は作れなかった）、category の読み直し（7 つとも書いたとおり）、Share の後に待っていた Dialog（Notes: アラートが先に開き、共有の sheet はアラートの間は使えない。Messages: Messages が前に出て、アラートはその下に隠れた）
 - 片づけ: 両方の VM の試作の `.app`・作業用のフォルダー・試作の通知の設定と `defaults` を消した。15 の `~/ntk` に試作の結果の束（`r-c4`・`r-mm13`・`r-sd.xcresult`）、26 の `~/ntk/mm6` が残っているので、次に起こしたときに消す。2 台とも止めた

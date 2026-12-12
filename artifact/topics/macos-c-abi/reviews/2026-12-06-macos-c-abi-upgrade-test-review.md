@@ -2,7 +2,7 @@
 
 - 日付: 2026-12-06
 - 対象:
-  - 更新のテストの実装 `8c58ccf4..356aff35`（`scripts/test_mac.sh --upgrade`、`scripts/mac_ui_runner.py`、`UpgradeUITests.swift`、`Support/LegacySampleApp.swift`、`SupportRuleTests.swift`、変異 UM-1〜UM-5、サンプルの 2 行）
+  - 更新のテストの実装 `8c58ccf4..356aff35`（`scripts/mac/test_mac.sh --upgrade`、`scripts/mac/mac_ui_runner.py`、`UpgradeUITests.swift`、`Support/LegacySampleApp.swift`、`SupportRuleTests.swift`、変異 UM-1〜UM-5、サンプルの 2 行）
   - 移行の手引きに足した署名の段落 `7317f89e`（`manual/1.15.0/index{,.ja,.ko}.md` の 685 行）
 - レビューした者（どれも読むだけ）: 3 本。スクリプト側と Swift 側は見る所が違い、誤った合格と安全性は別のモデルで見るため。段落は短いので 1 本
   - Codex（設定のモデル）: スクリプト側。誤った合格、VM の外での実行、DB と鍵束と信頼の設定、`set -euo pipefail` の下の頑丈さ、個人情報

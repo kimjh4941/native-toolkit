@@ -3,7 +3,7 @@
 iOS の実機のテストは、利用者の私物の iPhone で流す。試験用の端末ではなく、個人のデータ（クリップボード、通知、写真、ほかのアプリ、設定）が入っている。この決まりは、このリポジトリで作業するすべての agent と、そこから頼まれた agent（サブエージェント、`unity-native-plugin` など別のリポジトリの agent を含む）に当てはまる。
 
 - 端末: iPhone XS、iOS 18.7.2（最小 iOS の基準の環境。`artifact/topics/ios-c-abi/README.md` の D-21）
-- ランナー: `scripts/test_ios.sh`（守り方は `artifact/topics/ios-c-abi/designs/2026-10-18-ios-c-abi-ui-test-design.md` の U-9 と 6.3）
+- ランナー: `scripts/ios/test_ios.sh`（守り方は `artifact/topics/ios-c-abi/designs/2026-10-18-ios-c-abi-ui-test-design.md` の U-9 と 6.3）
 
 ## 流す前に、毎回許可を得る
 
@@ -14,13 +14,13 @@ iOS の実機のテストは、利用者の私物の iPhone で流す。試験�
 3. 利用者に事前にしてもらうこと（下の「準備」）
 4. 時間の見込み
 
-`scripts/test_ios.sh` は `--dry-run` で許可の一覧を書き、`--approved` でそれを照らしてから実機に触れる。許可の ID は 1 回使うと使えなくなる。止まった後の流し直しにも、新しい `--dry-run` と許可が要る。
+`scripts/ios/test_ios.sh` は `--dry-run` で許可の一覧を書き、`--approved` でそれを照らしてから実機に触れる。許可の ID は 1 回使うと使えなくなる。止まった後の流し直しにも、新しい `--dry-run` と許可が要る。
 
-シミュレーターだけのテスト（`scripts/ios_ui_runner.py` の `SIMULATOR_ONLY_TESTS`。Control Center を決まった座標のドラッグで引き出す D22 など）は、`--device-allow` に何を渡しても実機では流れない（一覧に `simulator only` と出る）。貼り付けのコントロールを押す CB3・CB4（実機の自動の実行で失敗した。合成のタップを受け付けない見込みで、確かめていない）と、実機で貼り付けのアラートが出なかった CB1 もここに入れ、実機では人の確認 HC11・HC12・HC13（`ios/IosLibraryExample/ComputerUse/`）で確かめる。実機で流したくなっても、この表から外さない。外すには、座標に頼らない操作に直し、UI テストの設計書（6.3 の 3）を改めてからにする。
+シミュレーターだけのテスト（`scripts/ios/ios_ui_runner.py` の `SIMULATOR_ONLY_TESTS`。Control Center を決まった座標のドラッグで引き出す D22 など）は、`--device-allow` に何を渡しても実機では流れない（一覧に `simulator only` と出る）。貼り付けのコントロールを押す CB3・CB4（実機の自動の実行で失敗した。合成のタップを受け付けない見込みで、確かめていない）と、実機で貼り付けのアラートが出なかった CB1 もここに入れ、実機では人の確認 HC11・HC12・HC13（`ios/IosLibraryExample/ComputerUse/`）で確かめる。実機で流したくなっても、この表から外さない。外すには、座標に頼らない操作に直し、UI テストの設計書（6.3 の 3）を改めてからにする。
 
-C ABI の UI テスト（`ios/IosLibraryCApiUITests`。`scripts/test_ios.sh --capi-ui`）もシミュレーターだけで、2 つのターゲットは `iphonesimulator` だけを組む。コマンドラインの上書きなら実機向けに組めるが、実機に入れることはこの文書の許可なしには行わない。
+C ABI の UI テスト（`ios/IosLibraryCApiUITests`。`scripts/ios/test_ios.sh --capi-ui`）もシミュレーターだけで、2 つのターゲットは `iphonesimulator` だけを組む。コマンドラインの上書きなら実機向けに組めるが、実機に入れることはこの文書の許可なしには行わない。
 
-C ABI の確かめ（`scripts/test_ios.sh --capi`）もシミュレーターだけで、実機の UDID を拒む。実機での `IosLibraryCApiTests` の ASan と smoke は `--capi-device` で流し、区切りのときだけ、この文書の許可（`--dry-run` の一覧と `--approved`）を得て行う。`--capi-device` が実機に入れる 2 つのアプリ（テストのホストと smoke）は消さずに残る。消すときは、そのたびに聞く。
+C ABI の確かめ（`scripts/ios/test_ios.sh --capi`）もシミュレーターだけで、実機の UDID を拒む。実機での `IosLibraryCApiTests` の ASan と smoke は `--capi-device` で流し、区切りのときだけ、この文書の許可（`--dry-run` の一覧と `--approved`）を得て行う。`--capi-device` が実機に入れる 2 つのアプリ（テストのホストと smoke）は消さずに残る。消すときは、そのたびに聞く。
 
 ## 1 回ごとに聞く操作
 
@@ -50,7 +50,7 @@ C ABI の確かめ（`scripts/test_ios.sh --capi`）もシミュレーターだ�
 ## 私物を残さない・書かない
 
 - リポジトリは公開している。端末を特定する値（ハードウェアの UDID、devicectl の識別子）は、ファイル・コミット・ログの写しに書かない。伏せ字か環境変数にする
-- 実機の `.xcresult` には私物の画面のスクリーンショットが入る。結果を書き写したら消す。添付を書き出さない（`scripts/test_ios.sh` は実機の結果を一時フォルダーごと消す）
+- 実機の `.xcresult` には私物の画面のスクリーンショットが入る。結果を書き写したら消す。添付を書き出さない（`scripts/ios/test_ios.sh` は実機の結果を一時フォルダーごと消す）
 - 実機では、画面の階層のダンプを出さず、失敗の文に springboard のラベルを書かない。唯一の例外は、利用者が承認した N5 の手がかり（サンプル名・期待した題・本文を `<app>` / `<title>` / `<body>` に置き換え、ほかは文字数だけ。UI テストの設計書の U-8 (3)）
 - シミュレーターはこの決まりの対象外。ただし次の節の「Mac のクリップボード」は守る
 
@@ -60,7 +60,7 @@ C ABI の確かめ（`scripts/test_ios.sh --capi`）もシミュレーターだ�
 
 次を 2026-11-06 に利用者が決めた。
 
-- シミュレーターでテストやアプリを動かす間（UI テスト、`IosLibraryCApiTests` などの単体テスト、手で動かすときを含む）、agent は Simulator.app を開かない。`scripts/test_ios.sh` は `xcodebuild` と `simctl` だけを使い、Simulator.app を開かない
+- シミュレーターでテストやアプリを動かす間（UI テスト、`IosLibraryCApiTests` などの単体テスト、手で動かすときを含む）、agent は Simulator.app を開かない。`scripts/ios/test_ios.sh` は `xcodebuild` と `simctl` だけを使い、Simulator.app を開かない
 - 流す前に `pgrep -x Simulator` で、Simulator.app が開いていないことを確かめる。開いていたら agent は閉じず、利用者に知らせて閉じてもらうまで流さない
 - UI テストの設計書の U-19 の computer use で Simulator.app を開くときは、その都度利用者の許可を得る
 - この設定を agent から変えない。Mac のクリップボードを読み書きしない（Mac の `pbcopy`、`pbpaste` と、Mac とシミュレーターを同期する `xcrun simctl pbsync` を使わない）。`xcrun simctl pbcopy`、`pbpaste` はシミュレーターの中だけを読み書きするので使ってよい
@@ -72,7 +72,7 @@ macOS にはシミュレーターが無く、macOS のテストは利用者が�
 - この Mac: macOS 26 の最新（2026-11-22 は 26.7.3）、Xcode 26.6（ビルドと dist）と 26.3（`xcode-select` の既定）。UI テストは流さない
 - 15 の VM: tart の `ntk-macos-15-new`（15 の最新、Xcode 26.3。`test_mac.sh --where vm`）
 - 26 の VM: tart の `ntk-macos-26`（この Mac の Xcode 26.6 を写した。`test_mac.sh --where vm26`。2026-11-28 に作った。26.7.3 へは空きが足りず上げられず、今は 26.6.2（25G83）。26.7 のイメージで作り直す）
-- ランナー: `scripts/test_mac.sh`（段階 0d で作った。VM は `--where vm`・`--where vm26`、C ABI は `--capi`・`--capi-ui`、更新のテストは `--upgrade`。この Mac の `--where mac` は監査した単体テストだけで、`--dry-run` の一覧で許可を得る）
+- ランナー: `scripts/mac/test_mac.sh`（段階 0d で作った。VM は `--where vm`・`--where vm26`、C ABI は `--capi`・`--capi-ui`、更新のテストは `--upgrade`。この Mac の `--where mac` は監査した単体テストだけで、`--dry-run` の一覧で許可を得る）
 - この Mac では、ランナーは自分の子にしか signal を送らず、前の回の残骸は止めずに知らせる（止めるのは利用者で、再起動でも消える。2026-11-23 のランナーのレビュー v5）
 
 ## テストの区分

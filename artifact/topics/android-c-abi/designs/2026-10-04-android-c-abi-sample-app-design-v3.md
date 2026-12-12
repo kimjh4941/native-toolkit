@@ -37,7 +37,7 @@
 |---|---|---|
 | S2-A1 | A | Chooser Action の名前を今の「Custom」に戻し、本文も今のままと明記（4.4） |
 | S2-B1、S2-X6 | B | Dialog の新しいボタンの文言を共通の形（`<kind> - …`）にそろえた（4.5） |
-| S2-B2 | B | コルーチン版の権限の試験を `scripts/test_android.sh` の `HOST_STATE_CASES` に足す（5 章、8 章） |
+| S2-B2 | B | コルーチン版の権限の試験を `scripts/android/test_android.sh` の `HOST_STATE_CASES` に足す（5 章、8 章） |
 | S2-B3、S2-X3、S2-C5 | B | 通知の画面のイベントの行に受けた順の通し番号を出し、ちょうど 1 回・2 回とも届くことを番号の増え方で確かめる（4.2、5 章） |
 | S2-X1、S2-C3 | B | 画面へ渡す口の容量と、渡せなかったときは Toast に回すことを決め、購読の切り替わりの隙間を明記（4.2） |
 | S2-X2、S2-C4 | B | Activity を壊す・作り直すケースは、外からの起動の土台（`ExternalLaunchUiTest`）の新しいクラスに分け、手順を書いた。Toast を数える口を足す（5 章、8 章） |
@@ -46,7 +46,7 @@
 | S2-C6 | C | `InvalidChooserAction` を専用に捕まえて `id` を出す（4.4） |
 | S2-C7 | C | Dialog の `value` の入り方を今のコードで決めた。メディアの `actionId`、Dialog の画面の見出しと初期の文言を保つことを明記（4.3、4.5、9 章） |
 | S2-X5 | C | UI テストの設計書を変更の一覧に足した（8 章） |
-| S3-X1 | B | 新しい `NotificationEventDeliveryUiTest` を `scripts/test_android.sh` の `UI_CLASSES` に足す（5 章、8 章。3 回目の確かめ） |
+| S3-X1 | B | 新しい `NotificationEventDeliveryUiTest` を `scripts/android/test_android.sh` の `UI_CLASSES` に足す（5 章、8 章。3 回目の確かめ） |
 | S3-X2 | C | Activity の取り方と、`finish()` の後の DESTROYED・`recreate()` の後の RESUMED の待ち方を書いた（5 章） |
 | S3-X3 | C | イベントの行の初期の文言「ℹ️ #0 No events yet」を決めた（4.2） |
 
@@ -271,9 +271,9 @@
 
 | テスト | ケース |
 |---|---|
-| `NotificationHostStateUiTest` | `requestNotificationPermissionCoroutine` の許可・拒否（2 つのメソッド。`scripts/test_android.sh` の `HOST_STATE_CASES` に `permissionRevoked` で 2 行足す。足さないと普段の実行から外れる。S2-B2） |
+| `NotificationHostStateUiTest` | `requestNotificationPermissionCoroutine` の許可・拒否（2 つのメソッド。`scripts/android/test_android.sh` の `HOST_STATE_CASES` に `permissionRevoked` で 2 行足す。足さないと普段の実行から外れる。S2-B2） |
 | `NotificationInteractionUiTest` | 画面に入り直しても前のアクションのイベントが出ない（イベントの行が「#0」のまま）。同じアクションを 2 回押すと、イベントの行の番号が 2 増える（S-C4、S2-C5） |
-| `NotificationEventDeliveryUiTest`（**新規**。外からの起動の土台 `ExternalLaunchUiTest`。`scripts/test_android.sh` の `UI_CLASSES` に足す。足さないと普段の実行から外れる） | Activity は `instrumentation.runOnMainSync` の中で `ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)` から `MainActivity` を取る。(1) Activity が無い間のアクション: 通知を出す → MainActivity を `finish()` で閉じ、DESTROYED になるまで待つ（同じ registry で、時間の上限つき。プロセスは生きている）→ シェードで Accept → `app.launch()` で起動 → Toast「Accept action pressed」がちょうど 1 回（S-C3）。(2) 作り直し: 通知の画面を出す → MainActivity を `recreate()` で作り直し、新しい MainActivity が RESUMED になるまで待つ（instrumentation の main の上で。外からの起動の土台なので Compose の rule と衝突しない）→ Accept → イベントの行の番号がちょうど 1 増え、Toast は出ない（受け手が二重にならない。S2-B3、S2-X2、S2-C4） |
+| `NotificationEventDeliveryUiTest`（**新規**。外からの起動の土台 `ExternalLaunchUiTest`。`scripts/android/test_android.sh` の `UI_CLASSES` に足す。足さないと普段の実行から外れる） | Activity は `instrumentation.runOnMainSync` の中で `ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)` から `MainActivity` を取る。(1) Activity が無い間のアクション: 通知を出す → MainActivity を `finish()` で閉じ、DESTROYED になるまで待つ（同じ registry で、時間の上限つき。プロセスは生きている）→ シェードで Accept → `app.launch()` で起動 → Toast「Accept action pressed」がちょうど 1 回（S-C3）。(2) 作り直し: 通知の画面を出す → MainActivity を `recreate()` で作り直し、新しい MainActivity が RESUMED になるまで待つ（instrumentation の main の上で。外からの起動の土台なので Compose の rule と衝突しない）→ Accept → イベントの行の番号がちょうど 1 増え、Toast は出ない（受け手が二重にならない。S2-B3、S2-X2、S2-C4） |
 | `NotificationTapUiTest` | `showEventSample` のタップでアプリが前に出て、イベントの行に BODY_TAP |
 | `NotificationScheduleUiTest` | 予約の発火でイベントの行に shown |
 | `ShareUiTest` | `shareForSelection` で選ぶ・閉じる（何も来ない）・取り消す、`shareTextWithInvalidAction` |
@@ -305,7 +305,7 @@
 | 新規 | `main/java/.../example/SampleEvents.kt`、`main/java/.../example/DialogSampleScreen.kt` |
 | 新規（試験） | `androidTest/java/.../example/NotificationEventDeliveryUiTest.kt` |
 | 変更 | `main/java/.../example/MainActivity.kt`、`MainRouter.kt`、`NotificationSampleScreen.kt`、`ShareSampleScreen.kt`、`ClipboardSampleScreen.kt`、`main/AndroidManifest.xml`、`androidTest/java/.../example/` の `DialogUiTest.kt`・`NavigationUiTest.kt`（文言とケース）、`NotificationHostStateUiTest.kt`・`NotificationInteractionUiTest.kt`・`NotificationTapUiTest.kt`・`NotificationScheduleUiTest.kt`・`ShareUiTest.kt`・`ClipboardSampleScreenUiTest.kt`・`TagInventoryTest.kt`（ケースの追加）、`androidTest/java/.../example/infra/DeviceState.kt`（保たれたイベントを捨てる後始末だけ。4.2）、`infra/Toasts.kt`（`count`） |
-| 変更（`app/src` の外） | `scripts/test_android.sh`（`HOST_STATE_CASES` に 2 行、`UI_CLASSES` に `NotificationEventDeliveryUiTest`。5 章）、`artifact/topics/android-c-abi/designs/2026-10-03-android-c-abi-ui-test-design.md`（足したケースと直した文言を 1b の実装の後に追記。5 章） |
+| 変更（`app/src` の外） | `scripts/android/test_android.sh`（`HOST_STATE_CASES` に 2 行、`UI_CLASSES` に `NotificationEventDeliveryUiTest`。5 章）、`artifact/topics/android-c-abi/designs/2026-10-03-android-c-abi-ui-test-design.md`（足したケースと直した文言を 1b の実装の後に追記。5 章） |
 | 削除 | `main/java/.../example/NotificationActionReceiver.kt`、`NotificationDeleteReceiver.kt`、`ShareChooserActionReceiver.kt`、`AndroidDialogFragmentTestScreen.kt` |
 | 変えない | `MainMenuScreen.kt`、`NotificationFullScreenSampleActivity.kt`、`ReceivedShareScreen.kt`、`IncomingShareParser.kt`、`ReceivedShareContent.kt`、`ui/theme/`、`androidTest/java/.../example/HostPhaseTest.kt`（既存の口を直接使うまま） |
 

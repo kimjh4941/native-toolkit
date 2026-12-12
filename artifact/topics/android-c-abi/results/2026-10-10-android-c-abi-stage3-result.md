@@ -17,10 +17,10 @@ Unity 向けの Android のブリッジ（`android/unity_android_plugin`。成�
 |---|---|
 | `android/unity_android_plugin/` | モジュールごと消した（追跡していた 32 ファイル: Kotlin のソース 14 と manifest、単体テスト 9、計装テスト 2、`MODULE.md`、`build.gradle.kts`、R8 の規則 2、`.gitignore`）。追跡していないビルドの出力も消した |
 | `android/settings.gradle.kts`、`android/.idea/gradle.xml` | モジュールを外した |
-| `scripts/build_android_library_aar.sh` | `--module unity_android_plugin` と出力の名前（`unity-android-native-toolkit`）を外し、例を capi に替えた |
-| `scripts/publish_docs.sh` | Dokka の対象からプラグインを外した（C ABI のドキュメントは段階 4） |
-| `scripts/test_android.sh` | 単体テスト、計装テストの APK の組み立てと導入、`android.unity` と `android.plugin` の計装テストの実行を外した |
-| `scripts/check_design_consistency.py` | Android の Clipboard の設計書のソースの根を、プラグインから `android_library_capi` に替えた |
+| `scripts/android/build_android_library_aar.sh` | `--module unity_android_plugin` と出力の名前（`unity-android-native-toolkit`）を外し、例を capi に替えた |
+| `scripts/common/publish_docs.sh` | Dokka の対象からプラグインを外した（C ABI のドキュメントは段階 4） |
+| `scripts/android/test_android.sh` | 単体テスト、計装テストの APK の組み立てと導入、`android.unity` と `android.plugin` の計装テストの実行を外した |
+| `scripts/common/check_design_consistency.py` | Android の Clipboard の設計書のソースの根を、プラグインから `android_library_capi` に替えた |
 | `scripts/README.md`、`README.md`（3 言語） | モジュールの一覧、フォルダの構成、ビルドとドキュメントのコマンドを、capi に替えた。capi の説明は Windows の C ABI の書き方に合わせた |
 | `agent-rules/coding-rules/android.md`、`common.md` | モジュール配置の表のプラグインの行を、C ABI の受け口（`android_library_capi`）の行に替えた。層とモジュールの対応に C ABI の行を足し、Android の Bridge の節を「2.0.0 から Bridge は無い」にした。過去の違反の例は、残して「2.0.0 で削除」と書き足した |
 | `agent-rules/workflows/implement-sample-app`、`write-manual` | 例を iOS のプラグインに替えた。マニュアルの Android の記載対象に、C ABI の AAR を足した |

@@ -95,8 +95,8 @@
 - 実行コマンド:
   - `xcodebuild build -workspace ios/IosWorkspace.xcworkspace -scheme IosLibrary -destination "generic/platform=iOS Simulator"`
   - `xcodebuild build -workspace ios/IosWorkspace.xcworkspace -scheme UnityIosPlugin -destination "generic/platform=iOS Simulator"`
-  - `./scripts/build_ios_library_xcframework.sh -c release -m IosLibrary -v 1.2.0 -o /tmp/IosLibrary-verify2.xcframework`
-  - `./scripts/build_ios_library_xcframework.sh -c release -m UnityIosPlugin -v 1.2.0 -o /tmp/UnityIosPlugin-verify2.xcframework`
+  - `./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -v 1.2.0 -o /tmp/IosLibrary-verify2.xcframework`
+  - `./scripts/ios/build_ios_library_xcframework.sh -c release -m UnityIosPlugin -v 1.2.0 -o /tmp/UnityIosPlugin-verify2.xcframework`
 - 結果: SUCCESS（4 コマンドとも）。`** ARCHIVE SUCCEEDED **` と `[done] ... Created ...xcframework` を確認
 - **Clipboard 配下の warning / error は通常ビルド・strict ビルドとも 0 件**（`grep -ci clipboard` == 0）
 
@@ -181,7 +181,7 @@ Notification/Presentation/Permission/NotificationPermissionHelper.swift:15  (sta
 
 ### 7.2 project version bump（M-06 への回答）
 
-`CURRENT_PROJECT_VERSION` の更新（IosLibrary 7→8、UnityIosPlugin 6→7）は、**`scripts/build_ios_library_xcframework.sh` が意図的に自動インクリメントする仕様**によるもの（同スクリプト 184〜305 行）。手動編集ではなく、成果物生成を実行した副作用である。設計の「project.pbxproj の編集不要」はソースファイル追加に関する記述であり、パッケージング時の build number 更新とは別事象。v1 レポートに記載がなかったため本レポートで補記する。なお本 v2 での成果物再生成により、さらにインクリメントされている。
+`CURRENT_PROJECT_VERSION` の更新（IosLibrary 7→8、UnityIosPlugin 6→7）は、**`scripts/ios/build_ios_library_xcframework.sh` が意図的に自動インクリメントする仕様**によるもの（同スクリプト 184〜305 行）。手動編集ではなく、成果物生成を実行した副作用である。設計の「project.pbxproj の編集不要」はソースファイル追加に関する記述であり、パッケージング時の build number 更新とは別事象。v1 レポートに記載がなかったため本レポートで補記する。なお本 v2 での成果物再生成により、さらにインクリメントされている。
 
 ### 7.3 その他の設計差分（v1 から継続）
 

@@ -124,7 +124,7 @@ result v4 の Errata を修正し、撤回対象を「Clipboard 全体 0 件」�
 | IosLibrary | 11 | 12 | **13** |
 | UnityIosPlugin | 10 | 11 | **12** |
 
-由来は `scripts/build_ios_library_xcframework.sh` の自動インクリメント仕様。
+由来は `scripts/ios/build_ios_library_xcframework.sh` の自動インクリメント仕様。
 
 ---
 

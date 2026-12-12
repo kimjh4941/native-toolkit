@@ -449,10 +449,10 @@
 
 - 発行（`7bf7f6ab`）: `android_library` と `android_library_capi` に `maven-publish`。座標は `io.github.kimjh4941:android-native-toolkit` と `:android-native-toolkit-capi`（D-17）。POM と Gradle Module Metadata の Kotlin の版を `kotlinConsumer`（2.2.21）に固定（`coreLibrariesVersion`、Parcelize のランタイムの `force`、`versionMapping`）
 - ビルドスクリプト `build_android_library_aar.sh`（同）: `android_library_capi`（Gradle のプロジェクトは `:ntk`）、`dist/<版>/android/include/NativeToolkitC/` へのヘッダーの写し、`--m2`（発行して `dist/<版>/android/m2/` を作り直す）
-- 配布物の照合 `scripts/check_android_dist.py` と自己テスト 15 件（同。Module Metadata の照合と 1 件は後から足した）
+- 配布物の照合 `scripts/android/check_android_dist.py` と自己テスト 15 件（同。Module Metadata の照合と 1 件は後から足した）
 - smoke `android/android_library_capi_smoke/`: `m2/` だけで組む C のアプリ（`android/` のビルドとは別のビルド）。R8 を有効にした release に対する計装テスト。`-Pstl=`（3 通り）、`auto` / `manual` の 2 つの flavor、`-PnoKeep=true`、`-Pabi32=true`（32 ビットの自前のライブラリを `:stub32` から）
 - Kotlin の利用者 `android/android_library_kotlin_consumer/`: AGP 8.10、Gradle 8.13（自分の wrapper）、`-Pkgp=` の KGP で、両方の AAR を使うコードをコンパイルする
-- 実行のスクリプト `scripts/run_android_capi_smoke.sh`: 上の全部を 1 台の端末に流し、項目ごとに PASS / FAIL / SKIP を出す
+- 実行のスクリプト `scripts/android/run_android_capi_smoke.sh`: 上の全部を 1 台の端末に流し、項目ごとに PASS / FAIL / SKIP を出す
 
 ### 実装の判断
 
@@ -482,7 +482,7 @@
 
 ### 確かめたこと
 
-- `scripts/run_android_capi_smoke.sh`（版 2.0.0、`android/build/m2`）:
+- `scripts/android/run_android_capi_smoke.sh`（版 2.0.0、`android/build/m2`）:
   - Pixel 6a（API 36）: 12 項目すべて PASS（smoke 6、keep の規則なし 2、後ろからの Progress、32 ビット、Kotlin 2.2.21 と 2.1.21）
   - エミュレータ（API 35、arm64）: 11 項目が PASS、32 ビットは SKIP（32 ビットの ABI が無い）
 - 配布物の照合（2.0.0 を `dist/` に作って流した）: すべて OK。自己テストは scripts/tests の全 196 件が通る
@@ -492,13 +492,13 @@
 
 ### 作ったもの
 
-- `scripts/test_android.sh` に「6c. The C ABI」を足した:
+- `scripts/android/test_android.sh` に「6c. The C ABI」を足した:
   - `android_library_capi_test` の 3 つのフレーバー（経路ごとのプロセス）を Gradle の connected のタスクで流し、ケースを 1 件ずつ結果（`capi-<フレーバー>:<クラス>#<名前>`）にする。Gradle の実行は 3600 秒で打ち切る（`perl` の `alarm`。macOS に `timeout` が無い）
   - release の `libntk.so` を ABI ごとに `check_c_abi_contract_android.py --library` で照らす（`capi-contract:<ABI>`）
   - `m2/` に発行して `run_android_capi_smoke.sh` を流し、項目ごとに結果にする（`capi-smoke:<項目>`）
   - `--hwasan`: HWASan のビルドでも 3 つのフレーバーを流し、`HWAddressSanitizer` の報告が無いことを確かめる（arm64、API 34 以上。基準には入れない）
   - `--filter CApi` で C ABI の分だけを流せる。単体テストに `:ntk:testDebugUnitTest` を足した
-- `scripts/android_capi_results.py`: Gradle の結果の XML と logcat から結果の行を作る。logcat があるのに結果の無いケースは `#resultLost` の失敗にする。smoke の PASS / FAIL / SKIP を結果の行にする
+- `scripts/android/android_capi_results.py`: Gradle の結果の XML と logcat から結果の行を作る。logcat があるのに結果の無いケースは `#resultLost` の失敗にする。smoke の PASS / FAIL / SKIP を結果の行にする
 
 ### テストで分かったこと
 

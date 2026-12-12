@@ -12,7 +12,7 @@
 | ブランチ | `feature/NTKIT-19` |
 | 前段階 | 第 1 部（`designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`。以下「第 1 部」。提案は MP1-n）、段階 1b（Swift の API の補完。Swift の設計書 `designs/2026-11-30-macos-c-abi-swift-api-design.md`。以下「Swift の設計書」。提案は SW-n。作業の記録は `results/2026-11-30-macos-c-abi-stage1b-working-notes.md`。以下「1b の記録」。レビューは `reviews/2026-11-29-macos-c-abi-stage1b-review.md`） |
 | 手本 | iOS の C ABI の設計書の第 2 部（`artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md`。以下「iOS 第 2 部」。提案は「iOS P2-n」）と、実物の `ios/IosLibraryCApi/`（ヘッダー、`IosLibraryCApi/Common/`、`IosLibraryCApi.exp`） |
-| 元にした文書 | 今のブリッジ（`mac/UnityMacPlugin/`。44 関数）、公開 API（`results/swiftinterface/MacLibrary-after-1b-review-v1.swiftinterface`）、`scripts/c_abi_error_numbers.json` |
+| 元にした文書 | 今のブリッジ（`mac/UnityMacPlugin/`。44 関数）、公開 API（`results/swiftinterface/MacLibrary-after-1b-review-v1.swiftinterface`）、`scripts/common/c_abi_error_numbers.json` |
 | レビュー | v1（Claude: A 3・B 7・C 6、Codex: A 8（致命的 7）・B 11・C 2）と v2（Claude: A 1・B 2・C 5、Codex: A 2・B 3・C 1。親の判定で致命的 0）。全文は scratchpad の `review/part2-claude-v1.md`・`-v2.md`、`review/part2-codex-v1.md`・`-v2.md`。指摘と直したことは 17 章 |
 | 章立て | iOS 第 2 部と同じ番号にする（8.1 の操作、8.2 の関数の全体、10 章の振る舞いの集合、11 章のエラー、付録 A）。2a の機械照合が同じ見出しを読むため |
 
@@ -56,7 +56,7 @@ ID は `MP2-n`（第 2 部）。第 1 部の `MP1-n` と Swift の設計書の `
 |---|---|
 | `designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`、`designs/2026-11-30-macos-c-abi-swift-api-design.md` | 作成日は 2026-11-29 で、ファイル名の 11-30 は誤り。名前を 11-29 に直し、参照する文書を合わせる。`results/2026-11-30-*` の作業の記録も同じ誤りかを確かめる |
 | 第 1 部 8 章「第 2 部に送るもの」 | この設計書で受けた行を「第 2 部の MP2-n」に書き換える |
-| `scripts/c_abi_error_numbers.json` | MP2-16 の (1) の 2 つの名前を Clipboard の表に足す（決まったら。TA-1） |
+| `scripts/common/c_abi_error_numbers.json` | MP2-16 の (1) の 2 つの名前を Clipboard の表に足す（決まったら。TA-1） |
 
 ## 1. 設計目的
 
@@ -322,7 +322,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | `MacLibraryCApi/Common/Registry.swift` | MP2-19 の B: 印を付けた追加の block（明示の選び方 2 つ。既定は今のまま）。iOS の `Common/` には触らない（D-1） | TB-2 |
 | Swift の設計書 | 付録 A に上の口。10.2 に MP2-16 の (4) の例外（1 つの case が理由で 2 つの番号に分かれる） | TB-0 |
 | 第 1 部 | 8 章の行を「第 2 部の MP2-n」に。1.1 と 8 章に Share の `CANCELED` が残っていれば直す | TB-0 |
-| `scripts/c_abi_error_numbers.json` | MP2-16 の (1) | TA-1 |
+| `scripts/common/c_abi_error_numbers.json` | MP2-16 の (1) | TA-1 |
 | 0.1 の一覧 | ファイル名の日付 | 別の回 |
 
 `MacLibrary` を開け直すので、TB-0 は swiftinterface の差、単体テストの VM の全件、ログの監査、`mac_unit_audit.json` の `treeHash` の取り直しとそのレビューまでを含む（Claude C-6）。MP2-19 を A にしていた場合は iOS の回帰（シミュレーターの `IosLibraryCApiTests` の全件・ASan・TSan、開始前の取り消し・再入の取り消し・`release`、`check_c_abi_contract_ios.py`、`check_ios_dist.py`、iOS の版をどこで出すか）を TB-0 の完了の条件に入れる必要があった。B に決めたので iOS は触らず、写しの照合（印の block を除く一致）だけを TA-1 で照らす。
@@ -523,7 +523,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 ## 11. エラー
 
-番号は `scripts/c_abi_error_numbers.json` の機能ごとの表（第 1 部 5.10、iOS P1-7）。Swift の case の数値（`errorCode`）は表の 2 列目に書く。共通の 0〜5（`NONE`・`INVALID_PARAMETER`・`NOT_INITIALIZED`・`NOT_SUPPORTED`・`UNKNOWN`・`OUT_OF_MEMORY`）は全部のヘッダーで宣言する。macOS で使わない番号もヘッダーでは宣言し、どの関数も返さない（11.5 の欠番の表）。
+番号は `scripts/common/c_abi_error_numbers.json` の機能ごとの表（第 1 部 5.10、iOS P1-7）。Swift の case の数値（`errorCode`）は表の 2 列目に書く。共通の 0〜5（`NONE`・`INVALID_PARAMETER`・`NOT_INITIALIZED`・`NOT_SUPPORTED`・`UNKNOWN`・`OUT_OF_MEMORY`）は全部のヘッダーで宣言する。macOS で使わない番号もヘッダーでは宣言し、どの関数も返さない（11.5 の欠番の表）。
 
 ### 11.1 `ntk_dialog_error`
 
@@ -601,7 +601,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | `notForeground` | 1410 | `NOT_FOREGROUND` | 6 |
 | `noPresenter` | 1411 | `SHOW_FAILED` | 19 |
 
-### 11.5 番号の表（`scripts/c_abi_error_numbers.json`）と欠番
+### 11.5 番号の表（`scripts/common/c_abi_error_numbers.json`）と欠番
 
 - 足すもの: Clipboard の表に `WRITE_REJECTED`（30）と `OWNERSHIP_LOST`（31）（MP2-16 の (1)。決まったら TA-1 で）。ほかの機能の表は変えない
 - 2a の照合が、macOS のヘッダーの列挙の値 = この表 = Android・iOS のヘッダーの同じ名前の値であることを照らす
@@ -617,7 +617,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 ### 12.1 C ABI のテスト（`MacLibraryCApiTests`。XCTest から C の関数を呼ぶ）
 
-通常・ASan・TSan の 3 通りで、15 と 26 の VM で流す（MP1-22。`scripts/test_mac.sh --capi`）。**組むのは VM の中の Xcode 26.6**: `test_mac.sh --capi` が capi のビルドと試験に限って `DEVELOPER_DIR` で 26.6 を選び、その版（`xcodebuild -version` が 26.6）を VM の中で確かめ、違えば FAIL にする。15 の VM の既定の Xcode 26.3 と、その profile の資格（UI と単体の道）は変えない。ホストで test bundle を組んで渡す形より、この Mac で組む物が減り、渡す物の同一性の確かめも要らないため（TB-2 の Codex v1 A-2）。ホストは権限を一度も求めない専用のアプリ（`MacLibraryCApiTestHost`）で、UI テスト用のアプリと bundle を分ける。**bundle の無いプロセスの行だけは、ホストを持たない別の試験のターゲット（`MacLibraryCApiHostlessTests`）で流す**（Codex B-7・Claude B-5）。
+通常・ASan・TSan の 3 通りで、15 と 26 の VM で流す（MP1-22。`scripts/mac/test_mac.sh --capi`）。**組むのは VM の中の Xcode 26.6**: `test_mac.sh --capi` が capi のビルドと試験に限って `DEVELOPER_DIR` で 26.6 を選び、その版（`xcodebuild -version` が 26.6）を VM の中で確かめ、違えば FAIL にする。15 の VM の既定の Xcode 26.3 と、その profile の資格（UI と単体の道）は変えない。ホストで test bundle を組んで渡す形より、この Mac で組む物が減り、渡す物の同一性の確かめも要らないため（TB-2 の Codex v1 A-2）。ホストは権限を一度も求めない専用のアプリ（`MacLibraryCApiTestHost`）で、UI テスト用のアプリと bundle を分ける。**bundle の無いプロセスの行だけは、ホストを持たない別の試験のターゲット（`MacLibraryCApiHostlessTests`）で流す**（Codex B-7・Claude B-5）。
 
 | 観点 | 中身 |
 |---|---|
@@ -654,11 +654,11 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 
 ### 12.3 機械照合（2a）
 
-- `scripts/check_c_abi_contract_mac.py` を `scripts/c_abi_contract_common.py` の上に作る（iOS と同じ形）。共通の読み取り（`section_8_2` は 4 列、`error_table_rows` は番号が先）はこの設計書の 8.2・11 章の形と違うので、TA-1 で明示の読み取りを足す（読めない行を無視して通さない）。入力: 付録 A（5 つの C の block。各 block の前の見出し `### A.n` の `NativeToolkitC/<名前>.h` と組にする）、8.1、8.2、10 章、11 章、`mac/MacLibraryCApi/include/NativeToolkitC/*.h`
+- `scripts/mac/check_c_abi_contract_mac.py` を `scripts/common/c_abi_contract_common.py` の上に作る（iOS と同じ形）。共通の読み取り（`section_8_2` は 4 列、`error_table_rows` は番号が先）はこの設計書の 8.2・11 章の形と違うので、TA-1 で明示の読み取りを足す（読めない行を無視して通さない）。入力: 付録 A（5 つの C の block。各 block の前の見出し `### A.n` の `NativeToolkitC/<名前>.h` と組にする）、8.1、8.2、10 章、11 章、`mac/MacLibraryCApi/include/NativeToolkitC/*.h`
 - 照らすもの:
   - 8.2 = ヘッダー = 付録 A の関数（合計 104）、宣言の一致（コメントを除く。列挙の定数は宣言の中にあるので消えない）
   - 10 章のどの行にも OP があり、8.1 のどの OP もどれかの行にある。区分の数。読み取りの名前が 8.2 にある
-  - 11 章の値 = ヘッダーの列挙、`scripts/c_abi_error_numbers.json` = macOS・iOS・Android のヘッダー
+  - 11 章の値 = ヘッダーの列挙、`scripts/common/c_abi_error_numbers.json` = macOS・iOS・Android のヘッダー
   - `ClipboardError`・`ShareError`・`DialogError`・`NotificationDomainError` の全 case が 11 章の表にある（順は見ない）
   - 4 つの OS の `Common.h` の一致（コメントを除く）
   - **OS をまたぐ同じ名前**（`cross`。2026-12-01、17.5）: macOS のヘッダー（`--design-only` では付録 A）が iOS・Android・Windows の公開ヘッダーと同じ名前で宣言するものの、宣言の種類（構造体・typedef・コールバック・関数・定数。不透明なハンドルと構造体も別）、定数の値、typedef の型、関数とコールバックの戻り値の型。列挙は、定数の共通の接頭辞（`NTK_NOTIFICATION_TRIGGER_` など）が同じものどうしで、同じ値が同じ名前であること（iOS の `LOCATION` 2 があるので、macOS の trigger の種類に別の名前の 2 を置けない）。他の OS どうしが既に違うところ（Windows のエラーの番号、Android の通知の id の型）は、iOS・Android・Windows の順で最初に宣言する OS に従う。**同じ名前で違ってよいものの表は作らない**（AP-5）。関数の引数と構造体の欄は OS ごとに宣言するので照らさない（16 章。照らすと、OS ごとと決めた 12 の関数と 2 つのコールバックが落ちる。親の決め、2026-12-01）。他の OS ごとに必須の公開ヘッダーの一覧（iOS 5、Android 6、Windows 4）を持ち、1 つでも欠ける・読めない、または読めない宣言があれば落ちる（Codex v1 B-1）
@@ -668,7 +668,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
   - 受け口の入口の属性が `@c @implementation`
 - ヘッダーだけのコンパイル（C99、C11、C++、Objective-C。`-Wall -Wextra -Werror`）
 - ビルドの後: arm64 と x86_64 の `nm -gU` の `_ntk_*` = 8.2
-- `scripts/check_manual_c_examples_mac.py`（マニュアルの C の例が付録 A の宣言で組める。例が無いときは SKIP）
+- `scripts/mac/check_manual_c_examples_mac.py`（マニュアルの C の例が付録 A の宣言で組める。例が無いときは SKIP）
 - 自己テストで、各照合を 1 つずつ壊すと落ちる（付録 A の block の取り違えを含む）。iOS・Android・Windows の照合も今と同じに通る
 
 ### 12.4 smoke（`MacLibraryCApiSmoke`）
@@ -773,7 +773,7 @@ bundle の確かめ（MP1-7。Codex B-7）: 通知センターに届きうる関
 | Dialog | 要求と結果 | alert・開くパネル・保存のパネル。alert のボタンは `ntk_dialog_alert_button` の配列、`show_alert_async` は `help` を取る。結果は `_answer_kind` と `_button_index`（押したボタンの番号） | 6 つの種類の要求。結果の `ntk_dialog_result_button` はボタンの種類（`ntk_dialog_button`） |
 | Share | 要求と結果 | `ntk_share_request` は除くサービスの題、名指しの `ntk_share_with_service_async`、結果は `_completed` と `_service_name` | `ntk_share_request` は件名・題・除く activity、結果は `_completed` と `_activity_type` |
 
-Android・Windows とは、`Common.h` のほかは機能の関数・構造体を共有しない（Android 第 2 部 16 章）。同じ名前で引数が違うもの（`ntk_notification_content_create`、`ntk_notification_open_settings_async`、`ntk_clipboard_change_fn`）と戻り値が違うもの（`ntk_notification_interaction_notification_id` は Android では `int32_t`）は、iOS と Android が既に違い、macOS は iOS と同じ。Windows のエラーの番号は Windows だけの並び（`scripts/c_abi_error_numbers.json` の外）で、macOS は iOS・Android と同じ。
+Android・Windows とは、`Common.h` のほかは機能の関数・構造体を共有しない（Android 第 2 部 16 章）。同じ名前で引数が違うもの（`ntk_notification_content_create`、`ntk_notification_open_settings_async`、`ntk_clipboard_change_fn`）と戻り値が違うもの（`ntk_notification_interaction_notification_id` は Android では `int32_t`）は、iOS と Android が既に違い、macOS は iOS と同じ。Windows のエラーの番号は Windows だけの並び（`scripts/common/c_abi_error_numbers.json` の外）で、macOS は iOS・Android と同じ。
 
 **同じ名前で同じ意味だが、入力の制限が OS で違うもの**（Codex v1 A-1。親の決め、2026-12-01）: 次は `MacLibrary` が持つ制限（または `MacLibrary` の category の制限に合わせた受け口の制限）で、iOS には無い。揃えるには `MacLibrary` を変える必要があり（監査表が失効する）、揃えずに残す。どれも macOS では `INVALID_PARAMETER` になるので、iOS で通る入力を共通の呼び出し側が渡すときはこの表で確かめる。公開ヘッダーの Doxygen にも書いた。
 

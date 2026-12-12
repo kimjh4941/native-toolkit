@@ -197,13 +197,13 @@ iOS（1.3）との違い: iOS は Notification の結果に main の保証が無
 ### 5.1 symlink が無い
 
 - `find dist/1.14.0/mac -type l` が 0 件。`MacLibrary.framework/MacLibrary`、`Versions/Current/...`、`Headers` などが全部実体のコピーになっている（同じハッシュのファイルが 3 か所。`shasum`）
-- 原因: `scripts/build_xcode26_library_xcframework.sh:376` の `rsync -aL`（`-L` は symlink をたどって実体をコピーする）。xcode16 の版は `xcodebuild -create-xcframework -output` で直接書く（`build_xcode16_library_xcframework.sh:388`）ので symlink は残る見込み [推測: 走らせていない]
+- 原因: `scripts/mac/build_mac_library_xcframework.sh:376` の `rsync -aL`（`-L` は symlink をたどって実体をコピーする）。xcode16 の版は `xcodebuild -create-xcframework -output` で直接書く（`build_xcode16_library_xcframework.sh:388`）ので symlink は残る見込み [推測: 走らせていない]
 - 結果として `codesign --verify` が失敗する（上の表）。[推測] macOS の versioned framework は `Versions/Current` が symlink であることを前提にしており、アプリに埋め込んで署名し直すとき、または Gatekeeper / notarization で問題になりうる。Unity の書き出した Xcode プロジェクトでの再署名は確かめていない
 
 ### 5.2 `MacLibrary` が 2 つ
 
 - `UnityMacPlugin.framework/Frameworks/MacLibrary.framework` のバイナリのハッシュは `ae003c6d...`、単体の `MacLibrary.framework` は `b760814c...` で、**別のビルド**（`CFBundleVersion` も 10 と 11 で違う。署名の時刻も 13:50:26 と 13:51:08）
-- 埋め込みは `build_xcode26_library_xcframework.sh:284〜295` が MacLibrary の archive の framework を UnityMacPlugin の archive に `ditto` で置き、UnityMacPlugin の pbxproj の「Embed Frameworks」（`CodeSignOnCopy, RemoveHeadersOnCopy`。`project.pbxproj:11`）が中に入れる
+- 埋め込みは `build_mac_library_xcframework.sh:284〜295` が MacLibrary の archive の framework を UnityMacPlugin の archive に `ditto` で置き、UnityMacPlugin の pbxproj の「Embed Frameworks」（`CodeSignOnCopy, RemoveHeadersOnCopy`。`project.pbxproj:11`）が中に入れる
 - `unity-native-plugin` は `unity-mac-...` だけをコピーする（8.3）ので、Unity のアプリは埋め込まれた方を使う。[推測] 両方を同じアプリに入れると `@rpath` の解決順でどちらかが選ばれ、Objective-C のクラスが重複する
 
 ### 5.3 プロジェクトの設定（`survey/tools/pbx.py` で target ごとに読んだ）
@@ -262,10 +262,10 @@ iOS（1.3）との違い: iOS は Notification の結果に main の保証が無
 
 | スクリプト | macOS の扱い |
 |---|---|
-| `scripts/build_xcode26_library_xcframework.sh`（382 行） | **macOS を作る方（今使う方）**。`scripts/README.md:24` が「implement-feature の流れが使う。`--minimum-macos`（既定 15.0）を取る」と書く。`xcodebuild archive`（`SKIP_INSTALL=NO`、`BUILD_LIBRARY_FOR_DISTRIBUTION=YES`、`ENABLE_MODULE_VERIFIER=NO`、`MACOSX_DEPLOYMENT_TARGET`）→ 一時のフォルダーで `-create-xcframework` → `rsync -aL` で dist に書く（`:300〜376`）。署名の設定は渡していない（pbxproj の Automatic のまま）。UnityMacPlugin を頼むと MacLibrary を先に暗黙で作る（`:187〜207`） |
+| `scripts/mac/build_mac_library_xcframework.sh`（382 行） | **macOS を作る方（今使う方）**。`scripts/README.md:24` が「implement-feature の流れが使う。`--minimum-macos`（既定 15.0）を取る」と書く。`xcodebuild archive`（`SKIP_INSTALL=NO`、`BUILD_LIBRARY_FOR_DISTRIBUTION=YES`、`ENABLE_MODULE_VERIFIER=NO`、`MACOSX_DEPLOYMENT_TARGET`）→ 一時のフォルダーで `-create-xcframework` → `rsync -aL` で dist に書く（`:300〜376`）。署名の設定は渡していない（pbxproj の Automatic のまま）。UnityMacPlugin を頼むと MacLibrary を先に暗黙で作る（`:187〜207`） |
 | `scripts/build_xcode16_library_xcframework.sh`（393 行） | 前の版（`scripts/README.md:25`「`--minimum-macos` が無い」）。macOS 専用で、`-create-xcframework -output` で直接書く。どちらも iOS は作らない（iOS は `build_ios_library_xcframework.sh`） |
 | `mac/generate_docc.sh`（107 行） | `MacLibrary` と `UnityMacPlugin` の DocC を `mac/Docs/MacLibrary`・`mac/Docs/UnityMacPlugin` に出す。UnityMacPlugin の前に MacLibrary を `xcodebuild build` する。始めに `clean_docc` で `mac/Build/MacLibrary`・`mac/Build/UnityMacPlugin` を消す（`:100, 104`。ビルドのスクリプトの archive と同じ場所） |
-| `scripts/publish_docs.sh`（365 行） | `--os mac` で `mac/generate_docc.sh` を走らせ（`:275〜283`）、`mac/Docs/MacLibrary` と `mac/Docs/UnityMacPlugin` を `<version>/mac/` にコピーする（`:343〜344`）。macOS には C ABI の Doxygen の段が無い（iOS・Android にはある） |
+| `scripts/common/publish_docs.sh`（365 行） | `--os mac` で `mac/generate_docc.sh` を走らせ（`:275〜283`）、`mac/Docs/MacLibrary` と `mac/Docs/UnityMacPlugin` を `<version>/mac/` にコピーする（`:343〜344`）。macOS には C ABI の Doxygen の段が無い（iOS・Android にはある） |
 
 `mac/Build` は DerivedData で git の外（`mac/.gitignore:1`）。
 

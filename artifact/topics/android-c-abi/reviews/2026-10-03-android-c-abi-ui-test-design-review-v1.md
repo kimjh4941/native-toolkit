@@ -6,7 +6,7 @@
 - 対象 OS: Android 12 以降（試験環境は API 35 のエミュレータと API 36 の実機）
 - 判定: **合格**（1 回目は要修正。2 回目の確認で残った 1 件を直して止めた）
 - 別モデルによる独立レビュー: 実施済み（Claude のサブエージェントと Codex の 2 者で並行）
-- 機械照合: `python3 scripts/check_design_consistency.py` → FAIL 0（OK 3、残りは対象外で SKIP）
+- 機械照合: `python3 scripts/common/check_design_consistency.py` → FAIL 0（OK 3、残りは対象外で SKIP）
 
 区分は README のレビューと同じ（A = 誤ったテストか誤った基準になる、またはサンプルの動作を変える。B = 確かめ方の抜け。C = 記述）。
 

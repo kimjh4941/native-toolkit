@@ -1,7 +1,7 @@
 # レビュー結果（段階 1b の実装・1 回目）
 
 - 日付: 2026-10-05
-- レビュー対象: ブランチ `feature/NTKIT-17`、`git diff b4e54ce0..HEAD`（`16eda22b`〜`95184759`）。中心は `android/android_library/src/main` とそのテスト、サンプル、`releaseProbe`、`scripts/test_android.sh`
+- レビュー対象: ブランチ `feature/NTKIT-17`、`git diff b4e54ce0..HEAD`（`16eda22b`〜`95184759`）。中心は `android/android_library/src/main` とそのテスト、サンプル、`releaseProbe`、`scripts/android/test_android.sh`
 - 設計書: `artifact/topics/android-c-abi/designs/2026-10-04-android-c-abi-kotlin-api-design.md`
 - 実装結果: `artifact/topics/android-c-abi/results/2026-10-05-android-c-abi-stage1b-implementation-feature-result-v1.md`
 - レビュアー: Claude のサブエージェント（`general-purpose`。設計との整合、規則、テストの網羅、実装結果の記述）と Codex（`gpt-5.6-sol`、`medium`。ライブラリのコードのスレッド・寿命・ちょうど 1 回・競合）の 2 本。観点が 2 つに分かれるので 2 本にした

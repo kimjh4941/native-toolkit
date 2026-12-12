@@ -10,7 +10,7 @@
 > File Promise 提供側の契約は **§7.12 を唯一の正規**とする。§8.3 の Port、§9 の対応表、§8.4 の Bridge、テスト、DoD は §7.12 から導出したものであり、矛盾した場合は §7.12 が優先する。
 >
 > **v7 から、この整合は機械照合スクリプトで検査する。**
-> `scripts/check_design_consistency.py <設計書>` が、OP 件数・Bridge endpoint 件数・§8.1 と §9 の OP 対応・Port の件数と定義実在・エラーコード重複・タスク件数と粒度と合計・ID 昇順・Markdown 表の列数・旧表現の残存・見出し順を検査する。**設計書を更新したら必ず実行する**（§16）。
+> `scripts/common/check_design_consistency.py <設計書>` が、OP 件数・Bridge endpoint 件数・§8.1 と §9 の OP 対応・Port の件数と定義実在・エラーコード重複・タスク件数と粒度と合計・ID 昇順・Markdown 表の列数・旧表現の残存・見出し順を検査する。**設計書を更新したら必ず実行する**（§16）。
 
 ## 用語（件数の基準。R3-L8）
 
@@ -2411,7 +2411,7 @@ Mock は `shouldFail` / `xxxCallCount` / `stubbedXxx` の 3 点セット。
 - [x] **Manager callback の完全シグネチャと error 変換規則を §8.1.1 に定義した（R6-M7）**
 - [x] **JSON の条件付き必須フィールドと未知フィールド方針を §8.4.4 に追加した（R6-M8）**
 - [x] **タスクの依存順を実装順に合わせ、単体完了条件と統合完了条件を分離した（R6-M9）**
-- [x] **`scripts/check_design_consistency.py` による機械照合を導入し、全 22 検査が通ることを確認した（§16.2 / R6-L13 / R6-L14）**
+- [x] **`scripts/common/check_design_consistency.py` による機械照合を導入し、全 22 検査が通ることを確認した（§16.2 / R6-L13 / R6-L14）**
 - [x] **第 5 回レビュー指摘 13 件（高 5 / 中 5 / 低 3）をすべて反映した。反映先は §0 の対応表**
 - [x] **§7.12 を File Promise 提供側の唯一の正規契約とし、旧 transaction と `request.write` 参照を削除した（R5-H2）**
 - [x] **`CommitReleaseOutcome` で `.writer` の正常解放と予約失敗を分離した（R5-H1）**
@@ -2521,7 +2521,7 @@ Mock は `shouldFail` / `xxxCallCount` / `stubbedXxx` の 3 点セット。
 設計書を更新したら必ず実行する。
 
 ```
-python3 scripts/check_design_consistency.py artifact/macos/clipboard/designs/<設計書>.md
+python3 scripts/common/check_design_consistency.py artifact/macos/clipboard/designs/<設計書>.md
 ```
 
 検査項目。

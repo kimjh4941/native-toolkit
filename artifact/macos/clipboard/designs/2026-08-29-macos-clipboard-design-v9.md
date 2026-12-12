@@ -11,7 +11,7 @@
 > §0〜§0.5 の変更履歴に残る File Promise の記述は**当時の記録**であり現行契約ではない。
 >
 > **v7 から、設計内の整合は機械照合スクリプトで検査する。**
-> `scripts/check_design_consistency.py <設計書>` が **28 項目**を検査する。内訳は §16.1。**設計書を更新したら必ず実行する。**
+> `scripts/common/check_design_consistency.py <設計書>` が **28 項目**を検査する。内訳は §16.1。**設計書を更新したら必ず実行する。**
 
 > **2026-12-06 の追記: Objective-C ブリッジと `mac/UnityMacPlugin` の部分は古い**
 >
@@ -1740,7 +1740,7 @@ Mock は `shouldFail` と、呼び出し回数・戻り値スタブの 3 点セ�
 - [x] **Manager callback の完全シグネチャと error 変換規則を §8.1.1 に定義した（R6-M7）**
 - [x] **JSON の条件付き必須フィールドと未知フィールド方針を §8.4.4 に追加した（R6-M8）**
 - [x] **タスクの依存順を実装順に合わせ、単体完了条件と統合完了条件を分離した（R6-M9）**
-- [x] **`scripts/check_design_consistency.py` による機械照合を導入し、全検査が通ることを確認した（§16.2 / R6-L13 / R6-L14）**
+- [x] **`scripts/common/check_design_consistency.py` による機械照合を導入し、全検査が通ることを確認した（§16.2 / R6-L13 / R6-L14）**
 - [x] **第 5 回レビュー指摘 13 件（高 5 / 中 5 / 低 3）をすべて反映した。反映先は §0 の対応表**
 - [x] **snapshot の Task キャンセルと late completion cleanup を定義した（R5-M6）**
 - [x] **event callback の NULL 契約を定義した（R5-M8）**
@@ -1807,7 +1807,7 @@ v9 で File Promise（旧 OP-16〜OP-18 / OP-20）を範囲から外したため
 設計書を更新したら必ず実行する。
 
 ```
-python3 scripts/check_design_consistency.py artifact/macos/clipboard/designs/<設計書>.md
+python3 scripts/common/check_design_consistency.py artifact/macos/clipboard/designs/<設計書>.md
 ```
 
 検査項目。

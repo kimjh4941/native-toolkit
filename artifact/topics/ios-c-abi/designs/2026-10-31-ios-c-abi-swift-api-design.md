@@ -668,7 +668,7 @@ extension IosNotificationManager {
 | 呼ぶ先 | C ABI の受け口は機能ごとの Manager（`IosDialogManager`・`IosShareManager`・`IosNotificationManager`・`IosClipboardManager`）だけを呼ぶ。取り消しは `cancel(_:)`・`cancelLoad(_:)`。箱は受け付けの時点で `RequestBox()` で作る |
 | `presenter` | Dialog・Share・権限の要求・設定の画面には `.foreground` を渡す（P1-11） |
 | 完了の形 | Dialog・Share・権限・設定の画面は `Result` の callback 版、通知の操作は `async throws` 版を main actor の `Task` で待つ（第 1 部 5.6）。**例外は category の登録と削除で、callback 版（`registerCategory(_:completion:)`・`removeCategory(identifier:completion:)`）を main のブロックの中で呼ぶ**（同期に積み、C から呼んだ順を保つ。SR3-1）。一覧は `Sendable` の型（S-P25）で、userInfo は `userInfoValues` の値の木を使う |
-| エラーの写し | 10 章の表の case と名前。番号は `scripts/c_abi_error_numbers.json`（P1-7） |
+| エラーの写し | 10 章の表の case と名前。番号は `scripts/common/c_abi_error_numbers.json`（P1-7） |
 | 既定の値 | 0 で埋めた構造体の意味: Dialog の `enableConfirmWhenEmpty` などの向き（18.1 の 5）、通知の `repeats`・`notifyOnEntry`・`notifyOnExit`・`interruptionLevel`（B16）、sound（B12） |
 | イベント | `responses`・`settingsRequests` に種類ごとに 1 つの受け手を足し、外さない（第 1 部 5.12.7） |
 | 監視 | Clipboard の変更の監視の分配（S-P22） |
@@ -740,7 +740,7 @@ extension IosNotificationManager {
 | 詳細は出さない | `FailureDetail`・パス・URL は C に渡さず、`os_log` に出す。`system_code` は 0 | D-13 |
 | 文言は出さない | `errorDescription` は Swift の利用者とログのためだけ | 第 1 部 5.10 |
 | 入口と完了 | Swift では、受け付けた後に分かるものはすべて完了の失敗。C の受け口は、同じ検査（予約したキー、userInfo の型）を入口で先に行い戻り値で返してよい | AP-19 |
-| 番号 | `scripts/c_abi_error_numbers.json` と第 2 部（P1-7） | P1-7 |
+| 番号 | `scripts/common/c_abi_error_numbers.json` と第 2 部（P1-7） | P1-7 |
 
 ## 11. 第 1 部 9.1 の条件との照合
 

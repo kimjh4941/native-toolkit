@@ -210,7 +210,7 @@
 - C ABI を直したときは、このリポジトリで次を流して `dist/1.13.0/android/` を作り直す（`android/gradle.properties` の `libraryVersion` も 2.0.0 にする。リリースの版なのでコミットしてよい）:
 
 ```sh
-scripts/build_android_library_aar.sh -m android_library -m android_library_capi -v 2.0.0 -r 1.13.0 --m2
+scripts/android/build_android_library_aar.sh -m android_library -m android_library_capi -v 2.0.0 -r 1.13.0 --m2
 ```
 
   モジュールを指定しないと Kotlin の API の AAR だけになる。`-v` は必須（無いとエラーで止まる）。`-r` を付けないと `dist/2.0.0/` にでき、ほかの OS のフォルダが無いのにいちばん新しい版として選ばれてしまう

@@ -83,7 +83,7 @@ T-01〜T-18（設計書のタスク breakdown、T-19「サンプルアプリ対�
   - `MSBuild.exe WindowsLibrary.sln /t:WindowsLibrary /p:Configuration=Debug /p:Platform=x64`
   - `MSBuild.exe WindowsLibrary.sln /t:WindowsLibraryTest /p:Configuration=Debug /p:Platform=x64`（`/t:Rebuild` で強制再ビルドし新規ファイルのコンパイルを確認）
   - `MSBuild.exe WindowsLibrary.sln /t:WindowsLibrary /p:Configuration=Release /p:Platform=x64`
-  - `scripts/build_windows_library_dll.ps1 -c release -v 1.4.0 -o "$env:TEMP\windows-native-toolkit-verify.dll"`
+  - `scripts/windows/build_windows_library_dll.ps1 -c release -v 1.4.0 -o "$env:TEMP\windows-native-toolkit-verify.dll"`
 - 結果: SUCCESS（上記すべて）
 - 補足ログ（必要箇所のみ）:
   - `build_windows_library_dll.ps1` は成功時に `WindowsLibrary.rc` へバージョンをスタンプする副作用があるため、検証実行後に `git checkout -- windows/WindowsLibrary/WindowsLibrary.rc` でコミット対象外の変更を復元済み（リポジトリはクリーン）

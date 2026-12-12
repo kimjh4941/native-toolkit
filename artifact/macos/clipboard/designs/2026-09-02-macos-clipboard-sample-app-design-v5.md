@@ -7,7 +7,7 @@
 > - Swift の API: `artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-swift-api-design.md`
 > - C ABI: `artifact/topics/macos-c-abi/designs/2026-11-30-macos-c-abi-c-abi-design-part1.md`（第 1 部）と `artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md`（第 2 部）
 > - 利用者向けの説明: `manual/1.15.0/`（macOS の章、C ABI の節、2.0.0 への移行）
-> - ST-06 は 2.0.0 から「サンプルのどのファイルも `MacLibraryCApi` を import していない」を確かめる（`scripts/test_mac.baseline.removed.json` の理由の欄）
+> - ST-06 は 2.0.0 から「サンプルのどのファイルも `MacLibraryCApi` を import していない」を確かめる（`scripts/mac/baselines/test_mac.baseline.removed.json` の理由の欄）
 
 ## 基本情報
 
@@ -383,8 +383,8 @@ OP-12 / OP-13 は持つ。**表を散文に言い換えたことが誤りの原�
 | パス | 変更理由 |
 |---|---|
 | `mac/MacLibraryExample/MacLibraryExample/ContentView.swift` | Clipboard Example のメニューカードを追加 |
-| `scripts/check_design_consistency.py` | 機械照合の免除条件が、本文で語に触れるだけ・宣言行が文書のどこにあっても成立していた。基本情報の範囲に限定した（レビュー v2 / v3 / v5） |
-| `scripts/tests/test_check_design_consistency.py` | **新規**。免除の境界を固定する 7 件（レビュー v4 M-06 / v5 B-07） |
+| `scripts/common/check_design_consistency.py` | 機械照合の免除条件が、本文で語に触れるだけ・宣言行が文書のどこにあっても成立していた。基本情報の範囲に限定した（レビュー v2 / v3 / v5） |
+| `scripts/common/tests/test_check_design_consistency.py` | **新規**。免除の境界を固定する 7 件（レビュー v4 M-06 / v5 B-07） |
 | `agent-rules/coding-rules/common.md` | **新規節「検査の書き方（必須）」**（レビュー v4 サーキットブレーカー） |
 | `agent-rules/workflows/review-implementation-{feature,sample-app}/workflow.md` | 停止基準の条件 2 から上記を参照 |
 
@@ -777,7 +777,7 @@ git diff develop --check
 検査スクリプト側も併せて実行する。
 
 ```
-python3 scripts/check_design_consistency.py artifact/macos/clipboard/designs/<本書>
+python3 scripts/common/check_design_consistency.py artifact/macos/clipboard/designs/<本書>
 python3 -m unittest discover -s scripts/tests
 ```
 

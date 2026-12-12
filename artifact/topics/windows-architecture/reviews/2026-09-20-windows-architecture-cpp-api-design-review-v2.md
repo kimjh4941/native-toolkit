@@ -71,7 +71,7 @@
 ### 低優先度
 
 - **12.1 の文が自己矛盾**（Claude）。「例外は遅延レンダリングの 2 件」と書いた直後に「こちらも変わらない」と続く。
-- **10 章の引用 2 件が誤り**（Claude）。CLP-125 の 1514 行はファイル一覧の行。CLP-133 の 110 行は落とし穴の行で、正しくは 9 行。**引用を検査する仕組みが無いため劣化する**ので、`scripts/check_design_consistency.py` に「引用行の前後 3 行に約束の語が現れること」を検査させるべき。
+- **10 章の引用 2 件が誤り**（Claude）。CLP-125 の 1514 行はファイル一覧の行。CLP-133 の 110 行は落とし穴の行で、正しくは 9 行。**引用を検査する仕組みが無いため劣化する**ので、`scripts/common/check_design_consistency.py` に「引用行の前後 3 行に約束の語が現れること」を検査させるべき。
 - **`NotSupported` の意味を広げている**（Claude）。「Windows に無い操作」に「2 個目の `Create`」を足した点を表に明記し、ブリッジ側には現れないことを書く。
 - **`CanClose` の任意スレッド化は要検証**（Claude）。`IClipboardHistoryBackend::CanDestroy` の実装がオーナースレッド外で安全かを確認していない。
 - **8.2 のフィールド名が JSON のキーとずれている**（Claude）。`content` / `label`、`defaultItemId` / `defaultSelection`、`placeHolder` / `placeholder`、`heroImageUri` / `heroImage`。U-B の比較のために対応表が要る。

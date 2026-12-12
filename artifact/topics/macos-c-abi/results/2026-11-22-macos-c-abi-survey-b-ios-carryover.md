@@ -25,7 +25,7 @@
 |---|---|---|---|
 | D-1 | iOS だけ。`Common/` は macOS で写せる形にしておく | 関係しない（macOS の課題そのもの） | iOS 側の範囲の決定 |
 | D-2 | C ABI と同じ版でブリッジを消す | **そのまま** | `UnityMacPlugin` も同じ扱い。2c の成功をリリースの条件にする形も同じ |
-| D-3 | Android の D-3（`Common.h` を OS ごとに写して 4 つの扱いで照らす） | **そのまま** | `common_header_problems` はもう N 個の OS を扱える（[事実] `scripts/c_abi_contract_common.py:596-655`） |
+| D-3 | Android の D-3（`Common.h` を OS ごとに写して 4 つの扱いで照らす） | **そのまま** | `common_header_problems` はもう N 個の OS を扱える（[事実] `scripts/common/c_abi_contract_common.py:596-655`） |
 | D-4 | 一般の初期化は無い。通知を使うときだけ、ホストのネイティブのコードが起動の終わりまでに `ntk_notification_install` | **決め直す** | 形（A）は持ち込めるが、「誰がいつ呼ぶか」が違う。iOS は Unity の `.mm`（`AppDelegateListener` / `didFinishLaunching`）で解いた（README:270, 512）。**macOS の Unity Player には iOS の `UnityAppController` 相当の差し込み口が無い見込みで、プラグインは最初の `DllImport` で読み込まれる（起動の後）**[推測]。Unity Editor の中で動くときは、Editor の起動のはるか後になる[推測]。macOS の期限は `applicationDidFinishLaunching(_:)` から戻るまで（Apple の文書が iOS と同じく「起動を終える前に」delegate を設定せよと言う）[推測]。D-4 の C（constructor / `+load`）を iOS は退けたが、macOS ではそれしか間に合わない場合がありうる。1a に当たる段で `unity-native-plugin` に確かめてもらう項目 |
 | D-5 | C ABI の範囲はブリッジの振る舞いと、受け手の解除・起動のきっかけ・取り消し | **そのまま**（数え直す） | macOS のブリッジは 44 関数（[事実] Clipboard 15、Dialog 6、Notification 21、Share 2。`mac/UnityMacPlugin/UnityMacPlugin/*/*Bridge.h`）。iOS は 43→134 関数になった（README:350-372, P2 8.2） |
 | D-6 | 完了・イベント・`release` は main に非同期。どの関数も main を待たない。例外は install だけ | **形はそのまま、Dialog と Share で決め直す** | (1) `runModal` は main のブロックの中で入れ子の run loop を回して戻らない（[事実] `MacDialogManager.swift:325,666`）。C ABI の受け口が `DispatchQueue.main.async` で積んだブロックの中で `runModal` を呼ぶと、そのブロックは Dialog が閉じるまで戻らず、その間に積んだほかの完了が入れ子の run loop の中で走りうる[推測: main キューは common modes で回り、モーダルの mode もそこに入る]。(2) Share は mouseDown の文脈を要る（下の P1-11・P2-1 の行）。「必ず積む」と両立しない |

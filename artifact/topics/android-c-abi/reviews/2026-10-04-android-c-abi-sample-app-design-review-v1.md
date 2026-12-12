@@ -6,7 +6,7 @@
 - 対象 OS: Android
 - 判定: **要修正**（A が 3 件。第 2 版で反映する）
 - 別モデルによる独立レビュー: 実施済み（Claude のサブエージェント（`general-purpose`）と Codex（`gpt-5.6-sol`、`medium`）の 2 者で並行）
-- 機械照合: サンプルの計画書なので `check_design_consistency.py` は対象外。Codex が `scripts/check_sample_app_inputs.py` を流し、98 ファイルで成功（入力欄なし）
+- 機械照合: サンプルの計画書なので `check_design_consistency.py` は対象外。Codex が `scripts/common/check_sample_app_inputs.py` を流し、98 ファイルで成功（入力欄なし）
 
 ID の `S-C` は Claude、`S-X` は Codex。
 

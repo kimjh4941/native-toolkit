@@ -57,7 +57,7 @@
 - 設計書 §7.11 の 931〜933 行は「provider task は非構造化」「deadline は未完了 task を待たない」と正しく更新され、実装も `ClipboardPasteLoader.load(from:)` の非構造化 task 群と独立 deadline に一致する。
 - しかし直後の §7.11「timeout の実装」（959〜961 行）は、依然として「`withTaskGroup` に sleep task を足して競争」と指示している。これは H-1 を再発させる旧方式であり、同じ節の新記述および現実装と矛盾する。
 - §13 の T-14 完了条件も PT-01〜PT-08 のままで PT-09〜PT-13 を含まず（2339 行）、§15 の完了条件も PT-01〜PT-08／IT-21〜IT-50／BT-01〜BT-19 のまま（2484〜2487 行）。§8.4.5 の手順番号も 7 が重複する（1963〜1964 行）。
-- `scripts/check_design_consistency.py` は22検査すべて通過するが、これらの意味上の矛盾は検査対象外である。
+- `scripts/common/check_design_consistency.py` は22検査すべて通過するが、これらの意味上の矛盾は検査対象外である。
 - 修正案: 959〜961 行を非構造化 task + 独立 deadline の記述へ置換し、T-14 と DoD のテスト範囲を PT-13／IT-53／BT-25 まで更新する。手順番号も連番へ直す。
 
 ## 追加テストの実経路カバレッジ評価
@@ -94,7 +94,7 @@
 | `xcodebuild test -workspace MacWorkspace.xcworkspace -scheme MacLibrary -destination 'platform=macOS'` | `TEST SUCCEEDED`（413件 / 0失敗） |
 | `xcodebuild test -workspace MacWorkspace.xcworkspace -scheme UnityMacPlugin -destination 'platform=macOS'` | `TEST SUCCEEDED`（73件 / 0失敗） |
 | strict concurrency（提示済み結果） | unique 173件、Clipboard由来 0件 |
-| `python3 scripts/check_design_consistency.py <design-v7>` | 22 / 22 通過 |
+| `python3 scripts/common/check_design_consistency.py <design-v7>` | 22 / 22 通過 |
 | `git diff --check` | 問題なし |
 
 ## 総合判定

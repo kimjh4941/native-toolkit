@@ -6,7 +6,7 @@
 - 対象 OS: Android 12（API 31）以降、`arm64-v8a` と `x86_64`
 - 判定: **要修正**（区分 A が 21 件。第 2 版で全件を反映した。2 回目のレビューで確かめる）
 - 別モデルによる独立レビュー: 実施済み（Claude のサブエージェント（JNI・スレッド・寿命の観点）と Codex（企画書・1a・Windows との整合の観点）の 2 者で並行）
-- 機械照合: `python3 scripts/check_design_consistency.py` → FAIL 0（表の列数と見出しの順が OK。ほかは対象外で SKIP）
+- 機械照合: `python3 scripts/common/check_design_consistency.py` → FAIL 0（表の列数と見出しの順が OK。ほかは対象外で SKIP）
 
 区分は README のレビューと同じ（A = このまま作ると動作・API・契約が変わる。B = 中心の契約の確かめ方の抜け。C = 記述）。ID の `R-C` は Claude、`R-X` は Codex。
 

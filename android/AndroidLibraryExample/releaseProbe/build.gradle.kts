@@ -1,6 +1,6 @@
 // Test-only app for the release checks of android_library (Kotlin API design 0.8 and 12: IT-19,
 // IT-22, IT-26). It consumes the library as an app does, built with R8, and checks itself when
-// scripts/test_android.sh starts it with a case. It is not part of any distributable.
+// scripts/android/test_android.sh starts it with a case. It is not part of any distributable.
 plugins {
     alias(libs.plugins.android.application)
 }

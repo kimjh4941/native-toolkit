@@ -86,7 +86,7 @@
 - `test_mac.sh` は VM を起こさない。先に `tart run <vm> --no-graphics --no-clipboard` で起こす（止まった VM でも `tart ip` が古い番地を返し、ssh が時間切れになる）。VM は 1 台ずつ動かす（この Mac のメモリーが 16 GB、VM は 8 GB）。`scripts/README.md` にも書いた
 - Xcode 26.3 は消さない（15 の VM の Xcode、利用者の下限、`unity-native-plugin` の既定）
 - `docs/<版>` を作るとき、`publish_docs.sh --os all` は Windows の Doxygen を作り直すので、Windows の生成物はコミット済みのものに戻してから `--skip-build` で写す（1.14.0 と同じく Windows はコミット済みのものを写す）
-- 段階 3 の後に、`unity-native-plugin` に VM の利用の終わりを伝えた（共有の VM のロックは `scripts/ntk_vm_lock.py`）
+- 段階 3 の後に、`unity-native-plugin` に VM の利用の終わりを伝えた（共有の VM のロックは `scripts/mac/ntk_vm_lock.py`）
 
 ## 4. 課題の外で直したもの（2026-12-06）
 
@@ -95,10 +95,10 @@
 | 場所 | 直したこと |
 |---|---|
 | `scripts/README.md` | `test_mac.sh` の行と例（この Mac では UI テストを流さず `--allow` は拒まれる、`vm26`、`--capi`・`--capi-ui`・`--upgrade`）、基準の名前（`vm`・`vm26`）、VM の資格（26 の VM）、VM を先に起こすこと、`Common.h` の照合が macOS の検査で 4 OS になったこと、エラーの番号の表に macOS が入ったこと、`check_c_abi_contract_mac.py` と `check_manual_c_examples_mac.py` の行、C の例のコンパイルの道具に macOS |
-| `scripts/build_xcode16_library_xcframework.sh` の頭の例 | 止まる例（引数なし）と古い版（1.1.0）を 2.0.0 に。1.15.0 の dist は `build_xcode26_library_xcframework.sh` で組むこと（コメントだけ） |
-| `scripts/publish_docs.sh` の例 | 1.3.0・1.0.0 を 1.15.0 に（コメントと usage の文だけ） |
-| `scripts/test_mac.sh` の `--qualification` の注 | 「プローブはまだ無い」を `MacQualificationProbeTests` に（コメントだけ） |
-| `scripts/check_manual_c_examples_mac.py` の頭の文 | macOS の C ABI の節は 1.15.0 からある |
+| `scripts/build_xcode16_library_xcframework.sh` の頭の例 | 止まる例（引数なし）と古い版（1.1.0）を 2.0.0 に。1.15.0 の dist は `build_mac_library_xcframework.sh` で組むこと（コメントだけ） |
+| `scripts/common/publish_docs.sh` の例 | 1.3.0・1.0.0 を 1.15.0 に（コメントと usage の文だけ） |
+| `scripts/mac/test_mac.sh` の `--qualification` の注 | 「プローブはまだ無い」を `MacQualificationProbeTests` に（コメントだけ） |
+| `scripts/mac/check_manual_c_examples_mac.py` の頭の文 | macOS の C ABI の節は 1.15.0 からある |
 | `agent-rules/coding-rules/mac.md` | 同じ見出しの節が 2 つあり、古いほう（「Manager の公開 API は必ず `async throws`」。NTKIT-12 の取り込みから残っていた）を消した |
 | `agent-rules/coding-rules/common.md` | XCTest の例外に `mac/MacLibraryCApiTests` と `mac/MacLibraryCApiHostlessTests` |
 | `agent-rules/device-testing.md` | ランナーは段階 0d で作った（VM、C ABI、更新のテスト、この Mac は単体テストだけ） |
@@ -113,13 +113,13 @@
 | `artifact/macos/{clipboard,share,notification}/designs/` の最新の設計 4 つ | ブリッジの部分は 2.0.0 の設計に置き換わった、という注（Clipboard のサンプルの設計は ST-06 の今の対象も） |
 | `manual/1.15.0/index{,.ja,.ko}.md` と `docs/1.15.0`・`docs/latest` の写し | 確かめた利用者（Swift のサンプル、C と Objective-C の試験のアプリ、Unity）と、Flutter・Rust・Godot などは確かめていないこと（3 章の 3） |
 
-直していないもの: 3 章の 28（全 OS に掛かる規則）。ルートの README（3 言語）、`agent-rules/index.md`、release・design-sample-app・write-manual の手順、skills の包み、`build_xcode26_library_xcframework.sh`・`check_mac_dist.py` の説明は、Codex が見て古いものが無かった。
+直していないもの: 3 章の 28（全 OS に掛かる規則）。ルートの README（3 言語）、`agent-rules/index.md`、release・design-sample-app・write-manual の手順、skills の包み、`build_mac_library_xcframework.sh`・`check_mac_dist.py` の説明は、Codex が見て古いものが無かった。
 
 ## 5. 次に始めるときの入口
 
 - 今の状態: この記録の 3 章と README の状態の行
 - 決定の一覧: 決定の文書（D-1〜D-24）、第 1 部（MP1-n）、第 2 部（MP2-n）、Swift の API の設計書（SW-1〜SW-26）、UI テストの設計書（U-1〜U-33）、更新のテストの設計（UG-n）
-- テストの流し方: `scripts/test_mac.sh`（`--where vm|vm26`、`--baseline`、`--feature`、`--capi`、`--capi-ui`、`--upgrade`）、`scripts/run_mac_capi_smoke.sh`、`agent-rules/device-testing.md` の macOS の節、`scripts/README.md`（共有の VM のロック）
+- テストの流し方: `scripts/mac/test_mac.sh`（`--where vm|vm26`、`--baseline`、`--feature`、`--capi`、`--capi-ui`、`--upgrade`）、`scripts/mac/run_mac_capi_smoke.sh`、`agent-rules/device-testing.md` の macOS の節、`scripts/README.md`（共有の VM のロック）
 - 次の課題の候補: 3 章の未決の項目、3 章の 28 の規則の書き直し、`feature-split-distribution`・`feature-scoped-testing`（全 OS の C ABI が済んだので着手できる）、Windows のサニタイザー（`memory-sanitizers`）
 
 ## 6. リリースの記録（2026-12-06）

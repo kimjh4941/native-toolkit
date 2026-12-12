@@ -80,7 +80,7 @@
 
 | ID | 内容 | 出典 |
 |---|---|---|
-| C-1 | `scripts/publish_docs.sh` が `AndroidLibraryExample` の gradlew と `dokkaHtml` を呼んでいる。段階 0・0f（Dokka v2 で `dokkaHtml` が無くなる）・4 で壊れるが、対象に無い | Claude |
+| C-1 | `scripts/common/publish_docs.sh` が `AndroidLibraryExample` の gradlew と `dokkaHtml` を呼んでいる。段階 0・0f（Dokka v2 で `dokkaHtml` が無くなる）・4 で壊れるが、対象に無い | Claude |
 | C-2 | 段階 5 に、既存のマニュアルの `android.library.*` の書き換え（dialog と notification の 3 言語で計 75 か所）と、2.0.0 の移行ガイド（3 言語）が無い | Claude |
 | C-3 | D-16 の「段階 7 に当たる CI」は、この計画に段階 7 が無い（Windows の段階 7 を指している） | Claude |
 | C-4 | 「サンプルが 3 つの Receiver を重複して持つ」は、Toast や画面内の broadcast を含むサンプル固有の実装なので、単純な重複ではない | Codex |

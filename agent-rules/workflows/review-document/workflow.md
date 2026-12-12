@@ -61,7 +61,7 @@
      - 手動確認観点の網羅性
 
 5. レビューを実施する（必須）
-   - **設計書の場合は、レビュー前に機械照合を実行する（必須）**: `python3 scripts/check_design_consistency.py <対象ファイル>`
+   - **設計書の場合は、レビュー前に機械照合を実行する（必須）**: `python3 scripts/common/check_design_consistency.py <対象ファイル>`
      - Windows で実行する場合、`python3` は Microsoft Store のエイリアスに解決されることがある。これはコードを実行せず終了するため、検査が走らないまま成功に見える。`python3 -c "print(1)"` が `1` を出さない環境では `python` を使う
      - FAIL があれば、その内容を improvements の先頭に `severity: high` として含め、「機械照合で検出可能」と明記する
      - 機械照合で潰せる不整合（件数・ID 順・表の列数・依存先の実在・旧表現の残存）にレビュー工数を使わない。レビューは設計判断に集中する
@@ -178,7 +178,7 @@
 
    > 根拠: macOS clipboard（NTKIT-15）の設計レビューが 6 ラウンド回った。指摘の大半は
    > 章間の相互参照ドリフト（件数・ID・型名の食い違い）で、個別に直し続けても再発した。
-   > `scripts/check_design_consistency.py` で機械化してから止まった。
+   > `scripts/common/check_design_consistency.py` で機械化してから止まった。
 
 9. レビュー結果をベースに改善版を生成する（必須・選択時のみ）
    - 元ファイルを読み込む

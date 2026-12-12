@@ -10,7 +10,7 @@
 - 前回レビュー: `artifact/macos/clipboard/reviews/2026-09-02-macos-clipboard-implement-sample-app-review-v3.md`
 - 機能設計（参照のみ）: `artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v9.md`
 - 対象差分: `git status --porcelain`（サンプル本体・unit test・UI test 2 本・共有 scheme は untracked、
-  `ContentView.swift` と `scripts/check_design_consistency.py` は変更済み）
+  `ContentView.swift` と `scripts/common/check_design_consistency.py` は変更済み）
 
 **指摘は A 1 件 / B 6 件 / C 6 件。A-count は 0 ではない。**
 
@@ -226,7 +226,7 @@ if Self.isResultOfThisClick(text: lastText, sequence: sequence(app),
 
 ### M-06 [B]: 免除範囲の変更にテストがなく、`##` 見出しが 1 個以下の文書では全文走査へ戻る
 
-- 対象: `scripts/check_design_consistency.py:366-373`
+- 対象: `scripts/common/check_design_consistency.py:366-373`
 - `headings = [m.start() for m in re.finditer(r"^## ", text, re.M)]` に対し
   `front_matter = text[: headings[1]] if len(headings) > 1 else text`。
   **`## ` 見出しが 0 個か 1 個の文書では、front matter が文書全体になる。**
@@ -355,9 +355,9 @@ if Self.isResultOfThisClick(text: lastText, sequence: sequence(app),
 
 ### design consistency / whitespace
 
-- `python3 scripts/check_design_consistency.py <計画 v5>`: FAIL 0。
+- `python3 scripts/common/check_design_consistency.py <計画 v5>`: FAIL 0。
   `named symbols exist in the implementation` は **OK（免除なし）**。
-- `python3 scripts/check_design_consistency.py <機能設計 v9>`: 全項目 OK。
+- `python3 scripts/common/check_design_consistency.py <機能設計 v9>`: 全項目 OK。
 - `git diff develop --check`: 出力なし。
 - 未追跡の Swift 5 ファイルと共有 scheme も `git diff --no-index --check /dev/null <file>` で
   whitespace error なし。

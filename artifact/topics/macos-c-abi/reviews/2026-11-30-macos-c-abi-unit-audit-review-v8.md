@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-30
-- 対象: `MacLibrary` に触れたまとまり（`921551dc` の TB-0b、`3e3c2092` の版 2.0.0、`6de3b529` の 15 の N22 の Support の規則・`lsregister` の失敗で止める直し・監査表の取り直し）と、その直し（`eb848d00`）、`scripts/mac_unit_audit.json`（U-29）
+- 対象: `MacLibrary` に触れたまとまり（`921551dc` の TB-0b、`3e3c2092` の版 2.0.0、`6de3b529` の 15 の N22 の Support の規則・`lsregister` の失敗で止める直し・監査表の取り直し）と、その直し（`eb848d00`）、`scripts/mac/mac_unit_audit.json`（U-29）
 - トピック名: macos-c-abi（段階 2b の TB-0b・版・N22 と単体テストの監査）
 - 判定: **v2 で区分 A・B・C とも 0 → 決定**。表の `review` に Codex の値を書いた
 - 別モデルによる独立レビュー: Codex（モデルは Codex の申告で GPT-6。読むだけ。読むだけの git・`shasum`・`python3 -I` の短い式と、ランナーの自己テストだけを許した）

@@ -3,7 +3,7 @@
 - 記録日: 2026-10-25
 - 分類: リポジトリ運用（横断課題）
 - 状態: 未着手
-- 関連: `agent-rules/workflows/release/workflow.md`（dist の確認と `gh release create`）、`scripts/publish_docs.sh`（`docs/<版>` と `docs/latest`）、`scripts/check_android_dist.py`・`scripts/check_windows_dist.py`（dist の照合）
+- 関連: `agent-rules/workflows/release/workflow.md`（dist の確認と `gh release create`）、`scripts/common/publish_docs.sh`（`docs/<版>` と `docs/latest`）、`scripts/android/check_android_dist.py`・`scripts/windows/check_windows_dist.py`（dist の照合）
 
 ## 何が問題か
 

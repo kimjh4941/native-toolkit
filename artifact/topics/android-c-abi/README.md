@@ -4,7 +4,7 @@
 - 改訂: 2026-10-03 に別モデル 2 者のレビュー（`reviews/2026-10-03-android-c-abi-plan-review-v1.md`）を反映した。決定を 4 つ決め直した（D-7、D-10 の ABI、D-11、D-17）。同日に 2 回目のレビュー（`reviews/2026-10-03-android-c-abi-plan-review-v2.md`）を反映し、D-2 の代わりの経路を消し、D-18（minSdk）を足し、D-11 と D-17 を具体にした。3 回目の確認（`reviews/2026-10-03-android-c-abi-plan-review-v3.md`）で残った 2 件を直し、レビューを終えた
 - 分類: 横断課題（アーキテクチャ）。機能追加ではない
 - 進め方: Windows（`windows-architecture`）と同じ汎用 C ABI を、1 OS ずつ作る。このトピックは Android の分で、最初に行う（D-1）。iOS / macOS は Android が終わってから別のトピックにする
-- 対象: `android/android_library`、`android/unity_android_plugin`（新しい C ABI のモジュールに置き換える）、`android/AndroidLibraryExample`、`scripts/build_android_library_aar.sh`、`scripts/publish_docs.sh`、配布物 `android-native-toolkit-*.aar` / `unity-android-native-toolkit-*.aar`
+- 対象: `android/android_library`、`android/unity_android_plugin`（新しい C ABI のモジュールに置き換える）、`android/AndroidLibraryExample`、`scripts/android/build_android_library_aar.sh`、`scripts/common/publish_docs.sh`、配布物 `android-native-toolkit-*.aar` / `unity-android-native-toolkit-*.aar`
 - チケット: NTKIT-17（ブランチ `feature/NTKIT-17` の名前から。中身は未確認）
 - 手本: `artifact/topics/windows-architecture/`（1.12.0 で出荷した Windows の C ABI）
 
@@ -63,7 +63,7 @@ C ABI では 1 つの規則にそろえる必要がある（D-6）。
 - Dialog: ブリッジの KDoc は「キャンセル時の入力は `null`」と書いているが、`AndroidDialogFragment.onCancel` は `""` を返す。Fragment の listener は保持されないので、画面の回転で消える。`showLoginDialog` がパスワードを `Log.d` に出している（`UnityAndroidDialogManager.kt` 406 行）。これは `agent-rules/coding-rules/android.md` の「全メソッドの先頭で全パラメータを `Log.d`」に従った結果で、規則どおりに受け口を書くと、パスワードやクリップボードの本文がまたログに出る（8.6）
 - Notification: `launchAction` を JSON から読むが使っていない。shown のイベントはスケジュール通知でしか出ない
 - Notification: 予約したスケジュール通知は、`AndroidNotificationCommandPayload` を Parcel ごと Base64 にして `SharedPreferences` に保存している（`NotificationSchedulerSupport.kt` 51-52 行）。Parcel には Parcelable のクラス名が入り、`platformOptions` は旧 `NotificationActionReceiver` を指す Intent を含む。`AlarmManager` に登録した PendingIntent も `ScheduledNotificationReceiver` のクラス名を明示している。そのため、**パッケージ名を変える（D-15）と、更新前に予約した通知は表示されず、`loadAll` の `runCatching` で黙って捨てられるので `restoreScheduled` でも作り直せない**。R8 でクラス名を難読化したアプリでも、更新のたびに同じ形で壊れうる（D-11）
-- テスト: Dialog のテストはどのモジュールにも無い。Notification の instrumented テストと UI テストも無い。Android 用のテスト実行スクリプト（Windows の `scripts/test_windows.ps1` に当たるもの）も無い
+- テスト: Dialog のテストはどのモジュールにも無い。Notification の instrumented テストと UI テストも無い。Android 用のテスト実行スクリプト（Windows の `scripts/windows/test_windows.ps1` に当たるもの）も無い
 - `consumer-rules.pro` が 2 つとも空。JNI から名前で引くクラスを R8 から守る設定が無い
 - 依存: `android_library` は `material` を宣言しているが、コードで 1 度も import していない。`appcompat` は `AppCompatResources` の 1 か所だけで、`AndroidDialogFragment` が使う `fragment` は宣言せず `appcompat` 経由で入っている
 
@@ -233,11 +233,11 @@ C ABI の前に、1.2 のロジックを `android_library` へ移し、ネイテ
 
 | 段階 | 内容 | 動作の変更 |
 |---|---|---|
-| 0 | Gradle のルートを `android/` に移す（D-16）。サンプルを `android/AndroidLibraryExample/app` のままモジュールの 1 つにし、全モジュールを相対パスで include する。どこからも使っていない古い雛形もここで消す。`scripts/build_android_library_aar.sh`、`scripts/publish_docs.sh`、`agent-rules/workflows/` の Gradle の呼び出しを直す。**完了**（`results/2026-10-03-android-c-abi-stage0-result.md`。release の AAR は 1.12.0 の出荷物と中身が同じ） | 無し |
+| 0 | Gradle のルートを `android/` に移す（D-16）。サンプルを `android/AndroidLibraryExample/app` のままモジュールの 1 つにし、全モジュールを相対パスで include する。どこからも使っていない古い雛形もここで消す。`scripts/android/build_android_library_aar.sh`、`scripts/common/publish_docs.sh`、`agent-rules/workflows/` の Gradle の呼び出しを直す。**完了**（`results/2026-10-03-android-c-abi-stage0-result.md`。release の AAR は 1.12.0 の出荷物と中身が同じ） | 無し |
 | 0a | スパイク: サンプルの UI テストで扱える項目を確定する（7.2）。UiAutomator で、通知のシェードのタイトル・本文・アクションのボタン・入力欄・dismiss、POST_NOTIFICATIONS のダイアログ、Chooser と Chooser Action、Direct Share、スケジュール通知、前景サービスの通知を扱えるか。アプリ内の Dialog は Espresso / Compose のテストで扱えるか。予約の復元を、2 段の手順（予約 → プロセスの終了か再起動 → 確認）で自動化できるか。アプリの更新で `AlarmManager` の Alarm が残るか（D-11）。**完了**（`results/2026-10-03-android-c-abi-stage0a-spike-result.md`。試した項目はすべて自動化できた。更新の後も Alarm は残る。予約の保存が失われる場合を見つけた） | 無し |
 | 0b | サンプルの画面に testTag を付ける（今は全画面で 0 個。Windows の AutomationId に当たる。見た目も動作も変えない）。**完了**（`results/2026-10-03-android-c-abi-stage0b-result.md`） | 無し |
 | 0c | Dialog / Notification / Share の UI テストを足す（Clipboard は 14 件ある）。UiAutomator で扱えない項目は、人の確認の手順書にする。テストの依存（UiAutomator 2.4.0 など）は、今のツールチェーンで入る版を使う（8.3 で確かめた範囲では AGP 8.1.1 / compileSdk 34 で入る）。**完了**（`results/2026-10-03-android-c-abi-stage0c-result.md`。設計書の全ケースをテストにし、両方の環境で通る。ライブラリの instrumented テストの失敗 9 件をテストの側で直した） | 無し |
-| 0d | `scripts/test_android.sh` を作り（unit・instrumented・UI テストをまとめて実行）、**今のコードで全件通ることを確かめ、結果を基準として記録する**。基準は API 35（エミュレータ）と API 36（実機）の 2 つで取る（0h で targetSdk 36 にしたときの変化を見るため。7.2）。**完了**（`results/2026-10-03-android-c-abi-stage0d-result.md`。両方の環境で全 317 件が通り、基準を `scripts/test_android.baseline.<機種>-<API>.json` に保存した。人の確認 CU-01・CU-02 も合格） | 無し |
+| 0d | `scripts/android/test_android.sh` を作り（unit・instrumented・UI テストをまとめて実行）、**今のコードで全件通ることを確かめ、結果を基準として記録する**。基準は API 35（エミュレータ）と API 36（実機）の 2 つで取る（0h で targetSdk 36 にしたときの変化を見るため。7.2）。**完了**（`results/2026-10-03-android-c-abi-stage0d-result.md`。両方の環境で全 317 件が通り、基準を `scripts/android/baselines/test_android.baseline.<機種>-<API>.json` に保存した。人の確認 CU-01・CU-02 も合格） | 無し |
 | 0e | パッケージ名を `com.jonghyunkim.nativetoolkit.*` に変える（D-15）。機械的な改名だけを行い、0d の基準と同じ結果になることを確かめる。ブリッジ（`android.unity.*`）は改名しない（段階 3 で消すので）。改名の前の名前と作り方（`SharedPreferences` の名前、Alarm のコンポーネント名、action の文字列、request code の式（`"tag::id".hashCode()`）、data の URI の scheme、PendingIntent の flags）を結果に記録する（1b で 1.x の Alarm を取り消すときに使う）。**完了**（`results/2026-10-04-android-c-abi-stage0e-result.md`。保存と通信の識別子 3 つは変えず、1b で決める。改名で壊れうる所のテストは両方の環境で通った。全体の実行は 0h の後） | Kotlin の利用者から見たパッケージ名が変わる（2.0.0） |
 | 0f | ビルドの道具を上げる: AGP 9.3.1、Gradle 9.7.0、Kotlin 2.4.20（`languageVersion = apiVersion = 2.2`）、AGP 9 の新しい DSL と組み込みの Kotlin、Dokka 2.2.0（`publish_docs.sh` の `dokkaHtml` も直す）、JVM 17。**SDK と依存の版は変えない**。0d の基準と同じ結果になることを確かめる。**完了**（`results/2026-10-04-android-c-abi-stage0f-result.md`。単体テストは debug だけになり、Dokka v2 の対象は `release` の source set。AGP 9 の既定で AAR の `minCompileSdk` が 35 になった） | 無し |
 | 0g | 依存と compileSdk を上げる: compileSdk 36、androidx（8.3）、`aarMetadata.minCompileSdk = 36`。使っていない `material` を外し、`fragment` を明示の依存にする。`appcompat` を外せるかも確かめる。0d の基準と同じ結果になることを確かめる。**完了**（`results/2026-10-04-android-c-abi-stage0g-result.md`。ライブラリから `material` と `appcompat` を外し、`fragment` を `api` で明示した。利用者に伝わる stdlib が 2.4.20 になる件を 8.2 に足した） | 利用者の最低条件が 8.3 のとおり上がる |
@@ -247,7 +247,7 @@ C ABI の前に、1.2 のロジックを `android_library` へ移し、ネイテ
 | 2a | `check_c_abi_contract.py` と `check_manual_c_examples.py` を OS ごとに動くようにする（共通のモジュールと OS ごとのファイルに分ける。2026-10-05 の利用者の決定、C ABI の設計書 第 2 部 0.3。パス、機能名、操作の数、公開シンボルの読み方、コンパイラを OS ごとの設定にする）。照合の対象に、イベントと完了のコールバック（6 章の振る舞いの集合）を入れる。C ABI の設計で `Common.h` を分けると決めた場合は、Windows の側（ヘッダー、照合、マニュアル）もここで直す（3.3） | 無し（`Common.h` を分ける場合も、Windows の C ABI の名前と値は変えない） |
 | 2b | `android_library_capi` を作り、C ABI を実装する。C ABI のテスト（`android_library_capi_test`）と smoke（`android_library_capi_smoke`）。ビルドスクリプトに capi の AAR と `maven-publish` の Maven リポジトリの生成を足し、smoke はその一時的なリポジトリから解決する（リリースのときに `dist/<版>/android/m2/` へ写す）。**完了の条件に 2a の機械照合を入れる**。**完了**（2026-10-10。`results/2026-10-10-android-c-abi-stage2b-result.md`。実装のレビューを 3 回通し、両方の環境の全件の実行で基準を取り直した） | C ABI が増える（新しい配布物） |
 | 2c | `unity-native-plugin`（別リポジトリ）を C ABI に移す: AAR のコピー（`PreBuildProcessor` は今、古い 2 つの AAR を必須にしている）、P/Invoke、KGP の適用をやめて実行時の `kotlin-stdlib` 2.2 以上と androidx の依存だけを足す（`PostBuildProcessor` は KGP 2.0.21 を当てており、AGP 9 の Unity ではビルドの失敗の原因になりうる）、Runtime / PlayMode / Player テスト。こちらは対応表を出し、書き換えは向こうで行う。~~2c の成功を段階 3 を始める条件にする~~ **2c の成功を 2.0.0 のリリースの条件にする**（利用者の決定。2026-10-10。下の「順番の理由」）。**申し送りは作成済み**（TC-1。2026-10-10。`results/2026-10-10-android-c-abi-stage2c-handoff.md`。レビューを 2 回通した）。**完了**（2026-10-17。`unity-native-plugin` の `feature/UNT-13`。4 機能が C ABI 2.0.0 を呼び、同梱は `dist/1.13.0/android` の 2 つの AAR だけ。native-toolkit の `a7684dee` で EditMode 1397、PlayMode 337、実機（Pixel 6a、IL2CPP ARM64）166 が通った。32 ビットと Mono は対象外（申し送り 3.1 の訂正）。C ABI の直しの依頼は無かった） | Unity が C ABI を呼ぶ |
-| 3 | `unity_android_plugin` を削除する。ビルドスクリプト、`publish_docs.sh`、`scripts/check_design_consistency.py`、`scripts/README.md`、`dist/`、Dokka、README、`agent-rules/coding-rules/{android,common}.md`、`agent-rules/workflows/`（write-manual、implement-sample-app など）から外す。**完了**（2026-10-10。`results/2026-10-10-android-c-abi-stage3-result.md`。両方の環境の全件の実行で基準を取り直した。設計 8.13 の 2 つの口の削除が残り） | `unity-android-native-toolkit-*.aar` が無くなる（D-2） |
+| 3 | `unity_android_plugin` を削除する。ビルドスクリプト、`publish_docs.sh`、`scripts/common/check_design_consistency.py`、`scripts/README.md`、`dist/`、Dokka、README、`agent-rules/coding-rules/{android,common}.md`、`agent-rules/workflows/`（write-manual、implement-sample-app など）から外す。**完了**（2026-10-10。`results/2026-10-10-android-c-abi-stage3-result.md`。両方の環境の全件の実行で基準を取り直した。設計 8.13 の 2 つの口の削除が残り） | `unity-android-native-toolkit-*.aar` が無くなる（D-2） |
 | 4 | ドキュメント: マニュアルの Android の章に C ABI の節を足す（3 言語）。既存の Android の章の `android.library.*` を新しいパッケージ名に書き換える（dialog と notification の 3 言語で計 75 か所）。2.0.0 の移行ガイド（パッケージ名、ブリッジの AAR の廃止、1.x で予約した通知の破棄、Unity の動作環境）、言語ごとの導入の手順、依存の一覧、権限の外し方を書く。Doxygen と `docs/` を合わせる。**決定（利用者。2026-10-10）: リリース版は 1.13.0（Android のライブラリは 2.0.0。`dist/1.13.0/android/android-native-toolkit-2.0.0.aar`）。マニュアルは Kotlin の API を本文にし、C ABI を各機能の章の節にする。移行ガイドは index に書く**（Windows の F-1、F-3 と同じ。`windows-architecture` の段階 6 の結果）。**完了**（2026-10-10。`results/2026-10-10-android-c-abi-stage4-result.md`。リリース（版、公開、マージとタグ）は 2c の後。`dist/1.13.0` は 2c で使うため先に作った） | - |
 
 **順番の理由**:
@@ -294,11 +294,11 @@ artifact/topics/android-c-abi/
 | 場所 | 内容 | 影響する段階 |
 |---|---|---|
 | `android/AndroidLibraryExample/settings.gradle.kts` | ライブラリを絶対パスで include している。ルートを移すと消える | 0 |
-| `scripts/build_android_library_aar.sh` | `android/AndroidLibraryExample` の gradlew を呼び、`gradle.properties` の `libraryVersion` を書き換える。ブリッジの AAR も作る。capi の AAR と Maven リポジトリは作らない | 0・2b（capi と m2 を足す）・3 |
+| `scripts/android/build_android_library_aar.sh` | `android/AndroidLibraryExample` の gradlew を呼び、`gradle.properties` の `libraryVersion` を書き換える。ブリッジの AAR も作る。capi の AAR と Maven リポジトリは作らない | 0・2b（capi と m2 を足す）・3 |
 | `agent-rules/workflows/release/workflow.md` | Android の配布物を `dist/` に置く手順。m2 とヘッダーが加わる | 2b |
-| `scripts/publish_docs.sh` | `android/AndroidLibraryExample` の gradlew と、`:android_library:dokkaHtml` / `:unity_android_plugin:dokkaHtml` を呼ぶ | 0・0f（Dokka v2 で `dokkaHtml` が無くなる）・3 |
+| `scripts/common/publish_docs.sh` | `android/AndroidLibraryExample` の gradlew と、`:android_library:dokkaHtml` / `:unity_android_plugin:dokkaHtml` を呼ぶ | 0・0f（Dokka v2 で `dokkaHtml` が無くなる）・3 |
 | `agent-rules/workflows/implement-feature/workflow.md` など | Android の Gradle の呼び出しの手順。write-manual・implement-sample-app などはブリッジを参照している | 0・3 |
-| `agent-rules/coding-rules/{android,common}.md`、`scripts/check_design_consistency.py`、`scripts/README.md` | ブリッジ（`unity_android_plugin`）を参照している | 3 |
+| `agent-rules/coding-rules/{android,common}.md`、`scripts/common/check_design_consistency.py`、`scripts/README.md` | ブリッジ（`unity_android_plugin`）を参照している | 3 |
 | 予約した通知の保存データと Alarm | クラス名とパッケージ名が入っている（1.4） | 0e（壊れる）・1b（破棄して新しい形式にする） |
 | `unity-native-plugin` の `PreBuildProcessor` / `PostBuildProcessor` | 古い 2 つの AAR を必須にし、KGP 2.0.21 を当てている | 2c（直す）・3（直していないと組めない） |
 | マニュアル（`manual/<版>/{dialog,notification}.*.md`） | `android.library.*` を 3 言語で計 75 か所参照している | 0e・4 |
@@ -560,7 +560,7 @@ Windows では、移行前のサンプルが C ABI を呼んでいたので、�
 - [x] 段階 1a のスパイクで 8.2 を確かめる（8 項目のうち 7 項目は 1a、Unity の `DllImport` の 1 項目は 2c で確かめた）
 - [x] UI テスト・C ABI・Kotlin の API の設計書を書き、別のモデルのレビューを通す（UI テストは v1、C ABI の第 1 部は v5、第 2 部は v2、Kotlin の API は v6 で区分 A が 0）
 - [x] Gradle のルートが `android/` で、絶対パスが残っていない（段階 0）
-- [x] `scripts/test_android.sh` があり、今のコードの結果を API 35 と API 36 で基準として記録している（段階 0d。リリースの前に、Pixel は `--baseline` で取り直した。エミュレータは段階 3 の基準のまま。段階 4 の結果の 8 章）
+- [x] `scripts/android/test_android.sh` があり、今のコードの結果を API 35 と API 36 で基準として記録している（段階 0d。リリースの前に、Pixel は `--baseline` で取り直した。エミュレータは段階 3 の基準のまま。段階 4 の結果の 8 章）
 - [x] パッケージ名に `android.*` が残っていない（`android_library` は段階 0e、ブリッジの `android.unity.*` は段階 3 で消えた。`android.library.*` の文字列は、1.x の予約を消す `LegacyScheduleCleaner` とそのテストだけに意図して残す（D-11））
 - [x] ツールチェーンが 8.3 の版で、依存の `minAndroidGradlePluginVersion` の最大と `minCompileSdk` の最大が 8.3 の表（8.9.1 と 36）と一致する。自分の AAR の `minCompileSdk` が 36 で、`minAgpVersion` を書いていない（段階 0g。AAR の `aar-metadata.properties` で確かめる）（2026-10-17 にリリースの前に確かめた: `dist/1.13.0` の 2 つの AAR は `minCompileSdk=36` で、`minAgpVersion` はどの `.kts` にも無い。依存の最大は Gradle のキャッシュの AAR から辿って 8.9.1 と 36）
 - [x] 0e〜0h と 1b の前後で、サンプルの UI テストの結果が変わらない（0h で直したテストは理由を記録している）（0h の結果と 1b の結果。0h で直した UI テストは無い）

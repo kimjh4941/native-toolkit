@@ -8,7 +8,7 @@
  * thread and never waits for the main thread; completions, events and accepted releases arrive on
  * the main thread; strings are NUL-terminated UTF-8; this header is C99, includes only <stddef.h>
  * and <stdint.h>, and is ASCII only. The declarations are those of Appendix A of the C ABI design
- * part 2, which scripts/check_c_abi_contract_android.py compares with this file.
+ * part 2, which scripts/android/check_c_abi_contract_android.py compares with this file.
  */
 #ifndef NATIVETOOLKITC_COMMON_H
 #define NATIVETOOLKITC_COMMON_H

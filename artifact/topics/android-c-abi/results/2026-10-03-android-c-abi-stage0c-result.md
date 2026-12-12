@@ -13,7 +13,7 @@
 
 ## 2. 確かめたこと
 
-**全体の実行**（`scripts/test_android.sh --serial <端末>`。エミュレータは単体テストを省いた `--skip-unit`）:
+**全体の実行**（`scripts/android/test_android.sh --serial <端末>`。エミュレータは単体テストを省いた `--skip-unit`）:
 
 | 対象 | 実機（Pixel 6a、API 36） | エミュレータ（API 35） |
 |---|---|---|
@@ -103,8 +103,8 @@
 
 | ファイル | 内容 |
 |---|---|
-| `scripts/android_instrument.py` | 1 回の `am instrument -w -r` を流し、テストごとの `INSTRUMENTATION_STATUS_CODE` を JSON の行で出す。終わりの無いテスト、プロセスの停止、最後の行が無い、0 件、時間切れを失敗にする |
-| `scripts/test_android.sh` | ブリッジの instrumented テストは、パッケージ `android.unity` と `android.plugin`（雛形の 1 件）の 2 回に分けて流す。サンプルの雛形（`example.android.ExampleInstrumentedTest`）も流す。端末の記録、単体テスト、APK のビルドと導入、端末の状態（3.5）、クラスごとの UI テスト、ライブラリの instrumented テスト、`HostState` の 1 件ずつの実行、後片付けと件数の表示 |
+| `scripts/android/android_instrument.py` | 1 回の `am instrument -w -r` を流し、テストごとの `INSTRUMENTATION_STATUS_CODE` を JSON の行で出す。終わりの無いテスト、プロセスの停止、最後の行が無い、0 件、時間切れを失敗にする |
+| `scripts/android/test_android.sh` | ブリッジの instrumented テストは、パッケージ `android.unity` と `android.plugin`（雛形の 1 件）の 2 回に分けて流す。サンプルの雛形（`example.android.ExampleInstrumentedTest`）も流す。端末の記録、単体テスト、APK のビルドと導入、端末の状態（3.5）、クラスごとの UI テスト、ライブラリの instrumented テスト、`HostState` の 1 件ずつの実行、後片付けと件数の表示 |
 
 **端末の状態で見つけたこと:**
 

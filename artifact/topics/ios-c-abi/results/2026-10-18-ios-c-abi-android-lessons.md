@@ -38,7 +38,7 @@
 
 ### 2.2 照合
 
-- `scripts/c_abi_contract_common.py` と `check_c_abi_contract_<os>.py`、`manual_c_examples_common.py` と `check_manual_c_examples_<os>.py` に分かれている。iOS / macOS は `_ios` / `_mac` を足す形
+- `scripts/common/c_abi_contract_common.py` と `check_c_abi_contract_<os>.py`、`manual_c_examples_common.py` と `check_manual_c_examples_<os>.py` に分かれている。iOS / macOS は `_ios` / `_mac` を足す形
 - 照合は、規則を 1 つずつ壊して落ちることを自己テストで確かめる（2a のレビューで、通ってしまう穴が見つかった）
 
 ### 2.3 名前と型

@@ -18,10 +18,10 @@ Unity 向けの iOS のブリッジ（`ios/UnityIosPlugin`。成果物は `unity
 | 対象 | したこと |
 |---|---|
 | `ios/UnityIosPlugin/` | 追跡していた 27 ファイルを消した（Swift の facade と JSON の変換 7、Objective-C の `.h` / `.m` 8、アンブレラヘッダ 1、DocC 1、テスト 6、プロジェクトの 4）。追跡していない出力（`ios/Build/UnityIosPlugin`、`ios/Docs/UnityIosPlugin`、`.DS_Store`）も消した |
-| `scripts/build_ios_library_xcframework.sh` | `UnityIosPlugin` のモジュールと出力の名前を外した。**知らないモジュールの名前を、組み立ての前に拒む**ようにした（今までは並べ直しで知らない名前を黙って落としていたので、外したままだと `-m UnityIosPlugin` が何も言わずに無視された）。例と使い方を capi に替えた |
-| `scripts/tests/test_build_ios_library_xcframework.py` | `-m UnityIosPlugin` を拒むことのテストを足した。確かめを外すと落ちることを見た |
-| `ios/generate_docc.sh`、`scripts/publish_docs.sh` | ブリッジの DocC の作成と写しを外した（C ABI のドキュメントは段階 4） |
-| `scripts/check_design_consistency.py` | iOS の Clipboard の設計書のソースの根を、ブリッジから `ios/IosLibraryCApi` に替えた（Android と同じ） |
+| `scripts/ios/build_ios_library_xcframework.sh` | `UnityIosPlugin` のモジュールと出力の名前を外した。**知らないモジュールの名前を、組み立ての前に拒む**ようにした（今までは並べ直しで知らない名前を黙って落としていたので、外したままだと `-m UnityIosPlugin` が何も言わずに無視された）。例と使い方を capi に替えた |
+| `scripts/ios/tests/test_build_ios_library_xcframework.py` | `-m UnityIosPlugin` を拒むことのテストを足した。確かめを外すと落ちることを見た |
+| `ios/generate_docc.sh`、`scripts/common/publish_docs.sh` | ブリッジの DocC の作成と写しを外した（C ABI のドキュメントは段階 4） |
+| `scripts/common/check_design_consistency.py` | iOS の Clipboard の設計書のソースの根を、ブリッジから `ios/IosLibraryCApi` に替えた（Android と同じ） |
 | `scripts/README.md`、`README.md`（3 言語） | モジュールの一覧、フォルダの構成、ビルドのコマンドを capi に替えた。capi の説明は Android の C ABI の書き方に合わせた |
 | `agent-rules/coding-rules/common.md` | C ABI への置き換えに iOS を足した。モジュール配置の表の Unity Bridge の行を macOS だけにし、`Unity*Manager` の例を macOS にした。Swift と Objective-C の Bridge の例は macOS の例として残し、「iOS（2.0.0 から Bridge は無い）」の節を足した。サンプルの依存の表の iOS の行を capi にした |
 | `agent-rules/coding-rules/ios.md`、`agent-rules/index.md` | 適用対象からブリッジを外し、C ABI の公開ヘッダを足した。テストと smoke の C / Objective-C の扱いと、「C ABI の置き方」（入口 → 受け口 → `IosLibrary`）を足した。ログの対象を C ABI の受け口にし、入口と第 1 部 5.15（R-35）の除外を書いた。Objective-C のログの書き方と、Objective-C / Swift の型の節を消した（macOS は `mac.md` に自分の節がある）。コメントの規則の Objective-C（HeaderDoc）を、C ABI の公開ヘッダ（`/** */`、`@file`・`@brief`、ASCII だけ）にした。callback 版の説明の「Bridge 向け」を「C ABI と、callback で受ける呼び出し元向け」にした |

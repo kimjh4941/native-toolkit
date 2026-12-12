@@ -18,12 +18,12 @@
 
 | ファイル | 中身 |
 |---|---|
-| `scripts/c_abi_contract_common.py` | 共通: 報告、読み取り（無いファイルは失敗。R-30）、C の宣言の解析、ヘッダーに許す前処理の行、設計書の表、付録 A、OS に依らない照合（宣言、11 章、名前、ASCII）、OS 間の `Common.h`（第 1 部 5.2 の 4 区分） |
-| `scripts/check_c_abi_contract_windows.py` | 分割の前の `check_c_abi_contract.py`。`.def` と C++ の API との写しを持つ。前処理の行の照合を足した（今の木では出力が同じ） |
-| `scripts/check_c_abi_contract_android.py` | Android の照合（下の表）。`--design-only`、`--library`、`--nm` |
-| `scripts/manual_c_examples_common.py` | 共通: 版、OS の章で区切った C ABI の節（見出しの書き間違いと、訳にだけある節は失敗）、coverage、symbols、parity、例の書き出し |
-| `scripts/check_manual_c_examples_windows.py` | 分割の前の `check_manual_c_examples.py`。`.def`、前置き、MSBuild |
-| `scripts/check_manual_c_examples_android.py` | Android: 6 つのヘッダーの関数、NDK の clang（`aarch64-linux-android31`、C99、`-Wall -Wextra -Werror`）。節が無い間は SKIP、`--require-examples` で失敗 |
+| `scripts/common/c_abi_contract_common.py` | 共通: 報告、読み取り（無いファイルは失敗。R-30）、C の宣言の解析、ヘッダーに許す前処理の行、設計書の表、付録 A、OS に依らない照合（宣言、11 章、名前、ASCII）、OS 間の `Common.h`（第 1 部 5.2 の 4 区分） |
+| `scripts/windows/check_c_abi_contract_windows.py` | 分割の前の `check_c_abi_contract.py`。`.def` と C++ の API との写しを持つ。前処理の行の照合を足した（今の木では出力が同じ） |
+| `scripts/android/check_c_abi_contract_android.py` | Android の照合（下の表）。`--design-only`、`--library`、`--nm` |
+| `scripts/common/manual_c_examples_common.py` | 共通: 版、OS の章で区切った C ABI の節（見出しの書き間違いと、訳にだけある節は失敗）、coverage、symbols、parity、例の書き出し |
+| `scripts/windows/check_manual_c_examples_windows.py` | 分割の前の `check_manual_c_examples.py`。`.def`、前置き、MSBuild |
+| `scripts/android/check_manual_c_examples_android.py` | Android: 6 つのヘッダーの関数、NDK の clang（`aarch64-linux-android31`、C99、`-Wall -Wextra -Werror`）。節が無い間は SKIP、`--require-examples` で失敗 |
 | `scripts/tests/` | 自己テスト。Android の契約 76、Android のマニュアル 21、Windows の契約 20、Windows のマニュアル 12（全体で 181） |
 
 **Android の照合の項目**:

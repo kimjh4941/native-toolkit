@@ -83,14 +83,14 @@ VM で流すべきテスト（1.4 に足す）: `NotificationOperationTests`（4
 
 | もの | 中身 |
 |---|---|
-| `scripts/check_c_abi_contract_ios.py` | 照合の本体のまま、OS ごとの定数を 1 つの表 `IOS` にまとめた（道、framework の名前、Manager の名前、8.1 の列、8.2・10 章・11 章の読み方、エラーの表と Swift のソース、clang の target と SDK、スライス、layout の行、設定、Common.h を比べる相手、写し）。`configure(表)` がその表を照合の名前にし、`main(argv, 表)` が受ける。iOS の自己テストが使う名前（`NOT_IMPLEMENTED_YET`、`COMMON_INCLUDE` など）は今と同じ所にある |
-| `scripts/check_c_abi_contract_mac.py`（新） | macOS の表 `MAC` と `NOT_IMPLEMENTED_YET` を渡すだけ（D-1） |
-| `scripts/c_abi_contract_common.py` | 明示の読み取り 2 つ: `section_8_2_by_header`（8.2 の 3 列。`_` で始まる名前は、直前の完全な名前が始まる最も長い型の名前に足す。`（N）`、`の N`、行の数、`計`、見出しの数、行のヘッダーで宣言されていること）と `error_mapping_rows`（11 章の Swift の case が先の 4 列。注だけの行は errorCode が `-`）。読めない部分・数の合わない行は問題として落とし、飛ばさない。`check_functions` に読み取りを渡せるようにした。名前の規則に「関数と型の名前が重ならない」「X_free は X* を 1 つだけ取る」を足した（macOS だけで使う） |
+| `scripts/ios/check_c_abi_contract_ios.py` | 照合の本体のまま、OS ごとの定数を 1 つの表 `IOS` にまとめた（道、framework の名前、Manager の名前、8.1 の列、8.2・10 章・11 章の読み方、エラーの表と Swift のソース、clang の target と SDK、スライス、layout の行、設定、Common.h を比べる相手、写し）。`configure(表)` がその表を照合の名前にし、`main(argv, 表)` が受ける。iOS の自己テストが使う名前（`NOT_IMPLEMENTED_YET`、`COMMON_INCLUDE` など）は今と同じ所にある |
+| `scripts/mac/check_c_abi_contract_mac.py`（新） | macOS の表 `MAC` と `NOT_IMPLEMENTED_YET` を渡すだけ（D-1） |
+| `scripts/common/c_abi_contract_common.py` | 明示の読み取り 2 つ: `section_8_2_by_header`（8.2 の 3 列。`_` で始まる名前は、直前の完全な名前が始まる最も長い型の名前に足す。`（N）`、`の N`、行の数、`計`、見出しの数、行のヘッダーで宣言されていること）と `error_mapping_rows`（11 章の Swift の case が先の 4 列。注だけの行は errorCode が `-`）。読めない部分・数の合わない行は問題として落とし、飛ばさない。`check_functions` に読み取りを渡せるようにした。名前の規則に「関数と型の名前が重ならない」「X_free は X* を 1 つだけ取る」を足した（macOS だけで使う） |
 | 番号の表 | Clipboard に `WRITE_REJECTED`（30）・`OWNERSHIP_LOST`（31） |
 | 番号の照合（OS の数によらない形） | 表を共有する OS（iOS・Android・macOS）とそのヘッダーの場所を `NUMBER_OSES` に 1 つ持ち、各 OS の照合は自分と残りの全部を読む。ヘッダーがまだ無い OS（今の macOS）は設計書の付録 A から読む。どの OS も宣言しない名前は古い名前として落ちる |
 | 写しの照合 | `MacLibraryCApi/Common` = `IosLibraryCApi/Common`（`IosLibraryCApi`→`MacLibraryCApi`、`IosLibrary`→`MacLibrary`、`iOS`→`macOS` の置き換えの後、コメントを除いたコードで比べる）。許しの表は `Registry.swift` の MP2-19 だけで、`// BEGIN macOS only (MP2-19)`〜`// END macOS only (MP2-19)` の block を比べる前に除く。ほかの形の印、ほかのファイルの印、閉じない block は落ちる |
 | `Common/` が無いとき | 決めたこと: macOS の `Common/` が無い間（TB-2 の前）は SKIP。`--require-complete` で FAIL（TB-8 の完了の条件と同じ旗）。iOS の `Common/` が無いのは FAIL |
-| `scripts/check_manual_c_examples_mac.py`（新） | マニュアルの `## macOS` の `### C ABI` の C の例。例が無ければ SKIP（`--require-examples` で FAIL）。ヘッダーが 1 つも無い間は付録 A をヘッダーとして書き出して照らす（一部だけ書かれていれば FAIL） |
+| `scripts/mac/check_manual_c_examples_mac.py`（新） | マニュアルの `## macOS` の `### C ABI` の C の例。例が無ければ SKIP（`--require-examples` で FAIL）。ヘッダーが 1 つも無い間は付録 A をヘッダーとして書き出して照らす（一部だけ書かれていれば FAIL） |
 
 macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いていないので、macOS の表では「行の Manager は C の関数の機能の Manager（`Mac{機能}Manager`）」とし、行が別の Manager を書けば落とす。呼び出しの形の行（`show(.alert(...), presenter: .foreground, requestBox:completion:)`、`show(.openPanel(...), ...)`）は selector に直して照らす（`...` は上の行の同じ関数のラベル）。
 
@@ -132,7 +132,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | `mac/MacLibraryCApi/MacLibraryCApi.xcodeproj` | framework の target 1 つ（iOS の TB-1 の形から試験の target を除いたもの）。設定は第 1 部 5.4・第 2 部 5.6（版付き、`EXPORTED_SYMBOLS_FILE`、rpath の 3 つ、`PUBLIC_HEADERS_FOLDER_PATH = $(CONTENTS_FOLDER_PATH)/Headers/NativeToolkitC`、Release で Swift のモジュールを配らない、Debug だけ `@testable` の 2 つ、bundle id、2.0.0、macOS 15.0）。`DEVELOPMENT_TEAM` は書いていない（私物。署名する人が足す） |
 | 同上の集約の target `MacLibraryCApiHeadersLink` | 版付きの framework で Xcode が作らない最上位の `Headers` のリンクを、framework の target より前に作る（第 1 部 MP1-3、1a-1）。framework の target の中の script の段にすると、script の sandbox を切ったときは警告（Copy Headers が遅れる）、切らないと module の検証の段が先に走ってヘッダーが見えずに落ちたため、依存の target にした |
 | `mac/MacLibraryCApiTests/StructLayoutTests.m` | 18 の構造体と 121 の欄の `sizeof`・`offsetof`（LP64 の規則で宣言から計算した数。照合が arm64 と x86_64 で組む）。この file を組む試験の target は TB-2 |
-| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` に 103 の関数（8.2 の 104 から `ntk_notification_install` を除いたもの） |
+| `scripts/mac/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` に 103 の関数（8.2 の 104 から `ntk_notification_install` を除いたもの） |
 
 ### 3.2 確かめたこと
 
@@ -164,8 +164,8 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | `MacWorkspace.xcworkspace` | `MacLibraryCApi.xcodeproj` を足した（TB-1 で決めたとおり、監査表の取り直しと一緒に） |
 | 試験（`mac/MacLibraryCApiTests/`） | iOS の `Common` の試験の写し: `CommonEntryTests`・`StructReaderTests`（配列の試験は `ntk_share_item` で）・`CApiStringInputTests`・`EntryFoundationTests`・`RegistryTests`（第 1 部 5.7 の状態機械・`release`・完了）・`EventLedgerTests`・`NotificationInstallTests`（macOS の結果の 4 つの case）。機能の受け口が無いので、取り消しの種類は試験の `TestKinds` で持つ。新: `RegistryStartingHereTests`（MP2-19: 呼び出し元での開始と ID の公開の順、ID を受け取ってすぐの取り消し、完了のコールバックの中の取り消し、完了と並ぶ別のスレッドからの取り消し（50 回）、main キューの完了とのどちらの順でも、知らない ID・種類違い、既定の道は変わらない）。`MacNotificationManager` の代わりに `FakeDialogLibrary`（取り消しの完了を main の run loop の block で返す） |
 | 試験（`mac/MacLibraryCApiHostlessTests/`） | bundle の無いプロセスで `ntk_notification_install` が `NOT_SUPPORTED`（main）・`WRONG_THREAD`（main 以外）、`Common.h` の関数が動く |
-| `scripts/test_mac.sh --capi` | `--where vm|vm26` だけ。ほかの VM の実行と同じ資格の確かめ・受け渡し・写しとランナーの照合のあと、4 通り（通常・ASan・TSan・Rosetta の x86_64）を順に build-for-testing と test-without-building。ほかの選択肢は取らない（`--vm`・`--keep-vm-run` だけ）。この Mac では流さない |
-| `scripts/mac_ui_runner.py` | `capi-unit-record`（VM の中で 1 通りを判定: 終了 0、要約で全部 passed・skipped 0、log に sanitizer の報告が無い、2 つの framework がその通りの sanitizer の runtime だけを読む）、`capi-not-run`、`capi-accept`（この Mac で記録の形を確かめ直す。外に出るのは通り名・PASS/FAIL・数・理由の名前だけ）、`capi-summary`（4 通りが 1 回ずつ PASS で同じ数）。`TRUSTED_FILES` と VM の profile には触れていない |
+| `scripts/mac/test_mac.sh --capi` | `--where vm|vm26` だけ。ほかの VM の実行と同じ資格の確かめ・受け渡し・写しとランナーの照合のあと、4 通り（通常・ASan・TSan・Rosetta の x86_64）を順に build-for-testing と test-without-building。ほかの選択肢は取らない（`--vm`・`--keep-vm-run` だけ）。この Mac では流さない |
+| `scripts/mac/mac_ui_runner.py` | `capi-unit-record`（VM の中で 1 通りを判定: 終了 0、要約で全部 passed・skipped 0、log に sanitizer の報告が無い、2 つの framework がその通りの sanitizer の runtime だけを読む）、`capi-not-run`、`capi-accept`（この Mac で記録の形を確かめ直す。外に出るのは通り名・PASS/FAIL・数・理由の名前だけ）、`capi-summary`（4 通りが 1 回ずつ PASS で同じ数）。`TRUSTED_FILES` と VM の profile には触れていない |
 | 監査表 | workspace が木に入るので `treeHash` を取り直した（`f76762cf…`）。`review` は null に戻した（Codex のレビュー待ち）。仮のレビューで 41 の suite、問題 0 |
 
 ### 4.2 確かめたこと
@@ -196,7 +196,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 ### 4.5 VM で流すべきテスト
 
-- `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（`MacLibraryCApiTests` と `MacLibraryCApiHostlessTests` を 4 通りで）。最初の回で確かめること: Rosetta の x86_64 が VM で動くか、TSan の host の起動、`EntryFoundationTests` の版の行（`MacLibrary` が 1.3.0 の間は「違う」の 1 行）、`NotificationInstallTests`（host の app で本物の通知センターに delegate を入れる。権限は求めない）
+- `scripts/mac/test_mac.sh --where vm --capi` と `--where vm26 --capi`（`MacLibraryCApiTests` と `MacLibraryCApiHostlessTests` を 4 通りで）。最初の回で確かめること: Rosetta の x86_64 が VM で動くか、TSan の host の起動、`EntryFoundationTests` の版の行（`MacLibrary` が 1.3.0 の間は「違う」の 1 行）、`NotificationInstallTests`（host の app で本物の通知センターに delegate を入れる。権限は求めない）
 - `MacLibraryCApiUITestApp` の起動（UI テストは TB-3 以降）
 - 監査表の `treeHash`（`f76762cf…`）の別のモデルのレビュー
 
@@ -214,7 +214,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | `ClipboardValuesJson.swift` | 値の検出の JSON。1.x の bridge と同じ形（キーの並び、null を書く、ISO8601 の UTC で秒まで）。有限でない数は null、U+0000 は U+FFFD |
 | `ClipboardReceiver.swift` | 受け口。`MacClipboardManager.shared` を呼ぶ `Operations`（試験で差し替える）。非同期は既定の `Registry.accept`・`Registry.cancel` を使う（MP2-19 の opt-in は Dialog だけ）。OP-14 の取り消しは `cancelLoad` を任意のスレッドから library に届け、完了は CANCELED で 1 回。受け手は 6.1 の状態の表のとおり: 受付の後、main で hub に登録し、`done` を 1 回（成功のときは最初の event より前）、解除は任意のスレッドから待たずに戻り、release は解除の後か失敗の `done` の後に 1 回 |
 | 試験（`mac/MacLibraryCApiTests/`） | `ClipboardEntryTests`（入口の拒否、各入力の読み、11.3 の表、access behavior。18 件）、`ClipboardListenerTests`（6.1 の表の各行、2 つの受け手、別のスレッドの解除と NULL、OP-14 の取り消し、受付の直後の取り消し、知らない・終わった ID、完了は main で 1 回。12 件。manager の代わりに `FakeClipboard`）、`ClipboardPasteboardTests`（本物の名前付き・一意の pasteboard で MP2-7 の所有権と `OWNERSHIP_LOST`、読み・snapshot・clear、作成と削除、general の削除は `CANNOT_REMOVE_GENERAL`、値の JSON。5 件）、`ClipboardTestSupport` |
-| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` から `ntk_clipboard_*` の 33 を除いた（59） |
+| `scripts/mac/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` から `ntk_clipboard_*` の 33 を除いた（59） |
 
 ### 5.2 確かめたこと
 
@@ -229,7 +229,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 ### 5.3 VM で流すべきテスト
 
-- `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `ClipboardEntryTests`・`ClipboardListenerTests`・`ClipboardPasteboardTests`。`ClipboardPasteboardTests` は名前付きと一意の pasteboard だけを使い、general の pasteboard の中身は読み書きしない（general は削除の拒否だけ）
+- `scripts/mac/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `ClipboardEntryTests`・`ClipboardListenerTests`・`ClipboardPasteboardTests`。`ClipboardPasteboardTests` は名前付きと一意の pasteboard だけを使い、general の pasteboard の中身は読み書きしない（general は削除の拒否だけ）
 
 ## 6. TB-4 Dialog（OP-17〜OP-20。第 2 部 12.1 の Dialog の取り消しの行、12.2 の Dialog。2026-11-30）
 
@@ -262,7 +262,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 ### 6.3 VM で流すべきテスト
 
-- 単体: `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `DialogEntryTests`・`DialogReceiverTests`・`DialogManagerTests` と、直した `RegistryTests/testCancelClosesTheBoxInsideTheCallFromAnotherThread`
+- 単体: `scripts/mac/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `DialogEntryTests`・`DialogReceiverTests`・`DialogManagerTests` と、直した `RegistryTests/testCancelClosesTheBoxInsideTheCallFromAnotherThread`
 - UI（12.2）: `DialogCApiUITests` の CD1〜CD8。`--capi-ui` ができるまでは、VM の中で Xcode 26.6 の `xcodebuild test -scheme MacLibraryCApiUITestApp`（`TEST_RUNNER_NTK_HOST=vm`、`TEST_RUNNER_NTK_ALLOW=panels`）で流せる。CD3 の大きさ（60pt が 12pt より多く描く）は、`NSAlert` がアイコンを枠に合わせて拡大するなら成り立たない。VM で初めて確かめる
 
 ## 7. `--capi-ui`（C ABI の UI テストを VM で流す道。第 2 部 12.2・12.5。2026-11-30）
@@ -273,8 +273,8 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 | 所 | 中身 |
 |---|---|
-| `scripts/mac_ui_runner.py` | 組: `PROFILE_NAMES`（サンプル専用の値 34 個: UI の target・bundle id・基底クラスと基底のファイル・クラスの表・通知と権限と貼り付けのプライバシーの段・資格の試作・OS だけ・後回し・凍結・信頼の表・危ない名前の許し・公開の試験名の形・実行のアプリ・UI の target の `TEST_TARGET_NAME`・基準の名前・ボタンの網羅の読み方）。`SAMPLE_PROFILE` は今の値そのもの（読み込みの時点の写し）、`CAPI_PROFILE` は `MacLibraryCApiUITests` の値で、凍結・通知の段・資格の試作・OS だけ・後回しの表は空、`WATCH_TEST` は無し、基準は `test_mac.capi-ui.baseline.*`、網羅はアプリの行（`*Rows.swift` の `("dialog.<row>", ...)`）。1 つのプロセスは 1 つの組（`--profile`、既定 sample）。capi の計画は `"profile": "capi"` を持ち、ほかの組のコマンドは読まない（サンプルの計画は今と同じで鍵を持たない）。組に合わせて直した所: `record_invocation` の既定の target を呼んだ時点の値に、`pbxproj_problems` の `TEST_TARGET_NAME`、基準の名前、`WATCH_TEST` が無い組、`preflight` の `--unit-enumeration`（サンプルは今と同じく必須、capi は無し） |
-| `scripts/test_mac.sh` | `--capi-ui`（`--where vm|vm26` だけ。`--capi`・`--feature`・`--skip-unit`・`--qualification` は断る。単体テストは流さない）。Mac 側は `PROFILE=capi` と capi の試験のフォルダー・pbxproj を `run_vm` に渡すだけ。受け渡しで組を run の folder の `profile` に書き、VM 側（`in_vm_main`）はそれを読んでアプリ名・bundle id・target・scheme・試験と網羅のフォルダー・試験の binary を決める（サンプルの値は今の文字列と同じ）。capi のときだけ、Xcode を使う op で `capi_developer_dir`（ランナーの `capi-xcode-check` で 26.6 と確かめた dir）を `DEVELOPER_DIR` にする。build は使った版を `NTK-VM ui xcode` で返し、Mac 側が確かめ直してその版を計画と環境の Xcode にする（TB-2 v2 B と同じ考え）。前の回のアプリは両方の組のものを止める |
+| `scripts/mac/mac_ui_runner.py` | 組: `PROFILE_NAMES`（サンプル専用の値 34 個: UI の target・bundle id・基底クラスと基底のファイル・クラスの表・通知と権限と貼り付けのプライバシーの段・資格の試作・OS だけ・後回し・凍結・信頼の表・危ない名前の許し・公開の試験名の形・実行のアプリ・UI の target の `TEST_TARGET_NAME`・基準の名前・ボタンの網羅の読み方）。`SAMPLE_PROFILE` は今の値そのもの（読み込みの時点の写し）、`CAPI_PROFILE` は `MacLibraryCApiUITests` の値で、凍結・通知の段・資格の試作・OS だけ・後回しの表は空、`WATCH_TEST` は無し、基準は `test_mac.capi-ui.baseline.*`、網羅はアプリの行（`*Rows.swift` の `("dialog.<row>", ...)`）。1 つのプロセスは 1 つの組（`--profile`、既定 sample）。capi の計画は `"profile": "capi"` を持ち、ほかの組のコマンドは読まない（サンプルの計画は今と同じで鍵を持たない）。組に合わせて直した所: `record_invocation` の既定の target を呼んだ時点の値に、`pbxproj_problems` の `TEST_TARGET_NAME`、基準の名前、`WATCH_TEST` が無い組、`preflight` の `--unit-enumeration`（サンプルは今と同じく必須、capi は無し） |
+| `scripts/mac/test_mac.sh` | `--capi-ui`（`--where vm|vm26` だけ。`--capi`・`--feature`・`--skip-unit`・`--qualification` は断る。単体テストは流さない）。Mac 側は `PROFILE=capi` と capi の試験のフォルダー・pbxproj を `run_vm` に渡すだけ。受け渡しで組を run の folder の `profile` に書き、VM 側（`in_vm_main`）はそれを読んでアプリ名・bundle id・target・scheme・試験と網羅のフォルダー・試験の binary を決める（サンプルの値は今の文字列と同じ）。capi のときだけ、Xcode を使う op で `capi_developer_dir`（ランナーの `capi-xcode-check` で 26.6 と確かめた dir）を `DEVELOPER_DIR` にする。build は使った版を `NTK-VM ui xcode` で返し、Mac 側が確かめ直してその版を計画と環境の Xcode にする（TB-2 v2 B と同じ考え）。前の回のアプリは両方の組のものを止める |
 | `mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj` | `MacLibraryCApiTestHost` と `MacLibraryCApiUITestApp` の `INFOPLIST_KEY_NSPrincipalClass = NSApplication` を外した。閉じた規則（6.1）が pbxproj の `NSPrincipalClass` を断るため。どちらも `static func main` で `NSApplication.shared` を使い、`NSApplicationMain` を呼ばないので要らない。Xcode 26.6 で組み直して警告 0、Info.plist に鍵が無いことを確かめた |
 | 信頼の表 | **サンプルの `TRUSTED_FILES` は変えていない**（サンプルの Support も変えていない）。capi の `CAPI_TRUSTED_FILES` に 4 つ（`Support/CApiApp.swift`・`CApiUITestCase.swift`・`StepCode.swift`・`UnexpectedInterruptionGuard.swift`）を今の内容で固定した。別のモデルのレビューはまだ |
 | 自己テスト（`CApiUIProfile`、8 件） | サンプルの値の digest を組の前の値で固定（`apply_profile` で行き来しても同じ値・同じ object に戻る）。capi の名前と空の表、同じ閉じた規則（危ない名前・import・語彙は組に入れない）、capi の Support が規則と固定したハッシュで通る、サンプルの組では capi の試験のフォルダーが通らない、どちらの組もほかの組の試験名・公開の記録を取らない、capi の計画の組の名前と組の違う計画の拒否、アプリの行と `CApiRow` の一致、シェルの組の流れ、`--capi-ui` の断り |
@@ -291,7 +291,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 ### 7.3 VM で流すもの
 
-- `scripts/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。初めての回は、15 の VM の Xcode 26.6 の準備（`-runFirstLaunch`）が要る。`DialogCApiUITests` の CD1〜CD8 が 1 回の xcodebuild で流れ、ボタンの網羅（10 行）、fixture の照合、要約まで同じ形で出る
+- `scripts/mac/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。初めての回は、15 の VM の Xcode 26.6 の準備（`-runFirstLaunch`）が要る。`DialogCApiUITests` の CD1〜CD8 が 1 回の xcodebuild で流れ、ボタンの網羅（10 行）、fixture の照合、要約まで同じ形で出る
 
 ### 7.4 Codex のレビュー v1 の指摘と直し（`0513c378` に対して。A 2（致命的 1）、B 2）
 
@@ -344,7 +344,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | `Notification/NotificationContentBuilder.swift` | ビルダー（MP2-11）。`_create` は出力を先に `NULL` にし、bundle の無いプロセスでは `NOT_SUPPORTED`（MP1-7。`NotificationProcess` と同じ判定: identifier があり `.app`）、id と title は `NULL`・空で `INVALID_PARAMETER`。setter は `NULL`・種類違いのハンドルと、断った値で何も変えない。`NULL` の本文・副題・category は外す。category は空・65 文字以上で `INVALID_PARAMETER`（`registerCategory` と同じ 1〜64 文字）。userInfo は同じキーを置き換え、空のキーと予約のキー（`MacLibrary` の内部の `NotificationMarker.key` と同じ文字列。試験で比べる）は `INVALID_PARAMETER`。badge は 0 以上、負は `INVALID_PARAMETER`、呼ばなければ変えない。操作が取る写し（`snapshot`）と `NotificationContent` への変換（userInfo が空なら nil） |
 | `Notification/NotificationMapping.swift` | 6.3 の trigger の表の全行（MP2-21）: `NULL`・0 で埋めたもの・`IMMEDIATE` は `show`・`update` では即時、`schedule` では入口で `INVALID_PARAMETER`（AP-19）。`TIME_INTERVAL` は NaN・無限大・0 以下・繰り返しで 60 秒未満・繰り返しなしで 1 秒未満を断る（最後に Swift の `isValid` も照らす）。`CALENDAR` は項目 0・知らないビット・範囲外（月 1〜12、日 1〜31、時 0〜23、分・秒 0〜59、曜日 1〜7。年は範囲なし）を断り、ビットの立った項目だけを読む。予約の byte。category（id 1〜64 文字、action の id は空を断る・title は必須、文字入力でないのに placeholder があれば `INVALID_PARAMETER`: 黙って捨てない）。識別子。MP2-13 の事前の確かめの判定 `allowsAdding`（`authorized`・`provisional` だけ真。`notDetermined`・`denied`・`unsupported`・知らない値は偽） |
 | 試験 | `NotificationInputTests`（trigger の表の 7 行と構造体の規則、category、`allowsAdding`。11 件。拒否の行は Swift の `isValid` が偽か真かも並べて確かめる）、`NotificationContentBuilderTests`（setter、写し、断る値、予約のキーが `NotificationMarker.key` と同じ（`@testable import MacLibrary`）、`NULL` と種類違い。6 件）、`HostlessProcessTests` に `_create` の `NOT_SUPPORTED` と出力の `NULL` を 1 件 |
-| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` からビルダーの 7 を除いた（39） |
+| `scripts/mac/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` からビルダーの 7 を除いた（39） |
 
 ### 8.2 TB-6 の受け口の作り（MP2-13 を見越して。実装は TB-6）
 
@@ -365,7 +365,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 ### 8.4 VM で流すべきテスト
 
-- `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationInputTests`・`NotificationContentBuilderTests` と `HostlessProcessTests/testTheContentBuilderIsNotSupported`
+- `scripts/mac/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationInputTests`・`NotificationContentBuilderTests` と `HostlessProcessTests/testTheContentBuilderIsNotSupported`
 
 ## 9. TB-6 通知の操作とイベント（OP-21〜OP-41。第 2 部 5.4・6.3・11.2・12.1 の通知・bundle の無いプロセス・通知の受け手の行、12.2 の通知。2026-11-30）
 
@@ -383,9 +383,9 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | UI テストのアプリ（`mac/MacLibraryCApiUITestApp/`） | `NotificationRows.swift`（10 行。C の関数だけを呼ぶ。`showHost` だけはわざと system を直に呼ぶ）。`main` で、ゲートの後に自分の delegate（`HostNotificationDelegate`。受けたものを結果の行に書く）、`ntk_notification_install`、受け手 2 つの登録（イベントを結果の行に書く）。窓は機能ごとの列を横に並べた（760×520） |
 | UI テスト（`mac/MacLibraryCApiUITests/`） | `NotificationPermissionCApiUITests` の CP1（拒否 → `granted=0`、状態 `denied`、show が `PERMISSION_DENIED` でバナーが出ない）・CP2（許可 → `granted=1`、`authorized`）。`NotificationCApiUITests` の CN0（見張り。バナーと配信済みの一覧）・CN1（本文の押下 → 応答のイベント、userInfo の JSON、`launch=0`、起動の応答は none）・CN2（`Open`）・CN3（`Reply` と文字）・CN4（ライブラリを通さない通知が前の delegate に: presented と response が 1 回ずつ、ライブラリの受け手には来ない）・CN5（`cancel_all_scheduled_async` の完了の中の `schedule_async` が残る） |
 | UI テストの Support | 新: `CApiNotificationCenter.swift`（サンプルの `NotificationCenterUI.swift` の写し。名前の置き換え、U-30 の試作の 4 つの関数を除いた、`QuietWatch` を持つ）、`CApiNotificationRules.swift`（サンプルの `NotificationRules.swift` の写し。`BannerAnchor` をこのアプリの名前と通知に、サンプルだけの表（最後のイベント・起動のコピー・一覧・秒の窓・U-30 の返信の状態）を除いた。`NotificationOverlayRule`・`CenterLayoutRule` などは変えていない）。変更: `CApiOverlay.swift`（サンプルの通知センターのラベルと `frontmostPID`）、`CApiApp.swift`（通知の 10 行、`press(_:_ token: NotificationToken)`、`state`・`hasKeyboardFocus`・`activate`・`notificationCenter(_:)`）、`DeviceRequirements.json`（9 件） |
-| `scripts/mac_ui_runner.py` | capi の組: `FEATURES` に Notification、`UI_CLASSES` に `NotificationCApiUITests`、`NOTIFICATION_CLASSES`、権限の段（`PERMISSION_CLASS`・`PERMISSION_ORDER` = CP1、CP2。各回の前に `ncreset`）、`SEPARATE_CLASSES`、`WATCH_TEST`（CN0）、`CLASS_MINIMUMS`。`CAPI_TRUSTED_FILES` を 8 つで固定し直した（`CApiApp`・`CApiNotificationCenter`・`CApiNotificationRules`・`CApiOverlay` が新しい値・新しい行。ほか 4 つは同じ値）。**サンプルの表は変えていない** |
-| `scripts/tests/test_mac_ui_runner.py` | capi の組の値（上）、信頼の 8 つ、アプリの行（`DialogRows`・`NotificationRows`）と `CApiRow` の一致、capi の計画（権限の段 → 共通 → Dialog → 通知の 1 件ずつ、最初に `ncui`、CN0 が見張り） |
-| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` から通知の 34 を除いた（残りは Share の 5） |
+| `scripts/mac/mac_ui_runner.py` | capi の組: `FEATURES` に Notification、`UI_CLASSES` に `NotificationCApiUITests`、`NOTIFICATION_CLASSES`、権限の段（`PERMISSION_CLASS`・`PERMISSION_ORDER` = CP1、CP2。各回の前に `ncreset`）、`SEPARATE_CLASSES`、`WATCH_TEST`（CN0）、`CLASS_MINIMUMS`。`CAPI_TRUSTED_FILES` を 8 つで固定し直した（`CApiApp`・`CApiNotificationCenter`・`CApiNotificationRules`・`CApiOverlay` が新しい値・新しい行。ほか 4 つは同じ値）。**サンプルの表は変えていない** |
+| `scripts/mac/tests/test_mac_ui_runner.py` | capi の組の値（上）、信頼の 8 つ、アプリの行（`DialogRows`・`NotificationRows`）と `CApiRow` の一致、capi の計画（権限の段 → 共通 → Dialog → 通知の 1 件ずつ、最初に `ncui`、CN0 が見張り） |
+| `scripts/mac/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET` から通知の 34 を除いた（残りは Share の 5） |
 
 ### 9.2 設計の表に無く、ここで決めたこと（第 2 部への書き足しの候補）
 
@@ -419,8 +419,8 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 
 ### 9.5 VM で流すべきテスト
 
-- 単体: `scripts/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationOperationTests`（21）・`NotificationEventTests`（18）・`NotificationInstallTests/testTheReceiverReadsAnInstallMadeFromSwift`・`HostlessProcessTests/testEveryNotificationOperationIsNotSupported`・`testTheReadersWorkWithoutABundle`
-- UI: `scripts/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。権限の段の CP1・CP2（`ncreset` の後）、`NotificationCApiUITests` の CN0〜CN5（1 件ずつ、最初に `ncui`）。Dialog の CD1〜CD8 も同じ回で流れる。ボタンの網羅は 20 行
+- 単体: `scripts/mac/test_mac.sh --where vm --capi` と `--where vm26 --capi`（4 通り）。新しいのは `NotificationOperationTests`（21）・`NotificationEventTests`（18）・`NotificationInstallTests/testTheReceiverReadsAnInstallMadeFromSwift`・`HostlessProcessTests/testEveryNotificationOperationIsNotSupported`・`testTheReadersWorkWithoutABundle`
+- UI: `scripts/mac/test_mac.sh --where vm26 --capi-ui`（と `--where vm`）。権限の段の CP1・CP2（`ncreset` の後）、`NotificationCApiUITests` の CN0〜CN5（1 件ずつ、最初に `ncui`）。Dialog の CD1〜CD8 も同じ回で流れる。ボタンの網羅は 20 行
 
 ### 9.6 親の決め（TB-6 のコミット `d79ba3e9`・`cc66887b` の後、2026-11-30）
 
@@ -432,7 +432,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | 所 | 中身 |
 |---|---|
 | `VMGate.swift`（5 か所、同じ byte） | 通る条件を「事実が 1」かつ「`NTK_HOST=vm` か、印が正しい」にした。印は `/private/tmp/ntk-vm-gate`、中身は 1 行 `ntk-vm-gate <回の id>`（回の id はランナーの `RUN_ID_PATTERN` と同じ形。末尾の改行 1 つは許す）。読むのは `lstat` で通常のファイル・この利用者のもの・128 byte 以下のときだけ（link・フォルダー・ほかの利用者のもの・大きいものは無し）。この Mac は事実が 0 なので、印があっても通らない。今の `allows(environment:hypervisorPresent:)` は残した（印なし） |
-| `scripts/test_mac.sh` | `VM_GATE_MARKER`。capi の UI の回の `vm_prepare` で、消してから `umask 077`・`set -C`（noclobber）で作る（link をたどらない）。`vm_finish` と次の回の `vm_clean` で消す。単体の回（`--capi`）は `NTK_HOST` を渡すので作らない。`vm_ui` の失敗の後の通知 UI の再起動に capi の 3 つの class を足した |
+| `scripts/mac/test_mac.sh` | `VM_GATE_MARKER`。capi の UI の回の `vm_prepare` で、消してから `umask 077`・`set -C`（noclobber）で作る（link をたどらない）。`vm_finish` と次の回の `vm_clean` で消す。単体の回（`--capi`）は `NTK_HOST` を渡すので作らない。`vm_ui` の失敗の後の通知 UI の再起動に capi の 3 つの class を足した |
 | UI テストのアプリ | `notification.showLater`（10 秒後の予約。11 行目） |
 | Support | `CApiApp`: `showLater` の行、`waitForState`、`terminateForColdStart`・`adoptWokenProcess`（サンプルの形。コピーの印の照合はしない: capi の基底は `expectedLaunchCopy` を持たない。ランナーの `vm_unregister_outside` はそのまま効く）。`CApiNotificationRules`: `BannerAnchor.later`・`laterId` |
 | UI テスト | `NotificationColdStartCApiUITests` の CC1（サンプルの NC1 の手順: `showLater` → 6 秒までに `notRunning`（超えたら `NTK-PRECONDITION:coldStartTiming`）→ 25 秒までに根 → 本文を押す（アプリは止まっている）→ 15 秒までに前面 → 起きたプロセスの最初の行が `event ... launch=1`、そのあと `launchResponse error=0 ... launch=1`、ほかの行は来ない）。`CApiSupportRuleTests` の CS4（印の規則: 事実 0・2・nil は印があっても断る、形の違う印を断る、link・フォルダー・無し・大きいファイルを読まない） |
@@ -489,7 +489,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 | Support | `CApiApp.swift`: share の 3 行（`sharepicker`）、`press(_:_ token: SharePickerToken)`、`sharePicker(_:)` と `CApiSharePicker`（サンプルの `SharePicker` の形: 1 つの popover、Escape は前面と最前面の確かめの後、Copy は 26 だけ）。`CApiOverlay.swift`: `copy` のラベル。`CAPI_TRUSTED_FILES` を固定し直した |
 | UI テスト `ShareCApiUITests` | CH1（Copy → `completed=1 name=Copy`。26 だけ）、CH2（同時の 2 つ目が `error=19`、Escape で 1 つ目が `completed=0`）、CH3（Escape → `completed=0 name=nil`）、CH4（隠れてから名指し → `error=6`、何も出ない） |
 | ランナー | capi の組に Share（`FEATURES`・`UI_CLASSES`・`CLASS_MINIMUMS` `{sharepicker}`・`OS_ONLY_TESTS` に CH1 を 26 だけ）。capi の全件の回の条件（`full_run_refusal`）を「除外は別の macOS だけの試験（`osOnly` で `OS_ONLY_TESTS` にあるもの）だけ許す」に広げた（15 では CH1 が除かれるため）。自己テストを合わせた（組の値、行、計画、15 の基準） |
-| `scripts/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET = ()` |
+| `scripts/mac/check_c_abi_contract_mac.py` | `NOT_IMPLEMENTED_YET = ()` |
 
 ### 10.2 設計の表に無く、ここで決めたこと
 
@@ -540,7 +540,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 |---|---|
 | `mac/MacLibraryCApiTests/ThreadContractTests.swift`（iOS の `ThreadContractTests` の形） | **全 104 関数の表**（`everyFunction`）。`testTheTableIsEveryFunction`: 表の名前が 104 で重ならず、試験を組んだ木の公開ヘッダー（`#filePath` から `mac/MacLibraryCApi/include/NativeToolkitC/*.h`。ホストが埋め込む framework はヘッダーを外して写すので読めない）の関数と同じ集まりで、どれも `dlsym` で出ている。`testNoFunctionWaitsForTheMainThread`: main を止めた（試験が main で別のスレッドを待つ）まま、各関数が 5 秒以内に期待の値で戻り、呼び出しの中で何も走らず、受け付けたものは main で完了 1 回・`release` 1 回（main 以外のコールバックが無い）。install だけは main 以外で `WRONG_THREAD`。`testEightThreadsTimesTwentyFiveCalls`: 8 スレッド × 25 回を main を止めたまま同時に（Dialog・Clipboard の検出・前面の変化・通知の show・一覧・Share・2 種類の受け手）。全部 `NONE` で戻り、それぞれ完了 1 回（Share は列で 1 つ以外が `SHOW_FAILED`）・`release` 1 回、要求の ID が重ならない。競合: Clipboard の検出の 8 スレッドの取り消しと main の完了（どちらが先でも 1 回ずつ）、通知の受け手の main 以外の解除の前に積まれた配り（届かず、次の受け手に順に）、通知の受け手の解除と配り 200 回、Clipboard の変化の受け手の解除と変化 100 回（`done` が先、`release` の後に変化が来ない、hub の handler が全部外れる） |
 | 何も出さない作り | Dialog は呼び出しの中で取り消す（ホストに窓も無い）、Clipboard は試験の名前付きの貼り付け板（検出は呼び出しの中で取り消すので読まない）、通知は `FakeNotifications` と偽の `Events`、Share は `ImmediateShareRepository`（すぐ「閉じた」で終わる）。試験の後は閉じた偽物を残す |
-| `scripts/tests/test_check_c_abi_contract_mac.py` の `ThreadContractTable` | この Mac で照らす: 公開ヘッダーの 104 関数がどれも `everyFunction` の表に 1 回ずつ、ほかの名前は無い |
+| `scripts/mac/tests/test_check_c_abi_contract_mac.py` の `ThreadContractTable` | この Mac で照らす: 公開ヘッダーの 104 関数がどれも `everyFunction` の表に 1 回ずつ、ほかの名前は無い |
 
 ### 11.2 第 2 部 12.1 の行と試験（全関数が対象に入っていること）
 
@@ -589,7 +589,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - **理由（1 行）**: C ABI（`MacLibraryCApi`）を足したことと、bundle id・Swift 6・公開の口の変更・deprecated などの壊れる変更があるので、`MacLibrary` も `MacLibraryCApi` と同じ 2.0.0 にする（同じビルドの 2 つの framework は同じ版。`VersionCheck`）
 - `mac/MacLibrary/MacLibrary.xcodeproj/project.pbxproj` の `MARKETING_VERSION` を 1.3.0 から 2.0.0 にした（framework と `MacLibraryTests` の Debug・Release の 4 か所。`CURRENT_PROJECT_VERSION` は 11 のまま）。組んだ 2 つの framework の `CFBundleShortVersionString` がどちらも 2.0.0 であることを確かめた
 - 試験の前提: `EntryFoundationTests` は「違えば 1 行、同じなら 0 行」のどちらでも通る形だったのを、「`MacLibrary` は 2.0.0、`compare` は `.same`、`[VersionCheck]` のエラーの行（error・fault）は 0」と決まった形にした（違うときの `compare` の値は今の行で見る）
-- **ビルドのスクリプトの版の書き換えの範囲**（企画の 2b の行）: `scripts/build_xcode26_library_xcframework.sh` の `update_pbxproj_versions` は、`-v` か release のとき `mac/MacLibrary/MacLibrary.xcodeproj` の 1 つだけを書き換える（`MacLibrary` の module だけを受け付ける）。`MacLibraryCApi` とサンプルの pbxproj には及ばない。そのため `-v` に 2.0.0 以外を渡すと 2 つの framework の版が違い、`VersionCheck` が違いの行を出す。release で `CURRENT_PROJECT_VERSION` を 1 つ上げて書き換えるのも同じ範囲。capi の xcframework を足す TB-9 で、書き換えをやめるか、2 つの project を同じ値にする形に絞る（今回は変えていない）
+- **ビルドのスクリプトの版の書き換えの範囲**（企画の 2b の行）: `scripts/mac/build_mac_library_xcframework.sh` の `update_pbxproj_versions` は、`-v` か release のとき `mac/MacLibrary/MacLibrary.xcodeproj` の 1 つだけを書き換える（`MacLibrary` の module だけを受け付ける）。`MacLibraryCApi` とサンプルの pbxproj には及ばない。そのため `-v` に 2.0.0 以外を渡すと 2 つの framework の版が違い、`VersionCheck` が違いの行を出す。release で `CURRENT_PROJECT_VERSION` を 1 つ上げて書き換えるのも同じ範囲。capi の xcframework を足す TB-9 で、書き換えをやめるか、2 つの project を同じ値にする形に絞る（今回は変えていない）
 - 確かめ: build-for-testing（`MacLibraryCApi`、`MacLibrary` の 26.6 と 26.3）がエラー 0・警告 0
 
 ### 12.3 15 の N22 の揺れ（「TB-0 の VM」）と、TB-7 の確かめ v2 の B-1
@@ -602,7 +602,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 確かめ: `check-sources`（sample・capi）、`test_mac_ui_runner` 232 件（skipped 8。監査表の木の 1 件は 12.4 で取り直す）、`bash -n`、build-for-testing（`MacLibraryExample` の 26.6 と 26.3、`MacLibraryCApiUITestApp`）がエラー 0・警告 0
 - VM で流すもの: サンプルの `--feature Notification`（15 の N21・N22・NC1 と 26 の全件）、`--capi-ui`（CS6、15 の CN1・CN4・CC1）
 
-### 12.4 単体テストの監査表（`scripts/mac_unit_audit.json`）の取り直し
+### 12.4 単体テストの監査表（`scripts/mac/mac_unit_audit.json`）の取り直し
 
 - 監査の木（`AUDIT_TREE_PATHS`）が変わったのは、12.1 の `NotificationDomainError.swift`・2 つの試験のファイルと、12.2 の `MacLibrary.xcodeproj` の版。suite の本体と、その suite が組むものを読み直した
 - 変わった suite: `NotificationDomainErrorTests`（新しい試験は `MacNotificationManager(repository:categoryCenter:)` を `MockNotificationRepository` と記憶の中の `FakeNotificationCategoryCenter` で作り、空の id の `registerCategory`・`removeCategory` は列と center の前の検査で断られる。`UNUserNotificationCenter.current()` に届かない。理由を書き直した）、`NotificationOperationTests`（`isCategoryNotReadBack` を読む `#expect` を 1 つ足しただけ。理由に 1 文足した）。数える語（`AUDIT_PATTERNS`）はどちらも変わらない
@@ -656,7 +656,7 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 - 全 OS をそろえる: iOS・Android・Windows は `dist/1.14.0` の同じ物を `ditto` で写した（`diff -rq` で同じ）。1.13.0 → 1.14.0 も変わらない OS は同じ物を写していた（確かめた）
 - `unity-mac-native-toolkit-*` は**入れない**。D-2（C ABI と同じリリースでブリッジを消す）と D-22（0e でビルドから外した）、企画 3 章の配布物の表（2 つの xcframework と `include/` だけ）のため。古い 1.3.0 は `dist/1.14.0/mac` に残り、2.0.0 の戻り先（企画 5 章）もそこ。`unity-native-plugin` は `VERSION.txt` で `dist/1.14.0` の 1.3.0 を固定しているので（13.6）、1.15.0 ができても向こうのビルドは変わらない
 
-### 13.2 ビルドのスクリプト（`scripts/build_xcode26_library_xcframework.sh`）
+### 13.2 ビルドのスクリプト（`scripts/mac/build_mac_library_xcframework.sh`）
 
 | 所 | 中身 |
 |---|---|
@@ -672,13 +672,13 @@ macOS の 8.1 は Notification の行（OP-21〜OP-41）に Manager を書いて
 dist は次で作った（版の行は変えていない。build 番号も上げていない）:
 
 ```bash
-DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xcode26_library_xcframework.sh \
+DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/mac/build_mac_library_xcframework.sh \
   -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac --build-dir <scratchpad> --keep-project-versions
 ```
 
 ビルドの警告は `appintentsmetadataprocessor` の「Metadata extraction skipped」2 件だけ（コンパイラーの警告は 0）。ビルドのログは dist に置いていない（パスが入るため）。
 
-### 13.3 `scripts/check_mac_dist.py`
+### 13.3 `scripts/mac/check_mac_dist.py`
 
 企画 7.3 の表と第 2 部 12.6。iOS の `check_ios_dist.py` から、道具を読む部分（`run`・`read_plist`・`architectures`・`build_version`・`dependencies`・`imports`・`folder_contents`・`signature_problems`・定数）を import し、`check_c_abi_contract_ios.check_symbols`（2a で OS によらない形にしたもの）で記号を照らす。`check_ios_dist.py` は変えていない。
 
@@ -700,11 +700,11 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 | headers | `include/`・capi の `Headers/NativeToolkitC/`・木が同じ |
 | paths | どのファイル（バイナリ、interface、`.private.swiftinterface`、`swiftsourceinfo`、ほか全部）にも、組んだ Mac の絶対パス（`/Users/<誰の名前でも>/`、`/private/tmp/`、`/var/folders/`、と JSON のエスケープ `\/Users\/` などの形）が無い。全ファイルをバイト列で読む（`strings` で見える文字列を含む）。照合器に利用者名を書かず、落ちたときもファイルの名前だけを出し、見つけたパスは出さない |
 
-自己テスト `scripts/tests/test_check_mac_dist.py`（39 件）: 本物のビルドの写しを 1 か所ずつ壊し、その項目だけが落ちることを確かめる（12.6 の変異）。壊し方は、ヘッダーの欠け、debug の capi、ブリッジの同居、x86_64 の欠け、Info.plist の余分なスライス、木にだけある関数、capi の `-Swift.h`・swiftmodule、`MacLibrary` の interface の欠け、module map、`@rpath/libswiftCore`、capi の中の `MacLibrary.framework`、終わりの import、install name、rpath の欠けと絶対の rpath、最上位の link を実体に（`rsync -aL` の形）、バイナリを実体に、`Versions/Current` を実体に、link の先の違い、capi の最上位の `Headers` の欠け、版の違い、`Common.h` の版、最小 macOS、古い bundle id、`codesign -s -` で封をした framework と、リンカーでない ad-hoc の署名、ヘッダーの差 3 つ、paths の 5 つ（interface の中の `/Users/…`、`.abi.json` の `\/Users\/…`、どんな名前でも落ちる（3 つの名前 × 2 つの形）、`swiftsourceinfo` の中、バイナリの中の `/Users/…`（`install_name_tool -add_rpath`。rpath も落ちる））。ほかに、パスの読み方の単体の 2 件（bundle id や OS のパスは落とさない）。fixture は `NTK_MAC_DIST` か、capi のある最も新しい `dist/<版>/mac`
+自己テスト `scripts/mac/tests/test_check_mac_dist.py`（39 件）: 本物のビルドの写しを 1 か所ずつ壊し、その項目だけが落ちることを確かめる（12.6 の変異）。壊し方は、ヘッダーの欠け、debug の capi、ブリッジの同居、x86_64 の欠け、Info.plist の余分なスライス、木にだけある関数、capi の `-Swift.h`・swiftmodule、`MacLibrary` の interface の欠け、module map、`@rpath/libswiftCore`、capi の中の `MacLibrary.framework`、終わりの import、install name、rpath の欠けと絶対の rpath、最上位の link を実体に（`rsync -aL` の形）、バイナリを実体に、`Versions/Current` を実体に、link の先の違い、capi の最上位の `Headers` の欠け、版の違い、`Common.h` の版、最小 macOS、古い bundle id、`codesign -s -` で封をした framework と、リンカーでない ad-hoc の署名、ヘッダーの差 3 つ、paths の 5 つ（interface の中の `/Users/…`、`.abi.json` の `\/Users\/…`、どんな名前でも落ちる（3 つの名前 × 2 つの形）、`swiftsourceinfo` の中、バイナリの中の `/Users/…`（`install_name_tool -add_rpath`。rpath も落ちる））。ほかに、パスの読み方の単体の 2 件（bundle id や OS のパスは落とさない）。fixture は `NTK_MAC_DIST` か、capi のある最も新しい `dist/<版>/mac`
 
-`scripts/tests/test_build_xcode26_library_xcframework.py`（14 件）: 何も組まずに、ヘッダーを消しうる出力先 7 つ、`UnityMacPlugin`、debug の capi、`Common.h` と違う `-v`、26.3 の Xcode での capi を拒むこと（project が変わらないことも）。偽の `xcodebuild` で archive の手前まで走らせ、`-v` が 2 つの project の `MARKETING_VERSION` を一緒に変えること、release が組む project の build 番号だけを上げること、`--keep-project-versions` が何も書かないこと
+`scripts/mac/tests/test_build_mac_library_xcframework.py`（14 件）: 何も組まずに、ヘッダーを消しうる出力先 7 つ、`UnityMacPlugin`、debug の capi、`Common.h` と違う `-v`、26.3 の Xcode での capi を拒むこと（project が変わらないことも）。偽の `xcodebuild` で archive の手前まで走らせ、`-v` が 2 つの project の `MARKETING_VERSION` を一緒に変えること、release が組む project の build 番号だけを上げること、`--keep-project-versions` が何も書かないこと
 
-### 13.4 smoke（`mac/MacLibraryCApiSmoke`）と `scripts/run_mac_capi_smoke.sh`
+### 13.4 smoke（`mac/MacLibraryCApiSmoke`）と `scripts/mac/run_mac_capi_smoke.sh`
 
 - **app**: C（`Smoke.c`）と Objective-C（`main.m`。AppKit のホスト）だけ。Swift を持たない。`main` で `ntk_notification_install`、窓を出して前面になってから、版・install の結果・受け手の登録（install が効いた印）・名前付きの貼り付け板（作る → 4 バイトの UTF-8 を含む文を書く → 読んで同じか → 消す）・アラート（出して 1.5 秒後に `ntk_dialog_cancel`、`CANCELED` まで）を順に通し、要求ごとの完了と `release` が main で 1 回ずつかを数える。`--load-only` は AppKit を使わずに版だけを出す（読み込みの確かめ）。`--panel-share` は sandbox の確かめ（決定の文書 8.6）: 開くパネル → 人か UI テストがファイルを選ぶ → 完了の 2 秒後にそのパスを読み直す → `ntk_share_content_async` で共有 → 人がピッカーを閉じる。一般の貼り付け板には触れない。選んだパスは出力しない
 - **変種**（12.4 の Hardened Runtime と sandbox の組み合わせ、Library Validation の正と負）: `plain`、`hardened`（ad-hoc＋Hardened Runtime。**読み込みを拒まれるのが期待**）、`hardened-dlv`（`disable-library-validation`）、`sandbox`、`sandbox-hardened-dlv`。どれも ad-hoc（`-`）で組み、team を書かない
@@ -749,10 +749,10 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 
 1. ホストで組む（済ませてよい。組むだけ）:
    ```bash
-   DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer scripts/run_mac_capi_smoke.sh build --dist dist/1.15.0/mac --work <新しい場所>/smoke-26.6
-   DEVELOPER_DIR=/Applications/Xcode26.3.app/Contents/Developer scripts/run_mac_capi_smoke.sh build --dist dist/1.15.0/mac --work <新しい場所>/smoke-26.3
+   DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer scripts/mac/run_mac_capi_smoke.sh build --dist dist/1.15.0/mac --work <新しい場所>/smoke-26.6
+   DEVELOPER_DIR=/Applications/Xcode26.3.app/Contents/Developer scripts/mac/run_mac_capi_smoke.sh build --dist dist/1.15.0/mac --work <新しい場所>/smoke-26.3
    ```
-2. 作業の場所とスクリプトを VM に渡す: `test_mac.sh` と同じ鍵と `ssh` で、`tar` を流す（`COPYFILE_DISABLE=1 tar -cf - -C <新しい場所> smoke-26.6 smoke-26.3 | ssh … "tar -xf - -C ~/ntk/smoke"`、`scripts/run_mac_capi_smoke.sh` も同じく）。`scp -r` は framework の link を実体にするので使わない。VM は `--no-clipboard` で、`--dir` を付けずに起動したもの（資格の条件）
+2. 作業の場所とスクリプトを VM に渡す: `test_mac.sh` と同じ鍵と `ssh` で、`tar` を流す（`COPYFILE_DISABLE=1 tar -cf - -C <新しい場所> smoke-26.6 smoke-26.3 | ssh … "tar -xf - -C ~/ntk/smoke"`、`scripts/mac/run_mac_capi_smoke.sh` も同じく）。`scp -r` は framework の link を実体にするので使わない。VM は `--no-clipboard` で、`--dir` を付けずに起動したもの（資格の条件）
 3. VM の中で、それぞれの作業の場所に `run`（arm64 と Rosetta の x86_64。既定の `--arch both`）。`NTK_HOST=vm` を渡す（スクリプトの関門 `vm_gate` は、VM の事実のあとに `NTK_HOST=vm` か `test_mac.sh` の印 `/private/tmp/ntk-vm-gate` を求める。smoke だけを流す VM には印が無いので、無いと関門で止まる（exit 96）。VM の係の知らせ、2026-12-01）:
    ```bash
    NTK_HOST=vm bash run_mac_capi_smoke.sh run --work ~/ntk/smoke/smoke-26.6
@@ -773,7 +773,7 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 
 ### 13.9 配布物の中の組んだ Mac のパス（親の決め、2026-11-30）
 
-- **照らしを共通にした**: `scripts/c_abi_contract_common.py` に `BUILDER_PATHS` と `builder_paths_in(folder)` を置いた。`/Users/<誰の名前でも>/`、`/private/tmp/`、`/var/folders/`、Windows の `X:\Users\<誰の名前でも>\`、それぞれの JSON のエスケープの形（`\/Users\/`、`X:\\Users\\`）を、全ファイルのバイト列で探す（バイナリは `strings` で見える文字列を含む）。AAR・JAR・nupkg などの zip は、中の項目を展開して入れ子まで読む。照合器に利用者名は書かず、落ちたときはファイル（と `<ファイル>!<項目>`）の名前だけを出し、見つけたパスは出さない。`check_mac_dist.py` の paths はこれを使う形に変えた
+- **照らしを共通にした**: `scripts/common/c_abi_contract_common.py` に `BUILDER_PATHS` と `builder_paths_in(folder)` を置いた。`/Users/<誰の名前でも>/`、`/private/tmp/`、`/var/folders/`、Windows の `X:\Users\<誰の名前でも>\`、それぞれの JSON のエスケープの形（`\/Users\/`、`X:\\Users\\`）を、全ファイルのバイト列で探す（バイナリは `strings` で見える文字列を含む）。AAR・JAR・nupkg などの zip は、中の項目を展開して入れ子まで読む。照合器に利用者名は書かず、落ちたときはファイル（と `<ファイル>!<項目>`）の名前だけを出し、見つけたパスは出さない。`check_mac_dist.py` の paths はこれを使う形に変えた
 - **iOS**: `dist/1.15.0/ios` の写しから `IosLibrary` の `*.abi.json` を 3 つ消した（`dist/1.14.0` 以前には触れていない）。`check_ios_dist.py` に paths の項目を足した（`dist/1.15.0` は OK、`dist/1.14.0` は `*.abi.json` で FAIL になる）。自己テスト `test_check_ios_dist.py` に変異を 4 つ足した（`.abi.json` の `\/Users\/…`、どんな名前でも（3 つ × 2 つの形）、`.private.swiftinterface` の中、バイナリの中（`install_name_tool -add_rpath`））。次の iOS のビルドで戻らないよう、`build_ios_library_xcframework.sh` も `*.abi.json` を出力から消す
 - **Android・Windows**: 同じ照らしで確かめると、**写した 2.0.0 の物にホームのパスがある**（どちらも `dist/1.12.0`〜`1.14.0` から同じ物）
   - Android: capi の AAR（と `m2/` の同じ AAR）の `prefab/modules/ntk/libs/android.{arm64-v8a,x86_64}/libntk.so`。デバッグ情報を持つ（strip していない）prefab の共有ライブラリが、ソースのパスを 1 つあたり 80 か所持つ。`jni/` の `libntk.so` には無い
@@ -787,7 +787,7 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 
 | 指摘 | 中身 | 直したこと |
 |---|---|---|
-| A-1 | `--build-dir mac` などで、ビルドの前にソースを消しうる | `build_xcode26_library_xcframework.sh` が消して作り直す先（ビルドの場所、xcframework、`include/NativeToolkitC`）を、何かを書く・消す前に物理パスで照らす。リポジトリ・それを含む場所・ホームとそれを含む場所は断る。リポジトリの中は `dist/` と `mac/Build/` の厳密に内側だけ。既にあるビルドの場所は、スクリプトの印（`.ntk-xcframework-build-root`）があるか、スクリプトが書く物（`DerivedData`・scheme の archive）だけを持つときだけ消す（作った後に印を書く）。既にある出力は xcframework（`Info.plist` を持つ、link でない）のときだけ。出力の名前は `.xcframework` で終わること。自己テストに 10 件（`--build-dir mac`、`.`、リポジトリ、それを含む場所、`mac` への link、`..` を通る道、`scripts`、`--output-dir mac`、`.xcframework` でない出力、ソースの中の出力、xcframework でない既存の出力、書いていない物を持つビルドの場所）と、前の回の場所を作り直して印が付く 1 件 |
+| A-1 | `--build-dir mac` などで、ビルドの前にソースを消しうる | `build_mac_library_xcframework.sh` が消して作り直す先（ビルドの場所、xcframework、`include/NativeToolkitC`）を、何かを書く・消す前に物理パスで照らす。リポジトリ・それを含む場所・ホームとそれを含む場所は断る。リポジトリの中は `dist/` と `mac/Build/` の厳密に内側だけ。既にあるビルドの場所は、スクリプトの印（`.ntk-xcframework-build-root`）があるか、スクリプトが書く物（`DerivedData`・scheme の archive）だけを持つときだけ消す（作った後に印を書く）。既にある出力は xcframework（`Info.plist` を持つ、link でない）のときだけ。出力の名前は `.xcframework` で終わること。自己テストに 10 件（`--build-dir mac`、`.`、リポジトリ、それを含む場所、`mac` への link、`..` を通る道、`scripts`、`--output-dir mac`、`.xcframework` でない出力、ソースの中の出力、xcframework でない既存の出力、書いていない物を持つビルドの場所）と、前の回の場所を作り直して印が付く 1 件 |
 | A-2 | ばらのヘッダーを絶対の symlink にしても通りうる | `c_abi_contract_common.link_problems`: dist を lstat で列挙し、絶対の link、dist の外を指す link、壊れた link を、どこにあっても落とす（宛先は出さない）。macOS は版付きの framework の決まった相対の link（`Versions/Current` → `A`、最上位 → `Versions/Current/<同じ名前>`）だけを許し（`links` の項目）、iOS は link を 1 つも許さない。ばらのヘッダー（`include/`・`NativeToolkitC/`・各 `.h`）は実体であること。link の宛先の文字列も paths で照らす。反例: macOS 4（絶対の link の `include/NativeToolkitC`、相対の link のヘッダー、外を指す link、壊れた link）、iOS 3 |
 | A-3 | 表し方を変えたパス（`\u002f`、UTF-16、binary plist）を取り逃がす | `builder_paths_in` が読むもの: 生のバイト列（バイナリは `strings` の見え方）、UTF-16 LE・BE（BOM の有無、バイナリの中の UTF-16 の文字列）、`\/`・`\uXXXX`・二重の `\\` を戻した文字列（完全・混在のエスケープ）、JSON（UTF-8、BOM、UTF-16 BOM）と plist（XML・binary）の復号した文字列（キーと値）。zip の中も同じ判定。保証の範囲（gzip などほかの圧縮・暗号・ほかの文字の符号は外）を `c_abi_contract_common.py` と 2 つの照合器の説明に書いた。自己テスト（ビルド不要）: 完全・混在のエスケープ、UTF-16（LE・BE・BOM あり・なし）、UTF-16 の JSON、バイナリの中の UTF-16、binary plist（ASCII・非 ASCII 2 つ）、Windows の形、link の文字列、パスでない物、報告の伏せ。dist の写しでも UTF-16・binary plist・zip の資源 |
 | B-1 | smoke の VM の確かめが hypervisor だけ | ランナーの関門を `VMGate` と同じ形以上にした: `kern.hv_vmm_present` が 1、`hw.model` が VirtualMac、かつ `NTK_HOST=vm` か `test_mac.sh` の印（`/private/tmp/ntk-vm-gate`。この利用者の普通のファイル、link でない、128 バイトまで、1 行 `ntk-vm-gate <回の id>`）。`vm-check` で関門だけを評価できる。自己テスト（この Mac で関門だけ）: 断ること、`NTK_HOST=vm` でも事実が 0 なら断ること、`run`・`panel-share` が関門で止まり何も作らないこと。**app 自身の関門（`main` の副作用の前）は入れていない**: `mac/` を変えることになり、VM の係が基準を取り直している間は変えない（親の指示）。VM の資格（個人のアカウントが無い等）はランナーでは確かめられず、`test_mac.sh` と同じく VM の係の確かめ |
@@ -841,7 +841,7 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 - **ランナーに足したもの**: `team-sign --work <場所>`（ホストで 1 回、許可を得て）。`hardened` の app を変種 `hardened-team` に写し、中の 2 つの framework、次に app（Hardened Runtime、`disable-library-validation` なし）を、`NTK_SMOKE_SIGN_IDENTITY`（`security find-identity` の SHA-1 の 40 桁。名前は使わない）の証明書で署名し直す。鍵束の確認は利用者が答える（スクリプトは 10 分まで待ち、自分では答えない）。`codesign --verify --deep --strict` と、app と 2 つの framework が同じ Team を持つことを確かめ、記録には「同じ Team：はい／いいえ」と、署名の種類・Team の有無だけを書く（Team ID・証明書の名前・指紋は書かない）。`run` は `hardened-team` があれば、走る変種として load と steps を流す（拒否の段より前）。自己テスト 3 件（順番、識別の形と build の無い場所を断る、Team と証明書を書かない）
 - **止まったこと**: この Mac の鍵束に、**有効な code signing の identity が無い**。`security find-identity -p codesigning` の 4 つはどれも Apple Development で、1 つは失効（revoked）、3 つは期限切れ（expired）。有効なものだけの一覧は 0 件。そのため署名し直しはしていない（鍵は使っていない）。作業の場所（`hardened` を含む 5 つの変種、26.6、`dist/1.15.0` に対して組んだ物。55 項目すべて PASS）は scratchpad にある
 - 続けるには（利用者に尋ねる事項）: Xcode の Settings → Accounts で、利用者の Apple アカウントの Apple Development の証明書を作り直す（利用者の操作）。作り直した後は、次の手順で続けられる
-  1. ホスト: `NTK_SMOKE_SIGN_IDENTITY=<有効な Apple Development の SHA-1> scripts/run_mac_capi_smoke.sh team-sign --work <作業の場所>`（鍵束の確認が出たら利用者が「許可」を押す）。`summary-team-sign.txt` が「signed」「verify」「same Team: yes」「Hardened Runtime on, no disable-library-validation」の 4 つとも PASS
+  1. ホスト: `NTK_SMOKE_SIGN_IDENTITY=<有効な Apple Development の SHA-1> scripts/mac/run_mac_capi_smoke.sh team-sign --work <作業の場所>`（鍵束の確認が出たら利用者が「許可」を押す）。`summary-team-sign.txt` が「signed」「verify」「same Team: yes」「Hardened Runtime on, no disable-library-validation」の 4 つとも PASS
   2. 作業の場所を、`test_mac.sh` の資格を通った VM に `tar` を `ssh` に流す形で渡す（13.7 の 2）
   3. VM: `bash run_mac_capi_smoke.sh run --work <作業の場所>`。期待: `hardened-team` の arm64・x86_64 の「loads」と「steps」が PASS（同じ Team なので Library Validation が通す）、`hardened` の拒否も PASS。`plan --work <作業の場所>` で順番を先に見られる
 - 確かめない場合は、DoD の「確かめない範囲」に「同じ Team の正の例（有効な証明書が無い）」と書く（13.8 の 1）
@@ -880,7 +880,7 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 
 ## 14. TB-3〜TB-5 のレビューの直し（Codex のレビュー v1。A 1（致命的 1）・B 2・C 1。2026-11-30）
 
-対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
+対象は HEAD `2030efc3` の Clipboard・Dialog・通知の入力。B-1（受け口のログの監査）は別の係が `scripts/mac/check_c_abi_contract_mac.py` に足すので、ここでは触れていない。この Mac ではビルド・build-for-testing・照合・Python の自己テストだけ（Swift のテストは流していない）。`MacLibrary` のソースには触れていない。
 
 ### 14.1 A-1（第 1 部 5.7: release がコールバックと重ならない）
 
@@ -917,7 +917,7 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer ./scripts/build_xco
 | 確かめ | 結果 |
 |---|---|
 | Xcode 26.6 の build-for-testing（scheme `MacLibraryCApi`。arm64、ASan、TSan、x86_64） | 4 つともエラー 0、警告 0（TSan の試験の host の `duplicate -rpath` 1 件は認めた例外）。DerivedData は scratchpad の 1 か所を型ごとに使い、組んだ後に消した |
-| `python3 scripts/check_c_abi_contract_mac.py --require-compile --require-complete` | FAIL 0（symbols は `--library` が無いので SKIP）。初めは受け口のログの監査（別の係が足した logs）が `releaseOnce` の `self.isReleased`（public）を断ったので、その補間を消した |
+| `python3 scripts/mac/check_c_abi_contract_mac.py --require-compile --require-complete` | FAIL 0（symbols は `--library` が無いので SKIP）。初めは受け口のログの監査（別の係が足した logs）が `releaseOnce` の `self.isReleased`（public）を断ったので、その補間を消した |
 | 自己テスト（`python3 -I -B -m unittest`） | `test_check_c_abi_contract_mac` 103 件 OK |
 
 - ログの照らしの表（`names`）には足していない: `isReleased` の補間そのものを消したので要らず、別の係のスクリプトにも触れていない
@@ -1556,7 +1556,7 @@ host から 5 秒おきに VM の中を見た。
 | Xcode 26.6 の build-for-testing（`MacLibraryCApi`。arm64・ASan・TSan・x86_64） | 4 つともエラー 0、警告 0（TSan の試験の host の `duplicate -rpath` 1 件は認めた例外。`appintentsmetadataprocessor` の行は 15.1 の例外） |
 | UI のスキーム（`MacLibraryCApiUITestApp`）の build-for-testing | エラー 0、警告 0 |
 | Release の build（`MacLibraryCApi`） | エラー 0、警告 0 |
-| scratchpad への配布物（`build_xcode26_library_xcframework.sh --keep-project-versions --output-dir`）と `check_mac_dist.py --dist` | 組めた。20 項目 OK |
+| scratchpad への配布物（`build_mac_library_xcframework.sh --keep-project-versions --output-dir`）と `check_mac_dist.py --dist` | 組めた。20 項目 OK |
 | `run_mac_capi_smoke.sh build`（上の配布物、26.6） | 55 項目 PASS、FAIL 0 |
 
 ### 16.6 VM で流すもの
@@ -1609,7 +1609,7 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 | 断られたら | VM を起こさず・乗らず・止めず、持ち主（中身）を出して止まる |
 | 持つ範囲 | 最初の `tart`・`ssh` の前から、VM の後始末（finish）の後まで（`--capi`・`--capi-ui`・単体・UI・基準、この Mac の回も VM で列挙するので含む）。どう終わっても EXIT の trap で手放す |
 
-持ち方（シェル。bash 3.2 でよい）: `scripts/ntk_vm_lock.py`（Python 3 の標準ライブラリだけ。そのまま写してよい）を裏で起こす。
+持ち方（シェル。bash 3.2 でよい）: `scripts/mac/ntk_vm_lock.py`（Python 3 の標準ライブラリだけ。そのまま写してよい）を裏で起こす。
 
 1. `python3 -I -B ntk_vm_lock.py hold --repo <名前> --run-id <id> --pid $$ --answer <file> --stop <file> &`
 2. 答えのファイルが中身を持つまで待つ（期限つき）。`held` なら進む。`busy` なら `wait` して止まる（持ち主は補助が stderr に出す。終了コード 75）
@@ -1618,7 +1618,7 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 
 ほかの口: `status`（`free` で 0、持ち主の中身で 75）、Python の `with ntk_vm_lock.held("unity-native-plugin", run_id): ...`（持てなければ `ntk_vm_lock.Busy`、`.owner` が中身）。Python が無ければ Perl の `flock($fh, LOCK_EX | LOCK_NB)` を回の間ずっと開いたまま持てば同じ排他（同じ中身を書く）。`--lock <file>` は自己テストのためだけ。
 
-`test_mac.sh` の変更: `vm_lock_take`（`main` で、選択肢の確かめと EXIT の trap の後、どの道（`run_vm_capi`・`run_vm`・`run_mac`）より前）と `vm_lock_release`（`on_exit` で VM の finish の後、私的なフォルダーを消す前）。自己テスト `scripts/tests/test_ntk_vm_lock.py`（9 件）: 持てたら進む、持てなければ止まって持ち主を出す、古い持ち主（`-9` で死んだ持ち主・手で書いた中身）は取り上げる、異常で終わっても手放す（`set -e` の失敗で trap、`kill -9 $$` で trap なし）、`test_mac.sh` の中の順（trap の後・どの道より前に持ち、finish の後に手放す）。どれも一時フォルダーの排他で、本物の `~/.tart/ntk-vm.lock` には触れない。`mac_ui_runner_mutations.py` は VM の中だけで動く決まりなので、次の VM の回で流す。
+`test_mac.sh` の変更: `vm_lock_take`（`main` で、選択肢の確かめと EXIT の trap の後、どの道（`run_vm_capi`・`run_vm`・`run_mac`）より前）と `vm_lock_release`（`on_exit` で VM の finish の後、私的なフォルダーを消す前）。自己テスト `scripts/mac/tests/test_ntk_vm_lock.py`（9 件）: 持てたら進む、持てなければ止まって持ち主を出す、古い持ち主（`-9` で死んだ持ち主・手で書いた中身）は取り上げる、異常で終わっても手放す（`set -e` の失敗で trap、`kill -9 $$` で trap なし）、`test_mac.sh` の中の順（trap の後・どの道より前に持ち、finish の後に手放す）。どれも一時フォルダーの排他で、本物の `~/.tart/ntk-vm.lock` には触れない。`mac_ui_runner_mutations.py` は VM の中だけで動く決まりなので、次の VM の回で流す。
 
 ### 16.12 基準の取り直しの改名（2026-12-02、親の依頼）
 
@@ -1665,7 +1665,7 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 
 ### 排他の確かめ
 
-`test_mac.sh` の回の間、別のプロセスから 20 秒おきに `python3 -I -B scripts/ntk_vm_lock.py status` を見た。
+`test_mac.sh` の回の間、別のプロセスから 20 秒おきに `python3 -I -B scripts/mac/ntk_vm_lock.py status` を見た。
 
 - 回の間は 75（持たれている）だった:
 
@@ -1683,7 +1683,7 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
 
 ### 申し送り（段階 3）: ランナーの変異の仕組み
 
-`scripts/tests/mac_ui_runner_mutations.py` を 26 の VM の中で `36687c09` の写しから流すと、変異の無い最初の回（baseline）が `BASELINE FAILED` になった（自己テスト 240 件中、失敗 2・エラー 3）。仕組みが写すファイルの一覧（`COPIED`）が古く、今の自己テストが読む次の 3 つが、写しの中に無いため。
+`scripts/mac/tests/mac_ui_runner_mutations.py` を 26 の VM の中で `36687c09` の写しから流すと、変異の無い最初の回（baseline）が `BASELINE FAILED` になった（自己テスト 240 件中、失敗 2・エラー 3）。仕組みが写すファイルの一覧（`COPIED`）が古く、今の自己テストが読む次の 3 つが、写しの中に無いため。
 
 - `mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj`: FileNotFoundError。
 - capi の UI テストのアプリの `*Rows.swift`: `CApiUIProfile.test_the_rows_of_the_app_are_the_rows_the_tests_press` が `[] != ['DialogRows.swift', 'NotificationRows.swift', 'ShareRows.swift']`。
@@ -1800,7 +1800,7 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
   - 設計の照合（`check_design_consistency.py`）の失敗は、macOS の Clipboard の設計書 v9 で 0→8、サンプルの設計書 v5 で 1→6 に増えた。1.x の設計書（記録）が消したブリッジの記号を名指ししているため。iOS の段階 3 と同じ扱い。
   - Codex のレビュー: A 0・B 2・C 0（上の 2 つ。直して閉じた）。
 - **CD1 の B-1・B-2（`CApiApp.swift`）**: アラートの 4 つの操作は、押す要素を先に取り、その要素で待つ。期限は共通の `ReadLimit`（読みの前から測る `systemUptime`。読み終わった後、成功にする前に確かめる）で、`waitSettled`・`waitUntil`・`settledIcon`・Copy の出現待ち・`checkBeforePress` の `.clear`（覆いの期限の内だけ。通知センター 10 秒、ほか 5 秒）に揃えた。`CAPI_TRUSTED_FILES` を `e40174b0…` に固定し直した。Codex v1 は A 1（期限の後の成功を受け入れる道が 4 つ残る。前からのもの）・B 2、直して v2 は A 0・B 2（新しい自己テストの相対パスと止め方。直して閉じた）。
-- **変異の仕組み**: `COPIED` に capi の 5 つのフォルダー・capi の pbxproj・`scripts/test_mac.baseline.removed.json` を足した。同じずれを捕まえる自己テスト `scripts/tests/test_mac_ui_runner_mutations.py` を足した（子のプロセスで `test_mac_ui_runner` を流し、audit hook で開いたリポジトリのパスがすべて `COPIED` の下にあることを照らす。子を起こす 1 回だけ本物の `Popen` を使い、時間切れには自分の子のグループだけを止める）。古い `COPIED` では 63 パス足りないと出て落ちる。
+- **変異の仕組み**: `COPIED` に capi の 5 つのフォルダー・capi の pbxproj・`scripts/mac/baselines/test_mac.baseline.removed.json` を足した。同じずれを捕まえる自己テスト `scripts/mac/tests/test_mac_ui_runner_mutations.py` を足した（子のプロセスで `test_mac_ui_runner` を流し、audit hook で開いたリポジトリのパスがすべて `COPIED` の下にあることを照らす。子を起こす 1 回だけ本物の `Popen` を使い、時間切れには自分の子のグループだけを止める）。古い `COPIED` では 63 パス足りないと出て落ちる。
 - **自己テストの全件の事実**（直さず残す。今回の変更とは別）: リポジトリの根の `python3 -m unittest discover -s scripts/tests` は HEAD でも失敗が約 520 件ある。モジュールを 1 つずつ流すと通る（`test_mac_ui_runner` などのガードが、同じプロセスのほかのモジュールの subprocess を断る）。`android/build/m2` がある木では `test_check_android_dist` の 27 件も同じ理由で落ちる。`scripts/README.md` の「1335 cases」も今の件数（968）と合わない。
 - **VM の確かめ**:
   - 26（26.6.2）の `--capi-ui`: 29 件すべて通った。基準との差は changed 0・added 0・removed 0。
@@ -1808,7 +1808,7 @@ unity-native-plugin も 2 台の VM（`ntk-macos-15-new`・`ntk-macos-26`）を�
   - 26 の変異の仕組みの全件: 264 件を捕まえた。ほかに 6 件が BROKEN（変える文が今のコードに無い・2 か所にある）だった。段階 3 の前（ab37b833・a9e44211）でも同じ 6 件で、今回の変更によるものではない（N4 の見張りの確かめ、VM の写しと runner の写しの確かめ、通知センターの読みの 2 つ、26 の VM のリセット）。文を今のコードに合わせ、`run_vm_capi` に重複した写しと runner の確かめにも変異を 2 つ足した。そのうち「C ABI の VM の runner の写しを比べない」は SURVIVED で、自己テストが `run_vm_capi` の `runner-hashes-match` の行と失敗の文を見ていなかった。`vm_enumeration` と同じ確かめを足し、直した 8 件と基準の回を流し直して問題 0（97d0bc48）。
   - 15（15.8.3）の `--capi-ui`: 28 件すべて通った（CH1 は 26 だけ）。基準との差は changed 0。
   - 15 のサンプルの全件（1 回目、dad98a69 の前）: 662 件中 658 件が通った。N7・N12・N21・N25 が `notificationRoot`（通知の根が 10 秒で出ない）で落ちた。段階 3 はサンプルの通知のテストにも、それが使う部分にも手を入れていない。`--feature Notification` を流し直すと、見張りの N4 が同じ形で落ちて残りが止まった。VM を止めて起こし直すと 65 件すべて通り、changed 0。15 の VM の通知センターが banner を出さなくなる既知の揺れ。
-  - ST-06 の改名: 旧名 `sampleDoesNotDependOnTheUnityPlugin` は、基準から消えたテストとして数えられる。`scripts/test_mac.baseline.removed.json` に renamed（a54f61ab、置き換えは `sampleDoesNotDependOnTheCApi`）として足し、表の自己テストを 11 件・`MacLibraryExampleTests/` も可に合わせた（dad98a69）。この表は `--baseline` のときだけ読まれるので、両 VM の基準を取り直した。
+  - ST-06 の改名: 旧名 `sampleDoesNotDependOnTheUnityPlugin` は、基準から消えたテストとして数えられる。`scripts/mac/baselines/test_mac.baseline.removed.json` に renamed（a54f61ab、置き換えは `sampleDoesNotDependOnTheCApi`）として足し、表の自己テストを 11 件・`MacLibraryExampleTests/` も可に合わせた（dad98a69）。この表は `--baseline` のときだけ読まれるので、両 VM の基準を取り直した。
   - 15 の基準（dad98a69）: 662 件すべて通った。changed 0、改名の 1 件は removed allowed。前の基準は `test_mac.baseline.vm-15.8.3.2026-11-30T181032Z.json` に残した。
   - 26 の基準（dad98a69）: 1 回目は NP3 が `notificationRoot` で落ちて保存されなかった（0g の 26 の基準の 1 回目と同じ既知の揺れ）。その回は基準にせず、新しい回を最初から流した。2 回目は 665 件すべて通り、changed 0、改名の 1 件は removed allowed で保存した。前の基準は `test_mac.baseline.vm26-26.6.2.2026-11-30T172930Z.json` に残した。
   - VM に残した失敗の結果のバンドルは、失敗の文を書き留めてから消した。両 VM を止めた。

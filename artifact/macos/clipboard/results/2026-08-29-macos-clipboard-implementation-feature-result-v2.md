@@ -140,7 +140,7 @@ dirty worktree 上で取得した**確認目的の観測値**であり、`artifa
  M agent-rules/workflows/design-feature/workflow.md      機械照合を step 9 に追加
  M agent-rules/workflows/research-feature/workflow.md    実機検証ルール 5 件
  M agent-rules/workflows/review-document/workflow.md     レビュー前の機械照合
-?? scripts/check_design_consistency.py                   設計書の機械照合（22 検査）
+?? scripts/common/check_design_consistency.py                   設計書の機械照合（22 検査）
 ?? artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v7.md
 ?? artifact/features/clipboard/plans/*.md, artifact/features/clipboard/reviews/*.md
 ?? artifact/features/clipboard/results/*.md

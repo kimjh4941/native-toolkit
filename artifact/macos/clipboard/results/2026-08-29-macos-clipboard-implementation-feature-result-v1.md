@@ -116,7 +116,7 @@
 
 - 実行コマンド:
   - `xcodebuild -project mac/MacLibrary/MacLibrary.xcodeproj -scheme MacLibrary -configuration Debug build`
-  - `./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -v 1.2.0 -o /tmp/MacLibrary-verify.xcframework --minimum-macos 15.0`
+  - `./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -v 1.2.0 -o /tmp/MacLibrary-verify.xcframework --minimum-macos 15.0`
   - `xcrun swiftc -swift-version 6 -typecheck -target arm64-apple-macos15.0 <新規ソース 15 本 + Log.swift>`
 - 結果: **SUCCESS**（3 件とも）
 - 補足ログ:

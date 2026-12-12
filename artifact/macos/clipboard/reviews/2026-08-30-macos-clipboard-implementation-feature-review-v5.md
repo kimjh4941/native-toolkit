@@ -142,7 +142,7 @@
 - CT-17のタスク／DoD追跡: ○
 - DoDとproductionの意味上の整合: △（L-3）
 - T-18 / 手動確認の未完了表示: ○
-- `scripts/check_design_consistency.py`: 22 / 22通過
+- `scripts/common/check_design_consistency.py`: 22 / 22通過
 
 ## プロジェクトルール適合チェック
 

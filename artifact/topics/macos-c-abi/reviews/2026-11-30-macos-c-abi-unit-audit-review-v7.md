@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-30
-- 対象: TB-2（`cd28703e`。`MacLibraryCApi` の `Common/` の写し、MP2-19 の印の block、C ABI の試験の target、`test_mac.sh --capi`、workspace への capi の project の追加）と、その直し（`8e4ed978`・`cd07efd0`）、`scripts/mac_unit_audit.json`（U-29）の取り直し
+- 対象: TB-2（`cd28703e`。`MacLibraryCApi` の `Common/` の写し、MP2-19 の印の block、C ABI の試験の target、`test_mac.sh --capi`、workspace への capi の project の追加）と、その直し（`8e4ed978`・`cd07efd0`）、`scripts/mac/mac_unit_audit.json`（U-29）の取り直し
 - トピック名: macos-c-abi（段階 2b の TB-2 と単体テストの監査）
 - 判定: **v2 で A 0、B 1（監査の木の外のランナーの記録）→ 監査表は決定**。表の `review` に Codex が独立に計算した値を書いた
 - 別モデルによる独立レビュー: Codex（モデルは Codex の申告で GPT-6。読むだけ。読むだけの git・`shasum`・`python3 -I` の短い式、ランナーの自己テスト、`check_c_abi_contract_mac.py --design-only` だけを許した）

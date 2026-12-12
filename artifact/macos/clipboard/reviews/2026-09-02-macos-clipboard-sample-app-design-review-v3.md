@@ -11,11 +11,11 @@
 
 | 検査 | 結果 |
 |---|---|
-| `python3 scripts/check_design_consistency.py <v3>` | OK 6 / FAIL 0 / 残り SKIP |
+| `python3 scripts/common/check_design_consistency.py <v3>` | OK 6 / FAIL 0 / 残り SKIP |
 | `xcodebuild clean test -scheme MacLibrary` | **宣言 307 / 実行 351 / 失敗 0**（申告値と一致） |
 | ビルド警告 | 2 件（いずれも Clipboard 由来ではない） |
 
-**ただし FAIL 0 は、`scripts/check_design_consistency.py` が本レビュー期間中に変更され、`named symbols exist in the implementation` がサンプル計画書に対して SKIP されるようになった結果である**（M-7 を参照）。
+**ただし FAIL 0 は、`scripts/common/check_design_consistency.py` が本レビュー期間中に変更され、`named symbols exist in the implementation` がサンプル計画書に対して SKIP されるようになった結果である**（M-7 を参照）。
 
 ---
 
@@ -161,9 +161,9 @@
 - 実測では現状この 2 ファイルに漏れはない（すべて `ClipboardLog.*` か件数）。だが R-S2-H1 が起きたのは「監査のない層があった」からであり、その構造は 1 層ずれて残ったままである。
 - 必要な対応: `sources` の根を `mac/MacLibrary/MacLibrary/Clipboard` と `mac/UnityMacPlugin/UnityMacPlugin/Clipboard` の 2 つにする（数行）。
 
-### 中 7. `scripts/check_design_consistency.py` が無断で緩められており、計画にも記録がない
+### 中 7. `scripts/common/check_design_consistency.py` が無断で緩められており、計画にも記録がない
 
-- 対象: `scripts/check_design_consistency.py`（未コミットの作業ツリー変更）、§7、§0
+- 対象: `scripts/common/check_design_consistency.py`（未コミットの作業ツリー変更）、§7、§0
 - `check_live_symbols` の先頭に次が追加されている。
 
   ```python

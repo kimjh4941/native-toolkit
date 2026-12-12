@@ -101,7 +101,7 @@ H-3 の調査中、**Swift 側にも同じ漏えい**があった（`parseScope`
 | `xcodebuild test -scheme MacLibrary -destination 'platform=macOS'` | **TEST SUCCEEDED** |
 | `xcodebuild test -scheme UnityMacPlugin -destination 'platform=macOS'` | **TEST SUCCEEDED** |
 | `xcodebuild -scheme UnityMacPlugin SWIFT_VERSION=5.0 SWIFT_STRICT_CONCURRENCY=complete SWIFT_COMPILATION_MODE=wholemodule clean build` | **BUILD SUCCEEDED** |
-| `./scripts/build_xcode26_library_xcframework.sh -c release -m MacLibrary -v 1.2.0 --minimum-macos 15.0` | **ARCHIVE SUCCEEDED** |
+| `./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -v 1.2.0 --minimum-macos 15.0` | **ARCHIVE SUCCEEDED** |
 
 ---
 

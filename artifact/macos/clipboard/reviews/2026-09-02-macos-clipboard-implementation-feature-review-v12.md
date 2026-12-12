@@ -172,7 +172,7 @@ v11 H-2 の対処案は「throw する **または** 設計と DocC に明記す
 
 ### H-4. 検査 12 / 11 に、H-1 修正後も同型の穴が 3 つ残る（すべて実証済み）
 
-`scripts/check_design_consistency.py`。以下はいずれも設計書のコピーに一行足して
+`scripts/common/check_design_consistency.py`。以下はいずれも設計書のコピーに一行足して
 `28 / 28 OK, EXIT=0` を確認した。
 
 **(a) 部分文字列一致が残っている** — `:381` `if FOREIGN_SYMBOL.match(ident) or ident in corpus`
@@ -301,7 +301,7 @@ v11 L-6 は「`readData` の『該当型なし』は `{"data":null}` を返す�
 
 ### M-5. 28 検査が SKIP に化けても exit 0 のまま。「28/28」を機械が保証していない
 
-- 該当: `scripts/check_design_consistency.py:109-113`（`dump` は `not self.failures` を返すだけ）
+- 該当: `scripts/common/check_design_consistency.py:109-113`（`dump` は `not self.failures` を返すだけ）
 
 検査本数のアサーションが無く、SKIP は exit code に影響しない。実証:
 
@@ -330,7 +330,7 @@ confidence」と書いているのに、その silent vacuous pass を exit code
 
 ### M-6. 検査 13「件数の一致」は 2 通りの言い回ししか知らない
 
-- 該当: `scripts/check_design_consistency.py:476` / `:480`
+- 該当: `scripts/common/check_design_consistency.py:476` / `:480`
 
 ```python
 for n in re.findall(r"全 \*{0,2}(\d+) endpoint", line): ...

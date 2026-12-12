@@ -1,7 +1,7 @@
 package com.jonghyunkim.android.nativetoolkit.example.infra
 
 /*
- * Test categories for scripts/test_android.sh (section 8 of the android-c-abi UI test design).
+ * Test categories for scripts/android/test_android.sh (section 8 of the android-c-abi UI test design).
  * The runner selects them with `-e annotation` / `-e notAnnotation` and the fully qualified name.
  */
 

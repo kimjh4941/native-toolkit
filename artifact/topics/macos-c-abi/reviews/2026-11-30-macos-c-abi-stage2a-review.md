@@ -1,7 +1,7 @@
 # レビュー結果（段階 2a の機械照合）
 
 - 日付: 2026-11-30
-- 対象: `scripts/check_c_abi_contract_mac.py`・`scripts/check_manual_c_examples_mac.py` と、`check_c_abi_contract_ios.py`・`c_abi_contract_common.py` の OS ごとの表への分け方（`9997ff97`）と、その直し（`e0ff4ebb`、v2 の直しは作業ツリー）
+- 対象: `scripts/mac/check_c_abi_contract_mac.py`・`scripts/mac/check_manual_c_examples_mac.py` と、`check_c_abi_contract_ios.py`・`c_abi_contract_common.py` の OS ごとの表への分け方（`9997ff97`）と、その直し（`e0ff4ebb`、v2 の直しは作業ツリー）
 - トピック名: macos-c-abi（段階 2a。第 2 部 13 章の TA-1・TA-2）
 - 判定: **v2 の指摘を直して閉じた**（v2: Codex A 2・B 1・C 0。親は A の 2 件を致命的でないと判定した。安く直せるので 3 件とも直し、v3 は回さない）
 - レビューの体制: Codex（v1・v2）。どちらも読むだけで、v1 は一部の自己テスト、v2 は読み取りの単体試験と `--design-only` の照合だけを流した

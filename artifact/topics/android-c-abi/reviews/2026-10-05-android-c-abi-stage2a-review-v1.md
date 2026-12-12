@@ -1,7 +1,7 @@
 # レビュー結果（段階 2a の実装・1 回目）
 
 - 日付: 2026-10-05
-- レビュー対象: `be23bfac`（TA-1）と `5fff5949`（TA-2）。`scripts/c_abi_contract_common.py`、`check_c_abi_contract_{windows,android}.py`、`manual_c_examples_common.py`、`check_manual_c_examples_{windows,android}.py` と、その自己テスト
+- レビュー対象: `be23bfac`（TA-1）と `5fff5949`（TA-2）。`scripts/common/c_abi_contract_common.py`、`check_c_abi_contract_{windows,android}.py`、`manual_c_examples_common.py`、`check_manual_c_examples_{windows,android}.py` と、その自己テスト
 - 設計書: `designs/2026-10-05-android-c-abi-c-abi-design-part2.md`（0.3、AP-15、12.3、13 章）、`designs/2026-10-04-android-c-abi-c-abi-design.md`（5.2）
 - レビュアー: Claude のサブエージェント（`general-purpose`。設計の項目がすべて照合と自己テストに入っているか）と Codex（照合が誤って OK を出す穴、解析の誤り）の 2 本。観点が 2 つに分かれるので 2 本にした
 - 総合評価: **要修正（重大）**（A が 6 件）

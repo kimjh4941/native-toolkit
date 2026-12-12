@@ -1,7 +1,32 @@
 # scripts
 
-Build, check, test and publish scripts for the repository. The prefix of a file
-name says what it does, which is the grouping: there are no subfolders for it.
+Build, check, test and publish scripts for the repository, one folder per OS (2026-12-12; before that the
+folder was flat).
+
+```
+scripts/
+  android/    the Android scripts, baselines/ (the recorded test outcomes), tests/ (their self-tests)
+  ios/        the iOS scripts, baselines/, tests/ (with tests/fixtures/)
+  mac/        the macOS scripts, baselines/, tests/ (with tests/fixtures/)
+  windows/    the Windows scripts, baselines/, tests/, nuget/ (the NuGet package templates)
+  common/     what more than one OS uses: the shared Python modules (c_abi_contract_common.py,
+              manual_c_examples_common.py), the error numbers table (c_abi_error_numbers.json),
+              the design and sample checks, the manual check, the docs publisher, and test_scripts.sh
+```
+
+The file names did not change in the move (they still name their OS), except the macOS build script,
+`build_mac_library_xcframework.sh`, which was `build_xcode26_library_xcframework.sh`. The tables below give a
+script by its name; it lives in the folder of its OS, or in `common/`. Records in `artifact/` written before
+the move were rewritten to the new paths; where one names the old folder `scripts/tests/` as a whole, read it
+as `scripts/<os>/tests/`. The public C headers of Android, iOS and macOS still name the old paths in their
+comments: `dist/` checks them byte for byte against the shipped headers, so they change with the next dist of
+that OS. So do a few comments in `ios/` and `mac/` sources whose hashes the UI test runners pin, and two in
+the Windows build inputs (`ClipboardCodes.h`, `NotificationCodes.h`), which the `SOURCE-HASH.txt` of the dist covers.
+
+A checker imports the shared modules from `common/` (the macOS ones also reuse the iOS checkers in `ios/`):
+each puts those folders on `sys.path` itself, so run a script from anywhere by its path.
+
+The prefix of a file name says what it does:
 
 | Prefix | What it does |
 |---|---|
@@ -21,8 +46,7 @@ an explicit output path; run one with `--help` (or `-Help`) for its options.
 |---|---|---|
 | `build_android_library_aar.sh` | Android | `android_library`, `android_library_capi`（`--m2` で Maven のリポジトリも） |
 | `build_ios_library_xcframework.sh` | iOS | `IosLibrary`, `IosLibraryCApi` (Release only; builds `IosLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityIosPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, README D-18), and the `*.abi.json` that name the builder's paths are left out. It deletes and replaces only folders strictly inside `dist/` or `ios/Build/` of the repository or outside it (never the repository, a folder that holds it or the home folder; by physical path), an existing archive or output only when it is one. `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects |
-| `build_xcode26_library_xcframework.sh` | macOS | What the implement-feature workflow uses. `MacLibrary`, `MacLibraryCApi` (Release only, Xcode 26.4 or later: build the distributable with 26.6; builds `MacLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityMacPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, macos-c-abi D-18); `create-xcframework` keeps the versioned frameworks' links (D-9), and the `*.abi.json` that name the builder's paths are left out. It deletes and replaces only folders strictly inside `dist/` or `mac/Build/` of the repository or outside it (never the repository, a folder that holds it or the home folder; by physical path), a build folder only with its mark or holding only what it writes there, and an existing output only when it is an xcframework. `--library-version` writes `MARKETING_VERSION` into both `MacLibrary.xcodeproj` and `MacLibraryCApi.xcodeproj` (MP1-21) and a release increments the build number of the projects it builds; `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects. Takes `--minimum-macos` (default 15.0) |
-| `build_xcode16_library_xcframework.sh` | macOS | The earlier variant, named after the Xcode it was written for; `MacLibrary` only, like the one above; no `--minimum-macos` |
+| `build_mac_library_xcframework.sh` | macOS | What the implement-feature workflow uses. `MacLibrary`, `MacLibraryCApi` (Release only, Xcode 26.4 or later: build the distributable with 26.6; builds `MacLibrary` first and copies the public headers to `include/NativeToolkitC/`); any other module name is refused (`UnityMacPlugin` was removed in 2.0.0). Nothing it archives is signed (`CODE_SIGNING_ALLOWED=NO`, macos-c-abi D-18); `create-xcframework` keeps the versioned frameworks' links (D-9), and the `*.abi.json` that name the builder's paths are left out. It deletes and replaces only folders strictly inside `dist/` or `mac/Build/` of the repository or outside it (never the repository, a folder that holds it or the home folder; by physical path), a build folder only with its mark or holding only what it writes there, and an existing output only when it is an xcframework. `--library-version` writes `MARKETING_VERSION` into both `MacLibrary.xcodeproj` and `MacLibraryCApi.xcodeproj` (MP1-21) and a release increments the build number of the projects it builds; `--output-dir`, `--build-dir` and `--keep-project-versions` build outside `dist/` without touching the projects. Takes `--minimum-macos` (default 15.0) |
 | `build_windows_library_dll.ps1` | Windows | Builds both modules and, with `-Package`, packs the two NuGet packages. See `agent-rules/coding-rules/windows.md` ("配布") |
 
 For iOS, a build that is not a release goes outside `dist/` and leaves the
@@ -30,18 +54,18 @@ projects' version numbers alone; check it with `check_ios_dist.py --dist`:
 
 ```bash
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-  ./scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
+  ./scripts/ios/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
   --output-dir /tmp/ntk-ios --build-dir /tmp/ntk-ios-build --keep-project-versions
-python3 scripts/check_ios_dist.py --dist /tmp/ntk-ios
+python3 scripts/ios/check_ios_dist.py --dist /tmp/ntk-ios
 ```
 
 The same for macOS, checked with `check_mac_dist.py --dist`:
 
 ```bash
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-  ./scripts/build_xcode26_library_xcframework.sh -m MacLibrary -m MacLibraryCApi -v 2.0.0 \
+  ./scripts/mac/build_mac_library_xcframework.sh -m MacLibrary -m MacLibraryCApi -v 2.0.0 \
   --output-dir /tmp/ntk-mac --build-dir /tmp/ntk-mac-build --keep-project-versions
-python3 scripts/check_mac_dist.py --dist /tmp/ntk-mac
+python3 scripts/mac/check_mac_dist.py --dist /tmp/ntk-mac
 ```
 
 The Windows script is the one that differs most, because Windows ships two
@@ -49,7 +73,7 @@ artifacts from one source tree:
 
 ```powershell
 # Both modules, both packages, into dist/1.12.0/windows/
-./scripts/build_windows_library_dll.ps1 -c release -v 2.0.0 -r 1.12.0 -Package
+./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0 -r 1.12.0 -Package
 ```
 
 `-LibraryVersion` (`-v`) has to match what the module's public headers declare;
@@ -103,13 +127,13 @@ another rule and is not in it; neither is `Android.h`, which no other OS has.
 | Script | Runs |
 |---|---|
 | `test_windows.ps1` | The whole Windows suite: unit tests, the C ABI smoke executables, then the FlaUI UI tests against the real desktop |
-| `test_windows.baseline.json` | The recorded outcome of the last full run, which `-Baseline` rewrites |
+| `baselines/test_windows.baseline.json` | The recorded outcome of the last full run, which `-Baseline` rewrites |
 
 ```powershell
-./scripts/test_windows.ps1                       # everything
-./scripts/test_windows.ps1 -SkipUnitTests        # UI tests only
-./scripts/test_windows.ps1 -Filter "TestCategory=Dialog"   # some UI tests
-./scripts/test_windows.ps1 -IncludeDestructive   # also ClipboardHistoryDestructive
+./scripts/windows/test_windows.ps1                       # everything
+./scripts/windows/test_windows.ps1 -SkipUnitTests        # UI tests only
+./scripts/windows/test_windows.ps1 -Filter "TestCategory=Dialog"   # some UI tests
+./scripts/windows/test_windows.ps1 -IncludeDestructive   # also ClipboardHistoryDestructive
 ```
 
 The UI tests drive the real desktop, so nothing else should use the machine
@@ -123,23 +147,23 @@ needs a full run, so it refuses `-Filter` and `-SkipUnitTests`.
 |---|---|
 | `test_ios.sh` | The iOS unit tests (simulator only) and the sample's UI tests on one simulator or the device; with `--capi-ui`, the UI tests of the C ABI on one simulator; with `--capi`, the other checks of the C ABI on one simulator; with `--capi-device`, the C ABI's ASan and smoke on the device, after the user approved the list. What runs and every check of what ran is in `ios_ui_runner.py`, and for `--capi` and `--capi-device` in `ios_capi_runner.py` |
 | `test_ios_upgrade.sh` | The upgrade test on one simulator only: the 1.13.0 sample (built from the tag in a temporary git worktree) leaves scheduled and delivered notifications, a category and the permission; 2.0.0 is installed over it and `UpgradeUITests` checks them (three groups; `artifact/topics/ios-c-abi/designs/2026-11-21-ios-c-abi-upgrade-test-design.md`). A normal `test_ios.sh` run never selects that class. It changes the simulator's location and the sample's location permission, and puts them back |
-| `test_ios.baseline.<model>-<os>.json` | The recorded outcome of the last full run in each of the two environments, which `--baseline` rewrites |
+| `baselines/test_ios.baseline.<model>-<os>.json` | The recorded outcome of the last full run in each of the two environments, which `--baseline` rewrites |
 
 ```bash
-scripts/test_ios.sh --udid <simulator>                       # everything on a simulator
-scripts/test_ios.sh --udid <simulator> --feature Dialog      # one feature's UI tests
-scripts/test_ios_upgrade.sh --udid <simulator>               # the upgrade from the 1.13.0 sample (--group A|B|C)
+scripts/ios/test_ios.sh --udid <simulator>                       # everything on a simulator
+scripts/ios/test_ios.sh --udid <simulator> --feature Dialog      # one feature's UI tests
+scripts/ios/test_ios_upgrade.sh --udid <simulator>               # the upgrade from the 1.13.0 sample (--group A|B|C)
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-  scripts/test_ios.sh --udid <simulator> --capi-ui           # the UI tests of the C ABI
+  scripts/ios/test_ios.sh --udid <simulator> --capi-ui           # the UI tests of the C ABI
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-  scripts/test_ios.sh --udid <simulator> --capi              # the other checks of the C ABI
-scripts/test_ios.sh --udid <device> --enumerate-udid <simulator> --dry-run --device-allow systemui
-scripts/test_ios.sh --udid <device> --enumerate-udid <simulator> --devicectl-id <id> \
+  scripts/ios/test_ios.sh --udid <simulator> --capi              # the other checks of the C ABI
+scripts/ios/test_ios.sh --udid <device> --enumerate-udid <simulator> --dry-run --device-allow systemui
+scripts/ios/test_ios.sh --udid <device> --enumerate-udid <simulator> --devicectl-id <id> \
   --device-allow systemui --approved <approval.json>         # after the user approved the list
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-  scripts/test_ios.sh --udid <device> --enumerate-udid <simulator> --capi-device --dry-run   # the list to approve
+  scripts/ios/test_ios.sh --udid <device> --enumerate-udid <simulator> --capi-device --dry-run   # the list to approve
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-  scripts/test_ios.sh --udid <device> --enumerate-udid <simulator> --capi-device --approved <approval.json> --devicectl-id <id>
+  scripts/ios/test_ios.sh --udid <device> --enumerate-udid <simulator> --capi-device --approved <approval.json> --devicectl-id <id>
 ```
 
 The device is the user's own iPhone (`artifact/topics/ios-c-abi/designs/2026-10-18-ios-c-abi-ui-test-design.md`,
@@ -214,7 +238,7 @@ Neither app is removed afterwards (that needs its own approval).
 
 ```bash
 DEVELOPER_DIR=/Applications/Xcode26.3.app/Contents/Developer \
-  scripts/run_ios_capi_smoke.sh --dist /tmp/ntk-ios --work /tmp/ntk-smoke-1 --udid <simulator> --device-build
+  scripts/ios/run_ios_capi_smoke.sh --dist /tmp/ntk-ios --work /tmp/ntk-smoke-1 --udid <simulator> --device-build
 ```
 
 It does not run while Simulator.app is open (`agent-rules/device-testing.md`), and boots and shuts down
@@ -223,15 +247,15 @@ a simulator it found shut down.
 | Script | Runs |
 |---|---|
 | `test_mac.sh` | The macOS unit tests and the sample's UI tests in a qualified tart VM (`--where vm` for macOS 15, `--where vm26` for macOS 26), the C ABI's tests (`--capi`, `--capi-ui`) and the 1.x to 2.0.0 update test (`--upgrade`) there too. On this Mac (`--where mac`) it runs only the audited unit suites, after the user approved the list; no UI test ever runs on this Mac (D-21 revised 2026-11-28). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29). Every run holds the lock of the shared VMs (`ntk_vm_lock.py`; [below](#the-lock-of-the-shared-vms)) and stops at once when another run holds it |
-| `test_mac.baseline.<vm\|vm26>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (an earlier one is kept with its date) |
-| `test_mac.baseline.removed.json` | The tests removed on purpose since the previous baseline (renamed, moved, or deleted with what they tested): each with its reason, its replacement and the commit that removed it. Only `--baseline` reads it, and only these tests may be missing from the new run; a listed test that is still in the tree, or any error of the file, refuses the save (`test_mac.capi-ui.baseline.removed.json` for `--capi-ui`) |
+| `baselines/test_mac.baseline.<vm\|vm26>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (the one it replaces is copied, with its time, into that run's folder under `mac/MacLibraryExample/build/test_mac/`, which git ignores; git keeps the committed ones) |
+| `baselines/test_mac.baseline.removed.json` | The tests removed on purpose since the previous baseline (renamed, moved, or deleted with what they tested): each with its reason, its replacement and the commit that removed it. Only `--baseline` reads it, and only these tests may be missing from the new run; a listed test that is still in the tree, or any error of the file, refuses the save (`test_mac.capi-ui.baseline.removed.json` for `--capi-ui`) |
 
 ```bash
-scripts/test_mac.sh --where vm                               # everything in the macOS 15 VM (no approval)
-scripts/test_mac.sh --where vm26 --baseline                  # everything in the macOS 26 VM, saved as its baseline
-scripts/test_mac.sh --where vm --feature Dialog              # one feature's UI tests in the VM
-scripts/test_mac.sh --where mac --dry-run                    # the unit suites to approve; nothing starts on this Mac
-scripts/test_mac.sh --where mac --approved <approval.json>   # after the user approved the list
+scripts/mac/test_mac.sh --where vm                               # everything in the macOS 15 VM (no approval)
+scripts/mac/test_mac.sh --where vm26 --baseline                  # everything in the macOS 26 VM, saved as its baseline
+scripts/mac/test_mac.sh --where vm --feature Dialog              # one feature's UI tests in the VM
+scripts/mac/test_mac.sh --where mac --dry-run                    # the unit suites to approve; nothing starts on this Mac
+scripts/mac/test_mac.sh --where mac --approved <approval.json>   # after the user approved the list
 ```
 
 The VM must pass the qualification of `artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md`
@@ -268,8 +292,8 @@ The upgrade test from the 1.14.0 sample (`MacLibrary` 1.3.0) to 2.0.0, in the ma
 (`artifact/topics/macos-c-abi/designs/2026-12-05-macos-c-abi-upgrade-test-design.md`, chapter 8):
 
 ```bash
-scripts/test_mac.sh --where vm --upgrade                     # groups A, B and C in the macOS 15 VM
-scripts/test_mac.sh --where vm26 --upgrade --group B         # one group (to look into it, and for the mutations)
+scripts/mac/test_mac.sh --where vm --upgrade                     # groups A, B and C in the macOS 15 VM
+scripts/mac/test_mac.sh --where vm26 --upgrade --group B         # one group (to look into it, and for the mutations)
 ```
 
 It runs the seven tests of `UpgradeUITests` (six in each VM: `UC2` replies on 15, `UC2b` opens on 26), which
@@ -299,27 +323,34 @@ run id) in the VM, and the next run's clean (of any kind) unregisters that run's
 back first, or stops before it changes anything. A run never removes another run's marker.
 
 Its mutations UM-1 to UM-5 break `test_mac.sh` in a throwaway clone, never in the repository:
-`python3 scripts/tests/mac_ui_runner_mutations.py --apply-upgrade UM-1 --to <clone>`, then
-`<clone>/scripts/test_mac.sh --where vm --upgrade --group <group>` and
-`python3 scripts/tests/mac_ui_runner_mutations.py --judge-upgrade UM-1 --results <results.jsonl>`.
+`python3 scripts/mac/tests/mac_ui_runner_mutations.py --apply-upgrade UM-1 --to <clone>`, then
+`<clone>/scripts/mac/test_mac.sh --where vm --upgrade --group <group>` and
+`python3 scripts/mac/tests/mac_ui_runner_mutations.py --judge-upgrade UM-1 --results <results.jsonl>`.
 
-## `tests/` is not the test suite
+## `<os>/tests/` is not the test suite
 
-`scripts/tests/` holds the **self-tests of the `check_` scripts** and of the
+`scripts/<os>/tests/` holds the **self-tests of the `check_` scripts** and of the
 decisions of `test_ios.sh` (`ios_ui_runner.py`, and `ios_capi_runner.py` for `--capi`) and of `test_mac.sh` (`mac_ui_runner.py`), not tests of the product. Each case copies the files a checker reads into a temporary tree,
 breaks exactly one of them there, and asserts that the matching check fails - so
 a checker cannot quietly stop checking. The real tree is never touched.
 
 ```bash
-python -m unittest discover -s scripts/tests    # 1335 cases
+./scripts/common/test_scripts.sh                # every OS: 23 files, 1477 cases (2026-12-12)
+./scripts/common/test_scripts.sh ios mac        # some OSes
+python3 -m unittest discover -s scripts/mac/tests -p test_ntk_vm_lock.py    # one file
 ```
+
+Run them one file per process, as `test_scripts.sh` does, not with one `unittest discover` over all of them:
+`mac/tests/test_mac_ui_runner.py` replaces `subprocess.Popen` when it is imported (so that no self-test
+reaches a VM or this Mac), and in a shared process that guard stops every other self-test that runs a
+checker as a subprocess (544 failures and 4 errors in one process, 0 in separate ones, on 2026-12-12).
 
 `test_check_android_dist.py`, `test_check_ios_dist.py` and `test_check_mac_dist.py` break copies of a
 real build, so they skip without one: the iOS one reads the folder `NTK_IOS_DIST` names (a build's
 `--output-dir`) or the highest `dist/<release>/ios/`, the macOS one `NTK_MAC_DIST` or the highest
 `dist/<release>/mac/` with a capi, and `NTK_REQUIRE_DIST_FIXTURE=1` turns the skip into a failure.
 
-`tests/ios_ui_runner_mutations.py` is not a unit test: it breaks one decision of the iOS runner
+`ios/tests/ios_ui_runner_mutations.py` is not a unit test: it breaks one decision of the iOS runner
 at a time in a copy (with the copy's approval ledger moved into the copy) and checks that the
 self-tests catch each one.
 
@@ -385,18 +416,16 @@ until [[ -s "${answer}" ]]; do sleep 0.2; done                     # with a time
 - Without Python, Perl's `flock($fh, LOCK_EX | LOCK_NB)` on the same file, kept open by a
   process for the whole run, is the same lock; it must write the same contents.
 
-`--lock <file>` names another file, for self-tests only (`tests/test_ntk_vm_lock.py`).
+`--lock <file>` names another file, for self-tests only (`mac/tests/test_ntk_vm_lock.py`).
 
 ## Other entries
 
-- `nuget/` - the two NuGet package templates (`NativeToolkit`, `NativeToolkitCApi`) that `build_windows_library_dll.ps1 -Package` fills in. `nuget/nuget.exe` is local tooling and is not committed.
+- `windows/nuget/` - the two NuGet package templates (`NativeToolkit`, `NativeToolkitCApi`) that `build_windows_library_dll.ps1 -Package` fills in. `windows/nuget/nuget.exe` is local tooling and is not committed.
+- `<os>/baselines/` - the recorded outcomes of the last full runs, which each test script's `--baseline` (`-Baseline`) rewrites.
 - `__pycache__/` - Python bytecode; ignored by git.
 
-## Why this folder is flat
+## Why one folder per OS
 
-Script paths are quoted in about 260 places, and roughly 150 of those are in
-`artifact/`, which records what was run at the time and is not rewritten. Moving
-files into subfolders would fix the live references and leave the records
-pointing at paths that no longer exist, in exchange for grouping that the name
-prefixes already give. Revisit when the folder passes roughly 20 files; split
-the new growth then, and leave `artifact/` alone.
+The folder had grown to 64 files next to each other (2026-12-12), and the work goes one OS at a time, as
+`artifact/<os>/` does. The names keep their OS so that the Python modules of two OSes never share a name in
+one process, and so that a record that names only the file still finds it.

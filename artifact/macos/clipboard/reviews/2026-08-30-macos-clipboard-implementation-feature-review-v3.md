@@ -86,7 +86,7 @@
 - エラーコード／メッセージ対応表との整合: ○
 - M-6対象箇所の意味上の整合: ○
 - その他の記録整合: △（L-1）
-- `scripts/check_design_consistency.py`: 22 / 22通過
+- `scripts/common/check_design_consistency.py`: 22 / 22通過
 
 ## プロジェクトルール適合チェック
 

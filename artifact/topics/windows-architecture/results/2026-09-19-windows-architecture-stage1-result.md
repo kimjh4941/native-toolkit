@@ -35,7 +35,7 @@
 | `WindowsClipboardFormats.cpp` | `DROPFILES` が定義されていない | MFC のヘッダーが `shlobj.h` を間接的に読み込んでいた | `<shlobj_core.h>` を明示的に読み込む（`WindowsClipboardCore.cpp` と同じ） |
 | `WindowsNotificationManager.cpp`（2 か所） | `AppNotificationManager` の一時オブジェクトを `auto&` で受けられない（C2440） | C++20 で既定になる `/permissive-` が、非 const 参照を一時オブジェクトに束縛する MSVC の拡張を認めない | `auto` で受ける。WinRT のオブジェクトは参照カウント付きのハンドルなので、同じ `AppNotificationManager` を指し、動作は変わらない |
 
-### 1.4 スクリプトの修正（`scripts/test_windows.ps1`）
+### 1.4 スクリプトの修正（`scripts/windows/test_windows.ps1`）
 
 1 回目の実行で、サンプルのソリューションのビルドが `UnityWindowsPlugin` で失敗した（MSB8011「出力の登録に失敗しました」）。
 

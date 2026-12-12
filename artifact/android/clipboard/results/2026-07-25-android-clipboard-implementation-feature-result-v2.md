@@ -83,8 +83,8 @@
   - `JAVA_HOME="/Applications/Android Studio Panda 1 .app/Contents/jbr/Contents/Home" ./gradlew :android_library:compileReleaseKotlin :unity_android_plugin:compileReleaseKotlin :android_library:compileReleaseUnitTestKotlin :unity_android_plugin:compileReleaseUnitTestKotlin` → SUCCESS
   - `./gradlew :android_library:testReleaseUnitTest :unity_android_plugin:testReleaseUnitTest` → SUCCESS（初回1件失敗を修正後、再実行で全 passed）
   - `./gradlew :android_library:lintRelease :unity_android_plugin:lintRelease :android_library:dokkaHtml` → SUCCESS
-  - `./scripts/build_android_library_aar.sh -b release -m android_library -v 1.2.0 -o /tmp/android_library-verify2.aar` → `[done] Created /tmp/android_library-verify2.aar`
-  - `./scripts/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.2.0 -o /tmp/unity_android_plugin-verify2.aar` → `[done] Created /tmp/unity_android_plugin-verify2.aar`
+  - `./scripts/android/build_android_library_aar.sh -b release -m android_library -v 1.2.0 -o /tmp/android_library-verify2.aar` → `[done] Created /tmp/android_library-verify2.aar`
+  - `./scripts/android/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.2.0 -o /tmp/unity_android_plugin-verify2.aar` → `[done] Created /tmp/unity_android_plugin-verify2.aar`
 - テスト結果サマリー（clipboard 新規分）:
   - `ClipboardUseCasesTest`: 24件 全 passed
   - `UnityClipboardJsonParserTest`: 12件 全 passed

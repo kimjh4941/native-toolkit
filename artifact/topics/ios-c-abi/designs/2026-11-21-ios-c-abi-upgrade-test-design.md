@@ -109,7 +109,7 @@
 
 ## 6. 流し方（スクリプト）
 
-`scripts/test_ios_upgrade.sh --udid <シミュレーター>`（新しい。シミュレーターの UDID だけを受け、実機の口を持たない）:
+`scripts/ios/test_ios_upgrade.sh --udid <シミュレーター>`（新しい。シミュレーターの UDID だけを受け、実機の口を持たない）:
 
 1. `Simulator.app` が開いていたら止まる。`TEST_RUNNER_NTK_DEVICE_ALLOW`・`NTK_DEVICE_ALLOW` と、U-10 の変数を外す
 2. ランナーの確かめを呼ぶ: 閉じた形のソースの規則（`check_test_folder`）、信頼する部分のハッシュ（`trusted_part_changes`）、宣言の照合。1 つでも外れれば止まる（K-5）
@@ -131,10 +131,10 @@
 | `IosLibraryExampleUITests/Support/LegacySampleApp.swift`（新。信頼する部分） | 1.x のサンプルの起動と前面の確かめ、ボタンを文字で押す口、結果の行を読む口、2.0.0 の識別子を数える口 |
 | `Support/Springboard.swift`・`SystemLabels.swift`・`UnexpectedAlertGuard.swift`（信頼する部分） | U-11 |
 | `Support/DeviceRequirements.json` | 6 つに `["reinstall", "systemui"]` |
-| `scripts/ios_ui_runner.py` | `SCRIPT_ONLY_CLASSES` と除外の理由（`SIMULATOR_ONLY_TESTS` には入れなかった。U-7）、`UPGRADE_STEPS` と宣言の照合（`upgrade-check`）、写しの `.xctestrun`（`upgrade-xctestrun`）、`CLASS_MINIMUMS`、`TRUSTED_FILES` のハッシュ、`DANGEROUS_NAME_FILES`、`upgrade-judge` |
-| `scripts/tests/test_ios_ui_runner.py` とフィクスチャ | 件数（125 → 131）、一覧とバイナリの取り直し、除外の理由、`upgrade-judge` の自己テスト |
-| `scripts/test_ios.sh` | U-10 の変数を外す |
-| `scripts/test_ios_upgrade.sh`（新）と `scripts/README.md` | 6 章 |
+| `scripts/ios/ios_ui_runner.py` | `SCRIPT_ONLY_CLASSES` と除外の理由（`SIMULATOR_ONLY_TESTS` には入れなかった。U-7）、`UPGRADE_STEPS` と宣言の照合（`upgrade-check`）、写しの `.xctestrun`（`upgrade-xctestrun`）、`CLASS_MINIMUMS`、`TRUSTED_FILES` のハッシュ、`DANGEROUS_NAME_FILES`、`upgrade-judge` |
+| `scripts/ios/tests/test_ios_ui_runner.py` とフィクスチャ | 件数（125 → 131）、一覧とバイナリの取り直し、除外の理由、`upgrade-judge` の自己テスト |
+| `scripts/ios/test_ios.sh` | U-10 の変数を外す |
+| `scripts/ios/test_ios_upgrade.sh`（新）と `scripts/README.md` | 6 章 |
 | `IosLibraryTests` の単体テスト | U-8（作った） |
 | README 7 章・9 章、UI テストの設計書 6.1 と 8.4 | 結果と表 |
 
@@ -159,7 +159,7 @@
 
 ### 9.1 流した結果
 
-`scripts/test_ios_upgrade.sh --udid <iPhone 17 Pro / 26.2>`（Xcode 26.3）で、組 A・B・C の 6 段がすべて `PASS`（20:27 に始めた回）。前半の後の `IosLibrary.framework` は `ios.library.IosLibrary` の 1.3.0、後半の後は `com.jonghyunkim.nativetoolkit.IosLibrary` で、この回で組んだ版と一致した。片付けの後、ワークツリー・位置・位置の許可・サンプルは残っていなかった。
+`scripts/ios/test_ios_upgrade.sh --udid <iPhone 17 Pro / 26.2>`（Xcode 26.3）で、組 A・B・C の 6 段がすべて `PASS`（20:27 に始めた回）。前半の後の `IosLibrary.framework` は `ios.library.IosLibrary` の 1.3.0、後半の後は `com.jonghyunkim.nativetoolkit.IosLibrary` で、この回で組んだ版と一致した。片付けの後、ワークツリー・位置・位置の許可・サンプルは残っていなかった。
 
 ### 9.2 変異（5 章）
 

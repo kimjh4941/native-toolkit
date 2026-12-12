@@ -68,13 +68,13 @@
 
 | タスク | ファイル | 中身 |
 |---|---|---|
-| TA-1 | `scripts/check_c_abi_contract_ios.py` | 12.3 の照合。`--design-only` は付録 A を読み、`ios/IosLibraryCApi` の下に `.h` が 1 つでもあれば落ちる。`--library` は `nm -arch all -gU` の結果を `_ntk_*`（8.2）とアーキテクチャごとに比べ、`_ntk_` で始まらないものも落とす（第 1 部 5.5）。`--architectures` で持つべきスライスを指定する。実行権限あり |
-| TA-1 | `scripts/c_abi_error_numbers.json` | 機能ごとの名前 → 番号。Dialog 11、Notification 21、Clipboard 30、Share 22 の計 84 名（0〜5 を含む。11.5）。11.1〜11.4 と Android のヘッダーから作った。同じ名前で番号が違うものも、1 つの番号に 2 つの名前が付くものも無かった |
-| TA-1 | `scripts/c_abi_contract_common.py` | `common_header_problems` を N 個の OS に（`{OS: 本文}` と OS ごとに許す定数の表）。番号の表の読み取りと `check_error_numbers`。`check_functions`、`takes_callback`、`is_listener`、`check_ascii` を Android の照合から移した。`declarations` が読めないものを `unread` に入れ、`check_signatures` で落とす。`directive_problems` の `include_blocks`。`op_range` は区切りごとに読む |
-| TA-1 | `scripts/check_c_abi_contract_android.py` | 結果は `numbers` の行が増えただけ（2.3）。同じオプションの 2 回目は使い方の誤り |
-| TA-1 | `scripts/tests/test_check_c_abi_contract_ios.py` | 215 件（新規）。Android は 76 → 87 件、Windows は 20 → 22 件 |
-| TA-2 | `scripts/check_manual_c_examples_ios.py` と `scripts/tests/test_check_manual_c_examples_ios.py` | Android と同じ形。Xcode の clang（`xcrun --find clang`）と iOS の SDK で `arm64-apple-ios18.0` に `-fsyntax-only`。テスト 33 件（Android は 21 → 22 件）。coverage は `NativeToolkitC/*.h` を全部読む（Android も） |
-| TA-2 | `scripts/manual_c_examples_common.py` | 章の見出しを行全体で読む、近い見出しを落とす、節は次の `###` で終わる、コメントの中の名前を宣言と数えない |
+| TA-1 | `scripts/ios/check_c_abi_contract_ios.py` | 12.3 の照合。`--design-only` は付録 A を読み、`ios/IosLibraryCApi` の下に `.h` が 1 つでもあれば落ちる。`--library` は `nm -arch all -gU` の結果を `_ntk_*`（8.2）とアーキテクチャごとに比べ、`_ntk_` で始まらないものも落とす（第 1 部 5.5）。`--architectures` で持つべきスライスを指定する。実行権限あり |
+| TA-1 | `scripts/common/c_abi_error_numbers.json` | 機能ごとの名前 → 番号。Dialog 11、Notification 21、Clipboard 30、Share 22 の計 84 名（0〜5 を含む。11.5）。11.1〜11.4 と Android のヘッダーから作った。同じ名前で番号が違うものも、1 つの番号に 2 つの名前が付くものも無かった |
+| TA-1 | `scripts/common/c_abi_contract_common.py` | `common_header_problems` を N 個の OS に（`{OS: 本文}` と OS ごとに許す定数の表）。番号の表の読み取りと `check_error_numbers`。`check_functions`、`takes_callback`、`is_listener`、`check_ascii` を Android の照合から移した。`declarations` が読めないものを `unread` に入れ、`check_signatures` で落とす。`directive_problems` の `include_blocks`。`op_range` は区切りごとに読む |
+| TA-1 | `scripts/android/check_c_abi_contract_android.py` | 結果は `numbers` の行が増えただけ（2.3）。同じオプションの 2 回目は使い方の誤り |
+| TA-1 | `scripts/ios/tests/test_check_c_abi_contract_ios.py` | 215 件（新規）。Android は 76 → 87 件、Windows は 20 → 22 件 |
+| TA-2 | `scripts/ios/check_manual_c_examples_ios.py` と `scripts/ios/tests/test_check_manual_c_examples_ios.py` | Android と同じ形。Xcode の clang（`xcrun --find clang`）と iOS の SDK で `arm64-apple-ios18.0` に `-fsyntax-only`。テスト 33 件（Android は 21 → 22 件）。coverage は `NativeToolkitC/*.h` を全部読む（Android も） |
+| TA-2 | `scripts/common/manual_c_examples_common.py` | 章の見出しを行全体で読む、近い見出しを落とす、節は次の `###` で終わる、コメントの中の名前を宣言と数えない |
 | 両方 | `scripts/README.md` | 2 つの照合、番号の表、`Common.h` の流し方。件数を 614 に（前の 337 は既に古かった。今回の追加の前で 352） |
 
 - **番号の照合の規則**: 各 OS のヘッダーの `NTK_<機能>_ERROR_*` は表に同じ番号である。表に無い機能は落とす。ある OS に無い名前はその OS の欠番。iOS の照合だけが両方の OS を読むので、**どちらの OS も宣言しない名前**も落とす（Android の照合は自分のヘッダーだけを見る。P1-7 のとおり両方を流す）。`Android.h` の `NTK_ANDROID_ERROR_*` は表の外。Windows は対象外
@@ -100,10 +100,10 @@ python3 -m unittest discover -s scripts/tests -p 'test_check_manual_c_examples_*
 
 | コマンド | 結果 |
 |---|---|
-| `python3 scripts/check_c_abi_contract_ios.py --design-only` | exit 0。FAIL 0。関数 134、操作 46、Swift の口 43（46 から受け口の帳簿の 3 つを除く）、BH 37・EV 3・RG 6・PR 3（同期の結果 3、受け付けた後の完了 40、イベント 4、登録と解除 2）、case 49、番号 84 名。SKIP は `signatures` と `symbols` |
-| `python3 scripts/check_c_abi_contract_android.py` | exit 0。FAIL 0。SKIP は `symbols` |
-| `python3 scripts/check_c_abi_contract_windows.py` | exit 0。FAIL 0 |
-| `python3 scripts/check_manual_c_examples_ios.py` | exit 0。`SKIP the manual has C examples: no page under manual/1.13.0 has an iOS C ABI section` |
+| `python3 scripts/ios/check_c_abi_contract_ios.py --design-only` | exit 0。FAIL 0。関数 134、操作 46、Swift の口 43（46 から受け口の帳簿の 3 つを除く）、BH 37・EV 3・RG 6・PR 3（同期の結果 3、受け付けた後の完了 40、イベント 4、登録と解除 2）、case 49、番号 84 名。SKIP は `signatures` と `symbols` |
+| `python3 scripts/android/check_c_abi_contract_android.py` | exit 0。FAIL 0。SKIP は `symbols` |
+| `python3 scripts/windows/check_c_abi_contract_windows.py` | exit 0。FAIL 0 |
+| `python3 scripts/ios/check_manual_c_examples_ios.py` | exit 0。`SKIP the manual has C examples: no page under manual/1.13.0 has an iOS C ABI section` |
 
 **`git show HEAD:` の版との比較**（HEAD の 6 つのスクリプトを写して `--root` で同じ木に向けた）:
 
@@ -199,8 +199,8 @@ Claude と Codex のレビューを受けた。それぞれ実物で確かめて
 | Notification | `NotificationEntry.swift`、`NotificationReceiver.swift` | `ntk_notification_install` だけ。`.installed` → `NONE`、`.notMainThread` → `WRONG_THREAD`。`NotificationDelegateInstallResult` は別のモジュールから `@frozen` でないので `@unknown default`（`UNKNOWN` とログ。今は通らない） |
 | プロジェクト | `ios/IosLibraryCApi/IosLibraryCApi.xcodeproj`（scheme は `IosLibraryCApi`）、`IosWorkspace.xcworkspace` に 1 行 | 第 1 部 5.4 の設定。雛形の xcodeproj の gem（1.25.1）は synchronized group を書けないので、`IosLibrary` と同じ形（objectVersion 77、synchronized group、`IosLibrary.framework` を `BUILT_PRODUCTS_DIR` で参照して暗黙の依存）で書いた。生成に使った手元のスクリプトは入れない。入るのは `project.pbxproj` だけ |
 | テスト | `ios/IosLibraryCApiTests/`（`CommonEntryTests.swift`、`NotificationInstallTests.swift`、`StructLayoutTests.m`、`TestThreads.swift`）、`ios/IosLibraryCApiTestHost/` | XCTest 25 件と、配置の `_Static_assert` 147 行（`StructLayoutTests.m`。ビルドで効くので XCTest の件数に入らない。3.7 の C-1）。ホストは権限を求めない専用のアプリ（bundle id は `...IosLibraryCApiTestHost`） |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `entries`、`complete`、`public`、`modulemap`、`compile`、`layout`、`settings`、`install` を足した（3.3）。`NOT_IMPLEMENTED_YET` |
-| 照合の自己テスト | `scripts/tests/test_check_c_abi_contract_ios.py` | 215 → 277 件。雛形の木に capi のソース、プロジェクト、配置のテストを写す |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `entries`、`complete`、`public`、`modulemap`、`compile`、`layout`、`settings`、`install` を足した（3.3）。`NOT_IMPLEMENTED_YET` |
+| 照合の自己テスト | `scripts/ios/tests/test_check_c_abi_contract_ios.py` | 215 → 277 件。雛形の木に capi のソース、プロジェクト、配置のテストを写す |
 | 文書（この作業） | 第 2 部の TB-10、TB-11、TB-12 の行、`scripts/README.md` | `--require-complete`、`--require-compile`、capi の xcframework は Release だけ。照合の説明、件数を 676 に |
 | 文書（別の作業） | 第 1 部 5.1、5.4、第 2 部の P2-26、8.4、9 章 | **この実装ではなく、メインのセッションが直した**。第 1 部は 5.1 の木に `IosLibraryCApiTestHost/`、5.4 に Debug の違い（3.2）。第 2 部の 3 か所は `check_design_consistency.py` の 3 件が消える形（3.6）。理由はここでは確かめていない |
 
@@ -266,9 +266,9 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 | 公開シンボル（`nm -gU`。Release） | 実機の arm64、シミュレーターの arm64 と x86_64 のどれも次の 12 個だけ: `_ntk_version`、`_ntk_last_system_code`、`_ntk_string_data`、`_ntk_string_size`、`_ntk_string_free`、`_ntk_bytes_data`、`_ntk_bytes_size`、`_ntk_bytes_free`、`_ntk_string_list_count`、`_ntk_string_list_at`、`_ntk_string_list_free`、`_ntk_notification_install` |
 | `check_c_abi_contract_ios.py --library <実機> --architectures arm64` | `OK symbols`（12 symbols、1 architectures）。TA-1 の後で初めて本物の iOS のバイナリに当てた |
 | `check_c_abi_contract_ios.py --library <シミュレーター> --architectures arm64,x86_64` | `OK symbols`（12 symbols、2 architectures） |
-| `python3 scripts/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols`。関数 134、宣言 345、入口 12（残り 122）、module map 5、コンパイル 43、構造体 16、項目 131 |
-| `python3 scripts/check_c_abi_contract_ios.py --require-complete` | exit 1。`FAIL complete`（122 個。今は落ちるのが正しい） |
-| `python3 scripts/check_design_consistency.py`（第 2 部） | exit 0。FAIL 0（3.6） |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols`。関数 134、宣言 345、入口 12（残り 122）、module map 5、コンパイル 43、構造体 16、項目 131 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py --require-complete` | exit 1。`FAIL complete`（122 個。今は落ちるのが正しい） |
+| `python3 scripts/common/check_design_consistency.py`（第 2 部） | exit 0。FAIL 0（3.6） |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_c_abi_contract_ios.py'` | Ran 277 tests、OK。116 秒 |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_manual_c_examples_ios.py'` | Ran 33 tests、OK。本物のヘッダーができても変わらない |
 | `check_manual_c_examples_ios.py` | exit 0、`SKIP`（例が無い） |
@@ -418,7 +418,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 | 同 ASan（iPhone 17 Pro / 26.2） | 125/125。報告 0 件 |
 | framework の Release（`generic/platform=iOS`、`CODE_SIGNING_ALLOWED=NO`。組むだけ） | 組めた。警告 0。`--library --architectures arm64` は `OK symbols`（12 symbols） |
 | framework の Release（`generic/platform=iOS Simulator`、`ARCHS='arm64 x86_64'`） | 組めた。`--library --architectures arm64,x86_64` は `OK symbols`（12 symbols） |
-| `python3 scripts/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols`（TB-1 と同じ） |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols`（TB-1 と同じ） |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_c_abi_contract_ios.py'` | Ran 277 tests、OK |
 
 - `git status`、`git diff`: `ios/IosLibrary`、`ios/IosLibraryExample`、UI テスト、`include/NativeToolkitC/` に差なし
@@ -530,7 +530,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 
 **設計書の文**（持ち主に見せる差分）: 第 1 部 5.1 の木に `EntryError.swift` と `VersionCheck.swift`（機能のファイルは今の `<機能>Receiver.swift` の行に入るので足していない）。5.7 の完了と「外す」の行を「印を立ててから呼ぶ」に、**`release` がコールバックと重ならない規則を 1 段落**。C-9 の行にどの呼び出しが走らせるか。第 2 部 5.4 に配っている途中のイベントの順。`check_design_consistency.py` は 2 つとも exit 0、FAIL 0。
 
-**そのほかに変えたもの**: `scripts/check_c_abi_contract_ios.py`（`layout`）、`scripts/README.md`（件数を 677 に）、`test_no_swift_sources`（**自己テストが 1 件落ちた**: `Dialog/`、`Clipboard/` が増えたので「Swift のソースが無い」にならなくなった。全部の `.swift` を消す形に直した。テストの名前のとおりの状態になった）。
+**そのほかに変えたもの**: `scripts/ios/check_c_abi_contract_ios.py`（`layout`）、`scripts/README.md`（件数を 677 に）、`test_no_swift_sources`（**自己テストが 1 件落ちた**: `Dialog/`、`Clipboard/` が増えたので「Swift のソースが無い」にならなくなった。全部の `.swift` を消す形に直した。テストの名前のとおりの状態になった）。
 
 #### 結果（最後のソース）
 
@@ -542,7 +542,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 | 同 ASan（17 Pro） | 141/141。報告 0 件 |
 | Release（`generic/platform=iOS`。組むだけ）`--library --architectures arm64` | `OK symbols`（12 symbols） |
 | Release（シミュレーター）`--library --architectures arm64,x86_64` | `OK symbols`（12 symbols） |
-| `python3 scripts/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols` |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols` |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
 | `check_design_consistency.py`（第 1 部、第 2 部） | どちらも exit 0、FAIL 0 |
 
@@ -609,8 +609,8 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 | 起動の中 | `UITestAppMain.swift`、`NotificationRows.runAtLaunch()` | `ntk_notification_install()` を起動の中で呼ぶ（第 1 部 1.4。12.2 のコールドスタートの前提）。`FreshInstallMarker` は削除だけが消す印 |
 | UI テスト | `ios/IosLibraryCApiUITests/` | 7 件。`CApiRoundTripUITests` 6 件、`CApiFreshInstallUITests` 1 件。基底 `CApiUITestCase` は実機なら何もせず失敗する（第 2 の守り）。割り込みの監視は何も押さない |
 | プロジェクト | `IosLibraryCApi.xcodeproj` に 2 つのターゲット、共有の scheme `IosLibraryCApiUITestApp` | **`IosLibraryCApi` の scheme には入れない**（そちらは実機の ASan でも流す。第 2 部 12.2）。テストのターゲットは Swift 5 の言語モードと `minimal`（サンプルの UI テストと同じ。`setUpWithError` から `XCUIApplication` を触るため） |
-| ランナー | `scripts/test_ios.sh --capi-ui`、`scripts/ios_ui_runner.py` の `capi-*` | 5.2 |
-| 自己テスト | `scripts/tests/test_ios_ui_runner.py`（144 → 176 件）、`ios_ui_runner_mutations.py`（`capi-ui:` 13 個）、`scripts/README.md` | 全体の件数を 709 に |
+| ランナー | `scripts/ios/test_ios.sh --capi-ui`、`scripts/ios/ios_ui_runner.py` の `capi-*` | 5.2 |
+| 自己テスト | `scripts/ios/tests/test_ios_ui_runner.py`（144 → 176 件）、`ios_ui_runner_mutations.py`（`capi-ui:` 13 個）、`scripts/README.md` | 全体の件数を 709 に |
 
 **C を通っていることの確かめ**: アプリの `Rows/` の `import` は `Foundation`、`IosLibraryCApi`、`os`（レビューの指摘で直した。前の版は「`IosLibraryCApi` だけ」と書いていて誤り）。`IosLibrary` は framework のために埋め込むだけで、`import` するとコンパイルは通るので、`capi-check-sources` が止める。組んだアプリの `nm -u` の `_ntk_*` は `_ntk_version`、`_ntk_last_system_code`、`_ntk_notification_install` の 3 つで、`IosLibrary` の Swift のシンボルは 0 個。**この照合が緩かったことと直したことは 5.10**。
 
@@ -677,7 +677,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 
 ```
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-  scripts/test_ios.sh --udid <UDID> --capi-ui        # scripts と ios の写しの中で（出力を <scratch> に置くため）
+  scripts/ios/test_ios.sh --udid <UDID> --capi-ui        # scripts と ios の写しの中で（出力を <scratch> に置くため）
 xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -parallel-testing-enabled NO \
   -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath <scratch> test
 ```
@@ -688,7 +688,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 | `--capi-ui`（iPhone 16 / 18.3）。ダイアログが残った状態から | 7/7。exit 0 |
 | `IosLibraryCApiTests`（iPhone 17 Pro / 26.2） | 141/141 |
 | UI テストのターゲットの `build-for-testing`（`generic/platform=iOS`、`CODE_SIGNING_ALLOWED=NO`。組むだけ） | 組めた。流していない |
-| `python3 scripts/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols`（TB-2 と同じ） |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP は `complete` と `symbols`（TB-2 と同じ） |
 | `test_ios_ui_runner.py` | Ran 176 tests、OK |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
 | サンプルの `build-for-testing`（26.3、`generic/platform=iOS Simulator`） | 組めた。ログに `IosLibraryCApi` は 0 行 |
@@ -920,11 +920,11 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -paral
 | ハンドル | `Clipboard/ClipboardHandles.swift` | `ClipboardReadResultHandle`、`ClipboardSnapshotHandle` と 18 の読み取り（ほかに `_free` が 2 つ） |
 | JSON | `Clipboard/ClipboardValuesJson.swift` | P2-8 の形。キーの順は固定、`detectedPatterns` は並べる。有限でない数は `null` |
 | Common（機能の知識なし） | `Common/CApiBytes.swift`（新規）、`CApiString.requiredArray`、`Handle.text(of:_:)`、`Handle.retained`（`private` をやめた） | 第 1 部 5.9 の入力のバイト列（4.5 で TB-3 に送ったもの）。`const char* const*` の配列 |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 31 個を外した（91 個が残る） |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 31 個を外した（91 個が残る） |
 | 行 | `IosLibraryCApiUITestApp/Rows/ClipboardRows.swift`、`CApiRow.swift` の節の一覧 | 20 行。どの行も `ntk_` を呼び、完了の値を書く |
 | テスト | `IosLibraryCApiTests/ClipboardMappingTests.swift`（50）、`ClipboardEntryTests.swift`（42）、`ClipboardHandleTests.swift`（14）、`ClipboardValuesJsonTests.swift`（5）、`CApiStringInputTests.swift`（1 件足した）、`ClipboardTestSupport.swift` | 141 → 253 件（レビューの直しの後。直しの前は 244 件） |
 | UI テスト | `IosLibraryCApiUITests/CApiRoundTripUITests.swift`（8 件足した）、`CApiUITestApp.swift`（`CApiSection.clipboard`） | 7+1 → 15+1 件 |
-| ランナーの自己テスト | `scripts/tests/test_ios_ui_runner.py` | 行が増えると落ちる 2 か所を直した: 偽の `nm` の記号（`FAKE_APP_MORE_SYMBOLS`）と `capi_source_calls` の決め打ちの集合。**`scripts/ios_ui_runner.py` は変えていない** |
+| ランナーの自己テスト | `scripts/ios/tests/test_ios_ui_runner.py` | 行が増えると落ちる 2 か所を直した: 偽の `nm` の記号（`FAKE_APP_MORE_SYMBOLS`）と `capi_source_calls` の決め打ちの集合。**`scripts/ios/ios_ui_runner.py` は変えていない** |
 
 公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイルは変えていない。
 
@@ -937,7 +937,7 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。
 ```
 xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -parallel-testing-enabled NO \
   -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath <scratch> [-enableThreadSanitizer YES | -enableAddressSanitizer YES] test
-scripts/test_ios.sh --udid <UDID> --capi-ui
+scripts/ios/test_ios.sh --udid <UDID> --capi-ui
 ```
 
 | 実行 | 結果 |
@@ -950,10 +950,10 @@ scripts/test_ios.sh --udid <UDID> --capi-ui
 | `--capi-ui`（iPhone 16 / 18.3） | 16/16。exit 0 |
 | framework の Release（`generic/platform=iOS`、`CODE_SIGNING_ALLOWED=NO`。組むだけ）`--library --architectures arm64` | `OK symbols`（43 symbols、1 architectures）。capi の警告 0 |
 | framework の Release（`generic/platform=iOS Simulator`、`ARCHS='arm64 x86_64'`）`--library --architectures arm64,x86_64` | `OK symbols`（43 symbols、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP 2（`complete` と `symbols`）。`entries` は 43 of 134、91 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP 2（`complete` と `symbols`）。`entries` は 43 of 134、91 not implemented yet |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_c_abi_contract_ios.py'` | Ran 278 tests、OK |
-| `python3 scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
-| `python3 scripts/check_design_consistency.py`（この記録） | FAIL 2。**どちらも TB-3 の前からある種類**: 770 行の表の列数（TB-2b の行）、OP の表が無い文書で OP の ID を書くこと（前は 151 行、今は 6 章の OP-03〜OP-11 も数える）。この記録は設計書でないので直していない |
+| `python3 scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `python3 scripts/common/check_design_consistency.py`（この記録） | FAIL 2。**どちらも TB-3 の前からある種類**: 770 行の表の列数（TB-2b の行）、OP の表が無い文書で OP の ID を書くこと（前は 151 行、今は 6 章の OP-03〜OP-11 も数える）。この記録は設計書でないので直していない |
 
 最後の 2 回の Release、照合と自己テストは、テストのファイルを 1 つ直す前に流した（6.3 の 256 バイトの直し。製品のソースと `scripts/` はその後変えていない）。
 
@@ -1053,9 +1053,9 @@ A の検査を効かなくする変異 1 個（`guard stride > 0 || ...`）を�
 | `--capi-ui`（iPhone 16 / 18.3。Xcode 26.6） | 16/16。exit 0 |
 | framework の Release（`generic/platform=iOS`。組むだけ）`--library --architectures arm64` | `OK symbols`（43 symbols、1 architectures）。capi の警告 0 |
 | framework の Release（`generic/platform=iOS Simulator`、`ARCHS='arm64 x86_64'`）`--library --architectures arm64,x86_64` | `OK symbols`（43 symbols、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP 2。`entries` は 43 of 134、91 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP 2。`entries` は 43 of 134、91 not implemented yet |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_c_abi_contract_ios.py'` | Ran 278 tests、OK |
-| `python3 scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `python3 scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 
 A の変異と 1 回目の 40 個の変異は、この最後のソースより前に流した。1 回目の 40 個は流し直していない（指定どおり）。B2、C3、C4、C5 の新しいテストは変異で確かめていない。`check_design_consistency.py` は第 1 部と第 2 部の直しの後に FAIL なし（`HEAD` の版も同じ）、この記録は 6.2 の 2 つの種類の FAIL のまま。
 
@@ -1074,12 +1074,12 @@ A の変異と 1 回目の 40 個の変異は、この最後のソースより�
 | 写し | `Clipboard/ClipboardMapping.swift` | `loadRequest`、`scopeKind` |
 | ハンドル | `Clipboard/ClipboardHandles.swift` | `ClipboardLoadedItemHandle`、`ClipboardChangeHandle` と 13 の読み取り（ほかに `_free` が 2 つ） |
 | Common（機能の知識なし） | `Common/Registry.swift` | `RegistryEntry` に `requestBox`、テストのための `Registry.requestBox(id:)`（`requestCount` と同じ扱い） |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から Clipboard の 21 個を外した（**実際に 21 個**。残りは Dialog、Notification、Share の 70 個）。`entries` は 64 of 134 |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から Clipboard の 21 個を外した（**実際に 21 個**。残りは Dialog、Notification、Share の 70 個）。`entries` は 64 of 134 |
 | 行 | `IosLibraryCApiUITestApp/Rows/ClipboardRows.swift` | 8 行足して 28 行。`loadText`、`loadFile`、`loadAndCancel`、`startObserving`、`startObservingNamed`、`stopObserving`、`addListener`、`removeListener`。どの行も `ntk_` を呼び、返った値を書く |
 | テスト | `IosLibraryCApiTests/ClipboardLoadTests.swift`（新規 23）、`ClipboardObservationTests.swift`（新規 19）、`ClipboardHandleTests.swift`（12 足した）、`ClipboardMappingTests.swift`（3 足した）、`ClipboardEntryTests.swift`（3 関数を表に足した）、`ClipboardTestSupport.swift` | 253 → 310 件 |
 | UI テスト | `IosLibraryCApiUITests/CApiRoundTripUITests.swift`（9 件足した）、`CApiUITestApp.swift`（`isDrawnLine`、`waitForLine(ofRow:matching:)`） | クラスは足していない（指定どおり）。15+1 → 24+1 件 |
 
-設計書、公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios_ui_runner.py` は変えていない。**新しいファイルは製品のソースに無いので、5.1 の表も変えていない。**
+設計書、公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios/ios_ui_runner.py` は変えていない。**新しいファイルは製品のソースに無いので、5.1 の表も変えていない。**
 
 **`IosLibraryCApiTests` が触れるペーストボードは名前付きだけ**（読み込み、監視とも）。general の読み込みと監視は UI テストだけで、シミュレーターの守りの後。`.file` の一時ファイルは `IosLibrary` の一時フォルダーの中で、テストが消す。
 
@@ -1123,9 +1123,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui`（iPhone 16 / 18.3。Xcode 26.6） | 25/25。exit 0 |
 | framework の Release（`generic/platform=iOS`。組むだけ）`--library --architectures arm64` | `OK symbols`（64 symbols、1 architectures）。capi の警告 0 |
 | framework の Release（`generic/platform=iOS Simulator`、`ARCHS='arm64 x86_64'`）`--library --architectures arm64,x86_64` | `OK symbols`（64 symbols、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP 2。`entries` は 64 of 134、70 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | exit 0。OK 27、FAIL 0、SKIP 2。`entries` は 64 of 134、70 not implemented yet |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_c_abi_contract_ios.py'` | Ran 278 tests、OK |
-| `python3 scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `python3 scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 
 `testACancelAgainstTheEndOfALoadLeavesNoFileBehind` の競合は両方の結果を踏んでいる（40 回のうち取り消しの勝ちと渡しの勝ち）: 17 Pro は 11 と 29、16 は 13 と 27、TSan は 13 と 27、ASan は 12 と 28。
 
@@ -1230,9 +1230,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui`（iPhone 16 / 18.3。Xcode 26.6） | 26/26。rc 0 |
 | framework の Release（`generic/platform=iOS`。組むだけ）`--library --architectures arm64` | `OK symbols`（64 symbols、1 architectures）。capi の警告 0 |
 | framework の Release（`generic/platform=iOS Simulator`、`ARCHS='arm64 x86_64'`）`--library --architectures arm64,x86_64` | `OK symbols`（64 symbols、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 64 of 134 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 64 of 134 |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_c_abi_contract_ios.py'` | Ran 278 tests、OK |
-| `python3 scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `python3 scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 
 40 回の競合の取り消しの勝ちと渡しの勝ち: 17 Pro は 16 と 24、16 は 15 と 25、TSan は 14 と 26、ASan は 16 と 24。
 
@@ -1251,13 +1251,13 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 写し | `Dialog/DialogMapping.swift` | 6 種の要求、`result(of:)`（`DialogResultValue`）、`error(for:)`。`reserved:` は text input と login が `[\.reserved1]`、ほかは `[]`。知らないボタンと入力は nil で、受け口は `UNKNOWN` で完了する |
 | ハンドル | `Dialog/DialogHandles.swift` | `DialogResultHandle` と 6 つの読み取り（ほかに `_free`） |
 | Common | `Common/CApiLog.swift` | `dialog` の logger（機能の知識なし） |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 14 個を外した（**実際に 14 個**。残りは Notification と Share の 56 個）。`entries` は 78 of 134 |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 14 個を外した（**実際に 14 個**。残りは Notification と Share の 56 個）。`entries` は 78 of 134 |
 | 行 | `IosLibraryCApiUITestApp/Rows/DialogRows.swift`、`CApiRow.swift` の節の一覧 | 17 行。どの行も `ntk_` を呼ぶ。文字列は `withCString` の中だけで有効なので、題が出ることが入力の写しの確かめにもなる |
 | テスト | `IosLibraryCApiTests/DialogMappingTests.swift`（15）、`DialogEntryTests.swift`（18） | 318 → 351 件 |
 | UI テスト | `IosLibraryCApiUITests/CApiRoundTripUITests.swift`（21 件足した。**同じファイルの同じクラスの本体に置いた**。extension は `minimal` の下で列挙されるか確かめていないので使っていない）、`CApiUITestApp.swift`（`CApiSection.dialog` と Dialog の操作） | 25+1 → 46+1 件 |
 | 設計書 | 第 2 部 5.1 の表、第 1 部 5.1 の木 | `DialogMapping`、`DialogHandles` の名前だけを足した。ほかは変えていない |
 
-公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios_ui_runner.py` は変えていない。ペーストボード、Mac のクリップボード、シミュレーターの設定には触れていない。
+公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios/ios_ui_runner.py` は変えていない。ペーストボード、Mac のクリップボード、シミュレーターの設定には触れていない。
 
 **`IosLibraryCApiTests` は Dialog を出さない**（実機の ASan で流れるので）。受け付けた要求は同じ main の回で取り消す。結果の値は `DialogReceiver.finish` を直に呼んで確かめる。出すのは UI テストだけ。
 
@@ -1305,9 +1305,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui`（iPad Pro 11-inch (M4) / 18.3。Xcode 26.6） | 45/45。rc 0（Clipboard の貼り付けも） | 同 |
 | framework の Release（`generic/platform=iOS`。組むだけ）`--library --architectures arm64` | `OK symbols`（78 symbols、1 architectures）。capi の警告 0 | 同 |
 | framework の Release（`generic/platform=iOS Simulator`、`ARCHS='arm64 x86_64'`）`--library --architectures arm64,x86_64` | `OK symbols`（78 symbols、2 architectures）。capi の警告 0 | 同 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 78 of 134、56 not implemented yet | 同 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 78 of 134、56 not implemented yet | 同 |
 | `python3 -m unittest discover -s scripts/tests -p 'test_check_c_abi_contract_ios.py'` | Ran 278 tests、OK | 同 |
-| `python3 scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK | 同 |
+| `python3 scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK | 同 |
 
 **検証の後の直し（最後のソース。`84a7b339c1c6`）**: `CApiUITestApp.tapOutsideTheSheet` の座標を画面の高さの 0.05 から 0.2 に変えた（UI テストの 1 行だけ。製品のソース、ほかのテストは同じ）。**変更の後に流したのは次だけで、全件は流していない**（検証を 07:05 までに終える指定のため）。
 
@@ -1380,9 +1380,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | UI テストの一部（`xcodebuild -only-testing`。`--capi-ui` でない）: `testAnAlertRequestedUnderControlCenterIsShown`、`testALowRowAfterALogin`、`testAnActionSheetClosedByATapOutside`、`testAnActionSheetOption`、`testACancelAfterTheAnswerAndOfAnUnknownIdDoNothing` | 3 台とも 5/5 |
 | 同（iPhone 17 Pro だけ）: `testEachKindCalledInTheBackgroundIsNotForeground`、`testACancelInTheSameTurnShowsNothing`、`testAReadTheUserAllows`、`testAReadTheUserDenies` | 4/4 |
 | framework の Release（2 つ）`--library` | `OK symbols`（78 symbols。1 architectures、2 architectures） |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2 |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 
 順序は依頼の全件の検証の順でなく、変更に関係するものを先に流した。流した後に変えたのはこの記録だけ。
 
@@ -1398,7 +1398,7 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
    - **提案 3、`foregroundInactive` の持ち主**: TB-5 で通したので、第 2 部 13 章の TB-5 の行に「第 1 部 6 章の `foregroundInactive` を Dialog で確かめる」を足す。ほかの前面の操作（OP-35、OP-38、OP-46）の持ち主は決まっていない
    - **提案 4、第 2 部 6.1 の読み方**（7.5 の 1 と 3 は B2 で第 2 部に入っている。持ち主はまだ読んでいない）
 4. TB-5 の承認とコミットは持ち主の判断（メインのセッションが受ける）
-5. `testAnAlertRequestedUnderControlCenterIsShown` と `testALowRowAfterALogin` は `scripts/ios_ui_runner.py` の表を変えずに同じクラスに足した。TB-5 以降でクラスを分けるかは未決
+5. `testAnAlertRequestedUnderControlCenterIsShown` と `testALowRowAfterALogin` は `scripts/ios/ios_ui_runner.py` の表を変えずに同じクラスに足した。TB-5 以降でクラスを分けるかは未決
 
 ### 8.10 持ち主の決定（2026-11-06）と、シートの直し
 
@@ -1434,9 +1434,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui`（iPhone 16 / 18.3） | 47/47。rc 0 |
 | `--capi-ui`（iPad Pro 11-inch (M4) / 18.3） | 47/47。rc 0 |
 | framework の Release（2 つ）`--library` | `OK symbols`（78 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 78 of 134 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 78 of 134 |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 
 変異はこの回では流していない（直したのはテストの補助だけ。8.5 と 8.9 の変異は製品のソースが同じ）。
 
@@ -1461,11 +1461,11 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | ビルダー | `Notification/NotificationContentBuilder.swift` | `NotificationContentValue`（`Sendable` な写し。`makeContent()` が main で `NotificationContent` を作る。5.2）、`NotificationContentBuilder`（ハンドルの中身）、`NotificationContentBuilders`（`create` と setter。拒んだ setter はビルダーを変えない。`snapshot` は TB-7 の操作が取る写し） |
 | JSON | `Notification/NotificationJson.swift` | 入力（`userInfo(_:)`）、`NotificationContent` への写し（`propertyList(of:)`）、出力（`text(of:)`。TB-8 の `_user_info_json` が使う） |
 | 写し | `Notification/NotificationMapping.swift`（新規） | `trigger`（3 種）、`category`（アクションとテキスト入力のアクションの配列） |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 14 個を外した。`entries` は 92 of 134（残り 42） |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 14 個を外した。`entries` は 92 of 134（残り 42） |
 | テスト | `IosLibraryCApiTests/NotificationBuilderTests.swift`（15）、`NotificationJsonTests.swift`（14）、`NotificationMappingTests.swift`（13） | 351 → 393 件。`@testable import IosLibrary` でライブラリの予約のキー、`isPropertyList`、`NotificationContent` の既定値と比べる |
 | 設計書 | 第 2 部 5.1 の表、第 1 部 5.1 の木 | `NotificationMapping.swift`（新規）の行と、第 1 部の木に Notification の 3 つのファイル名を足した |
 
-行と UI テストは足していない（TB-6 の完了の条件は 12.1 のビルダー・userInfo・trigger の行で、どれも UNUserNotificationCenter に触れずに確かめられる）。公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios_ui_runner.py` は変えていない。
+行と UI テストは足していない（TB-6 の完了の条件は 12.1 のビルダー・userInfo・trigger の行で、どれも UNUserNotificationCenter に触れずに確かめられる）。公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios/ios_ui_runner.py` は変えていない。
 
 **`IosLibraryCApiTests` は通知を出さず、権限も求めない**（実機の ASan で流れるため）。中身は `NotificationContentValue` と `makeContent()` で比べる。ログには、題・副題・本文・userInfo の値を出さない（有無、長さ、キーの数だけ）。`id` は識別子として `.public`（`ios.md` の表）。
 
@@ -1494,9 +1494,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 同 ASan（iPhone 17 Pro / 26.2） | 393/393。報告 0 件 |
 | `--capi-ui`（iPhone 17 Pro / 26.2。Xcode 26.6。行と UI テストは足していないので、ほかを壊していないことの確かめとして 1 回） | 47/47。rc 0 |
 | framework の Release（2 つ）`--library` | `OK symbols`（92 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 92 of 134、42 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 92 of 134、42 not implemented yet |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 
 `--capi-ui` の iPhone 16 と iPad は流していない（依頼のとおり）。
 
@@ -1584,9 +1584,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 同 ASan（iPhone 17 Pro / 26.2） | 397/397。報告 0 件 |
 | `--capi-ui`（iPhone 17 Pro / 26.2。Xcode 26.6） | 47/47。rc 0 |
 | framework の Release（2 つ）`--library` | `OK symbols`（92 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 92 of 134 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 92 of 134 |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 テストは 393 → 397 件（`NotificationBuilderTests` 18、`NotificationJsonTests` 15、`NotificationMappingTests` 13）。時間: 00:57〜01:31（約 34 分）。
@@ -1607,12 +1607,12 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 受け口 | `Notification/NotificationReceiver.swift` | 16 の操作。`accept`（`NULL` の callback と入口の検査を拒み、`release` を呼び出しスレッドで）、`add`（P2-10 の事前の確かめと `async throws` の呼び出し。main の `Task`）、`finishDone`・`finishList`・`finishPermission`・`finishSettings`。`show`・`update`・`schedule` の 3 つの呼び出しと状態の読み取りは `Adding`（`@MainActor static var adding`）を通す: テストが差し替える口（12.1「`update_async` が `update` を呼ばないことは、受け口の中の口を差し替えて確かめる」） |
 | 写し | `Notification/NotificationMapping.swift` | `scheduledTrigger`（`NULL` を拒む）、`requiredIdentifier` を内部に開いた、`permissionOptions`（P2-27）、`allowsAdding`（P2-10）、`status(of:)`、`error(for:)`（11.2）、`millis(of:)`、一覧の写し |
 | ハンドル | `Notification/NotificationHandles.swift`（新規） | `NotificationListEntry`（`Sendable`）、`NotificationListHandle`、8 つの読み取り |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 24 個を外した。`entries` は 116 of 134（残り 18: TB-8 の通知のイベントと起動の 14、Share の 4） |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 24 個を外した。`entries` は 116 of 134（残り 18: TB-8 の通知のイベントと起動の 14、Share の 4） |
 | テスト | `IosLibraryCApiTests/NotificationOperationTests.swift`（新規。27） | 397 → 424 件 |
 | UI テスト | `IosLibraryCApiUITestApp/Rows/NotificationRows.swift`、`IosLibraryCApiUITests/CApiRoundTripUITests.swift` | 行 19 個と、テスト 2 件（`CApiRoundTripUITests` の中。`CApiSection.notification` は前からある） |
 | 設計書 | 第 2 部 5.1 の表、第 1 部 5.1 の木 | `NotificationHandles.swift`（新規）の行だけ |
 
-公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios_ui_runner.py`、README、メモリは変えていない。
+公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios/ios_ui_runner.py`、README、メモリは変えていない。
 
 **TB-7 のテストは、通知の追加・削除・一覧・バッジ・権限・設定に触れない**（実機の ASan で流れるため。TB-1 からある `NotificationInstallTests` は delegate を読み書きする。10.9 で直した書き方）。呼ぶのは、入口で拒まれるもの（登録の前に戻る）と、`Adding` を差し替えた `show`・`update`・`schedule` だけ。ほかの完了は、テストが作った登録に受け口の `finish*` を直接当てた（TB-5 の `DialogReceiver.finish` と同じ）。ログには題・本文・userInfo・添付の名前・識別子の値を出さない（有無と件数、エラーの番号だけ。`NotificationError` は中身に添付の識別子と OS の文を持つので、`String(describing:)` で出さない）。
 
@@ -1649,9 +1649,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui --udid`（iPhone 17 Pro / 26.2。Xcode 26.6 の `DEVELOPER_DIR`） | 49/49。rc 0（新しい 2 件を含む。`20261107-023451-iPhone_17_Pro-26.2`） |
 | 同（iPhone 16 / 18.3） | 49/49。rc 0（`20261107-025127-iPhone_16-18.3.1`） |
 | framework の Release（2 つ）`--library` | `OK symbols`（116 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 116 of 134、18 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 116 of 134、18 not implemented yet |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 開発の途中に、1 つ前のソース（無い添付の行を足す前）で `--capi-ui`（iPhone 17 Pro）を 1 回流し、49/49 だった。iPad は流していない。
@@ -1753,9 +1753,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui --udid`（iPhone 17 Pro / 26.2。Xcode 26.6） | 49/49。rc 0。`CApiFreshInstallUITests` が 2 件（`testAskingForTheNotificationPermissionFromC` と `testTheRunnerDeletedTheApp`。それぞれ前にアプリを消して 1 件ずつ）、`CApiRoundTripUITests` が 47 件（`20261107-033644-iPhone_17_Pro-26.2`） |
 | 同（iPhone 16 / 18.3） | 49/49。rc 0。同じ分け方（`20261107-035404-iPhone_16-18.3.1`） |
 | framework の Release（2 つ）`--library` | `OK symbols`（116 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 116 of 134 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 116 of 134 |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 テストは 424 → 428 件（`NotificationOperationTests` 31）。この間にシミュレーターの `AccessibilityControlsExtension-2026-11-07-033308.ips` と `maild-2026-11-07-035448.ips` が出た。自分のプロセスではないので消していない。時間: 03:21〜04:16（約 55 分）。
@@ -1778,9 +1778,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 実行 | 結果 |
 |---|---|
 | framework の Release（2 つ）`--library` | `OK symbols`（116 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2 |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 
@@ -1798,12 +1798,12 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 受け口 | `Notification/NotificationReceiver.swift` | `Events`（ライブラリの 2 つのハブと `launchResponse()`、delegate が入っているか。テストが差し替える口）、2 つの帳簿（`EventLedger`、32 件まで保つ）、`receive`、`addListener`（入口の検査の後に `NOT_INITIALIZED`。R-8）、`removeListener`、`finishLaunchResponse` |
 | 写し | `Notification/NotificationMapping.swift` | `NotificationInteractionValue`、`kind(actionIdentifier:userText:)`、`interaction(of:)`（userInfo は TB-6 の `NotificationJson.text(of:)`） |
 | ハンドル | `Notification/NotificationHandles.swift` | `NotificationInteractionHandle`、`NotificationSettingsRequestHandle` と読み取り |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 14 個 |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 14 個 |
 | テスト | `IosLibraryCApiTests/NotificationEventTests.swift`（新規。16） | 428 → 444 件 |
 | UI テスト用のアプリ | `IosLibraryCApiUITestApp/LaunchShape.swift`（新規）、`CApiRow.swift`、`UITestAppMain.swift`、`Rows/NotificationRows.swift` | 起動の形（下）、起動の中の 2 つの受け手、行 6 個（`listen`、`unlisten`、`listenSettings`、`launchResponse`、`registerEventCategory`、`showEventSoon`） |
 | UI テスト | `IosLibraryCApiUITests/CApiRoundTripUITests.swift`、`CApiUITestApp.swift`、`CApiUITestCase.swift` | テスト 2 件。バナーの操作の補助（`eventBanner`、`expandEventBanner`、`tapEventAction`、`sendEventReply`、`pressHome`、`activate`）。`launchApp(section:listensAtLaunch:)` |
 
-公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios_ui_runner.py` とその表、README、メモリ、設計書は変えていない（新しい受け口のファイルは無い。`LaunchShape.swift` は UI テスト用のアプリのファイルで、5.1 の表と第 1 部の木はアプリのファイルを並べていない）。
+公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios/ios_ui_runner.py` とその表、README、メモリ、設計書は変えていない（新しい受け口のファイルは無い。`LaunchShape.swift` は UI テスト用のアプリのファイルで、5.1 の表と第 1 部の木はアプリのファイルを並べていない）。
 
 **起動の形（`LaunchShape`）**: UI テストは起動の環境に `NTK_CAPI_SECTION` と `NTK_CAPI_LISTEN_AT_LAUNCH`（`1` / `0`）を渡す。アプリはそれを Application Support の `ntk-capi-ui-launch-shape.txt`（`section=…`、`listen=…`）に書き、環境なしで起動されたとき（システムが通知のタップで起こしたコールドスタート）はそのファイルを読む。サンプルの SA-18 と同じ形（ファイルで、`UserDefaults` は使わない）。`listen=1` なら `didFinishLaunching` の中で `ntk_notification_install` の後に 2 つの受け手を登録し、イベントを `launch.interaction` と `launch.settings` の行に書く。どこから読んだかを `launch.shape` の行（`source=environment|file|defaults`）に書く。
 
@@ -1841,9 +1841,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui --udid`（iPhone 17 Pro / 26.2。Xcode 26.6） | 51/51。rc 0。新しい 2 件を含む（`20261107-052623-iPhone_17_Pro-26.2`） |
 | 同（iPhone 16 / 18.3） | 51/51。rc 0（`20261107-054502-iPhone_16-18.3.1`） |
 | framework の Release（2 つ）`--library` | `OK symbols`（130 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 130 of 134、4 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 130 of 134、4 not implemented yet |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 開発の途中に、1 つ前のソース（11.4 のテストを足す前）で `--capi-ui`（iPhone 17 Pro）を 1 回流し、51/51 だった。iPad は流していない。最後の検証の間にシミュレーターの `maild-2026-11-07-054545.ips` が出た（自分のプロセスではないので消していない）。
@@ -1934,9 +1934,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui --udid`（iPhone 17 Pro / 26.2。Xcode 26.6） | 51/51。rc 0（`20261107-062916-iPhone_17_Pro-26.2`） |
 | 同（iPhone 16 / 18.3） | 51/51。rc 0（`20261107-064811-iPhone_16-18.3.1`） |
 | framework の Release（2 つ）`--library` | `OK symbols`（130 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 130 of 134 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 27、FAIL 0、SKIP 2。`entries` は 130 of 134 |
 | `test_check_c_abi_contract_ios.py` | Ran 278 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 時間: 06:17〜07:11（約 55 分）。
@@ -1960,7 +1960,7 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `IosLibraryCApiTests`（iPhone 17 Pro / 26.2） | 446/446 |
 | 同（iPhone 16 / 18.3） | 446/446 |
 | 同 ASan（iPhone 17 Pro / 26.2） | 446/446。報告 0 件 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。FAIL 0 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。FAIL 0 |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 
@@ -1979,14 +1979,14 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 写し | `Share/ShareMapping.swift`（新規） | `ShareRejection`（共通の値と `EMPTY_CONTENT`）、`content`、`item`、`result(of:)`、`error(for:)`（11.4） |
 | ハンドル | `Share/ShareHandles.swift`（新規） | `ShareResultHandle` と読み取り |
 | ログ | `Common/CApiLog.swift` | `share` の分類を 1 つ足した（ほかの機能と同じ形。Share の知識は入れていない） |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 4 個を外し、空にした |
-| 照合の自己テスト | `scripts/tests/test_check_c_abi_contract_ios.py` | 一覧が空になると、一覧の名前を借りていた 4 つの自己テストが動かなくなった（`NOT_IMPLEMENTED_YET[0]` で読み込みが落ちた）。一覧の働きは、一覧を書き換えた照合の写し（`run_checker_listing`。照合のスクリプトと `c_abi_contract_common.py` を一時のフォルダーに写す）で確かめる形にした。壊れていない木では `complete` が旗なしでも OK になることを確かめ、一覧が空であることのテストを 1 つ足した（278 → 279） |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `NOT_IMPLEMENTED_YET` から 4 個を外し、空にした |
+| 照合の自己テスト | `scripts/ios/tests/test_check_c_abi_contract_ios.py` | 一覧が空になると、一覧の名前を借りていた 4 つの自己テストが動かなくなった（`NOT_IMPLEMENTED_YET[0]` で読み込みが落ちた）。一覧の働きは、一覧を書き換えた照合の写し（`run_checker_listing`。照合のスクリプトと `c_abi_contract_common.py` を一時のフォルダーに写す）で確かめる形にした。壊れていない木では `complete` が旗なしでも OK になることを確かめ、一覧が空であることのテストを 1 つ足した（278 → 279） |
 | テスト | `IosLibraryCApiTests/ShareTests.swift`（新規。14） | 446 → 460 件 |
 | UI テスト用のアプリ | `IosLibraryCApiUITestApp/Rows/ShareRows.swift`（新規）、`CApiRow.swift` | 行 3 個（`share.text`、`share.missingFile`、`share.empty`）。`share` のセクション |
 | UI テスト | `IosLibraryCApiUITests/CApiRoundTripUITests.swift`、`CApiUITestApp.swift` | テスト 3 件。シートの補助（`waitForShareSheet`、`noShareSheetAppears`、`closeShareSheet`）。`CApiSection.share`。TB-8 の `expandEventBanner` の印を直した（12.6） |
 | 設計書 | 第 2 部 5.1 の表、第 1 部 5.1 の木 | `Share/ShareMapping.swift`、`Share/ShareHandles.swift` の行だけ |
 
-公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios_ui_runner.py` とその表、README、メモリは変えていない。
+公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル、`scripts/ios/ios_ui_runner.py` とその表、README、メモリは変えていない。
 
 **`IosLibraryCApiTests` は共有のシートを出さない**（実機の ASan で流れるため）。`setUp` で `Sharing` を「呼ばれたら `XCTFail` して `SHOW_FAILED` で終える」形に差し替え、受け付けを確かめるテストは偽物を入れる。`tearDown` は失敗の形に戻し、このクラスの後もそのまま残る（ほかに共有するテストは無い）。記録の物はテストの物が持ち続ける。ログには共有する文字列・URL・パス・題・除く活動の値を出さない（有無、件数、種類の番号だけ）。
 
@@ -2031,9 +2031,9 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | `--capi-ui`（iPhone 16 / 18.3） | 54/54。rc 0 |
 | `--capi-ui`（iPad Pro 11-inch (M4) / 18.3） | 1 回目はテストのランナーが起動で落ちた（`Failed to create a bundle instance …`。シミュレーターの側のエラーで、テストは 1 件も流れていない）。2 回目は 53/54: **Share の 3 件は通った**。**TB-8 の `testNotificationEventsReachTheListenerOfC` が落ちた**（長押しの後に `Open` のボタンが出ない。12.6） |
 | framework の Release（2 つ）`--library` | `OK symbols`（134 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 28、FAIL 0、SKIP 1。`entries` は 134 of 134、0 not implemented yet。`--require-complete` を付けても rc 0、FAIL 0 |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 28、FAIL 0、SKIP 1。`entries` は 134 of 134、0 not implemented yet。`--require-complete` を付けても rc 0、FAIL 0 |
 | `test_check_c_abi_contract_ios.py` | 1 回目は読み込みで落ちた（`NOT_IMPLEMENTED_YET[0]`）。直した後（ソース `830a0980482c` / `644138d9bdc6`）に Ran 279 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0（最後のソースで流し直した） |
 
 **流していないもの**: 最後のソース（`830a0980482c`）での iPhone 17 Pro の `--capi-ui`（1 回目の 54/54 は閉じ方を直す前のソース。直した閉じ方は iOS 26.2 では「領域がある」の側を通り、押す所が領域の中から画面の左上寄りに変わった）。単体テスト・TSan・ASan は 1 回目のソースで、その後の変更は UI テストの補助と照合の自己テストだけ（受け口と単体テストは変えていない）。
@@ -2106,7 +2106,7 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 
 | 指摘 | 直したこと |
 |---|---|
-| A-1 | 調査用の `testProbeTheEventBannerOnTheIPad` を消した（元のファイルに戻した）。`PROBE`・`Probe` が `ios/IosLibraryCApi*` に無いことを確かめた（`scripts/test_android.sh` の Android の `Probe` は別のもの） |
+| A-1 | 調査用の `testProbeTheEventBannerOnTheIPad` を消した（元のファイルに戻した）。`PROBE`・`Probe` が `ios/IosLibraryCApi*` に無いことを確かめた（`scripts/android/test_android.sh` の Android の `Probe` は別のもの） |
 | B-1 | `testTheStructRulesOfTheRequestAndTheItem`（`NULL`、要求と項目の `reserved0`、4096 を超える大きさ、後ろが 0 なら受ける、0 でなければ `NOT_SUPPORTED`）、`testTheItemsAreSteppedByTheirOwnSize`（P2-5: 要素の大きさで進む、要素の知らない部分、大きさの混ざった配列）、`testAnExcludedTypeMustBeUTF8` |
 | B-2 | `testCountsThatDoNotFit`: 項目と除く活動のそれぞれの件数に -1（`SIZE_MAX`）と `1 << 61` で `INVALID_PARAMETER`（`EMPTY_CONTENT` ではない） |
 | B-3 | `testAnAcceptedShareOffTheMainThreadDoesNotWaitForIt`（DialogEntryTests と同じ形） |
@@ -2142,10 +2142,10 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 同（iPhone 16 / 18.3） | 55/55。rc 0（`20261107-101050-iPhone_16-18.3.1`） |
 | 同（iPad Pro 11-inch (M4) / 18.3、日本語） | 55/55。rc 0（`20261107-102922-iPad_Pro_11-inch_(M4)-18.3.1`）。ランナーの起動の失敗は無く、流し直していない。TB-8 の `testNotificationEventsReachTheListenerOfC` も通った（通知センターから展開） |
 | framework の Release（2 つ）`--library` | `OK symbols`（134 symbols。1 architectures、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 28、FAIL 0、SKIP 1。`entries` は 134 of 134、0 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 28、FAIL 0、SKIP 1。`entries` は 134 of 134、0 not implemented yet |
 | 同 `--require-complete` | rc 0、FAIL 0。`OK complete: every function of the headers has its entry` |
 | `test_check_c_abi_contract_ios.py` | Ran 280 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 この間に出たレポートは、シミュレーターと Mac の `maild`、`nanoprefsyncd`、`remindd`、`proactive_event_tracker` のもので、自分のプロセスではないので消していない（古い Mac の `.diag` がいくつか消えたのは OS の入れ替えで、自分は消していない）。時間: 09:28〜10:55（約 1 時間 30 分）。
@@ -2178,7 +2178,7 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | 1 | `DISMISS` と `openSettingsFor` の UI テストを TB-10 に入れる（11.9 の確認待ちの (2)） | メインのセッション | 12.2 の行と 15.2 の DoD を TB-10 で閉じるため。設計書の「（作業記録 11.9 の確認待ち）」の印は「推奨案で進めた。持ち主の確認待ち」の形に直した（第 2 部 12.2・13 章の TB-8 と TB-10 の行・15.2） |
 | 2 | `EventLedger` のあふれた数の記録・ログは入れない（11.9 の確認待ちの (1)） | メインのセッション | 持ち主の判断待ちのまま |
 | 3 | **通知の受け口に差し替えの口 `NotificationReceiver.Operations` を足した**（OP-29〜OP-41 のうち `show`・`update`・`schedule` 以外の 13 操作が呼ぶライブラリの口。既定は `.manager` で、今までと同じ `IosNotificationManager` の callback の口を呼ぶ） | 実装者（推奨案） | この 13 操作は受け口から直に `IosNotificationManager` を呼んでいて、C から受け付けると単体テストから本物の通知の中心に届く。差し替えの口が無いと「受け付けたものは完了と `release` が後で main で 1 回ずつ」を 13 操作では確かめられない（入口で拒む形だけになる）。TB-7 の `Adding`、TB-8 の `Events`、TB-9 の `Sharing` と同じ形（受け口の中の closure の束。Ports & Adapters の形ではない）。`getScheduled`・`getDelivered` は写し（`NotificationMapping.entries`）を `.manager` の中に移し、受け口は `[NotificationListEntry]` を受ける。`IosLibraryCApiTests` は `setUp` で失敗で閉じる形を入れる（`FailClosed`。`NotificationOperationTests` にも足した） |
-| 4 | `openSettingsFor` の UI テストは、iOS 26.2 では設定の App を辿って確かめ、**ほかの OS では `PROVIDES_APP_SETTINGS` 付きの要求が `granted=1` で通るところで終える** | 実装者（推奨案） | 指示は「26.2 だけ」。ランナーは skip を失敗と数える（`capi-summary`。「An intended skip does not exist here」）ので `XCTSkip` は使えず、`scripts/ios_ui_runner.py` は変えない約束なので、OS を見て早く戻る形にした。テストのコメントに書いた |
+| 4 | `openSettingsFor` の UI テストは、iOS 26.2 では設定の App を辿って確かめ、**ほかの OS では `PROVIDES_APP_SETTINGS` 付きの要求が `granted=1` で通るところで終える** | 実装者（推奨案） | 指示は「26.2 だけ」。ランナーは skip を失敗と数える（`capi-summary`。「An intended skip does not exist here」）ので `XCTSkip` は使えず、`scripts/ios/ios_ui_runner.py` は変えない約束なので、OS を見て早く戻る形にした。テストのコメントに書いた |
 | 5 | `DISMISS` は 3 台とも流す | 実装者（推奨案。測った結果） | 26.2 で測って通った後、iPhone 16 / 18.3 と iPad / 18.3（日本語）でも測った。iPhone はセルの `swipeLeft` で「Clear」が出る。iPad は `swipeLeft` でセルが消え（ボタンは出ない）、セルの右寄りから中ほどまでの短いドラッグで「オプション」と「消去」が出た（13.4） |
 | 6 | 作業記録 7.7（1171 行）の「ダイアログを出している間の取り消し」を UI テストにした | 実装者（推奨案） | 書ける形があった: アプリの行が読み込みを始め、4 秒後に別のスレッドから取り消す（`clipboard.loadThenCancelLater`）。UI テストは貼り付けのダイアログが出たのを確かめ、取り消しの後に「許可」を押し、完了が `CANCELED` の 1 回だけであることを見る（取り消しが効いていなければ（状態が `CANCEL_REQUESTED` に変わらなければ）、許可で `NONE` と本文が来る。箱を閉じたかどうかは見分けない。第 1 部 5.7 の「完了」の行）。DoD に送るものは無い |
 | 7 | 新しい単体テストのクラスの名前を `ThreadContractTests` にした | 実装者 | `NotificationEventTests` の `testTheLibrarysListenerIsAddedOnce` が、プロセスで最初の挿入の回数を数えている。XCTest はクラスを名前の順に流すので、それより後に流れる名前にした（クラスのコメントに書いた） |
@@ -2194,7 +2194,7 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 | UI テスト | `IosLibraryCApiUITests/CApiRoundTripUITests.swift`、`CApiFreshInstallUITests.swift`、`CApiUITestApp.swift` | テスト 3 件（13.3）。補助: `clearEventInNotificationCenter`（通知センターのセルの「消去」）、`openTheAppsNotificationSettingsLink` と `pressSettingsRow`（サンプルの N40 の `Springboard.openSampleNotificationSettingsLink` と同じ辿り方を写した。信頼するファイルは変えていない） |
 | 設計書 | 第 2 部 12.1 の「main を待たない」の行、12.2 の「通知のイベント」の行、13 章の TB-8 と TB-10 の行、15.2 | 13.1 の 1・3〜5 の印と、差し替えの口の一言 |
 
-公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル（`ios/IosLibraryExample/IosLibraryExampleUITests/Support/` の 5 つ）、`scripts/ios_ui_runner.py` とその表、`scripts/check_c_abi_contract_ios.py`、README、メモリは変えていない。`android/.idea` には触れていない。
+公開ヘッダー、`ios/IosLibrary`、信頼する UI テストのファイル（`ios/IosLibraryExample/IosLibraryExampleUITests/Support/` の 5 つ）、`scripts/ios/ios_ui_runner.py` とその表、`scripts/ios/check_c_abi_contract_ios.py`、README、メモリは変えていない。`android/.idea` には触れていない。
 
 **`IosLibraryCApiTests` は通知の中心にも共有のシートにも届かない**: `ThreadContractTests` は `setUp` で `Adding`・`Operations`・`Events`・`Sharing` を失敗で閉じる形にし、受け付けを確かめるテストは、すぐに完了する偽物を入れる。Dialog は受け付けと同じ呼び出しの中で取り消す（最初の main の回より前なので出ない。`DialogEntryTests` と同じ）。Clipboard は名前付きのペーストボードだけ。`tearDown` は閉じる形に戻し、このクラスの後もそのまま残る。記録の物はテストの物が持ち続ける。
 
@@ -2215,7 +2215,7 @@ Xcode 26.6 は `DEVELOPER_DIR`。`xcode-select` は触っていない。コマ�
 
 テストは 468 → 474 件（`ThreadContractTests` 6）。UI テストは 55 → 58 件（`CApiRoundTripUITests` 2、`CApiFreshInstallUITests` 1）。
 
-### 13.4 測ったこと（シミュレーター。`scripts/test_ios.sh` の外で `test-without-building` を 1 件ずつ。各回の前に `pgrep -x Simulator` で Simulator.app が閉じていることを確かめた）
+### 13.4 測ったこと（シミュレーター。`scripts/ios/test_ios.sh` の外で `test-without-building` を 1 件ずつ。各回の前に `pgrep -x Simulator` で Simulator.app が閉じていることを確かめた）
 
 | 何を | どこで | 結果 |
 |---|---|---|
@@ -2248,7 +2248,7 @@ UI テストの 3 件は変異にしていない（アプリの行と UI テス�
 ```
 xcodebuild test -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -destination 'platform=iOS Simulator,id=<UDID>' \
   -parallel-testing-enabled NO -only-testing:IosLibraryCApiTests [-enableThreadSanitizer YES | -enableAddressSanitizer YES]
-scripts/test_ios.sh --udid <UDID> --capi-ui
+scripts/ios/test_ios.sh --udid <UDID> --capi-ui
 ```
 
 | 実行 | 結果 |
@@ -2262,10 +2262,10 @@ scripts/test_ios.sh --udid <UDID> --capi-ui
 | 同（iPad Pro 11-inch (M4) / 18.3、日本語） | 58/58。rc 0（`20261107-121648-iPad_Pro_11-inch_(M4)-18.3.1`）。流し直していない |
 | framework の Release（`generic/platform=iOS`、`CODE_SIGNING_ALLOWED=NO`）`--library --architectures arm64` | `OK symbols`（134 symbols、1 architectures）。capi の警告 0 |
 | framework の Release（`generic/platform=iOS Simulator`、`ARCHS='arm64 x86_64'`）`--library --architectures arm64,x86_64` | `OK symbols`（134 symbols、2 architectures）。capi の警告 0 |
-| `python3 scripts/check_c_abi_contract_ios.py` | rc 0。OK 28、FAIL 0、SKIP 1（`symbols`。`--library` なし）。`entries` は 134 of 134、0 not implemented yet |
+| `python3 scripts/ios/check_c_abi_contract_ios.py` | rc 0。OK 28、FAIL 0、SKIP 1（`symbols`。`--library` なし）。`entries` は 134 of 134、0 not implemented yet |
 | 同 `--require-complete` | rc 0、FAIL 0。`OK complete: every function of the headers has its entry` |
 | `test_check_c_abi_contract_ios.py` | Ran 280 tests、OK |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 2 部、第 1 部） | どちらも rc 0、FAIL 0 |
 
 単体テストのビルドの警告: 新しく足したものは 0（`ThreadContractTests` と `NotificationOperationTests` の main actor の 2 件は `MainActor.assumeIsolated` で直した）。前からある 3 件（`NotificationEventTests.swift:130`、`NotificationOperationTests.swift:59` の 2 件。`setUpWithError` から main actor の静的な値に触れる）は変えていない。検証の間に出たクラッシュレポートは、シミュレーターと Mac の `AccessibilityControlsExtension`、`maild`、`remindd` のもので、自分のプロセスではないので消していない。変異でもテストのホストのクラッシュレポートは出なかった。
@@ -2342,7 +2342,7 @@ scripts/test_ios.sh --udid <UDID> --capi-ui
 | 6 | `check_ios_dist.py` は README 7.3 の表の 10 項目に、**`modules`（framework の `module.modulemap` = 木）、`IosLibrary` の swiftinterface が全アーキテクチャにあること、`LC_BUILD_VERSION` の platform と minos、版 = 木の `Common.h` の `NTK_VERSION_*`、`_tlv_atexit`（Darwin の `thread_local` の後始末）、framework に `_CodeSignature/` が無いこと**を足した。README 7.3 の表は変えていない | どれも配布物だけで決まり、壊れても今の 10 項目では見えない形があった（`_CodeSignature/` は封をした framework、minos は `Info.plist` と食い違いうる） |
 | 7 | プライバシーマニフェストの「宣言した理由とソースが使う API の一致」は、**Swift の API の設計書 8.8.1 の棚卸しの 5 種を正規表現で探し（コメントを除く）、宣言した種類の集合と比べる**。理由の値（C617.1）はソースから決まらないので、空でないことだけを見る。capi は使う API が無く、マニフェストを持たない（持つなら使う種類と一致を求める） | D-18 の「`IosLibraryCApi` は理由の申告が要る API を使わない見込みで、2b で確かめる」。0 件だった |
 | 8 | **第 1 部 5.5 の「C のソースの `ntk_`」は `check_c_abi_contract_ios.py` の新しい `csources` で照らす**（`-Swift.h` と `.swiftmodule` は配布物の照合）。C のソースがあれば、`ntk_` の関数を定義せず、ヘッダーに無い `ntk_` の名前を使わない | ソースだけで照らせ、ビルドの前に流せる。capi は今 C のソースを持たない（0 件で OK） |
-| 9 | smoke の形（第 2 部 12.4 に書いた）: `scripts/run_ios_capi_smoke.sh` が `ios/IosLibraryCApiSmoke` と 2 つの xcframework だけを新しい作業フォルダーに写して組む。Clipboard は**名前付きのペーストボード**、Dialog は**表示の 1.5 秒後に `ntk_dialog_cancel` で `CANCELED` の完了まで**。各要求の完了と `release` が main で 1 回ずつ来ることも数える。アプリは結果を `SMOKE ...` の行に書いて自分で終わり、スクリプトは `simctl launch --console-pty` で読む（1a の雛形と同じ読み方） | 「配布物だけで組む」を、リポジトリに届かない場所で組むことで示す。general のペーストボードを使わないので、実機の区切りでも私物のクリップボードを上書きしない。Dialog の完了を人の操作なしで通す |
+| 9 | smoke の形（第 2 部 12.4 に書いた）: `scripts/ios/run_ios_capi_smoke.sh` が `ios/IosLibraryCApiSmoke` と 2 つの xcframework だけを新しい作業フォルダーに写して組む。Clipboard は**名前付きのペーストボード**、Dialog は**表示の 1.5 秒後に `ntk_dialog_cancel` で `CANCELED` の完了まで**。各要求の完了と `release` が main で 1 回ずつ来ることも数える。アプリは結果を `SMOKE ...` の行に書いて自分で終わり、スクリプトは `simctl launch --console-pty` で読む（1a の雛形と同じ読み方） | 「配布物だけで組む」を、リポジトリに届かない場所で組むことで示す。general のペーストボードを使わないので、実機の区切りでも私物のクリップボードを上書きしない。Dialog の完了を人の操作なしで通す |
 | 10 | smoke のプロジェクトは `xcodeproj` の gem（1.25.1）で作った（`objectVersion = 63`。gem は 77 を知らない）。生成器はコミットしていない。シミュレーター向けは `CODE_SIGN_IDENTITY = "-"`（ad-hoc。鍵を使わない）、`DEVELOPMENT_TEAM` は空、実機向けはスクリプトが `CODE_SIGNING_ALLOWED=NO` を渡す。`GCC_TREAT_WARNINGS_AS_ERRORS = YES` と `-Wall -Wextra` で、利用者の側でヘッダーが警告を出さないことも見る | Team ID をファイルに書かない。個人の証明書に触れない |
 | 11 | smoke の xcframework は作業フォルダーの `Frameworks/IosLibrary.xcframework`・`IosLibraryCApi.xcframework`（決まった名前）に置く。リポジトリの `ios/IosLibraryCApiSmoke/Frameworks/` は `.gitignore` で外した | プロジェクトが版の付いた名前を持たないように |
 | 12 | README 7.4 の x86_64 の行（iOS 18.3 のシミュレーターで Rosetta で smoke を流す）を、`--archs x86_64` で 1 回試した（14.4） | 指示の範囲の外だが、スクリプトの旗 1 つで足りた |
@@ -2351,17 +2351,17 @@ scripts/test_ios.sh --udid <UDID> --capi-ui
 
 | 区分 | ファイル | 中身 |
 |---|---|---|
-| ビルド | `scripts/build_ios_library_xcframework.sh` | 14.1 の 1〜5 |
-| 照合 | `scripts/check_ios_dist.py`（新規） | 14.1 の 6・7。項目は `files`、`slices`、`symbols`、`swift`、`modules`、`dependencies`、`exit`、`install`、`version`、`privacy`、`signature`、`headers`（18 行）。`symbols` は `check_c_abi_contract_ios.check_symbols` を使う |
-| 自己テスト | `scripts/tests/test_check_ios_dist.py`（新規） | 組んだ配布物（`NTK_IOS_DIST`、無ければ `dist/<release>/ios/`）を一時フォルダーに写し、1 つ壊して、その項目だけが落ちることを確かめる。codesign の出力の読み方と、理由の要る API の見つけ方は純粋な関数のテスト（署名をしない） |
-| 照合 | `scripts/check_c_abi_contract_ios.py` | `csources`（14.1 の 8）。docstring の「Not checked here」を直した |
-| 自己テスト | `scripts/tests/test_check_c_abi_contract_ios.py` | `csources` の 5 件 |
+| ビルド | `scripts/ios/build_ios_library_xcframework.sh` | 14.1 の 1〜5 |
+| 照合 | `scripts/ios/check_ios_dist.py`（新規） | 14.1 の 6・7。項目は `files`、`slices`、`symbols`、`swift`、`modules`、`dependencies`、`exit`、`install`、`version`、`privacy`、`signature`、`headers`（18 行）。`symbols` は `check_c_abi_contract_ios.check_symbols` を使う |
+| 自己テスト | `scripts/ios/tests/test_check_ios_dist.py`（新規） | 組んだ配布物（`NTK_IOS_DIST`、無ければ `dist/<release>/ios/`）を一時フォルダーに写し、1 つ壊して、その項目だけが落ちることを確かめる。codesign の出力の読み方と、理由の要る API の見つけ方は純粋な関数のテスト（署名をしない） |
+| 照合 | `scripts/ios/check_c_abi_contract_ios.py` | `csources`（14.1 の 8）。docstring の「Not checked here」を直した |
+| 自己テスト | `scripts/ios/tests/test_check_c_abi_contract_ios.py` | `csources` の 5 件 |
 | smoke | `ios/IosLibraryCApiSmoke/`（新規）: `IosLibraryCApiSmoke.xcodeproj`、`IosLibraryCApiSmoke/main.m`、`Smoke.c`、`Smoke.h`、`.gitignore` | 14.1 の 9〜11。C の側は `#include <IosLibraryCApi/NativeToolkitC/...>`、Objective-C の側は `@import IosLibraryCApi;` でヘッダーを読む |
-| smoke | `scripts/run_ios_capi_smoke.sh`（新規） | 組む・アプリの中身を照らす（埋め込みは 2 つの framework だけ、アプリ自身は Swift の dylib を要さず `IosLibrary` の Swift のシンボルを import しない）・`--udid` で流す・`--device-build` で実機向けに署名なしで組む（入れない） |
+| smoke | `scripts/ios/run_ios_capi_smoke.sh`（新規） | 組む・アプリの中身を照らす（埋め込みは 2 つの framework だけ、アプリ自身は Swift の dylib を要さず `IosLibrary` の Swift のシンボルを import しない）・`--udid` で流す・`--device-build` で実機向けに署名なしで組む（入れない） |
 | 文書 | `scripts/README.md` | 14.2 のスクリプトの説明、`run_` の接頭辞、自己テストの件数 |
 | 設計書 | 第 2 部 12.4、13 章の TB-11 の行 | 14.1 の 8・9 の印 |
 
-公開ヘッダー、`ios/IosLibrary`、`ios/IosLibraryCApi` のソースとプロジェクト、信頼する UI テストのファイル、`scripts/ios_ui_runner.py`、README、第 1 部は変えていない。`android/.idea` には触れていない。`dist/` には何も作っていない。
+公開ヘッダー、`ios/IosLibrary`、`ios/IosLibraryCApi` のソースとプロジェクト、信頼する UI テストのファイル、`scripts/ios/ios_ui_runner.py`、README、第 1 部は変えていない。`android/.idea` には触れていない。`dist/` には何も作っていない。
 
 ### 14.3 12.4・15.2・TB-11 の完了の条件
 
@@ -2380,12 +2380,12 @@ scripts/test_ios.sh --udid <UDID> --capi-ui
 14:13〜14:29 に下の順で 1 つずつ流し、重ねていない（スクラッチのスクリプト 1 本で順に）。シミュレーターの各実行の前に `pgrep -x Simulator` で Simulator.app が閉じていることを確かめた（smoke はスクリプトの中でも確かめる）。Simulator.app は開いていない。Mac の `pbcopy`・`pbpaste` と `simctl pbsync` は使っていない（smoke のクリップボードは名前付きのペーストボードだけ）。使い終えたシミュレーターは停止に戻した（smoke のスクリプトは自分で起動したものを `shutdown` する）。出力はすべてスクラッチで、`dist/` と `ios/Build/` には何も作っていない。ソースのハッシュ（`git status --short -uall -- ios scripts | cut -c4- | sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-12`）は**流す前も後も `03b8a145a9cd`**（TB-11 の前は `e3b0c44298fc`。TB-10 のコミット `42d0ac54` のまま）。`project.pbxproj` は書き換わっていない。**流した後に変えたのはこの記録だけ。**
 
 ```
-DEVELOPER_DIR=<Xcode 26.6> scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
+DEVELOPER_DIR=<Xcode 26.6> scripts/ios/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
   --output-dir <scratch>/dist2 --build-dir <scratch>/build2 --keep-project-versions
-python3 scripts/check_ios_dist.py --dist <scratch>/dist2
-NTK_IOS_DIST=<scratch>/dist2 NTK_REQUIRE_DIST_FIXTURE=1 python3 -m unittest scripts/tests/test_check_ios_dist.py
-python3 scripts/check_c_abi_contract_ios.py --require-compile --require-complete --library <binary> --architectures <archs>
-DEVELOPER_DIR=<Xcode 26.6 | 26.3> scripts/run_ios_capi_smoke.sh --dist <scratch>/dist2 --work <new folder> --udid <UDID> --device-build
+python3 scripts/ios/check_ios_dist.py --dist <scratch>/dist2
+NTK_IOS_DIST=<scratch>/dist2 NTK_REQUIRE_DIST_FIXTURE=1 python3 -m unittest scripts/ios/tests/test_check_ios_dist.py
+python3 scripts/ios/check_c_abi_contract_ios.py --require-compile --require-complete --library <binary> --architectures <archs>
+DEVELOPER_DIR=<Xcode 26.6 | 26.3> scripts/ios/run_ios_capi_smoke.sh --dist <scratch>/dist2 --work <new folder> --udid <UDID> --device-build
 xcodebuild test -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -destination 'platform=iOS Simulator,id=<UDID>' \
   -parallel-testing-enabled NO -only-testing:IosLibraryCApiTests
 ```
@@ -2408,7 +2408,7 @@ xcodebuild test -workspace ios/IosWorkspace.xcworkspace -scheme IosLibraryCApi -
 | smoke（Xcode 26.3、iPad Pro 11-inch (M4) / 18.3、日本語） | rc 0。9 PASS、0 FAIL |
 | `IosLibraryCApiTests`（iPhone 17 Pro / 26.2、Xcode 26.6） | 474/474 |
 | `IosLibrary` だけをビルドのスクリプトで（今の使い方。`-m IosLibrary`） | rc 0。`ios-native-toolkit-2.0.0.xcframework` |
-| `scripts/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
+| `scripts/ios/tests/test_ios_ui_runner.py` | Ran 210 tests、OK |
 | `check_design_consistency.py`（第 1 部、第 2 部） | どちらも rc 0、FAIL 0 |
 | `python3 -m unittest discover -s scripts/tests`（`NTK_IOS_DIST` つき） | Ran 781 tests、OK |
 
@@ -2559,7 +2559,7 @@ C のソースでは `#include <sys/statvfs.h>` が DiskSpace の使用と数え
 | 1 | **新しい旗 `--capi`** にし、既定の流れ（サンプルの単体テストと UI テスト）と `--baseline` には入れない。`--capi-ui` と同じ形: `--udid` のほかの旗を取らない（`--capi-ui` との併用も拒む）、シミュレーターだけ（実機の UDID は何も組む前に exit 2）、Xcode 26.6（`DEVELOPER_DIR`。違えば exit 2） | 既定の流れの全件は基準（`test_ios.baseline.*.json`）と比べるもので、足すと全件の形と時間が変わる。基準の取り直しは段階 2 の区切りの仕事。C ABI の UI テストも別の旗（`--capi-ui`）なので揃えた。`@c @implementation` は Xcode 26.4 以降が要る |
 | 2 | 流れ: `IosLibraryCApiTests` の通常・ASan・TSan（`-enableAddressSanitizer YES` / `-enableThreadSanitizer YES`。回ごとに別の DerivedData）→ 配布物のビルド（`-m IosLibrary -m IosLibraryCApi -v <木の Common.h の版> --output-dir <実行のフォルダー>/capi-dist --build-dir … --keep-project-versions`）→ `check_ios_dist.py --dist` → 照合 `--require-compile --require-complete --library <capi のスライス> --architectures`（`ios-arm64` は `arm64`、シミュレーターは fat で `arm64,x86_64`）→ smoke（`--udid` と `--device-build`） | 配布物は `ios/IosLibraryExample/build/test_ios/<実行>/`（`ios/.gitignore` が外す）に作り、`dist/` と pbxproj に触れない。版を `Common.h` から読むのは、`check_ios_dist.py` が版 = `Common.h` を照らすため。TB-11 の `lipo -thin` で分けた 2 回は入れない（fat の 1 回で両方のアーキテクチャを照らす） |
 | 3 | **各段は失敗しても先へ進み、要約が決める**。配布物のビルドが落ちたら、それが要る 4 段は「not run」の FAIL。8 段がちょうど 1 回ずつ記録されなければ失敗 | 1 回で全部の結果が見える。段が黙って抜けた形も失敗にする |
-| 4 | 判定は新しい `scripts/ios_capi_runner.py` に置いた（`ios_ui_runner.py` は信頼するファイルで変えない約束。Xcode の版の値 `CAPI_UI_XCODE` だけを読む） | `capi-check-xcode` の文言は `--capi-ui` を名指すので、`--capi` 用に同じ判定を置いた |
+| 4 | 判定は新しい `scripts/ios/ios_capi_runner.py` に置いた（`ios_ui_runner.py` は信頼するファイルで変えない約束。Xcode の版の値 `CAPI_UI_XCODE` だけを読む） | `capi-check-xcode` の文言は `--capi-ui` を名指すので、`--capi` 用に同じ判定を置いた |
 | 5 | 単体テストの各回が通る条件: 結果の要約で全件 PASS、skip 0、expectedFailures 0、件数 > 0 / `IosLibraryCApi` と `IosLibrary` の両 framework が**その回のサニタイザーのランタイムだけ**を読み込む（`otool -L`。通常の回は無し）/ xcodebuild のログと **xcresult の action のログ**にサニタイザーの報告の行（`ERROR: AddressSanitizer` など compiler-rt の形と UBSan の `runtime error:`）が無い / 3 回の件数が同じ | 旗が黙って効かない形と、テストは通ったが報告が出た形を止める。最初は xcresult の console のログを読む形にしたが、テストの xcresult には console のログが無かった（1 回目の実行。`content-availability` は `build` と `action` だけ）。テストのホストの標準エラーは xcodebuild のログと action のログの両方に出ていた（`IosLibraryCApiTestHost[…]` の行。action のログに 345 行）。今のソースのログで誤検出 0 |
 | 6 | 照合の報告に `SKIP` が 1 行でもあれば、`OK   symbols` の行が無ければ FAIL。`check_ios_dist.py` は `FAIL` の行が無く `OK` の行があること。smoke は `simulator build`・`device build`・`simulator run` の PASS があり FAIL が無いこと。どれも終了の状態に加えて | 旗が落ちて照合が SKIP で通る形、smoke がシミュレーターで流れずに組むだけで通る形を止める |
 | 7 | Simulator.app が開いていれば、`--capi` の始めと、シミュレーターを使う各段（3 回の単体テストと smoke）の前に exit 2 で止める。開かない・閉じない。`--capi-ui` には足していない（今の動きのまま） | `agent-rules/device-testing.md` の Mac のクリップボード。smoke のスクリプトも自分で確かめる |
@@ -2571,13 +2571,13 @@ C のソースでは `#include <sys/statvfs.h>` が DiskSpace の使用と数え
 
 | 区分 | ファイル | 中身 |
 |---|---|---|
-| ランナー | `scripts/test_ios.sh` | 旗 `--capi`、その検査（ほかの旗・実機・Xcode・Simulator.app）、15.1 の 2 の段。usage。既存の段（サンプル、`--capi-ui`、実機の守り）は変えていない |
-| 判定 | `scripts/ios_capi_runner.py`（新規） | `version`、`check-xcode`、`unit-record`、`step-record`、`summary`。`/usr/bin/python3`（3.9）で動く |
-| 自己テスト | `scripts/tests/test_ios_capi_runner.py`（新規。この時点で 25 件。15.9 の直しの後は 31 件） | 純粋な関数（版、Xcode、報告の形、ランタイム、要約、各段の報告）と、偽物のツールと 4 つのスクリプトの代役で `test_ios.sh --capi` を端から端まで流すもの（旗と順と引数、実機・ほかの旗・Xcode・Simulator.app の拒否、14 通りの失敗、配布物のビルドの失敗、サンプルの実機の `--dry-run` と シミュレーターの `--dry-run` が新しい段に届かない） |
+| ランナー | `scripts/ios/test_ios.sh` | 旗 `--capi`、その検査（ほかの旗・実機・Xcode・Simulator.app）、15.1 の 2 の段。usage。既存の段（サンプル、`--capi-ui`、実機の守り）は変えていない |
+| 判定 | `scripts/ios/ios_capi_runner.py`（新規） | `version`、`check-xcode`、`unit-record`、`step-record`、`summary`。`/usr/bin/python3`（3.9）で動く |
+| 自己テスト | `scripts/ios/tests/test_ios_capi_runner.py`（新規。この時点で 25 件。15.9 の直しの後は 31 件） | 純粋な関数（版、Xcode、報告の形、ランタイム、要約、各段の報告）と、偽物のツールと 4 つのスクリプトの代役で `test_ios.sh --capi` を端から端まで流すもの（旗と順と引数、実機・ほかの旗・Xcode・Simulator.app の拒否、14 通りの失敗、配布物のビルドの失敗、サンプルの実機の `--dry-run` と シミュレーターの `--dry-run` が新しい段に届かない） |
 | 文書 | `scripts/README.md` | `--capi` の行・例・説明、自己テストの件数（828） |
 | 設計書 | 第 2 部 12.1 の冒頭、13 章の TB-12 の行 | 15.1 の形の印（推奨案。持ち主の確認待ち） |
 
-信頼するファイル（UI テストの `Support/` の 5 つ、`scripts/ios_ui_runner.py`）、公開ヘッダー、`ios/` のすべて、基準の JSON、第 1 部、README は変えていない。`android/.idea` には触れていない。`dist/` には何も作っていない。
+信頼するファイル（UI テストの `Support/` の 5 つ、`scripts/ios/ios_ui_runner.py`）、公開ヘッダー、`ios/` のすべて、基準の JSON、第 1 部、README は変えていない。`android/.idea` には触れていない。`dist/` には何も作っていない。
 
 ### 15.3 TB-12 の完了の条件
 
@@ -2603,10 +2603,10 @@ C のソースでは `#include <sys/statvfs.h>` が DiskSpace の使用と数え
 最後のソース（ハッシュ `git status --short -uall -- ios scripts | cut -c4- | sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-12`）は **`1d3921dd9a7f`で、流す前も後も同じ**（TB-12 の前は `e3b0c44298fc`。TB-11 のコミット `1a4b959e` のまま）。流したのは iPhone 17 Pro / 26.2 の 1 台だけで、実行を重ねていない（iPhone 16 / 18.3 と iPad は使っていない）。各実行の前に `pgrep -x Simulator` で Simulator.app が閉じていることを確かめた（`--capi` は自分でも確かめる）。Simulator.app は開いていない。Mac の `pbcopy`・`pbpaste` と `simctl pbsync` は使っていない。終わりに確かめると、3 台（使った 17 Pro と、使っていない iPhone 16・iPad）とも停止していた。`dist/` と pbxproj は変わっていない。実機と `xcrun devicectl` は使っていない。**流した後に変えたのはこの記録だけ。**
 
 ```
-DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer scripts/test_ios.sh --udid <17 Pro> --capi
-DEVELOPER_DIR=… scripts/test_ios.sh --udid <17 Pro> --capi-ui
-DEVELOPER_DIR=… scripts/test_ios.sh --udid 11111111-2222-3333-4444-555555555555 --capi
-DEVELOPER_DIR=… scripts/test_ios.sh --udid 11111111-2222-3333-4444-555555555555 --enumerate-udid <17 Pro> --dry-run --device-allow systemui
+DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer scripts/ios/test_ios.sh --udid <17 Pro> --capi
+DEVELOPER_DIR=… scripts/ios/test_ios.sh --udid <17 Pro> --capi-ui
+DEVELOPER_DIR=… scripts/ios/test_ios.sh --udid 11111111-2222-3333-4444-555555555555 --capi
+DEVELOPER_DIR=… scripts/ios/test_ios.sh --udid 11111111-2222-3333-4444-555555555555 --enumerate-udid <17 Pro> --dry-run --device-allow systemui
 NTK_IOS_DIST=<--capi の実行のフォルダー>/capi-dist NTK_REQUIRE_DIST_FIXTURE=1 /usr/bin/python3 -m unittest discover -s scripts/tests
 ```
 
@@ -2659,7 +2659,7 @@ NTK_IOS_DIST=<--capi の実行のフォルダー>/capi-dist NTK_REQUIRE_DIST_FIX
 5. 15.1 の 8（26.3 の smoke を `--capi` に入れない）
 6. **第 2 部 15.2 の iPhone 17 / 26.2 を iPhone 17 Pro / 26.2 で代えること**（推奨案。段階 2 は一貫して 17 Pro / 26.2 で流してきた。新しいシミュレーターは使わない）
 7. **x86_64 で落ちる `testAMismatchIsLoggedOnceAndStopsNothing` の扱い**（15.9。ライブラリはその行を出しているが、x86_64 では `OSLogStore` が 0 件を返す。推奨: x86_64 ではこのテストの `OSLogStore` の読み取りを確かめから外すか、テストの側で読み方を変える。`ios/` の変更なので次の回）
-8. **`agent-rules/device-testing.md` に `--capi` を書き足すか**（15.9 の C-g。規則のファイルの変更なので持ち主の判断。候補の文: 「`scripts/test_ios.sh --capi` もシミュレーターだけで、実機の UDID を拒む。実機の `IosLibraryCApiTests` の ASan と smoke は区切りでだけ、この文書の許可を得て流す」）
+8. **`agent-rules/device-testing.md` に `--capi` を書き足すか**（15.9 の C-g。規則のファイルの変更なので持ち主の判断。候補の文: 「`scripts/ios/test_ios.sh --capi` もシミュレーターだけで、実機の UDID を拒む。実機の `IosLibraryCApiTests` の ASan と smoke は区切りでだけ、この文書の許可を得て流す」）
 9. 検出の 5 秒の 2 件を直さずに残すこと（15.9）
 10. `--capi-ui` の旗の拒否を、値ではなく旗が渡されたかで見る形に変えたこと（今までの動きの変更。15.9）
 
@@ -2675,7 +2675,7 @@ NTK_IOS_DIST=<--capi の実行のフォルダー>/capi-dist NTK_REQUIRE_DIST_FIX
 |---|---|---|
 | Codex B（報告の形が狭い） | `AddressSanitizer:DEADLYSIGNAL`、`…Sanitizer: CHECK failed:`、`FATAL: …Sanitizer`、`ThreadSanitizer: reported N warnings`（N ≥ 1。`0` と `01` は拾わない）を足した（4 種のサニタイザーの名前で）。自己テストに 8 つの形と、拾わない行を足した。変異 M6a・M6b（15.10） | 直した |
 | Codex B（`capped` で子が残る） | 新しい 2 段（配布物のビルドと smoke）を `capped_group` に替えた: 子を自分のプロセスグループにし、時間切れでグループごと KILL、子を回収して 142、stdin は `/dev/null`（`run_ios_capi_smoke.sh` の perl と同じ形）。既存の `capped` の使い方は変えていない。自己テスト `TimeLimit` 4 件（子と孫が残らない、自分の終了の状態、stdin、上限の値の検査、2 段がこれを使う）。**最初の形の自己テストは子の `sleep` が出力のパイプを持ったままで、`subprocess.run` が 30 秒待ってから生死を見ていたため、直接の子だけを KILL する変異（M7）を落とせなかった**。子の出力を `/dev/null` に向け、`capped_group` が戻った直後に bash の中で生死を記録する形に直し、M7 が落ちることを確かめた | 直した |
-| Codex B（値で拒んでいた） | 引数を読むときに `--udid`・`--capi`・`--capi-ui`・`-h` のほかの旗が渡されたことを `OTHER_OPTIONS` に記録し、`--capi` と `--capi-ui` は値によらず拒む（どの旗かを文に出す）。**`--capi-ui` の今までの動きの変更**: `--feature ""`、`--enumerate-udid ""` が通り、`--approved ""`・`--devicectl-id ""` は後ろの検査も値で見るので通っていた（`--device-allow ""` は後ろで拒まれていた）。今は引数の検査で止まり、`simctl` も呼ばない。自己テスト 10 通り（2 つの旗 × 空の値の 5 つ）。変異 M8。`scripts/tests/ios_ui_runner_mutations.py` の「capi-ui: other options accepted」の行を新しい条件に合わせた | 直した |
+| Codex B（値で拒んでいた） | 引数を読むときに `--udid`・`--capi`・`--capi-ui`・`-h` のほかの旗が渡されたことを `OTHER_OPTIONS` に記録し、`--capi` と `--capi-ui` は値によらず拒む（どの旗かを文に出す）。**`--capi-ui` の今までの動きの変更**: `--feature ""`、`--enumerate-udid ""` が通り、`--approved ""`・`--devicectl-id ""` は後ろの検査も値で見るので通っていた（`--device-allow ""` は後ろで拒まれていた）。今は引数の検査で止まり、`simctl` も呼ばない。自己テスト 10 通り（2 つの旗 × 空の値の 5 つ）。変異 M8。`scripts/ios/tests/ios_ui_runner_mutations.py` の「capi-ui: other options accepted」の行を新しい条件に合わせた | 直した |
 | Claude B-1（送られた項目を受けていない） | 15.3 の表に受け方を書いた。`--capi` を iPad Pro 11-inch (M4) / 18.3 で、x86_64 の `IosLibraryCApiTests` を iPhone 16 / 18.3 で流した（17 Pro / 26.2 には x86_64 の実行先が無い）。iPhone 17 / 26.2 は 17 Pro で代えた（15.7 の 6） | 直した |
 | 〃 x86_64 で落ちた 1 件 | `EntryFoundationTests/testAMismatchIsLoggedOnceAndStopsNothing` が 473/474 の 1 件（期待 1 に 0、`[]`）。**単独で 2 回流しても落ちた**。ホストの標準エラーには `[VersionCheck] IosLibrary is 1.3.0 and IosLibraryCApi is 2.0.0: …` の行が出ているので、ライブラリは行を出している。テストが読む `OSLogStore(scope: .currentProcessIdentifier)` が x86_64（Rosetta）では 0 件を返すと読んだ（arm64 の 18.3 の iPad では同じテストが通る）。**ライブラリの欠陥ではなく、テストの読み方の環境の限り**。`ios/` を変えない回なので直していない | 持ち主の判断待ち（15.7 の 7） |
 | 〃 検出の 5 秒の 2 件 | `testDetectingValuesTheUserAllows` と `…Denies` は、要求から 5 秒（ライブラリの既定 `ClipboardTimeouts.detection`。C から `init(timeouts:)` を使えない）の中で貼り付けのダイアログに答える必要があり、`answerPaste` はダイアログを最大 10 秒待つ。15.4 の `--capi-ui` ではどちらも全体で約 7 秒（アプリの起動を含む）で通り、今までの回で落ちたことは無い。直すには、テストが期限を決める口か、ライブラリの既定を変える必要があり、どちらも TB-12 の外（`ios/` を変えない）。落ちたときは完了の値が `TIMED_OUT` の番号で出るので原因は読める | 直さない（15.7 の 9） |
@@ -2817,7 +2817,7 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 | # | 項目 | 決定 |
 |---|---|---|
-| 1 | CB3・CB4（貼り付けのコントロール。実機で合成のタップを受け付けない見込み） | `scripts/ios_ui_runner.py` の `SIMULATOR_ONLY_TESTS` に移し、実機は人の確認の手順に回す。**信頼するファイルの変更を、この 2 件を足す範囲で許可された** |
+| 1 | CB3・CB4（貼り付けのコントロール。実機で合成のタップを受け付けない見込み） | `scripts/ios/ios_ui_runner.py` の `SIMULATOR_ONLY_TESTS` に移し、実機は人の確認の手順に回す。**信頼するファイルの変更を、この 2 件を足す範囲で許可された** |
 | 2 | CB1（実機で貼り付けの許可のダイアログが出なかった） | クリップボードの回で 1 回だけ流し直す。また出なければ原因不明として記録する |
 | 3 | G2-2（実機で貼り付けを拒んだときの振る舞い） | クリップボードの回で測る。「ペーストを許可しない」を自動で押せなければ利用者が押す |
 | 4 | 実機の C ABI の ASan と smoke | `--approved` を必須にした実機の経路を、実機なしで作る（回 0）。その後、4 項目を示して許可を得る |
@@ -2835,7 +2835,7 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 **2 回目**: 新しい `--dry-run`（19:01〜19:02、同じ 72 件）で許可の ID `9af47baa6aaff59058611931787926ee` を得て、利用者に 4 項目（パスコードの表示が出たら入力してもらうことを足した）を示し、許可を得た。19:0x に流し始めた。
 
-**2 回目の結果（19:03〜20:09、1 時間 6 分）**: 72 件すべて成功（Navigation 2、IdentifierInventory 3、Dialog 13、Notification 25、NotificationEvent 12、NotificationColdStart 7、Share 10）。基準との比べ合わせは `changed=0, added=0, removed=0`。基準のファイル（`scripts/test_ios.baseline.iPhone_XS-18.7.2.json`）は書き直されたが中身は同じ（git の差分 0）。Xcode 26.3、iOS 18.7.2。実機の `.xcresult` はランナーが消し、残ったのはシミュレーターの列挙の結果だけ。端末に残るもの（ランナーの表示）: カテゴリー `sample-category`、キーボードが覚えたかもしれない語。段階 2 の C ABI の変更（TB-3〜TB-12）の後も、サンプルの実機の振る舞いは 11-03 と同じだった。
+**2 回目の結果（19:03〜20:09、1 時間 6 分）**: 72 件すべて成功（Navigation 2、IdentifierInventory 3、Dialog 13、Notification 25、NotificationEvent 12、NotificationColdStart 7、Share 10）。基準との比べ合わせは `changed=0, added=0, removed=0`。基準のファイル（`scripts/ios/baselines/test_ios.baseline.iPhone_XS-18.7.2.json`）は書き直されたが中身は同じ（git の差分 0）。Xcode 26.3、iOS 18.7.2。実機の `.xcresult` はランナーが消し、残ったのはシミュレーターの列挙の結果だけ。端末に残るもの（ランナーの表示）: カテゴリー `sample-category`、キーボードが覚えたかもしれない語。段階 2 の C ABI の変更（TB-3〜TB-12）の後も、サンプルの実機の振る舞いは 11-03 と同じだった。
 
 ### 17.3 回 0: 実機を使わない準備（持ち主の決定 1・4・6）
 
@@ -2845,7 +2845,7 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 | # | 決定 | 理由 |
 |---|---|---|
-| 1 | CB3・CB4 を `scripts/ios_ui_runner.py` の `SIMULATOR_ONLY_TESTS` に足した（2 行だけ。各行の終わりに理由の短い注）。実機は人の確認 **HC11（テキスト）・HC12（画像だけ）** にし、手順書を `ios/IosLibraryExample/ComputerUse/HC-11-paste-control-text.md`・`HC-12-paste-control-image-only.md` に置いた（UI テストの設計書 4 章の置き場所。iOS の手順書はこれが最初）。HC10 は使われなかった番号なので飛ばした（設計書 3.3 の 1b C6 の段落） | 持ち主の決定 1。番号は設計書 4 章の表に続けた |
+| 1 | CB3・CB4 を `scripts/ios/ios_ui_runner.py` の `SIMULATOR_ONLY_TESTS` に足した（2 行だけ。各行の終わりに理由の短い注）。実機は人の確認 **HC11（テキスト）・HC12（画像だけ）** にし、手順書を `ios/IosLibraryExample/ComputerUse/HC-11-paste-control-text.md`・`HC-12-paste-control-image-only.md` に置いた（UI テストの設計書 4 章の置き場所。iOS の手順書はこれが最初）。HC10 は使われなかった番号なので飛ばした（設計書 3.3 の 1b C6 の段落） | 持ち主の決定 1。番号は設計書 4 章の表に続けた |
 | 2 | 実機の C ABI は**新しい旗 `--capi-device`**（`--capi` を実機の UDID でも受ける形にはしない）。`--udid <実機>` と、`--dry-run` だけ、または `--approved <file>` と `--devicectl-id <id>` の組だけを受け、ほかの旗は値によらず何も始める前に exit 2。シミュレーターの UDID は exit 2。Xcode 26.6（`DEVELOPER_DIR`） | `--capi` の約束（シミュレーターだけ、ほかの旗を値によらず拒む、`simctl` も呼ばずに止まる。15.9・15.11）と、その自己テストと 15.7 の 8 の規則の候補の文をそのまま保てる。実機の実行が旗の名前ではっきり分かれる |
 | 3 | 守りは**サンプルの実機の経路と同じ仕組み**: `--dry-run` は許可の一覧（`approval.json`。流すもの、実機に届くかどうか、触れないもの、入れて残るアプリ、消さないこと、署名、結果の扱い、HEAD、Xcode、ライブラリの版、ランナーのファイル 5 本のハッシュ）と ID を書いて止まる。`--approved` は今の実行が書く一覧とちょうど同じか（ID と時刻を除く全部の項目）、ランナーの 5 本（`test_ios.sh`、`ios_capi_runner.py`、`ios_ui_runner.py`、`run_ios_capi_smoke.sh`、`build_ios_library_xcframework.sh`）がコミットどおりで一覧のハッシュと同じか、HEAD が同じで `ios/` に未コミットの変更が無いかを照らし、**サンプルと同じ台帳**（`~/Library/Application Support/native-toolkit/test_ios-approvals.log`）に ID を書いて使い切る（同じ ID は 2 回目に拒む）。その後に後片付けの trap を張り、実機に届く・署名する各段の前に `device-gate`（承認した計画の digest、台帳の ID、ランナー、木）を照らし直す。拒まれたら止まる | 規則（`device-testing.md`）の「`--dry-run` で一覧、`--approved` で照らす、ID は 1 回」と同じ形。台帳と ID の作りは `ios_ui_runner.py` の関数をそのまま使った（このファイルは変えていない） |
 | 4 | 流れ: (1) `IosLibraryCApiTests` を ASan で実機に（`xcodebuild test -scheme IosLibraryCApi -destination platform=iOS,id=<UDID> -allowProvisioningUpdates -collect-test-diagnostics never -parallel-testing-enabled NO -only-testing:IosLibraryCApiTests -enableAddressSanitizer YES`）→ (2) 配布物を署名なしで実行のフォルダーに組む → (3) smoke を配布物だけから実機向けに署名して組む → (4) `xcrun devicectl device install app` → (5) `xcrun devicectl device process launch --console --terminate-existing com.jonghyunkim.nativetoolkit.IosLibraryCApiSmoke`。TSan は流さない（第 1 部 6.1 のとおり端末では試さない） | P1-20 と第 2 部 15.2 の「実機の区切りの ASan と smoke」。`--console` は「アプリの標準の出力を devicectl につなぎ、終わるまで待つ」（CoreDevice の devicectl の文字列で確かめた。devicectl は呼んでいない）。smoke は 60 秒の見張りで自分で終わる |
@@ -2858,12 +2858,12 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 | 区分 | ファイル | 中身 |
 |---|---|---|
-| ランナー（信頼するファイル） | `scripts/ios_ui_runner.py` | `SIMULATOR_ONLY_TESTS` に CB3・CB4 の 2 行だけ（持ち主が許した範囲）。ほかの行は変えていない（`git diff` で +2 行） |
-| ランナー | `scripts/test_ios.sh` | `--capi-device`（使い方、引数の検査、実機の経路）。既存の経路（サンプル、`--capi`、`--capi-ui`）の動きは変えていない。`--capi-device` のときだけ、列挙のシミュレーターを求める検査と `enumeration-destination` を飛ばす |
-| 判定 | `scripts/ios_capi_runner.py` | `device-plan`、`device-approve`、`device-gate`、`device-team`、`device-unit-record`、`device-step-record`、`device-summary`。`check-xcode --device`。`unit_record` と `runtime_problems` に実機の形を足した（シミュレーターの動きは同じ） |
-| smoke | `scripts/run_ios_capi_smoke.sh` | `--signed-device-build` |
-| 自己テスト | `scripts/tests/test_ios_ui_runner.py` | 集合の一致に CB3・CB4。`clipboard` と `systemui` を許しても CB3・CB4 が除かれ、CB1・CB2・CB5・CB6 は選ばれ、実機の名指しに CB3・CB4 が無いこと。`ShellGuards` の 2 件（実機に届く呼び出しは守りの関数だけ、`--dry-run` の `exit 0` → 承認 → 消費 → trap → 実機の順）を、サンプルと `--capi-device` の 2 つの経路の両方に効く形に広げ（守りの関数がまず関門を呼ぶことも照らす）、`--capi-device` の 3 つの関数が承認と trap の前に拒むことを source して確かめる 1 件を足した。全体の 1 回目でこの 2 件が新しい経路に反応したので、`--capi-device` の守りの関数を `device_xcodebuild` と同じく source の境より前に移した |
-| 自己テスト | `scripts/tests/test_ios_capi_runner.py` | `CApiDeviceEndToEnd`（偽物の xcodebuild・xcrun・devicectl と、写しの中だけの架空のチーム）、`DeviceDecisions`、`SignedSmokeBuild`。`TimeLimit` の 1 件を「2 つの経路の両方が `capped_group 3600` で呼ぶ」形に直した |
+| ランナー（信頼するファイル） | `scripts/ios/ios_ui_runner.py` | `SIMULATOR_ONLY_TESTS` に CB3・CB4 の 2 行だけ（持ち主が許した範囲）。ほかの行は変えていない（`git diff` で +2 行） |
+| ランナー | `scripts/ios/test_ios.sh` | `--capi-device`（使い方、引数の検査、実機の経路）。既存の経路（サンプル、`--capi`、`--capi-ui`）の動きは変えていない。`--capi-device` のときだけ、列挙のシミュレーターを求める検査と `enumeration-destination` を飛ばす |
+| 判定 | `scripts/ios/ios_capi_runner.py` | `device-plan`、`device-approve`、`device-gate`、`device-team`、`device-unit-record`、`device-step-record`、`device-summary`。`check-xcode --device`。`unit_record` と `runtime_problems` に実機の形を足した（シミュレーターの動きは同じ） |
+| smoke | `scripts/ios/run_ios_capi_smoke.sh` | `--signed-device-build` |
+| 自己テスト | `scripts/ios/tests/test_ios_ui_runner.py` | 集合の一致に CB3・CB4。`clipboard` と `systemui` を許しても CB3・CB4 が除かれ、CB1・CB2・CB5・CB6 は選ばれ、実機の名指しに CB3・CB4 が無いこと。`ShellGuards` の 2 件（実機に届く呼び出しは守りの関数だけ、`--dry-run` の `exit 0` → 承認 → 消費 → trap → 実機の順）を、サンプルと `--capi-device` の 2 つの経路の両方に効く形に広げ（守りの関数がまず関門を呼ぶことも照らす）、`--capi-device` の 3 つの関数が承認と trap の前に拒むことを source して確かめる 1 件を足した。全体の 1 回目でこの 2 件が新しい経路に反応したので、`--capi-device` の守りの関数を `device_xcodebuild` と同じく source の境より前に移した |
+| 自己テスト | `scripts/ios/tests/test_ios_capi_runner.py` | `CApiDeviceEndToEnd`（偽物の xcodebuild・xcrun・devicectl と、写しの中だけの架空のチーム）、`DeviceDecisions`、`SignedSmokeBuild`。`TimeLimit` の 1 件を「2 つの経路の両方が `capped_group 3600` で呼ぶ」形に直した |
 | 文書 | `scripts/README.md` | `--capi-device` と `--signed-device-build` |
 | 人の確認 | `ios/IosLibraryExample/ComputerUse/HC-11-paste-control-text.md`、`HC-12-paste-control-image-only.md`（新規） | 決定 1 |
 | 設計書 | UI テストの設計書（改訂の行、3.5 の CB3・CB4 の行、4 章の HC11・HC12、6.3 の 3 の一覧） | 決定 1 |
@@ -2973,11 +2973,11 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 21 行の後に新しい段落:
 
-> C ABI の単体テストと smoke の実機の経路は `scripts/test_ios.sh --udid <実機> --capi-device` だけにする。`--capi` はシミュレーターだけで、実機の UDID を拒む。`--capi-device` も `--dry-run` で許可の一覧（ASan つきの `IosLibraryCApiTests`、署名して入れる smoke、端末に残る 2 つのアプリ、触れないもの）を書き、`--approved` と `--devicectl-id` でそれを照らしてから実機に触れる。許可の ID はサンプルの経路と同じ台帳で 1 回使うと使えなくなる。入れたテストのホスト（`com.jonghyunkim.nativetoolkit.IosLibraryCApiTestHost`）と smoke（`com.jonghyunkim.nativetoolkit.IosLibraryCApiSmoke`）は消さずに残る。消すのは「1 回ごとに聞く操作」のアプリの削除として、別に許可を得る。
+> C ABI の単体テストと smoke の実機の経路は `scripts/ios/test_ios.sh --udid <実機> --capi-device` だけにする。`--capi` はシミュレーターだけで、実機の UDID を拒む。`--capi-device` も `--dry-run` で許可の一覧（ASan つきの `IosLibraryCApiTests`、署名して入れる smoke、端末に残る 2 つのアプリ、触れないもの）を書き、`--approved` と `--devicectl-id` でそれを照らしてから実機に触れる。許可の ID はサンプルの経路と同じ台帳で 1 回使うと使えなくなる。入れたテストのホスト（`com.jonghyunkim.nativetoolkit.IosLibraryCApiTestHost`）と smoke（`com.jonghyunkim.nativetoolkit.IosLibraryCApiSmoke`）は消さずに残る。消すのは「1 回ごとに聞く操作」のアプリの削除として、別に許可を得る。
 
 #### 回 3（実機の C ABI）の 4 項目の下書き
 
-1. **流すものと区分**: `DEVELOPER_DIR=<Xcode 26.6> scripts/test_ios.sh --udid <実機の UDID> --enumerate-udid <iPhone 17 Pro / 26.2> --capi-device --dry-run` の一覧と許可の ID（`--dry-run` はシミュレーターで `IosLibraryCApiTests` を組んで列挙し、期待するテストの集合（今は 474 件）を一覧に入れる。実機には触れない）。6 段: `device-identity`（実機。読むだけの `devicectl device info details` で、`--devicectl-id` の端末が `--udid` の端末か確かめる。違えば何もせず止まる）→ `device-unit-asan`（実機。期待する 474 件がちょうど 1 回ずつ流れて通ること）→ `device-dist-build`（Mac だけ。署名なし）→ `device-smoke-build`（Mac だけ。署名する）→ `device-smoke-install`（実機）→ `device-smoke-run`（実機）。サンプルの UI テストは流さない。**流す前に回 0 の変更がコミットされていること**（ランナーの 5 本と `ios/` が未コミットだと、`--approved` が拒む。`--dry-run` も大文字で知らせる）
+1. **流すものと区分**: `DEVELOPER_DIR=<Xcode 26.6> scripts/ios/test_ios.sh --udid <実機の UDID> --enumerate-udid <iPhone 17 Pro / 26.2> --capi-device --dry-run` の一覧と許可の ID（`--dry-run` はシミュレーターで `IosLibraryCApiTests` を組んで列挙し、期待するテストの集合（今は 474 件）を一覧に入れる。実機には触れない）。6 段: `device-identity`（実機。読むだけの `devicectl device info details` で、`--devicectl-id` の端末が `--udid` の端末か確かめる。違えば何もせず止まる）→ `device-unit-asan`（実機。期待する 474 件がちょうど 1 回ずつ流れて通ること）→ `device-dist-build`（Mac だけ。署名なし）→ `device-smoke-build`（Mac だけ。署名する）→ `device-smoke-install`（実機）→ `device-smoke-run`（実機）。サンプルの UI テストは流さない。**流す前に回 0 の変更がコミットされていること**（ランナーの 5 本と `ios/` が未コミットだと、`--approved` が拒む。`--dry-run` も大文字で知らせる）
 2. **端末に起きること**:
    - 入れるアプリ: テストのホスト `com.jonghyunkim.nativetoolkit.IosLibraryCApiTestHost`（窓を持たない。xcodebuild が入れて、その中で単体テストを流す）と smoke `com.jonghyunkim.nativetoolkit.IosLibraryCApiSmoke`
    - 署名: どちらも利用者の開発用の証明書で Automatic に署名する（`-allowProvisioningUpdates`）。2 つの bundle id が開発者のアカウントに登録され、開発用のプロファイルが作られうる（サンプルの実機のビルドと同じ仕組み）
@@ -3094,18 +3094,18 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 ### 17.11 CB1 を実機で流さない（2026-11-14、持ち主の決定）
 
-- メインのセッションが 3 案を示し（A: `SIMULATOR_ONLY_TESTS` に移して人の確認 HC13 に回す、B: 実機で原因を調べる、C: 今のまま残す）、利用者が A（推奨）を選んだ。**信頼するファイル `scripts/ios_ui_runner.py` の変更を、CB1 の 1 行を足す範囲で許可された**
+- メインのセッションが 3 案を示し（A: `SIMULATOR_ONLY_TESTS` に移して人の確認 HC13 に回す、B: 実機で原因を調べる、C: 今のまま残す）、利用者が A（推奨）を選んだ。**信頼するファイル `scripts/ios/ios_ui_runner.py` の変更を、CB1 の 1 行を足す範囲で許可された**
 - 理由: CB1 は実機で貼り付けの許可のダイアログが 2 回とも出なかった（11-03 は段階 1b の作業の記録 24.1、11-07 は 17.6）。同じ回の CB2 では出ている。実機の画面の階層は読まない決まりで、ログから原因を絞れない。「許可したら読める」ライブラリの振る舞いは 1b の MS-08 で実機で手で確かめてあり、HC13 はほかのアプリでコピーした内容を読むという実際の使い方をそのまま見る
 - 変えたもの:
 
 | ファイル | 変更 |
 |---|---|
-| `scripts/ios_ui_runner.py` | `SIMULATOR_ONLY_TESTS` に `ClipboardPasteUITests/testCB1_allowPasteLoadsText` の 1 行（12 件になった） |
-| `scripts/tests/test_ios_ui_runner.py` | 集合の一致に CB1。`clipboard` と `systemui` を許しても CB1・CB3・CB4 が除かれ、CB2・CB5・CB6 は選ばれ、実機の名指しに CB1・CB3・CB4 が無いこと |
+| `scripts/ios/ios_ui_runner.py` | `SIMULATOR_ONLY_TESTS` に `ClipboardPasteUITests/testCB1_allowPasteLoadsText` の 1 行（12 件になった） |
+| `scripts/ios/tests/test_ios_ui_runner.py` | 集合の一致に CB1。`clipboard` と `systemui` を許しても CB1・CB3・CB4 が除かれ、CB2・CB5・CB6 は選ばれ、実機の名指しに CB1・CB3・CB4 が無いこと |
 | `designs/2026-10-18-ios-c-abi-ui-test-design.md` | 改訂の行、3.5 の CB1 の環境、4 章に HC13、6.3 の 3 の件数（11 → 12） |
 | `ios/IosLibraryExample/ComputerUse/HC-13-allow-paste-load-text.md` | 新しい手順書 |
 
-- 確かめ: `scripts/tests/test_ios_ui_runner.py` の 213 件が Python 3.12.8 と 3.9.6 の両方で通った
+- 確かめ: `scripts/ios/tests/test_ios_ui_runner.py` の 213 件が Python 3.12.8 と 3.9.6 の両方で通った
 - 次にクリップボードを許す実機の回を流すと、回 2a の形（`--feature Clipboard --device-allow clipboard,systemui`）は 31 件になる（CB1 が `simulator only` で除かれる）
 - HC13 は次の実機の区切りで利用者が行う（今回の区切りでは行っていない）
 - レビュー（2 者、並べて）: Codex は HC13 のダイアログの名前の確かめ（コピー元のアプリの名前も出る）を 1 件（B）。Claude のサブエージェントは HC13 の読み込みの時間切れ 15 秒（B）、README に HC13 の残りが無い（B）、設計書 8 章の 2 行の CB1（C）、17.11 の出典（C）の 4 件。どれも確かめて正しかったので直した。Codex の 1 回目は頼む文の書き方の誤りで動かず、頼み直した
@@ -3120,7 +3120,7 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 | 項目 | 変えたもの | 確かめ |
 |---|---|---|
-| 15.7 の 4（`--capi-ui` も Simulator.app を確かめる） | `scripts/test_ios.sh`: `capi_require_no_simulator_app` を `--capi` の中から外へ出し、`--capi-ui` の最初と、毎回の再起動（`capi_restart_simulator`）の前に呼ぶ。使い方の説明に「Simulator.app closed」。`scripts/tests/test_ios_ui_runner.py`: 偽の `pgrep` と 2 件（開いていれば組み立ての前に止まる、再起動の前に毎回確かめる）。`scripts/tests/ios_ui_runner_mutations.py`: 2 件 | `CApiUiEndToEnd` の 22 件が通った。変異の 2 件はどちらも捕まり、変異なしは残った |
+| 15.7 の 4（`--capi-ui` も Simulator.app を確かめる） | `scripts/ios/test_ios.sh`: `capi_require_no_simulator_app` を `--capi` の中から外へ出し、`--capi-ui` の最初と、毎回の再起動（`capi_restart_simulator`）の前に呼ぶ。使い方の説明に「Simulator.app closed」。`scripts/ios/tests/test_ios_ui_runner.py`: 偽の `pgrep` と 2 件（開いていれば組み立ての前に止まる、再起動の前に毎回確かめる）。`scripts/ios/tests/ios_ui_runner_mutations.py`: 2 件 | `CApiUiEndToEnd` の 22 件が通った。変異の 2 件はどちらも捕まり、変異なしは残った |
 | 15.7 の 7（x86_64 の `testAMismatchIsLoggedOnceAndStopsNothing`） | `ios/IosLibraryCApiTests/EntryFoundationTests.swift`: x86_64 では `OSLogStore` の読み取りを `#if arch(x86_64)` で外す（呼び出しが止まらないことの確かめは両方で残る）。ライブラリは変えていない | `EntryFoundationTests` の 8 件が、iPhone 17 Pro / 26.2（arm64）と iPhone 16 / 18.3（x86_64）の両方で通った（Xcode 26.6） |
 | 15.7 の 8（`agent-rules/device-testing.md`） | `--capi` もシミュレーターだけで実機の UDID を拒むこと、実機の ASan と smoke は `--capi-device` で区切りのときだけ許可を得て流すこと、入れた 2 つのアプリは消さずに残り、消すときはそのたびに聞くこと、の 1 段落 | 文は利用者に差分で示した |
 | 16.5 の 1（申し送りのレビュー） | 下の表 | - |
@@ -3178,7 +3178,7 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 **`dist/1.14.0`**（利用者の許可の後）:
 
-- iOS: `DEVELOPER_DIR=<Xcode 26.6> scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios`（リリースの組み立てなので `--keep-project-versions` を付けない）。`ios-native-toolkit-2.0.0.xcframework`、`ios-native-toolkit-capi-2.0.0.xcframework`、`include/NativeToolkitC/`。プロジェクトの版が書き換わった: `IosLibrary` の `MARKETING_VERSION` 1.3.0 → 2.0.0、ビルド番号 17 → 18、capi のビルド番号 1 → 2（D-19、14.7 の 1）
+- iOS: `DEVELOPER_DIR=<Xcode 26.6> scripts/ios/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios`（リリースの組み立てなので `--keep-project-versions` を付けない）。`ios-native-toolkit-2.0.0.xcframework`、`ios-native-toolkit-capi-2.0.0.xcframework`、`include/NativeToolkitC/`。プロジェクトの版が書き換わった: `IosLibrary` の `MARKETING_VERSION` 1.3.0 → 2.0.0、ビルド番号 17 → 18、capi のビルド番号 1 → 2（D-19、14.7 の 1）
 - Android・macOS・Windows: `dist/1.13.0` から `ditto` で写した（`diff -rq` で同じ）。写す前に、1.13.0 の成果物が今のソースと合うことを確かめた（Windows はソースのハッシュが一致、Android は FAIL 0）
 - 確かめ: `check_ios_dist.py 1.14.0` は全項目 OK（FAIL・SKIP 0）。`check_windows_dist.py 1.14.0` は全項目 OK。`check_android_dist.py 1.14.0` はマニュアルの照合の 1 項目だけが FAIL（`manual/1.14.0/index*.md` がまだ無い。段階 4 とリリースで作る）。ほかは OK
 - 次: 利用者が手順書（`results/2026-11-14-ios-c-abi-distribution-signing-procedure.md`）で配布用の署名とプライバシーのレポートを行う。2c で `unity-native-plugin` が `dist/1.14.0` を使う
@@ -3235,7 +3235,7 @@ M6a・M6b は写しの本物の `test_ios.sh --capi`（17 Pro の最後の実行
 
 **`dist/1.14.0` の作り直し**（2026-11-21。持ち主の決定 1。版の名前は 1.14.0 と 2.0.0 のまま）:
 
-- iOS だけ: `DEVELOPER_DIR=<Xcode 26.6> scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios`（17.14 と同じ）。ビルド番号が上がった: `IosLibrary` 18 → 19、capi 2 → 3（`project.pbxproj` も同じコミット）。Android・macOS・Windows は変えていない
+- iOS だけ: `DEVELOPER_DIR=<Xcode 26.6> scripts/ios/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.14.0/ios`（17.14 と同じ）。ビルド番号が上がった: `IosLibrary` 18 → 19、capi 2 → 3（`project.pbxproj` も同じコミット）。Android・macOS・Windows は変えていない
 - 中身: 2 つの xcframework の両方のスライスに `PresentationRecords` が入った（`nm`）。`include/NativeToolkitC/Share.h` と capi の `Headers/` は、`ntk_share_result_fn` の説明だけが変わった
 - 確かめ: `check_ios_dist.py 1.14.0` は全項目 OK（FAIL・SKIP 0）。`check_c_abi_contract_ios.py --require-compile --require-complete --library` は両方のスライスで rc 0。`run_ios_capi_smoke.sh --dist dist/1.14.0/ios --device-build --udid <iPhone 17 Pro / 26.2>`（Xcode 26.6）は、シミュレーターの 16 段と、実機向けの組み立て（署名なし。入れていない）が通った
 - 確かめていないこと: 17.15 のアーカイブ（利用者の開発用の署名での `codesign` とプライバシーのレポート）は、作り直した dist では行っていない。署名の状態（`ios-arm64` は署名なし）とマニフェストは `check_ios_dist.py` で前と同じと確かめた

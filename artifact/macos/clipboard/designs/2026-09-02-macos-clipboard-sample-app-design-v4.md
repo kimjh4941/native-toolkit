@@ -11,7 +11,7 @@
 - 対応タスク: T-18（設計書 **§13**）
 - 前版: `artifact/macos/clipboard/designs/2026-09-02-macos-clipboard-sample-app-design-v3.md`
 - **`PLANNED_SYMBOLS_EXEMPT`**: 本書は未実装のコードを名指すため、機械照合の
-  「識別子の実在」検査を対象外とする（`scripts/check_design_consistency.py`）
+  「識別子の実在」検査を対象外とする（`scripts/common/check_design_consistency.py`）
 - レビュー: `.../2026-09-02-macos-clipboard-sample-app-design-review-v2.md`（v2 に対して）、
   `.../2026-09-02-macos-clipboard-sample-app-design-review.md`（v1 に対して）
 

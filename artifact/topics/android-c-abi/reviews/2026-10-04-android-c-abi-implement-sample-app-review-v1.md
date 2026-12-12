@@ -1,7 +1,7 @@
 # レビュー結果（段階 1b のサンプルの実装・1 回目）
 
 - 日付: 2026-10-04
-- レビュー対象: ブランチ `feature/NTKIT-17` の未コミットの差分（`android/AndroidLibraryExample/app/src/`、`scripts/test_android.sh`）
+- レビュー対象: ブランチ `feature/NTKIT-17` の未コミットの差分（`android/AndroidLibraryExample/app/src/`、`scripts/android/test_android.sh`）
 - 計画: `artifact/topics/android-c-abi/designs/2026-10-04-android-c-abi-sample-app-design-v3.md`
 - 実装結果: `artifact/topics/android-c-abi/results/2026-10-04-android-c-abi-implement-sample-app-result-v1.md`
 - レビュアー: Claude のサブエージェント（`general-purpose`。計画との一致・規則・試験の書き方）と Codex（`gpt-5.6-sol`、`medium`。寿命とスレッドの正しさ）の 2 本。観点が 2 つに分かれるので 2 本にした

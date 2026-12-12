@@ -206,7 +206,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibrary \
 
 - レビュー v2 対象時点（未コミット差分）: IosLibrary **8 → 9**、UnityIosPlugin **7 → 8**
 - 本 v3 の成果物再生成後の現在値: IosLibrary **9 → 10**、UnityIosPlugin **8 → 9**
-- 由来は v2 レポート 7.2 のとおり `scripts/build_ios_library_xcframework.sh` の自動インクリメント仕様（同スクリプト 184〜305 行）であり、手動編集ではない
+- 由来は v2 レポート 7.2 のとおり `scripts/ios/build_ios_library_xcframework.sh` の自動インクリメント仕様（同スクリプト 184〜305 行）であり、手動編集ではない
 
 ### 7.3 observer 世代 gate の直接再現（M-04 の残件）
 
@@ -218,7 +218,7 @@ xcodebuild -workspace ios/IosWorkspace.xcworkspace -scheme IosLibrary \
 
 ### 7.4 ビルドスクリプトの不具合（参考・未修正）
 
-`scripts/build_ios_library_xcframework.sh:292` は `--library-version` 省略時に `XCODE_EXTRA_SETTINGS[@]: unbound variable` で失敗する（空配列展開が `set -u` に抵触）。今回は `--library-version 1.2.0`（現行値と同一）を指定して回避した。Clipboard のスコープ外かつ共有ビルド基盤のため未修正。
+`scripts/ios/build_ios_library_xcframework.sh:292` は `--library-version` 省略時に `XCODE_EXTRA_SETTINGS[@]: unbound variable` で失敗する（空配列展開が `set -u` に抵触）。今回は `--library-version 1.2.0`（現行値と同一）を指定して回避した。Clipboard のスコープ外かつ共有ビルド基盤のため未修正。
 
 ### 7.5 その他の設計差分（v1 / v2 から継続）
 

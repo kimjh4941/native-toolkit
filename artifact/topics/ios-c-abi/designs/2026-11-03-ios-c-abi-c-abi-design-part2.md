@@ -50,7 +50,7 @@ ID は `P2-n`（第 2 部）。第 1 部の `P1-n` は変えない（第 1 部�
 | P2-22 | 0 で埋めた構造体の Dialog の文言（R-34、README 4 章） | **推奨: `NULL` はライブラリの既定の文言**（`"OK"`、`"Cancel"`、`"Delete"`、`"Username"`、`"Password"`、`"Login"`）。`title`、`message`、`placeholder` の `NULL` は「無い」（`nil`。空文字にしない）。真が既定の項目は名前を反転する（`confirm_disabled_when_empty`、`login_disabled_when_empty`。E-9）。「0 で埋める」は `struct_size` のほかの項目のこと | ブリッジは C の `NULL` を空文字のボタンにしていた（8.3 の DL-04） |
 | P2-23 | BOM の無い UTF-16 や UTF-8 のデータ（第 1 部 8 章、5.9） | **推奨: 文字列として読まない**。`ntk_clipboard_read_data_async` はバイト列のまま返し、解釈しない | 型の決めつけはライブラリの外の仕事。今のブリッジも Base64 のバイト列を返す |
 | P2-24 | 読み込みの時間切れの案内 | **決定済み（2026-11-03、利用者。1b の記録 24.4）**: 既定の 15 秒を変えない。`ntk_clipboard_load_item_async` のヘッダーに「時間切れに利用者が答える時間も入る」と書く（付録 A.2）。同期の読み出しのヘッダーに「答えるまで main が止まる」と書く。**同じことは `detect_values_async` の 5 秒にもある**（M3。答えないまま 5 秒で `TIMED_OUT`。ヘッダーに書く） | MS-08 の実機の結果、M3 |
-| P2-25 | 2a の照合の入力（AP-15） | **推奨: Android と同じ**: 8.1、8.2、10 章、11 章、付録 A。`scripts/check_c_abi_contract_ios.py` と `scripts/c_abi_error_numbers.json`（P1-7）を足す。ビルドの後は `nm -gU` で `_ntk_*` を照らす（第 1 部 5.5） | - |
+| P2-25 | 2a の照合の入力（AP-15） | **推奨: Android と同じ**: 8.1、8.2、10 章、11 章、付録 A。`scripts/ios/check_c_abi_contract_ios.py` と `scripts/common/c_abi_error_numbers.json`（P1-7）を足す。ビルドの後は `nm -gU` で `_ntk_*` を照らす（第 1 部 5.5） | - |
 | P2-26 | 落ちる trigger の守りの置き場所 | **推奨: 落ちる入力だけを `IosLibrary` で守る**。`NotificationTrigger` に `public var isValid: Bool` を足す。**偽になるのは、今プロセスが落ちる入力だけ**: `.timeInterval(t, repeats: r)` は `t > 0` で、`r` が真なら `t >= 60` も（M5。`NSInternalInconsistencyException`）、`.calendar` と `.location` は常に真。**M8 で負の値、59.9 と 60、NaN、無限大を測り、落ちるものだけが偽になることを確かめた**（NaN は偽、無限大は落ちずに pending に残るので真）。無限大は C の入力の形の規則で入口で拒み、Swift は変えない。Repository はこれを見て `NotificationError.invalidTrigger`（新しい case）を投げ、受け口は入口で同じ関数を呼び `INVALID_PARAMETER` を返す。**今成功している入力は変えない**（`.calendar` の項目なしは pending 0、`.location` の半径 0 と空の識別子は pending 1。M5）。これらは C の入力の形として受け口の入口で拒む（6 章の基準）ので、Swift と C で結果が違う | 第 1 部 2 章「振る舞いは Swift の API が決める」、P1-2。落ちる入力を受け口にだけ置くと、Swift の利用者は落ちたままになる |
 | P2-27 | 権限の要求の選択肢 | **推奨: `ntk_notification_request_permission_async(options, ...)` で受ける**。`options` は `NTK_NOTIFICATION_AUTH_*` の組で、値は `UNAuthorizationOptions` の `rawValue`。0 は既定の `[.alert, .sound, .badge]`。知らないビットは `INVALID_PARAMETER`。**`PROVISIONAL` は 2.0.0 では出さない**: M7 で、OS は `provisional` の後に求めれば通常のダイアログを出すが、`.foreground` の口は `provisional` を許可済みとして求めないので、C からは上げられない。**`openSettingsFor`（OP-43）は `.providesAppNotificationSettings` を求めたアプリにだけ来る**（`IosNotificationManager` の DocC）。**`.foreground` の口は状態が決まった後は OS に求めない**（第 1 部 5.13.2 の表）ので、**既に決まっているアプリ（1.x から上げたアプリを含む）は、この関数では `PROVIDES_APP_SETTINGS` を足せない**。そのときはホストのネイティブのコードが `requestAuthorization` を呼ぶ（16 章） | 選択肢が無いと C だけのアプリでは OP-43 のイベントが決して来ず、P1-10 で足した機能が使えない |
 | P2-28 | `callback` の `NULL` | **推奨: 入口で `INVALID_PARAMETER`**（Windows と同じ）。結果が要らないなら空の関数を渡す。所有権ごと渡すハンドルを誰が解放するかの問題も無くなる。今のブリッジは Clipboard・Notification・Share で受けていたので、包みが空の受け手を渡す（8.3） | 状態機械とハンドルの解放を単純に保つ |
@@ -821,7 +821,7 @@ README 6 章の振る舞いの集合に ID を付け、C ABI の OP に対応さ
 
 欠番: 8、10、11、12、13、14、15、16。`CANCELED` は無い（P2-11）。
 
-### 11.5 番号の表（`scripts/c_abi_error_numbers.json`）
+### 11.5 番号の表（`scripts/common/c_abi_error_numbers.json`）
 
 2a で 11.1〜11.4 と Android のヘッダーから作る（P1-7）。形は次のとおりで、機能ごとに名前 → 番号の 1 つの表を持つ。
 
@@ -840,7 +840,7 @@ README 6 章の振る舞いの集合に ID を付け、C ABI の OP に対応さ
 
 ### 12.1 C ABI のテスト（`IosLibraryCApiTests`。XCTest から C の関数を呼ぶ。README 7 章）
 
-通常・ASan・TSan の 3 通りで流す（P1-20。`scripts/test_ios.sh --capi`。TB-12）。**`IosLibraryCApiTests` のホストは権限を一度も求めない専用のアプリで、TB-2b の UI テスト用のアプリと bundle を分ける**（同じにすると、12.2 が許可を押した後に `PERMISSION_DENIED` の行が落ちる）。
+通常・ASan・TSan の 3 通りで流す（P1-20。`scripts/ios/test_ios.sh --capi`。TB-12）。**`IosLibraryCApiTests` のホストは権限を一度も求めない専用のアプリで、TB-2b の UI テスト用のアプリと bundle を分ける**（同じにすると、12.2 が許可を押した後に `PERMISSION_DENIED` の行が落ちる）。
 
 | 観点 | 中身 |
 |---|---|
@@ -880,8 +880,8 @@ README 6 章の振る舞いの集合に ID を付け、C ABI の OP に対応さ
 
 ### 12.3 機械照合（2a）
 
-- `scripts/check_c_abi_contract_ios.py` を `scripts/c_abi_contract_common.py` の上に作る（Android の 0.3 の決定と同じ形）。入力: 付録 A、8.1、8.2、10 章、11 章、`ios/IosLibraryCApi/.../NativeToolkitC/*.h`
-- 照らすもの: 8.2 = ヘッダー = 付録 A の関数（合計 134）、宣言の一致、10 章のどの振る舞いにも OP がある、11 章の値 = ヘッダー、**`scripts/c_abi_error_numbers.json` = iOS と Android のヘッダー（P1-7）**、**`ClipboardError`・`ShareError`・`DialogError`・`NotificationError` の全 case が 11 章の表にある**（順は見ない。P2-9 の (7)）、10 章の区分の数、名前の規則、ASCII、3 つの OS の `Common.h` の一致（第 1 部 5.2。コメントを除く）
+- `scripts/ios/check_c_abi_contract_ios.py` を `scripts/common/c_abi_contract_common.py` の上に作る（Android の 0.3 の決定と同じ形）。入力: 付録 A、8.1、8.2、10 章、11 章、`ios/IosLibraryCApi/.../NativeToolkitC/*.h`
+- 照らすもの: 8.2 = ヘッダー = 付録 A の関数（合計 134）、宣言の一致、10 章のどの振る舞いにも OP がある、11 章の値 = ヘッダー、**`scripts/common/c_abi_error_numbers.json` = iOS と Android のヘッダー（P1-7）**、**`ClipboardError`・`ShareError`・`DialogError`・`NotificationError` の全 case が 11 章の表にある**（順は見ない。P2-9 の (7)）、10 章の区分の数、名前の規則、ASCII、3 つの OS の `Common.h` の一致（第 1 部 5.2。コメントを除く）
 - Swift の口の照合: 8.1 の「Swift の口」が swiftinterface にある（TB-0 で取り直した基準）
 - ヘッダーだけのコンパイル（C99、C11、C++、Objective-C。`-Wall -Wextra -Werror`。README 7 章）。構造体の `sizeof` の期待値はテストの中に置く
 - ビルドの後: 各スライスの `nm -gU` の `_ntk_*` = 8.2（AP-15、第 1 部 5.5）
@@ -892,9 +892,9 @@ README 6 章の振る舞いの集合に ID を付け、C ABI の OP に対応さ
 
 配布物の 2 つの xcframework だけで組む C / Objective-C のアプリが、Xcode 26.6 と 26.3 の両方で組め、`ntk_notification_install`・Clipboard の書き込みと読み取り・Dialog（完了まで）を通す（README 7 章、D-16）。
 
-**TB-11 の形**（推奨案で進めた。持ち主の確認待ち。作業記録 14 章）: `ios/IosLibraryCApiSmoke` を `scripts/run_ios_capi_smoke.sh` が新しい作業フォルダーに写し、2 つの xcframework だけを置いて組む（リポジトリのほかに届かない）。アプリが埋め込むのは 2 つの framework だけで、Swift の dylib を持たず、自分では `IosLibrary` の Swift のシンボルを import しない。Clipboard は**名前付きのペーストボード**で書いて読む（general に触れないので、実機の区切りでも私物のクリップボードを上書きしない）。Dialog は人の操作を置かず、**表示の 1.5 秒後に `ntk_dialog_cancel` で `CANCELED` の完了まで**通す。各要求の完了と `release` が main で 1 回ずつ来ることも数える。実機向けは署名なしで組むところまで（入れない）。
+**TB-11 の形**（推奨案で進めた。持ち主の確認待ち。作業記録 14 章）: `ios/IosLibraryCApiSmoke` を `scripts/ios/run_ios_capi_smoke.sh` が新しい作業フォルダーに写し、2 つの xcframework だけを置いて組む（リポジトリのほかに届かない）。アプリが埋め込むのは 2 つの framework だけで、Swift の dylib を持たず、自分では `IosLibrary` の Swift のシンボルを import しない。Clipboard は**名前付きのペーストボード**で書いて読む（general に触れないので、実機の区切りでも私物のクリップボードを上書きしない）。Dialog は人の操作を置かず、**表示の 1.5 秒後に `ntk_dialog_cancel` で `CANCELED` の完了まで**通す。各要求の完了と `release` が main で 1 回ずつ来ることも数える。実機向けは署名なしで組むところまで（入れない）。
 
-**実機の形**（2026-11-07、段階 2 の作業の記録 17 章の回 0。推奨案。持ち主の確認待ち）: `scripts/test_ios.sh --udid <実機> --capi-device` が、`run_ios_capi_smoke.sh --signed-device-build` で smoke を実機向けに署名して組み（Automatic、チームは `ios/IosLibraryCApi/IosLibraryCApi.xcodeproj` の値をコマンドラインで渡し、ファイルに書かない。`-allowProvisioningUpdates`）、`xcrun devicectl device install app` で入れ、`devicectl device process launch --console --terminate-existing` で起動して `SMOKE` の行を読む。判定はアプリ自身の `SMOKE` の行だけ（16 段の `SMOKE PASS` がそれぞれちょうど 1 回、`SMOKE FAIL` と `SMOKE RESULT FAIL` が無い、`SMOKE RESULT PASS failures=0` がちょうど 1 行）。署名つきの組み立ては、消費済みの許可の関門を通らなければスクリプト自身が止まる。smoke は実機に残る（消すのは毎回の許可が要る操作なので、許可の一覧に「残る」と書く）
+**実機の形**（2026-11-07、段階 2 の作業の記録 17 章の回 0。推奨案。持ち主の確認待ち）: `scripts/ios/test_ios.sh --udid <実機> --capi-device` が、`run_ios_capi_smoke.sh --signed-device-build` で smoke を実機向けに署名して組み（Automatic、チームは `ios/IosLibraryCApi/IosLibraryCApi.xcodeproj` の値をコマンドラインで渡し、ファイルに書かない。`-allowProvisioningUpdates`）、`xcrun devicectl device install app` で入れ、`devicectl device process launch --console --terminate-existing` で起動して `SMOKE` の行を読む。判定はアプリ自身の `SMOKE` の行だけ（16 段の `SMOKE PASS` がそれぞれちょうど 1 回、`SMOKE FAIL` と `SMOKE RESULT FAIL` が無い、`SMOKE RESULT PASS failures=0` がちょうど 1 行）。署名つきの組み立ては、消費済みの許可の関門を通らなければスクリプト自身が止まる。smoke は実機に残る（消すのは毎回の許可が要る操作なので、許可の一覧に「残る」と書く）
 
 ### 12.5 変異
 
@@ -919,7 +919,7 @@ README 6 章の振る舞いの集合に ID を付け、C ABI の OP に対応さ
 | TB-9 | Share（OP-46、結果） | 0.5日 | TB-2b | 12.1 の前面の行と 12.2。**iPad Pro 11-inch (M4) / 18.3 でも通す**（TB-5 と同じ） |
 | TB-10 | main を待たないことのテスト、競合の再現のテスト（第 1 部 6 章） | 1.0日 | TB-3〜TB-9 | すべての公開の関数。**`check_c_abi_contract_ios.py` の未実装の一覧（`NOT_IMPLEMENTED_YET`）が空で、第 1 部 5.5 の H = E がそのまま成り立つ**（TB-1 の照合は「E は H の部分集合、残りはこの一覧」。実装が増えるたびに一覧が減る）。**`--require-complete` を付けて通る**（一覧に名前を足す変更を止めるのはこの旗だけ）。**12.2 の「通知のイベント」の行の残り（`DISMISS` と `openSettingsFor` の UI テスト。TB-8 から送った。測り方は 12.2 の行。作業記録 11.9 の確認待ちだったものを推奨案で進めた。持ち主の確認待ち。作業記録 13 章）** |
 | TB-11 | dist、`check_ios_dist.py`、smoke（第 1 部 C-5） | 1.5日 | TB-3〜TB-10 | 12.4 と 15.2 の配布物の項目。3 つのスライスで `--library` が `--architectures` と `--require-complete` つきで通る。第 1 部 5.5 の残り（`-Swift.h`、`.swiftmodule`、C のソースの `ntk_`）。**capi の xcframework は Release だけを受ける**（今のビルドのスクリプトの `--configuration debug` を写さない。Debug には `.swiftmodule` と `_$s14IosLibraryCApi*` が入る。第 1 部 5.4）。**照らす所**: 配布物（`-Swift.h`・`.swiftmodule` を含む README 7.3）は `check_ios_dist.py`、C のソースの `ntk_` は `check_c_abi_contract_ios.py` の `csources`（ソースだけで照らせるため。推奨案で進めた。持ち主の確認待ち。作業記録 14 章） |
-| TB-12 | `test_ios.sh` に C ABI のテスト 3 通り、smoke、`--library` と `--require-compile`、`--require-complete` を付けた照合をつなぐ（第 1 部 C-6） | 0.5日 | TB-11 | 全件が通る（**`--capi` の 8 段が iPhone 17 Pro / 26.2 と iPad Pro 11-inch (M4) / 18.3 で通った。15.2 の iPhone 17 / 26.2 は 17 Pro で代えた**（推奨案。持ち主の確認待ち）。x86_64 の `IosLibraryCApiTests` は iPhone 16 / 18.3 で 473/474 で、`OSLogStore` を読む 1 件が x86_64 だけで落ちる（持ち主の判断待ち。作業記録 15.9）。実機は 2b の区切り）。**TB-12 の形**（推奨案で進めた。持ち主の確認待ち。作業記録 15 章）: 新しい旗 `--capi`（`--capi-ui` と同じく `--udid` のほかを取らず、シミュレーターだけ、Xcode 26.6。既定の流れと `--baseline` には入れない）。3 通りの `IosLibraryCApiTests`、実行のフォルダーの中に組む配布物（`dist/` には作らない）、`check_ios_dist.py`、2 つのスライスの照合、smoke（実機向けは署名なしで組むだけ）を順に流し、要約が決める。判定は `scripts/ios_capi_runner.py`（各回が全件通り skip 0、各 framework がその回のサニタイザーのランタイムだけを読み込む、xcodebuild のログと xcresult の action のログにサニタイザーの報告が無い、3 通りの件数が同じ）。実機は旗が拒む（実機の ASan と smoke は 12.2 の行のとおり区切りで許可を得て） |
+| TB-12 | `test_ios.sh` に C ABI のテスト 3 通り、smoke、`--library` と `--require-compile`、`--require-complete` を付けた照合をつなぐ（第 1 部 C-6） | 0.5日 | TB-11 | 全件が通る（**`--capi` の 8 段が iPhone 17 Pro / 26.2 と iPad Pro 11-inch (M4) / 18.3 で通った。15.2 の iPhone 17 / 26.2 は 17 Pro で代えた**（推奨案。持ち主の確認待ち）。x86_64 の `IosLibraryCApiTests` は iPhone 16 / 18.3 で 473/474 で、`OSLogStore` を読む 1 件が x86_64 だけで落ちる（持ち主の判断待ち。作業記録 15.9）。実機は 2b の区切り）。**TB-12 の形**（推奨案で進めた。持ち主の確認待ち。作業記録 15 章）: 新しい旗 `--capi`（`--capi-ui` と同じく `--udid` のほかを取らず、シミュレーターだけ、Xcode 26.6。既定の流れと `--baseline` には入れない）。3 通りの `IosLibraryCApiTests`、実行のフォルダーの中に組む配布物（`dist/` には作らない）、`check_ios_dist.py`、2 つのスライスの照合、smoke（実機向けは署名なしで組むだけ）を順に流し、要約が決める。判定は `scripts/ios/ios_capi_runner.py`（各回が全件通り skip 0、各 framework がその回のサニタイザーのランタイムだけを読み込む、xcodebuild のログと xcresult の action のログにサニタイザーの報告が無い、3 通りの件数が同じ）。実機は旗が拒む（実機の ASan と smoke は 12.2 の行のとおり区切りで許可を得て） |
 | TC-1 | `unity-native-plugin` に渡す対応表と移行の手引き（16 章） | 0.5日 | TB-12 | 8.3 と 16 章を渡した。**申し送り: `results/2026-11-07-ios-c-abi-stage2c-handoff.md`（2026-11-07 に書いた。レビュー待ち）**。EditMode の JSON のテストは `unity-native-plugin` の `1c246a3` で 126 件（iOS の EditMode は 212 件。数え方は申し送りの 6.1。作業記録 16 章） |
 
 合計見積: 17.5 日（TA 1.5、TB 15.5、TC 0.5）。マニュアルの iOS の C ABI の章は README の段階 4 で書く（AP-23）。
@@ -950,7 +950,7 @@ README 6 章の振る舞いの集合に ID を付け、C ABI の OP に対応さ
 
 - 12.1〜12.4 が通る（シミュレーターは iPhone 17 / 26.2 と iPad Pro 11-inch (M4) / 18.3、通常・ASan・TSan。P1-20）。**12.1 の前面の行は、この 2 つのシミュレーターで、サニタイザーなしで流す**。サニタイザーの網羅は `IosLibraryCApiTests` が受け持つ
 - 第 1 部 6 章のテストが通る
-- 実機（iPhone XS / 18.7.2）の区切りの ASan と smoke を、利用者の許可を得て流した（P1-20。経路は `scripts/test_ios.sh --capi-device`。作業の記録 17 章の回 0）
+- 実機（iPhone XS / 18.7.2）の区切りの ASan と smoke を、利用者の許可を得て流した（P1-20。経路は `scripts/ios/test_ios.sh --capi-device`。作業の記録 17 章の回 0）
 - README 7.3 の配布物の照合が通る（`check_ios_dist.py`）
 - 2a の機械照合が通り、照合の自己テストが壊すと落ちる
 - 足した検査は変異で落ちることを確かめた

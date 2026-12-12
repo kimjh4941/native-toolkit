@@ -9,8 +9,8 @@
 
 | 対象 | 内容 |
 |---|---|
-| NuGet | パッケージを 2 つに分けた。`NativeToolkit`（C++ API の静的ライブラリ）と `NativeToolkit.CApi`（C ABI の DLL）。雛形は `scripts/nuget/NativeToolkit/` と `scripts/nuget/NativeToolkitCApi/` |
-| ビルドスクリプト | `scripts/build_windows_library_dll.ps1` が 2 つのモジュールを作り、`-Package` で 2 つのパッケージを出す。リリース版（`-ReleaseVersion`）とライブラリ版（`-LibraryVersion`）を分けた |
+| NuGet | パッケージを 2 つに分けた。`NativeToolkit`（C++ API の静的ライブラリ）と `NativeToolkit.CApi`（C ABI の DLL）。雛形は `scripts/windows/nuget/NativeToolkit/` と `scripts/windows/nuget/NativeToolkitCApi/` |
+| ビルドスクリプト | `scripts/windows/build_windows_library_dll.ps1` が 2 つのモジュールを作り、`-Package` で 2 つのパッケージを出す。リリース版（`-ReleaseVersion`）とライブラリ版（`-LibraryVersion`）を分けた |
 | 版番号 | C++ API に `NATIVETOOLKIT_VERSION_*` を足した（`NativeToolkit/BuildStamp.h`）。C ABI の `NTK_VERSION_*` と同じ扱いで、スクリプトが照合する |
 | マニュアル | `manual/1.12.0/` を作り、Windows の章 3 つ（dialog / notification / clipboard）× 3 言語を C++ API に書き直した。各章に C ABI の節を足し、index に 1.x からの移行を書いた |
 | Doxygen | `windows/WindowsLibrary/Doxyfile` を C++ API と C ABI の公開ヘッダー 2 か所だけに向け、`windows/WindowsLibrary/docs/` を作り直した |
@@ -33,7 +33,7 @@
 
 ### 3.1 パッケージの中身
 
-`./scripts/build_windows_library_dll.ps1 -c release -v 2.0.0 -r 1.12.0 -Package`
+`./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0 -r 1.12.0 -Package`
 
 | パッケージ | 中身 |
 |---|---|
@@ -57,7 +57,7 @@
 
 C ABI の実行ファイルは、最初は `Microsoft.WindowsAppRuntime.Bootstrap.dll` が隣に無く 0xC0000135 で落ちた。これは仕様どおりで（DLL がそれを import している）、隣に置いたら成功した。マニュアルにもその前提を書いてある。
 
-### 3.3 マニュアルの整合（`scripts/verify_manual.sh`）
+### 3.3 マニュアルの整合（`scripts/common/verify_manual.sh`）
 
 | 検査 | 1.11.0（前版） | 1.12.0 |
 |---|---|---|
@@ -77,7 +77,7 @@ C ABI の実行ファイルは、最初は `Microsoft.WindowsAppRuntime.Bootstra
 
 ## 4. 残っていること
 
-- **ドキュメントサイトの公開**（`./scripts/publish_docs.sh 1.12.0 --os all`）。`docs/<版>/` と `docs/latest/` を更新する作業で、リリースのときに行う（F-7）
+- **ドキュメントサイトの公開**（`./scripts/common/publish_docs.sh 1.12.0 --os all`）。`docs/<版>/` と `docs/latest/` を更新する作業で、リリースのときに行う（F-7）
 - マニュアルの macOS の通知の画像 30 件（前版からの引き継ぎ）
 - 段階 7: CI（ユニットテストのみ）
 

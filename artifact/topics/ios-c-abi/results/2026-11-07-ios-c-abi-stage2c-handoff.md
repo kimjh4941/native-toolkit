@@ -4,7 +4,7 @@
 - 対象: `artifact/topics/ios-c-abi/README.md` の段階 2c、C ABI の設計書 第 2 部（`designs/2026-11-03-ios-c-abi-c-abi-design-part2.md`。以下「第 2 部」）13 章の TC-1
 - 読み手: `unity-native-plugin`（別リポジトリ）で iOS の部分を移す人と agent（C# の P/Invoke の包み、`.mm`、Unity の iOS のビルドを扱う。このリポジトリの設計書は読んでいない前提で書いた）
 - 前提の段: 2b（C ABI の実装）は、シミュレーターでの実装とテストに加え、2.0.0 の前の実機の区切り（2026-11-07〜11-14。実機での `IosLibraryCApiTests` の ASan と smoke を含む）まで済んだ。**版と `dist/<リリース版>` を決める 2b の締めはまだ**（7 章）。**後の経過**: 2026-11-14 にリリース版を 1.14.0 に決め、`dist/1.14.0` を作った（段階 2 の作業の記録 17.13・17.14）。配布用の署名は行わないと利用者が決めた（2026-11-21。README 9 章）
-- 照らした実物: このリポジトリの `c7f2702f`（`feature/NTKIT-18`）の公開ヘッダー `ios/IosLibraryCApi/include/NativeToolkitC/*.h`（134 関数）、`scripts/build_ios_library_xcframework.sh`、`scripts/check_ios_dist.py`。`unity-native-plugin` は `1c246a3`（`feature/UNT-14`、2026-10-31）を読むだけで見た
+- 照らした実物: このリポジトリの `c7f2702f`（`feature/NTKIT-18`）の公開ヘッダー `ios/IosLibraryCApi/include/NativeToolkitC/*.h`（134 関数）、`scripts/ios/build_ios_library_xcframework.sh`、`scripts/ios/check_ios_dist.py`。`unity-native-plugin` は `1c246a3`（`feature/UNT-14`、2026-10-31）を読むだけで見た
 - 2c の成功（Unity が C ABI を呼び、EditMode・PlayMode・実機のテストを通す）が、2.0.0 を出す条件（README 5 章。Android と同じ）
 
 ## 1. 何が変わるか
@@ -83,7 +83,7 @@
 
 ### 3.2 配布物
 
-`scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v <ライブラリの版> ...` が作る（capi は Release だけ。`--configuration debug` を渡すと止まる。Debug の配布物（`-debug.xcframework`）は capi には無い）。
+`scripts/ios/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v <ライブラリの版> ...` が作る（capi は Release だけ。`--configuration debug` を渡すと止まる。Debug の配布物（`-debug.xcframework`）は capi には無い）。
 
 | ファイル | 中身 |
 |---|---|
@@ -334,9 +334,9 @@
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-scripts/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
+scripts/ios/build_ios_library_xcframework.sh -m IosLibrary -m IosLibraryCApi -v 2.0.0 \
     --output-dir <出力先> --build-dir <作業フォルダー> --keep-project-versions
-python3 scripts/check_ios_dist.py --dist <出力先>
+python3 scripts/ios/check_ios_dist.py --dist <出力先>
 ```
 
   **capi は `@c @implementation`（Swift 6.3、Xcode 26.4 以上）を使うので、Xcode 26.3 では組めない**。スクリプトは `DEVELOPER_DIR` が無ければ `xcode-select` の Xcode を使い、この手元の既定は 26.3 なので、`DEVELOPER_DIR` で 26.6 を指す（道は手元の置き場所に合わせる）。`--output-dir` には 2 つの xcframework と `include/NativeToolkitC/` ができる。`--output-dir` を付けないと `dist/<-v の版>/ios/`（`dist/2.0.0/ios/`）にでき、`--keep-project-versions` を付けないと `ios/` のプロジェクトの版とビルド番号を書き換える。リリースの形は、旗なしで `dist/<リリース版>/ios/` に出す今の動きのまま（作業記録 14.7 の 1。2026-11-14 に持ち主が追認）
@@ -345,7 +345,7 @@ python3 scripts/check_ios_dist.py --dist <出力先>
 
 | 事柄 | 状態 |
 |---|---|
-| **実機** | **実機は持ち主の私物で、流す前に毎回許可を得る**（`agent-rules/device-testing.md`）。2026-11-07 に、持ち主の許可を得て `scripts/test_ios.sh --capi-device` で流した（iPhone XS / iOS 18.7.2、Xcode 26.6、`92a51809`。作業記録 17.8）: `IosLibraryCApiTests` の 474 件を ASan つきで実機で流してすべて通り、配布物だけから組んだ smoke を署名して入れ、16 の段がそれぞれ 1 回ずつ通った。サンプルの UI テストの実機の回（クリップボードと Share を含む）と、手での確かめ（貼り付けのコントロール、拒んだときの値、`.private` のログ）も 11-07〜11-14 に済んだ（17.2〜17.10）。**Unity から C ABI を呼んで実機で通すことは、まだ誰もしていない**（2c） |
+| **実機** | **実機は持ち主の私物で、流す前に毎回許可を得る**（`agent-rules/device-testing.md`）。2026-11-07 に、持ち主の許可を得て `scripts/ios/test_ios.sh --capi-device` で流した（iPhone XS / iOS 18.7.2、Xcode 26.6、`92a51809`。作業記録 17.8）: `IosLibraryCApiTests` の 474 件を ASan つきで実機で流してすべて通り、配布物だけから組んだ smoke を署名して入れ、16 の段がそれぞれ 1 回ずつ通った。サンプルの UI テストの実機の回（クリップボードと Share を含む）と、手での確かめ（貼り付けのコントロール、拒んだときの値、`.private` のログ）も 11-07〜11-14 に済んだ（17.2〜17.10）。**Unity から C ABI を呼んで実機で通すことは、まだ誰もしていない**（2c） |
 | 署名 | **署名なしの 2 つの framework（`IosLibrary` と capi）を埋め込んだアプリを、開発用の署名（Automatic、`-allowProvisioningUpdates`）で組み、実機に入れて動かせた**（smoke。作業記録 17.8）。配布用の署名（Distribution のアーカイブ、Validate App）は 1a でも確かめていない（U-2 は開発用の署名だけ）。Release のアーカイブでの署名し直し（1a-4）は `unity-native-plugin` の agent に任せた確かめ。アーカイブのプライバシーのレポート（MS-10。持ち主が Xcode の Organizer で作る）も未 |
 | `dist/<リリース版>` の形 | `check_ios_dist.py` は `--dist`（任意のフォルダー）の形だけを流した。`<release>` の形（`dist/<release>/ios/` を読む）は流していない |
 | x86_64 | `IosLibraryCApiTests` は iPhone 16 / 18.3 の x86_64 で 473/474。`OSLogStore` を読む 1 件（`testAMismatchIsLoggedOnceAndStopsNothing`）が x86_64 だけで落ちる（ライブラリはログを出しているが、x86_64 では `OSLogStore` が 0 件を返す。作業記録 15.9）。2026-11-14 に持ち主の決定で、x86_64 ではこのテストのログの読み取りを確かめから外した（ライブラリは変えていない。作業記録 17.12）。x86_64 の ASan・TSan は流していない。Unity の x86_64 のシミュレーターでの実行は確かめていない |

@@ -7,7 +7,7 @@
 
 ## 道具（VM の写しにだけ置き、コミットしていない）
 
-- `scripts/test_mac.sh --where vm --feature Dialog --skip-unit --keep-vm-run` で組んだ写し（47/47 passed）を `~/ntk/probe` に複製した
+- `scripts/mac/test_mac.sh --where vm --feature Dialog --skip-unit --keep-vm-run` で組んだ写し（47/47 passed）を `~/ntk/probe` に複製した
 - 一時のテストのクラス `PrereqProbeUITests.testU8_unexpectedAlertBlocksThePress`（宣言の表の写しに `[]` で足した）:
   1. サンプルを起こして Dialog の画面を開く（Support の口）
   2. `dialog.button.ShowDialog` を、Support の押す前の確かめを通さずに XCTest で直に押す（テストの予期しないアラートを画面に出すため）

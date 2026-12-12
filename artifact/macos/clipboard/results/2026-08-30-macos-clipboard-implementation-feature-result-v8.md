@@ -117,7 +117,7 @@ v7 の 421 / 79 は誤りだった。数え方を定義して両方を記録す�
 | ファイル | 理由 |
 |---|---|
 | `agent-rules/workflows/{design-feature,research-feature,review-document}/workflow.md` | 設計レビューが 6 ラウンド収束しなかったことへの再発防止。機械照合をワークフローに組み込んだ |
-| `scripts/check_design_consistency.py` | 同上。相互参照のドリフトを人手で追うのをやめるための検査 |
+| `scripts/common/check_design_consistency.py` | 同上。相互参照のドリフトを人手で追うのをやめるための検査 |
 | `artifact/topics/migration/README.md` | macOS の `swift5-concurrency-readiness` 実測を追記（未計測欄の解消） |
 | `artifact/macos/clipboard/plans/*` | 本機能の調査記録 |
 
@@ -150,7 +150,7 @@ xcodebuild -workspace mac/MacWorkspace.xcworkspace -scheme UnityMacPlugin \
   SWIFT_VERSION=5.0 SWIFT_STRICT_CONCURRENCY=complete \
   SWIFT_COMPILATION_MODE=wholemodule clean build
 
-python3 scripts/check_design_consistency.py \
+python3 scripts/common/check_design_consistency.py \
   artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v7.md
 ```
 

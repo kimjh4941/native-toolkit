@@ -117,7 +117,7 @@ Manager の公開 API と内部 helper は、システム API / UseCase の同�
 
 ### C（C ABI の公開ヘッダ）
 
-公開ヘッダ（`include/NativeToolkitC/`）は ASCII だけで書く（`scripts/check_c_abi_contract_mac.py` が照らす）。ファイルの頭は `/** @file ... @brief ... */`。宣言の説明は Doxygen が拾う形で書く: 関数・typedef・構造体・列挙は 1 つずつの `/** */`、構造体の項目は `/**< */`。関係する宣言にまとめて掛かる説明は Doxygen のメンバーグループ（`/** @name ... */ /** @{ */ ... /** @} */`）に置き、中の関数にもそれぞれ `/** */` を付ける（`/* */` は Doxygen に拾われない）。`#` で始まる語（`#RRGGBB` など）は Doxygen がリンクと読むので、コードスパン（`` `#RRGGBB` ``）で書く。Doxygen（`mac/MacLibraryCApi/Doxyfile`）は警告 0 件を保つ。
+公開ヘッダ（`include/NativeToolkitC/`）は ASCII だけで書く（`scripts/mac/check_c_abi_contract_mac.py` が照らす）。ファイルの頭は `/** @file ... @brief ... */`。宣言の説明は Doxygen が拾う形で書く: 関数・typedef・構造体・列挙は 1 つずつの `/** */`、構造体の項目は `/**< */`。関係する宣言にまとめて掛かる説明は Doxygen のメンバーグループ（`/** @name ... */ /** @{ */ ... /** @} */`）に置き、中の関数にもそれぞれ `/** */` を付ける（`/* */` は Doxygen に拾われない）。`#` で始まる語（`#RRGGBB` など）は Doxygen がリンクと読むので、コードスパン（`` `#RRGGBB` ``）で書く。Doxygen（`mac/MacLibraryCApi/Doxyfile`）は警告 0 件を保つ。
 
 **対象（必須。1 つずつかまとめての説明のどちらかがあること）:**
 

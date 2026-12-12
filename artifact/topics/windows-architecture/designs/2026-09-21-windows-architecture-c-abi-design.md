@@ -342,8 +342,8 @@ windows/
 - 依存の向きは CApi → Core だけ。DLL の CRT は `/MD`。C ABI の境界では C++ の型も CRT の資源も受け渡さないので、利用者の CRT と一致しなくてよい
 - 配布物の名前は `windows-native-toolkit-capi-<版>.dll`（README 3.1）、版は 2.0.0（D-4）
   - DLL 自体の名前は `NativeToolkitC.dll`（ビルドスクリプトが `.def` の `LIBRARY` に入れる名前で、版の情報の `OriginalFilename` と同じ。Visual Studio でのビルドはプロジェクト名の `WindowsLibraryCApi.dll`）。import ライブラリはこの名前の DLL を読み込むので、C / C++ から import ライブラリでリンクする利用者は、配布物をこの名前で置く。1.x の `NativeToolkit.dll` と `windows-native-toolkit-<版>.dll` と同じ関係（T-13 で決めた）
-  - `scripts/build_windows_library_dll.ps1` は `dist/<版>/windows/` に、DLL、import ライブラリ（`.lib`）、公開ヘッダー（`include/NativeToolkitC/`）を出す。版が `Common.h` の `NTK_VERSION_*` と違えば失敗する。DLL は `Microsoft.WindowsAppRuntime.Bootstrap.dll` を読み込むので、利用者は Windows App SDK のそれを隣に置く（1.x の DLL と同じ）
-  - NuGet パッケージは段階 6 で作り直すまで作らない。`-Package` は理由を示して失敗する。1.x の雛形（`scripts/nuget/NativeToolkit`）は 1.x の DLL とヘッダーを前提にしており、今は使えない
+  - `scripts/windows/build_windows_library_dll.ps1` は `dist/<版>/windows/` に、DLL、import ライブラリ（`.lib`）、公開ヘッダー（`include/NativeToolkitC/`）を出す。版が `Common.h` の `NTK_VERSION_*` と違えば失敗する。DLL は `Microsoft.WindowsAppRuntime.Bootstrap.dll` を読み込むので、利用者は Windows App SDK のそれを隣に置く（1.x の DLL と同じ）
+  - NuGet パッケージは段階 6 で作り直すまで作らない。`-Package` は理由を示して失敗する。1.x の雛形（`scripts/windows/nuget/NativeToolkit`）は 1.x の DLL とヘッダーを前提にしており、今は使えない
 - x64 のみ（C++ API の設計書 7.5.1 と同じ）
 
 ### 7.2 公開ヘッダー
@@ -902,7 +902,7 @@ C ABI の `.cpp` はテストプロジェクトに直接コンパイルし、内
 
 | ID | 確かめること | 方法 |
 |---|---|---|
-| CT-21 | 公開ヘッダーと import ライブラリだけで組んだ C の実行ファイルと C++ の実行ファイルが、実際の DLL で動く（C++ はリンケージの確認のため） | `WindowsLibraryCApiSmoke`（C、`/TC`）が次を行う。`ntk_version` がヘッダーの `NTK_VERSION` と一致する。`ntk_string` などの出力を得て解放する。構造体の入力を渡す。Clipboard のセッションを STA で作り、テキストを往復させ、履歴の可否の完了を 1 回受け取って close する（前面でないときは `NOT_FOREGROUND` の完了で可）。Dialog と通知は UI を出さない関数だけ。同じ `smoke.c` を C（`WindowsLibraryCApiSmoke`）と C++（`WindowsLibraryCApiSmokeCpp`）で組む。**本物のクリップボードに書く**ので、書き込みは `NTK_CLIPBOARD_WRITE_SENSITIVE`（履歴とローミングに残さない）にし、元がテキストだけならそのテキストに戻す。テキスト以外があるときは往復を飛ばして終了コード 2 を返し、`--overwrite-clipboard` を付けたときだけ上書きして最後に空にする。`scripts/test_windows.ps1` は単体テストの後に両方を `--overwrite-clipboard` で流す（UI テストもクリップボードに書く） |
+| CT-21 | 公開ヘッダーと import ライブラリだけで組んだ C の実行ファイルと C++ の実行ファイルが、実際の DLL で動く（C++ はリンケージの確認のため） | `WindowsLibraryCApiSmoke`（C、`/TC`）が次を行う。`ntk_version` がヘッダーの `NTK_VERSION` と一致する。`ntk_string` などの出力を得て解放する。構造体の入力を渡す。Clipboard のセッションを STA で作り、テキストを往復させ、履歴の可否の完了を 1 回受け取って close する（前面でないときは `NOT_FOREGROUND` の完了で可）。Dialog と通知は UI を出さない関数だけ。同じ `smoke.c` を C（`WindowsLibraryCApiSmoke`）と C++（`WindowsLibraryCApiSmokeCpp`）で組む。**本物のクリップボードに書く**ので、書き込みは `NTK_CLIPBOARD_WRITE_SENSITIVE`（履歴とローミングに残さない）にし、元がテキストだけならそのテキストに戻す。テキスト以外があるときは往復を飛ばして終了コード 2 を返し、`--overwrite-clipboard` を付けたときだけ上書きして最後に空にする。`scripts/windows/test_windows.ps1` は単体テストの後に両方を `--overwrite-clipboard` で流す（UI テストもクリップボードに書く） |
 
 ### 12.3 機械照合（T-11）
 
@@ -915,7 +915,7 @@ C ABI の `.cpp` はテストプロジェクトに直接コンパイルし、内
 | 名前の規則 | ヘッダーの全関数が 1.1 の形 |
 | ASCII | 公開ヘッダー |
 
-- 照合は `scripts/check_c_abi_contract_windows.py`、壊すと落ちることの自己テストは `scripts/tests/test_check_c_abi_contract_windows.py`（`python -m unittest discover -s scripts/tests`。2026-10-05 に OS ごとのファイルに分けて名前を改めた。OS に依らない部分は `scripts/c_abi_contract_common.py`。Android の C ABI の設計書 第 2 部 0.3）。両辺をソースから読み、照合の側に一覧を持たない。例外は、C の列挙と C++ の `enum class` の対応表（`MIRRORS`）と、対応する C++ の列挙が無い書き込みのビット（`NOT_MIRRORED`。ビットとして別に照合する）だけ
+- 照合は `scripts/windows/check_c_abi_contract_windows.py`、壊すと落ちることの自己テストは `scripts/windows/tests/test_check_c_abi_contract_windows.py`（`python -m unittest discover -s scripts/tests`。2026-10-05 に OS ごとのファイルに分けて名前を改めた。OS に依らない部分は `scripts/common/c_abi_contract_common.py`。Android の C ABI の設計書 第 2 部 0.3）。両辺をソースから読み、照合の側に一覧を持たない。例外は、C の列挙と C++ の `enum class` の対応表（`MIRRORS`）と、対応する C++ の列挙が無い書き込みのビット（`NOT_MIRRORED`。ビットとして別に照合する）だけ
 - 読むべきファイルが無いときは、skip ではなく失敗にする（R-30）
 - `dumpbin /exports` の結果が `.def` と一致することを、ビルドの後に確かめる（T-16）
 
@@ -955,7 +955,7 @@ C ABI の `.cpp` はテストプロジェクトに直接コンパイルし、内
 | T-13 | ビルドスクリプトと配布物（対象、名前 `windows-native-toolkit-capi`、版 2.0.0、ヘッダーの配置）。README 6 の `UnityWindowsPlugin` の運用の参照（プロジェクト、ソリューション、スクリプト、現行の README とルール）を直す | 1.0日 | T-12 | スクリプトが DLL とヘッダーを出力する。運用の参照が 0 件 | 配布物の名前と版 |
 | T-14 | `windows.md` の修正（5.2）。公開ヘッダーの Doxygen（スレッド、寿命、`user_data` の期間、借りたポインタ、エラー、`release` の共通の規則）。C++ の公開ヘッダーの Doxygen のうち旧 C ABI に触れるものと、E-19 で変わる close の説明を直す | 1.0日 | T-12 | 5.2 の 6 か所が直っている。全公開宣言にコメントがある | 1.3 と 7.3〜7.5 がヘッダーに書かれているか |
 | T-15 | 8.3 の対応表をヘッダーと突き合わせ、`unity-native-plugin` への申し送りを結果文書に書く（1.3.4 の Unity の手順、登録ごとの `GCHandle`、`LPUTF8Str` に頼らず `IntPtr` と手作業の UTF-8 変換、Go の `cgo.Handle` は `C.malloc` した領域に置いてその番地を渡す、bindgen の対象） | 0.5日 | T-13 | 52 関数すべてに行がある | 振る舞いの差が漏れていないか |
-| T-16 | 回帰の確認: 単体テスト、`scripts/test_windows.ps1`（全件）、`dumpbin /exports` と `.def` の一致 | 0.5日 | T-10, T-14, T-15 | すべて通る。export が 105 | baseline との差が意図どおりか |
+| T-16 | 回帰の確認: 単体テスト、`scripts/windows/test_windows.ps1`（全件）、`dumpbin /exports` と `.def` の一致 | 0.5日 | T-10, T-14, T-15 | すべて通る。export が 105 | baseline との差が意図どおりか |
 | T-17 | C++ の Clipboard の修正: close が自分の隠しウィンドウ宛てのメッセージを処理する（E-19。`PeekMessageW` をそのウィンドウに絞って使う）、`SetHistoryHandlers` の順序（E-20）。サンプルの「Request + Immediate Uninitialize」のテストの書き換えと、「Shutting down」を使う UI テスト 5 件の削除（12.4）。CT-22、CT-23 | 1.0日 | 無し | CT-22、CT-23 と C++ API の既存のテストが通る。Clipboard の UI テストが通る | 取り消した要求の完了がちょうど 1 回か。close の中で他のウィンドウのメッセージを処理していないか |
 
 ### 13.1 先行と後続
@@ -999,7 +999,7 @@ C ABI の `.cpp` はテストプロジェクトに直接コンパイルし、内
 ### 15.2 品質
 
 - [x] CT-01〜CT-23 が通る（CT-03 は機械照合の `ascii`、CT-22 と CT-23 は `ClipboardApiTest`）
-- [x] C++ API の単体テストと `scripts/test_windows.ps1`（全件）が通る。Dialog の UI テストを足し、E-19 に合わせて Clipboard の UI テストを書き換え・削除した（T-16: 495 件すべて成功）
+- [x] C++ API の単体テストと `scripts/windows/test_windows.ps1`（全件）が通る。Dialog の UI テストを足し、E-19 に合わせて Clipboard の UI テストを書き換え・削除した（T-16: 495 件すべて成功）
 - [x] 機械照合（12.3）が通り、壊すと落ちること、ファイルが無いと失敗することを確かめてある（自己テスト 19 件）
 - [x] 公開ヘッダーの全宣言に Doxygen があり、スレッド、寿命、`user_data` の期間、借りたポインタの期間、`release` の規則、エラーが書かれている（T-14）
 

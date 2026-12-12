@@ -167,12 +167,12 @@ DFLog(TAG, L"[ShowDialog] failed. hr=0x%08lx", hr);
 
 ## 配布（NuGet / 版番号）
 
-`scripts/build_windows_library_dll.ps1` が 2 つの成果物と 2 つの NuGet パッケージを作る。
+`scripts/windows/build_windows_library_dll.ps1` が 2 つの成果物と 2 つの NuGet パッケージを作る。
 
 | モジュール | 成果物 | NuGet | 雛形 |
 |---|---|---|---|
-| `WindowsLibrary` | 静的ライブラリ（Release と Debug） | `NativeToolkit` | `scripts/nuget/NativeToolkit/` |
-| `WindowsLibraryCApi` | `NativeToolkitC.dll` と import ライブラリ | `NativeToolkit.CApi` | `scripts/nuget/NativeToolkitCApi/` |
+| `WindowsLibrary` | 静的ライブラリ（Release と Debug） | `NativeToolkit` | `scripts/windows/nuget/NativeToolkit/` |
+| `WindowsLibraryCApi` | `NativeToolkitC.dll` と import ライブラリ | `NativeToolkit.CApi` | `scripts/windows/nuget/NativeToolkitCApi/` |
 
 - 版番号はヘッダーが持つ。C++ API は `NativeToolkit/BuildStamp.h` の `NATIVETOOLKIT_VERSION_*`、C ABI は `NativeToolkitC/Common.h` の `NTK_VERSION_*`。`-LibraryVersion` がこれと違うとビルドを拒否する
 - `dist/<リリース版>/` の版はリポジトリのリリース版で、ライブラリの版とは別である（`-ReleaseVersion`）

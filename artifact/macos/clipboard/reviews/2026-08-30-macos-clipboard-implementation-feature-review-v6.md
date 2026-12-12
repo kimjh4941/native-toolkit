@@ -112,7 +112,7 @@
 - CT-01 strict whole-module 条件: ○
 - Swift 6 互換の実装方針: △（M-9）
 - T-18 / 手動確認の未完了表示: ○
-- `scripts/check_design_consistency.py`: 22 / 22通過
+- `scripts/common/check_design_consistency.py`: 22 / 22通過
 
 ## プロジェクトルール適合チェック
 

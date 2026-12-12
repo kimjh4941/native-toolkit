@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-30
-- 対象: CP1 の直し（`9de385d4`。新しい `requestPermission` が system の拒否 `granted=false` と `UNErrorDomain` 1 を `.success(false)` で返す）と、C ABI の UI テストのアプリの窓の幅（`fcab186f`）、`scripts/mac_unit_audit.json`（U-29）の取り直し
+- 対象: CP1 の直し（`9de385d4`。新しい `requestPermission` が system の拒否 `granted=false` と `UNErrorDomain` 1 を `.success(false)` で返す）と、C ABI の UI テストのアプリの窓の幅（`fcab186f`）、`scripts/mac/mac_unit_audit.json`（U-29）の取り直し
 - トピック名: macos-c-abi（段階 2b の CP1 と単体テストの監査）
 - 判定: **v1 で区分 A・B・C とも 0 → 決定**。表の `review` に Codex の値を書いた
 - 別モデルによる独立レビュー: Codex（モデルは Codex の申告で GPT-6。読むだけ。読むだけの git・`shasum`・`python3 -I` の短い式と、ランナーの自己テストだけを許した）

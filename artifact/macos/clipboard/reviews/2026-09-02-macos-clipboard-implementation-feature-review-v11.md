@@ -49,7 +49,7 @@ v10 指摘 3 件（H-4 / M-6 / L-4）の反映後の状態を、working tree を
 
 ### H-1. 機械照合の「識別子の実在」検査が、削除済み JSON 型を通してしまう（実証済み）
 
-- 該当: `scripts/check_design_consistency.py:329-364`（`check_live_symbols`）、特に corpus 構築 `:344-351` と判定 `:361`
+- 該当: `scripts/common/check_design_consistency.py:329-364`（`check_live_symbols`）、特に corpus 構築 `:344-351` と判定 `:361`
 - 共犯: `mac/UnityMacPlugin/UnityMacPluginTests/Clipboard/UnityMacClipboardJsonParserTests.swift:41`
 
 検査 12 は「現行章が backtick で名指す識別子が `mac/` のソースに実在するか」を見る。
@@ -305,7 +305,7 @@ mock で固定できないため、H-2 のような取りこぼしがテスト�
 
 ### M-6. 28 検査のうち「error code bands disjoint」は構造上決して失敗しない
 
-- 該当: `scripts/check_design_consistency.py:215-219`
+- 該当: `scripts/common/check_design_consistency.py:215-219`
 
 ```python
 bands = {}

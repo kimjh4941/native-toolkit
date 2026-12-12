@@ -74,7 +74,7 @@
 ## 4. ビルド結果
 
 - 実行コマンド:
-  - `./scripts/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.0.0 -o /tmp/unity_android_plugin-verify.aar`
+  - `./scripts/android/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.0.0 -o /tmp/unity_android_plugin-verify.aar`
 - 結果: SUCCESS
 - 補足ログ:
   - `[done] Created /tmp/unity_android_plugin-verify.aar`

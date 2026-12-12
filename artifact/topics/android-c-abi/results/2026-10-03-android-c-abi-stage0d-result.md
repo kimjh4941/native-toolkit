@@ -7,17 +7,17 @@
 
 ## 1. 結論
 
-`scripts/test_android.sh` を設計書 8 章の全体（`Host` の段、基準の保存と比べ合わせ、端末の状態の確認）まで広げた。今のコードで、API 36 の実機と API 35 のエミュレータの両方で全件が通り、それぞれの結果を基準として保存した。0e〜0h と 1b は、この基準とテストごとに比べて判定する。
+`scripts/android/test_android.sh` を設計書 8 章の全体（`Host` の段、基準の保存と比べ合わせ、端末の状態の確認）まで広げた。今のコードで、API 36 の実機と API 35 のエミュレータの両方で全件が通り、それぞれの結果を基準として保存した。0e〜0h と 1b は、この基準とテストごとに比べて判定する。
 
 人の確認（CU-01、CU-02）も両方の環境で行い、すべて合格した（4 章）。
 
 ## 2. 基準
 
-`scripts/test_android.sh --serial <端末> --include-host --baseline` で流し、失敗が 0 件だったので保存した。
+`scripts/android/test_android.sh --serial <端末> --include-host --baseline` で流し、失敗が 0 件だったので保存した。
 
 | 対象 | 実機（Pixel 6a、API 36） | エミュレータ（API 35） |
 |---|---|---|
-| 基準のファイル | `scripts/test_android.baseline.Pixel_6a-36.json` | `scripts/test_android.baseline.sdk_gphone64_arm64-35.json` |
+| 基準のファイル | `scripts/android/baselines/test_android.baseline.Pixel_6a-36.json` | `scripts/android/baselines/test_android.baseline.sdk_gphone64_arm64-35.json` |
 | 単体テスト（`android_library`、`unity_android_plugin`、`:app`） | 161 | 161 |
 | サンプルの UI テスト（18 クラスと雛形 1 件） | 116 | 116 |
 | ライブラリの instrumented テスト（`android_library` 20、`unity_android_plugin` 10） | 30 | 30 |
@@ -33,7 +33,7 @@
 | 項目 | 内容 |
 |---|---|
 | `--include-host` | H-01〜H-04 を 3.7 のとおり流す。各 H-xx の前後で `pm clear`（アプリを強制停止するので、Alarm と通知も消える）と権限の付け直しで片付ける |
-| `--baseline` | 失敗が 0 件のときだけ、結果（テストごとの成否）と機種・API・fingerprint を `scripts/test_android.baseline.<機種>-<API>.json` に保存する。`--include-host` が要り、`--filter` と `--skip-unit` とは併用できない |
+| `--baseline` | 失敗が 0 件のときだけ、結果（テストごとの成否）と機種・API・fingerprint を `scripts/android/baselines/test_android.baseline.<機種>-<API>.json` に保存する。`--include-host` が要り、`--filter` と `--skip-unit` とは併用できない |
 | 基準との比べ合わせ | 基準があれば、結果が変わったテスト・増えたテスト・無くなったテストを表示する |
 | fingerprint | 基準と違えば警告を出す（基準を取り直す合図。README 7.2） |
 | 端末の状態の確認 | 最後に通知の権限と正確なアラームの許可が戻っているかを確かめ、戻っていなければ終了コードを 1 にする |

@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-24
-- 対象: VM の通知の UI テストの揺れ（`NTK-STEP:finder` など）を直した UI テストの Support の変更と、VM で落ちたテストの結果のバンドルを残すランナーの変更。`MacLibraryExampleUITests/Support/OtherApps.swift`（`FinderFront.bringToFront`）、`Support/NotificationCenterUI.swift`（`SampleStateAtPress` の AppKit の見方、`checkBeforePress`）、`Support/NotificationRules.swift`（`SecondsWindow`）、`NotificationEventUITests.swift`（N21・N23・N24）、`SupportRuleTests.swift`、`scripts/test_mac.sh`（`~/ntk/failed`）、`scripts/tests/test_mac_ui_runner.py`
+- 対象: VM の通知の UI テストの揺れ（`NTK-STEP:finder` など）を直した UI テストの Support の変更と、VM で落ちたテストの結果のバンドルを残すランナーの変更。`MacLibraryExampleUITests/Support/OtherApps.swift`（`FinderFront.bringToFront`）、`Support/NotificationCenterUI.swift`（`SampleStateAtPress` の AppKit の見方、`checkBeforePress`）、`Support/NotificationRules.swift`（`SecondsWindow`）、`NotificationEventUITests.swift`（N21・N23・N24）、`SupportRuleTests.swift`、`scripts/mac/test_mac.sh`（`~/ntk/failed`）、`scripts/mac/tests/test_mac_ui_runner.py`
 - トピック名: macos-c-abi（段階 0d、FinderFront）
 - 判定: **v3 で致命的な A が 0 になり、閉じた**
 - 別モデルによる独立レビュー: Codex（読むだけ。3 回）

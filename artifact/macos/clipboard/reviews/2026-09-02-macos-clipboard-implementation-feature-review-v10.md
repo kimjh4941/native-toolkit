@@ -16,7 +16,7 @@
 - v9 の M-5 / L-2 / L-3 は解消している。UnityMacPlugin の実行数は xcresult で 72、`invalidFileTypeIdentifiers` は削除済み、working tree を含む `git diff develop --check` も 0 件だった。
 - production code から File Promise / Receipt 系の実行シンボルは見つからなかった。lazy data provider（OP-01 の内部機構）と paste loader（OP-19）は、削り過ぎず残すべきものとして残っている。
 - エラーコード 1516〜1520 を欠番のまま残し、1521 以降を動かさない判断は実装・設計とも一致している。
-- ただし v9 の H-3 はまだ完全には閉じていない。現行設計の JSON schema サンプル、並行性テスト、タスク完了条件、DoD に、削除済み File Promise 時代の契約または存在しないテスト範囲が残っている。`scripts/check_design_consistency.py` は 26 / 26 を返すが、この残存を検出できない。
+- ただし v9 の H-3 はまだ完全には閉じていない。現行設計の JSON schema サンプル、並行性テスト、タスク完了条件、DoD に、削除済み File Promise 時代の契約または存在しないテスト範囲が残っている。`scripts/common/check_design_consistency.py` は 26 / 26 を返すが、この残存を検出できない。
 - コード本体の clean test / strict build は成功した。新しいロジック不具合や Clipboard 由来の strict concurrency failure は検出していない。
 
 ## 前回指摘の解消状況
@@ -36,7 +36,7 @@
 - §12.5 の CT-09 / CT-10 / CT-15 / CT-17 は、nonisolated delegate の状態更新、解放予約、terminal と `CancellationError` の競合、handle 登録中 cancel と session 残留を検証するとしている（同:1640-1643）。これらは OP-16 / OP-18 / OP-20 の File Promise lifecycle 用語であり、現在の production code には該当する File Promise / Receipt 実装がない。
 - T-16b の完了条件は `BT-12〜BT-19` を要求するが、§12.4 の現行 Bridge テスト表は BT-12 の次が BT-17 で、BT-13〜BT-16 / BT-18 / BT-19 が存在しない（同:1612-1629、1678）。範囲表記を読む限り、実在しないテストの全通過を要求している。
 - §15 の実装完了条件に、削除したはずの `OP-16 が async throws で、.snapshot のコピーが MainActor 外で実行される` が残っている（同:1774-1784）。同じ DoD には `IT-21〜IT-53` 全通過も残るが、§12.2 の現行 IT は IT-01〜IT-11 / IT-20 / IT-50 のみで、範囲内の大半が存在しない（同:1571-1586、1786-1788）。
-- `scripts/check_design_consistency.py` はこの状態でも 26 / 26 OK を返す。原因は、現行契約の検査が backtick 内の `\w{6,}` 識別子と `全 N endpoint` / `実体 N 型` に寄っており、`OP-16` のようなハイフン付き ID、範囲表記、JSONC コメント内の `HandleJson`、非 backtick の意味的な File Promise 残骸を拾えないためである（`scripts/check_design_consistency.py:334-365`）。
+- `scripts/common/check_design_consistency.py` はこの状態でも 26 / 26 OK を返す。原因は、現行契約の検査が backtick 内の `\w{6,}` 識別子と `全 N endpoint` / `実体 N 型` に寄っており、`OP-16` のようなハイフン付き ID、範囲表記、JSONC コメント内の `HandleJson`、非 backtick の意味的な File Promise 残骸を拾えないためである（`scripts/common/check_design_consistency.py:334-365`）。
 
 **修正方針**
 
@@ -55,7 +55,7 @@
 
 ### L-4: 機械照合の説明が v11 の実体 26 検査まで更新されていない
 
-- §15 は `scripts/check_design_consistency.py` による機械照合を「全 22 検査」としている（`artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v9.md:1735`）。
+- §15 は `scripts/common/check_design_consistency.py` による機械照合を「全 22 検査」としている（`artifact/macos/clipboard/designs/2026-08-29-macos-clipboard-design-v9.md:1735`）。
 - §16.1 の検査項目表も 10 分類のままで、v11 で追加・差し替えた 26 検査の実体、特に `named symbols exist in the implementation` と `quoted counts match the declarations` が説明されていない（同:1810-1825）。
 - 実装結果 v11 は 26 / 26 と書いており、実行結果もその通りなので、設計側の説明だけが古い。重大ではないが、次のレビュー時に検査の期待値を読み違えやすい。
 
@@ -69,7 +69,7 @@
 - エラーコード／メッセージ対応表との整合: ○
 - JSON wire format 17型: ○（実装） / △（設計 schema サンプルに `HandleJson` 残存）
 - 公開 OP 16 / Bridge endpoint 15 / UseCase 14 / Port 3: ○
-- `scripts/check_design_consistency.py`: 26 / 26 成功。ただし H-4 を検出できず、現行契約の合格判定としてはまだ不足
+- `scripts/common/check_design_consistency.py`: 26 / 26 成功。ただし H-4 を検出できず、現行契約の合格判定としてはまだ不足
 
 ## プロジェクトルール適合チェック
 

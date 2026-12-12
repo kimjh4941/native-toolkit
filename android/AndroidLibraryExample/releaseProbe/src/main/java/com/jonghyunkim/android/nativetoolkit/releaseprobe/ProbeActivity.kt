@@ -37,7 +37,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.usecase.Notificati
 /**
  * Runs one release check of android_library and logs `RESULT <case> PASS|FAIL <detail>` with the
  * tag [TAG] (Kotlin API design 12: IT-01, IT-03, IT-07, IT-10, IT-11, IT-19, IT-22, IT-23,
- * IT-26). scripts/test_android.sh starts it with `--es case <case>` and reads the log; for the
+ * IT-26). scripts/android/test_android.sh starts it with `--es case <case>` and reads the log; for the
  * checks across a process death it kills the process in between. It is a plain Activity, so
  * library UI needs the library's transparent host.
  */

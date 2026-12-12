@@ -5,7 +5,7 @@
 - トピック名: android-c-abi（C ABI の設計書 第 1 部）
 - 判定: **要修正**（1 回目の A のうち一部だけ直ったものと、新しい A が残った。第 3 版で反映した）
 - 別モデルによる独立レビュー: 実施済み（1 回目とは別の Claude のサブエージェントと Codex の 2 者で並行）
-- 機械照合: `python3 scripts/check_design_consistency.py` → FAIL 0
+- 機械照合: `python3 scripts/common/check_design_consistency.py` → FAIL 0
 
 ID の `S-C` は Claude、`S-X` は Codex。
 

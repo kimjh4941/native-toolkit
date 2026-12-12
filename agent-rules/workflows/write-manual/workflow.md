@@ -124,7 +124,7 @@
    - 見出しのアンカー（OS の節をまたいで同じ見出しがある場合）:
      - `### C ABI`・`### Setup` などは OS の節ごとに同じ名前のまま付ける（C の例の照合は `### C ABI` だけを C ABI の節と読む）。GitHub は同じ見出しに文書の順で `-1`・`-2` を付けるので、前の OS に節を足すと、後ろの OS の目次のリンクの番号がずれる
      - 節を足したり消したりしたら、後ろの OS の目次のリンクの番号も直す
-     - `scripts/verify_manual.sh` の「anchors in OS sections」（止める項目）が、目次で OS の項目の下にあるリンクが、その OS の `## ` の節の中の見出しを指しているかを見る
+     - `scripts/common/verify_manual.sh` の「anchors in OS sections」（止める項目）が、目次で OS の項目の下にあるリンクが、その OS の `## ` の節の中の見出しを指しているかを見る
    - 既存ファイルがある場合はユーザーに上書き確認を行い、承認なしで上書きしない
 
 7. `manual/<version>/index.md` を更新する（必須）
@@ -147,7 +147,7 @@
    3 ファイルは同じ行番号・同じ構造で並んでいるため、1 ファイルだけ直して他を忘れやすい。
    更新後に 3 ファイルとも該当箇所を読み直して確認する。
 
-   **(b) の抜けは `scripts/verify_manual.sh` の検査7 が停止項目として検出する。**
+   **(b) の抜けは `scripts/common/verify_manual.sh` の検査7 が停止項目として検出する。**
    画像を配置したあと `/verify-manual` を実行すれば、直し忘れはリリース前に必ず止まる。
    ただし (c) の「追加予定機能」は文章なので検査できない。目視で確認すること。
 
@@ -173,8 +173,8 @@
 
 10. ユーザー向けドキュメントを公開する（必須）
    - ビルドオプションをユーザーに確認する:
-     - ビルドあり（通常）: `./scripts/publish_docs.sh <version> --os all`
-     - ビルドなし（既存の生成物をコピーのみ）: `./scripts/publish_docs.sh <version> --os all --skip-build`
+     - ビルドあり（通常）: `./scripts/common/publish_docs.sh <version> --os all`
+     - ビルドなし（既存の生成物をコピーのみ）: `./scripts/common/publish_docs.sh <version> --os all --skip-build`
    - `<version>` にはステップ2で確定したバージョン番号を使用する
    - スクリプトの実行結果を確認し、失敗した場合はエラー内容を報告する
 

@@ -3,9 +3,31 @@
 - 記録日: 2026-08-23（1・2）／ 2026-09-06 追記（3）
 - 分類: 横断課題（Clipboard 固有ではない）
 - 発見経緯: `/write-manual` で 1.9.0 を作成した際の画像検査、`/verify-manual` 新設時の検査、および 1.10.0 で macOS Clipboard を追加した際の目視で判明
-- 検査手段: `./scripts/verify_manual.sh <version>`
+- 検査手段: `./scripts/common/verify_manual.sh <version>`
 - 対応方針: **1.9.0 / 1.10.0 のリリースには含めない。別途対応。**
-- 最終確認: 2026-09-06（1.10.0 で再検査。内訳は下記「1.10.0 での再確認」）
+- 最終確認: 2026-12-06（1.15.0 で再検査。下記「1.15.0 で解消（2026-12-06）」）
+- 状態: **完了**（最新の 1.15.0 で 8 項目すべて 0。出した 1.14.0 以前は凍結して直さない）
+
+# 1.15.0 で解消（2026-12-06）
+
+`./scripts/common/verify_manual.sh 1.15.0` は 8 項目すべて OK（停止 0、警告 0）。1 と 2 の内訳は次のとおり解消した。
+
+| 指摘 | 解消した版とコミット | どう解消したか |
+|---|---|---|
+| 1. macOS の通知の画像 28 件 | 1.15.0（`a3a5a1b9`、`c3be5aac`） | macOS 2.0.0 の Swift の API に合わせて macOS の節を書き直したとき、無い画像を指す参照ごと落とした（対応案 2）。新しい節の画像は付けていない（撮るかは未定。macOS の終わりの記録 3 章の 9） |
+| 1. index の Android の画像 2 件 | 1.15.0（`c3be5aac`） | `index.md`・`index.ko.md` を、`index.ja.md` と同じ実在する `Example_Top.png` に向けた（対応案 3）。出した 1.14.0 は直さない（macOS の終わりの記録 3 章の 25） |
+| 2. 目次のアンカー 5 件 | 1.12.0（1.11.0 までは検査 3 が 5 件、1.12.0 から 0） | 後から足した検査 8（OS の節のアンカー）の 1.13.0 の 22 件も、1.14.0 で 0 |
+
+比べた結果（2026-12-06）:
+
+```
+1.13.0  停止 2（画像 30、OS の節のアンカー 22）、警告 2
+1.14.0  停止 1（画像 30）、警告 2（サンプルの照合 1、言語の差 14）
+1.15.0  停止 0、警告 0
+```
+
+再発を防ぐ仕組み（検査 1 の画像、検査 3・8 のアンカー、検査 7 の機能一覧）は `/verify-manual` とリリースのゲートに入っている。
+下の 1〜3 は当時の記録として残す。
 
 # 1. 画像リンク切れ（30 件）
 
@@ -88,7 +110,7 @@ Example_MacNotificationManager_UpdateById.png
 記録時点ではアドホックな `grep` で検査したが、現在は `/verify-manual` に取り込まれている。
 
 ```bash
-./scripts/verify_manual.sh 1.9.0        # 検査1 が画像、検査3 がアンカー
+./scripts/common/verify_manual.sh 1.9.0        # 検査1 が画像、検査3 がアンカー
 ```
 
 
@@ -173,7 +195,7 @@ en では Windows が `#error-codes`、macOS が `#error-codes-1` である。
 その場合は ja / ko の対応する見出しも揃えること。
 
 ```bash
-./scripts/verify_manual.sh 1.9.0   # 検査3 が OK になれば完了
+./scripts/common/verify_manual.sh 1.9.0   # 検査3 が OK になれば完了
 ```
 
 ---
@@ -182,7 +204,7 @@ en では Windows が `#error-codes`、macOS が `#error-codes-1` である。
 
 当初 6 件検出したが、うち `index.md -> #feature-list` は**検査側のバグ**だった。
 見出しの収集を `##`〜`######` に限定しており、`# Feature list`（H1）を見落としていた。
-GitHub は H1 にもアンカーを生成するため、`scripts/verify_manual.sh` を修正済み。
+GitHub は H1 にもアンカーを生成するため、`scripts/common/verify_manual.sh` を修正済み。
 
 ---
 
@@ -192,8 +214,8 @@ macOS Clipboard（NTKIT-15）のマニュアルを追加した後、`/verify-man
 実行した。**指摘の内容は 1.9.0 と 1 行も違わない。**
 
 ```bash
-./scripts/verify_manual.sh 1.10.0   # FAIL 2 (画像30/アンカー5), WARN 3
-./scripts/verify_manual.sh 1.9.0    # FAIL 2 (画像30/アンカー5), WARN 3
+./scripts/common/verify_manual.sh 1.10.0   # FAIL 2 (画像30/アンカー5), WARN 3
+./scripts/common/verify_manual.sh 1.9.0    # FAIL 2 (画像30/アンカー5), WARN 3
 # バージョン番号を正規化して diff → 差分なし
 ```
 
@@ -222,7 +244,7 @@ Clipboard とは無関係である。
 同じ行・同じ内容で成立する。検査コマンドのバージョンだけ読み替えること。
 
 ```bash
-./scripts/verify_manual.sh 1.10.0
+./scripts/common/verify_manual.sh 1.10.0
 ```
 
 ---
@@ -239,7 +261,7 @@ Clipboard とは無関係である。
 
 ## 同じ抜けが過去にもある
 
-`scripts/verify_manual.sh` に検査7 を追加して全バージョンに掛けたところ、**同じ欠落が
+`scripts/common/verify_manual.sh` に検査7 を追加して全バージョンに掛けたところ、**同じ欠落が
 3 バージョンに残っている**ことが分かった。いずれも `notification` がその OS を書いているのに、
 `index` の機能一覧が `Dialog` しか載せていない。
 
@@ -263,7 +285,7 @@ Clipboard とは無関係である。
 機能一覧の項目数を突き合わせる。両側をソースから導出しており、手で保つ一覧は無い。
 
 ```bash
-./scripts/verify_manual.sh 1.10.0   # 検査7
+./scripts/common/verify_manual.sh 1.10.0   # 検査7
 ```
 
 4 通りの変異（項目削除 / 見出し改名 / 全見出し破壊 / 見出し重複）で落ちることを確認済み。
@@ -280,5 +302,5 @@ Clipboard とは無関係である。
 
 - 同種の横断課題: [artifact/topics/bridge-testing/README.md](artifact/topics/bridge-testing/README.md)
 - 検査ワークフロー: `agent-rules/workflows/verify-manual/workflow.md`（`/verify-manual`）
-- 検査の実体: `scripts/verify_manual.sh`
+- 検査の実体: `scripts/common/verify_manual.sh`
 - リリース時のゲート: `agent-rules/workflows/release/workflow.md` ステップ3

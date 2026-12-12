@@ -1,7 +1,7 @@
 # レビュー結果
 
 - 日付: 2026-11-28
-- 対象: `git diff 6d2ff80a 4c4fea2f`（`87df89ae` U-8 と KILL の前提、`97202bce` 起動の時刻の幅、`4c4fea2f` 26 の VM とこの Mac で UI テストを流さない）。`scripts/test_mac.sh`、`scripts/mac_ui_runner.py`、自己テスト、変異のハーネス、`agent-rules/device-testing.md`、設計書、決定の文書の D-21、DoD、作業の記録の 20〜21 章
+- 対象: `git diff 6d2ff80a 4c4fea2f`（`87df89ae` U-8 と KILL の前提、`97202bce` 起動の時刻の幅、`4c4fea2f` 26 の VM とこの Mac で UI テストを流さない）。`scripts/mac/test_mac.sh`、`scripts/mac/mac_ui_runner.py`、自己テスト、変異のハーネス、`agent-rules/device-testing.md`、設計書、決定の文書の D-21、DoD、作業の記録の 20〜21 章
 - トピック名: macos-c-abi（段階 0d のランナー、7 回目）
 - 判定: **区分 A は 2 者とも 0（致命的なものも 0）→ 直して v7 で閉じる**（利用者の指示「A が致命的でなければレビューを閉じる」）
   - 2 者とも、この Mac で UI テストを選ぶ・流す道と、2 つの VM を取り違える道を、入口・引数・環境変数ごとに調べて見つけなかった

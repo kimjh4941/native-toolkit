@@ -8,7 +8,7 @@
 ## 道具（VM の写しにだけ置き、コミットしていない）
 
 - おとりのアプリ 2 つ: `dev.ntkprobe.decoya`（表示名 `NtkDecoy`）と `dev.ntkprobe.decoyb`（表示名 `MacLibraryExample`）。サンプルと同じ題・本文（`Immediate Notification` / `Displayed now`）と category（`mac-sample-category`、`Open`・`Reply`、同じ placeholder）の通知を、引数の秒ごとに出し、届いた `didReceive`（action・文字）を書く。通知の許可は `com.apple.ncprefs` にサンプルと同じ値の項目を足した
-- `scripts/test_mac.sh --where vm --feature Notification`（`--keep-vm-run`）を、おとりを出しながら流し、N20〜N24・NC1〜NC3 の結果のバンドルの手順の時刻と、おとりを出した時刻から、サンプルのバナーが来た時刻（Show の押下、NC は +10 秒）に対しておとりが前に来たか後に来たかを分けた
+- `scripts/mac/test_mac.sh --where vm --feature Notification`（`--keep-vm-run`）を、おとりを出しながら流し、N20〜N24・NC1〜NC3 の結果のバンドルの手順の時刻と、おとりを出した時刻から、サンプルのバナーが来た時刻（Show の押下、NC は +10 秒）に対しておとりが前に来たか後に来たかを分けた
 
 ## 結果
 

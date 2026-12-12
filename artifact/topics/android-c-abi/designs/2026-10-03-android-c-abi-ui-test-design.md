@@ -444,7 +444,7 @@ Dialog の結果と、通知の権限の callback 版の結果は、`MainActivit
 
 ## 8. 実行（段階 0d）
 
-`scripts/test_android.sh` で次を順に行う。
+`scripts/android/test_android.sh` で次を順に行う。
 
 0. 対象の端末（`--serial`）を確かめ、機種・API・fingerprint を記録する。基準の fingerprint と違えば警告を出す（基準を取り直す合図。README 7.2）
 1. `android/` で単体テストを流す（`:android_library:testDebugUnitTest`、`:unity_android_plugin:testDebugUnitTest`、`:app:testDebugUnitTest`。ライブラリとブリッジは、段階 0d の後に release から debug の単体テストに替えた）。`--filter` を付けたときは流さない
@@ -458,7 +458,7 @@ Dialog の結果と、通知の権限の callback 版の結果は、`MainActivit
 
    **6b.**（段階 1b で追加）リリースのプローブ（試験専用のアプリ `android/AndroidLibraryExample/releaseProbe`。`android_library` だけに依存する。Kotlin API 設計書の 0.8）を、R8 を有効にした release で 4 つの flavor（`full`、`fullNext`、`noPermissions`、`noStartup`）に組み、入れ替えながら確かめる。プローブは `--es case <ケース>` で起動され、自分で確かめて、ログ（タグ `NtkProbe`）に `RESULT <ケース> PASS|FAIL <詳細>` を出す。スクリプトはそのログを読み、`Probe#<名前>` の結果として書く（下の表）。決まった時間の内にログが出なければ failed にする
 7. 端末の状態を 3 に戻し、`svc power stayon` を元に戻す（`trap` で、途中で止まっても戻す）
-8. 結果（件数と失敗の一覧）を表示し、基準（`scripts/test_android.baseline.<機種>-<API>.json`）とテストごとに比べ、結果が変わったテスト、増えたテスト、無くなったテストを表示する。`--baseline` を付けたときは、失敗が無ければこの実行の結果を新しい基準として保存する
+8. 結果（件数と失敗の一覧）を表示し、基準（`scripts/android/baselines/test_android.baseline.<機種>-<API>.json`）とテストごとに比べ、結果が変わったテスト、増えたテスト、無くなったテストを表示する。`--baseline` を付けたときは、失敗が無ければこの実行の結果を新しい基準として保存する
 
 **リリースのプローブ（6b）の結果:** 上から順に流す。
 

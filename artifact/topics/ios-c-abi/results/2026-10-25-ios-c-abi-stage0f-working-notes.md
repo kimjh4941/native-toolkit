@@ -177,12 +177,12 @@ Xcode 26.0（D-16 の利用者の下限）で読めるか: **ここでは確か�
 |---|---|
 | `IosLibraryTests` 全件（`xcodebuild test -scheme IosLibrary -parallel-testing-enabled NO`、iPhone 17 / iOS 26.2） | 211 件すべて成功（0e の後の 209 件 + 6.1 の 2 件） |
 | `IosLibraryExampleTests`（`-only-testing`） | 10 件すべて成功 |
-| `scripts/test_ios.sh --udid <iPhone 17 / 26.2> --skip-unit`（UI テストの全件） | 列挙 99 件が `Support/DeviceRequirements.json` と完全に一致。99 件を選び（区分で除いたものは 0）、98 件が成功、1 件が skip（`ClipboardUITests` の U10b。0d の基準でも意図した skip）。押したボタンの照合（45 個のボタン、77 件）も通った。基準（`scripts/test_ios.baseline.iPhone_17-26.2.json`）と比べて changed=0、added=0、removed=0（この実行の外の 196 件は単体テストなどで、比べていない）。結果のフォルダーは `ios/IosLibraryExample/build/test_ios/20261025-132402-iPhone_17-26.2/`（git の外） |
-| `scripts/test_ios.sh --udid <iPhone 16 / 18.3> --feature Notification --skip-unit` | 列挙 99 件が一致。42 件を選んで 42 件すべて成功。この環境の基準は無い（D-21 の 2 つの環境ではない） |
-| `scripts/test_ios.sh --udid <iPhone 16 / 18.3> --feature Share --skip-unit` | 列挙 99 件が一致。22 件を選んで 22 件すべて成功（0e の 10.4 で直した S5 を含む）。基準は無い |
+| `scripts/ios/test_ios.sh --udid <iPhone 17 / 26.2> --skip-unit`（UI テストの全件） | 列挙 99 件が `Support/DeviceRequirements.json` と完全に一致。99 件を選び（区分で除いたものは 0）、98 件が成功、1 件が skip（`ClipboardUITests` の U10b。0d の基準でも意図した skip）。押したボタンの照合（45 個のボタン、77 件）も通った。基準（`scripts/ios/baselines/test_ios.baseline.iPhone_17-26.2.json`）と比べて changed=0、added=0、removed=0（この実行の外の 196 件は単体テストなどで、比べていない）。結果のフォルダーは `ios/IosLibraryExample/build/test_ios/20261025-132402-iPhone_17-26.2/`（git の外） |
+| `scripts/ios/test_ios.sh --udid <iPhone 16 / 18.3> --feature Notification --skip-unit` | 列挙 99 件が一致。42 件を選んで 42 件すべて成功。この環境の基準は無い（D-21 の 2 つの環境ではない） |
+| `scripts/ios/test_ios.sh --udid <iPhone 16 / 18.3> --feature Share --skip-unit` | 列挙 99 件が一致。22 件を選んで 22 件すべて成功（0e の 10.4 で直した S5 を含む）。基準は無い |
 | 閉じた形のソースの規則（`ios_ui_runner.py check-sources`） | 通った |
-| 信頼する部分のハッシュ（`ios_ui_runner.py hashes`） | `TRUSTED_FILES` の 8 個と `FROZEN_CLIPBOARD_SHA256` が `scripts/ios_ui_runner.py` のピンの値と全部同じ。UI テストのフォルダーと `scripts/` は HEAD から変えていない |
-| ランナーの自己テスト（`python3 -m unittest scripts/tests/test_ios_ui_runner.py`） | 132 件すべて成功 |
+| 信頼する部分のハッシュ（`ios_ui_runner.py hashes`） | `TRUSTED_FILES` の 8 個と `FROZEN_CLIPBOARD_SHA256` が `scripts/ios/ios_ui_runner.py` のピンの値と全部同じ。UI テストのフォルダーと `scripts/` は HEAD から変えていない |
+| ランナーの自己テスト（`python3 -m unittest scripts/ios/tests/test_ios_ui_runner.py`） | 132 件すべて成功 |
 | swiftinterface の型検査 | public と private の 2 つとも通った（5 章） |
 | `UnityIosPlugin` がまだ組めるか（0e の 2.1 と同じ組み方。報告だけ） | 0e の第 4 部の後と同じく組めない。エラーは同じ 1 件（`UnityIosDialogManager.swift:177` の `getRootViewController()` の main actor）、警告は同じ 9 件。`UnityIosPlugin` は Swift 5 のまま（触れていない）なので、`IosLibrary` を Swift 6 にしたことで増えた診断は無い（D-22） |
 

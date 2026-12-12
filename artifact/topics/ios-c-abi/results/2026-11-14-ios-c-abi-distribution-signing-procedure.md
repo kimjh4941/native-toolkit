@@ -16,7 +16,7 @@ agent が `dist/1.14.0/ios/` の 2 つの xcframework から、smoke（`IosLibra
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
-scripts/run_ios_capi_smoke.sh --dist dist/1.14.0/ios --work ~/Desktop/ntk-2b-signing --device-build
+scripts/ios/run_ios_capi_smoke.sh --dist dist/1.14.0/ios --work ~/Desktop/ntk-2b-signing --device-build
 ```
 
 - smoke は C だけで書いたアプリで、`IosLibrary.framework` と `IosLibraryCApi.framework` を **署名なしのまま埋め込み、組むときに署名し直す**（Embed & Sign。`CodeSignOnCopy`）。2 つの framework の両方を 1 回のアーカイブで確かめられる

@@ -134,7 +134,7 @@ SKIP になっていた。**免除の宣言行（`- **`PLANNED_SYMBOLS_EXEMPT`**
   ため、警告の計測は clean で行う。v2 の「警告 0」はこの条件を満たしておらず、実際には
   `PasteboardScope` の switch に 2 件出ていた（`@unknown default` を追加して解消）。
 - `git diff develop --check`: 0 件。
-- `scripts/check_design_consistency.py` 計画 v5: **全項目 OK**（免除なし）。
+- `scripts/common/check_design_consistency.py` 計画 v5: **全項目 OK**（免除なし）。
 
 ### MS の確認状況
 

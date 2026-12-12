@@ -6,7 +6,7 @@
 - 対象版: v2（コミット `ad383a01`）
 - 判定: **要修正**（3 者とも）。層の構成と ABI の形は健全と評価された。残るのはコールバックの寿命と後始末の細部、付録 A の書き漏れ
 - 別モデルによる独立レビュー: 第 1 回と同じ 3 者（Claude ①: 整合、Claude ②: 相互運用、Codex: 独立）
-- 機械照合: `python scripts/check_design_consistency.py` → 13 OK / 0 FAIL
+- 機械照合: `python scripts/common/check_design_consistency.py` → 13 OK / 0 FAIL
 
 ---
 

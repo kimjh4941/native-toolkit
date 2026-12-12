@@ -20,7 +20,7 @@
 | 変更 | `main/java/.../example/MainActivity.kt`、`MainRouter.kt`、`NotificationSampleScreen.kt`、`ShareSampleScreen.kt`、`ClipboardSampleScreen.kt`、`main/AndroidManifest.xml` |
 | 変更（試験） | `androidTest/java/.../example/` の `DialogUiTest.kt`、`NavigationUiTest.kt`、`NotificationHostStateUiTest.kt`、`NotificationInteractionUiTest.kt`、`NotificationTapUiTest.kt`、`NotificationScheduleUiTest.kt`、`ShareUiTest.kt`、`ClipboardSampleScreenUiTest.kt`、`TagInventoryTest.kt`、`infra/DeviceState.kt`、`infra/Toasts.kt` |
 | 削除 | `main/java/.../example/NotificationActionReceiver.kt`、`NotificationDeleteReceiver.kt`、`ShareChooserActionReceiver.kt`、`AndroidDialogFragmentTestScreen.kt`、manifest の 3 つの `<receiver>` |
-| `app/src` の外 | `scripts/test_android.sh`（`UI_CLASSES` に `NotificationEventDeliveryUiTest` と `ScreenResultSinkInstrumentedTest`、`HOST_STATE_CASES` に 3 行（n10・n11・n12）） |
+| `app/src` の外 | `scripts/android/test_android.sh`（`UI_CLASSES` に `NotificationEventDeliveryUiTest` と `ScreenResultSinkInstrumentedTest`、`HOST_STATE_CASES` に 3 行（n10・n11・n12）） |
 
 ## 2. 実装したサンプル機能
 
@@ -44,7 +44,7 @@
 
 | 確かめ | 結果 |
 |---|---|
-| ビルド | サンプルと試験のコンパイルが通った。入力欄の検査（`scripts/check_sample_app_inputs.py`）は 97 ファイルで成功 |
+| ビルド | サンプルと試験のコンパイルが通った。入力欄の検査（`scripts/common/check_sample_app_inputs.py`）は 97 ファイルで成功 |
 | 実機（Pixel 6a・API 36）での全体の実行（`--skip-unit`。権限を外して流すホストの状態のケース（n02〜n11）は含み、再起動と更新を伴うホストのケース H-01〜H-04 は含まない） | 280 件。成功 276、失敗 1（n61。下）、スキップ 3（下） |
 | エミュレーター（API 35）での全体の実行 | 280 件。成功 275、失敗 2（n61、n22。下）、スキップ 3 |
 | n61 の直し（`Toasts.count`）の後 | `NotificationEventDeliveryUiTest` の 2 件が両方の環境で成功 |

@@ -101,8 +101,8 @@ unity_android_plugin:
 
 - 実行コマンド:
   - `JAVA_HOME="/Applications/Android Studio Panda 1 .app/Contents/jbr/Contents/Home" ./gradlew :android_library:compileReleaseKotlin :unity_android_plugin:compileReleaseKotlin`
-  - `./scripts/build_android_library_aar.sh -b release -m android_library -v 1.2.0 -o /tmp/android_library-verify.aar`
-  - `./scripts/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.2.0 -o /tmp/unity_android_plugin-verify.aar`
+  - `./scripts/android/build_android_library_aar.sh -b release -m android_library -v 1.2.0 -o /tmp/android_library-verify.aar`
+  - `./scripts/android/build_android_library_aar.sh -b release -m unity_android_plugin -v 1.2.0 -o /tmp/unity_android_plugin-verify.aar`
 - 結果: SUCCESS（両モジュールともコンパイル成功、`[done] Created ...aar` を確認）
 - 補足ログ:
   - `[done] Created /tmp/android_library-verify.aar`

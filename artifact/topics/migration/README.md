@@ -1,6 +1,20 @@
 # ツールチェーン移行管理
 
-最終更新: 2026-08-30
+最終更新: 2026-12-06
+
+> **2026-12-06 の今の状態（この節が正。下の本文は当時の記録）:**
+>
+> | 対象 | 状態 | どこで済んだか |
+> |---|---|---|
+> | Android（Kotlin 2.4.20、AGP 9.3.1、compileSdk 36） | 完了 | `android-c-abi` の段階 0f〜0h |
+> | iOS（Swift 6、strict concurrency complete、警告 0） | 完了 | `ios-c-abi` の段階 0e・0f |
+> | macOS（同上。UI テストのターゲットだけ Swift 5） | 完了 | `macos-c-abi` の段階 0e・0f |
+> | Bridge callback actor-boundary（6 章） | 対象が無くなった | Unity の Bridge は 2.0.0 で全 OS から消えた |
+> | Windows の C++ 標準 | 完了（C++20。2 章の表の「C++17」は古い） | `windows-architecture` の D-2・段階 1 |
+> | Windows の Toolset・SDK の移行先（今は v143、`WindowsTargetPlatformVersion` 10.0） | **未決定** | 7 章。`sdk-maintenance` の項目 I で決める |
+> | baseline の仕組み（`artifact/baselines/`、`scripts/check_baseline.sh`、8 章の 7〜10） | **作っていない**。Apple の 2 OS は警告 0 にしたので固定する診断が無い | Windows の移行先を決めるときに、要るかを決め直す |
+>
+> 残りは Windows の 2 行だけ。8 章の 1・2・8〜11（Swift 6 の手順）は、上の C ABI の課題で別の形で済んだので行わない。
 
 各プラットフォームの言語モード・ツールチェーン移行を管理するインデックス。
 個別の企画書・設計書・実装結果は各トピックのフォルダに置く。
@@ -293,7 +307,7 @@ iOS 側には Clipboard の Unity Bridge が含まれ（案 C 適用済みで 0 
 ### 4.3 計測コマンド
 
 > **2026-11-22 の追記:** 下の iOS のコマンドは当時の記録。`UnityIosPlugin` の scheme は iOS 2.0.0 で削除したので
-> もう流せない。iOS は段階 0f から Swift 6 の言語モードで、今の確かめは `scripts/test_ios.sh`
+> もう流せない。iOS は段階 0f から Swift 6 の言語モードで、今の確かめは `scripts/ios/test_ios.sh`
 > （`artifact/topics/ios-c-abi/README.md` の 7 章）。
 
 **swift5-concurrency-readiness（推奨・全体像用）**
