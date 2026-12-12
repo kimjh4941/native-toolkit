@@ -1,0 +1,945 @@
+# Routes for moving manual/1.15.0 into website/src/content/docs/ (stage 1 design v2, 4.2).
+# Written by hand. The move script (1c) reads it; the checker does not (it reads the ledger).
+#
+# TOML, not YAML as design v2 says: Python's standard library reads TOML (tomllib) and the
+# repository's scripts use the standard library only.
+#
+# Only the English files are routed. ja and ko units follow the English unit they are aligned with
+# (tools/align.py); a ja/ko unit aligned with an English unit moved to a spec page is recorded as
+# merged-into-english-spec.
+#
+# Sections are named by their heading path below the file's title, joined with " / "
+# (for example "Android / Copy - Sensitive"). "" is the file's head: the title line and what comes
+# before the next heading.
+#
+# A [[route]] applies to the section and every section under it, unless a deeper route names one of them.
+#   to       destination page (website/src/content/docs/<to>.md), or "drop"
+#   heading  what happens to the section's own heading:
+#              "keep"  stays as a heading, at its level + shift
+#              "title" becomes the front matter title of `to` (the checker compares the text)
+#              "drop"  removed (the reason is the route's reason; the content below it is still placed)
+#   shift    added to the level of every heading placed by this route (default 0)
+#   id       the id of the section's heading, when the rule of design v2 3.1 would collide on the page
+#   under    spec pages only: the frame section the moved section goes under (see [spec])
+#   reason   for to = "drop" and heading = "drop": toc, language-links, hr, replaced, unused-image
+#   target   for reason = "replaced": where the reader finds it instead
+#   keeps    for reason = "replaced": what is left there
+#   anchor   for a dropped heading that links still point to: the page they go to instead
+#
+# A [[unit]] names one English unit (ledger_lib.split numbering) and overrides the route of its section.
+# A [[marker]] puts a spec-todo marker on a spec page for a section that stays in the guide
+# (a contract that comes with code, or that cannot stand without its neighbours). In mode "todo"
+# every spec route above becomes such a marker too.
+# An [[id]] gives one heading its id by hand, when the rule of design v2 3.1 collides on the page
+# (the move script stops on a collision; these are the ones found in 1b).
+#
+# Always, without a route: hr units are dropped (reason hr); blank units are structure and are
+# written again by the move script (reason blank).
+
+schema = 1
+
+[source]
+dir = "manual/1.15.0"
+commit = "6bef53f8671e2a58dee214c6f70deb0fbd7ee777"  # the last commit that changed manual/1.15.0
+
+[spec]
+# How the spec candidates below are moved (design v2 2.4, 4.2):
+#   "move"  the section goes to the spec page, and the guide keeps a link line to it (design v2)
+#   "todo"  the section stays in the guide, and the spec page gets a spec-todo marker pointing at it
+# Decided 2026-12-12 (user): "todo". Moving would take 490 translated units per language out of the ja/ko
+# guides, and stage 4 rewrites the spec in its own shape anyway. The spec pages stay unpublished drafts
+# (frame and markers) until stage 4.
+mode = "todo"
+# The frame of every spec page (design v2 2.4). New text: the move script writes these headings.
+frame = [
+  { id = "purpose-and-terms", level = 2, title = "Purpose and terms" },
+  { id = "operations-by-os", level = 2, title = "Operations by OS" },
+  { id = "os-contracts", level = 2, title = "OS contracts" },
+  { id = "android", level = 3, title = "Android" },
+  { id = "ios", level = 3, title = "iOS" },
+  { id = "macos", level = 3, title = "macOS" },
+  { id = "windows", level = 3, title = "Windows" },
+]
+
+# ---------------------------------------------------------------- ids set by hand
+# guide/windows/clipboard: the operation sections keep the short id, the notes under Setup and C ABI
+# take their parent's name.
+
+[[id]]
+unit = "clipboard.md#1639"   # Windows / Setup / Write options (old anchor write-options)
+id = "setup-write-options"
+[[id]]
+unit = "clipboard.md#1899"   # Windows / C ABI / Deferred rendering (old anchor deferred-rendering-1)
+id = "c-abi-deferred-rendering"
+
+# ---------------------------------------------------------------- pages
+# order: sidebar.order inside the OS group. Titles come from a source unit (title = heading),
+# so ja and ko take the aligned heading's text and no title is translated anew.
+
+[[page]]
+path = "index"
+title_from = "index.md#1"   # native-toolkit Manual
+
+[[page]]
+path = "guide/android/index"
+order = 1
+[[page]]
+path = "guide/android/migrate-2.0"
+order = 2
+[[page]]
+path = "guide/android/clipboard"
+order = 10
+[[page]]
+path = "guide/android/dialog"
+order = 11
+[[page]]
+path = "guide/android/notification"
+order = 12
+[[page]]
+path = "guide/android/share"
+order = 13
+
+[[page]]
+path = "guide/ios/index"
+order = 1
+[[page]]
+path = "guide/ios/migrate-2.0"
+order = 2
+[[page]]
+path = "guide/ios/clipboard"
+order = 10
+[[page]]
+path = "guide/ios/dialog"
+order = 11
+[[page]]
+path = "guide/ios/notification"
+order = 12
+[[page]]
+path = "guide/ios/share"
+order = 13
+
+[[page]]
+path = "guide/macos/index"
+order = 1
+[[page]]
+path = "guide/macos/migrate-2.0"
+order = 2
+[[page]]
+path = "guide/macos/clipboard"
+order = 10
+[[page]]
+path = "guide/macos/dialog"
+order = 11
+[[page]]
+path = "guide/macos/notification"
+order = 12
+[[page]]
+path = "guide/macos/share"
+order = 13
+
+[[page]]
+path = "guide/windows/index"
+order = 1
+[[page]]
+path = "guide/windows/migrate-2.0"
+order = 2
+[[page]]
+path = "guide/windows/clipboard"
+order = 10
+[[page]]
+path = "guide/windows/dialog"
+order = 11
+[[page]]
+path = "guide/windows/notification"
+order = 12
+# Windows has no Share chapter.
+
+[[page]]
+path = "spec/clipboard"
+title = "Clipboard (specification draft)"  # English only (D-2); new text
+[[page]]
+path = "spec/dialog"
+title = "Dialog (specification draft)"
+[[page]]
+path = "spec/notification"
+title = "Notification (specification draft)"
+[[page]]
+path = "spec/share"
+title = "Share (specification draft)"
+
+# ---------------------------------------------------------------- index.md
+
+[[unit]]
+unit = "index.md#1"   # # native-toolkit Manual
+to = "index"
+heading = "title"
+[[unit]]
+unit = "index.md#3"   # Language:
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "index.md#5"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "index.md#6"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "index.md#7"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "index.md#9"   # Markdown files in this directory are published ... under docs/<version>/manual/
+to = "drop"
+reason = "replaced"
+target = "the site itself (its URL and version)"
+keeps = "the overview page, published per version under /native-toolkit/<version>/"
+
+[[route]]
+file = "index.md"
+section = "Purpose of this manual"
+to = "index"
+heading = "keep"
+shift = 1
+
+[[route]]
+file = "index.md"
+section = "What you can learn on this page"
+to = "drop"
+reason = "toc"
+
+[[route]]
+file = "index.md"
+section = "Generated documentation (API references)"
+to = "index"
+heading = "keep"
+shift = 1
+
+[[route]]
+file = "index.md"
+section = "Artifact locations (`dist/<version>/`)"
+to = "index"         # kept whole on the overview: one list for all OS (each OS's setup also names its own)
+heading = "keep"
+shift = 1
+
+[[route]]
+file = "index.md"
+section = "Native Toolkit"
+to = "index"
+heading = "keep"
+shift = 1
+
+[[route]]
+file = "index.md"
+section = "Version"
+to = "index"
+heading = "keep"
+shift = 1
+
+[[route]]
+file = "index.md"
+section = "Supported OS versions"
+to = "index"
+heading = "keep"
+shift = 1
+
+[[route]]
+file = "index.md"
+section = "Feature list"
+to = "index"         # with Samples, which is under it
+heading = "keep"
+shift = 1
+
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration"
+to = "drop"
+heading = "drop"
+reason = "replaced"
+target = "the sidebar's OS groups"
+keeps = "one setup page per OS (guide/<os>/index)"
+# The links to this heading (clipboard.md 299 and 307, share.md 186, and their ja/ko) are all in
+# Android chapters and mean the Android setup, so they go there.
+anchor = "guide/android/index"
+
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / Android"
+to = "guide/android/index"
+heading = "title"
+shift = -2           # #### Supported platform → ##
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / Android / Supported platform: Android 12 (API 31) and later / Migrating the Android library to 2.0.0"
+to = "guide/android/migrate-2.0"
+heading = "title"
+
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / iOS"
+to = "guide/ios/index"
+heading = "title"
+shift = -2
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / iOS / Supported platform: iOS (Device: arm64 / Simulator: arm64, x86_64) / Migrating the iOS library to 2.0.0"
+to = "guide/ios/migrate-2.0"
+heading = "title"
+
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / Windows"
+to = "guide/windows/index"
+heading = "title"
+shift = -2
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / Windows / Migrating from 1.x"
+to = "guide/windows/migrate-2.0"
+heading = "title"
+
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / macOS"
+to = "guide/macos/index"
+heading = "title"
+shift = -2
+[[route]]
+file = "index.md"
+section = "Feature list / Library integration / macOS / Supported platform: macOS arm64, x86_64 / Migrating the macOS library to 2.0.0"
+to = "guide/macos/migrate-2.0"
+heading = "title"
+
+[[route]]
+file = "index.md"
+section = "API usage"
+to = "drop"
+reason = "replaced"
+target = "the sidebar"
+keeps = "the feature pages of each OS group; the four link texts become nothing (feature page titles come from their own headings)"
+
+# ---------------------------------------------------------------- feature pages
+# The same shape in the four files: the head (title, language links, back link, hr), a hand-written
+# table of contents, then one ## chapter per OS. A chapter becomes guide/<os>/<feature>:
+# its ## heading is dropped (the page title and the sidebar group say the OS), ### becomes ##.
+
+# clipboard.md
+[[unit]]
+unit = "clipboard.md#1"   # # Clipboard Feature
+to = ["guide/android/clipboard", "guide/ios/clipboard", "guide/macos/clipboard", "guide/windows/clipboard"]
+heading = "title"
+[[unit]]
+unit = "clipboard.md#3"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "clipboard.md#5"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "clipboard.md#6"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "clipboard.md#7"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "clipboard.md#9"   # ← Back to Manual Top
+to = "drop"
+reason = "replaced"
+target = "the sidebar and the site title"
+keeps = "a link to the overview page on every page"
+
+[[route]]
+file = "clipboard.md"
+section = "Table of Contents"
+to = "drop"
+reason = "toc"
+
+[[route]]
+file = "clipboard.md"
+section = "Android"
+to = "guide/android/clipboard"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (Android)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "clipboard.md"
+section = "iOS"
+to = "guide/ios/clipboard"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (iOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "clipboard.md"
+section = "macOS"
+to = "guide/macos/clipboard"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (macOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "clipboard.md"
+section = "Windows"
+to = "guide/windows/clipboard"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (Windows)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+
+# dialog.md
+[[unit]]
+unit = "dialog.md#1"   # # Dialog
+to = ["guide/android/dialog", "guide/ios/dialog", "guide/macos/dialog", "guide/windows/dialog"]
+heading = "title"
+[[unit]]
+unit = "dialog.md#3"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "dialog.md#5"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "dialog.md#6"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "dialog.md#7"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "dialog.md#9"
+to = "drop"
+reason = "replaced"
+target = "the sidebar and the site title"
+keeps = "a link to the overview page on every page"
+
+[[route]]
+file = "dialog.md"
+section = "Table of Contents"
+to = "drop"
+reason = "toc"
+
+[[route]]
+file = "dialog.md"
+section = "Android"
+to = "guide/android/dialog"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (Android)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "dialog.md"
+section = "iOS"
+to = "guide/ios/dialog"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (iOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "dialog.md"
+section = "Windows"
+to = "guide/windows/dialog"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (Windows)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "dialog.md"
+section = "macOS"
+to = "guide/macos/dialog"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (macOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+
+# notification.md
+[[unit]]
+unit = "notification.md#1"   # # Notification Feature
+to = ["guide/android/notification", "guide/ios/notification", "guide/macos/notification", "guide/windows/notification"]
+heading = "title"
+[[unit]]
+unit = "notification.md#3"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "notification.md#5"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "notification.md#6"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "notification.md#7"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "notification.md#9"
+to = "drop"
+reason = "replaced"
+target = "the sidebar and the site title"
+keeps = "a link to the overview page on every page"
+
+[[route]]
+file = "notification.md"
+section = "Table of Contents"
+to = "drop"
+reason = "toc"
+
+[[route]]
+file = "notification.md"
+section = "Android"
+to = "guide/android/notification"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (Android)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "notification.md"
+section = "iOS"
+to = "guide/ios/notification"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (iOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "notification.md"
+section = "Windows"
+to = "guide/windows/notification"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (Windows)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "notification.md"
+section = "macOS"
+to = "guide/macos/notification"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (macOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+
+# share.md
+[[unit]]
+unit = "share.md#1"   # # Share Feature
+to = ["guide/android/share", "guide/ios/share", "guide/macos/share"]
+heading = "title"
+[[unit]]
+unit = "share.md#3"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "share.md#5"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "share.md#6"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "share.md#7"
+to = "drop"
+reason = "language-links"
+[[unit]]
+unit = "share.md#9"
+to = "drop"
+reason = "replaced"
+target = "the sidebar and the site title"
+keeps = "a link to the overview page on every page"
+
+[[route]]
+file = "share.md"
+section = "Table of Contents"
+to = "drop"
+reason = "toc"
+
+[[route]]
+file = "share.md"
+section = "Android"
+to = "guide/android/share"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (Android)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "share.md"
+section = "iOS"
+to = "guide/ios/share"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (iOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+[[route]]
+file = "share.md"
+section = "macOS"
+to = "guide/macos/share"
+heading = "drop"
+reason = "replaced"
+target = "the page title and the sidebar group (macOS)"
+keeps = "the OS name in the sidebar group; the chapter's text below the heading opens the page"
+shift = -1
+
+# ---------------------------------------------------------------- spec candidates
+# Rule (design v2 4.2): behavior (permissions, limits, error meanings, threads and lifetime,
+# unverified combinations, OS differences) goes to the spec; steps, code examples and images stay
+# in the guide. Here, only whole sections whose own part has no code block and no image, and that
+# state a contract rather than a step. A section with code (Error Handling with its example,
+# One request one result, ...) stays in the guide whole; its contract is left for stage 4.
+# Children notes of a section that stays (macOS Error Handling / About 1514 and 1515, ...) stay
+# with it, so that the table and its notes are not split.
+# id: <os>-<the rule's id>, because the same section exists per OS on one spec page.
+
+[[route]]
+file = "clipboard.md"
+section = "Android / AndroidClipboardManager / Threads and callbacks"
+to = "spec/clipboard"
+under = "android"
+id = "android-threads-and-callbacks"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "Android / C ABI / Error values"
+to = "spec/clipboard"
+under = "android"
+id = "android-c-abi-error-values"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "iOS / IosClipboardManager / Threading"
+to = "spec/clipboard"
+under = "ios"
+id = "ios-threading"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "iOS / IosClipboardManager / Defaults"
+to = "spec/clipboard"
+under = "ios"
+id = "ios-defaults"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "iOS / Scope / Named and unique pasteboards are not a persistent store"
+to = "spec/clipboard"
+under = "ios"
+id = "ios-named-and-unique-pasteboards-are-not-a-persistent-store"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "iOS / Append / append does not carry privacy options"
+to = "spec/clipboard"
+under = "ios"
+id = "ios-append-does-not-carry-privacy-options"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "iOS / Read / Inspect / Privacy: prompts and notifications"
+to = "spec/clipboard"
+under = "ios"
+id = "ios-privacy-prompts-and-notifications"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "iOS / Detect / Detection has no cancellation token"
+to = "spec/clipboard"
+under = "ios"
+id = "ios-detection-has-no-cancellation-token"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "iOS / C ABI / Error values"
+to = "spec/clipboard"
+under = "ios"
+id = "ios-c-abi-error-values"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "macOS / MacClipboardManager / Threading"
+to = "spec/clipboard"
+under = "macos"
+id = "macos-threading"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "macOS / MacClipboardManager / Defaults"
+to = "spec/clipboard"
+under = "macos"
+id = "macos-defaults"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "macOS / MacClipboardManager / Privacy: what macOS may ask"
+to = "spec/clipboard"
+under = "macos"
+id = "macos-privacy-what-macos-may-ask"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "macOS / C ABI / Error values"
+to = "spec/clipboard"
+under = "macos"
+id = "macos-c-abi-error-values"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "Windows / Setup / The owner STA thread"
+to = "spec/clipboard"
+under = "windows"
+id = "windows-the-owner-sta-thread"
+heading = "keep"
+[[route]]
+file = "clipboard.md"
+section = "Windows / Setup / Synchronous and asynchronous operations"
+to = "spec/clipboard"
+under = "windows"
+id = "windows-synchronous-and-asynchronous-operations"
+heading = "keep"
+
+[[route]]
+file = "notification.md"
+section = "Android / C ABI / Notification errors"
+to = "spec/notification"
+under = "android"
+id = "android-c-abi-notification-errors"
+heading = "keep"
+[[route]]
+file = "notification.md"
+section = "iOS / Notification Events / Other Notifications and the Previous Delegate"
+to = "spec/notification"
+under = "ios"
+id = "ios-other-notifications-and-the-previous-delegate"
+heading = "keep"
+[[route]]
+file = "notification.md"
+section = "iOS / Errors and async Forms / Error Cases"
+to = "spec/notification"
+under = "ios"
+id = "ios-error-cases"
+heading = "keep"
+[[route]]
+file = "notification.md"
+section = "iOS / C ABI / Error values and the Swift API"
+to = "spec/notification"
+under = "ios"
+id = "ios-c-abi-error-values-and-the-swift-api"
+heading = "keep"
+[[route]]
+file = "notification.md"
+section = "Windows / Error Codes"
+to = "spec/notification"
+under = "windows"
+id = "windows-error-codes"
+heading = "keep"
+shift = 1            # ### → ####, like the others under an OS
+[[route]]
+file = "notification.md"
+section = "macOS / Errors and async Forms / Error Cases"
+to = "spec/notification"
+under = "macos"
+id = "macos-error-cases"
+heading = "keep"
+[[route]]
+file = "notification.md"
+section = "macOS / C ABI / Error values and the Swift API"
+to = "spec/notification"
+under = "macos"
+id = "macos-c-abi-error-values-and-the-swift-api"
+heading = "keep"
+
+[[route]]
+file = "share.md"
+section = "Android / Setup / Threads and events"
+to = "spec/share"
+under = "android"
+id = "android-threads-and-events"
+heading = "keep"
+[[route]]
+file = "share.md"
+section = "Android / C ABI / Error values"
+to = "spec/share"
+under = "android"
+id = "android-c-abi-error-values"
+heading = "keep"
+[[route]]
+file = "share.md"
+section = "iOS / Setup / Threads and presenting"
+to = "spec/share"
+under = "ios"
+id = "ios-threads-and-presenting"
+heading = "keep"
+[[route]]
+file = "share.md"
+section = "iOS / C ABI / One share sheet at a time"
+to = "spec/share"
+under = "ios"
+id = "ios-one-share-sheet-at-a-time"
+heading = "keep"
+[[route]]
+file = "share.md"
+section = "iOS / C ABI / Error values"
+to = "spec/share"
+under = "ios"
+id = "ios-c-abi-error-values"
+heading = "keep"
+[[route]]
+file = "share.md"
+section = "macOS / Setup / Threads and presenting"
+to = "spec/share"
+under = "macos"
+id = "macos-threads-and-presenting"
+heading = "keep"
+[[route]]
+file = "share.md"
+section = "macOS / C ABI / One share at a time"
+to = "spec/share"
+under = "macos"
+id = "macos-one-share-at-a-time"
+heading = "keep"
+[[route]]
+file = "share.md"
+section = "macOS / C ABI / Error values"
+to = "spec/share"
+under = "macos"
+id = "macos-c-abi-error-values"
+heading = "keep"
+
+# The two paragraphs that open Setup / Threads and presenting on iOS and macOS introduce the code
+# examples of the guide ("The examples below use the async forms"), so they stay in the guide.
+[[unit]]
+unit = "share.md#466"
+to = "guide/ios/share"
+[[unit]]
+unit = "share.md#786"
+to = "guide/macos/share"
+
+# ---------------------------------------------------------------- spec-todo markers (stay in the guide)
+# Contracts that come with code or lean on the text around them. Stage 4 writes the spec from them.
+
+[[marker]]
+file = "clipboard.md"
+section = "macOS / Append / Append keeps the privacy of what it appends to"
+page = "spec/clipboard"
+under = "macos"
+why = "it refers to the measurement pairing in Copy Options above"
+[[marker]]
+file = "clipboard.md"
+section = "Windows / Setup / Write options"
+page = "spec/clipboard"
+under = "windows"
+why = "the options of the Copy steps; whether it is a contract is for stage 4"
+[[marker]]
+file = "clipboard.md"
+section = "Android / Error Handling"
+page = "spec/clipboard"
+under = "android"
+why = "the error table comes with a code example"
+[[marker]]
+file = "clipboard.md"
+section = "iOS / Error Handling"
+page = "spec/clipboard"
+under = "ios"
+why = "the error table comes with a code example"
+[[marker]]
+file = "clipboard.md"
+section = "macOS / Error Handling"
+page = "spec/clipboard"
+under = "macos"
+why = "the error table comes with a code example, and its notes (About 1514 and 1515, ...) stay with it"
+[[marker]]
+file = "clipboard.md"
+section = "Windows / Error Handling"
+page = "spec/clipboard"
+under = "windows"
+why = "the error table comes with a code example"
+[[marker]]
+file = "dialog.md"
+section = "Windows / NativeToolkit::Dialog"
+page = "spec/dialog"
+under = "windows"
+why = "its own part is a contract (modal, Result, Canceled), but the examples are under it"
+[[marker]]
+file = "dialog.md"
+section = "iOS / IosDialogManager / One request, one result"
+page = "spec/dialog"
+under = "ios"
+why = "comes with code and an image"
+[[marker]]
+file = "dialog.md"
+section = "macOS / MacDialogManager / ShowQueuedDialogs - One request, one result"
+page = "spec/dialog"
+under = "macos"
+why = "comes with code"
+[[marker]]
+file = "dialog.md"
+section = "Android / AndroidDialogManager / Canceling a dialog"
+page = "spec/dialog"
+under = "android"
+why = "comes with code"
+[[marker]]
+file = "dialog.md"
+section = "iOS / IosDialogManager / Canceling a dialog"
+page = "spec/dialog"
+under = "ios"
+why = "comes with code and an image"
+[[marker]]
+file = "dialog.md"
+section = "macOS / MacDialogManager / ShowDialogThenCancel - Canceling a dialog"
+page = "spec/dialog"
+under = "macos"
+why = "comes with code"
+[[marker]]
+file = "notification.md"
+section = "Android / Setup / Permissions and Components"
+page = "spec/notification"
+under = "android"
+why = "setup text; the permission list itself is in the Android setup page"
+[[marker]]
+file = "share.md"
+section = "Android / Error Handling"
+page = "spec/share"
+under = "android"
+why = "the error table comes with a code example"
+[[marker]]
+file = "share.md"
+section = "iOS / Error Handling"
+page = "spec/share"
+under = "ios"
+why = "the error table comes with a code example"
+[[marker]]
+file = "share.md"
+section = "macOS / Error Handling"
+page = "spec/share"
+under = "macos"
+why = "the error table comes with a code example"
+
+# ---------------------------------------------------------------- images
+
+[images]
+# Not used by any page: not moved (reason unused-image). resolve.py checks the list against the source.
+unused = [
+  "images/android/share/Example_ShareSampleScreen_ChooserActionCallback.png",
+  "images/ios/dialog/Example_IosDialogManager.png",
+  "images/mac/dialog/Example_MacDialogManager.png",
+  "images/mac/notification/Example_MacNotificationManager.png",
+  "images/windows/dialog/Example_WindowsDialogManager.png",
+]

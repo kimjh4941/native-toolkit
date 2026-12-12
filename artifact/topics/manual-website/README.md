@@ -1,6 +1,6 @@
 # マニュアルの Web 化と仕様のページ
 
-- 状態: 段階 0 が済んだ（2026-12-12。道具は Astro Starlight で確定）。段階 1 の設計は v2 で、S-1〜S-9 を利用者が決めた（推奨のとおり）。次は 1b
+- 状態: 段階 0 が済んだ（2026-12-12。道具は Astro Starlight で確定）。段階 1 の設計は v2 で、S-1〜S-9 を利用者が決めた（推奨のとおり）。1b（台帳の道具と行き先の表）が済んだ。仕様には段階 1 で何も移さない（`todo`、利用者が決めた）。次は 1c
 - 記録日: 2026-12-12
 - 分類: ドキュメント（横断課題。機能追加ではない）
 - 出所: [sdk-maintenance](../sdk-maintenance/README.md) の段階 5（項目 K）
@@ -13,7 +13,7 @@
 
 ## 次にすること
 
-1. 段階 1 の 1b（単位に切る、行き先の表、ja・ko の当て方、コメントを除いても違うコードの塊の数え上げ）
+1. 段階 1 の 1c（移すスクリプトと照合のスクリプト、3 言語の新しい原稿、`website/` の土台、プラグイン、画像の WebP）
 
 ## 文書
 
@@ -24,6 +24,8 @@
 | [plans/2026-12-12-manual-website-plan.md](plans/2026-12-12-manual-website-plan.md) | 企画の v1 |
 | [plans/2026-12-12-stage1-design-v2.md](plans/2026-12-12-stage1-design-v2.md) | 段階 1 の設計（最新）: 機能 × OS のページ、見出しの id と節ごとの翻訳の記録、移すスクリプトと台帳、画像と版の印、検査と手順の作り替え |
 | [plans/2026-12-12-stage1-design.md](plans/2026-12-12-stage1-design.md) | 段階 1 の設計の v1 |
+| [results/stage1-ledger/README.md](results/stage1-ledger/README.md) | 段階 1 の 1b: 単位に切る道具、ja・ko の当て方（コメントを除いて違うコードの塊 0）、行き先の表 `routes.toml`、仕様に移す節 |
+| [reviews/2026-12-12-stage1b-review.md](reviews/2026-12-12-stage1b-review.md) | 1b のレビュー（サブエージェントと Codex。A 3 件はすべて直した） |
 | [reviews/2026-12-12-stage1-design-review-v1.md](reviews/2026-12-12-stage1-design-review-v1.md) | 段階 1 の設計のレビュー 1 回目（サブエージェントと Codex。A はすべて v2 で直した） |
 | [results/2026-12-12-stage0-prototype.md](results/2026-12-12-stage0-prototype.md) | 段階 0（Actions の上の試作）の結果: 9 つの確かめ、測った数、企画への直し 4 つ |
 | [reviews/2026-12-12-manual-website-plan-review-v1.md](reviews/2026-12-12-manual-website-plan-review-v1.md) | 企画のレビュー 1 回目（サブエージェントと Codex。A はすべて v2 で直した） |
