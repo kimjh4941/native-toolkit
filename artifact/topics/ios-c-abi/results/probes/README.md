@@ -2,6 +2,8 @@
 
 確かめるのに使った使い捨てのコード。ビルドには入れない（記録として置く）。
 
+2026-12-12 に畳んだ: 下の表の `stage0c/`・`stage0d/` は消した（残る文書から指されていないため）。取り出すときは `git show records/ios-c-abi:artifact/topics/ios-c-abi/results/probes/<パス>`。表の行は記録として残す
+
 | フォルダ | 段階 | 中身 | 動かし方 |
 |---|---|---|---|
 | `xcode-facts/` | UI テストの設計書（v3 のレビュー） | `FactProbeTests.swift`（基底の `final setUpWithError`、`self.name`、`XCTSkip` の後の tearDown、JSON のリソース） | テストのターゲットに写し、`FactProbe.json` を同じ場所に置いて `-only-testing` で流す。結果は 0a の結果の 8 章 |

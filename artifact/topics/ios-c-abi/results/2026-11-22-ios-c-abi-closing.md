@@ -89,3 +89,20 @@
 - 決定の一覧: README 8.1（D-1〜D-22）、第 1 部（P1-n）、Swift の API の設計書（S-P n）、第 2 部（P2-n）、段階 2 の作業の記録 17 章
 - テストの流し方: `scripts/ios/test_ios.sh`（`--baseline`、`--feature`、`--capi`、`--capi-ui`、実機は `--dry-run` と `--approved`）、`agent-rules/device-testing.md`
 - 次の課題の候補: macOS の C ABI（README 8.4）、3 章の未決の項目
+
+## 6. 畳んだ記録（2026-12-12）
+
+sdk-maintenance の段階 4b で、完了した課題の文書を畳んだ。
+
+- 保存のコミット: `7668e5fc`（タグ `records/ios-c-abi`）。消したファイルはこのタグから取り出せる: `git show records/ios-c-abi:artifact/topics/ios-c-abi/<パス>`。語で探すときは `git grep <語> records/ios-c-abi -- artifact/topics/ios-c-abi/`
+- 残したもの: README、終わりの記録、各文書の最終版、レビューの最後の回、照合器と課題の外のコードが名指しするファイル、残る文書から指されている spike のコード（[artifact/README.md](../../../README.md) の「文書の残し方と畳み方」）
+- 残した文書の中で、消したファイルを文字で指している所（パスを書いた文。リンクは無かった）は書き換えていない。記録として読むためで、上のタグで引く
+- 課題の外から名指しされていたので残したもの: `reviews/2026-10-24-ios-c-abi-stage0d-review-v1.md`・`-v2.md`（`scripts/ios/tests/test_ios_ui_runner.py` の docstring）
+- 後で直す参照: 無し
+
+消したパス（50 件。`artifact/topics/ios-c-abi/` から）:
+
+- 作業メモ（8）: `results/2026-10-18-ios-c-abi-stage0c-working-notes.md`、`results/2026-10-24-ios-c-abi-stage0d-working-notes.md`、`results/2026-10-24-ios-c-abi-stage0e-working-notes.md`、`results/2026-10-25-ios-c-abi-stage0f-working-notes.md`、`results/2026-10-31-ios-c-abi-stage1a-delegate-working-notes.md`、`results/2026-10-31-ios-c-abi-stage1a-entry-working-notes.md`、`results/2026-10-31-ios-c-abi-stage1b-working-notes.md`、`results/2026-11-03-ios-c-abi-stage2-working-notes.md`
+- レビューの途中の版・回（15）: `reviews/2026-10-18-ios-c-abi-plan-review-v1.md`、`reviews/2026-10-18-ios-c-abi-plan-review-v2.md`、`reviews/2026-10-18-ios-c-abi-ui-test-design-review-v1.md`、`reviews/2026-10-18-ios-c-abi-ui-test-design-review-v2.md`、`reviews/2026-10-18-ios-c-abi-ui-test-design-review-v3.md`、`reviews/2026-10-18-ios-c-abi-ui-test-design-review-v4.md`、`reviews/2026-10-31-ios-c-abi-c-abi-design-review-v1.md`、`reviews/2026-10-31-ios-c-abi-c-abi-design-review-v2.md`、`reviews/2026-10-31-ios-c-abi-c-abi-design-review-v3.md`、`reviews/2026-10-31-ios-c-abi-swift-api-design-review-v1.md`、`reviews/2026-10-31-ios-c-abi-swift-api-design-review-v2.md`、`reviews/2026-11-03-ios-c-abi-c-abi-design-part2-review-v1.md`、`reviews/2026-11-03-ios-c-abi-c-abi-design-part2-review-v2.md`、`reviews/2026-11-21-ios-c-abi-share-same-turn-design-review-v1.md`、`reviews/2026-11-21-ios-c-abi-upgrade-test-design-review-v1.md`
+- swiftinterface の写し（24）: `results/swiftinterface/2026-10-24-stage0e-dialog.diff`、`results/swiftinterface/2026-10-24-stage0e-notification.diff`、`results/swiftinterface/2026-10-24-stage0e-share.diff`、`results/swiftinterface/2026-10-24-stage0e.diff`、`results/swiftinterface/2026-10-25-stage0f.diff`、`results/swiftinterface/2026-10-31-stage1b-c1.diff`、`results/swiftinterface/2026-10-31-stage1b-c2.diff`、`results/swiftinterface/2026-10-31-stage1b-c3.diff`、`results/swiftinterface/2026-10-31-stage1b-c4.diff`、`results/swiftinterface/2026-10-31-stage1b-c5.diff`、`results/swiftinterface/2026-10-31-stage1b-c6.diff`、`results/swiftinterface/2026-11-03-stage2-tb0.diff`、`results/swiftinterface/IosLibrary-after-0e-dialog.swiftinterface`、`results/swiftinterface/IosLibrary-after-0e-notification.swiftinterface`、`results/swiftinterface/IosLibrary-after-0e-share.swiftinterface`、`results/swiftinterface/IosLibrary-after-0f.swiftinterface`、`results/swiftinterface/IosLibrary-after-1b-c1.swiftinterface`、`results/swiftinterface/IosLibrary-after-1b-c2.swiftinterface`、`results/swiftinterface/IosLibrary-after-1b-c3.swiftinterface`、`results/swiftinterface/IosLibrary-after-1b-c4.swiftinterface`、`results/swiftinterface/IosLibrary-after-1b-c5.swiftinterface`、`results/swiftinterface/IosLibrary-after-1b-c6.swiftinterface`、`results/swiftinterface/IosLibrary-before-0e-ae1f2a25.swiftinterface`、`results/swiftinterface/IosLibrary-before-1b-f3c289d7.swiftinterface`
+- spike のコード（3）: `results/probes/stage0c/Stage0c2ProbeTests.swift`、`results/probes/stage0c/Stage0cProbeTests.swift`、`results/probes/stage0d/Stage0dProbeTests.swift`

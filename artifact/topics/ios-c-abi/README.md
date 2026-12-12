@@ -1,6 +1,7 @@
 # iOS の汎用 C ABI
 
 - 状態: **完了（2026-11-22）**。製品 1.14.0（iOS のライブラリ 2.0.0）でリリースした（タグ `1.14.0` = `eaa20819`）。リリースの後に残す項目は [終わりの記録](results/2026-11-22-ios-c-abi-closing.md) の 3 章
+- 畳んだ: 2026-12-12。途中の版・回のレビュー、作業メモ、swiftinterface の写し、一部の probe を消した（タグ `records/ios-c-abi`。[終わりの記録](results/2026-11-22-ios-c-abi-closing.md) の 6 章）
 - 記録日: 2026-10-18
 - 分類: 横断課題（アーキテクチャ）。機能追加ではない
 - 進め方: Windows（`windows-architecture`、1.12.0）と Android（`android-c-abi`、1.13.0）と同じ汎用 C ABI を、1 OS ずつ作る。このトピックは iOS の分（D-1）。macOS は iOS が終わってから別のトピックにする
@@ -51,7 +52,7 @@ Windows・Android と同じ汎用 C ABI の iOS の分。`UnityIosPlugin` のロ
 - `artifact/topics/android-c-abi/README.md`（手本。段階の分け方、D-n、5.2、7 章）と設計書 第 1 部・第 2 部（引き継ぐ規約と状態機械）、`results/2026-10-10-android-c-abi-stage2c-handoff.md`（Unity の包み）
 - `artifact/topics/windows-architecture/designs/2026-09-21-windows-architecture-c-abi-design.md`（規約の出典）
 - `results/2026-10-18-ios-c-abi-android-lessons.md`（Android から引き継ぐ知見）
-- `reviews/2026-10-18-ios-c-abi-plan-review-v1.md`（この README のレビュー）
+- `reviews/2026-10-18-ios-c-abi-plan-review-v3.md`（この README のレビューの最後の回。v1・v2 は畳んだ。終わりの記録の 6 章）
 - `artifact/topics/migration/README.md`（`swift6-migration` と Bridge callback actor-boundary の案 C。D-14）
 - `artifact/topics/bridge-testing/README.md`（ブリッジの層のテストの穴。ブリッジを消すので、C ABI のテストで置き換える）
 - `artifact/topics/memory-sanitizers/README.md`（iOS は ASan / TSan）

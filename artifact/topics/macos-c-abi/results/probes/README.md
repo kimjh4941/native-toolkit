@@ -2,6 +2,8 @@
 
 企画の調べの試作のソース。組み立てと実行の結果は `../2026-11-22-macos-c-abi-stage0a-working-notes.md` に書く。組み立ての物（`.app`）はリポジトリに入れない。
 
+2026-12-12 に畳んだ: 下の表のうち `1a7-share-picker-context/`、`1b-c4-detect-denied/`、`1b-category-readback/`、`1b-mm1-spaces/`、`1b-mm9-bundleless-notification/`、`1b-share-then-dialog/`、`2-cd3-icon/`、`2-tm1-named-share/`、`2-tm1-notification/` は消した（残る文書から指されていないため）。上の作業メモも畳んだ。取り出すときは `git show records/macos-c-abi:artifact/topics/macos-c-abi/results/<パス>`。表の行は記録として残す
+
 | フォルダー | 確かめること | 組み方 |
 |---|---|---|
 | `1a6-dialog-main-queue/` | 1a-6: `NSAlert.runModal()` の入り方（GCD のブロックの中、main actor の Task、run loop のブロック、Timer）ごとに、開いている間に main キューなどの積み方が捌かれるか、別のスレッドから取り消せるか | `xcrun swiftc -swift-version 5 -O -target arm64-apple-macos15.0 main.swift`、最小の `Info.plist` を持つ `.app` にして ad-hoc で署名。アラートは自分で閉じる（人の操作は要らない） |

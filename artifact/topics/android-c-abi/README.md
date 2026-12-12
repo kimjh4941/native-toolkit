@@ -1,6 +1,7 @@
 # Android の汎用 C ABI
 
 - 状態: **完了（2026-10-18）**。製品 1.13.0（Android のライブラリ 2.0.0）でリリースした（タグ `1.13.0` = main の `b507c42c`。もとの 5.3）
+- 畳んだ: 2026-12-12。途中の版・回のレビュー、作業メモ、古い版の設計書を消した（タグ `records/android-c-abi`。下の「畳んだ記録」）
 - 記録日: 2026-10-03
 - 分類: 横断課題（アーキテクチャ）。機能追加ではない
 - 進め方: Windows（`windows-architecture`）と同じ汎用 C ABI を、1 OS ずつ作る。このトピックは Android の分で、最初に行う（D-1）。iOS / macOS は Android が終わってから別のトピックにする
@@ -55,4 +56,20 @@ Windows と同じ汎用 C ABI の Android の分（最初の OS）。ネイテ�
 - `artifact/topics/migration/README.md` 7 章（`android-toolchain-migration`。D-14）
 - `artifact/topics/bridge-testing/README.md`（ブリッジの層のテストの穴。C ABI のテストを作るときに参照する）
 - `agent-rules/coding-rules/android.md`（ログの規則の例外を 1b の前に足す。段階 3 で、モジュールの配置の表を `android_library_capi` に書き換える）
-- `reviews/2026-10-03-android-c-abi-plan-review-v1.md`、`reviews/2026-10-03-android-c-abi-plan-review-v2.md`、`reviews/2026-10-03-android-c-abi-plan-review-v3.md`（この README のレビュー）
+- `reviews/2026-10-03-android-c-abi-plan-review-v3.md`（この README のレビューの最後の回。v1・v2 は畳んだ。下の「畳んだ記録」）
+
+## 畳んだ記録（2026-12-12）
+
+sdk-maintenance の段階 4b で、完了した課題の文書を畳んだ。この課題には終わりの記録が無いので、ここに書く。
+
+- 保存のコミット: `7668e5fc`（タグ `records/android-c-abi`）。消したファイルはこのタグから取り出せる: `git show records/android-c-abi:artifact/topics/android-c-abi/<パス>`。語で探すときは `git grep <語> records/android-c-abi -- artifact/topics/android-c-abi/`
+- 残したもの: README、終わりの記録、各文書の最終版、レビューの最後の回、照合器と課題の外のコードが名指しするファイル、残る文書から指されている spike のコード（[artifact/README.md](../../README.md) の「文書の残し方と畳み方」）
+- 残した文書の中で、消したファイルを文字で指している所（パスを書いた文。リンクは無かった）は書き換えていない。記録として読むためで、上のタグで引く
+- 課題の外から名指しされていて残したものは無い
+- 後で直す参照: 無し
+
+消したパス（20 件。`artifact/topics/android-c-abi/` から）:
+
+- 作業メモ（2）: `results/2026-10-05-android-c-abi-stage1b-working-notes.md`、`results/2026-10-05-android-c-abi-stage2b-working-notes.md`
+- レビューの途中の版・回（16）: `reviews/2026-10-03-android-c-abi-plan-review-v1.md`、`reviews/2026-10-03-android-c-abi-plan-review-v2.md`、`reviews/2026-10-04-android-c-abi-c-abi-design-review-v1.md`、`reviews/2026-10-04-android-c-abi-c-abi-design-review-v2.md`、`reviews/2026-10-04-android-c-abi-c-abi-design-review-v3.md`、`reviews/2026-10-04-android-c-abi-c-abi-design-review-v4.md`、`reviews/2026-10-04-android-c-abi-kotlin-api-design-review-v1.md`、`reviews/2026-10-04-android-c-abi-kotlin-api-design-review-v2.md`、`reviews/2026-10-04-android-c-abi-kotlin-api-design-review-v3.md`、`reviews/2026-10-04-android-c-abi-kotlin-api-design-review-v4.md`、`reviews/2026-10-04-android-c-abi-kotlin-api-design-review-v5.md`、`reviews/2026-10-04-android-c-abi-sample-app-design-review-v1.md`、`reviews/2026-10-04-android-c-abi-sample-app-design-review-v2.md`、`reviews/2026-10-05-android-c-abi-c-abi-design-part2-review-v1.md`、`reviews/2026-10-10-android-c-abi-stage2b-review-v1.md`、`reviews/2026-10-10-android-c-abi-stage2b-review-v2.md`
+- 文書の途中の版・回（2）: `designs/2026-10-04-android-c-abi-sample-app-design-v1.md`、`designs/2026-10-04-android-c-abi-sample-app-design-v2.md`
