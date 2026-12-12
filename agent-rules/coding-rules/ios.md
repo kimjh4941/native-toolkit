@@ -82,7 +82,7 @@ public func sample(identifier: String, title: String, password: String, count: I
 
 方針は `common.md`「Manager の公開 API 方式」を参照。iOS では次の形で実装する。
 
-- callback 版（callback で受ける呼び出し元向け。C ABI の Clipboard・Dialog・Share の受け口も使う。通知の受け口は `async` 版を main の `Task` から呼ぶ）: 既存どおり `(Bool, ..., String?) -> Void` 形式を維持する
+- callback 版（callback で受ける呼び出し元向け。C ABI の Clipboard・Dialog・Share の受け口が使う。通知の受け口は、追加の口（show・update・schedule）と `authorizationStatus`・`setBadgeCount` は `async` 版を main の `Task` から呼び、ほかは callback 版を呼ぶ）: 新しい口は `Result<T, DomainError>` を渡す（`common.md`）。1.x から残る `(Bool, ..., String?) -> Void` の口は互換のため残すが、新しく作らず、新しい呼び出し元からも使わない。C ABI の Clipboard の受け口は、まだ `(succeeded, errorCode, String?)` の口を使っている（直すのは `artifact/topics/sdk-maintenance/README.md` の N24）
 - ネイティブ版（Swift 呼び出し元向け）: `async throws` で UseCase をそのまま公開する薄いラッパーを追加する（`@discardableResult` を付け、戻り値を無視できるようにする）
 - 新規 Manager を作る場合は、両方式を最初から用意する（後から追加ではなく設計時点で決める）
 - サンプルアプリ（`IosLibraryExample`）は `async throws` 版を使う（`Button` の action は同期クロージャのため `Task { await ... }` で橋渡しする）

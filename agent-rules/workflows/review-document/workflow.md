@@ -43,9 +43,10 @@
      - タスク分解の粒度と依存関係の妥当性
      - リスク緩和策の実現可能性
      - 同期・非同期レイヤー対応表が企画書の分類表および `common.md` / 対象OSルールと整合しているか
-     - System API → Repository → UseCase → Manager → Bridge のシグネチャ、actor isolation、完了・キャンセル契約に欠落や不必要な非同期化がないか
+     - System API → Repository → UseCase → Manager → C ABI の受け口のシグネチャ、actor isolation、完了・キャンセル契約に欠落や不必要な非同期化がないか
      - ドメインエラーの全ケース一覧が定義されているか（対象機能に対応する Error 型）
-     - 各エラーの返却メッセージ/エラーコード対応表があるか、公開API返却仕様と整合しているか
+     - ネイティブ API の型付きエラーと C ABI のエラー番号（`NTK_<機能>_ERROR_*`）の対応表があるか、Android・iOS・macOS の番号が `scripts/common/c_abi_error_numbers.json` と整合しているか（Windows は表の外）
+     - C ABI 設計（`common.md`「機能を足すときに C ABI で要るもの」）に抜けがないか、版の記述がどちらの番号（OS ごとのライブラリ・製品）かを明記しているか
    - **サンプルアプリ計画書（`*-sample-app-design*.md`）の場合:**
      - 設計書・実装結果との整合性（公開API・エラー契約の反映）
      - 画面要件の網羅性（機能一覧・操作導線・エラー表示）
@@ -98,7 +99,7 @@
    - 総合評価を表示する
 
 7. レビュー結果をファイルに保存する（必須）
-   - 保存先: `artifact/<os>/<feature>/reviews/YYYY-MM-DD-<os>-<feature>-<document-type>-review.md`
+   - 保存先: `artifact/<os>/<feature>/reviews/YYYY-MM-DD-<os>-<feature>-<document-type>-review.md`。同名のファイルがあれば `-vN` を増やした名前にし、既存ファイルを上書きしない（`-vN` の無いものは v1 とみなす。`artifact/README.md`「文書の残し方と畳み方」）
      - `<os>`: 対象 OS（例: `android` / `ios` / `macos` / `windows`）
      - `<feature>`: 対象ファイルのパスから自動抽出（例: `android-notification`）
      - `<document-type>`: ファイル種別に応じて `research` / `design` / `sample-app-design`
@@ -191,7 +192,7 @@
 
 10. 改善版を保存する（必須・改善実施時）
 
-- 改善版を元ファイルと同じディレクトリに保存する
+- 改善版を元ファイルと同じディレクトリに保存する。同名のファイルがあれば `-vN` を増やした名前にし、既存ファイルを上書きしない（`-vN` の無いものは v1 とみなす。`artifact/README.md`「文書の残し方と畳み方」）
 - 保存パスを明示する
 - 保存後、改善版ファイルを現在の VS Code で新しいタブとして開いて表示する
 

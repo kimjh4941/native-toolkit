@@ -18,7 +18,7 @@
 - 枠組みごとの対応（Unity の C#、Godot・Unreal のプラグイン、.NET のラッパーなど）は、本体の外の薄いラッパーにする。ラッパーは C ABI か本体の公開 API を呼ぶだけで、機能のロジックを持たない（持つのは型の変換、スレッドの受け渡し、枠組みへの組み込みだけ）
 - 本体の公開 API は、特定の枠組みの都合を前提にしない。例: Android で前面の Activity を `FragmentActivity` に限らない（Unity の `UnityPlayerActivity` や Flutter の `FlutterActivity` は `FragmentActivity` ではない）
 - OS の提供元のライブラリでも、利用者がランタイムを配る必要があるもの（Windows App SDK、WebView2）は、マニュアルの動作環境に書く
-- 1.x の Unity Bridge（下の「Unity Bridge パターン（1.x）と C ABI の受け口」）はこの原則より前からあったもので、OS ごとの C ABI に置き換えて外した（全 OS で置き換え済み。Android は 2.0.0 で `unity_android_plugin` を（`artifact/topics/android-c-abi/`）、iOS は 2.0.0 で `UnityIosPlugin` を（`artifact/topics/ios-c-abi/`）、macOS は 2.0.0 で `UnityMacPlugin` を消した（`artifact/topics/macos-c-abi/`））
+- 1.x にあった Unity 専用の Bridge（`unity_android_plugin`・`UnityIosPlugin`・`UnityMacPlugin`。名前に Manager を含む `Unity*Manager` も Bridge の層で、下の Manager 層とは別もの）はこの原則より前からあったもので（Android の C ABI の受け口 `capi.jni` の `ClipboardBridge` などは名前が似ているが別もので、2.0.0 の C ABI の一部）、OS ごとのライブラリの 2.0.0（製品の 1.13.0〜1.15.0。Windows は 1.12.0 から C ABI）で OS ごとの C ABI に置き換えて消した。経緯は `artifact/topics/{android,ios,macos}-c-abi/`。この規則は 2.0.0 の形だけを書き、Bridge を前提にした記述はしない
 
 ---
 
@@ -42,7 +42,7 @@ Domain → Application → Data
 - **Data**: Repository 実装。Domain モデル → プラットフォーム型の変換を担う
 - **Presentation**: Permission helper / UI 連携（プラットフォーム API 依存はここまで）
 - **Manager**: Delegate 所有、UseCase 集約、公開 API（ネイティブの呼び出し元と C ABI 向け）
-- **C ABI**: ネイティブ API と、ほかの言語・枠組み（Unity の C# など）の境界。プラットフォームごとに実装する（1.x の Unity Bridge の後継。Unity Bridge は 2.0.0 で全 OS から消した）
+- **C ABI**: ネイティブ API と、ほかの言語・枠組み（Unity の C# など）の境界。OS ごとに実装する（下の「C ABI の受け口」）
 
 ### 層とモジュールの対応（必須）
 
@@ -52,9 +52,6 @@ Domain → Application → Data
 |---|---|---|
 | Domain / Application / Data / Presentation / **Manager** | **ネイティブライブラリ** | `android/android_library`, `ios/IosLibrary`, `mac/MacLibrary`, `windows/WindowsLibrary` |
 | C ABI | ネイティブライブラリの C ABI のモジュール（汎用。Unity もこれを P/Invoke で呼ぶ） | `android/android_library_capi`, `ios/IosLibraryCApi`, `mac/MacLibraryCApi`, `windows/WindowsLibraryCApi` |
-
-**「Manager 層」と 1.x の `Unity*Manager` クラスを混同しないこと。**
-1.x の `UnityMacShareManager` など（2.0.0 で消した）は名前に Manager を含むが **Unity Bridge 層**だった。Manager 層の実体はネイティブライブラリ側の `IosShareManager` / `IosNotificationManager` のようなクラスを指す。
 
 **Manager の置き場所（全 OS 共通）:** Manager は機能のフォルダー・パッケージの直下に置き、層のフォルダー（Domain / Application / Data / Presentation）と並べる。Manager は Presentation の上の別の層なので、層のフォルダーの中（`Presentation/` など）にも、`Manager/` のような専用のフォルダーにも入れない。
 
@@ -66,7 +63,7 @@ Domain → Application → Data
 | Android | `android/android_library/src/main/java/com/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager.kt`（パッケージ `com.jonghyunkim.nativetoolkit.notification`） |
 
 - Manager が使う部品（system Delegate・Listener の所有クラス、イベントの持ち主など）は、Presentation などプラットフォーム API 依存が許される層に置く
-- ネイティブライブラリ側に Manager がまだ無い機能でも、Unity プラグインへ流さず、ネイティブライブラリの機能の直下に置く
+- ネイティブライブラリ側に Manager がまだ無い機能でも、C ABI のモジュールへ流さず、ネイティブライブラリの機能の直下に置く
 - 直していない既存の例外: macOS の Clipboard（`mac/MacLibrary/MacLibrary/Clipboard/Manager/MacClipboardManager.swift`）。機能の直下へ移す作業が残っている（2026-10-04 に置き場所を決めたときの記録）。新しいコードでこの形をまねしない
 
 **機能の公開の入口（全 OS 共通）:** 機能ごとに公開の入口を 1 つ持ち、C ABI と枠組みごとのラッパーはその入口だけを呼ぶ。Domain〜Presentation の型や内部のクラスを直接呼ばない（2026-10-05 に決めた）。
@@ -85,8 +82,8 @@ Domain → Application → Data
 
 判定の自己チェック:
 
-- そのクラスは Unity を使わないネイティブ呼び出し元（native サンプルアプリ、他のネイティブコード）から利用する必要があるか？
-- 「はい」なら Unity プラグインに置いてはならない。
+- そのクラスは C ABI を使わない呼び出し元（ネイティブのアプリ、サンプルアプリ、他のネイティブコード）から利用する必要があるか？
+- 「はい」なら C ABI のモジュールに置いてはならない。
 
 ### 依存のルール
 
@@ -142,25 +139,30 @@ Manager の公開 API は、**システム API / UseCase の同期性 × スレ�
 | 処理の性質 | スレッドアフィニティ要件なし | UI / Main thread 要件あり |
 |---|---|---|
 | 同期 | 同期 API | 呼び出し元を UI に限定するなら同期 API。任意スレッド対応なら UI へ配送し、callback 等で完了通知 |
-| 非同期 | プラットフォーム標準の非同期 API。ただし C ABI Bridge のようにプラットフォーム標準の非同期戻り値を直接表現しない境界では、スレッドアフィニティ要件がない場合に限り、ワーカースレッドで待機して同期形式にしてよい（待機方法・タイムアウトは `windows.md` を参照） | UI で開始し、UI をブロックせずプラットフォーム標準の非同期 API で待機 |
+| 非同期 | プラットフォーム標準の非同期 API。ただし C ABI のようにプラットフォーム標準の非同期戻り値を直接表現しない境界では、スレッドアフィニティ要件がない場合に限り、ワーカースレッドで待機して同期形式にしてよい（待機方法・タイムアウトは `windows.md` を参照） | UI で開始し、UI をブロックせずプラットフォーム標準の非同期 API で待機 |
 
-- **callback 版**: `(isSuccess/completed, ..., errorMessage: String?) -> Void` の形。C ABI の受け口（1.x では Unity Bridge）で非同期完了または UI スレッドへの配送完了を通知する場合に使う。
-- **ネイティブ版**: Bridge を介さないネイティブ呼び出し元向け。同期処理は通常の関数と型付きエラー、非同期処理は Swift の `async throws`、Kotlin の `suspend fun` + 例外など、処理の性質に合う形式で公開する。
+- **callback 版**: 完了を callback で知らせる形。C の関数は completion で結果を返すので、C ABI の受け口が使う。callback には型付きの結果を渡す（Swift は `Result<T, DomainError>`、Kotlin は sealed の結果型か `Result<T>`、C++ は `Result<T>`）。成否の真偽値と文字列だけを渡す形（1.x の `(Bool, ..., String?) -> Void`）は新しく作らない
+- **ネイティブ版**: C ABI を通らない呼び出し元向け。同期処理は通常の関数と型付きエラー、非同期処理は Swift の `async throws`、Kotlin の `suspend fun` + 例外など、処理の性質に合う形式で公開する。
 
 **方針:**
-- 既存の callback API は互換性のため維持する（既存 API を壊さない）。
-- 新規 Bridge API は、同期処理かつ呼び出しスレッド制約がない場合は同期形式でよい。スレッドアフィニティ要件がある非同期処理、または任意スレッドから UI へ配送する処理は callback 形式にする。スレッドアフィニティ要件がない非同期処理は上表の例外に従い、ワーカースレッドで待機して同期形式にしてもよい。
+- 既存の API は互換性のため維持する（既存 API を壊さない）。1.x から残る `(Bool, ..., String?)` の callback も残すが、新しい呼び出し元（C ABI の受け口を含む）からは使わない。印の付け方と消す版は非推奨の方針で決める（`artifact/topics/sdk-maintenance/README.md` の N9）
+- C ABI が使う新しい口は、同期処理かつ呼び出しスレッド制約がない場合は同期形式でよい。スレッドアフィニティ要件がある非同期処理、または任意スレッドから UI へ配送する処理は callback 形式にする。スレッドアフィニティ要件がない非同期処理は上表の例外に従い、ワーカースレッドで待機して同期形式にしてもよい。
 - ネイティブ版は UseCase の同期 / 非同期を維持して公開する薄いラッパーとし、Manager 内でロジックを重複させない。
-- ネイティブ版はエラーを型付き（Domain Error）のまま伝播させ、callback 版のような文字列化（`errorMessage: String?`）を強制しない。
+- callback 版もネイティブ版も、エラーを型付き（Domain Error）のまま渡し、文字列にしない。エラー番号への変換は C ABI の受け口で行う（下の「エラー処理」）。
 - サンプルアプリなど純粋ネイティブの呼び出し元は、ネイティブ版を優先して使う。
 
 ```swift
-// Bridge 向け（非同期完了または UI 配送が必要）
-public func share(content: ShareContent, completion: ((Bool, Bool, String?, String?) -> Void)? = nil)
+// iOS の例（macOS は anchor を取り、`async throws(ShareError)`）
+// C ABI の受け口が使う（非同期完了または UI 配送が必要）
+public func share(
+    content: ShareContent,
+    presenter: PresenterSelection,
+    completion: @escaping @MainActor @Sendable (Result<ShareResult, ShareError>) -> Void
+)
 
 // ネイティブ呼び出し元向け（非同期 UseCase をそのまま公開）
 @discardableResult
-public func share(content: ShareContent) async throws -> ShareResult
+public func share(content: ShareContent, presenter: PresenterSelection = .firstActiveScene) async throws -> ShareResult
 
 // ネイティブ呼び出し元向け（同期 UseCase をそのまま公開）
 public func readText() throws -> String
@@ -186,7 +188,7 @@ research / design では、全サブ機能について次を表で追跡する�
 | 段階 | 必須内容 |
 |---|---|
 | Research | システム API、同期 / callback / async / stream の分類、完了方式、完了スレッド、キャンセル手段 |
-| Design | System API → Repository → UseCase → Manager callback → Manager native → Bridge の各実行方式、actor / thread、変換理由 |
+| Design | System API → Repository → UseCase → Manager callback → Manager native → C ABI の受け口の各実行方式、actor / thread、変換理由 |
 
 実装・レビューでは、この表とコードのシグネチャ、actor isolation、キャンセル・完了契約が一致していることを確認する。
 
@@ -194,7 +196,7 @@ research / design では、全サブ機能について次を表で追跡する�
 
 - システム Delegate / Listener（例: iOS の `UNUserNotificationCenterDelegate`、Android の `ClipboardManager.OnPrimaryClipChangedListener`）は Manager 層の 1 クラスのみが所有する
 - RepositoryImpl に Delegate を実装しない（SRP 違反）
-- **C ABI の受け口にも Delegate を実装しない。所有クラスは必ずネイティブライブラリ側のモジュールに置く**（C ABI のモジュールに置くと native サンプルアプリなど別用途から利用できなくなるため。1.x の Unity Bridge も同じ）
+- **C ABI の受け口にも Delegate を実装しない。所有クラスは必ずネイティブライブラリ側のモジュールに置く**（C ABI のモジュールに置くと native サンプルアプリなど別用途から利用できなくなるため）
 - C ABI の受け口は自分で Delegate を登録せず、ネイティブライブラリ側の所有クラスへ委譲する
 - Manager クラスが初期化メソッドで Delegate 登録を行う
 
@@ -202,7 +204,7 @@ research / design では、全サブ機能について次を表で追跡する�
 
 Android の Clipboard 変更監視で、system listener を所有する `ClipboardChangeMonitor` を `unity_android_plugin`（Unity Bridge 専用モジュール。2.0.0 で削除）に配置した。その結果、native サンプルアプリから監視機能を一切利用できず、サンプル側が Unity プラグインへ依存する設計になりかけた。`android_library` の `presentation/` へ移動し、Unity Bridge は委譲のみ行う形に修正した。
 
-Delegate / Listener の配置を決めるときは、**「Unity を使わない呼び出し元がこの機能を使えるか」を必ず確認する。**
+Delegate / Listener の配置を決めるときは、**「C ABI を使わない呼び出し元がこの機能を使えるか」を必ず確認する。**
 
 ---
 
@@ -294,65 +296,68 @@ mutant を作れない」は、変異検査を省く理由にならない。
 
 ---
 
+## エラー処理
+
 - エラー型は Domain 層に定義する
 - Repository 実装がシステムエラーをドメインエラーに変換する
-- Manager 層がドメインエラーを Bridge 向けの形式（例: `(isSuccess: Bool, errorMessage: String?)`）に変換する
+- Manager はドメインエラーを型付きのまま公開する（Swift の `throws`・`Result<T, DomainError>`、Kotlin の例外・sealed の結果型・`Result<T>`、C++ の `Result<T>`）。文字列に変えない
+- C ABI の受け口が、ドメインエラーを機能ごとのエラー番号（`NTK_<機能>_ERROR_*`）に変える。OS に無いエラーは返さないだけで、番号は変えない
+  - Android・iOS・macOS の番号は共通の表 `scripts/common/c_abi_error_numbers.json` に従い、照合器（`check_c_abi_contract_<os>.py`。macOS は `scripts/mac/` で iOS の照合器の仕組みを使う）が照らす。`Android.h` にだけある値は表に入れない
+  - Windows の C ABI はこの表の外で、番号の数え方が違う（例: Dialog の `CANCELED` が Windows は 2、表は 6）。Windows の機能の番号は表に足さない（直すかどうかは `artifact/topics/sdk-maintenance/README.md` の N1）
 
 ```
-システムエラー → RepositoryImpl → DomainError → Manager → (Bool, String?) → Bridge
+システムエラー → RepositoryImpl → DomainError → Manager（型付き）→ C ABI の受け口 → NTK_<機能>_ERROR_*
+                                                    └→ ネイティブの呼び出し元（型付きのまま）
 ```
 
 ---
 
-## Unity Bridge パターン（1.x）と C ABI の受け口
+## C ABI の受け口
 
-1.x の Unity Bridge は 2.0.0 で全 OS から消した。Unity は OS ごとの汎用の C ABI を P/Invoke で呼ぶ。Bridge の責務分離の原則は C ABI の受け口に引き継ぐ。
+Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI を呼ぶ（Unity は P/Invoke）。
 
-### 共通原則
+- 受け口は薄く保つ。機能の公開の入口（上の「機能の公開の入口」）を呼ぶだけで、機能のロジックを持たない。受け持つのは型の変換、寿命（ハンドルと release）、スレッドの受け渡し、検査、エラー番号への変換だけ
+- 置き方は OS ごとのルールに従う: `android.md` のモジュール配置（`capi.jni`）、`ios.md`・`mac.md` の「C ABI の置き方」（`@c @implementation`）、`windows.md` の「C ABI の配置」（`.def`）
+- C ABI は OS ごとに持ち、版も OS ごとに上げる（OS をまたぐ共通の C ABI は作らない。上の「機能の公開の入口」）
 
-- C ABI の受け口は薄く保つ（ビジネスロジックを持たない）
-- Manager の public API を呼び出すだけにする
-- 受け口の実装詳細は OS ごとに異なってよいが、責務分離の原則は共通とする
+### 機能を足すときに C ABI で要るもの
 
-### macOS（2.0.0 から Bridge は無い）
+機能は C ABI まで含めて 1 つとして設計・実装する。ネイティブ API だけを足して C ABI を後回しにしない（C ABI の利用者に届かない機能になる）。
 
-- Unity 向けの Bridge（`UnityMacPlugin`）は 2.0.0 で消した。Unity は汎用の C ABI（`MacLibraryCApi`）を P/Invoke で呼ぶ
-- C ABI の受け口は Bridge と同じく薄く保ち、Manager を呼ぶだけにする（`mac.md` の「C ABI の置き方」）
-
-### iOS（2.0.0 から Bridge は無い）
-
-- Unity 向けの Bridge（`UnityIosPlugin`）は 2.0.0 で消した。Unity は汎用の C ABI（`IosLibraryCApi`）を P/Invoke で呼ぶ
-- C ABI の受け口は Bridge と同じく薄く保ち、Manager を呼ぶだけにする（`ios.md` の「C ABI の置き方」）
-
-### Android（2.0.0 から Bridge は無い）
-
-- Unity 向けの Bridge（`unity_android_plugin`）は 2.0.0 で消した。Unity は汎用の C ABI（`android_library_capi`）を P/Invoke で呼ぶ
-- C ABI の受け口（`capi.jni`）は Bridge と同じく薄く保ち、Manager を呼ぶだけにする（`android.md` のモジュール配置）
-
-### 全 OS の C ABI（実装指針）
-
-- Windows の C ABI（`WindowsLibraryCApi`）も含め、受け口は薄く保つ（Manager 呼び出し専用）
-- OS 標準の相互運用方式（例: C API、P/Invoke）を用いる
-- 例外・エラーは DomainError 相当へ正規化してから C ABI の戻り値形式へ変換する
+- 公開ヘッダー（`include/NativeToolkitC/<機能>.h`）の宣言と、宣言ごとの Doxygen のコメント（ASCII だけ。書き方は OS ごとのルール）
+- 関数の約束はヘッダーの冒頭の規則に従う。completion を取る関数は、`NONE` が「受け付けた」の意味で（成功ではない）、受け付けたら callback はちょうど 1 回来る。`NONE` 以外は拒否で、callback は来ず、release（NULL でなければ）は呼び出しの中で済んでいる。結果の値は error が `NONE` のときだけ NULL でない
+- エラー番号: Android・iOS・macOS で同じ機能を持つエラーは、先に共通の表 `scripts/common/c_abi_error_numbers.json` に足す（Windows と `Android.h` の値は足さない。上の「エラー処理」）
+- OS ごとの公開の仕組み:
+  - Windows: `.def` に足す（`windows.md` の「C ABI の配置」）
+  - Android: `capi.jni` の受け口、C の関数（`android_library_capi/src/main/cpp/src/<機能>/`）、`Common/Classes.cpp` の `ClassSpec` への登録、`CMakeLists.txt` の sources。Gradle のプロジェクト名は `:ntk`（`android/settings.gradle.kts`）
+  - iOS・macOS: `@c @implementation` の入口、`module.modulemap` の `header`、Xcode のプロジェクトで公開ヘッダー（Public）にする。`.exp` は `_ntk_*` のワイルドカードなので足すものは無い
+- 照合器: `scripts/<os>/check_c_abi_contract_<os>.py` を通す（ここの `<os>` は `android`・`ios`・`mac`・`windows`。artifact の `macos` とは違う）。新しい機能（新しいヘッダー）は、照合器に登録しないと照らされない
+  - 照合器が持つ一覧に足す: Android はヘッダーの一覧（`check_c_abi_contract_android.py` の `HEADERS`）、iOS・macOS は機能の一覧（`check_c_abi_contract_ios.py` の `FEATURE_OF`。macOS も同じ表を使う）、Windows は `check_c_abi_contract_windows.py` の同じ役の表
+  - 照合器は、宣言の正本として閉じた課題の C ABI の設計書を名指しし、付録の宣言のほかに設計書の章（操作表・振る舞い・エラーの表）、README の数、凍結した swiftinterface（iOS・macOS）、module map、構造体の並びのテストなども照らす。各照合器の先頭の説明に挙がっているものをすべて更新する（正本をヘッダーへ移すことは `artifact/topics/sdk-maintenance/README.md` の K で行う）
+  - エラー番号の表に機能を足すと、照合器（`scripts/common/c_abi_contract_common.py`）は表を照らす 3 つの OS すべてにその機能のエラーの宣言を求め、どの OS も宣言していない名前は古いものとして落とす。1 つの OS にだけ機能を足すときの扱いはまだ決まっていない（未対応の OS をどう表すかは K で決める）。設計の段階で利用者に確かめる
+  - 照合器を変えたら、その自己テスト（`scripts/<os>/tests/`）も直して通す（`scripts/common/test_scripts.sh <os>`）
+- C ABI のテスト: Android は `android_library_capi_test`（GoogleTest）と `android_library_capi/src/test` を `scripts/android/test_android.sh` が流す。iOS は `scripts/ios/test_ios.sh --capi`（`IosLibraryCApiTests`）、macOS は `scripts/mac/test_mac.sh --where vm|vm26 --capi`、Windows は `WindowsLibraryCApiTest` を `scripts/windows/test_windows.ps1` が流す
+- smoke（組んだ成果物を利用者と同じ形で使う確かめ）: Android・iOS・macOS は `scripts/<os>/run_<os>_capi_smoke.sh`（引数は各スクリプトの Usage。Android は adb の端末、macOS は VM が要るので `agent-rules/device-testing.md` に従う）。Windows は `WindowsLibraryCApiSmoke` を `scripts/windows/test_windows.ps1` が単体テストの後に流す
+- 版: その OS のライブラリの版をどう上げるか（足すだけか、変える・消すか）を設計書に書き、版を反映する箇所（ビルドの `-v`、ヘッダーの版のマクロ、配布物の名前）を実装タスクに挙げる。OS ごとのライブラリの版（例: 2.0.0）と製品の版（例: 1.15.0、`dist/<製品の版>/`）は別の番号なので、どちらの話かを必ず書く。版の方針そのものはまだ無い（同じ README の N3）
 
 ---
 
 ## サンプルアプリの依存方向
 
-ネイティブサンプルアプリ（`AndroidLibraryExample` / `IosLibraryExample` / `MacLibraryExample` / `WindowsLibraryExample`）は、**ネイティブライブラリのみに依存する。Unity プラグインへ依存してはならない。**
+ネイティブサンプルアプリ（`AndroidLibraryExample` / `IosLibraryExample` / `MacLibraryExample` / `WindowsLibraryExample`）は、**ネイティブライブラリのみに依存する。C ABI のモジュールへ依存してはならない。**
 
 | サンプルアプリ | 依存してよい | 依存禁止 |
 |---|---|---|
-| `android/AndroidLibraryExample` | `android_library` | `android_library_capi`（Android の Unity プラグインは 2.0.0 で削除） |
-| `ios/IosLibraryExample` | `IosLibrary` | `IosLibraryCApi`（iOS の Unity プラグインは 2.0.0 で削除） |
-| `mac/MacLibraryExample` | `MacLibrary` | `MacLibraryCApi`（macOS の Unity プラグインは 2.0.0 で削除） |
-| `windows/WindowsLibraryExample` | `WindowsLibrary` | Unity プラグイン |
+| `android/AndroidLibraryExample` | `android_library` | `android_library_capi`（Gradle では `project(":ntk")`） |
+| `ios/IosLibraryExample` | `IosLibrary` | `IosLibraryCApi` |
+| `mac/MacLibraryExample` | `MacLibrary` | `MacLibraryCApi` |
+| `windows/WindowsLibraryExample` | `WindowsLibrary`（C++ API） | `WindowsLibraryCApi` |
 
-**理由:** サンプルアプリはネイティブライブラリの利用例であり、その動作確認範囲がライブラリ利用者の利用可能範囲と一致していなければならない。Unity プラグイン経由でしか確認できない機能があるということは、ネイティブ利用者にその機能が提供できていないことを意味する。
+**理由:** サンプルアプリはネイティブライブラリの利用例であり、その動作確認範囲がライブラリ利用者の利用可能範囲と一致していなければならない。C ABI 経由でしか確認できない機能があるということは、ネイティブ利用者にその機能が提供できていないことを意味する。
 
 **サンプルアプリから利用できない機能を見つけた場合の対処:**
 
-1. サンプル側で Unity プラグインに依存させて回避しない
+1. サンプル側で C ABI のモジュールに依存させて回避しない
 2. サンプル側でプラットフォーム API を直接叩いて代替しない（ライブラリの検証にならない）
 3. **ネイティブライブラリ側に配置し直す**（「層とモジュールの対応」参照）。これは機能側の設計不備であり、機能設計書へ差し戻して修正する
 

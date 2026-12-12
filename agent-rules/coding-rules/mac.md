@@ -82,7 +82,7 @@ public func sample(identifier: String, title: String, password: String, count: I
 
 方針は `common.md`「Manager の公開 API 方式」を参照。macOS では次の形で実装する。
 
-- callback 版（callback で受ける呼び出し元向け。C ABI の受け口も使う）: 既存 API は `(Bool, ..., String?) -> Void` 形式を維持する。新規 API は、非同期完了または任意スレッドから Main Actor への配送完了を通知する場合に callback 形式にする
+- callback 版（callback で受ける呼び出し元向け。C ABI の受け口も使う）: 非同期完了または任意スレッドから Main Actor への配送完了を通知する場合に callback 形式にする。新しい口は `Result<T, DomainError>` を渡す（`common.md`）。1.x から残る `(Bool, ..., String?) -> Void` の口は互換のため残すが、新しく作らず、新しい呼び出し元からも使わない。C ABI の Clipboard の受け口は、まだ `(succeeded, ..., errorCode, String?)` の口を使っている（直すのは `artifact/topics/sdk-maintenance/README.md` の N24）
 - ネイティブ版（Swift 呼び出し元向け）: 同期 UseCase は `throws`、非同期 UseCase は `async throws` で、その同期性を維持した薄いラッパーにする。戻り値を意図的に無視できる API に限り `@discardableResult` を付ける
 - AppKit など Main Actor 要件がある API は `@MainActor` で分離する。同期 API を Main Actor 限定で公開する場合は `@MainActor` + 同期関数、任意スレッドからの呼び出しに対応する場合は Main Actor へ非同期配送して完了を通知する
 - サンプルアプリ（`MacLibraryExample`）は処理に合うネイティブ版を使う。同期 API は直接呼び、`async throws` API は同期 action から `Task { try await ... }` で橋渡しする

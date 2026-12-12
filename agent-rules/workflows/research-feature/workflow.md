@@ -32,7 +32,6 @@
    - **Windows の場合は以下も必須で調査する:**
      - API が Windows App SDK に依存する場合、Package Identity（MSIX / Sparse Package / 未パッケージ）ごとの利用可否を整理する
      - 未パッケージアプリ向けのオーバーロードや代替手順があれば記載する
-     - MFC DLL（`CWinApp` 継承）と C++/WinRT の共存に必要なヘッダ順序・コンパイラフラグを確認する
      - 必要な NuGet パッケージ（`Microsoft.Windows.AppSDK` 等）とバージョン要件を明記する
 
 5. 補助調査を実施する（必要時のみ）
@@ -80,12 +79,11 @@
    - **Windows の場合は以下のセクションを追加する:**
      - プロジェクト設定要件（必要な NuGet パッケージ・コンパイラフラグ・ヘッダ追加手順）
      - Package Identity 別の対応方針（MSIX / 未パッケージ / 管理者権限実行）
-     - MFC × C++/WinRT 共存時のヘッダインクルード順序と注意点
 
 9. 企画書を保存する
    - 作成した企画結果を Markdown ファイルとして保存する
    - 保存先は `artifact/<os>/<feature>/plans/` 配下とする
-   - ファイル名は `YYYY-MM-DD-<os>-<feature>-research.md` 形式を推奨する
+   - ファイル名は `YYYY-MM-DD-<os>-<feature>-research.md` 形式を推奨する。出し直すときも含め、同名のファイルがあれば `-vN` を増やした名前にし、既存ファイルを上書きしない（`-vN` の無いものは v1 とみなす。`artifact/README.md`「文書の残し方と畳み方」）
    - 保存後に保存先パスを明示する
 
 10. 実行確認を行う
@@ -103,7 +101,6 @@
 - Package Identity の制約（MSIX / 未パッケージ / 管理者権限）を実装リスク表に必ず含める
 - 未パッケージアプリ向けの初期化手順（`Register(toastActivatorCLSID, launchUri)` 等）がある場合は、パッケージ済みとは別のサンプルとして提示する
 - NuGet パッケージ追加手順・vcxproj への設定変更（`/std:c++17`, `/await` 等）を「プロジェクト設定要件」セクションにまとめる
-- MFC + C++/WinRT の共存が必要な場合、インクルード順序の問題を「実装リスク」または「プロジェクト設定要件」に明記する
 - `Setting()` プロパティによるフォールバック判定を DoD に含める（`IsSupported()` は PushNotifications 用であり混同しない）
 
 12. 出力ルール:

@@ -25,12 +25,12 @@
    - 実行結果（成功/失敗）を再現可能な形で表示する
    - 既存API互換性を維持し、破壊的変更は明示承認なしで行わない
    - **依存方向を守る（必須）**: ネイティブサンプルアプリはネイティブライブラリのみに依存させる（`agent-rules/coding-rules/common.md`「サンプルアプリの依存方向」）
-     - Unity プラグインや C ABI のモジュールへの依存追加（例: macOS の `MacLibraryCApi` をリンクする）や Unity 向けクラスの import を行わない（Android・iOS・macOS の Unity プラグインは 2.0.0 で無くなり、Unity は C ABI の `android_library_capi`・`IosLibraryCApi`・`MacLibraryCApi` を呼ぶ）
+     - C ABI のモジュールへの依存追加（例: macOS の `MacLibraryCApi` をリンクする、Windows の `WindowsLibraryCApi` を参照する）や、C ABI の関数（`ntk_*`）の呼び出しを行わない
      - ライブラリ経由で呼べない API があってもプラットフォーム API の直接呼び出しで代替しない（ライブラリの検証にならない）
      - 該当箇所を見つけたら実装を止め、機能側の設計不備としてユーザーへ報告する
 
 4. 検証コード/手順を追加する（必須）
-   - 対象OSに公式UIテストフレームワークがある場合（macOS/iOS: XCTest/XCUITest、Android: Espresso/UIAutomator、Windows: WinAppDriver 等）、計画ファイルの手動確認観点のうち自動化可能なものは自動UIテストとして実装する
+   - 対象OSに公式UIテストフレームワークがある場合（macOS/iOS: XCTest/XCUITest、Android: Espresso/UIAutomator、Windows: FlaUI + MSTest。Windows の詳細は `windows.md`「UI 自動テスト（サンプルアプリ）」に従い、下の 2 行より優先する）、計画ファイルの手動確認観点のうち自動化可能なものは自動UIテストとして実装する
      - 対象サンプルアプリに既存のUIテストターゲット（例: `<App>UITests`）がある場合はそこに追加する。ない場合でも、OS標準のUIテストターゲット構成（Xcode/Android Studio/Visual Studio が生成するテンプレート）に従って追加する
      - UIテストは要素のアクセシビリティラベル/値（`label`/`value`等）を使って対象を特定し、実際のクリック/タップ操作で検証する（OS標準のクリック配信APIを使う。デスクトップOSでスクリプト言語による外部UI操作ツール（AppleScript/System Events 等）を使う場合、別途Accessibility権限が必要になり sandbox 環境では動作しないことがあるため、まず公式UIテストフレームワークを優先する）
      - 自動化できない項目（他アプリ内部のUI検証、権限ダイアログの初回同意、実機依存の外部サービス連携等）は理由を明記し、手動確認観点として残す

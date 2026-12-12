@@ -38,13 +38,15 @@
 
 - <全ケースの反映状況>
 
-### 3.2 errorCode / errorMessage 対応反映
+### 3.2 型付きエラーと C ABI のエラー番号の対応反映
 
 - <対応表との一致確認>
 
-### 3.3 success時契約
+### 3.3 C ABI
 
-- isSuccess == true のとき errorCode == 0 / errorMessage == nil を満たすこと: <確認結果>
+- C ABI の関数がヘッダーの冒頭の約束どおりに振る舞うこと（completion を取る関数の `NONE` は受け付けで callback はちょうど 1 回、`NONE` 以外は拒否で callback は来ず release は呼び出しの中で済む、結果の値は `NONE` のときだけ NULL でない）: <確認結果>
+- 照合器 `check_c_abi_contract_<os>.py` と smoke の結果: <確認結果>
+- 版: 設計書で決めた OS ごとのライブラリの版 <決定値> と、組んだ成果物・ヘッダーの版 <実測値>
 
 ## 4. ビルド結果
 

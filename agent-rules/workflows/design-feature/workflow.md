@@ -35,7 +35,7 @@
    - `agent-rules/coding-rules/common.md` を読み込み、共通実装方針を設計制約として固定する
    - 対象OSの個別ルールファイル（例: `agent-rules/coding-rules/android.md`, `agent-rules/coding-rules/ios.md`, `agent-rules/coding-rules/mac.md`, `agent-rules/coding-rules/windows.md`）を読み込み、設計制約として固定する
    - Clean Architecture の層・依存方向・Delegate 所有ルールを設計に反映する
-   - **各クラスの配置モジュールを決める（必須）**: `common.md`「層とモジュールの対応」に従い、Manager 層までは必ずネイティブライブラリ側に置く。C ABI のモジュールに置いてよいのは C ABI の受け口のみ（1.x の Unity プラグインは 2.0.0 で全 OS から消した）
+   - **各クラスの配置モジュールを決める（必須）**: `common.md`「層とモジュールの対応」に従い、Manager 層までは必ずネイティブライブラリ側に置く。C ABI のモジュールに置いてよいのは C ABI の受け口のみ
      - system Delegate / Listener の所有クラスを C ABI のモジュールに置いてはならない
      - 判定基準: 「C ABI を使わない呼び出し元（ネイティブサンプルアプリ等）がこの機能を使う必要があるか」。必要ならネイティブライブラリ側へ置く
    - TDD 方針、エラー変換方針、C ABI の受け口の方針を設計に反映する
@@ -53,14 +53,19 @@
      - データ構造
      - 制御フロー
      - 同期・非同期フロー
-       - System API → Repository → UseCase → Manager callback → Manager native → Bridge の各シグネチャ
+       - System API → Repository → UseCase → Manager callback → Manager native → C ABI の受け口（C の関数と completion）の各シグネチャ
        - 完了スレッド / actor isolation
        - callback / continuation / task への変換箇所と理由
        - exactly-once、キャンセル、タイムアウト、リソース所有権（該当時）
      - エラーハンドリング
        - ドメインエラーの全ケース一覧（対象機能に対応する Error 型）
-       - 各エラーの返却メッセージ/エラーコード対応表（公開API/Bridge がある場合の返却仕様）
-     - 互換性方針（後方互換、段階導入）
+       - ネイティブ API の型付きエラーと C ABI のエラー番号（`NTK_<機能>_ERROR_*`）の対応表（Android・iOS・macOS の番号は `scripts/common/c_abi_error_numbers.json` に従い、新しい番号は表に足すものとして書く。Windows は表の外。`common.md`「エラー処理」）
+     - C ABI 設計（`common.md`「機能を足すときに C ABI で要るもの」の全項目）
+       - 公開ヘッダーの宣言（関数・構造体・列挙）と、completion が届くスレッド、`user_data` と release、`struct_size`
+       - OS ごとの公開の仕組み（`common.md`「機能を足すときに C ABI で要るもの」の OS ごとの一覧）
+       - 照合器への登録（照合器が持つ機能・ヘッダーの一覧、照合器が読む設計書の付録と表）。1 つの OS にだけ足す機能でエラー番号の表が変わる場合の扱い（`common.md` のとおり、まだ決まっていないので利用者に確かめる）
+       - C ABI の単体テストと smoke
+     - 互換性方針（後方互換、段階導入）と版（その OS のライブラリの版をどう上げるか。製品の版とは別の番号として書く）
    - 関数・型・ファイル単位まで分解する（Detailed 固定）
    - 全公開操作について「同期・非同期レイヤー対応表」を作成し、縦断する層に欠落がないことを確認する
 
@@ -86,9 +91,10 @@
    - 実装アーキテクチャ
    - サブ機能別詳細設計
    - API 設計（公開 / 内部）
+   - C ABI 設計（宣言・公開の仕組み・照合器・テストと smoke・版）
    - 同期・非同期レイヤー対応表（必須）
    - ドメインエラー一覧（全ケース）
-   - エラーコード/メッセージ対応表
+   - エラーの対応表（型付きエラーと C ABI のエラー番号）
    - テスト設計
    - 実装タスク分解（依存関係付き）
    - リスクと緩和策
@@ -97,7 +103,7 @@
 9. 設計書を保存する
    - 作成した設計結果を Markdown ファイルとして保存する
    - 保存先は `artifact/<os>/<feature>/designs/` 配下とする
-   - ファイル名は `YYYY-MM-DD-<os>-<feature>-design.md` 形式を推奨する
+   - ファイル名は `YYYY-MM-DD-<os>-<feature>-design.md` 形式を推奨する。「修正する」で出し直すときも含め、同名のファイルがあれば `-vN` を増やした名前にし、既存ファイルを上書きしない（`-vN` の無いものは v1 とみなす。`artifact/README.md`「文書の残し方と畳み方」）
    - 保存後に保存先パスを明示する
    - 保存後、当該 Markdown ファイルを現在の VS Code で新しいタブとして開いて表示する
    - **保存後に機械照合を実行する（必須）**: `python3 scripts/common/check_design_consistency.py <保存した設計書>`
@@ -130,15 +136,15 @@
   - UseCase
   - Manager callback
   - Manager native
-  - Bridge
+  - C ABI の受け口
   - actor / thread
   - キャンセル・リソース所有権
   - システム API と異なる方式へ変換する場合の理由
 - 企画書の同期・非同期 API 分類表と設計表が一致しない場合は、差分を「新規設計判断」として理由付きで明記する
-- Definition of Done に、設計表と実装予定シグネチャ・actor isolation・キャンセル契約が一致していることを含める
+- Definition of Done に、設計表と実装予定シグネチャ・actor isolation・キャンセル契約が一致していること、C ABI の照合器（`scripts/<os>/check_c_abi_contract_<os>.py`）と smoke が通ることを含める
 - 変更対象ファイルは可能な限り具体的なパスで示す
 - `docs/` 配下は固定で変更対象外とし、設計対象ファイル一覧に含めない
 - 不確実な事項は断定せず、要検証として明記する
-- 対象機能の設計では、ドメインエラーの全ケース一覧と返却メッセージ/エラーコード対応表を必須で含める
+- 対象機能の設計では、ドメインエラーの全ケース一覧とネイティブ API の型付きエラーと C ABI のエラー番号（`NTK_<機能>_ERROR_*`）の対応表を必須で含める
 - 文章は簡潔に、箇条書き中心で書く
 - 絵文字は使用しない

@@ -5,7 +5,7 @@ All implementation rules are managed in this folder.
 
 ## Index
 
-- Common implementation policy (library dependencies / Clean Architecture / TDD / Bridge): ./coding-rules/common.md
+- Common implementation policy (library dependencies / Clean Architecture / TDD / errors / the C ABI receivers and what a feature needs in the C ABI): ./coding-rules/common.md
 - Android coding rules: ./coding-rules/android.md
 - iOS coding rules (Swift + the C ABI headers): ./coding-rules/ios.md
 - macOS coding rules: ./coding-rules/mac.md
@@ -18,6 +18,7 @@ Canonical workflow definitions shared across all agents (Copilot, Claude, Codex)
 Agent-specific wrappers reference these files: `.claude/skills/` (Claude), `.codex/skills/` (Codex) and `.github/skills/` (Copilot).
 
 - Research a feature (企画書作成): ./workflows/research-feature/workflow.md
+- Design a feature (設計書作成): ./workflows/design-feature/workflow.md
 - Implement feature (実装・テスト・確認): ./workflows/implement-feature/workflow.md
 - Design sample app (サンプルアプリ計画作成): ./workflows/design-sample-app/workflow.md
 - Implement sample app (サンプルアプリ実装): ./workflows/implement-sample-app/workflow.md
@@ -37,6 +38,7 @@ Agent-specific wrappers reference these files: `.claude/skills/` (Claude), `.cod
 
 - Layout of `artifact/` (<os> / topics) and the topic list: ../artifact/README.md
 - The workflows above write to `artifact/<os>/<feature>/<kind>/`, where `<os>` is `android`, `ios`, `macos` or `windows`. A step that looks for candidates before the OS is chosen searches `artifact/*/<feature>/<kind>/`. Documents under `artifact/topics/` are written by hand.
+- Completed work in `artifact/` is folded: the working tree keeps the files `scripts/` names (checkers read them as data), the README, the closing record, the last version of each document and the last review round of each document; the rest stays in git history. While work is in progress, every revision and review round is a new `-vN` file and nothing is overwritten. To find an older record: search the working tree, then the table of folded records in ../artifact/README.md and the closing record's folded-records section (paths and the commit), then `git grep <word> <commit> -- <path>` or `git show <commit>:<path>`; if the topic is unknown, run `git grep` over every commit in that table. Details: ../artifact/README.md (文書の残し方と畳み方).
 
 ## Common policy
 

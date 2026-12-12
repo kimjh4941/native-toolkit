@@ -248,10 +248,10 @@ WinRT の非同期 API は ABI 上は必ず非同期だが、**公開 API まで
 - コールバックは C ABI 境界なので例外を投げてはならない。呼び出し側も `try/catch` で囲む
 - `Uninit` は pending をドレインしてからコールバックを破棄する
 
-### サンプルアプリ（VC++ / MFC）での非同期処理
+### サンプルアプリ（WinUI 3 / C++/WinRT）での非同期処理
 
 - ボタンハンドラ等の UI スレッドで待機処理を書かない（メッセージポンプが止まる）
-- 結果を UI へ反映する場合は `PostMessage` で UI スレッドへ戻す（Android の `scope.launch(Dispatchers.IO)` + `withContext(Main)`、iOS の `Task { await ... }` + `DispatchQueue.main.async` に相当）
+- 結果を UI へ反映する場合は `DispatcherQueue` の `TryEnqueue` で UI スレッドへ戻す（Android の `scope.launch(Dispatchers.IO)` + `withContext(Main)`、iOS の `Task { await ... }` + `DispatchQueue.main.async` に相当）
 - 公開 API が同期なら、サンプル側でワーカースレッドに逃がす
 
 ---

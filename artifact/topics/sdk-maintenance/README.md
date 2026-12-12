@@ -25,14 +25,16 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | H | Windows の C ABI をサニタイザー（MSVC の ASan）で流したことが無い。全 OS で Windows だけ | [memory-sanitizers](../memory-sanitizers/README.md)（優先度 高） | Windows の機械 |
 | I | Windows の残り: 通知の活性化の自動テスト、段階 7（CI）、ツールチェーンの移行先（公開の入口は 2026-12-08 に今の C++ API の形のままと決まった。`6140ab1d`） | windows-architecture 5.3 の 1〜3、migration 7 章 | Windows の機械 |
 | J | 配布の形: 機能ごとの成果物、`dist/`・`docs/` を版ごとにコミットする運用 | [feature-split-distribution](../feature-split-distribution/README.md)、[repository-size](../repository-size/README.md) | Mac（測ってから決める） |
+| K | マニュアルを専用の Web ページにする（利用者の計画、2026-12-12）。仕様の正本を 3 つの層に分ける: API リファレンスはヘッダーと各言語の doc コメントから生成、機能ごとの振る舞い（OS の差・権限・制限・エラーの意味・スレッドと寿命）は Web の源の中の「仕様」のページ、使い方はガイドのページ。宣言の正本を C ABI の設計書の付録 A からヘッダーに移す。決めること: 版（`manual/<版>/` の写しをやめ、タグから生成するか）、言語（英語を正本にするか）、源の置き場所と公開先 | 今の `manual/`、各 C ABI の設計書の第 2 部の付録 A、`check_c_abi_contract_*`、[repository-size](../repository-size/README.md) | Mac |
+| L | artifact が増え続ける（作業の多い月は約 100 ファイル・3 MB。設計書 77 本のうち約 38 本が古い版、レビュー 212 本は文書として 89 本、作業メモは 1 本で最大 466 KB、コードの写しが swift 79・swiftinterface 27・diff 25）。作業中は今の `-vN` と回ごとのレビューのままにする（上書きにすると、コミットの間の改訂が失われる）。完了したら畳む: 最終版・README・終わりの記録・照合器が読むファイル（設計書の付録 5 本、swiftinterface 2 本）は残し、古い版・回ごとのレビュー・作業メモを消す。終わりの記録に「畳んだ記録」として、消したパスの一覧と消す直前のコミットを書き、参照の切れを機械で調べる。作業メモ・生のログは判断の根拠の行を results に引用し、残りは残さない。コードの写しは、コミットにある状態のものだけをやめる（spike のコードは残す）。前提: squash・rebase のマージを止め（N6）、履歴を書き換えない（repository-size の最後の手段を外す）。agent の探し方（今のツリー → 終わりの記録の「畳んだ記録」→ `git grep <語> <コミット> -- <パス>`）を規則に書く | `agent-rules/workflows/` の design-feature・review-document・implement-feature ほか、[artifact/README.md](../../README.md)、`agent-rules/index.md` | Mac |
 
 ## 順番
 
 | 段階 | 項目 | この順にする理由 | 状態 |
 |---|---|---|---|
 | 1 | A | 小さく、後の段階が読む記録を先に正しくする | 済み（2026-12-06） |
-| 1b | S（scripts/ の整理） | 利用者の依頼（2026-12-12）。64 個が平らに並び、データと名前の決まりが崩れていた | 済み（2026-12-12。コミットの前） |
-| 2 | B | これからの作業はすべて規則に従って書かれる。古い規則のままだと、整備の中で書くコードがまた 1.x の形になる | 未 |
+| 1b | S（scripts/ の整理） | 利用者の依頼（2026-12-12）。64 個が平らに並び、データと名前の決まりが崩れていた | 済み（2026-12-12、`5ed37813`） |
+| 2 | B、L の運用の規則 | これからの作業はすべて規則に従って書かれる。古い規則のままだと、整備の中で書くコードがまた 1.x の形になる。L もワークフローを書き換えるので、同じ回で行うと手戻りが少ない（利用者の決定、2026-12-12） | 済み（2026-12-12。コミットの前。レビューは `reviews/2026-12-12-stage2-rules-review.md`） |
 | 3 | C | 進行中のトピックが無い今が時期（途中で分けると参照が崩れる）。D の仕分けもこの後の方が読みやすい | 未 |
 | 4 | D | 未決の項目を、利用者に 1 回でまとめて尋ねる形にする。E と I の中身はここで決まる | 未 |
 | 5 | F、G | Mac で行え、公開物の形を変えない。G は E の版の確かめを速くする | 未 |
@@ -46,7 +48,7 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 
 | # | 優先度 | 項目 | 根拠 | 大きさ |
 |---|---|---|---|---|
-| N1 | 高 | Windows の C ABI だけエラーの番号が共通の表と違う（例: `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED` が Windows 16・他 3、Dialog の `CANCELED` が 2 と 6）。番号表の照合（`check_error_numbers`）は Android と iOS の照合器しか呼ばない | `windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h:51-62`、`Notification.h:40,46`、`Dialog.h:28` | 中〜大（直すなら Windows の C ABI の破壊的変更） |
+| N1 | 高 | Windows の C ABI だけエラーの番号が共通の表と違う（例: `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED` が Windows 16・他 3、Dialog の `CANCELED` が 2 と 6）。番号表の照合（`check_error_numbers`）は Android・iOS・macOS の照合器しか呼ばない（macOS は iOS の照合器の仕組みを使う。2026-12-12 に直した） | `windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h:51-62`、`Notification.h:40,46`、`Dialog.h:28` | 中〜大（直すなら Windows の C ABI の破壊的変更） |
 | N2 | 高 | Android の C ABI だけ、古い大きさ（小さい `struct_size`）の構造体を `INVALID_PARAMETER` で拒む。Windows・iOS は足りない欄を 0 にして受ける。構造体に欄を足す前に直さないと、古いヘッダーで組んだ利用者が Android だけで壊れる | `android/android_library_capi/src/main/cpp/src/Common/StructSize.h:35`、`StructSizeTest.cpp:48` | 小 |
 | N3 | 高 | 前の版と公開面を比べる仕組みが無い（C ABI の記号・列挙の値・構造体の並び、Swift の api-digester、Kotlin の binary-compatibility-validator）。版の方針（製品の版と OS ごとの版の関係、SemVer、C ABI で何が破壊的か）も利用者向けに書かれていない | `check_c_abi_contract_*` は設計書と、Swift は課題の途中で凍結した `swiftinterface` と比べるだけ。版の記述は `windows.md:163` の 1 行 | 中 |
 | N4 | 高 | Release でもログがすべて出る（Android の Kotlin 572・C++ 288 か所、Windows の `OutputDebugStringW` 282 か所。抑える仕組みが無い）。`windows.md` に秘密の値を伏せる規則が無く、Alert の本文と通知の title を出している | `Log.h:7-9`、`windows/WindowsLibrary/src/Common/common.cpp:5-10`、`WindowsDialogWin32.h:70`、`WindowsNotificationManager.cpp:563` | 中 |
@@ -69,6 +71,7 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | N21 | 低 | 既定のボタンの文言（OK・Cancel など）が英語に固定。どのライブラリにもローカライズの資源が無い | `AndroidDialogFragment.kt:240-285`、`IosDialogManager.swift` | 小〜中 |
 | N22 | 低 | 同じ名前の C の関数の引数が OS ごとに違う（`ntk_notification_content_create` は 3 通り）ことが、マニュアルとヘッダーに無い。新しい関数の名付けの規則も無い | macOS の C ABI の設計書の第 2 部 16 章にだけある | 小 |
 | N23 | 低 | ドキュメントの道具の版がそろわない（Windows の生成物は Doxygen 1.14.0、ほかは 1.18.0）。`publish_docs.sh` は doxygen が無いと黙って古い HTML を使う | `scripts/publish_docs.sh` 252・270・288 行 | 小 |
+| N24 | 中 | iOS・macOS の C ABI の Clipboard の受け口が、1.x の形の callback（`(succeeded, ..., errorCode, String?)`）を呼んでいる。Share・Dialog の受け口は `Result` の形。新しい規則（`common.md`「Manager の公開 API 方式」、2026-12-12）では新しい呼び出し元は型付きの callback を使うので、受け口を型付きの callback へ移す。Manager の 1.x 形の口を非推奨にする（N9）前に要る | `ios/IosLibraryCApi/IosLibraryCApi/Clipboard/ClipboardReceiver.swift:109`、`mac/MacLibraryCApi/MacLibraryCApi/Clipboard/ClipboardReceiver.swift:180` ほか | 中（公開面は変わらない） |
 
 ## 記録
 
@@ -82,3 +85,10 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 - 2026-12-12（利用者の決定。どちらも推奨のとおり）:
   - Windows の dist の照合の `source` の 1 項目は、次に Windows の機械で組み直すまでこのまま落ちる形で置く。出荷した 1.15.0 には影響しない（`dist/` は変えていない。タグ `1.15.0` の木では同じ照合が OK）。次の版で Windows を組み直さずに 1.15.0 の写しで出すなら、組み直すか照合器に例外を教える必要がある
   - macOS のランナー（`mac_ui_runner.py` の `summary --save-baseline`）は、置き換える前の基準を `baselines/` に日付の名前で残すのをやめ、その回の出力フォルダー（`--results` の隣。`mac/MacLibraryExample/build/test_mac/<回>/`、git は無視する）に写す形にした。コミットした基準は git の履歴に残る。自己テストも結果の側を別のフォルダーに分け、`baselines/` に写しが増えないことを確かめる形にした（`test_mac_ui_runner.py` 295 件、変異の 7 件が通った）。iOS のランナーには同じ作りは無い
+- 2026-12-12（利用者の決定）: 項目 K（マニュアルの Web 化と仕様の 3 つの層）と L（artifact の流れ込みを止め、完了したら畳む）を足した。L の流れ込みを止める部分は段階 2 で B と一緒に行う。K の順番は、版・言語・源の置き場所と公開先を決めてから入れる。L の畳む部分は K の仕様のページができてから（同じ日に見直し: 最終版を残す形にしたので K を待たない。下の L の直しの記録）。判断の基準は長期の運用（機能・OS・版が増えても保てるか、手で保たなくても腐らないか）
+- 2026-12-12（利用者と確かめた）: L の初めの案（1 文書 1 ファイルで上書き、作業メモ・コードの写しをコミットしない）は記録が失われるので直した。コミットの間の改訂、squash のマージで消える途中のコミット、照合器が artifact の設計書の付録と swiftinterface を読んでいること、spike のコードがほかに無いことによる。直した形は上の L の行
+- 2026-12-12（利用者の許可で `gh api` を使って変更）: GitHub のリポジトリの設定で squash と rebase のマージを止め、merge commit だけにした（L の前提、N6 の一部）。`develop` の保護、secret scanning などの N6 の残りはまだ
+- 2026-12-12（段階 2 の書き換え、レビューの前）: `common.md` に「エラー処理」と「C ABI の受け口」「機能を足すときに C ABI で要るもの」を置き、Bridge と `(Bool, String?)` を前提にした記述を 1.15.0（OS ごとのライブラリ 2.0.0）の形にした。新しい callback は型付きの結果（Swift の `Result<T, DomainError>` など）を渡す（利用者の決定）。`ios.md`・`mac.md`・`index.md` と、design-feature・implement-feature（結果の雛形を含む）・review-document・review-implementation-feature・design-sample-app・implement-sample-app・review-implementation-sample-app のワークフローを合わせた。L の運用は `artifact/README.md` の「文書の残し方と畳み方」と `index.md` に書いた
+  - 見つけて直した 1b の漏れ: `build_windows_library_dll.ps1` が移す前の `scripts\check_windows_dist.py` を呼んでいた（リリース用の組み立てでソースのハッシュの記録が落ちるところだった。Windows の機械では未確認）。macOS の変異の 1 件が移す前の `scripts/` を指していた。ほかは説明の文字
+  - 残り: `scripts/common/check_design_consistency.py` に 1.x の設計書向けの検査（`Bridge endpoint` の件数、`BridgeError` の 13xx の帯）が残る。新しい設計書では SKIP になるだけで害は無いが、C ABI の形の検査は無い。K で照合器の正本を移すときに合わせて直す
+- 2026-12-12（段階 2 のレビュー）: サブエージェント（事実の照合）と Codex（食い違い・記録の運用）の 2 本。A 5 件・B 15 件ほどをすべて直し、A が残らないので閉じた。新しく N24（iOS・macOS の Clipboard の C ABI の受け口を型付きの callback へ）を立てた。1 つの OS だけに機能を足すときのエラー番号の表の扱いは未決で、K で決める。記録の運用は、K を待たずに畳める形に見直した（前の記録に書き足した）
