@@ -308,6 +308,15 @@ class AndroidDistCheckTest(unittest.TestCase):
         self.assertIn("OK   manual", output)
         self.assertIn("ko/guide/android/index.md (no section", output)
 
+    def test_without_a_release_the_one_of_release_json_is_checked(self):
+        # a newer dist folder must not be picked over the release the manual documents
+        newer = self.root / "dist/9.9.9/android"
+        newer.mkdir(parents=True)
+        (newer / "android-native-toolkit-capi-9.9.9.aar").write_bytes(b"")
+        finished = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(0, finished.returncode, finished.stdout + finished.stderr)
+        self.assertIn(f"Android distribution {RELEASE}", finished.stdout)
+
     def test_a_source_of_another_release_fails_manual(self):
         self.edit(self.root / "website/release.json", f'"release": "{RELEASE}"', '"release": "0.0.1"')
         self.assert_only("manual")

@@ -19,7 +19,8 @@ Checks (blocking ones decide the exit code):
   8. translations behind  warning   stale or missing translated sections, pages with no translation (3.2)
   9. overview features    BLOCKING  the overview's feature list of each OS links its items to the OS's feature
                                     pages, one each (a stale translated section is a note)
- 10. spec markers         BLOCKING  every spec-todo marker of a spec page reaches a section of a guide page
+ 10. spec markers         BLOCKING  every spec-todo marker of a spec page reaches a section of a guide page; a
+                                    spec page is a draft until stage 4
 
 Usage: verify_manual.py [--strict] [--quiet] [--root <repository root>]
 Known-intentional exceptions for check 3: agent-rules/workflows/verify-manual/SAMPLE_CONFORMANCE_IGNORE.txt
@@ -417,6 +418,10 @@ def check_spec_markers(src: Source):
     for rel, page in src.pages.items():
         if not rel.startswith("spec/"):
             continue
+        # Until stage 4 of artifact/topics/manual-website writes the specification, its pages are drafts that
+        # are not published (design v2, 2.4); stage 4 drops this rule.
+        if page.front.get("draft") is not True:
+            findings.append(f"{rel}: a specification page without draft: true would be published before stage 4")
         for i, line in enumerate(page.lines, start=1):
             m = SPEC_TODO.match(line.strip())
             if not m:

@@ -49,7 +49,8 @@ subject is missing reports agreement it never checked.
 Usage:
     python3 scripts/android/check_android_dist.py [<release>] [--root <tree>] [--readelf <path>] [--nm <path>] [--strip <path>] [--skip-manual]
 
-<release> is a folder under dist/ (default: the highest one with an
+<release> is a folder under dist/ (default: the release of website/release.json,
+the one the manual documents; without that file, the highest one with an
 android/android-native-toolkit-capi-<version>.aar). --root aims every path at
 another copy of the repository (the self-test). --readelf, --nm and --strip
 name the NDK tools; by default they are found as check_c_abi_contract_android.py
@@ -102,6 +103,11 @@ def capi_versions(dist):
 
 
 def default_release(root):
+    """The release website/release.json names (the one the manual documents); without that file, the highest
+    dist/<release>/ with a C ABI AAR."""
+    site = site_release(root)
+    if site is not None:
+        return site
     found = [path.name for path in (root / "dist").glob("*") if capi_versions(path / "android")]
     return max(found, key=version_key) if found else None
 

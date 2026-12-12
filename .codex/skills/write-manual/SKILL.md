@@ -1,6 +1,6 @@
 ---
 name: write-manual
-description: "Create a manual from implementation results and design documents. Use for $write-manual requests, optionally with a language argument."
+description: "Write the manual pages of the documentation site (website/src/content/docs: a page per feature and OS, with ja and ko translations) from implementation results and design documents, then run the manual checks. Use for $write-manual requests, optionally with a language argument."
 ---
 
 # Write Manual

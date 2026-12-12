@@ -9,6 +9,7 @@ Run: python3 -m unittest discover -s scripts/common/tests -p test_verify_manual.
 """
 
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -93,7 +94,11 @@ draft: true
 
 def translate(english: str, title: str, bodies: dict) -> str:
     page = docs_source.parse(pathlib.Path("x.md"), english)
-    out = ["---", f'title: "{title}"', "translation:", f'  intro: "{page.intro_hash}"', "---", ""]
+    out = ["---", f'title: "{title}"']
+    sidebar = page.front.get("sidebar")
+    if sidebar:  # the label is translated, the order is English's
+        out += ["sidebar:", f'  label: "{title}"', f"  order: {sidebar['order']}"]
+    out += ["translation:", f'  intro: "{page.intro_hash}"', "---", ""]
     out += page.intro + [""]
     for s in page.sections:
         out += [f"<!-- id: {s.id} src: {s.hash} -->", bodies.get(s.id, "\n".join(s.own)), ""]
@@ -294,11 +299,23 @@ class VerifyManual(unittest.TestCase):
     def test_an_inline_name_dropped_in_an_ok_translation_fails(self):
         self.assertFails(edit("ja/guide/ios/clipboard.md", "`read()`", "`reads()`"), "source format")
 
+    def test_a_spec_page_that_is_not_a_draft_fails(self):
+        self.assertFails(edit("spec/clipboard.md", "draft: true\n", ""), "spec markers")
+
     def test_a_spec_marker_to_no_section_fails(self):
         self.assertFails(edit("spec/clipboard.md", "clipboard.md#copy", "clipboard.md#paste"), "spec markers")
 
     def test_a_malformed_spec_marker_fails(self):
         self.assertFails(edit("spec/clipboard.md", "<!-- spec-todo: ", "<!-- spec-todo:"), "spec markers")
+
+    def test_the_workflows_table_names_the_scripts_checks(self):
+        # agent-rules/workflows/verify-manual/workflow.md copies the list at the head of verify_manual.py;
+        # a check added to one and not the other would leave the procedure wrong
+        script = re.findall(r"^ *(\d+)\. (.+?) +(BLOCKING|warning) ", SCRIPT.read_text(encoding="utf-8"), re.M)
+        workflow = (ROOT / "agent-rules/workflows/verify-manual/workflow.md").read_text(encoding="utf-8")
+        table = re.findall(r"^ *\| (\d+) \| ([a-z ]+?) \| (停止|警告) \|", workflow, re.M)
+        self.assertEqual(len(script), 10)
+        self.assertEqual([(n, name, "停止" if level == "BLOCKING" else "警告") for n, name, level in script], table)
 
     def test_the_old_version_argument_stops_with_a_reason(self):
         r = subprocess.run(["bash", str(SHELL), "1.15.0"], capture_output=True, text=True)

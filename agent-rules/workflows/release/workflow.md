@@ -32,6 +32,10 @@ squash は使用しない。
 
 ## ステップ3: リリース前チェックリスト
 
+**先に、マニュアルの版を確かめる。** `website/release.json` の `release` が `<version>` でなければ、チェックリストに進まずに止め、その旨をユーザーに伝える。
+`release.json` を進める手順は `artifact/topics/manual-website` の段階 3 でこのワークフローに入る。それまで新しい SDK の版は出さない（同じ topic の設計 v2 の 6.5）。
+これは下の「続行しますか？」で越えない。
+
 以下を順に確認し、結果を ✅ / ❌ で一覧表示する:
 
 | 項目 | 確認方法 |
@@ -39,19 +43,19 @@ squash は使用しない。
 | ブランチ | `git branch --show-current` が `feature/` または `release/` 系であること |
 | 未コミット変更 | `git status --porcelain` の出力が空であること |
 | dist | `dist/<version>/` が存在し、android / ios / mac / windows の各アーティファクトが揃っていること |
-| dist 整合（Android） | `python3 scripts/android/check_android_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/android/` の 2 つの AAR・`include/NativeToolkitC/`・`m2/` を見る。ヘッダーが今のソースと同じか、`libntk.so` の ABI・16 KB の整列・公開する関数、POM と Module Metadata の版と依存、マニュアルの依存の一覧が合っているか。NDK のツールは PATH・`ANDROID_NDK_HOME`・SDK の `ndk/` から探す。見つからなければ `--readelf` / `--nm` / `--strip` で渡す） |
+| dist 整合（Android） | `python3 scripts/android/check_android_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/android/` の 2 つの AAR・`include/NativeToolkitC/`・`m2/` を見る。ヘッダーが今のソースと同じか、`libntk.so` の ABI・16 KB の整列・公開する関数、POM と Module Metadata の版と依存、マニュアルの依存の一覧が合っているか。`<version>` が `website/release.json` の `release` と違うと manual の項目が失敗する（`--skip-manual` は古い版の dist をわざと調べるときのもので、リリースでは使わない）。NDK のツールは PATH・`ANDROID_NDK_HOME`・SDK の `ndk/` から探す。見つからなければ `--readelf` / `--nm` / `--strip` で渡す） |
 | dist 整合（iOS） | `python3 scripts/ios/check_ios_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/ios/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス、capi が公開する関数が今のヘッダーと同じか、依存・install name・版・最小 iOS・bundle id、capi が Swift のモジュールを配らないこと、プライバシーマニフェスト、署名が無いこと。`artifact/topics/ios-c-abi/README.md` の 7.3） |
 | dist 整合（macOS） | `python3 scripts/mac/check_mac_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/mac/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス `macos-arm64_x86_64`、capi が公開する関数が今のヘッダーと同じか、依存・install name・rpath・版・最小 macOS・bundle id、capi が Swift のモジュールを配らず `MacLibrary.framework` を埋め込まないこと、版付きの framework の symlink と ad-hoc で署名し直せること、署名が無いこと、組んだ Mac のパスがどのファイルにも無いこと。`artifact/topics/macos-c-abi/plans/2026-11-22-macos-c-abi-plan.md` の 7.3） |
 | dist 整合（Windows） | `python3 scripts/windows/check_windows_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/windows/` が今のソースから作られたか、ヘッダー・版番号付きのファイル名・DLL の関数名が合っているかを見る。`source` が ❌ なら `build_windows_library_dll.ps1` の全体ビルドで作り直す） |
-| manual | `manual/<version>/` に `*.md`, `*.ja.md`, `*.ko.md` の各マニュアルが存在すること |
+| manual | `website/release.json` の `release` が `<version>` であること（上で確かめたもの。マニュアルの原稿 `website/src/content/docs/` は版のフォルダーを持たず、成果物の版はこのファイルが持つ。1.15.0 までのマニュアルは `manual/<version>/` とそのタグにある） |
 | docs | `docs/<version>/` が存在すること |
 | artifact の README | `find artifact -name README.md -size +20k` が何も出さないこと（README を小さく保つ。`artifact/README.md`「README に書くもの」） |
-| manual 整合 | `./scripts/common/verify_manual.sh <version>` が停止項目 0 件で終了すること（画像リンク切れ・アンカー切れ・成果物名の不一致を検出する。警告項目は ❌ にしない） |
+| manual 整合 | `./scripts/common/verify_manual.sh` が停止項目 0 件で終了し、C の例の 4 つの照合器（`agent-rules/workflows/verify-manual/workflow.md` のステップ 3）が FAIL 0 件、`website/` の `npm run check` が問題 0 件で終了すること（版の引数は取らない。画像・リンクとアンカー・成果物名・原稿と訳の決まり・組み上がりを検出する。警告項目は ❌ にしない） |
 
 ❌ が1件でもある場合はユーザーに「チェックに未通過の項目があります。続行しますか？」を確認する。
 
 **manual 整合が ❌ の場合は、続行前に内訳を提示する。**
-`./scripts/common/verify_manual.sh <前バージョン>` も実行して差分を取り、今回のリリースで作り込んだものか、前バージョンから引き継いだものかを区別して示す。
+前のリリースのタグを `git worktree add` で取り出し、その木の verify-manual のワークフローに書かれた検査を流して差分を取り、今回のリリースで作り込んだものか、前のリリースから引き継いだものかを区別して示す。前のタグが `website/` より前の形（1.15.0 まで）なら、検査の項目も道も違って比べられないので、すべて今回のものとして示す。
 詳細は `agent-rules/workflows/verify-manual/workflow.md` を参照する。
 - 続行する: 次へ
 - キャンセル: 終了

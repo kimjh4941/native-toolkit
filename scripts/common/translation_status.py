@@ -96,6 +96,11 @@ def status(docs: Path = DOCS) -> tuple[dict, list[str], list[str]]:
             intro = (page.front.get("translation") or {}).get("intro")
             if intro is None:
                 errors.append(f"{rel}: no translation.intro in the front matter")
+            # the sidebar of each language lists the pages in the order English gives
+            order = (page.front.get("sidebar") or {}).get("order")
+            en_order = (en.front.get("sidebar") or {}).get("order")
+            if order != en_order:
+                errors.append(f"{rel}: sidebar.order {order}, English {en_order}")
             intro_state = "ok" if intro == en.intro_hash else "stale"
             if intro_state == "ok":
                 for d in docs_source.shape_compare(docs_source.shape_of(0, en.intro), docs_source.shape_of(0, page.intro)):

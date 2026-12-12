@@ -137,6 +137,10 @@ class TranslationStatus(unittest.TestCase):
     def test_another_image_in_an_ok_section_stops(self):
         self.assertStops(self.page(copy=JA_COPY.replace("copy.webp", "read.webp")), "shape: images [")
 
+    def test_another_sidebar_order_stops(self):
+        files = {"guide/ios/clipboard.md": ENGLISH, "ja/guide/ios/clipboard.md": translate(ENGLISH, {"copy": JA_COPY, "read": JA_READ}).replace("order: 10", "order: 11")}
+        self.assertStops(self.state(files), "sidebar.order 11, English 10")
+
     def test_another_target_of_a_link_with_a_title_stops(self):
         english = ENGLISH.replace("[Read](#read)", '[Read](#read "the Read section")')
         copy = JA_COPY.replace("[読み取り](#read)", '[読み取り](#copy "読み取りの節")')
