@@ -3,7 +3,7 @@
 マニュアルは Web のサイト（Astro Starlight）として組む。原稿は `website/src/content/docs/` に 1 つだけあり、版ごとのフォルダーは作らない。
 
 - 英語が正本。日本語は `ja/`、韓国語は `ko/` の下に同じ道で置く（ガイドだけ。仕様のページは訳さない）
-- ページは機能 × OS で 1 枚: `guide/<os>/<feature>.md`（`<os>` は `android`・`ios`・`macos`・`windows`）。OS ごとの導入は `guide/<os>/index.md`、移行は `guide/<os>/migrate-<x>-<y>.md`、概要は `index.md`、仕様の下書きは `spec/<feature>.md`
+- ページは機能 × OS で 1 枚: `guide/<os>/<feature>.md`（`<os>` は `android`・`ios`・`macos`・`windows`）。OS ごとの導入は `guide/<os>/index.md`、移行は `guide/<os>/migrate-<x>-<y>.md`、概要は `index.md`、仕様は `spec/<feature>.md`（英語だけ。表は記録 `website/spec/<feature>.json` と C のヘッダーから作る。下の「仕様のページ」）
 - 成果物の版は `website/release.json`（`release` と OS ごとの `lib`）が持ち、原稿には版の印を書く
 - 正はサイト。GitHub の上では画像が出ず、見出しのアンカーも合わないことがある
 
@@ -129,7 +129,8 @@
        - エラー系セクション（コードとログで説明が完結するため）
        - イベント受信セクション（コードのみで完結するため）
      - 画面の写しがまだ無い場合は、置く画像の一覧をユーザーに示す。置くまで検査の images が止める
-   - 仕様の印: 振る舞い（権限、制限、エラーの意味、スレッドと寿命、確かめていない組み合わせ、OS の差）を書いた節は、ガイドに書いたうえで、仕様の下書き `spec/<feature>.md`（`draft: true`。manual-website の段階 4 まで公開しない）に `<!-- spec-todo: ../guide/<os>/<feature>.md#<id> -->` を足す。その機能の仕様のページが無ければ、作るかをユーザーに確かめる
+   - 約束は節に書く: 振る舞い（権限、制限、エラーの意味、スレッドと寿命、取り消し、確かめていない組み合わせ）は、使い方の手順と分けた節に書く。仕様のページがその節を指し、その節が約束になる
+   - ほかの OS と比べる文は書かない（有無、番号の同じ・違う、「iOS と違って」など）。比べるのは仕様のページだけ。ガイドに書くと、ほかの OS を変えたときに古くなる
 
 7. 訳を書く・直す（必須）
    - 新しいページの訳は `ja/guide/<os>/<feature>.md`・`ko/guide/<os>/<feature>.md` に、英語と同じ見出しの並びと id で書く
@@ -188,6 +189,8 @@
    - API が互換を崩す版では、移行のページ（`guide/<os>/migrate-<x>-<y>.md`）を書く
    - サイドバーは `guide/<os>/` のページから作られるので、設定の変更は要らない
 
+   - 仕様のページを直す: 下の「仕様のページ」のとおり。機能・OS・操作・C の関数・約束の節のどれかが変わったら要る（忘れると検査 10 が止める）
+
 9. `README.md` / `README.ja.md` / `README.ko.md` を確かめる（必須）
    - マニュアルと API リファレンスへは、サイト（`/latest/`）へのリンクだけを書く。配布物の名やコマンドに版の数字を書かない（`<version>`、`<library version>` と書く）。検査の entry documents が止める
    - モジュール記載の整合性確認（必須・毎回実行する）
@@ -218,3 +221,26 @@
 - 翻訳は機械的直訳ではなく、各言語の自然な表現を使う
 - 絵文字は使用しない
 - 不確実な API 仕様は断定せず、要確認として明記する
+
+## 仕様のページ
+
+仕様のページ（`spec/<feature>.md`）は、OS を横に比べて、ガイドの約束の節を指す。約束の文は持たない。表の語は要約で、食い違えばガイドの節が正しい。
+
+- 手で書くもの: 記録 `website/spec/<feature>.json` と、ページの頭（印 `<!-- generated: … -->` より上。用語だけ）。印より下は道具が作る
+- 記録の形は `scripts/common/spec_pages.py` の頭にある
+  - `operations`: 操作 1 つが 1 行。OS ごとに、API の名と節の id、C の関数と節の id。ライブラリに無ければ `null`（OS に働きが無いのか、作っていないだけかは書き分けない）。C ABI に無ければ `"c": null`
+  - 呼ばなくても済むとき（OS が自動で行う、別の操作で足りる）は、`text` に数語と節の id
+  - `behaviors`: 比べる点 1 つが 1 行。ネイティブの API と C で答えが違う点は 2 行にする。「C ABI contracts」と「Not verified」の行は必ず置く
+  - `excluded`: どの表にも入らない節と理由（`setup`・`migration`・`example`・`dev-only`）。**約束を書いた節は外さない**。止まったからといって、ここに足して済ませない
+- 語は、ガイドの節に書いてあることだけにする。節に無ければ、先に節に書く（3 言語）
+- 確かめていないことは、ガイドに（確かめた版・構成と、確かめていない理由を）書き、「Not verified」の行で指す
+
+手順:
+
+1. `python3 scripts/common/spec_pages.py diff <feature>` で、増えた・消えた C の関数と、表が指す節のうち英語が変わったものを見る（コード例も数える。注釈に約束が書いてあるため）
+2. 記録を直す。新しい関数は操作の行に入れる。値を読むだけの関数・設定の関数・解放の関数は、次の `accept` で名を挙げる。変わった節は、指している行の語が今も正しいかを読み直す
+3. `python3 scripts/common/spec_pages.py accept <feature>`（節のハッシュを記録する。差を見ずに流さない）。操作に当たらない新しい関数は `--other ntk_share_result_*` のように名指しする。名指しも操作の行も無い新しい関数があると、記録せずに止まる
+4. `python3 scripts/common/spec_pages.py write <feature>`
+5. `python3 scripts/common/spec_pages.py check`
+
+機械で見えないもの: 語が正しいか、`null` が今も正しいか、Swift・Kotlin・C++ だけにある API を足したこと。実装を見て確かめる。

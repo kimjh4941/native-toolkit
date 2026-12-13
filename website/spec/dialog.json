@@ -1,0 +1,377 @@
+{
+  "operations": [
+    {
+      "group": "Questions",
+      "name": "A message with one button",
+      "android": {"api": {"DialogRequest.Alert": "basic-dialog"}, "c": {"ntk_dialog_show_alert_async": "alert-and-confirmation-dialogs"}},
+      "ios": {"api": {"showAlert": "basic-dialog", "show(.alert)": "one-request-one-result"}, "c": {"ntk_dialog_show_alert_async": "alert-confirmation-and-destructive-dialogs"}},
+      "macos": {"api": {"showDialog": "showdialog-basic-dialog", "show(.alert)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_alert_async": "alerts"}},
+      "windows": {"api": {"ShowAlert": "showalert-basic-dialog"}, "c": {"ntk_dialog_show_alert": "message-box"}}
+    },
+    {
+      "group": "Questions",
+      "name": "A question with two buttons",
+      "android": {"api": {"DialogRequest.Confirm": "confirmation-dialog"}, "c": {"ntk_dialog_show_confirm_async": "alert-and-confirmation-dialogs"}},
+      "ios": {"api": {"showConfirmDialog": "confirmation-dialog", "show(.confirm)": "one-request-one-result"}, "c": {"ntk_dialog_show_confirm_async": "alert-confirmation-and-destructive-dialogs"}},
+      "macos": {"api": {"showDialog": "showdialog-basic-dialog", "show(.alert)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_alert_async": "alerts"}},
+      "windows": {"api": {"ShowAlert": "showalert-basic-dialog"}, "c": {"ntk_dialog_show_alert": "message-box"}}
+    },
+    {
+      "group": "Questions",
+      "name": "A question about something destructive",
+      "android": null,
+      "ios": {"api": {"showDestructiveDialog": "destructive-dialog", "show(.destructive)": "one-request-one-result"}, "c": {"ntk_dialog_show_destructive_async": "alert-confirmation-and-destructive-dialogs"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Questions",
+      "name": "A question with three buttons",
+      "android": null,
+      "ios": {"api": {"showDialog": "iosdialogmanager"}, "c": null},
+      "macos": {"api": {"showDialog": "showdialog-basic-dialog", "show(.alert)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_alert_async": "alerts"}},
+      "windows": {"api": {"ShowAlert": "showalert-basic-dialog"}, "c": {"ntk_dialog_show_alert": "message-box"}}
+    },
+    {
+      "group": "Questions",
+      "name": "Choose one of several actions",
+      "android": null,
+      "ios": {"api": {"showActionSheet": "action-sheet", "show(.actionSheet)": "one-request-one-result"}, "c": {"ntk_dialog_show_action_sheet_async": "action-sheets"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Questions",
+      "name": "Choose one item of a list",
+      "android": {"api": {"DialogRequest.SingleChoice": "single-choice-dialog"}, "c": {"ntk_dialog_show_single_choice_async": "choice-list-dialogs"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Questions",
+      "name": "Choose any items of a list",
+      "android": {"api": {"DialogRequest.MultiChoice": "multi-choice-dialog"}, "c": {"ntk_dialog_show_multi_choice_async": "choice-list-dialogs"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Questions",
+      "name": "Enter text",
+      "android": {"api": {"DialogRequest.TextInput": "text-input-dialog"}, "c": {"ntk_dialog_show_text_input_async": "text-input-and-login-dialogs"}},
+      "ios": {"api": {"showTextInputDialog": "text-input-dialog", "show(.textInput)": "one-request-one-result"}, "c": {"ntk_dialog_show_text_input_async": "text-input-and-login-dialogs"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Questions",
+      "name": "Enter a username and a password",
+      "android": {"api": {"DialogRequest.Login": "login-dialog"}, "c": {"ntk_dialog_show_login_async": "text-input-and-login-dialogs"}},
+      "ios": {"api": {"showLoginDialog": "login-dialog", "show(.login)": "one-request-one-result"}, "c": {"ntk_dialog_show_login_async": "text-input-and-login-dialogs"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Files and folders",
+      "name": "Choose a file",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"showFileDialog": "showfiledialog-file-picker-dialog", "show(.openPanel)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_open_panel_async": "open-and-save-panels"}},
+      "windows": {"api": {"ShowOpenFile": "showopenfile-file-picker-dialog"}, "c": {"ntk_dialog_show_open_file": "file-pickers"}}
+    },
+    {
+      "group": "Files and folders",
+      "name": "Choose several files",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"showMultiFileDialog": "showmultifiledialog-multi-file-picker-dialog", "show(.openPanel)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_open_panel_async": "open-and-save-panels"}},
+      "windows": {"api": {"ShowOpenFiles": "showopenfiles-multi-file-picker-dialog"}, "c": {"ntk_dialog_show_open_files": "file-pickers"}}
+    },
+    {
+      "group": "Files and folders",
+      "name": "Choose a folder",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"showFolderDialog": "showfolderdialog-folder-picker-dialog", "show(.openPanel)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_open_panel_async": "open-and-save-panels"}},
+      "windows": {"api": {"ShowPickFolder": "showpickfolder-folder-picker-dialog"}, "c": {"ntk_dialog_show_pick_folder": "folder-pickers"}}
+    },
+    {
+      "group": "Files and folders",
+      "name": "Choose several folders",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"showMultiFolderDialog": "showmultifolderdialog-multi-folder-picker-dialog", "show(.openPanel)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_open_panel_async": "open-and-save-panels"}},
+      "windows": {"api": {"ShowPickFolders": "showpickfolders-multi-folder-picker-dialog"}, "c": {"ntk_dialog_show_pick_folders": "folder-pickers"}}
+    },
+    {
+      "group": "Files and folders",
+      "name": "Open a panel with options of your own",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"showOpenDialog": "showmultifolderdialog-multi-folder-picker-dialog"}, "c": null},
+      "windows": null
+    },
+    {
+      "group": "Files and folders",
+      "name": "Choose where to save",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"showSaveFileDialog": "showsavefiledialog-save-file-dialog", "show(.savePanel)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_save_panel_async": "open-and-save-panels"}},
+      "windows": {"api": {"ShowSaveFile": "showsavefile-save-file-dialog"}, "c": {"ntk_dialog_show_save_file": "file-pickers"}}
+    },
+    {
+      "group": "The request",
+      "name": "Wait for the answer without a callback",
+      "android": {"api": {"show": "waiting-with-a-coroutine"}, "c": null},
+      "ios": {"api": {"show(_:presenter:)": "one-request-one-result"}, "c": null},
+      "macos": {"api": {"show(_:presenter:requestBox:)": "showqueueddialogs-one-request-one-result"}, "c": null},
+      "windows": {"text": "Every call", "section": "nativetoolkitdialog", "c": null}
+    },
+    {
+      "group": "The request",
+      "name": "Cancel from code",
+      "android": {"api": {"cancel": "canceling-a-dialog"}, "c": {"ntk_dialog_cancel": "alert-and-confirmation-dialogs"}},
+      "ios": {"api": {"cancel": "canceling-a-dialog"}, "c": {"ntk_dialog_cancel": "alert-confirmation-and-destructive-dialogs"}},
+      "macos": {"api": {"cancel": "showdialogthencancel-canceling-a-dialog"}, "c": {"ntk_dialog_cancel": "alerts"}},
+      "windows": null
+    },
+    {
+      "group": "The request",
+      "name": "Let the user close it outside its buttons",
+      "android": {"api": {"DialogOptions": "closing-with-back-or-an-outside-tap"}, "c": {"ntk_dialog_show_alert_async": "alert-and-confirmation-dialogs"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "The request",
+      "name": "Choose where it is shown, or what is checked first",
+      "android": null,
+      "ios": {"api": {"presenter": "choosing-the-view-controller"}, "c": null},
+      "macos": {"api": {"presenter": "presenter-what-is-checked-before-showing"}, "c": null},
+      "windows": {"api": {"request.owner": "nativetoolkitdialog"}, "c": null}
+    }
+  ],
+  "behaviors": [
+    {
+      "group": "Threads and results",
+      "name": "Threads you may call from",
+      "android": {"text": "Any", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "Any", "sections": ["iosdialogmanager"]},
+      "macos": {"text": "Any", "sections": ["macdialogmanager"]},
+      "windows": {"text": "The UI thread", "sections": ["nativetoolkitdialog"]}
+    },
+    {
+      "group": "Threads and results",
+      "name": "While the dialog is open",
+      "android": {"text": "The call has returned", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "The call has returned", "sections": ["iosdialogmanager"]},
+      "macos": {"text": "The call has returned; the main queue keeps running", "sections": ["macdialogmanager", "showdialogwithtick-the-main-queue-while-a-dialog-is-open"]},
+      "windows": {"text": "The call blocks its thread", "sections": ["nativetoolkitdialog"]}
+    },
+    {
+      "group": "Threads and results",
+      "name": "Thread your code is called on",
+      "android": {"text": "Main", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "Main", "sections": ["iosdialogmanager"]},
+      "macos": {"text": "Main", "sections": ["macdialogmanager"]},
+      "windows": null
+    },
+    {
+      "group": "Threads and results",
+      "name": "How often it is called",
+      "android": {"text": "Once", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "`show`: once. the button callbacks of `show...`: not if the dialog goes away without a button", "sections": ["one-request-one-result", "iosdialogmanager"]},
+      "macos": {"text": "Once", "sections": ["macdialogmanager"]},
+      "windows": null
+    },
+    {
+      "group": "Threads and results",
+      "name": "A list, a panel or a picker closed without choosing",
+      "android": {"text": "`Dismissed`, or the negative button without a value", "sections": ["androiddialogmanager", "choice-list-dialogs"]},
+      "ios": {"text": "The cancel button", "sections": ["action-sheet", "action-sheets"]},
+      "macos": {"text": "An answer without paths, not an error", "sections": ["macdialogmanager", "open-and-save-panels"]},
+      "windows": {"text": "`ErrorCode::Canceled`", "sections": ["nativetoolkitdialog", "file-pickers", "folder-pickers"]}
+    },
+    {
+      "group": "Threads and results",
+      "name": "Text in logs",
+      "android": {"text": "A result hides what the user entered", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "An answer shows only the lengths", "sections": ["one-request-one-result"]},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Appearing and going away",
+      "name": "In the background",
+      "android": {"text": "Fails with `NOT_FOREGROUND`", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "`show` fails with `notForeground`", "sections": ["one-request-one-result", "choosing-the-view-controller"]},
+      "macos": {"text": "Shown; `.foreground` fails with `notForeground`", "sections": ["presenter-what-is-checked-before-showing"]},
+      "windows": null
+    },
+    {
+      "group": "Appearing and going away",
+      "name": "A tap outside, or Back",
+      "android": {"text": "Closes it, unless `DialogOptions` says no", "sections": ["closing-with-back-or-an-outside-tap"]},
+      "ios": {"text": "An alert stays; an action sheet takes it as cancel on an iPad and from iOS 26", "sections": ["action-sheet"]},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Appearing and going away",
+      "name": "A second dialog while one is open",
+      "android": null,
+      "ios": {"text": "Opens over the first with `.foreground`; may fail otherwise", "sections": ["choosing-the-view-controller"]},
+      "macos": {"text": "Waits in a queue", "sections": ["macdialogmanager", "showqueueddialogs-one-request-one-result"]},
+      "windows": null
+    },
+    {
+      "group": "Appearing and going away",
+      "name": "Closed by the system or by other code",
+      "android": {"text": "`HOST_DESTROYED`; a rotation keeps the dialog", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "`dismissedBySystem`", "sections": ["one-request-one-result"]},
+      "macos": {"text": "`cancelledBySystem`", "sections": ["showqueueddialogs-one-request-one-result", "showdialogunderhostalert-under-the-apps-own-alert"]},
+      "windows": null
+    },
+    {
+      "group": "Appearing and going away",
+      "name": "Canceling from code",
+      "android": {"text": "Any thread", "sections": ["canceling-a-dialog"]},
+      "ios": {"text": "Any thread; stays while another screen covers it", "sections": ["canceling-a-dialog"]},
+      "macos": {"text": "Any thread; stays while a modal session of the app is above it", "sections": ["showdialogthencancel-canceling-a-dialog"]},
+      "windows": null
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "A wrong request",
+      "android": {"text": "Throws `IllegalArgumentException`", "sections": ["androiddialogmanager"]},
+      "ios": {"text": "`invalidRequest` for a box used twice", "sections": ["one-request-one-result"]},
+      "macos": {"text": "`invalidConfiguration` or `noButtons`", "sections": ["showdialog-basic-dialog", "showqueueddialogs-one-request-one-result"]},
+      "windows": {"text": "A `Dialog::Error` with `code` and `systemCode`", "sections": ["nativetoolkitdialog"]}
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "C ABI contracts",
+      "android": {"text": "Accepted or rejected at once; the answer comes once on the main thread", "sections": ["c-abi", "alert-and-confirmation-dialogs", "choice-list-dialogs", "text-input-and-login-dialogs"]},
+      "ios": {"text": "Accepted or rejected at once; the answer comes once on the main thread", "sections": ["c-abi", "alert-confirmation-and-destructive-dialogs", "action-sheets", "text-input-and-login-dialogs"]},
+      "macos": {"text": "Accepted or rejected at once; needs a window in the foreground", "sections": ["c-abi", "alerts", "open-and-save-panels"]},
+      "windows": {"text": "Blocks and returns the answer", "sections": ["c-abi", "message-box", "file-pickers", "folder-pickers"]}
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "Not verified",
+      "android": null,
+      "ios": {"text": "The login dialog on a device", "sections": ["not-verified"]},
+      "macos": {"text": "Several screens and Spaces; the look of the alert and of the panel filter", "sections": ["not-verified"]},
+      "windows": null
+    }
+  ],
+  "excluded": {
+    "android": {},
+    "ios": {},
+    "macos": {},
+    "windows": {}
+  },
+  "other_functions": {
+    "android": [
+      "ntk_dialog_result_answer",
+      "ntk_dialog_result_button",
+      "ntk_dialog_result_button_text",
+      "ntk_dialog_result_checked_at",
+      "ntk_dialog_result_checked_count",
+      "ntk_dialog_result_checked_index",
+      "ntk_dialog_result_free",
+      "ntk_dialog_result_password",
+      "ntk_dialog_result_text",
+      "ntk_dialog_result_username"
+    ],
+    "ios": [
+      "ntk_dialog_result_button",
+      "ntk_dialog_result_button_text",
+      "ntk_dialog_result_free",
+      "ntk_dialog_result_option_index",
+      "ntk_dialog_result_password",
+      "ntk_dialog_result_text",
+      "ntk_dialog_result_username"
+    ],
+    "macos": [
+      "ntk_dialog_result_answer_kind",
+      "ntk_dialog_result_button_index",
+      "ntk_dialog_result_button_title",
+      "ntk_dialog_result_directory",
+      "ntk_dialog_result_free",
+      "ntk_dialog_result_path_at",
+      "ntk_dialog_result_path_count",
+      "ntk_dialog_result_save_path",
+      "ntk_dialog_result_suppression_checked"
+    ],
+    "windows": []
+  },
+  "reviewed": {
+    "android": {
+      "androiddialogmanager": "3178b436",
+      "choice-list-dialogs": "25b7b468",
+      "closing-with-back-or-an-outside-tap": "cdb5cb31",
+      "canceling-a-dialog": "a5578bd0",
+      "c-abi": "3a9e6a24",
+      "alert-and-confirmation-dialogs": "b6a0848d",
+      "text-input-and-login-dialogs": "9c96593f",
+      "basic-dialog": "f8b616a5",
+      "confirmation-dialog": "6318c07f",
+      "single-choice-dialog": "0bf64538",
+      "multi-choice-dialog": "7b4fe301",
+      "text-input-dialog": "d5a748bb",
+      "login-dialog": "3602b9fb",
+      "waiting-with-a-coroutine": "b4ab9a07"
+    },
+    "ios": {
+      "iosdialogmanager": "e5c8cc5e",
+      "one-request-one-result": "39548b3e",
+      "action-sheet": "6e0e7bda",
+      "action-sheets": "bfccaa5e",
+      "choosing-the-view-controller": "20dec274",
+      "canceling-a-dialog": "a2c71422",
+      "c-abi": "0f4cb201",
+      "alert-confirmation-and-destructive-dialogs": "7d3d0def",
+      "text-input-and-login-dialogs": "6df3c774",
+      "not-verified": "96e0a92d",
+      "basic-dialog": "48aa5c46",
+      "confirmation-dialog": "206a5580",
+      "destructive-dialog": "2396a4c1",
+      "text-input-dialog": "62b9468f",
+      "login-dialog": "ab92d2aa"
+    },
+    "macos": {
+      "macdialogmanager": "6d205275",
+      "showdialogwithtick-the-main-queue-while-a-dialog-is-open": "7cfabe07",
+      "open-and-save-panels": "1e749498",
+      "presenter-what-is-checked-before-showing": "03c6bbde",
+      "showqueueddialogs-one-request-one-result": "dbdc06a8",
+      "showdialogunderhostalert-under-the-apps-own-alert": "142b5082",
+      "showdialogthencancel-canceling-a-dialog": "46c72325",
+      "showdialog-basic-dialog": "3ecfbdaf",
+      "c-abi": "1ef55763",
+      "alerts": "aa77db09",
+      "not-verified": "b02a312b",
+      "showfiledialog-file-picker-dialog": "090cb74d",
+      "showmultifiledialog-multi-file-picker-dialog": "34e3d13b",
+      "showfolderdialog-folder-picker-dialog": "6907185d",
+      "showmultifolderdialog-multi-folder-picker-dialog": "f04f2fd3",
+      "showsavefiledialog-save-file-dialog": "cded7821"
+    },
+    "windows": {
+      "nativetoolkitdialog": "449cab46",
+      "file-pickers": "7f2c4d36",
+      "folder-pickers": "8b49c66a",
+      "c-abi": "5ff4b939",
+      "message-box": "8dff99e6",
+      "showalert-basic-dialog": "690adf7d",
+      "showopenfile-file-picker-dialog": "9db7c090",
+      "showopenfiles-multi-file-picker-dialog": "90b5bdbf",
+      "showpickfolder-folder-picker-dialog": "ca47c6b1",
+      "showpickfolders-multi-folder-picker-dialog": "905330a0",
+      "showsavefile-save-file-dialog": "a0a6bdd5"
+    }
+  }
+}

@@ -161,10 +161,10 @@ Windows 알림 설정 화면을 엽니다. `GetSetting`이 `Enabled` 외의 값�
 const auto result = g_manager->OpenSettings();
 ```
 
-<!-- id: show-notification src: b5ac5745 -->
+<!-- id: show-notification src: 10fc558a -->
 ## 알림 표시
 
-토스트에 담을 수 있는 내용은 모두 `NotificationContent`에 있습니다. 샘플은 제목, 본문, 태그를 넣고 거기에서 하나씩 추가합니다.
+토스트에 담을 수 있는 내용은 모두 `NotificationContent`에 있습니다. 샘플은 제목, 본문, 태그를 넣고 거기에서 하나씩 추가합니다. 샘플에 나오지 않는 필드는 `scenario`(토스트가 얼마나 눈에 띄는지: 미리 알림, 알람, 수신 전화), `duration`, `timestamp`, `attribution`, `appLogo`, `inlineImage`, `expiresOnReboot`(패키지 앱 전용)입니다.
 
 ```cpp
 Notification::NotificationContent MakeContent(std::wstring title, std::wstring body, std::wstring tag)
@@ -305,7 +305,7 @@ content.audio = audio;
 const auto result = g_manager->Show(content);
 ```
 
-<!-- id: schedule-notification src: d940782b -->
+<!-- id: schedule-notification src: 34743be8 -->
 ## 알림 예약
 
 `Schedule`은 절대 시각을 `std::chrono::system_clock::time_point`로 받습니다. 예약에서는 `expiration`과 `progress`가 무시됩니다.
@@ -318,15 +318,18 @@ const auto content = MakeContent(L"Scheduled", L"Fires in ~1 minute", L"schedule
 const auto result = g_manager->Schedule(content, when);
 ```
 
-> **참고:** 5분 이상 과거로 예약된 알림은 전달 시각에 앱이 실행 중이 아니었다면 OS가 버릴 수 있습니다.
+- 시각은 미래여야 합니다. 이미 지난 시각은 Windows가 거부하며, `Schedule`은 `ErrorCode::HResultFailure`로 실패합니다.
+- 그 시각에 앱이 실행 중일 필요는 없지만 PC는 켜져 있어야 합니다. 예약한 시각에 꺼져 있고 그 뒤 5분 넘게 꺼진 상태이면 Windows가 알림을 버립니다([Microsoft: 예약된 알림](https://learn.microsoft.com/windows/apps/design/shell/tiles-and-notifications/scheduled-toast)).
 
-<!-- id: cancel-scheduled src: 8079e05b -->
+<!-- id: cancel-scheduled src: c1e64f32 -->
 ### 예약 취소
 
 ```cpp
 // 예약한 알림의 태그와 그룹을 지정합니다.
 const auto result = g_manager->CancelScheduled(L"scheduled", L"");
 ```
+
+빈 태그나 그룹은 모든 것과 일치합니다. 위 호출은 그룹과 관계없이 태그가 `scheduled`인 예약을 모두 취소하며, 둘 다 비우면 앱이 예약한 알림을 모두 취소합니다.
 
 <!-- id: update-progress src: d97d67c7 -->
 ## 진행률 갱신

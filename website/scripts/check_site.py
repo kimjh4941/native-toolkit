@@ -14,6 +14,8 @@ Fails (exit 1) when:
 - a page has an id twice or more than one h1
 - the headings of a page's content do not carry exactly the ids of its source's id comments, in order
 - a version mark ({{...}}) is left in a page
+- a specification page under /ja/ or /ko/ links to the English guide where that language has the section, or a
+  guide page does not link to the specification of its feature in its own language
 - what publishing relies on later is missing: the places of contract 1 (scripts/site_common.py), each page's own
   address in them, the notice's style, the search index
 
@@ -34,7 +36,7 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 HERE = Path(__file__).resolve().parent
 WEBSITE = HERE.parent
@@ -54,6 +56,9 @@ class Page(HTMLParser):
         self.ids: list[str] = []
         self.content_ids: list[str] = ["_top"]  # what a #fragment may name: the content's ids and the page's top
         self.refs: list[str] = []
+        self.content_refs: list[str] = []  # the links inside the markdown content
+        self.compare_refs: list[str] = []  # the links of PageTitle.astro to the specification
+        self.in_compare = False
         self.h1 = 0
         self.content_headings: list[str] = []
         self.depth = 0  # div depth inside the markdown content, 0 outside
@@ -67,6 +72,12 @@ class Page(HTMLParser):
                 self.content_ids.append(a["id"])
         if tag == "a" and a.get("href"):
             self.refs.append(a["href"])
+            if self.depth:
+                self.content_refs.append(a["href"])
+            if self.in_compare:
+                self.compare_refs.append(a["href"])
+        if tag == "p":
+            self.in_compare = "ntk-compare" in (a.get("class") or "").split()
         if tag in ("img", "script") and a.get("src"):
             self.refs.append(a["src"])
         if tag == "link" and a.get("href") and {"stylesheet", "icon"} & set((a.get("rel") or "").lower().split()):
@@ -84,6 +95,8 @@ class Page(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "div" and self.depth:
             self.depth -= 1
+        if tag == "p":
+            self.in_compare = False
 
     def handle_data(self, data):
         self.text.append(data)
@@ -104,6 +117,32 @@ def expected_pages() -> dict[str, Path]:
         for lang in LANGS:
             own = DOCS / f"{lang}{rel}"
             out[f"{lang}{path}index.html"] = own if f"{lang}{rel}" in sources else p
+    return out
+
+
+def spec_problems(rel: str, page: Page, prefix: str, published: set[str]) -> list[str]:
+    """What src/components/MarkdownContent.astro and PageTitle.astro have to do to the links of one page: a
+    specification links to the guides of its own language (to the English one where the section is not translated),
+    and a guide has the link to its specification under its title. The sidebar has links of the same kind on every
+    page, so only those two places are read."""
+    out = []
+    here = f"{prefix}{rel[:-len('index.html')]}"
+    m = re.fullmatch(r"(?:(ja|ko)/)?spec/([a-z0-9-]+)/index\.html", rel)
+    if m:
+        lang = m.group(1) or ""
+        for url in sorted(set(page.content_refs)):
+            to = urlsplit(urljoin(here, url))
+            g = re.fullmatch(re.escape(prefix) + r"(?:(ja|ko)/)?(guide/[a-z]+/[a-z0-9-]+)/", to.path)
+            if not g:
+                continue
+            own = DOCS / lang / f"{g.group(2)}.md"
+            has = own.is_file() and (not to.fragment or unquote(to.fragment) in {s.id for s in docs_source.parse(own).sections})
+            want = lang if has else ""
+            if (g.group(1) or "") != want:
+                out.append(f"{rel}: {url} is the guide in {g.group(1) or 'en'}, not in {want or 'en'}")
+    m = re.fullmatch(r"((?:ja/|ko/)?)guide/[a-z]+/([a-z0-9-]+)/index\.html", rel)
+    if m and m.group(2) in published and [urljoin(here, u) for u in page.compare_refs] != [f"{prefix}{m.group(1)}spec/{m.group(2)}/"]:
+        out.append(f"{rel}: no link to the specification of {m.group(2)} under the title")
     return out
 
 
@@ -150,6 +189,7 @@ def main() -> int:
     if not any("ntk-version-notice" in (root / s).read_text(encoding="utf-8") for s in styles & files):
         problems.append("no style sheet of the pages has the class ntk-version-notice (contract 1, scripts/site_common.py)")
 
+    published = {p.stem for p in (DOCS / "spec").glob("*.md") if not docs_source.parse(p).front.get("draft")}
     refs = 0
     for rel in built:
         page_path = root / rel
@@ -173,6 +213,7 @@ def main() -> int:
             want = [s.id for s in docs_source.parse(src).sections]
             if pg.content_headings != want:
                 problems.append(f"{rel}: heading ids {pg.content_headings[:6]}... are not the source's {want[:6]}... ({src.relative_to(DOCS)})")
+        problems += spec_problems(rel, pg, prefix, published)
         for url in pg.refs:
             if url.startswith(ORIGIN + "/"):
                 problems.append(f"{rel}: {url} carries the site's origin, so the version cannot be read offline")

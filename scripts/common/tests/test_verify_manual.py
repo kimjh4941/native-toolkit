@@ -18,7 +18,9 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts" / "common"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import docs_source  # noqa: E402
+import spec_tree  # noqa: E402
 
 SCRIPT = ROOT / "scripts" / "common" / "verify_manual.py"
 SHELL = ROOT / "scripts" / "common" / "verify_manual.sh"
@@ -85,19 +87,21 @@ Read text with `read()`. 2.0.0 of the library reads it the same way.
 ```swift
 let item = "com.example.item"
 ```
+
+<!-- id: c-abi -->
+## C ABI
+
+`ntk_clipboard_copy` / `ntk_clipboard_free`
 """
 
-SPEC = """---
-title: "Clipboard (specification draft)"
-draft: true
----
-
-<!-- id: purpose-and-terms -->
-## Purpose and terms
-
-<!-- spec-todo: ../guide/ios/clipboard.md#copy -->
-"""
-
+ROW = {"android": None, "ios": {"text": "x", "sections": ["c-abi"]}, "macos": None, "windows": None}
+SPECIFICATION = {k: v for k, v in spec_tree.add(
+    {"website/src/content/docs/guide/ios/clipboard.md": CLIPBOARD},
+    {"operations": [{"group": "Text", "name": n, "android": None, "ios": {"text": n, "section": i, "c": None}, "macos": None, "windows": None}
+                    for n, i in (("Copy", "copy"), ("Read", "read"))],
+     "behaviors": [{"group": "Rest", "name": n, **ROW} for n in ("C ABI contracts", "Not verified")],
+     "excluded": {"ios": {"example": "example"}}, "other_functions": {}, "reviewed": {}},
+    {"ios": spec_tree.HEADER}).items() if "/guide/" not in k}
 
 ENTRY = """# toolkit
 
@@ -137,7 +141,6 @@ def tree() -> dict:
         "manual/1.14.0/index.md": "x",
         "website/src/content/docs/index.md": INDEX,
         "website/src/content/docs/guide/ios/clipboard.md": CLIPBOARD,
-        "website/src/content/docs/spec/clipboard.md": SPEC,
         "website/public/images/ios/clipboard/copy.webp": "x",
         "ios/IosLibraryExample/IosLibraryExample/ClipboardSampleView.swift": 'let item = "com.example.item"\n',
         "dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework/Info.plist": "x",
@@ -156,6 +159,7 @@ def tree() -> dict:
          "read": "## 읽기\n\n`read()`로 텍스트를 읽습니다."})
     for lang, title in (("ja", "native-toolkit マニュアル"), ("ko", "native-toolkit 매뉴얼")):
         files[f"website/src/content/docs/{lang}/index.md"] = translate(INDEX, title, {})
+    files.update(SPECIFICATION)
     return files
 
 
@@ -290,7 +294,10 @@ class VerifyManual(unittest.TestCase):
         self.assertFails(edit("ja/guide/ios/clipboard.md", "(#read)", "(#copy)"), "source format")
 
     def test_a_stale_translation_warns(self):
-        self.assertWarns(edit("guide/ios/clipboard.md", "Read text with", "Read the text with"), "translations behind")
+        files = edit("guide/ios/clipboard.md", "Read text with", "Read the text with")
+        self.assertFails(files, "specification")
+        spec_tree.generate(files, accept=True)  # the specification was compared with it, and only the translations are behind
+        self.assertWarns(files, "translations behind")
 
     def test_a_plain_form_in_japanese_warns(self):
         self.assertWarns(edit("ja/guide/ios/clipboard.md", "読み取ります。ライブラリ", "読み取ることができる。ライブラリ"), "prose style")
@@ -364,14 +371,13 @@ class VerifyManual(unittest.TestCase):
     def test_an_inline_name_dropped_in_an_ok_translation_fails(self):
         self.assertFails(edit("ja/guide/ios/clipboard.md", "`read()`", "`reads()`"), "source format")
 
-    def test_a_spec_page_that_is_not_a_draft_fails(self):
-        self.assertFails(edit("spec/clipboard.md", "draft: true\n", ""), "spec markers")
+    # What the specification check compares is in test_spec_pages.py; here only that it runs, on this tree.
+    def test_a_draft_specification_fails(self):
+        self.assertFails(edit("spec/clipboard.md", "title:", "draft: true\ntitle:"), "specification")
 
-    def test_a_spec_marker_to_no_section_fails(self):
-        self.assertFails(edit("spec/clipboard.md", "clipboard.md#copy", "clipboard.md#paste"), "spec markers")
-
-    def test_a_malformed_spec_marker_fails(self):
-        self.assertFails(edit("spec/clipboard.md", "<!-- spec-todo: ", "<!-- spec-todo:"), "spec markers")
+    def test_a_new_c_function_fails(self):
+        self.assertFails(edit("ios/IosLibraryCApi/include/NativeToolkitC/Clipboard.h", "NTK_API void",
+                              "NTK_API void NTK_CALL ntk_clipboard_undo(void);\nNTK_API void"), "specification")
 
     def test_the_workflows_table_names_the_scripts_checks(self):
         # agent-rules/workflows/verify-manual/workflow.md copies the list at the head of verify_manual.py;

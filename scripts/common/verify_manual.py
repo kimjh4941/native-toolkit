@@ -19,8 +19,8 @@ Checks (blocking ones decide the exit code):
   8. translations behind  warning   stale or missing translated sections, pages with no translation (3.2)
   9. overview features    BLOCKING  the overview's feature list of each OS links its items to the OS's feature
                                     pages, one each (a stale translated section is a note)
- 10. spec markers         BLOCKING  every spec-todo marker of a spec page reaches a section of a guide page; a
-                                    spec page is a draft until stage 4
+ 10. specification        BLOCKING  every feature has a specification page that fits its record, the guides and the
+                                    C headers of today (scripts/common/spec_pages.py says what it compares)
  11. version notes        BLOCKING  "Version" of index.md has a heading for the release of website/release.json; a
                                     later version may stand above it while it is being made
  12. frozen versions      BLOCKING  git holds no docs/<version> or manual/<version> but those of before the site
@@ -44,6 +44,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_source  # noqa: E402
+import spec_pages  # noqa: E402
 import translation_status  # noqa: E402
 
 OS_LABEL = {"android": "Android", "ios": "iOS", "macos": "macOS", "windows": "Windows"}
@@ -74,7 +75,6 @@ IMAGE_HTML = re.compile(r"<img\b[^>]*?\ssrc\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\
 LINK_MD = re.compile(r"(?<!!)\[[^\]]*\]" + docs_source.DEST)
 LINK_HTML = re.compile(r"<a\b[^>]*?\shref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))", re.I)
 EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
-SPEC_TODO = re.compile(r"^<!-- spec-todo: (\S+) -->$")
 ARTIFACT = re.compile(r"(?:android|ios|mac|windows)-native-toolkit(?:-capi)?-[0-9]+\.[0-9]+\.[0-9]+\.(?:aar|xcframework|nupkg|dll|lib)")
 MAVEN = re.compile(r"io\.github\.kimjh4941:(android-native-toolkit(?:-capi)?):([0-9]+\.[0-9]+\.[0-9]+)")
 DIST_PATH = re.compile(r"dist/[0-9]+\.[0-9]+\.[0-9]+/([A-Za-z0-9_./-]*)")
@@ -420,30 +420,10 @@ def check_overview(src: Source):
     return findings, notes
 
 
-# --- 10. spec markers ----------------------------------------------------------------------------------------
+# --- 10. specification -------------------------------------------------------------------------------------
 
-def check_spec_markers(src: Source):
-    findings = []
-    for rel, page in src.pages.items():
-        if not rel.startswith("spec/"):
-            continue
-        # Until stage 4 of artifact/topics/manual-website writes the specification, its pages are drafts that
-        # are not published (design v2, 2.4); stage 4 drops this rule.
-        if page.front.get("draft") is not True:
-            findings.append(f"{rel}: a specification page without draft: true would be published before stage 4")
-        for i, line in enumerate(page.lines, start=1):
-            m = SPEC_TODO.match(line.strip())
-            if not m:
-                if "spec-todo" in line:
-                    findings.append(f"{rel}:{i} a spec-todo marker not of the form <!-- spec-todo: <page>.md#<id> -->")
-                continue
-            path, _, frag = m.group(1).partition("#")
-            target = target_page(src, rel, path)
-            if target is None or not target.startswith("guide/"):
-                findings.append(f"{rel}:{i} spec-todo {m.group(1)}: no guide page {path}")
-            elif not frag or frag not in {s.id for s in src.pages[target].sections}:
-                findings.append(f"{rel}:{i} spec-todo {m.group(1)}: no id {frag or '(none)'} on {target}")
-    return findings
+def check_specification(src: Source):
+    return spec_pages.check(spec_pages.Paths(src.root))
 
 
 def check_version_notes(src: Source):
@@ -527,7 +507,7 @@ def main() -> int:
         ("source format", "BLOCKING", lambda: (check_format(src), [])),
         ("translations behind", "warning", lambda: (check_translations(src), [])),
         ("overview features", "BLOCKING", lambda: check_overview(src)),
-        ("spec markers", "BLOCKING", lambda: (check_spec_markers(src), [])),
+        ("specification", "BLOCKING", lambda: (check_specification(src), [])),
         ("version notes", "BLOCKING", lambda: (check_version_notes(src), [])),
         ("frozen versions", "BLOCKING", lambda: (check_frozen(src), [])),
         ("entry documents", "BLOCKING", lambda: (check_entry_documents(src), [])),

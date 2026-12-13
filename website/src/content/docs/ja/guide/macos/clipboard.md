@@ -422,7 +422,7 @@ Task {
 
 `append` はオプションを受け取りません。`localOnly: true` でコピーした内容に追記しても、ペーストボードが再公開されることはありません。元の内容も追記したアイテムも、ほかのデバイスには届きません。上記と同じデバイスの組み合わせで 2026-09-03 に計測しました。
 
-<!-- id: append-with-lost-ownership-error-1511 src: 84965472 -->
+<!-- id: append-with-lost-ownership-error-1511 src: 4fbb5947 -->
 ### 所有権を失った状態での追記（エラー 1511）
 
 自分のアプリやほかのアプリケーションを含め、何かがペーストボードに書き込んだ時点で所有権は失われます。`append` は先に変更回数を照合し、書き込まずに throw します。サンプルアプリは 2 回コピーし、最初の ownership で追記します。
@@ -448,7 +448,7 @@ Task {
 }
 ```
 
-自分のアプリが所有権を奪った場合も、ほかのアプリケーションが奪った場合も、エラーは同じです。ライブラリは「所有権がもう成立しない」ことを報告するのであって、誰が奪ったかは報告しません。iOS と異なり、ほかのアプリが書き込んだ後に `append` が黙って成功することはありません。
+自分のアプリが所有権を奪った場合も、ほかのアプリケーションが奪った場合も、エラーは同じです。ライブラリは「所有権がもう成立しない」ことを報告するのであって、誰が奪ったかは報告しません。ほかのアプリが書き込んだ後に `append` が黙って成功することはありません。
 
 <!-- id: read-inspect src: cbaa9c6c -->
 ## 読み取り / 検査
@@ -701,7 +701,7 @@ logger.info("changed=\(changed)")
 
 **監視と併用せず、監視の代わりに使用してください。** 両者は同じ目印を動かすため、監視が動作している間は、この呼び出しはほぼ常に `false` を返します。ポーリングが既に変化を検出し、報告済みだからです。比較するのは変更回数だけで、アプリがフォアグラウンドにあるかどうかは見ません。
 
-<!-- id: paste-control src: a0eea5d6 -->
+<!-- id: paste-control src: 1f1164a2 -->
 ## ペーストコントロール
 
 `makePasteButton` は、システムのペーストボタンを `NSView` として返します。同期メソッドです。ビューの生成は即座に完了するファクトリ操作であり、押下時に始まるロードは、押下ごとに 1 回、アイテムと失敗をまとめて `onPaste` で報告します。前の押下のロード中に新しく押すと、新しい押下が前のものに取って代わります。前の押下の結果は破棄され、新しい押下だけが報告します。
@@ -735,7 +735,7 @@ struct PasteButtonHost: NSViewRepresentable {
 - **`acceptedTypes` は優先順です。** アイテムが提供できる最初の型がロードされるため、同じペーストボードからは常に同じ表現が得られます。
 - **このボタンは一般スコープ専用です。** ほかの呼び出しがどのスコープを使っていても、システムのペーストボードから貼り付けます。
 - **システムは `acceptedTypes` に一致するものだけをローダーに渡します。** 受け入れていない型のアイテムは届きません。[一部だけ貼り付けられる内容のコピー](#copy-partial-paste-content) の内容を貼り付けても、結果はアイテム 1 件であり、部分的な失敗にはなりません。
-- **ボタンは常に押せる状態です。** iOS のペーストコントロールと異なり、受け入れる型がペーストボードにあってもなくても無効化されません。
+- **ボタンはペーストボードの変化に追従しません。** 受け入れる型がペーストボードになくても無効化されません。ただし、一般ペーストボードが空のときに作ったボタンは無効で、その後に何かをコピーしても無効のままです（macOS 15.8.3 で確認）。ペーストボードに何かあるときにビューを作ってください。
 - **`timeout` はロード全体にかかります。** 期限を過ぎてもロード中のアイテムは `pasteLoadTimedOut`（1522）の失敗になり、ロードできないアイテムは `pasteLoadFailed`（1521）になります。
 - **ビューはメインスレッドで解放してください。** 解放した後は `onPaste` は呼ばれず、進行中のロードはキャンセルされます。メインスレッドで結果を配信している最中に、最後の参照が別のスレッドで解放された場合は、その 1 件の結果が届くことがあります。
 
@@ -770,10 +770,10 @@ Task {
 }
 ```
 
-<!-- id: error-handling src: 4d0419cd -->
+<!-- id: error-handling src: b318c00c -->
 ## エラー処理
 
-すべての操作は `ClipboardError` を throw します。このエラーは `errorCode` と `errorMessage` を持ち、`LocalizedError` です。メッセージではなく、ケースかコードで分岐してください。
+失敗しうる操作は、どれも `ClipboardError` を throw します。このエラーは `errorCode` と `errorMessage` を持ち、`LocalizedError` です。メッセージではなく、ケースかコードで分岐してください。
 
 ```swift
 Task {
@@ -813,10 +813,10 @@ Task {
 
 1514 は、`detectValues` の確認をユーザーが拒否したときに届きます。また、`detectMetadata` が内容を記述できないとき（プレーンテキストなど）にも、確認なしで届きます。**1514 だけで分岐しないでください。** 1514 と 1515 を同じように、「内容を検出できなかった」として扱ってください。
 
-<!-- id: error-codes-you-will-not-see-from-ordinary-use src: 0c2983ad -->
+<!-- id: error-codes-you-will-not-see-from-ordinary-use src: 85506663 -->
 ### 通常の利用では発生しないエラーコード
 
-1506、1507、1509、1510 は、API が報告しうるものの、アプリケーションから意図的に発生させることが難しい条件を表します。受け取ったコードを調べられるように一覧に載せているだけであり、それぞれに分岐を書く必要はありません。
+1506、1507、1509、1510 は、API が報告しうるものの、アプリケーションから意図的に発生させることが難しい条件を表します。受け取ったコードを調べられるように一覧に載せているだけであり、それぞれに分岐を書く必要はありません。誰も作っていないペーストボード名は、これに当たりません。`read` は空のペーストボードとして読み、エラーを報告しません。
 
 <!-- id: c-abi src: 6233650c -->
 ## C ABI
@@ -833,7 +833,7 @@ Task {
 - Swift API と同じく、一般ペーストボードを読み取ると、macOS がユーザーに確認することがあります（macOS 15.4 以降。[プライバシー: macOS が確認すること](#privacy-what-macos-may-ask) を参照）。macOS が確認している間も、メインスレッドは動き続けます。拒否された読み取りはエラーにならず、空として読み取られます。拒否された `ntk_clipboard_detect_values_async` は `NTK_CLIPBOARD_ERROR_READ_NOT_ALLOWED` です。
 - C ABI にないもの: ペーストボタン、独自の上限、`startObserving` / `stopObserving`（`changes.add` と同じく、変更リスナーはそれぞれが独立した登録です）。エラーは、Swift のケースの関連値を持たない値です。
 
-<!-- id: building src: eea457ea -->
+<!-- id: building src: 4103f632 -->
 ### ビルド
 
 両方の xcframework をアプリのターゲットに追加し、両方を "Embed & Sign" に設定します。`MacLibraryCApi.framework` は `MacLibrary.framework` に依存しており、この 2 つは同じバージョンの 1 組です。アプリ自身に Swift のコードは必要ありません。最小デプロイメントターゲットは macOS 15.0 です。手順は [対応プラットフォーム: macOS](index.md#supported-platform-macos-arm64-x86-64) を、すべての機能に共通する規則は [C ABI](index.md#c-abi) を参照してください。完了はメインキューを通じて届くため、AppKit アプリと同じく、アプリのメインスレッドはランループを回している必要があります。
@@ -852,7 +852,7 @@ uint32_t system_code = ntk_last_system_code();
 (void)system_code;
 ```
 
-`Common.h` は、Windows の C ABI が返すリストのハンドル `ntk_string_list` も宣言しています（`Common.h` はどの OS でも同じです）。2.0.0 の macOS にこれを返す関数はありません。OS 間で共有するコードは、同じ方法でこれを読み取ります。
+`Common.h` は、Windows の C ABI が返すリストのハンドル `ntk_string_list` も宣言しています。2.0.0 の macOS にこれを返す関数はありません。OS 間で共有するコードは、同じ方法でこれを読み取ります。
 
 ```c
 /* 文字列のリストを読み取って解放します（2.0.0 の macOS の関数はこれを返しません）。 */
@@ -1189,10 +1189,10 @@ error = ntk_clipboard_get_snapshot_async(matching_types, 1, NULL, &on_snapshot, 
 error = ntk_clipboard_get_access_behavior_async(NULL, &on_access_behavior, NULL, NULL);
 ```
 
-<!-- id: detecting src: 04df2496 -->
+<!-- id: detecting src: 7c0fdea8 -->
 ### 検出する
 
-パターンは `NTK_CLIPBOARD_PATTERN_*` のビットの集合で、名前とビットは iOS と同じです。0 は `NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS`、不明なビットは `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` で、どちらもすぐに返ります。macOS 15.4 未満では、コールバックは `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED` を受け取ります。
+パターンは `NTK_CLIPBOARD_PATTERN_*` のビットの集合です。0 は `NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS`、不明なビットは `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` で、どちらもすぐに返ります。macOS 15.4 未満では、コールバックは `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED` を受け取ります。
 
 検出の各関数は、戻る前にリクエスト ID を `out_request_id`（`NULL` でも構いません）に書き込みます。その ID を渡して任意のスレッドから `ntk_clipboard_cancel_detection` を呼ぶと、コールバックはすぐに `NTK_CLIPBOARD_ERROR_CANCELED` で届き、システムの回答は届いた時点で破棄されます。不明な ID や、コールバックが既に届いた ID では、`NTK_CLIPBOARD_ERROR_NONE` を返して何もしません。
 
@@ -1273,7 +1273,7 @@ error = ntk_clipboard_cancel_detection(values_request);
 error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL);
 ```
 
-<!-- id: change-events src: 7434eeac -->
+<!-- id: change-events src: 096bbf0e -->
 ### 変更イベント
 
 `ntk_clipboard_add_change_listener_async` は 1 つのペーストボードの監視を始めます。これは `changes.add` の C 版です。リスナーはそれぞれが独自のスコープと間隔を持つ独立した登録で、スコープは、そのスコープのリスナーの中で最も短い間隔でポーリングされます。間隔の 0 は既定値（0.5 秒）で、負の値、NaN、60 を超える値は `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` です。Swift API と同じく、アプリが非アクティブの間はポーリングが止まり、その間の変化は、アプリが戻ったときに 1 つのイベントとして届きます。
@@ -1288,7 +1288,7 @@ error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL
 
 `NULL` でない `out_listener` ごとに、`done` が失敗を報告した後でも、`ntk_clipboard_listener_remove` を 1 回呼んでください。メインスレッドで削除した場合、リスナーにそれ以降のイベントは届きません。別のスレッドから削除した場合は、`release` が実行されるまでイベントが届くことがあるため、`user_data` は `release` で解放してください。
 
-`ntk_clipboard_check_foreground_change_async` は、変更回数を、同じスコープに対する前回の確認（自身のものか、変更リスナーのもの）と比較します（フォアグラウンドかどうかは確認しません）。**macOS では、スコープに対する最初の確認は 1 を返します**（iOS は 0 を返します）。リスナーと併用せず、リスナーの代わりに使ってください。
+`ntk_clipboard_check_foreground_change_async` は、変更回数を、同じスコープに対する前回の確認（自身のものか、変更リスナーのもの）と比較します（フォアグラウンドかどうかは確認しません）。**スコープに対する最初の確認は 1 を返します。**リスナーと併用せず、リスナーの代わりに使ってください。
 
 ```c
 static void NTK_CALL on_clipboard_changed(void* user_data, ntk_clipboard_change* change)
@@ -1331,7 +1331,7 @@ listener = NULL;
 error = ntk_clipboard_check_foreground_change_async(NULL, &on_foreground_change, NULL, NULL);
 ```
 
-<!-- id: error-values src: 2d1917fa -->
+<!-- id: error-values src: 4719ae77 -->
 ### エラー値
 
 `ntk_clipboard_error` は、上の関数のうち、読み取り用の関数、`_free` の関数、`ntk_clipboard_listener_remove` を除くすべての戻り値であり、すべてのコールバックの `error` です。戻り値は呼び出しが受け付けられたかどうかを示し、コールバックは受け付けられた操作がどう終わったかを示します。値は増えることがあるため、`default` の分岐を書いてください。
@@ -1356,7 +1356,7 @@ error = ntk_clipboard_check_foreground_change_async(NULL, &on_foreground_change,
 | 30 | `NTK_CLIPBOARD_ERROR_WRITE_REJECTED` | コールバック | ペーストボードが書き込みまたは追記を拒否した | 1509、1510 |
 | 31 | `NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST` | コールバック | ownership の変更回数のもとになった書き込みの後に、ほかの何かがペーストボードに書き込んだ | 1511 |
 
-macOS では返りません: 2（`NOT_INITIALIZED`）、5（`OUT_OF_MEMORY`）、8、11、15、16、17、19、20、21、23、25、26。これらはほかの OS が使います。24（`LOAD_FAILED`）と 28（`TIMED_OUT`）は 1521 と 1522 の C の名前ですが、これらを報告するのはペーストボタンだけなので、C ABI からも届きません。同じ名前の値は、どの OS でも同じ番号です。
+macOS では返りません: 2（`NOT_INITIALIZED`）、5（`OUT_OF_MEMORY`）、8、11、15、16、17、19、20、21、23、25、26。24（`LOAD_FAILED`）と 28（`TIMED_OUT`）は 1521 と 1522 の C の名前ですが、これらを報告するのはペーストボタンだけなので、C ABI からも届きません。
 
 <!-- id: swift-api-equivalents src: 3341e59d -->
 ### Swift の API との対応

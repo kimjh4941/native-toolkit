@@ -821,7 +821,7 @@ The app still declares the share target in `shortcuts.xml`, as in [Direct Share 
 <!-- id: error-values -->
 ### Error values
 
-`ntk_share_error`. 0 to 5 mean the same in every feature of the C ABI.
+`ntk_share_error`. 0 to 5 mean the same in every feature of the Android C ABI.
 
 | Code | Name | When | Returned by |
 |---|---|---|---|

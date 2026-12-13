@@ -504,12 +504,21 @@ for number in 1...2 {
     <img src="/images/ios/share/Example_IosShareManager_ShareTwiceInOneTurn.webp" alt="Example_IosShareManager_ShareTwiceInOneTurn" width="400" />
 </p>
 
-<!-- id: c-abi src: 096db354 -->
+<!-- id: not-verified src: 3eaea181 -->
+## 확인하지 않은 것
+
+다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
+
+- 이 라이브러리의 다이얼로그를 `show...` 메서드나 `presenter: .firstActiveScene`으로, 공유와 같은 차례에 또는 공유 시트가 나타나는 도중에 요청하는 경우. `presenter: .foreground`는 확인했으며, 다이얼로그가 기다렸다가 시트 위에 열립니다. 이 방법을 쓰거나, 하나가 끝난 뒤에 다른 하나를 시작해 주세요.
+- 실제 기기에서 '파일'에 저장하는 것. 실제 기기에 파일이 남으므로 시뮬레이터에서만 확인했습니다.
+- 이미지 공유나 텍스트와 URL을 함께 공유할 때 받는 앱에 전달되는 내용. 시트와 결과는 확인했지만, 전달된 내용은 보지 않았습니다.
+
+<!-- id: c-abi src: 53b656f1 -->
 ## C ABI
 
 - C에서, 그리고 프레임워크의 C 함수를 호출할 수 있는 언어에서 같은 공유를 사용하기 위한 API입니다. Swift 코드는 대신 `IosShareManager`를 호출합니다.
 - `ios-native-toolkit-capi-{{lib.ios}}.xcframework`(프레임워크 `IosLibraryCApi`)에는 C ABI와 그 헤더 `NativeToolkitC/*.h`가 포함됩니다. C ABI는 Swift API를 호출하므로, 앱에는 같은 릴리스의 두 xcframework를 모두 포함합니다. 요구 사항과 추가 절차는 매뉴얼 홈의 [지원 플랫폼: iOS](index.md#supported-platform-ios-device-arm64-simulator-arm64-x86-64)에, 모든 기능에 공통인 규칙은 [C ABI](index.md#c-abi)에 있습니다.
-- Android의 `Share.h`에는 콘텐츠 종류마다 함수가 있습니다. iOS에는 Swift API와 마찬가지로 여러 종류가 섞인 항목 배열을 받아 결과를 핸들로 반환하는 함수 `ntk_share_content_async` 하나가 있습니다.
+- 모든 종류의 콘텐츠를 함수 `ntk_share_content_async` 하나로 공유합니다. Swift API와 마찬가지로 여러 종류가 섞인 항목 배열을 받아 결과를 핸들로 반환합니다.
 - 모든 함수는 어느 스레드에서나 호출할 수 있으며 메인 스레드를 기다리지 않습니다. 콜백과 수락된 호출의 `release`는 메인 큐에서 실행되며, 메인 스레드에서 호출한 경우 함수 안에서 실행되는 일은 없습니다. 다른 스레드에서 호출하면 함수가 반환되기 전에 콜백이 도착할 수 있습니다. 콜백과 요청은 `user_data`로 대응시키십시오. 콜백 안에서 블로킹하지 말고, 콜백 밖으로 예외가 나가지 않게 하십시오.
 - `ntk_share_content_async`의 `NTK_SHARE_ERROR_NONE`은 요청이 수락되었음을 뜻합니다. 그 후 콜백이 한 번 호출되고, 이어서 `release`가 호출됩니다. 그 밖의 값은 거부를 뜻합니다. 콜백은 호출되지 않으며, `release`는 호출한 스레드에서 이미 실행되었으므로 `user_data`를 직접 해제하지 마십시오. `NULL` 콜백은 거부됩니다. `release`는 `NULL`이어도 됩니다.
 - 라이브러리는 요청(문자열, 항목, 제외할 타입)을 호출이 반환되기 전에 복사합니다. 문자열은 NUL로 끝나는 UTF-8이며, 잘못된 UTF-8은 `NTK_SHARE_ERROR_INVALID_PARAMETER`로 거부됩니다.
@@ -525,7 +534,7 @@ for number in 1...2 {
 1. `ios-native-toolkit-{{lib.ios}}.xcframework`와 `ios-native-toolkit-capi-{{lib.ios}}.xcframework`를 앱 타깃에 추가하고 둘 다 "Embed & Sign"으로 설정합니다.
 2. 프레임워크에서 헤더를 `#include <IosLibraryCApi/NativeToolkitC/Share.h>`로 포함하거나, `dist/{{release}}/ios/include`를 Header Search Paths에 추가하고 `#include <NativeToolkitC/Share.h>`라고 작성합니다. `Share.h`는 `Common.h`를 직접 포함합니다.
 
-<!-- id: sharing-content src: 09eb3dfa -->
+<!-- id: sharing-content src: ded2a2b2 -->
 ### 콘텐츠 공유
 
 ```c
@@ -624,7 +633,7 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 }
 ```
 
-- 항목의 `value`는 텍스트, URL 또는 전체 경로입니다. 빈 문자열은 호출 시점에 거부되지 않습니다. 비어 있거나 공백뿐인 텍스트는 Swift API와 마찬가지로 그대로 공유됩니다(빈 텍스트가 `NTK_SHARE_ERROR_EMPTY_CONTENT`가 되는 Android와는 다릅니다). URL이나 경로는 라이브러리가 검증하며, 빈 것을 포함하여 Swift API와 마찬가지로 `NTK_SHARE_ERROR_INVALID_URI`, `NTK_SHARE_ERROR_FILE_NOT_FOUND` 또는 `NTK_SHARE_ERROR_IMAGE_LOAD_FAILED`를 콜백으로 알립니다.
+- 항목의 `value`는 텍스트, URL 또는 전체 경로입니다. 빈 문자열은 호출 시점에 거부되지 않습니다. 비어 있거나 공백뿐인 텍스트는 Swift API와 마찬가지로 그대로 공유됩니다. URL이나 경로는 라이브러리가 검증하며, 빈 것을 포함하여 Swift API와 마찬가지로 `NTK_SHARE_ERROR_INVALID_URI`, `NTK_SHARE_ERROR_FILE_NOT_FOUND` 또는 `NTK_SHARE_ERROR_IMAGE_LOAD_FAILED`를 콜백으로 알립니다.
 - `item_count`가 0이면 `NTK_SHARE_ERROR_EMPTY_CONTENT`를 반환합니다. 범위를 벗어난 항목 `kind`, `NULL`인 `value`, 개수가 0이 아닌데 `NULL`인 배열, `NULL`인 제외 타입은 `NTK_SHARE_ERROR_INVALID_PARAMETER`를 반환합니다.
 
 <!-- id: one-share-sheet-at-a-time src: a2ec21e6 -->
@@ -637,10 +646,10 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 - 호스트가 직접 표시한 뷰 컨트롤러(예: 호스트 자체의 `UIActivityViewController`)가 아직 표시되는 중이고 그 `present` 호출의 완료 핸들러가 실행되기 전에는 `ntk_share_content_async`를 호출하지 마십시오. UIKit이 라이브러리의 시트 표시를 거부하고도 시트를 붙잡아 둘 수 있으며, 그러면 콜백과 `release`가 호출되지 않을 수 있습니다. 호스트의 `present` 완료 핸들러 이후에 호출하십시오.
 - 공유 시트가 표시를 마치는 데 10초보다 오래 걸리면, 기다리던 호출에는 `NTK_SHARE_ERROR_SHOW_FAILED`가 전달되고, 그 윈도우의 이후 공유에도 그 시트가 표시를 마치거나 해제될 때까지 `NTK_SHARE_ERROR_SHOW_FAILED`가 전달됩니다.
 
-<!-- id: error-values src: 553574d0 -->
+<!-- id: error-values src: 091f3f22 -->
 ### 에러 값
 
-`ntk_share_error`입니다. 0부터 5까지는 C ABI의 모든 기능에서 같은 의미입니다. 빠진 번호(8, 10부터 16까지)는 iOS가 사용하지 않는 Android `Share.h`의 값입니다.
+`ntk_share_error`입니다. 0부터 5까지는 iOS C ABI의 모든 기능에서 같은 의미입니다. 빠진 번호(8, 10부터 16까지)는 iOS에서 선언되어 있지 않습니다.
 
 | 코드 | 이름 | 발생하는 경우 | 반환 방법 |
 |---|---|---|---|

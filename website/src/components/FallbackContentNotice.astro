@@ -1,0 +1,15 @@
+---
+// Starlight's notice on a page that a language does not have says that it is not translated yet. A specification
+// page never will be: it is English only (stage 4 design v2 of artifact/topics/manual-website, 3.4).
+import Default from '@astrojs/starlight/components/FallbackContentNotice.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+const route = Astro.locals.starlightRoute;
+const text: Record<string, string> = {
+	ja: 'このページは英語だけで提供しています。表のリンクは、日本語のガイドを開きます。',
+	ko: '이 페이지는 영어로만 제공합니다. 표의 링크는 한국어 가이드를 엽니다.',
+};
+const isSpec = route.id.startsWith(`${route.locale}/spec/`);
+---
+
+{isSpec ? <Aside>{text[route.lang]}</Aside> : <Default />}

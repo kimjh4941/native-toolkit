@@ -13,7 +13,7 @@ The macOS library offers the dialogs through two public APIs. Both come from one
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `mac-native-toolkit-capi-{{lib.macos}}.xcframework`, embedded together with `mac-native-toolkit-{{lib.macos}}.xcframework` |
 
 - The library needs macOS 15.0 or later. An app that uses the Swift API is built with Xcode 26.3 or later.
-- macOS has alerts (`NSAlert`) and open and save panels (`NSOpenPanel`, `NSSavePanel`). It has no text input, login or action sheet dialog as iOS has, and no single-choice or multi-choice list as Android has.
+- macOS has alerts (`NSAlert`) and open and save panels (`NSOpenPanel`, `NSSavePanel`). The library has no dialog for text input, login or choosing from a list on macOS.
 - Code written for the 1.x library has to be updated: see [Migrating the macOS library to 2.0.0](migrate-2-0.md). For dialogs, the `show...` methods keep their names, parameters and defaults, but:
   - Their completions are `@MainActor @Sendable` and are called on the main thread, always asynchronously and exactly once. A failure found before anything is shown (an empty title, no button, more than one default button, an invalid `IconConfiguration`, see the table in [ShowDialog](#showdialog-basic-dialog)) also comes through the completion, after the call returned.
   - While a dialog is open, other work queued on the main queue and on the main actor keeps running, including the completions of other operations. Before 2.0.0 it waited until the dialog had closed.
@@ -512,6 +512,15 @@ MacDialogManager.shared.show(.savePanel(title: "Save File", message: "Choose a d
 }
 ```
 
+<!-- id: not-verified -->
+## Not verified
+
+These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
+
+- Dialogs and panels with several screens, and while the app's windows are on another Space. The virtual machines used for the tests have one screen and one Space.
+- How the icon and the suppression checkbox of an alert look. It needs a person to look, and that has not been done.
+- Whether an open panel grays out the files that `allowedContentTypes` leaves out. It needs a person to look, and that has not been done.
+
 <!-- id: c-abi -->
 ## C ABI
 
@@ -715,7 +724,7 @@ error = ntk_dialog_show_save_panel_async(&save, &on_panel_result, NULL, NULL, NU
 | `NTK_DIALOG_ERROR_NOT_FOREGROUND` | Completed | The app was not in the foreground when the dialog was about to be shown (`DialogError.notForeground`) |
 | `NTK_DIALOG_ERROR_SHOW_FAILED` | Completed | The dialog returned something the library does not know, or the system failed (`DialogError.executionFailed`) |
 
-`NTK_DIALOG_ERROR_NOT_INITIALIZED`, `NTK_DIALOG_ERROR_UNKNOWN`, `NTK_DIALOG_ERROR_OUT_OF_MEMORY` and `NTK_DIALOG_ERROR_HOST_START_FAILED` are declared for all platforms but not returned on macOS.
+`NTK_DIALOG_ERROR_NOT_INITIALIZED`, `NTK_DIALOG_ERROR_UNKNOWN`, `NTK_DIALOG_ERROR_OUT_OF_MEMORY` and `NTK_DIALOG_ERROR_HOST_START_FAILED` are declared but not returned on macOS.
 
 | Swift API | C ABI |
 |---|---|

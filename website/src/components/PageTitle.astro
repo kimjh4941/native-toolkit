@@ -4,9 +4,11 @@
 // stale-notes.mjs), an intro that changed, and sections the translation does not have yet (listed here with a
 // link to the English section). Starlight renders PageTitle on translated pages too, which
 // FallbackContentNotice (shown only when there is no translation at all) is not.
+// On a guide page it also links to the specification of the feature, which compares the OSes, when there is one.
 // The state is translation-status.json, written before every build by scripts/common/translation_status.py.
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import { Aside } from '@astrojs/starlight/components';
+import { getEntry } from 'astro:content';
 import status from '../../translation-status.json';
 
 type PageState = {
@@ -37,9 +39,23 @@ const text: Record<string, Record<string, string>> = {
 	},
 };
 const t = text[route.lang];
+const feature = /^(?:(?:ja|ko)\/)?guide\/[a-z]+\/(?!migrate-)([a-z0-9-]+)$/.exec(route.id)?.[1];
+const spec = feature ? await getEntry('docs', `spec/${feature}`) : undefined;
+const compare: Record<string, string> = {
+	en: 'Compare with the other OSes',
+	ja: 'ほかの OS と比べる（英語）',
+	ko: '다른 OS와 비교하기(영어)',
+};
 ---
 
 <Default />
+{
+	spec && !spec.data.draft && (
+		<p class="ntk-compare" data-pagefind-ignore>
+			<a href={`${base}/${route.locale ? `${route.locale}/` : ''}spec/${feature}/`}>{compare[route.lang]}</a>
+		</p>
+	)
+}
 {
 	page?.stale && t && (
 		<Aside type="caution">

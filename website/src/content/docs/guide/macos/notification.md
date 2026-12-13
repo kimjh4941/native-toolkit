@@ -641,6 +641,14 @@ Task {
 
 `FailureDetail` carries the `NSError` domain and code that the system reported. Cases can be added in a later version. The library is built with library evolution, so a `switch` over its enums needs an `@unknown default` branch even when it lists every case.
 
+<!-- id: not-verified -->
+## Not verified
+
+These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
+
+- The badge on the Dock icon after `setBadgeCount`. The call and its result were checked; the icon needs a person to look, and that has not been done.
+- A text reply typed into the banner on macOS 26. The tests could not operate the banner there; on macOS 15 it was checked.
+
 <!-- id: c-abi -->
 ## C ABI
 
@@ -650,7 +658,7 @@ Task {
 - **`release`.** `NTK_NOTIFICATION_ERROR_NONE` from a function with a completion callback means accepted: the callback then comes exactly once while the process lives, and `release` (when not `NULL`) after it. A listener (`ntk_notification_add_interaction_listener`, `ntk_notification_add_settings_request_listener`) gets zero or more events until it is removed, and its `release` comes after the removal. Any other value means rejected: the callback is not called, and `release` has already been called on your thread before the function returned. A `NULL` callback is rejected. After removing a listener from another thread, events can still come until its `release`: free `user_data` there.
 - **No app bundle.** Every function that can reach the notification center (all but the readers, the `_free` functions, the content setters and `ntk_notification_listener_remove`) returns `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED` in a process without an app bundle, before any other check. `ntk_notification_install` checks the thread before that.
 - **The content builder** (`ntk_notification_content`) copies what its setters receive and is not thread-safe. The operations copy the content, so it may be freed or changed after the call returns. `_free(NULL)` does nothing.
-- **Limits of macOS.** `ntk_notification_content_create` rejects an empty id or title with `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`. An id that is not 1 to 128 characters of `A-Z`, `a-z`, `0-9`, `-` and `_`, a title above 128 characters and a body above 1024 characters are accepted by the builder and complete `show` and `schedule` with `INVALID_PARAMETER` (without the permission, `PERMISSION_DENIED` comes first). `ntk_notification_update_async` does not use the content's id: its `identifier` argument is the notification's identifier (`NULL` or `""` is `INVALID_PARAMETER` from the call), and an `identifier` outside the rules above, or a title or body above the limits, completes it with `INVALID_PARAMETER`. A category id is 1 to 64 characters. iOS has none of these limits but the empty id.
+- **Limits of macOS.** `ntk_notification_content_create` rejects an empty id or title with `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`. An id that is not 1 to 128 characters of `A-Z`, `a-z`, `0-9`, `-` and `_`, a title above 128 characters and a body above 1024 characters are accepted by the builder and complete `show` and `schedule` with `INVALID_PARAMETER` (without the permission, `PERMISSION_DENIED` comes first). `ntk_notification_update_async` does not use the content's id: its `identifier` argument is the notification's identifier (`NULL` or `""` is `INVALID_PARAMETER` from the call), and an `identifier` outside the rules above, or a title or body above the limits, completes it with `INVALID_PARAMETER`. A category id is 1 to 64 characters.
 - **Structs.** A zero-filled struct with `struct_size` set to `sizeof` the struct is the default, and the `reserved` fields must be 0. A zero-filled `ntk_notification_trigger` is a `TIME_INTERVAL` trigger of 0 seconds, which is rejected: set `kind` and the fields of the kind you use. A `NULL` trigger is `IMMEDIATE`. A value out of range, an unknown bit, an empty identifier where one is required, or a bad `struct_size` returns `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`; nonzero bytes beyond the struct this version knows return `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED`. The flags of `ntk_notification_trigger` and `ntk_notification_action` are `uint8_t`.
 - **Strings** are NUL-terminated UTF-8 and checked strictly: invalid UTF-8 is `INVALID_PARAMETER`. Returned text stays valid until its handle is freed. `out_size` may be `NULL`.
 - **Identifiers with U+0000.** A notification whose identifier contains U+0000, which only code outside the library can create, is untested and not supported: the identifier the C ABI hands out for it may not remove or replace it.
@@ -994,7 +1002,7 @@ error = ntk_notification_remove_category_async("mac-sample-category", &on_done, 
 <!-- id: error-values-and-the-swift-api -->
 ### Error values and the Swift API
 
-`ntk_notification_error`. Values 0 to 5 mean the same in every feature of the macOS C ABI. Every value from 0 to 20 is declared on every OS; the notification functions of macOS never return 5 to 9, 11, 12, 14 and 17.
+`ntk_notification_error`. Values 0 to 5 mean the same in every feature of the macOS C ABI. The header declares every value from 0 to 20; the notification functions of macOS never return 5 to 9, 11, 12, 14 and 17.
 
 | Value | Name | When |
 |---|---|---|

@@ -188,10 +188,12 @@ IosNotificationManager.shared.openNotificationSettings()
 
 설정 앱에서 앱의 알림 설정 페이지를 열며, 열렸는지는 보고하지 않습니다. 보고가 필요하면 `openNotificationSettings(presenter:completion:)`를 사용합니다.
 
-<!-- id: show-notification src: ad3d8473 -->
+<!-- id: show-notification src: 4aab9b38 -->
 ## 알림 표시
 
 `NotificationContent`를 만들고 `show(content:trigger:completion:)`를 호출합니다. 트리거가 없으면 알림은 바로 전달됩니다. 요청의 식별자는 `content.id`이며, 같은 식별자의 새 요청은 이전 요청을 대체합니다.
+
+텍스트, 배지, 첨부 외에 `sound`, `threadIdentifier`(같은 값의 알림은 묶입니다), `interruptionLevel`(사용자를 얼마나 방해하는지), `relevanceScore`, `filterCriteria`, `targetContentIdentifier`를 지정할 수 있습니다. 값은 그대로 시스템에 전달됩니다.
 
 <!-- id: immediate src: d2996652 -->
 ### 즉시 표시
@@ -650,6 +652,14 @@ IosNotificationManager.shared.openNotificationSettings(presenter: .foreground) {
 
 `FailureDetail`은 시스템이 보고한 `NSError`의 도메인과 코드를 가집니다. 라이브러리는 라이브러리 에볼루션을 켜고 빌드되어 케이스가 추가될 수 있습니다. `NotificationError`에 대한 `switch`에는 `@unknown default`를 작성해 주십시오.
 
+<!-- id: not-verified src: 96b7572f -->
+## 확인하지 않은 것
+
+다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
+
+- 실제 기기에서 앱을 삭제하고 다시 설치한 직후의 첫 권한 요청. 앱을 삭제하게 되므로 시뮬레이터에서만 확인했습니다.
+- 펼친 알림에 표시되는 첨부 이미지, 알림 센터에서의 앱 실행, 알림 센터에서 지운 알림의 이벤트. 사람이 보고 조작하는 확인이 필요하며, 아직 하지 않았습니다.
+
 <!-- id: c-abi src: dfafe543 -->
 ## C ABI
 
@@ -1034,7 +1044,7 @@ error = ntk_notification_remove_category_async("sample-category", &on_done, NULL
 
 `NTK_NOTIFICATION_CATEGORY_ALLOW_ANNOUNCEMENT`는 받아들여지지만, Swift API의 `allowAnnouncement`와 마찬가지로 효과가 없습니다.
 
-<!-- id: error-values-and-the-swift-api src: d6076026 -->
+<!-- id: error-values-and-the-swift-api src: be4ab5c7 -->
 ### 오류 값과 Swift API
 
 `ntk_notification_error`입니다. 값 0~5는 iOS C ABI의 모든 기능에서 같은 의미입니다. 표에 없는 번호는 iOS에서 선언되지 않습니다.
@@ -1046,7 +1056,7 @@ error = ntk_notification_remove_category_async("sample-category", &on_done, NULL
 | 2 | `NTK_NOTIFICATION_ERROR_NOT_INITIALIZED` | `ntk_notification_install`(또는 `installDelegate()`) 전의 리스너 또는 실행 시 응답 |
 | 3 | `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED` | 이 버전이 모르는 부분에 구조체가 0이 아닌 값을 가지고 있음 |
 | 4 | `NTK_NOTIFICATION_ERROR_UNKNOWN` | 그 밖의 실패(자세한 내용은 로그에 있음) |
-| 5 | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` | 모든 OS에서 선언됨. iOS에서는 반환되지 않음 |
+| 5 | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` | 선언되어 있지만 iOS에서는 반환되지 않음 |
 | 8 | `NTK_NOTIFICATION_ERROR_NOT_FOREGROUND` | 앱이 포어그라운드에 없는 동안의 권한 요청(정해지지 않은 동안) 또는 설정 페이지 |
 | 10 | `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` | 권한이 없는 상태에서의 `show`, `update`, `schedule` |
 | 15 | `NTK_NOTIFICATION_ERROR_SETTINGS_NOT_OPENED` | 시스템이 설정 페이지를 열지 않음 |

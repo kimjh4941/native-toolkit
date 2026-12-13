@@ -643,7 +643,15 @@ Task {
 
 `FailureDetail` は、システムが報告した `NSError` のドメインとコードを持ちます。ケースは後のバージョンで加わることがあります。ライブラリは library evolution を有効にしてビルドしているため、その列挙型に対する `switch` は、すべてのケースを挙げていても `@unknown default` の分岐が必要です。
 
-<!-- id: c-abi src: 4d284cfe -->
+<!-- id: not-verified src: bdea989d -->
+## 確かめていないこと
+
+次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
+
+- `setBadgeCount` の後に Dock のアイコンに出るバッジ。呼び出しと結果は確かめました。アイコンは人が見る確認が要り、まだ行っていません。
+- macOS 26 で、バナーに入力した返信。テストがバナーを操作できませんでした。macOS 15 では確かめています。
+
+<!-- id: c-abi src: b6ab7d78 -->
 ## C ABI
 
 - C から、そして C のライブラリを呼べる言語（C#、Rust、Dart、Go など）から同じ通知を使うための API です。関数は `mac-native-toolkit-capi-{{lib.macos}}.xcframework` の `MacLibraryCApi.framework` にあり、Swift の API を呼び出します。同じバージョンの `mac-native-toolkit-capi-{{lib.macos}}.xcframework` と `mac-native-toolkit-{{lib.macos}}.xcframework` の両方をアプリのターゲットに追加してください（Embed & Sign）。ヘッダーは `<NativeToolkitC/Common.h>` と `<NativeToolkitC/Notification.h>` です（フレームワークからは `<MacLibraryCApi/NativeToolkitC/Notification.h>`。`dist/{{release}}/mac/include/NativeToolkitC/` にもあります）。要件と XCFramework を追加する手順はマニュアルトップの [対応プラットフォーム: macOS](index.md#supported-platform-macos-arm64-x86-64) に、すべての機能に共通する規則は同じくマニュアルトップの [C ABI](index.md#c-abi) にあります。
@@ -652,7 +660,7 @@ Task {
 - **`release`。** 完了のコールバックを取る関数が `NTK_NOTIFICATION_ERROR_NONE` を返したら、受け付けられたことを意味します。その場合、コールバックはプロセスが続く間にちょうど 1 回来て、その後に `release`（`NULL` でなければ）が来ます。リスナー（`ntk_notification_add_interaction_listener`、`ntk_notification_add_settings_request_listener`）は、削除されるまで 0 個以上のイベントを受け取り、その `release` は削除の後に来ます。それ以外の値は拒否を意味します。コールバックは呼ばれず、`release` は関数が戻る前に呼び出し元のスレッドですでに呼ばれています。`NULL` のコールバックは拒否されます。リスナーを別のスレッドから削除した後も、その `release` まではイベントが来ることがあります。`user_data` はそこで解放してください。
 - **アプリバンドルがない場合。** 通知センターに届き得るすべての関数（読み取りの関数、`_free` 関数、内容のセッター、`ntk_notification_listener_remove` 以外のすべて）は、アプリバンドルのないプロセスでは、ほかのどの確認よりも先に `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED` を返します。`ntk_notification_install` は、その前にスレッドを確認します。
 - **内容のビルダー**（`ntk_notification_content`）は、セッターが受け取ったものをコピーします。スレッドセーフではありません。操作は内容をコピーするため、呼び出しが戻った後に内容を解放したり変更したりして構いません。`_free(NULL)` は何もしません。
-- **macOS の制限。** `ntk_notification_content_create` は、空の id やタイトルを `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` で拒否します。`A-Z`、`a-z`、`0-9`、`-`、`_` からなる 1〜128 文字でない id、128 文字を超えるタイトル、1024 文字を超える本文は、ビルダーには受け付けられますが、`show` と `schedule` を `INVALID_PARAMETER` で完了させます（権限がない場合は `PERMISSION_DENIED` が先に来ます）。`ntk_notification_update_async` は内容の id を使いません。引数の `identifier` が通知の識別子です（`NULL` か `""` は呼び出しから `INVALID_PARAMETER` が返ります）。上の規則に合わない `identifier`、または制限を超えるタイトルや本文は、`INVALID_PARAMETER` で完了させます。カテゴリの id は 1〜64 文字です。iOS には、空の id を除いて、これらの制限はありません。
+- **macOS の制限。** `ntk_notification_content_create` は、空の id やタイトルを `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` で拒否します。`A-Z`、`a-z`、`0-9`、`-`、`_` からなる 1〜128 文字でない id、128 文字を超えるタイトル、1024 文字を超える本文は、ビルダーには受け付けられますが、`show` と `schedule` を `INVALID_PARAMETER` で完了させます（権限がない場合は `PERMISSION_DENIED` が先に来ます）。`ntk_notification_update_async` は内容の id を使いません。引数の `identifier` が通知の識別子です（`NULL` か `""` は呼び出しから `INVALID_PARAMETER` が返ります）。上の規則に合わない `identifier`、または制限を超えるタイトルや本文は、`INVALID_PARAMETER` で完了させます。カテゴリの id は 1〜64 文字です。
 - **構造体。** 0 で埋めて `struct_size` に構造体の `sizeof` を設定したものが既定値で、`reserved` フィールドは 0 でなければなりません。0 で埋めた `ntk_notification_trigger` は 0 秒の `TIME_INTERVAL` トリガーで、これは拒否されます。`kind` と、使う種類のフィールドを設定してください。`NULL` のトリガーは `IMMEDIATE` です。範囲外の値、未知のビット、必要な場所での空の識別子、誤った `struct_size` は `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` を返します。このバージョンが知っている構造体より後ろにある 0 以外のバイトは `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED` を返します。`ntk_notification_trigger` と `ntk_notification_action` のフラグは `uint8_t` です。
 - **文字列** は NUL 終端の UTF-8 で、厳密に確認されます。不正な UTF-8 は `INVALID_PARAMETER` です。返されるテキストは、ハンドルが解放されるまで有効です。`out_size` は `NULL` でも構いません。
 - **U+0000 を含む識別子。** 識別子に U+0000 を含む通知は、ライブラリの外のコードだけが作れるもので、テストしておらず、対応していません。そのような通知について C ABI が渡す識別子では、その通知を削除したり置き換えたりできないことがあります。
@@ -993,10 +1001,10 @@ error = ntk_notification_register_category_async(&category, &on_done, NULL, &rel
 error = ntk_notification_remove_category_async("mac-sample-category", &on_done, NULL, &release_user_data);
 ```
 
-<!-- id: error-values-and-the-swift-api src: 80d1047c -->
+<!-- id: error-values-and-the-swift-api src: 032b8259 -->
 ### エラー値と Swift の API
 
-`ntk_notification_error` です。値 0〜5 は、macOS の C ABI のすべての機能で同じ意味です。0〜20 のすべての値はすべての OS で宣言されていますが、macOS の通知の関数は 5〜9、11、12、14、17 を返しません。
+`ntk_notification_error` です。値 0〜5 は、macOS の C ABI のすべての機能で同じ意味です。ヘッダーには 0〜20 のすべての値が宣言されていますが、macOS の通知の関数は 5〜9、11、12、14、17 を返しません。
 
 | 値 | 名前 | 条件 |
 |---|---|---|

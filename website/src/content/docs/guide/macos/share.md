@@ -494,6 +494,14 @@ MacShareManager.shared.share(content: ShareContent(items: [.text("Shared from Ma
 }
 ```
 
+<!-- id: not-verified -->
+## Not verified
+
+These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
+
+- What the compose window of Mail shows for `shareViaService`: the recipient, the subject and the body. The virtual machines used for the tests have no Mail account.
+- The preview the picker shows for images. It needs a person to look, and that has not been done.
+
 <!-- id: c-abi -->
 ## C ABI
 
@@ -673,7 +681,7 @@ The rules of [Two Shares at Once](#two-shares-at-once) and [Share After a Dialog
 <!-- id: error-values -->
 ### Error values
 
-`ntk_share_error`. 0 to 5 mean the same in every feature of the C ABI. The numbers that macOS does not return are declared because the values are the same on every OS.
+`ntk_share_error`. 0 to 5 mean the same in every feature of the macOS C ABI. The header also declares numbers that macOS does not return.
 
 | Code | Name | When | Returned by | Swift API |
 |---|---|---|---|---|

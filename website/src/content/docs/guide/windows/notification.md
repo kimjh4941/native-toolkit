@@ -162,7 +162,7 @@ const auto result = g_manager->OpenSettings();
 <!-- id: show-notification -->
 ## Show Notification
 
-Everything a toast can carry lives in `NotificationContent`. The sample fills a title, a body and a tag, and adds one thing at a time from there.
+Everything a toast can carry lives in `NotificationContent`. The sample fills a title, a body and a tag, and adds one thing at a time from there. The fields the sample does not show are `scenario` (how insistent the toast is: a reminder, an alarm or an incoming call), `duration`, `timestamp`, `attribution`, `appLogo`, `inlineImage` and `expiresOnReboot` (packaged apps only).
 
 ```cpp
 Notification::NotificationContent MakeContent(std::wstring title, std::wstring body, std::wstring tag)
@@ -316,7 +316,8 @@ const auto content = MakeContent(L"Scheduled", L"Fires in ~1 minute", L"schedule
 const auto result = g_manager->Schedule(content, when);
 ```
 
-> **Note:** Notifications scheduled more than 5 minutes in the past may be discarded by the OS if the app was not running at delivery time.
+- The time has to be in the future. Windows refuses a time that has passed, and `Schedule` then fails with `ErrorCode::HResultFailure`.
+- The app does not have to be running at that time, but the PC has to be on: when it is off at the scheduled time and stays off for more than 5 minutes after it, Windows drops the notification ([Microsoft: scheduled notifications](https://learn.microsoft.com/windows/apps/design/shell/tiles-and-notifications/scheduled-toast)).
 
 <!-- id: cancel-scheduled -->
 ### Cancel Scheduled
@@ -325,6 +326,8 @@ const auto result = g_manager->Schedule(content, when);
 // The tag and the group of the scheduled notification.
 const auto result = g_manager->CancelScheduled(L"scheduled", L"");
 ```
+
+An empty tag or group matches any: the call above cancels every scheduled notification with the tag `scheduled`, whatever its group, and with both empty it cancels all that the app scheduled.
 
 <!-- id: update-progress -->
 ## Update Progress

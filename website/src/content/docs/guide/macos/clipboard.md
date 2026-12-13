@@ -446,7 +446,7 @@ Task {
 }
 ```
 
-The error is the same whether your own app or another application took the pasteboard: the library reports that the ownership no longer holds, not who took it. Unlike iOS, `append` never succeeds silently after another app has written.
+The error is the same whether your own app or another application took the pasteboard: the library reports that the ownership no longer holds, not who took it. `append` never succeeds silently after another app has written.
 
 <!-- id: read-inspect -->
 ## Read / Inspect
@@ -733,7 +733,7 @@ What follows from how the system control behaves:
 - **`acceptedTypes` is in priority order.** The first type an item can supply is the one loaded, so the same pasteboard always gives the same representation.
 - **The button is general scope only.** It pastes from the system pasteboard whatever scope your other calls use.
 - **The system hands the loader only what matches `acceptedTypes`.** An item whose type you did not accept never reaches you: pasting the content of [Copy Partial Paste Content](#copy-partial-paste-content) gives one item, not a partial failure.
-- **The button stays enabled** whether or not the pasteboard holds a type you accept, unlike the iOS paste control.
+- **The button does not follow the pasteboard.** It is not disabled when the pasteboard holds no type you accept. But a button made while the general pasteboard is empty is disabled, and stays so after something is copied (seen on macOS 15.8.3): make the view when the pasteboard holds something.
 - **`timeout` covers the whole load.** An item still loading when it passes is a failure with `pasteLoadTimedOut` (1522); an item that cannot be loaded is `pasteLoadFailed` (1521).
 - **Release the view on the main thread.** After that, `onPaste` is not called, and a load in progress is cancelled. If the last reference goes away on another thread while a result is being delivered on the main thread, that one result can still arrive.
 
@@ -771,7 +771,7 @@ Task {
 <!-- id: error-handling -->
 ## Error Handling
 
-Every operation throws `ClipboardError`, which carries an `errorCode` and an `errorMessage`, and is a `LocalizedError`. Branch on the case or the code, not on the message.
+Every operation that can fail throws `ClipboardError`, which carries an `errorCode` and an `errorMessage`, and is a `LocalizedError`. Branch on the case or the code, not on the message.
 
 ```swift
 Task {
@@ -814,7 +814,7 @@ Task {
 <!-- id: error-codes-you-will-not-see-from-ordinary-use -->
 ### Error codes you will not see from ordinary use
 
-1506, 1507, 1509 and 1510 describe conditions the API can report but that an application cannot easily produce on purpose. They are listed so that a code you receive can be looked up, not because you need a branch for each.
+1506, 1507, 1509 and 1510 describe conditions the API can report but that an application cannot easily produce on purpose. They are listed so that a code you receive can be looked up, not because you need a branch for each. A pasteboard name that nobody created is not one of them: `read` finds an empty pasteboard there and reports no error.
 
 <!-- id: c-abi -->
 ## C ABI
@@ -850,7 +850,7 @@ uint32_t system_code = ntk_last_system_code();
 (void)system_code;
 ```
 
-`Common.h` also declares `ntk_string_list`, the list handle that the Windows C ABI returns (`Common.h` is the same on every OS). No macOS function returns one in 2.0.0; code shared across the OSes reads it the same way:
+`Common.h` also declares `ntk_string_list`, the list handle that the Windows C ABI returns. No macOS function returns one in 2.0.0; code shared across the OSes reads it the same way:
 
 ```c
 /* Reads and frees a string list (not returned by any macOS function in 2.0.0). */
@@ -1190,7 +1190,7 @@ error = ntk_clipboard_get_access_behavior_async(NULL, &on_access_behavior, NULL,
 <!-- id: detecting -->
 ### Detecting
 
-The patterns are a bit set of `NTK_CLIPBOARD_PATTERN_*`; the names and bits are those of iOS. 0 is `NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS` and an unknown bit is `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`, both returned at once. Below macOS 15.4 the callback gets `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED`.
+The patterns are a bit set of `NTK_CLIPBOARD_PATTERN_*`. 0 is `NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS` and an unknown bit is `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`, both returned at once. Below macOS 15.4 the callback gets `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED`.
 
 Each detection function writes a request ID to `out_request_id` (which may be `NULL`) before it returns. `ntk_clipboard_cancel_detection` with that ID, from any thread, makes the callback come at once with `NTK_CLIPBOARD_ERROR_CANCELED`, and the system's answer is dropped when it comes. An unknown ID, or one whose callback has come, returns `NTK_CLIPBOARD_ERROR_NONE` and does nothing.
 
@@ -1286,7 +1286,7 @@ An accepted call writes the listener to `out_listener` and later calls `done` on
 
 Call `ntk_clipboard_listener_remove` once for every non-`NULL` `out_listener`, also after `done` reported a failure. Removed on the main thread, the listener gets no further events; removed from another thread, an event can still come until `release` runs, so free `user_data` in `release`.
 
-`ntk_clipboard_check_foreground_change_async` compares the change count with the last check of the same scope, its own or a change listener's (it does not look at the foreground). **The first check of a scope gives 1 on macOS** (iOS gives 0). Use it instead of a listener, not alongside one.
+`ntk_clipboard_check_foreground_change_async` compares the change count with the last check of the same scope, its own or a change listener's (it does not look at the foreground). **The first check of a scope gives 1.** Use it instead of a listener, not alongside one.
 
 ```c
 static void NTK_CALL on_clipboard_changed(void* user_data, ntk_clipboard_change* change)
@@ -1354,7 +1354,7 @@ error = ntk_clipboard_check_foreground_change_async(NULL, &on_foreground_change,
 | 30 | `NTK_CLIPBOARD_ERROR_WRITE_REJECTED` | Callback | The pasteboard refused the write or the append | 1509, 1510 |
 | 31 | `NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST` | Callback | Something else wrote to the pasteboard after the write the ownership's change count is from | 1511 |
 
-Not returned on macOS: 2 (`NOT_INITIALIZED`), 5 (`OUT_OF_MEMORY`), 8, 11, 15, 16, 17, 19, 20, 21, 23, 25 and 26, which other OSes use. 24 (`LOAD_FAILED`) and 28 (`TIMED_OUT`) are the C names of 1521 and 1522, which only the paste button reports, so they do not come from the C ABI either. The values with the same name have the same number on every OS.
+Not returned on macOS: 2 (`NOT_INITIALIZED`), 5 (`OUT_OF_MEMORY`), 8, 11, 15, 16, 17, 19, 20, 21, 23, 25 and 26. 24 (`LOAD_FAILED`) and 28 (`TIMED_OUT`) are the C names of 1521 and 1522, which only the paste button reports, so they do not come from the C ABI either.
 
 <!-- id: swift-api-equivalents -->
 ### Swift API equivalents

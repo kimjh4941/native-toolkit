@@ -496,6 +496,14 @@ MacShareManager.shared.share(content: ShareContent(items: [.text("Shared from Ma
 }
 ```
 
+<!-- id: not-verified src: 3d46380b -->
+## 확인하지 않은 것
+
+다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
+
+- `shareViaService`로 열리는 Mail 작성 창에 표시되는 받는 사람, 제목, 본문. 테스트에 사용한 가상 머신에는 Mail 계정이 없습니다.
+- 이미지를 공유할 때 피커에 표시되는 미리보기. 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
+
 <!-- id: c-abi src: bbd79d18 -->
 ## C ABI
 
@@ -672,10 +680,10 @@ if (error != NTK_SHARE_ERROR_NONE) {
 - 라이브러리의 다이얼로그나 패널이 열려 있는 동안에 수락된 공유는 그것이 닫힌 뒤에 표시되고, 피커가 표시되어 있는 동안에 수락된 다이얼로그는 피커가 닫힌 뒤에 열립니다.
 - 호스트 자체의 모달 윈도우가 열려 있는 동안에 수락된 공유는 피커 없이 `NTK_SHARE_ERROR_SHOW_FAILED`를 받습니다.
 
-<!-- id: error-values src: c8206af7 -->
+<!-- id: error-values src: 60a5b6cf -->
 ### 에러 값
 
-`ntk_share_error`입니다. 0부터 5까지는 C ABI의 모든 기능에서 같은 의미입니다. macOS가 반환하지 않는 번호도 선언되어 있는 것은 값이 모든 OS에서 같기 때문입니다.
+`ntk_share_error`입니다. 0부터 5까지는 macOS C ABI의 모든 기능에서 같은 의미입니다. 헤더에는 macOS가 반환하지 않는 번호도 선언되어 있습니다.
 
 | 코드 | 이름 | 발생 조건 | 반환 경로 | Swift API |
 |---|---|---|---|---|

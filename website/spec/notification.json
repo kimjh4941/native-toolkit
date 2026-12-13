@@ -1,0 +1,888 @@
+{
+  "operations": [
+    {
+      "group": "Setup and permission",
+      "name": "Open the manager",
+      "android": {"api": {"getInstance": "getting-the-manager"}, "c": null},
+      "ios": {"api": {"IosNotificationManager.shared": "iosnotificationmanager"}, "c": null},
+      "macos": {"api": {"MacNotificationManager.shared": "macnotificationmanager"}, "c": null},
+      "windows": {"api": {"Manager::Create": "create-the-manager-packaged-app"}, "c": {"ntk_notification_manager_create": "the-runtime-the-manager-and-activations"}}
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Load the Windows App SDK runtime",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"Runtime::Initialize": "create-the-manager-unpackaged-app"}, "c": {"ntk_notification_runtime_initialize": "the-runtime-the-manager-and-activations", "ntk_notification_runtime_free": "the-runtime-the-manager-and-activations"}}
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Close it",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"Close": "close"}, "c": {"ntk_notification_manager_close": "the-runtime-the-manager-and-activations", "ntk_notification_manager_free": "the-runtime-the-manager-and-activations"}}
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Take the events from the system",
+      "android": null,
+      "ios": {"api": {"installDelegate": "installing-the-delegate"}, "c": {"ntk_notification_install": "installing-the-delegate-and-receiving-events"}},
+      "macos": {"api": {"installDelegate": "installing-the-delegate"}, "c": {"ntk_notification_install": "installing-the-delegate-and-receiving-events"}},
+      "windows": null
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Ask for the permission",
+      "android": {"api": {"requestPermission": "request-the-permission-callback"}, "c": {"ntk_notification_request_permission": "initialization-the-permission-and-settings"}},
+      "ios": {"api": {"requestPermission": "request-notification-permission", "requestPermission(presenter:)": "permission-and-settings-from-the-foreground"}, "c": {"ntk_notification_request_permission_async": "the-permission-and-settings"}},
+      "macos": {"api": {"requestPermission": "request-notification-permission", "requestPermission(presenter:)": "permission-request-forms"}, "c": {"ntk_notification_request_permission_async": "the-permission-and-settings"}},
+      "windows": null
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Ask whether to explain first",
+      "android": {"api": {"shouldShowPermissionRationale": "check-the-permission-state"}, "c": null},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Cancel the permission request",
+      "android": {"api": {"cancelPermissionRequest": "cancel-a-permission-request"}, "c": {"ntk_notification_cancel_permission_request": "initialization-the-permission-and-settings"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Read the permission or the setting",
+      "android": {"api": {"hasPermission": "check-the-permission-state", "areNotificationsEnabled": "check-the-permission-state"}, "c": {"ntk_notification_has_permission": "initialization-the-permission-and-settings", "ntk_notification_are_enabled": "initialization-the-permission-and-settings"}},
+      "ios": {"api": {"hasPermission": "check-permission", "authorizationStatus": "get-authorization-status"}, "c": {"ntk_notification_has_permission_async": "the-permission-and-settings", "ntk_notification_get_authorization_status_async": "the-permission-and-settings"}},
+      "macos": {"api": {"getAuthorizationStatus": "get-authorization-status", "hasPermission": "check-permission"}, "c": {"ntk_notification_has_permission_async": "the-permission-and-settings", "ntk_notification_get_authorization_status_async": "the-permission-and-settings"}},
+      "windows": {"api": {"GetSetting": "get-notification-setting"}, "c": {"ntk_notification_get_setting": "progress-badge-and-the-os-settings"}}
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Ask whether exact alarms are allowed",
+      "android": {"api": {"canScheduleExactAlarms": "check-the-permission-state"}, "c": {"ntk_notification_can_schedule_exact_alarms": "initialization-the-permission-and-settings"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Open the settings of the OS",
+      "android": {"api": {"openSettings": "open-a-settings-screen"}, "c": {"ntk_notification_open_settings_async": "initialization-the-permission-and-settings"}},
+      "ios": {"api": {"openNotificationSettings": "open-notification-settings"}, "c": {"ntk_notification_open_settings_async": "the-permission-and-settings"}},
+      "macos": {"api": {"openNotificationSettings": "open-notification-settings"}, "c": {"ntk_notification_open_settings_async": "the-permission-and-settings"}},
+      "windows": {"api": {"OpenSettings": "open-notification-settings"}, "c": {"ntk_notification_open_settings": "progress-badge-and-the-os-settings"}}
+    },
+    {
+      "group": "Setup and permission",
+      "name": "Be asked for the settings of the app",
+      "android": null,
+      "ios": {"api": {"settingsRequests": "listening-at-launch"}, "c": {"ntk_notification_add_settings_request_listener": "installing-the-delegate-and-receiving-events"}},
+      "macos": {"api": {".openSettings": "listening-at-launch"}, "c": {"ntk_notification_add_settings_request_listener": "installing-the-delegate-and-receiving-events"}},
+      "windows": null
+    },
+    {
+      "group": "Showing and removing",
+      "name": "Create or delete a channel",
+      "android": {"api": {"createChannel": "channel-management", "deleteChannel": "channel-management"}, "c": {"ntk_notification_create_channel": "channels-and-the-content-builder", "ntk_notification_delete_channel": "channels-and-the-content-builder"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Showing and removing",
+      "name": "Show a notification now",
+      "android": {"api": {"show": "show"}, "c": {"ntk_notification_show": "channels-and-the-content-builder"}},
+      "ios": {"api": {"show": "immediate"}, "c": {"ntk_notification_show_async": "the-content-builder-showing-and-scheduling"}},
+      "macos": {"api": {"show": "immediate"}, "c": {"ntk_notification_show_async": "the-content-builder-showing-and-scheduling"}},
+      "windows": {"api": {"Show": "basic"}, "c": {"ntk_notification_show": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Showing and removing",
+      "name": "Replace a notification",
+      "android": {"api": {"update": "update"}, "c": {"ntk_notification_update": "channels-and-the-content-builder"}},
+      "ios": {"api": {"update": "update-cancel-and-remove"}, "c": {"ntk_notification_update_async": "the-content-builder-showing-and-scheduling"}},
+      "macos": {"api": {"update": "update-cancel-and-remove"}, "c": {"ntk_notification_update_async": "the-content-builder-showing-and-scheduling"}},
+      "windows": null
+    },
+    {
+      "group": "Showing and removing",
+      "name": "Remove one that is shown",
+      "android": {"api": {"cancel": "cancel"}, "c": {"ntk_notification_remove": "channels-and-the-content-builder"}},
+      "ios": {"api": {"removeDelivered": "update-cancel-and-remove"}, "c": {"ntk_notification_remove_async": "removing-and-listing"}},
+      "macos": {"api": {"removeDelivered": "update-cancel-and-remove"}, "c": {"ntk_notification_remove_delivered_async": "removing-and-listing"}},
+      "windows": {"api": {"RemoveByTag": "remove-by-tag", "RemoveById": "remove-by-id"}, "c": {"ntk_notification_remove_by_tag": "listing-and-removing", "ntk_notification_remove_by_id": "listing-and-removing"}}
+    },
+    {
+      "group": "Showing and removing",
+      "name": "Remove all that are shown",
+      "android": {"api": {"cancelAll": "cancel"}, "c": {"ntk_notification_remove_all": "channels-and-the-content-builder"}},
+      "ios": {"api": {"removeAllDelivered": "update-cancel-and-remove"}, "c": {"ntk_notification_remove_all_async": "removing-and-listing"}},
+      "macos": {"api": {"removeAllDelivered": "update-cancel-and-remove"}, "c": {"ntk_notification_remove_all_delivered_async": "removing-and-listing"}},
+      "windows": {"api": {"RemoveAll": "remove-all"}, "c": {"ntk_notification_remove_all": "listing-and-removing"}}
+    },
+    {
+      "group": "Showing and removing",
+      "name": "List those that are shown",
+      "android": {"api": {"getActive": "get-active-notifications"}, "c": null},
+      "ios": {"api": {"getDelivered": "query"}, "c": {"ntk_notification_get_delivered_async": "removing-and-listing"}},
+      "macos": {"api": {"getDelivered": "query"}, "c": {"ntk_notification_get_delivered_async": "removing-and-listing"}},
+      "windows": {"api": {"GetAll": "get-all-notifications"}, "c": {"ntk_notification_get_all": "listing-and-removing"}}
+    },
+    {
+      "group": "Showing and removing",
+      "name": "Set the badge of the app",
+      "android": null,
+      "ios": {"api": {"setBadgeCount": "badge"}, "c": {"ntk_notification_set_badge_count_async": "the-badge-and-categories"}},
+      "macos": {"api": {"setBadgeCount": "badge"}, "c": {"ntk_notification_set_badge_count_async": "the-badge-and-categories"}},
+      "windows": {"api": {"SetBadge": "badge"}, "c": {"ntk_notification_set_badge": "progress-badge-and-the-os-settings"}}
+    },
+    {
+      "group": "Content",
+      "name": "A picture",
+      "android": {"api": {"NotificationStyle.BigPicture": "bigpicture"}, "c": {"ntk_notification_content_set_style_big_picture": "styles-taps-and-actions"}},
+      "ios": {"api": {"NotificationAttachment": "immediate-with-attachment"}, "c": {"ntk_notification_content_add_attachment": "the-content-builder-showing-and-scheduling"}},
+      "macos": null,
+      "windows": {"api": {"heroImage": "with-image", "inlineImage": "show-notification", "appLogo": "show-notification"}, "c": {"ntk_notification_content_set_hero_image": "building-the-content-showing-and-scheduling", "ntk_notification_content_set_inline_image": "building-the-content-showing-and-scheduling", "ntk_notification_content_set_app_logo": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Content",
+      "name": "Long text, or a list of lines",
+      "android": {"api": {"NotificationStyle.BigText": "bigtext", "NotificationStyle.Inbox": "inbox"}, "c": {"ntk_notification_content_set_style_big_text": "styles-taps-and-actions", "ntk_notification_content_set_style_inbox": "styles-taps-and-actions"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "A conversation",
+      "android": {"api": {"NotificationStyle.Messaging": "messaging"}, "c": {"ntk_notification_content_set_style_messaging": "styles-taps-and-actions", "ntk_notification_content_add_message": "styles-taps-and-actions"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "Media controls",
+      "android": {"api": {"NotificationStyle.Media": "media"}, "c": null},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "A layout of your own",
+      "android": {"api": {"DecoratedCustomView": "decoratedcustomview", "DecoratedMediaCustomView": "decoratedmediacustomview"}, "c": {"ntk_notification_content_set_style_custom_view": "styles-taps-and-actions", "ntk_notification_content_add_view_click": "styles-taps-and-actions"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "Buttons",
+      "android": {"api": {"actions": "action-buttons"}, "c": {"ntk_notification_content_add_action": "styles-taps-and-actions"}},
+      "ios": {"api": {"NotificationAction": "register-category"}, "c": {"ntk_notification_register_category_async": "the-badge-and-categories", "ntk_notification_content_set_category": "the-content-builder-showing-and-scheduling"}},
+      "macos": {"api": {"NotificationAction": "register-category"}, "c": {"ntk_notification_register_category_async": "the-badge-and-categories", "ntk_notification_content_set_category": "the-content-builder-showing-and-scheduling"}},
+      "windows": {"api": {"buttons": "with-buttons"}, "c": {"ntk_notification_content_add_button": "building-the-content-showing-and-scheduling", "ntk_notification_content_add_button_argument": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Content",
+      "name": "Remove a set of buttons",
+      "android": null,
+      "ios": {"api": {"removeCategory": "remove-category"}, "c": {"ntk_notification_remove_category_async": "the-badge-and-categories"}},
+      "macos": {"api": {"removeCategory": "remove-category"}, "c": {"ntk_notification_remove_category_async": "the-badge-and-categories"}},
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "A reply or another input",
+      "android": null,
+      "ios": {"api": {"TextInputNotificationAction": "register-category"}, "c": {"ntk_notification_register_category_async": "the-badge-and-categories"}},
+      "macos": {"api": {"isTextInput": "register-category"}, "c": {"ntk_notification_register_category_async": "the-badge-and-categories"}},
+      "windows": {"api": {"textInputs": "with-input", "comboInputs": "with-input"}, "c": {"ntk_notification_content_add_text_input": "building-the-content-showing-and-scheduling", "ntk_notification_content_add_combo": "building-the-content-showing-and-scheduling", "ntk_notification_content_add_combo_item": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Content",
+      "name": "A progress bar",
+      "android": {"api": {"NotificationProgress": "progress-notifications"}, "c": {"ntk_notification_content_set_progress": "scheduling-and-progress"}},
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"progress": "with-progress", "UpdateProgress": "update-progress"}, "c": {"ntk_notification_content_set_progress": "building-the-content-showing-and-scheduling", "ntk_notification_update_progress": "progress-badge-and-the-os-settings"}}
+    },
+    {
+      "group": "Content",
+      "name": "Progress of a foreground service",
+      "android": {"api": {"startProgress": "progress-fgs-long-running-background-tasks", "updateProgress": "progress-fgs-long-running-background-tasks", "completeProgress": "progress-fgs-long-running-background-tasks", "stopProgress": "progress-fgs-long-running-background-tasks"}, "c": {"ntk_notification_start_progress": "scheduling-and-progress", "ntk_notification_update_progress": "scheduling-and-progress", "ntk_notification_complete_progress": "scheduling-and-progress", "ntk_notification_stop_progress": "scheduling-and-progress"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "A call",
+      "android": {"api": {"NotificationStyle.Call": "call-style-fgs-call-notifications"}, "c": null},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "Groups",
+      "android": {"api": {"groupKey": "group-notifications"}, "c": {"ntk_notification_content_set_group": "channels-and-the-content-builder", "ntk_notification_content_set_group_summary": "channels-and-the-content-builder", "ntk_notification_content_set_group_alert_behavior": "channels-and-the-content-builder"}},
+      "ios": {"api": {"threadIdentifier": "show-notification"}, "c": {"ntk_notification_content_set_thread": "the-content-builder-showing-and-scheduling"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "How much it interrupts",
+      "android": {"api": {"importance": "channel-management"}, "c": {"ntk_notification_channel_create": "channels-and-the-content-builder"}},
+      "ios": {"api": {"interruptionLevel": "show-notification"}, "c": {"ntk_notification_content_set_interruption_level": "the-content-builder-showing-and-scheduling"}},
+      "macos": null,
+      "windows": {"api": {"scenario": "show-notification"}, "c": {"ntk_notification_content_set_scenario": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Content",
+      "name": "The whole screen",
+      "android": {"api": {"fullScreenIntent": "fullscreenintent-full-screen-display"}, "c": {"ntk_notification_content_set_full_screen": "styles-taps-and-actions"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Content",
+      "name": "A sound of your choice",
+      "android": {"api": {"soundUri": "show"}, "c": {"ntk_notification_channel_set_sound": "channels-and-the-content-builder", "ntk_notification_content_set_sound": "channels-and-the-content-builder"}},
+      "ios": {"api": {"sound": "show-notification"}, "c": {"ntk_notification_content_set_sound": "the-content-builder-showing-and-scheduling"}},
+      "macos": null,
+      "windows": {"api": {"audio": "with-audio"}, "c": {"ntk_notification_content_set_audio": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Content",
+      "name": "Removed by itself after a time",
+      "android": {"api": {"timeoutAfterMillis": "show"}, "c": {"ntk_notification_content_set_timeout_after": "channels-and-the-content-builder"}},
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"expiration": "with-expiration"}, "c": {"ntk_notification_content_set_expiration": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Scheduling",
+      "name": "Show at a given time",
+      "android": {"api": {"schedule": "scheduled-notifications"}, "c": {"ntk_notification_schedule": "scheduling-and-progress"}},
+      "ios": {"api": {"schedule": "scheduled-notifications", "show(.calendar)": "calendar-trigger"}, "c": {"ntk_notification_schedule_async": "the-content-builder-showing-and-scheduling"}},
+      "macos": {"api": {"schedule": "scheduled-notifications", "show(.calendar)": "calendar-trigger"}, "c": {"ntk_notification_schedule_async": "the-content-builder-showing-and-scheduling"}},
+      "windows": {"api": {"Schedule": "schedule-notification"}, "c": {"ntk_notification_schedule": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Scheduling",
+      "name": "Show after a time, also repeated",
+      "android": null,
+      "ios": {"api": {"schedule": "scheduled-notifications", "show(.timeInterval)": "time-interval-trigger"}, "c": {"ntk_notification_schedule_async": "the-content-builder-showing-and-scheduling"}},
+      "macos": {"api": {"schedule": "scheduled-notifications", "show(.timeInterval)": "time-interval-trigger"}, "c": {"ntk_notification_schedule_async": "the-content-builder-showing-and-scheduling"}},
+      "windows": null
+    },
+    {
+      "group": "Scheduling",
+      "name": "Show at a place",
+      "android": null,
+      "ios": {"api": {"show(.location)": "location-trigger"}, "c": {"ntk_notification_schedule_async": "the-content-builder-showing-and-scheduling"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Scheduling",
+      "name": "Cancel a scheduled one",
+      "android": {"api": {"cancelScheduled": "cancel-scheduled-notifications"}, "c": {"ntk_notification_cancel_scheduled": "scheduling-and-progress"}},
+      "ios": {"api": {"cancelScheduled": "cancel-scheduled"}, "c": {"ntk_notification_cancel_scheduled_async": "removing-and-listing"}},
+      "macos": {"api": {"cancelScheduled": "cancel-scheduled"}, "c": {"ntk_notification_cancel_scheduled_async": "removing-and-listing"}},
+      "windows": {"api": {"CancelScheduled": "cancel-scheduled"}, "c": {"ntk_notification_cancel_scheduled": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Scheduling",
+      "name": "Cancel all scheduled ones",
+      "android": {"api": {"cancelAllScheduled": "cancel-scheduled-notifications"}, "c": {"ntk_notification_cancel_all_scheduled": "scheduling-and-progress"}},
+      "ios": {"api": {"cancelAllScheduled": "cancel-scheduled"}, "c": {"ntk_notification_cancel_all_scheduled_async": "removing-and-listing"}},
+      "macos": {"api": {"cancelAllScheduled": "cancel-scheduled"}, "c": {"ntk_notification_cancel_all_scheduled_async": "removing-and-listing"}},
+      "windows": {"text": "`CancelScheduled` with an empty tag and group", "section": "cancel-scheduled", "c": {"ntk_notification_cancel_scheduled": "building-the-content-showing-and-scheduling"}}
+    },
+    {
+      "group": "Scheduling",
+      "name": "Ask what is scheduled",
+      "android": {"api": {"isScheduled": "check-scheduled-status"}, "c": {"ntk_notification_is_scheduled": "scheduling-and-progress"}},
+      "ios": {"api": {"getScheduled": "query"}, "c": {"ntk_notification_get_scheduled_async": "removing-and-listing"}},
+      "macos": {"api": {"getScheduled": "query"}, "c": {"ntk_notification_get_scheduled_async": "removing-and-listing"}},
+      "windows": null
+    },
+    {
+      "group": "Scheduling",
+      "name": "Restore the scheduled ones",
+      "android": {"api": {"restoreScheduled": "restore-after-reboot"}, "c": null},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Events",
+      "name": "A tap, a button or a reply",
+      "android": {"api": {"interactions": "receiving-events"}, "c": {"ntk_notification_add_interaction_listener": "interaction-and-shown-events"}},
+      "ios": {"api": {"responses": "listening-at-launch"}, "c": {"ntk_notification_add_interaction_listener": "installing-the-delegate-and-receiving-events"}},
+      "macos": {"api": {"events": "listening-at-launch"}, "c": {"ntk_notification_add_interaction_listener": "installing-the-delegate-and-receiving-events"}},
+      "windows": {"api": {"onInvoked": "create-the-manager-packaged-app", "ActivationArgs": "activation-handler"}, "c": {"ntk_notification_manager_set_invoked_handler": "the-runtime-the-manager-and-activations"}}
+    },
+    {
+      "group": "Events",
+      "name": "The user cleared it",
+      "android": {"api": {"NotificationEventIntents.dismiss": "deleteintent-dismiss-event"}, "c": {"ntk_notification_content_set_dismiss_event": "styles-taps-and-actions"}},
+      "ios": {"api": {".customDismissAction": "listening-at-launch"}, "c": {"ntk_notification_register_category_async": "the-badge-and-categories"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Events",
+      "name": "The time of a scheduled one came",
+      "android": {"api": {"shown": "receiving-events"}, "c": {"ntk_notification_add_shown_listener": "interaction-and-shown-events"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Events",
+      "name": "The response that launched the app",
+      "android": null,
+      "ios": {"api": {"launchResponse": "launch-response"}, "c": {"ntk_notification_get_launch_response_async": "installing-the-delegate-and-receiving-events"}},
+      "macos": {"api": {"launchResponse": "launch-response"}, "c": {"ntk_notification_get_launch_response_async": "installing-the-delegate-and-receiving-events"}},
+      "windows": null
+    },
+    {
+      "group": "Events",
+      "name": "How it is shown while the app is in front",
+      "android": null,
+      "ios": {"api": {"foregroundPresentationOptions": "other-notifications-and-the-previous-delegate"}, "c": null},
+      "macos": null,
+      "windows": null
+    }
+  ],
+  "behaviors": [
+    {
+      "group": "Threads and setup",
+      "name": "Threads you may call from",
+      "android": {"text": "Any", "sections": ["androidnotificationmanager"]},
+      "ios": {"text": "Any, except `installDelegate`, `launchResponse` and the listeners", "sections": ["iosnotificationmanager", "installing-the-delegate", "listening-at-launch", "launch-response"]},
+      "macos": {"text": "Any, except `installDelegate`, `events` and `launchResponse`", "sections": ["macnotificationmanager"]},
+      "windows": {"text": "Any; `Create` makes the thread an MTA", "sections": ["nativetoolkitnotification", "c-abi"]}
+    },
+    {
+      "group": "Threads and setup",
+      "name": "Whether a call waits",
+      "android": {"text": "It returns when it is done; scheduling writes a file", "sections": ["androidnotificationmanager"]},
+      "ios": {"text": "Never; the completion comes later", "sections": ["iosnotificationmanager"]},
+      "macos": {"text": "Never; the completion comes later", "sections": ["macnotificationmanager"]},
+      "windows": {"text": "It blocks the thread", "sections": ["nativetoolkitnotification"]}
+    },
+    {
+      "group": "Threads and setup",
+      "name": "Thread your code is called on",
+      "android": {"text": "Main", "sections": ["androidnotificationmanager"]},
+      "ios": {"text": "Main", "sections": ["iosnotificationmanager"]},
+      "macos": {"text": "Main", "sections": ["macnotificationmanager"]},
+      "windows": {"text": "Any; the OS picks it", "sections": ["activation-handler"]}
+    },
+    {
+      "group": "Threads and setup",
+      "name": "Needed at launch",
+      "android": {"text": "Nothing, unless App Startup is off", "sections": ["initialization", "permissions-and-components"]},
+      "ios": {"text": "`installDelegate`, before the launch ends", "sections": ["installing-the-delegate"]},
+      "macos": {"text": "`installDelegate`, by `applicationWillFinishLaunching`", "sections": ["installing-the-delegate"]},
+      "windows": {"text": "`Manager::Create`, once in a process; an unpackaged app loads the runtime first", "sections": ["nativetoolkitnotification", "create-the-manager-unpackaged-app"]}
+    },
+    {
+      "group": "Threads and setup",
+      "name": "What the app needs",
+      "android": {"text": "A channel; `show` creates it", "sections": ["channel-management"]},
+      "ios": null,
+      "macos": {"text": "An app bundle", "sections": ["macnotificationmanager"]},
+      "windows": {"text": "A package for `SetBadge`, `RemoveById` and `GetAll`", "sections": ["nativetoolkitnotification", "badge"]}
+    },
+    {
+      "group": "Permission",
+      "name": "Without the permission",
+      "android": {"text": "Nothing is shown and no error comes; the C ABI returns `PERMISSION_DENIED`", "sections": ["c-abi", "scheduled-notifications"]},
+      "ios": {"text": "Nothing is shown and no error comes; the C ABI completes with `PERMISSION_DENIED`", "sections": ["iosnotificationmanager", "c-abi"]},
+      "macos": {"text": "Nothing is shown and no error comes; the C ABI completes with `PERMISSION_DENIED`", "sections": ["macnotificationmanager", "c-abi"]},
+      "windows": {"text": "`Disabled`", "sections": ["error-codes", "open-notification-settings"]}
+    },
+    {
+      "group": "Permission",
+      "name": "A denial",
+      "android": {"text": "`Denied`; the coroutine returns `false`", "sections": ["request-the-permission-callback", "request-the-permission-coroutine"]},
+      "ios": {"text": "`false` with `presenter`; the 1.x form reports an error text", "sections": ["permission-and-settings-from-the-foreground", "error-cases"]},
+      "macos": {"text": "`false` with `presenter`; the 1.x form fails", "sections": ["permission-request-forms", "request-notification-permission"]},
+      "windows": null
+    },
+    {
+      "group": "Permission",
+      "name": "Asking from the background",
+      "android": {"text": "Fails with `NOT_FOREGROUND`", "sections": ["request-the-permission-callback"]},
+      "ios": {"text": "`.foreground` fails with `notForeground`", "sections": ["permission-and-settings-from-the-foreground"]},
+      "macos": {"text": "The system asks; `.foreground` fails with `notForeground`", "sections": ["request-notification-permission", "permission-request-forms"]},
+      "windows": null
+    },
+    {
+      "group": "Permission",
+      "name": "Exact times",
+      "android": {"text": "Need a permission; without it the time is inexact", "sections": ["scheduled-notifications"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "The same identifier again",
+      "android": {"text": "Replaces it (`id` and `tag`)", "sections": ["update"]},
+      "ios": {"text": "Replaces it", "sections": ["show-notification"]},
+      "macos": {"text": "Replaces it", "sections": ["update-cancel-and-remove", "scheduled-notifications"]},
+      "windows": null
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "While the app is in front",
+      "android": null,
+      "ios": {"text": "Shown with `foregroundPresentationOptions`; not without the delegate", "sections": ["installing-the-delegate", "other-notifications-and-the-previous-delegate"]},
+      "macos": {"text": "Shown, when the delegate is installed", "sections": ["installing-the-delegate"]},
+      "windows": null
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "Limits of the content",
+      "android": null,
+      "ios": {"text": "A reserved userInfo key; property-list values only", "sections": ["userinfo-checks", "iosnotificationmanager"]},
+      "macos": {"text": "Lengths of `id`, `title` and `body`; a reserved userInfo key", "sections": ["show-notification"]},
+      "windows": {"text": "At most five buttons", "sections": ["with-buttons"]}
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "Where the content is given",
+      "android": {"text": "The content, and the options only Android has", "sections": ["show", "notification-styles", "platform-options", "custom-view-styles"]},
+      "ios": {"text": "The content, and a category for the buttons", "sections": ["show-notification", "category-and-actions"]},
+      "macos": {"text": "The content, and a category for the buttons", "sections": ["show-notification", "category-and-actions"]},
+      "windows": {"text": "The content alone", "sections": ["show-notification"]}
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "Foreground services",
+      "android": {"text": "Declared by the library; the calls throw when Android refuses", "sections": ["foreground-service-notifications", "progress-fgs-long-running-background-tasks"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "Settings fixed at first use",
+      "android": {"text": "The importance, sound and vibration of a channel", "sections": ["channel-management"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "Scheduled ones the library can find",
+      "android": {"text": "Those saved with `persistAcrossBoot` only, to ask and to cancel all", "sections": ["check-scheduled-status", "cancel-scheduled-notifications"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "Removing or cancelling all",
+      "android": null,
+      "ios": {"text": "Also what other code of the app added", "sections": ["update-cancel-and-remove"]},
+      "macos": {"text": "Also what other code of the app added", "sections": ["update-cancel-and-remove"]},
+      "windows": null
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "A time that has passed, or is too short",
+      "android": {"text": "Shown at once", "sections": ["scheduled-notifications"]},
+      "ios": {"text": "`invalidTrigger`: above 0 s, and 60 s or more to repeat", "sections": ["time-interval-trigger"]},
+      "macos": {"text": "`invalidTrigger`: 1 s or more (`update`: above 0 s), and 60 s or more to repeat", "sections": ["time-interval-trigger"]},
+      "windows": {"text": "Refused: `HResultFailure`", "sections": ["schedule-notification"]}
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "The device was off at the time",
+      "android": {"text": "Restored after the start, when saved with `persistAcrossBoot`", "sections": ["restore-after-reboot", "scheduled-notifications"]},
+      "ios": null,
+      "macos": null,
+      "windows": {"text": "Dropped, when it stays off for over 5 minutes", "sections": ["schedule-notification"]}
+    },
+    {
+      "group": "Showing and scheduling",
+      "name": "Not used when scheduling",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"text": "`expiration` and `progress`", "sections": ["schedule-notification", "with-expiration"]}
+    },
+    {
+      "group": "Events",
+      "name": "Events with no listener",
+      "android": {"text": "Up to 32 are kept; `shown` keeps none", "sections": ["receiving-events"]},
+      "ios": {"text": "Up to 32 are kept", "sections": ["listening-at-launch", "notification-events", "adding-and-removing-listeners"]},
+      "macos": {"text": "Up to 32 are kept", "sections": ["listening-at-launch", "adding-and-removing-handlers"]},
+      "windows": null
+    },
+    {
+      "group": "Events",
+      "name": "A tap that starts the app",
+      "android": {"text": "Reaches a listener added in the first `onCreate`", "sections": ["receiving-events"]},
+      "ios": {"text": "Only with the delegate installed before the launch ends", "sections": ["installing-the-delegate", "launch-response"]},
+      "macos": {"text": "Arrives; marked as the launch response only when installed in time", "sections": ["installing-the-delegate", "launch-response"]},
+      "windows": {"text": "Arrives once, possibly before `Create` returns", "sections": ["activation-handler"]}
+    },
+    {
+      "group": "Events",
+      "name": "Opening the app from a tap or a button",
+      "android": {"text": "`launchApp`: yes for a tap, no for a button", "sections": ["interaction", "body-tap-event"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Events",
+      "name": "Notifications that are not the library's",
+      "android": null,
+      "ios": {"text": "Go to the delegate set before, if it handles them; otherwise treated as its own", "sections": ["other-notifications-and-the-previous-delegate"]},
+      "macos": {"text": "Go to the delegate set before, if it handles them; otherwise treated as its own", "sections": ["other-notifications-and-the-previous-delegate"]},
+      "windows": null
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "Errors",
+      "android": {"text": "A `Result`; the progress service calls throw", "sections": ["androidnotificationmanager", "notification-errors"]},
+      "ios": {"text": "`NotificationError`", "sections": ["error-cases", "error-values-and-the-swift-api"]},
+      "macos": {"text": "`NotificationDomainError` with a number from 1001", "sections": ["error-cases", "async-forms", "error-values-and-the-swift-api"]},
+      "windows": {"text": "`ErrorCode`, the same numbers as the C ABI", "sections": ["error-codes"]}
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "C ABI contracts",
+      "android": {"text": "Refuses what the Kotlin API corrects; resources are given by name", "sections": ["c-abi", "initialization-the-permission-and-settings", "channels-and-the-content-builder", "styles-taps-and-actions", "scheduling-and-progress", "interaction-and-shown-events"]},
+      "ios": {"text": "`install` on the main thread; each callback comes once on the main thread", "sections": ["c-abi", "installing-the-delegate-and-receiving-events", "the-permission-and-settings", "the-content-builder-showing-and-scheduling", "removing-and-listing", "the-badge-and-categories"]},
+      "macos": {"text": "`install` on the main thread; each callback comes once on the main thread", "sections": ["c-abi", "installing-the-delegate-and-receiving-events", "the-permission-and-settings", "the-content-builder-showing-and-scheduling", "removing-and-listing", "the-badge-and-categories"]},
+      "windows": {"text": "The manager and the content are handles; `release` comes once for every registration", "sections": ["c-abi", "the-runtime-the-manager-and-activations", "building-the-content-showing-and-scheduling", "progress-badge-and-the-os-settings", "listing-and-removing"]}
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "Not verified",
+      "android": null,
+      "ios": {"text": "The first permission request after reinstalling, on a device; Notification Center", "sections": ["not-verified"]},
+      "macos": {"text": "The badge on the Dock icon; a reply from the banner on macOS 26; identifiers with U+0000", "sections": ["not-verified", "c-abi"]},
+      "windows": null
+    }
+  ],
+  "excluded": {
+    "android": {
+      "setup": "setup",
+      "changes-from-1x": "migration",
+      "schedules-saved-by-1x": "migration",
+      "default": "example"
+    },
+    "ios": {
+      "setup": "setup",
+      "changes-from-1x": "migration"
+    },
+    "macos": {
+      "setup": "setup",
+      "changes-from-1x": "migration",
+      "reset-notification-permission-macos-263": "dev-only"
+    },
+    "windows": {
+      "packageappxmanifest-packaged-apps": "setup"
+    }
+  },
+  "other_functions": {
+    "android": [
+      "ntk_notification_channel_free",
+      "ntk_notification_channel_set_description",
+      "ntk_notification_channel_set_enable_lights",
+      "ntk_notification_channel_set_enable_vibration",
+      "ntk_notification_channel_set_group",
+      "ntk_notification_channel_set_light_color",
+      "ntk_notification_channel_set_lockscreen_visibility",
+      "ntk_notification_channel_set_show_badge",
+      "ntk_notification_channel_set_vibration_pattern",
+      "ntk_notification_content_add_data",
+      "ntk_notification_content_create",
+      "ntk_notification_content_free",
+      "ntk_notification_content_set_auto_cancel",
+      "ntk_notification_content_set_category",
+      "ntk_notification_content_set_channel",
+      "ntk_notification_content_set_color",
+      "ntk_notification_content_set_large_icon",
+      "ntk_notification_content_set_local_only",
+      "ntk_notification_content_set_number",
+      "ntk_notification_content_set_ongoing",
+      "ntk_notification_content_set_only_alert_once",
+      "ntk_notification_content_set_priority",
+      "ntk_notification_content_set_show_timestamp",
+      "ntk_notification_content_set_silent",
+      "ntk_notification_content_set_small_icon",
+      "ntk_notification_content_set_sort_key",
+      "ntk_notification_content_set_sub_text",
+      "ntk_notification_content_set_tag",
+      "ntk_notification_content_set_tap",
+      "ntk_notification_content_set_ticker",
+      "ntk_notification_content_set_timestamp",
+      "ntk_notification_content_set_uses_chronometer",
+      "ntk_notification_content_set_visibility",
+      "ntk_notification_interaction_action_id",
+      "ntk_notification_interaction_data_count",
+      "ntk_notification_interaction_data_key_at",
+      "ntk_notification_interaction_data_value_at",
+      "ntk_notification_interaction_free",
+      "ntk_notification_interaction_kind",
+      "ntk_notification_interaction_notification_id",
+      "ntk_notification_interaction_tag",
+      "ntk_notification_listener_remove",
+      "ntk_notification_shown_channel_id",
+      "ntk_notification_shown_free",
+      "ntk_notification_shown_notification_id",
+      "ntk_notification_shown_tag"
+    ],
+    "ios": [
+      "ntk_notification_content_create",
+      "ntk_notification_content_free",
+      "ntk_notification_content_set_badge",
+      "ntk_notification_content_set_body",
+      "ntk_notification_content_set_filter_criteria",
+      "ntk_notification_content_set_relevance_score",
+      "ntk_notification_content_set_subtitle",
+      "ntk_notification_content_set_target_content",
+      "ntk_notification_content_set_user_info_json",
+      "ntk_notification_interaction_action_id",
+      "ntk_notification_interaction_category_id",
+      "ntk_notification_interaction_free",
+      "ntk_notification_interaction_is_launch",
+      "ntk_notification_interaction_kind",
+      "ntk_notification_interaction_notification_id",
+      "ntk_notification_interaction_user_info_json",
+      "ntk_notification_interaction_user_text",
+      "ntk_notification_list_body_at",
+      "ntk_notification_list_category_at",
+      "ntk_notification_list_count",
+      "ntk_notification_list_date_millis_at",
+      "ntk_notification_list_free",
+      "ntk_notification_list_identifier_at",
+      "ntk_notification_list_subtitle_at",
+      "ntk_notification_list_title_at",
+      "ntk_notification_listener_remove",
+      "ntk_notification_settings_request_free",
+      "ntk_notification_settings_request_notification_id"
+    ],
+    "macos": [
+      "ntk_notification_content_add_user_info",
+      "ntk_notification_content_create",
+      "ntk_notification_content_free",
+      "ntk_notification_content_set_badge",
+      "ntk_notification_content_set_body",
+      "ntk_notification_content_set_subtitle",
+      "ntk_notification_interaction_action_id",
+      "ntk_notification_interaction_free",
+      "ntk_notification_interaction_is_launch",
+      "ntk_notification_interaction_notification_id",
+      "ntk_notification_interaction_user_info_json",
+      "ntk_notification_interaction_user_text",
+      "ntk_notification_list_body_at",
+      "ntk_notification_list_count",
+      "ntk_notification_list_date_millis_at",
+      "ntk_notification_list_free",
+      "ntk_notification_list_identifier_at",
+      "ntk_notification_list_title_at",
+      "ntk_notification_listener_remove",
+      "ntk_notification_settings_request_free",
+      "ntk_notification_settings_request_notification_id"
+    ],
+    "windows": [
+      "ntk_notification_activation_key_at",
+      "ntk_notification_activation_raw_arguments",
+      "ntk_notification_activation_value_at",
+      "ntk_notification_activation_value_count",
+      "ntk_notification_content_create",
+      "ntk_notification_content_free",
+      "ntk_notification_content_set_attribution",
+      "ntk_notification_content_set_body",
+      "ntk_notification_content_set_duration",
+      "ntk_notification_content_set_expires_on_reboot",
+      "ntk_notification_content_set_group",
+      "ntk_notification_content_set_tag",
+      "ntk_notification_content_set_timestamp",
+      "ntk_notification_content_set_title",
+      "ntk_notification_list_count",
+      "ntk_notification_list_free",
+      "ntk_notification_list_group_at",
+      "ntk_notification_list_id_at",
+      "ntk_notification_list_tag_at"
+    ]
+  },
+  "reviewed": {
+    "android": {
+      "androidnotificationmanager": "6cd62bca",
+      "initialization": "a227eeb8",
+      "permissions-and-components": "56d4bad3",
+      "channel-management": "4e0c1042",
+      "c-abi": "700b6ebd",
+      "scheduled-notifications": "c03aa21b",
+      "request-the-permission-callback": "9940f2d5",
+      "request-the-permission-coroutine": "cccc6e99",
+      "update": "5d5897df",
+      "show": "748f4e29",
+      "notification-styles": "a2aed9de",
+      "platform-options": "0a9532e1",
+      "custom-view-styles": "a7e5196c",
+      "foreground-service-notifications": "4bfddf1a",
+      "progress-fgs-long-running-background-tasks": "5b9b3e9a",
+      "check-scheduled-status": "60117ace",
+      "cancel-scheduled-notifications": "7cb5902a",
+      "restore-after-reboot": "7ed7aabe",
+      "receiving-events": "adbb8f38",
+      "interaction": "105f5b50",
+      "body-tap-event": "d7b3b490",
+      "notification-errors": "8f2ddf93",
+      "initialization-the-permission-and-settings": "8263ec58",
+      "channels-and-the-content-builder": "eefe7cee",
+      "styles-taps-and-actions": "349c249b",
+      "scheduling-and-progress": "668db16e",
+      "interaction-and-shown-events": "aa5424f8",
+      "getting-the-manager": "f840b7a7",
+      "check-the-permission-state": "a16ae791",
+      "cancel-a-permission-request": "c3d38fb7",
+      "open-a-settings-screen": "8acb787f",
+      "cancel": "824ddd66",
+      "get-active-notifications": "bc1e2610",
+      "bigpicture": "1c64481a",
+      "bigtext": "0b56bce6",
+      "inbox": "f19c461a",
+      "messaging": "44a919b0",
+      "media": "b0caab9a",
+      "decoratedcustomview": "b7c446fa",
+      "decoratedmediacustomview": "f23396ba",
+      "action-buttons": "08ce5785",
+      "progress-notifications": "24c0ddc5",
+      "call-style-fgs-call-notifications": "4ce4bfcd",
+      "group-notifications": "b21d831d",
+      "fullscreenintent-full-screen-display": "8a351313",
+      "deleteintent-dismiss-event": "6051c825"
+    },
+    "ios": {
+      "iosnotificationmanager": "441dfdd0",
+      "installing-the-delegate": "fa234a21",
+      "listening-at-launch": "26c426a2",
+      "launch-response": "9b5b6072",
+      "c-abi": "dfafe543",
+      "permission-and-settings-from-the-foreground": "724c6122",
+      "error-cases": "bccb3589",
+      "show-notification": "4aab9b38",
+      "other-notifications-and-the-previous-delegate": "4f1e3382",
+      "userinfo-checks": "bb9695b3",
+      "category-and-actions": "56537b00",
+      "update-cancel-and-remove": "bac4543e",
+      "time-interval-trigger": "9089b1e1",
+      "notification-events": "5faec81e",
+      "adding-and-removing-listeners": "82759a71",
+      "error-values-and-the-swift-api": "be4ab5c7",
+      "installing-the-delegate-and-receiving-events": "be00cb41",
+      "the-permission-and-settings": "bf215bc0",
+      "the-content-builder-showing-and-scheduling": "f76a4418",
+      "removing-and-listing": "459d202e",
+      "the-badge-and-categories": "ad8c3946",
+      "not-verified": "96b7572f",
+      "request-notification-permission": "c08ab1e0",
+      "check-permission": "fda4dd1e",
+      "get-authorization-status": "ec6b9399",
+      "open-notification-settings": "0f91c49c",
+      "immediate": "d2996652",
+      "query": "a684e775",
+      "badge": "d7b54d74",
+      "immediate-with-attachment": "b14752c9",
+      "register-category": "6641027a",
+      "remove-category": "78700a2d",
+      "scheduled-notifications": "2af6dbbb",
+      "calendar-trigger": "3d07b2f7",
+      "location-trigger": "533050a3",
+      "cancel-scheduled": "0416f3d8"
+    },
+    "macos": {
+      "macnotificationmanager": "2a06a60e",
+      "installing-the-delegate": "9bcca568",
+      "c-abi": "b6ab7d78",
+      "permission-request-forms": "87b43684",
+      "request-notification-permission": "02deb3b7",
+      "update-cancel-and-remove": "a8d9d680",
+      "scheduled-notifications": "f910f830",
+      "show-notification": "978d08d8",
+      "category-and-actions": "cef659ba",
+      "time-interval-trigger": "e5cf31f0",
+      "listening-at-launch": "19f1266b",
+      "adding-and-removing-handlers": "e9fba42d",
+      "launch-response": "40732375",
+      "other-notifications-and-the-previous-delegate": "88b7a6c3",
+      "error-cases": "e1a9b6e3",
+      "async-forms": "705c49ad",
+      "error-values-and-the-swift-api": "032b8259",
+      "installing-the-delegate-and-receiving-events": "15ea5add",
+      "the-permission-and-settings": "041196f5",
+      "the-content-builder-showing-and-scheduling": "160d6ff0",
+      "removing-and-listing": "44b3389b",
+      "the-badge-and-categories": "e904b4f7",
+      "not-verified": "bdea989d",
+      "get-authorization-status": "4c9c8853",
+      "check-permission": "8eed3028",
+      "open-notification-settings": "24ea475c",
+      "immediate": "0384b12a",
+      "query": "be6f8567",
+      "badge": "ade2a920",
+      "register-category": "dca46114",
+      "remove-category": "fde0dcfc",
+      "calendar-trigger": "4fd26aa4",
+      "cancel-scheduled": "f574be45"
+    },
+    "windows": {
+      "nativetoolkitnotification": "7c0838b1",
+      "c-abi": "84f4d96c",
+      "activation-handler": "4ffdcb20",
+      "create-the-manager-unpackaged-app": "06c542b0",
+      "badge": "93777f9f",
+      "error-codes": "67a200be",
+      "open-notification-settings": "d40b70b9",
+      "with-buttons": "4a4854f0",
+      "show-notification": "10fc558a",
+      "schedule-notification": "34743be8",
+      "with-expiration": "499f5bc0",
+      "the-runtime-the-manager-and-activations": "cf7d4880",
+      "building-the-content-showing-and-scheduling": "95f1f73e",
+      "progress-badge-and-the-os-settings": "6a091dcf",
+      "listing-and-removing": "12204c29",
+      "create-the-manager-packaged-app": "e7bc4d8d",
+      "close": "4dca1dcf",
+      "get-notification-setting": "0f2acabb",
+      "basic": "d0f030b3",
+      "remove-by-tag": "ccda82e3",
+      "remove-by-id": "752cb8ac",
+      "remove-all": "60111e43",
+      "get-all-notifications": "d89bc4f5",
+      "with-image": "e37a1c2e",
+      "with-input": "b18a5cff",
+      "with-progress": "a7e986bd",
+      "update-progress": "d97d67c7",
+      "with-audio": "ad33b7f5",
+      "cancel-scheduled": "c1e64f32"
+    }
+  }
+}

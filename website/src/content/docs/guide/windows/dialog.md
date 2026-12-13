@@ -17,7 +17,7 @@ The Windows library offers the same dialogs through two public APIs. Both come f
 
 - Every dialog is modal and blocks the calling thread, so call these functions from the UI thread.
 - A call returns `Dialog::Result<T>`. `has_value()` tells the two cases apart, `value()` is the result and `error()` is a `Dialog::Error`, which carries the documented `code` and the raw `systemCode` the OS reported.
-- The user dismissing a dialog is not a failure of the call, but it is not a value either: it arrives as `Dialog::ErrorCode::Canceled`.
+- The user closing a file or folder dialog without choosing is not a failure of the call, but it is not a value either: it arrives as `Dialog::ErrorCode::Canceled`. In a message box, Cancel is a button like any other and arrives as the value `AlertResult::Cancel`.
 - The headers never include `<windows.h>`. `request.owner` takes a `NativeToolkit::WindowHandle`, which is `HWND`.
 
 <!-- id: showalert-basic-dialog -->

@@ -4,7 +4,7 @@ sidebar:
   label: "다이얼로그 기능"
   order: 11
 translation:
-  intro: "30b88c7d"
+  intro: "b34d0e61"
 ---
 
 iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니다. 구현은 하나이며, 샘플 앱은 Swift API를 사용합니다.
@@ -15,7 +15,7 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `ios-native-toolkit-capi-{{lib.ios}}.xcframework`(`ios-native-toolkit-{{lib.ios}}.xcframework`와 함께 임베드합니다) |
 
 - 라이브러리에는 iOS 18.0 이상이 필요합니다. Swift API를 사용하는 앱은 Xcode 26.3 이상으로 빌드합니다.
-- iOS에는 Android에 없는 파괴적 다이얼로그와 액션 시트가 있습니다. Android의 단일 선택 다이얼로그와 다중 선택 다이얼로그에 해당하는 것은 iOS에 없습니다. iOS의 알림은 바깥을 탭해도 닫히지 않으므로, Android와 같은 "닫힘" 응답은 없습니다.
+- 표시할 수 있는 것은 알림, 확인, 파괴적 다이얼로그, 액션 시트, 텍스트 입력, 로그인 다이얼로그입니다. 알림은 바깥을 탭해도 닫히지 않으므로, 사용자가 닫았다는 응답은 없습니다.
 - 1.x 라이브러리용으로 작성한 코드는 수정해야 합니다. [iOS 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 참고해 주세요. 다이얼로그의 경우 `show...` 메서드의 이름, 인수, 기본값은 그대로이지만 다음이 바뀌었습니다.
   - 콜백은 `@MainActor @Sendable`이며 메인 스레드에서 호출됩니다.
   - 실패는 `completion`으로만 보고됩니다. `showLoginDialog`가 `isSuccess == false`로 `onLogin`을 호출하는 일은 더 이상 없습니다. UIKit이 표시를 거부하면 `completion(false, "Failed to present the dialog")`가 한 번 호출됩니다.
@@ -442,7 +442,14 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowThenCancel.webp" alt="Example_IosDialogManager_ShowThenCancel" width="400" />
 </p>
 
-<!-- id: c-abi src: 7102c7f0 -->
+<!-- id: not-verified src: 96e0a92d -->
+## 확인하지 않은 것
+
+다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
+
+- 실제 기기에서의 로그인 다이얼로그와, 그때 iOS가 비밀번호 저장이나 입력을 제안하는지 여부. 실제 기기에서는 저장된 비밀번호를 바꿀 우려가 있어 시뮬레이터에서만 확인했습니다.
+
+<!-- id: c-abi src: 0f4cb201 -->
 ## C ABI
 
 - 같은 다이얼로그를 C에서, 그리고 C 함수를 호출할 수 있는 언어(C#, Dart, Rust 등)에서 사용하기 위한 API입니다. Swift 앱은 대신 `IosDialogManager`를 호출해 주세요.
@@ -457,7 +464,7 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
 - 요청 ID는 `uint64_t`이며 재사용되지 않습니다. `ntk_dialog_cancel`은 어느 스레드에서든 ID를 받으며, 기다리지 않고 `NTK_DIALOG_ERROR_NONE`을 반환합니다. 알 수 없는 ID나 이미 완료된 요청은 무시합니다. 다른 화면에 가려진 다이얼로그는 그 화면이 사라질 때까지 남지만(그 뒤에는 버튼을 눌러도 아무 일도 일어나지 않습니다), 요청은 `NTK_DIALOG_ERROR_CANCELED`로 완료됩니다.
 - 다이얼로그가 표시된 동안 앱이 윈도나 루트 뷰 컨트롤러를 교체하거나, 시스템이 씬의 연결을 끊었는데 다이얼로그가 해제되지 않으면 콜백과 `release`가 오지 않을 수 있습니다. 이때는 `ntk_dialog_cancel`로 요청을 끝냅니다.
 - 콜백에서 메인 스레드를 오래 블로킹하거나, 예외(C++, Objective-C, Rust의 panic, C#의 예외)를 밖으로 내보내지 마세요.
-- Android와 같은 "닫힘" 응답은 없습니다. 액션 시트 바깥 탭(iPad와 iOS 26의 iPhone)은 취소 버튼, 즉 `NTK_DIALOG_BUTTON_NEGATIVE`입니다. 다른 코드가 닫은 다이얼로그는 `NTK_DIALOG_ERROR_CANCELED_BY_SYSTEM`으로 완료됩니다.
+- 사용자가 닫았다는 응답은 없습니다. 액션 시트 바깥 탭(iPad와 iOS 26의 iPhone)은 취소 버튼, 즉 `NTK_DIALOG_BUTTON_NEGATIVE`입니다. 다른 코드가 닫은 다이얼로그는 `NTK_DIALOG_ERROR_CANCELED_BY_SYSTEM`으로 완료됩니다.
 
 <!-- id: alert-confirmation-and-destructive-dialogs src: 7d3d0def -->
 ### 알림, 확인, 파괴적 다이얼로그
@@ -582,7 +589,7 @@ sheet.cancel_text = "Cancel";                     /* NULL이면 "Cancel" */
 ntk_dialog_error error = ntk_dialog_show_action_sheet_async(&sheet, &on_action_sheet, NULL, NULL, NULL);
 ```
 
-<!-- id: text-input-and-login-dialogs src: ae074914 -->
+<!-- id: text-input-and-login-dialogs src: 6df3c774 -->
 ### 입력 다이얼로그와 로그인 다이얼로그
 
 텍스트, 사용자 이름, 비밀번호는 `NTK_DIALOG_BUTTON_POSITIVE`일 때만 읽을 수 있습니다. 취소 버튼에서는 읽는 함수가 `NULL`을 반환합니다. 이 값들은 결과 내부를 가리키며, 결과를 해제할 때까지 유효합니다.
@@ -657,7 +664,7 @@ error = ntk_dialog_show_login_async(&login, &on_login, NULL, NULL, NULL);
 | `NTK_DIALOG_ERROR_NOT_FOREGROUND` | 완료 | 포그라운드에 윈도 씬이 없었습니다(`DialogError.notForeground`) |
 | `NTK_DIALOG_ERROR_SHOW_FAILED` | 완료 | 한 번 기다린 뒤에도 뷰 컨트롤러가 전환 중이었거나, UIKit이 표시를 거부했거나, 같은 윈도의 공유 시트가 10초 안에 표시를 마치지 않았습니다(`DialogError.presentationFailed`) |
 
-`NTK_DIALOG_ERROR_NOT_INITIALIZED`와 `NTK_DIALOG_ERROR_OUT_OF_MEMORY`는 모든 플랫폼용으로 선언되어 있지만, iOS에서는 반환되지 않습니다.
+`NTK_DIALOG_ERROR_NOT_INITIALIZED`와 `NTK_DIALOG_ERROR_OUT_OF_MEMORY`는 선언되어 있지만, iOS에서는 반환되지 않습니다.
 
 | Swift API | C ABI |
 |---|---|

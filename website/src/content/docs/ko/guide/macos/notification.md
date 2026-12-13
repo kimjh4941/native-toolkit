@@ -643,7 +643,15 @@ Task {
 
 `FailureDetail`은 시스템이 보고한 `NSError`의 도메인과 코드를 가집니다. 이후 버전에서 케이스가 추가될 수 있습니다. 라이브러리는 library evolution으로 빌드되어 있으므로, 라이브러리의 열거형에 대한 `switch`는 모든 케이스를 나열하더라도 `@unknown default` 분기가 필요합니다.
 
-<!-- id: c-abi src: 4d284cfe -->
+<!-- id: not-verified src: bdea989d -->
+## 확인하지 않은 것
+
+다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
+
+- `setBadgeCount` 이후 Dock 아이콘에 표시되는 배지. 호출과 결과는 확인했습니다. 아이콘은 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
+- macOS 26에서 배너에 입력한 답장. 테스트가 배너를 조작할 수 없었습니다. macOS 15에서는 확인했습니다.
+
+<!-- id: c-abi src: b6ab7d78 -->
 ## C ABI
 
 - C에서, 그리고 C 라이브러리를 호출할 수 있는 언어(C#, Rust, Dart, Go 등)에서 같은 알림을 사용하기 위한 API입니다. 함수는 `mac-native-toolkit-capi-{{lib.macos}}.xcframework`의 `MacLibraryCApi.framework`에 있으며, Swift API를 호출합니다. 같은 버전의 `mac-native-toolkit-capi-{{lib.macos}}.xcframework`와 `mac-native-toolkit-{{lib.macos}}.xcframework`를 모두 앱 타깃에 추가해 주십시오(Embed & Sign). 헤더는 `<NativeToolkitC/Common.h>`와 `<NativeToolkitC/Notification.h>`입니다(프레임워크에서는 `<MacLibraryCApi/NativeToolkitC/Notification.h>`. `dist/{{release}}/mac/include/NativeToolkitC/`에도 있습니다). 요건과 XCFramework를 추가하는 절차는 매뉴얼 상단의 [지원 플랫폼: macOS](index.md#supported-platform-macos-arm64-x86-64)에, 모든 기능에 공통되는 규칙은 마찬가지로 매뉴얼 상단의 [C ABI](index.md#c-abi)에 있습니다.
@@ -652,7 +660,7 @@ Task {
 - **`release`.** 완료 콜백을 받는 함수가 `NTK_NOTIFICATION_ERROR_NONE`을 반환하면 받아들여졌다는 뜻입니다. 그러면 콜백은 프로세스가 살아 있는 동안 정확히 한 번 오고, 그 뒤에 `release`(`NULL`이 아니면)가 옵니다. 리스너(`ntk_notification_add_interaction_listener`, `ntk_notification_add_settings_request_listener`)는 제거될 때까지 0개 이상의 이벤트를 받으며, 그 `release`는 제거 뒤에 옵니다. 그 밖의 값은 거부를 뜻합니다. 콜백은 호출되지 않으며, `release`는 함수가 반환되기 전에 호출한 스레드에서 이미 호출되었습니다. `NULL` 콜백은 거부됩니다. 다른 스레드에서 리스너를 제거한 뒤에도 그 `release`까지는 이벤트가 올 수 있으므로, `user_data`는 `release`에서 해제해 주십시오.
 - **앱 번들 없음.** 알림 센터에 닿을 수 있는 모든 함수(읽기 함수, `_free` 함수, 내용 세터, `ntk_notification_listener_remove`를 제외한 전부)는 앱 번들이 없는 프로세스에서 다른 어떤 확인보다 먼저 `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED`를 반환합니다. `ntk_notification_install`은 그보다 먼저 스레드를 확인합니다.
 - **내용 빌더**(`ntk_notification_content`)는 세터가 받은 것을 복사하며, 스레드 안전하지 않습니다. 작업은 내용을 복사하므로 호출이 반환된 뒤에 내용을 해제하거나 바꿔도 됩니다. `_free(NULL)`은 아무것도 하지 않습니다.
-- **macOS의 제한.** `ntk_notification_content_create`는 빈 id나 제목을 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`로 거부합니다. `A-Z`, `a-z`, `0-9`, `-`, `_`로 이루어진 1~128자가 아닌 id, 128자를 넘는 제목, 1024자를 넘는 본문은 빌더가 받아들이지만, `show`와 `schedule`을 `INVALID_PARAMETER`로 완료시킵니다(권한이 없으면 `PERMISSION_DENIED`가 먼저 옵니다). `ntk_notification_update_async`는 내용의 id를 사용하지 않습니다. 인수 `identifier`가 알림의 식별자이며(`NULL`이나 `""`는 호출에서 `INVALID_PARAMETER`), 위 규칙을 벗어난 `identifier`나 제한을 넘는 제목 또는 본문은 이를 `INVALID_PARAMETER`로 완료시킵니다. 카테고리 id는 1~64자입니다. iOS에는 빈 id 외에 이런 제한이 없습니다.
+- **macOS의 제한.** `ntk_notification_content_create`는 빈 id나 제목을 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`로 거부합니다. `A-Z`, `a-z`, `0-9`, `-`, `_`로 이루어진 1~128자가 아닌 id, 128자를 넘는 제목, 1024자를 넘는 본문은 빌더가 받아들이지만, `show`와 `schedule`을 `INVALID_PARAMETER`로 완료시킵니다(권한이 없으면 `PERMISSION_DENIED`가 먼저 옵니다). `ntk_notification_update_async`는 내용의 id를 사용하지 않습니다. 인수 `identifier`가 알림의 식별자이며(`NULL`이나 `""`는 호출에서 `INVALID_PARAMETER`), 위 규칙을 벗어난 `identifier`나 제한을 넘는 제목 또는 본문은 이를 `INVALID_PARAMETER`로 완료시킵니다. 카테고리 id는 1~64자입니다.
 - **구조체.** 0으로 채우고 `struct_size`에 구조체의 `sizeof`를 설정한 것이 기본값이며, `reserved` 필드는 0이어야 합니다. 0으로 채운 `ntk_notification_trigger`는 0초의 `TIME_INTERVAL` 트리거이며 거부되므로, `kind`와 사용하는 종류의 필드를 설정해 주십시오. `NULL` 트리거는 `IMMEDIATE`입니다. 범위를 벗어난 값, 알 수 없는 비트, 필요한 곳의 빈 식별자, 잘못된 `struct_size`는 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`를 반환합니다. 이 버전이 아는 구조체 너머의 0이 아닌 바이트는 `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED`를 반환합니다. `ntk_notification_trigger`와 `ntk_notification_action`의 플래그는 `uint8_t`입니다.
 - **문자열**은 NUL로 끝나는 UTF-8이며 엄격하게 확인됩니다. 잘못된 UTF-8은 `INVALID_PARAMETER`입니다. 반환되는 텍스트는 핸들이 해제될 때까지 유효합니다. `out_size`는 `NULL`이어도 됩니다.
 - **U+0000을 포함한 식별자.** 식별자에 U+0000을 포함한 알림은 라이브러리 밖의 코드만 만들 수 있으며, 테스트되지 않았고 지원하지 않습니다. C ABI가 그 알림에 대해 넘겨주는 식별자로는 그 알림을 삭제하거나 대체하지 못할 수 있습니다.
@@ -992,10 +1000,10 @@ error = ntk_notification_register_category_async(&category, &on_done, NULL, &rel
 error = ntk_notification_remove_category_async("mac-sample-category", &on_done, NULL, &release_user_data);
 ```
 
-<!-- id: error-values-and-the-swift-api src: 80d1047c -->
+<!-- id: error-values-and-the-swift-api src: 032b8259 -->
 ### 오류 값과 Swift API
 
-`ntk_notification_error`입니다. 값 0~5는 macOS C ABI의 모든 기능에서 같은 의미입니다. 0~20의 모든 값은 모든 OS에서 선언되어 있으며, macOS의 알림 함수는 5~9, 11, 12, 14, 17을 반환하지 않습니다.
+`ntk_notification_error`입니다. 값 0~5는 macOS C ABI의 모든 기능에서 같은 의미입니다. 헤더에는 0~20의 모든 값이 선언되어 있지만, macOS의 알림 함수는 5~9, 11, 12, 14, 17을 반환하지 않습니다.
 
 | 값 | 이름 | 조건 |
 |---|---|---|

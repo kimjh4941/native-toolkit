@@ -504,12 +504,21 @@ for number in 1...2 {
     <img src="/images/ios/share/Example_IosShareManager_ShareTwiceInOneTurn.webp" alt="Example_IosShareManager_ShareTwiceInOneTurn" width="400" />
 </p>
 
-<!-- id: c-abi src: 096db354 -->
+<!-- id: not-verified src: 3eaea181 -->
+## 確かめていないこと
+
+次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
+
+- このライブラリのダイアログを、`show...` メソッドか `presenter: .firstActiveScene` で、共有と同じ回に、または共有シートが現れる途中に出すこと。`presenter: .foreground` は確かめてあり、ダイアログは待ってからシートの上に出ます。そちらを使うか、片方が終わってからもう片方を始めてください。
+- 実機での「ファイル」への保存。実機にファイルが残るため、シミュレーターだけで確かめました。
+- 画像の共有や、テキストと URL を合わせた共有で、受け取る側のアプリに届く中身。確かめたのはシートと結果で、届いた中身は見ていません。
+
+<!-- id: c-abi src: 53b656f1 -->
 ## C ABI
 
 - C から、そしてフレームワークの C の関数を呼べる言語から、同じ共有を使うための API です。Swift のコードは代わりに `IosShareManager` を呼び出します。
 - `ios-native-toolkit-capi-{{lib.ios}}.xcframework`（フレームワーク `IosLibraryCApi`）には、C ABI とそのヘッダー `NativeToolkitC/*.h` が含まれます。C ABI は Swift の API を呼び出すため、アプリには同じリリースの両方の xcframework を組み込みます。必要な条件と追加の手順はマニュアルトップの [対応プラットフォーム: iOS](index.md#supported-platform-ios-device-arm64-simulator-arm64-x86-64) に、すべての機能に共通する規則は [C ABI](index.md#c-abi) にあります。
-- Android の `Share.h` にはコンテンツの種類ごとに関数があります。iOS には、Swift の API と同じく、種類の混在したアイテムの配列を受け取り、結果をハンドルとして返す関数 `ntk_share_content_async` が 1 つあります。
+- どの種類のコンテンツも、1 つの関数 `ntk_share_content_async` で共有します。Swift の API と同じく、種類の混在したアイテムの配列を受け取り、結果をハンドルとして返します。
 - どの関数もどのスレッドからでも呼び出せ、メインスレッドを待つことはありません。コールバックと、受け付けられた呼び出しの `release` はメインキューで実行され、メインスレッドで呼び出した場合に関数の中で実行されることはありません。それ以外のスレッドから呼び出した場合は、関数が戻る前にコールバックが届くことがあります。コールバックと要求の対応は `user_data` で取ってください。コールバックの中でブロックせず、コールバックの外に例外を出さないでください。
 - `ntk_share_content_async` の `NTK_SHARE_ERROR_NONE` は、要求が受け付けられたことを表します。その後、コールバックが 1 回呼ばれ、続いて `release` が呼ばれます。それ以外の値は拒否を表します。コールバックは呼ばれず、`release` は呼び出し元のスレッドですでに実行されているため、`user_data` を自分で解放しないでください。`NULL` のコールバックは拒否されます。`release` は `NULL` でも構いません。
 - ライブラリは要求（文字列、アイテム、除外するタイプ）を、呼び出しが戻る前にコピーします。文字列は NUL 終端の UTF-8 で、不正な UTF-8 は `NTK_SHARE_ERROR_INVALID_PARAMETER` で拒否されます。
@@ -525,7 +534,7 @@ for number in 1...2 {
 1. `ios-native-toolkit-{{lib.ios}}.xcframework` と `ios-native-toolkit-capi-{{lib.ios}}.xcframework` をアプリのターゲットに追加し、両方を "Embed & Sign" に設定します。
 2. フレームワークからヘッダーを `#include <IosLibraryCApi/NativeToolkitC/Share.h>` でインクルードするか、`dist/{{release}}/ios/include` を Header Search Paths に追加して `#include <NativeToolkitC/Share.h>` と書きます。`Share.h` は `Common.h` を自分でインクルードします。
 
-<!-- id: sharing-content src: 09eb3dfa -->
+<!-- id: sharing-content src: ded2a2b2 -->
 ### コンテンツの共有
 
 ```c
@@ -624,7 +633,7 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 }
 ```
 
-- アイテムの `value` は、テキスト、URL、またはフルパスです。空文字列は呼び出しの時点では拒否されません。空または空白だけのテキストは、Swift の API と同じくそのまま共有されます（空のテキストが `NTK_SHARE_ERROR_EMPTY_CONTENT` になる Android とは異なります）。URL やパスはライブラリが検証し、空のものも含めて、Swift の API と同じく `NTK_SHARE_ERROR_INVALID_URI`、`NTK_SHARE_ERROR_FILE_NOT_FOUND`、`NTK_SHARE_ERROR_IMAGE_LOAD_FAILED` をコールバックで通知します。
+- アイテムの `value` は、テキスト、URL、またはフルパスです。空文字列は呼び出しの時点では拒否されません。空または空白だけのテキストは、Swift の API と同じくそのまま共有されます。URL やパスはライブラリが検証し、空のものも含めて、Swift の API と同じく `NTK_SHARE_ERROR_INVALID_URI`、`NTK_SHARE_ERROR_FILE_NOT_FOUND`、`NTK_SHARE_ERROR_IMAGE_LOAD_FAILED` をコールバックで通知します。
 - `item_count` が 0 の場合は `NTK_SHARE_ERROR_EMPTY_CONTENT` を返します。範囲外のアイテムの `kind`、`NULL` の `value`、0 以外の個数を伴う `NULL` の配列、`NULL` の除外タイプは `NTK_SHARE_ERROR_INVALID_PARAMETER` を返します。
 
 <!-- id: one-share-sheet-at-a-time src: a2ec21e6 -->
@@ -637,10 +646,10 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 - ホスト自身が表示したビューコントローラ（たとえばホスト独自の `UIActivityViewController`）がまだ表示中で、その `present` 呼び出しの完了ハンドラーが実行される前には、`ntk_share_content_async` を呼び出さないでください。UIKit がライブラリのシートの表示を拒否したうえでそれを保持することがあり、その場合、コールバックと `release` が呼ばれないことがあります。ホストの `present` の完了ハンドラーのあとで呼び出してください。
 - 共有シートが表示し終わるまでに 10 秒より長くかかった場合、待っている呼び出しには `NTK_SHARE_ERROR_SHOW_FAILED` が届き、そのウィンドウでのそれ以降の共有にも、そのシートが表示し終わるか解放されるまで `NTK_SHARE_ERROR_SHOW_FAILED` が届きます。
 
-<!-- id: error-values src: 553574d0 -->
+<!-- id: error-values src: 091f3f22 -->
 ### エラー値
 
-`ntk_share_error` です。0 から 5 は、C ABI のどの機能でも同じ意味です。欠けている番号（8、10 から 16）は、iOS が使用しない Android の `Share.h` の値です。
+`ntk_share_error` です。0 から 5 は、iOS の C ABI のどの機能でも同じ意味です。欠けている番号（8、10 から 16）は、iOS では宣言されていません。
 
 | コード | 名前 | 発生する場合 | 返し方 |
 |---|---|---|---|

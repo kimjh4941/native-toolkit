@@ -1037,7 +1037,7 @@ manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorC
 - クリップボードはフォアグラウンドのシーンを必要とせず、関数もそれを確認しません。ほかのアプリが書き込んだ内容を読み取ると、Swift API と同じくペーストの確認ダイアログが表示されることがあります（[プライバシー: 確認ダイアログと通知](#privacy-prompts-and-notifications)を参照）。
 - C ABI にないもの: ペーストコントロール、`cancelAllLoads`（リクエストごとに ID でキャンセルします）、独自のタイムアウトと上限です。`.changedDetectedOnForeground` のイベントにも対応する C の値はありませんが、失うものはありません。2.0.0 の Swift API はこれを配信しないためです（Swift のコードが `checkForegroundChange` を使うのと同じく、`ntk_clipboard_check_foreground_change_async` を使います）。
 
-<!-- id: building src: 835fbfdc -->
+<!-- id: building src: 88636f00 -->
 ### ビルド
 
 両方の xcframework をアプリのターゲットに追加し、両方を "Embed & Sign" に設定します。`IosLibraryCApi.framework` は `IosLibrary.framework` に依存しており、この 2 つは同じバージョンの 1 組です。アプリ自身に Swift のコードは必要ありません。C だけのアプリは Xcode 26 のどのバージョンでもビルドできます。最小デプロイメントターゲットは iOS 18.0 です。関数は、App Extension からではなく、アプリのプロセス（UIKit アプリ）から呼びます。
@@ -1056,7 +1056,7 @@ uint32_t system_code = ntk_last_system_code();
 (void)system_code;
 ```
 
-`Common.h` は、Windows の C ABI が返すリストのハンドル `ntk_string_list` も宣言しています（`Common.h` はどの OS でも同じです）。2.0.0 の iOS にこれを返す関数はありません。OS 間で共有するコードは、同じ方法でこれを読み取ります。
+`Common.h` は、Windows の C ABI が返すリストのハンドル `ntk_string_list` も宣言しています。2.0.0 の iOS にこれを返す関数はありません。OS 間で共有するコードは、同じ方法でこれを読み取ります。
 
 ```c
 /* 文字列のリストを読み取って解放します（2.0.0 の iOS の関数はこれを返しません）。 */

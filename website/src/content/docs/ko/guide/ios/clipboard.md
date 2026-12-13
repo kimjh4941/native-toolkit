@@ -1037,7 +1037,7 @@ manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorC
 - 클립보드는 포그라운드 씬을 필요로 하지 않으며, 함수도 이를 확인하지 않습니다. 다른 앱이 기록한 내용을 읽으면 Swift API와 마찬가지로 붙여넣기 권한 요청이 표시될 수 있습니다([개인정보: 권한 요청과 접근 알림](#privacy-prompts-and-notifications) 참고).
 - C ABI에 없는 것: 붙여넣기 컨트롤, `cancelAllLoads`(요청마다 ID로 취소합니다), 사용자 지정 타임아웃과 상한입니다. `.changedDetectedOnForeground` 이벤트에도 대응하는 C 값이 없지만 잃는 것은 없습니다. 2.0.0의 Swift API는 이 이벤트를 전달하지 않기 때문입니다(Swift 코드가 `checkForegroundChange`를 사용하듯이 `ntk_clipboard_check_foreground_change_async`를 사용합니다).
 
-<!-- id: building src: 835fbfdc -->
+<!-- id: building src: 88636f00 -->
 ### 빌드
 
 두 xcframework를 모두 앱 타깃에 추가하고 둘 다 "Embed & Sign"으로 설정합니다. `IosLibraryCApi.framework`는 `IosLibrary.framework`에 의존하며, 둘은 같은 버전의 한 쌍입니다. 앱 자체에는 Swift 코드가 필요하지 않습니다. C로만 작성한 앱은 어떤 Xcode 26으로도 빌드할 수 있으며, 최소 배포 타깃은 iOS 18.0입니다. 함수는 앱 확장이 아니라 앱의 프로세스(UIKit 앱)에서 호출합니다.
@@ -1056,7 +1056,7 @@ uint32_t system_code = ntk_last_system_code();
 (void)system_code;
 ```
 
-`Common.h`는 Windows C ABI가 반환하는 리스트 핸들 `ntk_string_list`도 선언합니다(`Common.h`는 모든 OS에서 같습니다). 2.0.0의 iOS 함수 중 이를 반환하는 것은 없습니다. 여러 OS에서 공유하는 코드는 같은 방법으로 이를 읽습니다.
+`Common.h`는 Windows C ABI가 반환하는 리스트 핸들 `ntk_string_list`도 선언합니다. 2.0.0의 iOS 함수 중 이를 반환하는 것은 없습니다. 여러 OS에서 공유하는 코드는 같은 방법으로 이를 읽습니다.
 
 ```c
 /* 문자열 리스트를 읽고 해제합니다(2.0.0의 iOS 함수는 이를 반환하지 않습니다). */

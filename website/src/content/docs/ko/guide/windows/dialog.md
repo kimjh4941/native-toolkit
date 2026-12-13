@@ -14,12 +14,12 @@ Windows 라이브러리는 같은 다이얼로그를 두 가지 공개 API로 �
 | C++ API | `NativeToolkit::Dialog` | `<NativeToolkit/Dialog.h>` | `NativeToolkit` |
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `NativeToolkit.CApi` |
 
-<!-- id: nativetoolkitdialog src: b18bb29b -->
+<!-- id: nativetoolkitdialog src: 449cab46 -->
 ## NativeToolkit::Dialog
 
 - 모든 다이얼로그는 모달이며 호출한 스레드를 블로킹합니다. UI 스레드에서 호출해 주세요.
 - 반환값은 `Dialog::Result<T>`입니다. `has_value()`로 성공과 실패를 구분하고, 성공이면 `value()`, 실패면 `error()`(`Dialog::Error`)를 참조합니다. `Dialog::Error`는 정의된 구분인 `code`와 OS가 보고한 원래 값인 `systemCode`를 가집니다.
-- 사용자가 다이얼로그를 닫은 경우는 호출의 실패도 값도 아니므로 `Dialog::ErrorCode::Canceled`로 돌아옵니다.
+- 사용자가 파일이나 폴더 다이얼로그를 선택하지 않고 닫은 경우는 호출의 실패도 값도 아니므로 `Dialog::ErrorCode::Canceled`로 돌아옵니다. 메시지 상자의 취소는 다른 것과 같은 버튼이며, 값 `AlertResult::Cancel`로 돌아옵니다.
 - 공개 헤더는 `<windows.h>`를 include하지 않습니다. `request.owner`는 `NativeToolkit::WindowHandle`(`HWND`와 같은 타입)을 받습니다.
 
 <!-- id: showalert-basic-dialog src: 690adf7d -->

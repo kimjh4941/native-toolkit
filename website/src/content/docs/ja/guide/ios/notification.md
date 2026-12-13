@@ -188,10 +188,12 @@ IosNotificationManager.shared.openNotificationSettings()
 
 設定アプリにあるアプリの通知設定ページを開きます。開いたかどうかは報告しません。報告が必要な場合は `openNotificationSettings(presenter:completion:)` を使います。
 
-<!-- id: show-notification src: ad3d8473 -->
+<!-- id: show-notification src: 4aab9b38 -->
 ## 通知の表示
 
 `NotificationContent` を作成して `show(content:trigger:completion:)` を呼び出します。トリガーがなければ、通知はすぐに配信されます。リクエストの識別子は `content.id` で、同じ識別子の新しいリクエストは古いものを置き換えます。
+
+文字、バッジ、添付のほかに、`sound`、`threadIdentifier`（同じ値の通知がまとめられます）、`interruptionLevel`（利用者をどのくらい割り込ませるか）、`relevanceScore`、`filterCriteria`、`targetContentIdentifier` を指定できます。値はそのままシステムに渡ります。
 
 <!-- id: immediate src: d2996652 -->
 ### 即時表示
@@ -650,6 +652,14 @@ IosNotificationManager.shared.openNotificationSettings(presenter: .foreground) {
 
 `FailureDetail` は、システムが報告した `NSError` のドメインとコードを持ちます。ライブラリはライブラリエボリューションを有効にしてビルドされており、ケースが追加されることがあります。`NotificationError` を `switch` で分岐するときは `@unknown default` を書いてください。
 
+<!-- id: not-verified src: 96b7572f -->
+## 確かめていないこと
+
+次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
+
+- 実機で、アプリを削除して入れ直した直後の最初の権限の要求。アプリを削除することになるため、シミュレーターだけで確かめました。
+- 広げた通知に出る添付の画像、通知センターからのアプリの起動、通知センターで消した通知のイベント。人が見て操作する確認が要り、まだ行っていません。
+
 <!-- id: c-abi src: dfafe543 -->
 ## C ABI
 
@@ -1034,7 +1044,7 @@ error = ntk_notification_remove_category_async("sample-category", &on_done, NULL
 
 `NTK_NOTIFICATION_CATEGORY_ALLOW_ANNOUNCEMENT` は受け付けられますが、Swift の API の `allowAnnouncement` と同じく効果はありません。
 
-<!-- id: error-values-and-the-swift-api src: d6076026 -->
+<!-- id: error-values-and-the-swift-api src: be4ab5c7 -->
 ### エラー値と Swift の API
 
 `ntk_notification_error` です。値 0〜5 は、iOS の C ABI のすべての機能で同じ意味です。表にない番号は、iOS では宣言されていません。
@@ -1046,7 +1056,7 @@ error = ntk_notification_remove_category_async("sample-category", &on_done, NULL
 | 2 | `NTK_NOTIFICATION_ERROR_NOT_INITIALIZED` | `ntk_notification_install`（または `installDelegate()`）の前のリスナーか起動時の応答 |
 | 3 | `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED` | このバージョンが知らない部分に、構造体が 0 以外の値を持っている |
 | 4 | `NTK_NOTIFICATION_ERROR_UNKNOWN` | その他の失敗（詳細はログにあります） |
-| 5 | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` | すべての OS で宣言されている。iOS では返されない |
+| 5 | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` | 宣言されているが、iOS では返されない |
 | 8 | `NTK_NOTIFICATION_ERROR_NOT_FOREGROUND` | アプリがフォアグラウンドにない間の、権限のリクエスト（未決定の間）か設定ページ |
 | 10 | `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` | 権限がない状態での `show`、`update`、`schedule` |
 | 15 | `NTK_NOTIFICATION_ERROR_SETTINGS_NOT_OPENED` | システムが設定ページを開かなかった |

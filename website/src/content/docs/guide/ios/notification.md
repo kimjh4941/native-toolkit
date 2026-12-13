@@ -191,6 +191,8 @@ This opens the app's notification settings page in the Settings app and does not
 
 Create a `NotificationContent` and call `show(content:trigger:completion:)`. Without a trigger the notification is delivered now. The request's identifier is `content.id`, and a new request with the same identifier replaces the old one.
 
+Besides the text, the badge and the attachments, the content takes `sound`, `threadIdentifier` (the notifications that share it are grouped), `interruptionLevel` (how much the notification interrupts the user), `relevanceScore`, `filterCriteria` and `targetContentIdentifier`. They go to the system as they are.
+
 <!-- id: immediate -->
 ### Immediate
 
@@ -648,6 +650,14 @@ IosNotificationManager.shared.openNotificationSettings(presenter: .foreground) {
 
 `FailureDetail` carries the `NSError` domain and code that the system reported. The library is built for library evolution and cases can be added: write `@unknown default` in a `switch` over `NotificationError`.
 
+<!-- id: not-verified -->
+## Not verified
+
+These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
+
+- The first permission request right after the app was deleted and installed again, on a device. It was checked on simulators only, because it deletes the app.
+- The picture of an attachment in the expanded notification, opening the app from Notification Center, and the event of a notification cleared there. They need a person to look and operate, and that has not been done.
+
 <!-- id: c-abi -->
 ## C ABI
 
@@ -1044,7 +1054,7 @@ error = ntk_notification_remove_category_async("sample-category", &on_done, NULL
 | 2 | `NTK_NOTIFICATION_ERROR_NOT_INITIALIZED` | A listener or the launch response before `ntk_notification_install` (or `installDelegate()`) |
 | 3 | `NTK_NOTIFICATION_ERROR_NOT_SUPPORTED` | A struct carries nonzero values in a part this version does not know |
 | 4 | `NTK_NOTIFICATION_ERROR_UNKNOWN` | Any other failure (the detail is in the log) |
-| 5 | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` | Declared for every OS; not returned on iOS |
+| 5 | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` | Declared, but not returned on iOS |
 | 8 | `NTK_NOTIFICATION_ERROR_NOT_FOREGROUND` | The permission request (while not determined) or the settings page while the app was not in the foreground |
 | 10 | `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` | `show`, `update` or `schedule` without the permission |
 | 15 | `NTK_NOTIFICATION_ERROR_SETTINGS_NOT_OPENED` | The system did not open the settings page |

@@ -502,12 +502,21 @@ for number in 1...2 {
     <img src="/images/ios/share/Example_IosShareManager_ShareTwiceInOneTurn.webp" alt="Example_IosShareManager_ShareTwiceInOneTurn" width="400" />
 </p>
 
+<!-- id: not-verified -->
+## Not verified
+
+These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
+
+- A dialog of this library requested with a `show...` method or with `presenter: .firstActiveScene`, in the same turn as a share or while the share sheet is still appearing. With `presenter: .foreground` it was checked: the dialog waits and opens over the sheet. Use that, or start one after the other has ended.
+- Saving to Files on a device. It was checked on simulators only, because it leaves files on the device.
+- What the receiving app gets from a share of images, or of a text and a URL together. The sheet and the result were checked, not the content that arrived.
+
 <!-- id: c-abi -->
 ## C ABI
 
 - The same sharing for C, and for any language that can call a C function in a framework. Swift code calls `IosShareManager` instead.
 - `ios-native-toolkit-capi-{{lib.ios}}.xcframework` (framework `IosLibraryCApi`) carries the C ABI and its headers `NativeToolkitC/*.h`. It calls the Swift API, so the app embeds both xcframeworks of the same release. The requirements and the steps to add them are in [Supported platform: iOS](index.md#supported-platform-ios-device-arm64-simulator-arm64-x86-64), and the rules common to every feature in [C ABI](index.md#c-abi), on the manual top.
-- Android's `Share.h` has a function per kind of content. iOS has one function, `ntk_share_content_async`, that takes an array of mixed items, as the Swift API does, and returns the result as a handle.
+- One function, `ntk_share_content_async`, shares every kind of content: it takes an array of mixed items, as the Swift API does, and returns the result as a handle.
 - Every function can be called from any thread and never waits for the main thread. The callback and an accepted call's `release` run on the main queue, never inside the function when it is called on the main thread; called from another thread, the callback can arrive before the function returns. Match callbacks to requests with `user_data`. Do not block in callbacks, and do not let an exception leave one.
 - `NTK_SHARE_ERROR_NONE` from `ntk_share_content_async` means the request was accepted; the callback then comes once, followed by `release`. Any other value means it was rejected: no callback, and `release` has already run on the calling thread, so do not free `user_data` yourself. A `NULL` callback is rejected; `release` may be `NULL`.
 - The library copies the request (the strings, the items and the excluded types) before the call returns. Strings are NUL-terminated UTF-8, and invalid UTF-8 is rejected with `NTK_SHARE_ERROR_INVALID_PARAMETER`.
@@ -622,7 +631,7 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 }
 ```
 
-- An item's `value` is the text, the URL, or the full path. Empty strings are not rejected at the call. An empty or blank text is shared as it is, as the Swift API does (unlike Android, where an empty text is `NTK_SHARE_ERROR_EMPTY_CONTENT`). A URL or a path is checked by the library, which reports `NTK_SHARE_ERROR_INVALID_URI`, `NTK_SHARE_ERROR_FILE_NOT_FOUND` or `NTK_SHARE_ERROR_IMAGE_LOAD_FAILED` in the callback, an empty one included, as the Swift API does.
+- An item's `value` is the text, the URL, or the full path. Empty strings are not rejected at the call. An empty or blank text is shared as it is, as the Swift API does. A URL or a path is checked by the library, which reports `NTK_SHARE_ERROR_INVALID_URI`, `NTK_SHARE_ERROR_FILE_NOT_FOUND` or `NTK_SHARE_ERROR_IMAGE_LOAD_FAILED` in the callback, an empty one included, as the Swift API does.
 - `item_count` 0 returns `NTK_SHARE_ERROR_EMPTY_CONTENT`. An item `kind` out of range, a `NULL` `value`, a `NULL` array with a nonzero count, and a `NULL` excluded type return `NTK_SHARE_ERROR_INVALID_PARAMETER`.
 
 <!-- id: one-share-sheet-at-a-time -->
@@ -638,7 +647,7 @@ The rules of [Two Shares in One Turn](#two-shares-in-one-turn) apply to C:
 <!-- id: error-values -->
 ### Error values
 
-`ntk_share_error`. 0 to 5 mean the same in every feature of the C ABI. The numbers that are missing (8, 10 to 16) are values of Android's `Share.h` that iOS does not use.
+`ntk_share_error`. 0 to 5 mean the same in every feature of the iOS C ABI. The numbers that are missing (8, 10 to 16) are not declared on iOS.
 
 | Code | Name | When | Returned by |
 |---|---|---|---|

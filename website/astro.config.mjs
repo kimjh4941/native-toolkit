@@ -56,6 +56,11 @@ export default defineConfig({
 				osGroup('macOS', 'macos'),
 				osGroup('Windows', 'windows'),
 				{
+					label: 'Specification',
+					translations: { ja: '仕様', ko: '사양' },
+					items: [{ autogenerate: { directory: 'spec' } }],
+				},
+				{
 					label: 'API reference',
 					translations: { ja: 'API リファレンス', ko: 'API 레퍼런스' },
 					items: apiRoots.map((r) => ({ label: r.label, link: `${api}/${r.path}/${r.entry}` })),
@@ -69,6 +74,8 @@ export default defineConfig({
 			routeMiddleware: './src/routeData.ts',
 			components: {
 				Banner: './src/components/Banner.astro',
+				FallbackContentNotice: './src/components/FallbackContentNotice.astro',
+				MarkdownContent: './src/components/MarkdownContent.astro',
 				PageTitle: './src/components/PageTitle.astro',
 			},
 		}),

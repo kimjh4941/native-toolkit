@@ -1,0 +1,37 @@
+---
+// The links of a specification page under /ja/ and /ko/. The specification is written in English only, and Astro
+// renders it once for every language, so site-links.mjs gives its links to the English guides. A reader in
+// another language gets that language's guide instead: the guides are translated, and they hold the contracts
+// (stage 4 design v2 of artifact/topics/manual-website, 3.4). A section not translated yet keeps its English link.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import status from '../../translation-status.json';
+
+type PageState = { missing: { id: string }[] };
+const route = Astro.locals.starlightRoute;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const translated = status.pages as unknown as Record<string, PageState>;
+const isSpec = /^(?:(?:ja|ko)\/)?spec\//.test(route.id);
+// One column per OS: wide enough to see all of them side by side, and long names may break, between their words
+// only (<wbr>). Written inline, so that it is on these pages only.
+const wide = `
+	:root { --sl-content-width: 64rem; }
+	.sl-markdown-content td code { font-size: 0.75rem; padding-inline: 0.15rem; white-space: normal; overflow-wrap: normal; }
+	.sl-markdown-content :is(th, td) { padding-inline: 0.4rem; }
+	.sl-markdown-content :is(th, td):first-child { min-width: 8rem; max-width: 9rem; }
+`;
+const relink = isSpec && route.isFallback;
+const ownGuide = (all: string, path: string, id: string | undefined) => {
+	if (!path.startsWith(`${base}/guide/`)) return all;
+	const rel = path.slice(base.length + 1);
+	const page = translated[`${route.locale}/${rel.replace(/\/$/, '')}.md`];
+	if (!page || page.missing.some((s) => s.id === id)) return all;
+	return ` href="${base}/${route.locale}/${rel}${id === undefined ? '' : `#${id}`}"`;
+};
+let html = isSpec ? await Astro.slots.render('default') : '';
+if (relink) html = html.replace(/ href="([^"#]*)(?:#([^"]*))?"/g, ownGuide);
+html = html.replace(/(<code[^>]*>)([^<]*)(?=<\/code>)/g, (_, tag: string, name: string) =>
+	tag + name.replace(/[_.]|::/g, '$&<wbr>').replace(/([a-z])(?=[A-Z])/g, '$1<wbr>'));
+---
+
+{isSpec && <style is:inline set:html={wide} />}
+<Default>{isSpec ? <Fragment set:html={html} /> : <slot />}</Default>

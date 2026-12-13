@@ -496,6 +496,14 @@ MacShareManager.shared.share(content: ShareContent(items: [.text("Shared from Ma
 }
 ```
 
+<!-- id: not-verified src: 3d46380b -->
+## 確かめていないこと
+
+次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
+
+- `shareViaService` で開く「メール」の作成ウィンドウに出る、宛先、件名、本文。テストに使った仮想マシンには「メール」のアカウントがありません。
+- 画像を共有するときにピッカーに出るプレビュー。人が見る確認が要り、まだ行っていません。
+
 <!-- id: c-abi src: bbd79d18 -->
 ## C ABI
 
@@ -672,10 +680,10 @@ if (error != NTK_SHARE_ERROR_NONE) {
 - ライブラリのダイアログやパネルが開いている間に受け付けられた共有は、それが閉じた後に表示されます。ピッカーの表示中に受け付けられたダイアログは、ピッカーが閉じた後に開きます。
 - ホスト自身のモーダルウィンドウが開いている間に受け付けられた共有には、ピッカーを表示せずに `NTK_SHARE_ERROR_SHOW_FAILED` が届きます。
 
-<!-- id: error-values src: c8206af7 -->
+<!-- id: error-values src: 60a5b6cf -->
 ### エラー値
 
-`ntk_share_error` です。0 から 5 は、C ABI のどの機能でも同じ意味です。値はどの OS でも同じなので、macOS が返さない番号も宣言されています。
+`ntk_share_error` です。0 から 5 は、macOS の C ABI のどの機能でも同じ意味です。ヘッダーには、macOS が返さない番号も宣言されています。
 
 | コード | 名前 | 発生する場合 | 返し方 | Swift API |
 |---|---|---|---|---|

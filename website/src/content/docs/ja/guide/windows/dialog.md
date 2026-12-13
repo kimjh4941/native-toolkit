@@ -14,12 +14,12 @@ Windows ライブラリは、同じダイアログを 2 つの公開 API から�
 | C++ API | `NativeToolkit::Dialog` | `<NativeToolkit/Dialog.h>` | `NativeToolkit` |
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `NativeToolkit.CApi` |
 
-<!-- id: nativetoolkitdialog src: b18bb29b -->
+<!-- id: nativetoolkitdialog src: 449cab46 -->
 ## NativeToolkit::Dialog
 
 - ダイアログはすべてモーダルで、呼び出したスレッドをブロックします。UI スレッドから呼び出してください。
 - 戻り値は `Dialog::Result<T>` です。`has_value()` で成否を判定し、成功なら `value()`、失敗なら `error()`（`Dialog::Error`）を参照します。`Dialog::Error` は、定義済みの `code` と、OS が報告した生の値 `systemCode` を持ちます。
-- 利用者がダイアログを閉じた場合は、呼び出しの失敗ではありませんが値でもないため、`Dialog::ErrorCode::Canceled` として返ります。
+- 利用者がファイルやフォルダーのダイアログを選ばずに閉じた場合は、呼び出しの失敗ではありませんが値でもないため、`Dialog::ErrorCode::Canceled` として返ります。メッセージボックスのキャンセルはほかと同じボタンで、値の `AlertResult::Cancel` として返ります。
 - 公開ヘッダーは `<windows.h>` を include しません。`request.owner` は `NativeToolkit::WindowHandle`（`HWND` と同じ型）を受け取ります。
 
 <!-- id: showalert-basic-dialog src: 690adf7d -->

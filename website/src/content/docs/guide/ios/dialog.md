@@ -13,7 +13,7 @@ The iOS library offers the dialogs through two public APIs. Both come from one i
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `ios-native-toolkit-capi-{{lib.ios}}.xcframework`, embedded together with `ios-native-toolkit-{{lib.ios}}.xcframework` |
 
 - The library needs iOS 18.0 or later. An app that uses the Swift API is built with Xcode 26.3 or later.
-- iOS has a destructive dialog and an action sheet, which Android does not have. Android's single-choice and multi-choice dialogs have no iOS counterpart. An iOS alert does not close when the user taps outside it, so there is no "dismissed" answer as on Android.
+- The dialogs are an alert, a confirmation, a destructive dialog, an action sheet, a text input and a login dialog. An alert does not close when the user taps outside it, so there is no answer that says the user dismissed it.
 - Code written for the 1.x library has to be updated: see [Migrating the iOS library to 2.0.0](migrate-2-0.md). For dialogs, the `show...` methods keep their names, parameters and defaults, but:
   - Their callbacks are `@MainActor @Sendable` and are called on the main thread.
   - A failure is reported only through `completion`. `showLoginDialog` no longer calls `onLogin` with `isSuccess == false`, and when UIKit declines the presentation, `completion(false, "Failed to present the dialog")` is called once.
@@ -440,6 +440,13 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowThenCancel.webp" alt="Example_IosDialogManager_ShowThenCancel" width="400" />
 </p>
 
+<!-- id: not-verified -->
+## Not verified
+
+These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
+
+- The login dialog on a device, and whether iOS offers there to save or fill in the password. It was checked on simulators only, because on a device it could change the passwords saved there.
+
 <!-- id: c-abi -->
 ## C ABI
 
@@ -455,7 +462,7 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
 - Request IDs are `uint64_t` and never reused. `ntk_dialog_cancel` takes one from any thread, does not wait, and returns `NTK_DIALOG_ERROR_NONE`. It ignores an unknown ID or a request that already completed. A dialog covered by another screen stays until that screen goes away (its buttons then do nothing), but its request still completes with `NTK_DIALOG_ERROR_CANCELED`.
 - The callback and `release` may not come when the app replaces its window or root view controller while the dialog is shown, or when the system disconnects the scene and the dialog is not freed. `ntk_dialog_cancel` ends the request then.
 - A callback must not block the main thread for long or let an exception escape (C++, Objective-C, a Rust panic, a C# exception).
-- There is no "dismissed" answer as on Android. A tap outside an action sheet (on iPad, and on iPhone with iOS 26) is the cancel button, `NTK_DIALOG_BUTTON_NEGATIVE`. A dialog closed by other code completes with `NTK_DIALOG_ERROR_CANCELED_BY_SYSTEM`.
+- No answer says that the user dismissed a dialog. A tap outside an action sheet (on iPad, and on iPhone with iOS 26) is the cancel button, `NTK_DIALOG_BUTTON_NEGATIVE`. A dialog closed by other code completes with `NTK_DIALOG_ERROR_CANCELED_BY_SYSTEM`.
 
 <!-- id: alert-confirmation-and-destructive-dialogs -->
 ### Alert, confirmation and destructive dialogs
@@ -655,7 +662,7 @@ error = ntk_dialog_show_login_async(&login, &on_login, NULL, NULL, NULL);
 | `NTK_DIALOG_ERROR_NOT_FOREGROUND` | Completed | No window scene in the foreground (`DialogError.notForeground`) |
 | `NTK_DIALOG_ERROR_SHOW_FAILED` | Completed | The view controller was still in a transition after waiting once, UIKit declined the presentation, or a share sheet in the same window did not finish appearing within 10 seconds (`DialogError.presentationFailed`) |
 
-`NTK_DIALOG_ERROR_NOT_INITIALIZED` and `NTK_DIALOG_ERROR_OUT_OF_MEMORY` are declared for all platforms but never returned on iOS.
+`NTK_DIALOG_ERROR_NOT_INITIALIZED` and `NTK_DIALOG_ERROR_OUT_OF_MEMORY` are declared but never returned on iOS.
 
 | Swift API | C ABI |
 |---|---|

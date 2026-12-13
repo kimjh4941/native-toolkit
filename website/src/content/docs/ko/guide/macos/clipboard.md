@@ -422,7 +422,7 @@ Task {
 
 `append`는 옵션을 받지 않습니다. `localOnly: true`로 복사한 내용에 추가해도 페이스트보드가 다시 공개되지는 않습니다. 원래 내용도, 추가한 항목도 다른 기기에 도착하지 않습니다. 2026-09-03에 위와 같은 기기 조합에서 측정했습니다.
 
-<!-- id: append-with-lost-ownership-error-1511 src: 84965472 -->
+<!-- id: append-with-lost-ownership-error-1511 src: 4fbb5947 -->
 ### 소유권을 잃은 상태에서 추가(에러 1511)
 
 자신의 앱이든 다른 애플리케이션이든 다른 무언가가 페이스트보드에 쓰는 순간 소유권을 잃습니다. `append`는 먼저 변경 횟수를 비교하고, 쓰지 않은 채 throw합니다. 샘플 앱은 두 번 복사한 뒤 첫 번째 소유권으로 추가합니다.
@@ -448,7 +448,7 @@ Task {
 }
 ```
 
-페이스트보드를 가져간 것이 자신의 앱이든 다른 애플리케이션이든 에러는 같습니다. 라이브러리는 누가 가져갔는지가 아니라 소유권이 더 이상 유효하지 않다는 것을 보고합니다. iOS와 달리, 다른 앱이 쓴 뒤에 `append`가 조용히 성공하는 일은 없습니다.
+페이스트보드를 가져간 것이 자신의 앱이든 다른 애플리케이션이든 에러는 같습니다. 라이브러리는 누가 가져갔는지가 아니라 소유권이 더 이상 유효하지 않다는 것을 보고합니다. 다른 앱이 쓴 뒤에 `append`가 조용히 성공하는 일은 없습니다.
 
 <!-- id: read-inspect src: cbaa9c6c -->
 ## 읽기 / 확인
@@ -701,7 +701,7 @@ logger.info("changed=\(changed)")
 
 **감시와 함께가 아니라 감시 대신 사용해 주세요.** 둘은 같은 표시를 움직이므로, 감시가 실행 중이면 이 함수는 거의 항상 `false`를 반환합니다. 폴링이 이미 변경을 감지해 보고했기 때문입니다. 이 함수는 변경 횟수만 비교하며, 앱이 포그라운드에 있는지는 보지 않습니다.
 
-<!-- id: paste-control src: a0eea5d6 -->
+<!-- id: paste-control src: 1f1164a2 -->
 ## 붙여넣기 컨트롤
 
 `makePasteButton`은 시스템 붙여넣기 버튼을 `NSView`로 반환합니다. 동기입니다. 뷰를 만드는 것은 즉시 끝나는 팩토리 작업이며, 버튼을 누르면 시작되는 로드는 누를 때마다 한 번 `onPaste`로 항목과 실패를 함께 보고합니다. 이전에 누른 로드가 진행 중일 때 다시 누르면 새 누름이 이를 대체합니다. 이전 누름의 결과는 버려지고 새 누름만 보고합니다.
@@ -735,7 +735,7 @@ struct PasteButtonHost: NSViewRepresentable {
 - **`acceptedTypes`는 우선순위 순서입니다.** 항목이 제공할 수 있는 첫 번째 타입이 로드되므로, 같은 페이스트보드에서는 항상 같은 표현을 얻습니다.
 - **버튼은 general 스코프 전용입니다.** 다른 호출이 어떤 스코프를 사용하든 시스템 페이스트보드에서 붙여넣습니다.
 - **시스템은 `acceptedTypes`와 일치하는 것만 로더에 넘깁니다.** 받지 않는 타입의 항목은 전달되지 않습니다. [부분 붙여넣기 콘텐츠 복사](#copy-partial-paste-content)의 내용을 붙여넣으면 부분 실패가 아니라 항목 하나를 받습니다.
-- **버튼은 항상 활성 상태입니다.** iOS의 붙여넣기 컨트롤과 달리, 페이스트보드에 받는 타입이 있는지와 관계없습니다.
+- **버튼은 페이스트보드의 변화를 따라가지 않습니다.** 페이스트보드에 받는 타입이 없어도 비활성화되지 않습니다. 다만 일반 페이스트보드가 비어 있을 때 만든 버튼은 비활성 상태이며, 그 뒤에 무언가를 복사해도 그대로입니다(macOS 15.8.3에서 확인). 페이스트보드에 무언가 있을 때 뷰를 만들어 주세요.
 - **`timeout`은 로드 전체에 적용됩니다.** 시간이 지났을 때 아직 로드 중인 항목은 `pasteLoadTimedOut`(1522) 실패가 되고, 로드할 수 없는 항목은 `pasteLoadFailed`(1521)가 됩니다.
 - **뷰는 메인 스레드에서 해제해 주세요.** 해제한 뒤에는 `onPaste`가 호출되지 않으며, 진행 중인 로드는 취소됩니다. 메인 스레드에서 결과를 전달하는 중에 다른 스레드에서 마지막 참조가 사라지면, 그 결과 하나는 그래도 도착할 수 있습니다.
 
@@ -770,10 +770,10 @@ Task {
 }
 ```
 
-<!-- id: error-handling src: 4d0419cd -->
+<!-- id: error-handling src: b318c00c -->
 ## 에러 처리
 
-모든 작업은 `ClipboardError`를 throw합니다. `ClipboardError`는 `errorCode`와 `errorMessage`를 담으며 `LocalizedError`입니다. 메시지가 아니라 케이스나 코드로 분기해 주세요.
+실패할 수 있는 작업은 모두 `ClipboardError`를 throw합니다. `ClipboardError`는 `errorCode`와 `errorMessage`를 담으며 `LocalizedError`입니다. 메시지가 아니라 케이스나 코드로 분기해 주세요.
 
 ```swift
 Task {
@@ -813,10 +813,10 @@ Task {
 
 1514는 사용자가 `detectValues`의 확인을 거부했을 때 오며, `detectMetadata`가 내용(예: 일반 텍스트)을 설명할 수 없을 때도 아무 확인 없이 옵니다. **1514만으로 분기하지 마세요.** 1514와 1515는 똑같이 "내용을 감지할 수 없었음"으로 다뤄 주세요.
 
-<!-- id: error-codes-you-will-not-see-from-ordinary-use src: 0c2983ad -->
+<!-- id: error-codes-you-will-not-see-from-ordinary-use src: 85506663 -->
 ### 일반적인 사용에서는 발생하지 않는 에러 코드
 
-1506, 1507, 1509, 1510은 API가 보고할 수는 있지만 애플리케이션이 의도적으로 일으키기는 어려운 상황을 나타냅니다. 각각에 분기가 필요해서가 아니라, 받은 코드를 찾아볼 수 있도록 실어 두었습니다.
+1506, 1507, 1509, 1510은 API가 보고할 수는 있지만 애플리케이션이 의도적으로 일으키기는 어려운 상황을 나타냅니다. 각각에 분기가 필요해서가 아니라, 받은 코드를 찾아볼 수 있도록 실어 두었습니다. 아무도 만들지 않은 페이스트보드 이름은 여기에 해당하지 않습니다. `read`는 빈 페이스트보드로 읽으며 에러를 보고하지 않습니다.
 
 <!-- id: c-abi src: 6233650c -->
 ## C ABI
@@ -833,7 +833,7 @@ Task {
 - 일반 페이스트보드를 읽으면 Swift API와 마찬가지로 macOS가 사용자에게 물을 수 있습니다(macOS 15.4 이상. [개인정보 보호: macOS가 묻는 것](#privacy-what-macos-may-ask) 참조). macOS가 묻는 동안에도 메인 스레드는 계속 동작합니다. 거부된 읽기는 에러가 아니라 빈 내용으로 읽히며, 거부된 `ntk_clipboard_detect_values_async`는 `NTK_CLIPBOARD_ERROR_READ_NOT_ALLOWED`입니다.
 - C ABI에 없는 것: 붙여넣기 버튼, 사용자 지정 상한, `startObserving`/`stopObserving`입니다(`changes.add`와 마찬가지로 변경 리스너는 각각 독립된 등록입니다). 에러는 Swift 케이스의 연관 값이 없는 값입니다.
 
-<!-- id: building src: eea457ea -->
+<!-- id: building src: 4103f632 -->
 ### 빌드
 
 두 xcframework를 모두 앱 타깃에 추가하고 둘 다 "Embed & Sign"으로 설정합니다. `MacLibraryCApi.framework`는 `MacLibrary.framework`에 의존하며, 둘은 같은 버전의 한 쌍입니다. 앱 자체에는 Swift 코드가 필요하지 않습니다. 최소 배포 타깃은 macOS 15.0입니다. 절차는 [지원 플랫폼: macOS](index.md#supported-platform-macos-arm64-x86-64)를, 모든 기능에 공통인 사항은 [C ABI](index.md#c-abi)를 참조해 주세요. 완료는 메인 큐를 통해 오므로, AppKit 앱처럼 앱의 메인 스레드가 런 루프를 돌리고 있어야 합니다.
@@ -852,7 +852,7 @@ uint32_t system_code = ntk_last_system_code();
 (void)system_code;
 ```
 
-`Common.h`는 Windows C ABI가 반환하는 리스트 핸들 `ntk_string_list`도 선언합니다(`Common.h`는 모든 OS에서 같습니다). 2.0.0의 macOS 함수 중 이를 반환하는 것은 없습니다. 여러 OS에서 공유하는 코드는 같은 방법으로 이를 읽습니다.
+`Common.h`는 Windows C ABI가 반환하는 리스트 핸들 `ntk_string_list`도 선언합니다. 2.0.0의 macOS 함수 중 이를 반환하는 것은 없습니다. 여러 OS에서 공유하는 코드는 같은 방법으로 이를 읽습니다.
 
 ```c
 /* 문자열 목록을 읽고 해제합니다(2.0.0에서는 이를 반환하는 macOS 함수가 없습니다). */
@@ -1189,10 +1189,10 @@ error = ntk_clipboard_get_snapshot_async(matching_types, 1, NULL, &on_snapshot, 
 error = ntk_clipboard_get_access_behavior_async(NULL, &on_access_behavior, NULL, NULL);
 ```
 
-<!-- id: detecting src: 04df2496 -->
+<!-- id: detecting src: 7c0fdea8 -->
 ### 감지하기
 
-패턴은 `NTK_CLIPBOARD_PATTERN_*`의 비트 집합이며, 이름과 비트는 iOS와 같습니다. 0은 `NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS`, 알 수 없는 비트는 `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`이며, 둘 다 바로 반환됩니다. macOS 15.4 미만에서는 콜백이 `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED`를 받습니다.
+패턴은 `NTK_CLIPBOARD_PATTERN_*`의 비트 집합입니다. 0은 `NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS`, 알 수 없는 비트는 `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`이며, 둘 다 바로 반환됩니다. macOS 15.4 미만에서는 콜백이 `NTK_CLIPBOARD_ERROR_NOT_SUPPORTED`를 받습니다.
 
 각 감지 함수는 반환하기 전에 `out_request_id`(`NULL`이어도 됩니다)에 요청 ID를 씁니다. 그 ID로 어느 스레드에서든 `ntk_clipboard_cancel_detection`을 호출하면 콜백이 바로 `NTK_CLIPBOARD_ERROR_CANCELED`로 오며, 시스템의 응답은 나중에 와도 버려집니다. 알 수 없는 ID나 콜백이 이미 온 ID는 `NTK_CLIPBOARD_ERROR_NONE`을 반환하고 아무것도 하지 않습니다.
 
@@ -1273,7 +1273,7 @@ error = ntk_clipboard_cancel_detection(values_request);
 error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL);
 ```
 
-<!-- id: change-events src: 7434eeac -->
+<!-- id: change-events src: 096bbf0e -->
 ### 변경 이벤트
 
 `ntk_clipboard_add_change_listener_async`는 페이스트보드 하나의 감시를 시작하며, `changes.add`의 C 형태입니다. 각 리스너는 자신의 스코프와 간격을 가진 독립된 등록이며, 한 스코프는 그 리스너들 중 가장 짧은 간격으로 폴링됩니다. 간격 0은 기본값(0.5초)입니다. 음수, NaN, 60을 넘는 값은 `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`입니다. Swift API와 마찬가지로 앱이 비활성인 동안에는 폴링이 멈추고, 그동안 일어난 변경은 앱이 돌아왔을 때 이벤트 하나로 도착합니다.
@@ -1288,7 +1288,7 @@ error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL
 
 `NULL`이 아닌 `out_listener`마다 `ntk_clipboard_listener_remove`를 한 번 호출해 주세요. `done`이 실패를 보고한 뒤에도 마찬가지입니다. 메인 스레드에서 제거하면 리스너는 더 이상 이벤트를 받지 않습니다. 다른 스레드에서 제거하면 `release`가 실행될 때까지 이벤트가 올 수 있으므로, `user_data`는 `release`에서 해제해 주세요.
 
-`ntk_clipboard_check_foreground_change_async`는 변경 횟수를 같은 스코프의 마지막 확인(자신의 확인이든 변경 리스너의 확인이든)과 비교합니다(포그라운드 여부는 보지 않습니다). **macOS에서는 스코프의 첫 확인이 1을 줍니다**(iOS는 0을 줍니다). 리스너와 함께가 아니라 리스너 대신 사용해 주세요.
+`ntk_clipboard_check_foreground_change_async`는 변경 횟수를 같은 스코프의 마지막 확인(자신의 확인이든 변경 리스너의 확인이든)과 비교합니다(포그라운드 여부는 보지 않습니다). **스코프의 첫 확인은 1을 줍니다.** 리스너와 함께가 아니라 리스너 대신 사용해 주세요.
 
 ```c
 static void NTK_CALL on_clipboard_changed(void* user_data, ntk_clipboard_change* change)
@@ -1331,7 +1331,7 @@ listener = NULL;
 error = ntk_clipboard_check_foreground_change_async(NULL, &on_foreground_change, NULL, NULL);
 ```
 
-<!-- id: error-values src: 2d1917fa -->
+<!-- id: error-values src: 4719ae77 -->
 ### 에러 값
 
 `ntk_clipboard_error`는 읽기용 함수, `_free` 함수, `ntk_clipboard_listener_remove`를 제외한 위의 모든 함수의 반환 값이며, 모든 콜백의 `error`입니다. 반환 값은 호출이 수락되었는지를, 콜백은 수락된 작업이 어떻게 끝났는지를 나타냅니다. 값은 늘어날 수 있으므로 `default` 분기를 작성해 주세요.
@@ -1356,7 +1356,7 @@ error = ntk_clipboard_check_foreground_change_async(NULL, &on_foreground_change,
 | 30 | `NTK_CLIPBOARD_ERROR_WRITE_REJECTED` | 콜백 | 페이스트보드가 쓰기 또는 추가를 거부했습니다 | 1509, 1510 |
 | 31 | `NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST` | 콜백 | 소유권의 변경 횟수가 나온 쓰기 뒤에 다른 무언가가 페이스트보드에 썼습니다 | 1511 |
 
-macOS에서 반환되지 않는 값: 2(`NOT_INITIALIZED`), 5(`OUT_OF_MEMORY`), 8, 11, 15, 16, 17, 19, 20, 21, 23, 25, 26이며, 다른 OS에서 사용합니다. 24(`LOAD_FAILED`)와 28(`TIMED_OUT`)은 붙여넣기 버튼만 보고하는 1521과 1522의 C 이름이므로, 이것들도 C ABI에서는 오지 않습니다. 이름이 같은 값은 모든 OS에서 번호가 같습니다.
+macOS에서 반환되지 않는 값: 2(`NOT_INITIALIZED`), 5(`OUT_OF_MEMORY`), 8, 11, 15, 16, 17, 19, 20, 21, 23, 25, 26. 24(`LOAD_FAILED`)와 28(`TIMED_OUT`)은 붙여넣기 버튼만 보고하는 1521과 1522의 C 이름이므로, 이것들도 C ABI에서는 오지 않습니다.
 
 <!-- id: swift-api-equivalents src: 3341e59d -->
 ### Swift API와의 대응

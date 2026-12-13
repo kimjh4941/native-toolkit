@@ -820,10 +820,10 @@ static void update_direct_share_targets(const uint8_t* icon_png, size_t icon_png
 
 アプリは [Direct Share Target](#direct-share-target) と同じく、`shortcuts.xml` で share target を宣言する必要があります。
 
-<!-- id: error-values src: 2e89e16d -->
+<!-- id: error-values src: bae240e8 -->
 ### エラー値
 
-`ntk_share_error` です。0 から 5 は、C ABI のどの機能でも同じ意味です。
+`ntk_share_error` です。0 から 5 は、Android の C ABI のどの機能でも同じ意味です。
 
 | コード | 名前 | 発生する場合 | 返し方 |
 |---|---|---|---|

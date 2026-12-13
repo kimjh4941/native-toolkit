@@ -16,6 +16,7 @@ from pathlib import Path
 WEBSITE = Path(__file__).resolve().parents[1]
 CHECK = WEBSITE / "scripts/check_site.py"
 PAGE = "guide/ios/clipboard/index.html"
+SPEC = "ja/spec/clipboard/index.html"
 VERSION = json.loads((WEBSITE / "release.json").read_text(encoding="utf-8"))["release"]
 
 
@@ -53,7 +54,7 @@ def no_notice_style(dist: Path) -> None:
 # name -> (the fault, what check_site.py must say about it)
 FAULTS = {
     "a page missing": (lambda d: (d / "ko/guide/ios/dialog/index.html").unlink(), "expected, not built"),
-    "a page not expected": (lambda d: shutil.copytree(d / "guide/ios/dialog", d / "spec/share"), "built, not expected"),
+    "a page not expected": (lambda d: shutil.copytree(d / "guide/ios/dialog", d / "spec/sensors"), "built, not expected"),
     "a link to no page": (sub(r'href="/native-toolkit/([0-9.]+)/guide/android/clipboard/', r'href="/native-toolkit/\1/guide/android/clipbord/', "index.html"), "reaches no file"),
     "an anchor not on the target page": (sub(r'href="#([a-z0-9-]+)"', r'href="#\1-x"'), "no id"),
     "a link out of the version": (sub(r'href="/native-toolkit/[0-9.]+/guide/', 'href="/native-toolkit/9.9.9/guide/'), "leaves /native-toolkit/"),
@@ -74,6 +75,9 @@ FAULTS = {
     "a root address that is not the list of versions": (sub(r'href="/native-toolkit/"', 'href="/native-toolkit/versions/"'), "leaves /native-toolkit/"),
     "no place for the version notice": (sub(r' data-ntk-version-notice', ''), "0 empty version notices"),
     "a canonical link to another page": (sub(r'(<link rel="canonical" href=")[^"]*', r'\1https://example.com/x'), "not its own address"),
+    "a Japanese specification to the English guide": (sub(r'(<td><a href="/native-toolkit/[0-9.]+/)ja/guide/', r'\1guide/', SPEC), "is the guide in en, not in ja"),
+    "a Japanese specification to the Korean guide": (sub(r'(<td><a href="/native-toolkit/[0-9.]+/)ja/guide/', r'\1ko/guide/', SPEC), "is the guide in ko, not in ja"),
+    "no link to the specification under the title": (sub(r'<p class="ntk-compare".*?</p>', ''), "no link to the specification"),
     "no search": (lambda d: (d / "pagefind/pagefind.js").unlink(), "there is no search"),
     "no style for the version notice": (no_notice_style, "ntk-version-notice"),
     "a second canonical link": (sub(r'<title>', '<link rel="canonical" href="https://example.com/"/><title>'), "2 canonical links"),

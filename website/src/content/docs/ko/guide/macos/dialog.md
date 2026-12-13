@@ -4,7 +4,7 @@ sidebar:
   label: "다이얼로그 기능"
   order: 11
 translation:
-  intro: "403d836f"
+  intro: "4d4151f2"
 ---
 
 macOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니다. 둘 다 하나의 구현에서 나오며, 샘플 앱은 Swift API를 사용합니다.
@@ -15,7 +15,7 @@ macOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합�
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `mac-native-toolkit-capi-{{lib.macos}}.xcframework`(`mac-native-toolkit-{{lib.macos}}.xcframework`와 함께 임베드) |
 
 - 라이브러리에는 macOS 15.0 이상이 필요합니다. Swift API를 사용하는 앱은 Xcode 26.3 이상으로 빌드합니다.
-- macOS에는 알림 다이얼로그(`NSAlert`)와 열기 패널, 저장 패널(`NSOpenPanel`, `NSSavePanel`)이 있습니다. iOS와 같은 입력 다이얼로그, 로그인 다이얼로그, 액션 시트는 없으며, Android와 같은 단일 선택 목록, 다중 선택 목록도 없습니다.
+- macOS에는 알림 다이얼로그(`NSAlert`)와 열기 패널, 저장 패널(`NSOpenPanel`, `NSSavePanel`)이 있습니다. 텍스트 입력, 로그인, 목록 선택 다이얼로그는 이 라이브러리의 macOS 버전에 없습니다.
 - 1.x 라이브러리용으로 작성한 코드는 수정해야 합니다. [macOS 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 참조해 주세요. 다이얼로그의 `show...` 메서드는 이름, 매개변수, 기본값이 그대로이지만 다음이 바뀝니다.
   - 완료는 `@MainActor @Sendable`이며, 메인 스레드에서 항상 비동기로 정확히 한 번 호출됩니다. 아무것도 표시하기 전에 발견된 실패(빈 제목, 버튼 없음, 둘 이상의 기본 버튼, 잘못된 `IconConfiguration`. [ShowDialog](#showdialog-basic-dialog)의 표 참조)도 호출이 반환된 뒤에 완료로 전달됩니다.
   - 다이얼로그가 열려 있는 동안에도 메인 큐와 메인 액터에 쌓인 다른 작업은 계속 실행되며, 다른 작업의 완료도 여기에 포함됩니다. 2.0.0 전에는 다이얼로그가 닫힐 때까지 기다렸습니다.
@@ -514,6 +514,15 @@ MacDialogManager.shared.show(.savePanel(title: "Save File", message: "Choose a d
 }
 ```
 
+<!-- id: not-verified src: b02a312b -->
+## 확인하지 않은 것
+
+다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
+
+- 여러 화면에서의 다이얼로그와 패널, 앱의 창이 다른 Space에 있을 때의 다이얼로그와 패널. 테스트에 사용한 가상 머신에는 화면도 Space도 하나뿐입니다.
+- 알림 다이얼로그의 아이콘과 다시 표시하지 않기 체크박스의 모양. 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
+- `allowedContentTypes`에 포함되지 않은 파일이 열기 패널에서 회색으로 표시되는지 여부. 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
+
 <!-- id: c-abi src: 1ef55763 -->
 ## C ABI
 
@@ -628,7 +637,7 @@ if (error != NTK_DIALOG_ERROR_NONE) {
 ntk_dialog_cancel(request_id);
 ```
 
-<!-- id: open-and-save-panels src: 643f37ba -->
+<!-- id: open-and-save-panels src: 1e749498 -->
 ### 열기 패널과 저장 패널
 
 선택하지 않고 닫은 패널은 오류가 아닙니다. 요청은 `NTK_DIALOG_ERROR_NONE`으로 완료되며, 열기 패널이면 `ntk_dialog_result_path_count`가 0, 저장 패널이면 `ntk_dialog_result_save_path`가 `NULL`입니다. `ntk_dialog_result_directory`는 열기 패널이면 패널이 닫힐 때 표시하던 디렉터리, 저장 패널이면 선택한 경로가 있는 폴더입니다. 선택하지 않고 닫은 패널이면 `""`이며, `NULL`은 알림 다이얼로그일 때뿐입니다. `allowed_types`에는 점이 없는 파일 확장자를 넣습니다. `NULL`과 0이면 걸러내지 않습니다. `directory`가 `NULL`이면 시스템이 처음 여는 폴더를 고르며, `""`는 거부됩니다.
@@ -717,7 +726,7 @@ error = ntk_dialog_show_save_panel_async(&save, &on_panel_result, NULL, NULL, NU
 | `NTK_DIALOG_ERROR_NOT_FOREGROUND` | 완료 | 다이얼로그를 표시하려던 시점에 앱이 포그라운드에 있지 않았습니다(`DialogError.notForeground`) |
 | `NTK_DIALOG_ERROR_SHOW_FAILED` | 완료 | 다이얼로그가 라이브러리가 모르는 값을 반환했거나 시스템이 실패했습니다(`DialogError.executionFailed`) |
 
-`NTK_DIALOG_ERROR_NOT_INITIALIZED`, `NTK_DIALOG_ERROR_UNKNOWN`, `NTK_DIALOG_ERROR_OUT_OF_MEMORY`, `NTK_DIALOG_ERROR_HOST_START_FAILED`는 모든 플랫폼을 위해 선언되어 있지만 macOS에서는 반환되지 않습니다.
+`NTK_DIALOG_ERROR_NOT_INITIALIZED`, `NTK_DIALOG_ERROR_UNKNOWN`, `NTK_DIALOG_ERROR_OUT_OF_MEMORY`, `NTK_DIALOG_ERROR_HOST_START_FAILED`는 선언되어 있지만 macOS에서는 반환되지 않습니다.
 
 | Swift API | C ABI |
 |---|---|

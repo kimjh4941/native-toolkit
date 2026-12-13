@@ -1,0 +1,420 @@
+{
+  "operations": [
+    {
+      "group": "Sharing",
+      "name": "Share text",
+      "android": {"api": {"shareText": "share-text"}, "c": {"ntk_share_text": "opening-the-sharesheet"}},
+      "ios": {"api": {"share(.text)": "share-text"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"share(.text)": "share-text"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "Sharing",
+      "name": "Share a URL",
+      "android": {"api": {"shareText": "share-url"}, "c": {"ntk_share_text": "opening-the-sharesheet"}},
+      "ios": {"api": {"share(.url)": "share-url"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"share(.url)": "share-url"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "Sharing",
+      "name": "Share an image",
+      "android": {"api": {"shareImage": "image-share"}, "c": {"ntk_share_image": "opening-the-sharesheet"}},
+      "ios": {"api": {"share(.imageFile)": "share-image"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"share(.imageFile)": "share-image"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "Sharing",
+      "name": "Share several images",
+      "android": {"api": {"shareImages": "multiple-images"}, "c": {"ntk_share_images": "opening-the-sharesheet"}},
+      "ios": {"api": {"share(.imageFile)": "share-multiple-images"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"share(.imageFile)": "share-multiple-images"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "Sharing",
+      "name": "Share a file",
+      "android": {"api": {"shareFile": "file-share"}, "c": {"ntk_share_file": "opening-the-sharesheet"}},
+      "ios": {"api": {"share(.file)": "share-file"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"share(.file)": "share-file"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "Sharing",
+      "name": "Share several files",
+      "android": {"api": {"shareFiles": "multiple-files"}, "c": {"ntk_share_files": "opening-the-sharesheet"}},
+      "ios": {"api": {"share(.file)": "share-multiple-files"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"share(.file)": "share-multiple-files"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "Sharing",
+      "name": "Mix kinds in one share",
+      "android": null,
+      "ios": {"api": {"items": "share-multiple-items"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"items": "share-text-and-url"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "What the user sees",
+      "name": "Give a title or a preview",
+      "android": {"api": {"SharePreviewOptions": "share-text-with-rich-preview", "title": "share-with-subject-and-title"}, "c": {"ntk_share_text": "opening-the-sharesheet"}},
+      "ios": {"api": {"previewTitle": "share-url-with-preview"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "What the user sees",
+      "name": "Give a subject",
+      "android": {"api": {"subject": "share-with-subject-and-title"}, "c": {"ntk_share_text": "opening-the-sharesheet"}},
+      "ios": {"api": {"subject": "share-with-subject"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"text": "`subject`, with `shareViaService` only", "section": "share-via-mail", "c": {"ntk_share_with_service_async": "sharing-with-a-named-service"}},
+      "windows": null
+    },
+    {
+      "group": "What the user sees",
+      "name": "Leave services out",
+      "android": null,
+      "ios": {"api": {"excludedActivityTypes": "exclude-activity-types"}, "c": {"ntk_share_content_async": "sharing-content"}},
+      "macos": {"api": {"excludedServiceTitles": "share-excluding-services"}, "c": {"ntk_share_content_async": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "What the user sees",
+      "name": "Add your own actions",
+      "android": {"api": {"shareTextWithActions": "share-text-with-custom-chooser-action", "chooserActions": "chooser-action-events"}, "c": {"ntk_share_text": "opening-the-sharesheet", "ntk_share_add_chooser_action_listener": "selection-and-chooser-action-events"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "What the user sees",
+      "name": "Offer recipients of your app",
+      "android": {"api": {"registerDirectShareTarget": "register-direct-share-target", "removeDirectShareTargets": "remove-direct-share-target"}, "c": {"ntk_share_register_direct_target": "direct-share-targets", "ntk_share_remove_direct_targets": "direct-share-targets"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "What the user sees",
+      "name": "Choose where it is shown",
+      "android": null,
+      "ios": {"api": {"presenter": "presenter-and-result"}, "c": null},
+      "macos": {"api": {"presenter": "choosing-the-window", "anchor": "share-anchored-to-a-view"}, "c": null},
+      "windows": null
+    },
+    {
+      "group": "Services and results",
+      "name": "Fill in the recipients",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"recipients": "share-via-mail"}, "c": {"ntk_share_with_service_async": "sharing-with-a-named-service"}},
+      "windows": null
+    },
+    {
+      "group": "Services and results",
+      "name": "Run one service without the picker",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"shareViaService": "share-via-mail"}, "c": {"ntk_share_with_service_async": "sharing-with-a-named-service"}},
+      "windows": null
+    },
+    {
+      "group": "Services and results",
+      "name": "Ask whether a service can share",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"canPerform": "check-if-a-service-can-perform"}, "c": null},
+      "windows": null
+    },
+    {
+      "group": "Services and results",
+      "name": "Learn what the user picked",
+      "android": {"api": {"shareWithCallback": "share-with-callback", "shareForSelection": "share-for-selection", "selections": "selection-event"}, "c": {"ntk_share_text_for_selection": "selection-and-chooser-action-events", "ntk_share_add_selection_listener": "selection-and-chooser-action-events"}},
+      "ios": {"api": {"activityType": "iossharemanager"}, "c": {"ntk_share_result_activity_type": "sharing-content", "ntk_share_result_completed": "sharing-content"}},
+      "macos": {"api": {"serviceName": "macsharemanager"}, "c": {"ntk_share_result_service_name": "sharing-with-the-picker", "ntk_share_result_completed": "sharing-with-the-picker"}},
+      "windows": null
+    },
+    {
+      "group": "Services and results",
+      "name": "Stop waiting for the pick",
+      "android": {"api": {"cancelPendingCallback": "cancel-pending-callback", "cancelShareSelection": "cancel-share-selection"}, "c": {"ntk_share_cancel_selection": "selection-and-chooser-action-events"}},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    }
+  ],
+  "behaviors": [
+    {
+      "group": "Threads and results",
+      "name": "Threads you may call from",
+      "android": {"text": "Any; listeners are added on the main thread", "sections": ["threads-and-events"]},
+      "ios": {"text": "Any", "sections": ["threads-and-presenting"]},
+      "macos": {"text": "Any", "sections": ["threads-and-presenting"]},
+      "windows": null
+    },
+    {
+      "group": "Threads and results",
+      "name": "Thread your code is called on",
+      "android": {"text": "Main", "sections": ["threads-and-events"]},
+      "ios": {"text": "Main", "sections": ["threads-and-presenting"]},
+      "macos": {"text": "Main", "sections": ["threads-and-presenting"]},
+      "windows": null
+    },
+    {
+      "group": "Threads and results",
+      "name": "When a share ends",
+      "android": {"text": "When the Sharesheet opens; the pick comes separately", "sections": ["share-with-callback", "basic-callback", "callback-with-rich-preview", "selection-event"]},
+      "ios": {"text": "When the sheet ends", "sections": ["threads-and-presenting", "result-callback"]},
+      "macos": {"text": "When the picker closes, or the service reports; no time limit", "sections": ["threads-and-presenting"]},
+      "windows": null
+    },
+    {
+      "group": "Threads and results",
+      "name": "Shares that report the pick",
+      "android": {"text": "Text only", "sections": ["share-with-callback", "share-for-selection"]},
+      "ios": {"text": "All", "sections": ["threads-and-presenting"]},
+      "macos": {"text": "All", "sections": ["threads-and-presenting"]},
+      "windows": null
+    },
+    {
+      "group": "Threads and results",
+      "name": "When the user closes the sheet",
+      "android": {"text": "Nothing is reported", "sections": ["share-with-callback"]},
+      "ios": {"text": "`completed` is `false`, not an error", "sections": ["threads-and-presenting"]},
+      "macos": {"text": "`completed` is `false`, not an error", "sections": ["threads-and-presenting"]},
+      "windows": null
+    },
+    {
+      "group": "Threads and results",
+      "name": "Cancelling from code",
+      "android": {"text": "Only the wait for the pick", "sections": ["cancel-pending-callback", "cancel-share-selection"]},
+      "ios": {"text": "Not possible", "sections": ["threads-and-presenting"]},
+      "macos": {"text": "Not possible", "sections": ["threads-and-presenting"]},
+      "windows": null
+    },
+    {
+      "group": "Files and foreground",
+      "name": "Files that can be shared",
+      "android": {"text": "Those in the app's files, cache and external files folders", "sections": ["fileprovider"]},
+      "ios": {"text": "Any the app can read by path", "sections": ["share-file"]},
+      "macos": {"text": "Any the app can read by path", "sections": ["share-file", "threads-and-presenting"]},
+      "windows": null
+    },
+    {
+      "group": "Files and foreground",
+      "name": "Type of a file",
+      "android": {"text": "From its extension; for one image you give it", "sections": ["file-share", "multiple-images"]},
+      "ios": {"text": "An image is decoded first", "sections": ["share-image"]},
+      "macos": {"text": "An image is decoded first", "sections": ["share-image"]},
+      "windows": null
+    },
+    {
+      "group": "Files and foreground",
+      "name": "Items refused before anything is shown",
+      "android": {"text": "Blank text, a missing file, a wrong action", "sections": ["error-handling", "share-text-with-invalid-action"]},
+      "ios": {"text": "An empty list, a wrong URL, a missing file or image", "sections": ["error-handling"]},
+      "macos": {"text": "An empty list, a wrong URL, a missing file or image", "sections": ["error-handling"]},
+      "windows": null
+    },
+    {
+      "group": "Files and foreground",
+      "name": "Where the sheet appears",
+      "android": {"text": "Over the app", "sections": ["c-abi"]},
+      "ios": {"text": "On the view controller of `presenter`; a popover on an iPad", "sections": ["threads-and-presenting", "presenter-and-result"]},
+      "macos": {"text": "On the window of `presenter`, at `anchor`", "sections": ["presenter-and-anchor", "choosing-the-window"]},
+      "windows": null
+    },
+    {
+      "group": "Files and foreground",
+      "name": "In the background",
+      "android": {"text": "C ABI: `NOT_FOREGROUND`", "sections": ["c-abi"]},
+      "ios": {"text": "`.foreground` fails with `notForeground`", "sections": ["presenter-and-result", "share-from-the-foreground"]},
+      "macos": {"text": "`.foreground` fails with `notForeground`", "sections": ["choosing-the-window"]},
+      "windows": null
+    },
+    {
+      "group": "Two at once",
+      "name": "A second share",
+      "android": {"text": "Opens; if it waits for a pick too, the earlier wait ends", "sections": ["share-with-callback"]},
+      "ios": {"text": "One of the two fails with `presentationFailed`", "sections": ["two-shares-in-one-turn"]},
+      "macos": {"text": "Fails with `alreadyInProgress`", "sections": ["two-shares-at-once"]},
+      "windows": null
+    },
+    {
+      "group": "Two at once",
+      "name": "A share and a dialog of the library",
+      "android": null,
+      "ios": {"text": "With `.foreground`, the later one opens over the first", "sections": ["not-verified"]},
+      "macos": {"text": "One queue: the later one waits", "sections": ["share-after-a-dialog"]},
+      "windows": null
+    },
+    {
+      "group": "Actions and recipients",
+      "name": "Custom actions",
+      "android": {"text": "From Android 14; a later share with actions stops the earlier ones, and in C any `ntk_share_text` does", "sections": ["share-text-with-custom-chooser-action", "opening-the-sharesheet"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Actions and recipients",
+      "name": "Recipients of your app",
+      "android": {"text": "Need a share target in the manifest", "sections": ["direct-share-target"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Actions and recipients",
+      "name": "Events with no listener",
+      "android": {"text": "Dropped", "sections": ["threads-and-events"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Actions and recipients",
+      "name": "Receiving shares",
+      "android": {"text": "Not in the library; the sample shows how", "sections": ["receiving-incoming-shares"]},
+      "ios": null,
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "Errors",
+      "android": {"text": "`ShareDomainError`, without a message", "sections": ["error-handling", "error-values"]},
+      "ios": {"text": "`ShareError`", "sections": ["error-handling", "error-values"]},
+      "macos": {"text": "`ShareError` with a number from 1401", "sections": ["error-handling", "error-values"]},
+      "windows": null
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "C ABI contracts",
+      "android": {"text": "The completion says that the sheet opened; needs the foreground", "sections": ["c-abi", "opening-the-sharesheet", "selection-and-chooser-action-events", "direct-share-targets"]},
+      "ios": {"text": "One function for every kind; needs the foreground and cannot choose the window", "sections": ["c-abi", "sharing-content", "one-share-sheet-at-a-time"]},
+      "macos": {"text": "A picker and a named service; needs the foreground and cannot choose the window", "sections": ["c-abi", "sharing-with-the-picker", "sharing-with-a-named-service", "one-share-at-a-time"]},
+      "windows": null
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "Not verified",
+      "android": null,
+      "ios": {"text": "A dialog without `.foreground` while the sheet appears; saving to Files on a device; what arrives", "sections": ["not-verified"]},
+      "macos": {"text": "What Mail shows; the preview of images; a service title with U+0000", "sections": ["not-verified", "share-excluding-services"]},
+      "windows": null
+    }
+  ],
+  "excluded": {
+    "android": {
+      "add-the-library": "setup",
+      "building": "setup",
+      "androidsharemanager": "setup"
+    },
+    "ios": {
+      "add-the-library": "setup",
+      "building": "setup"
+    },
+    "macos": {
+      "add-the-library": "setup",
+      "building": "setup"
+    }
+  },
+  "other_functions": {
+    "android": [
+      "ntk_share_listener_remove"
+    ],
+    "ios": [
+      "ntk_share_result_free"
+    ],
+    "macos": [
+      "ntk_share_result_free"
+    ]
+  },
+  "reviewed": {
+    "android": {
+      "threads-and-events": "496c764f",
+      "share-with-callback": "82c89e4f",
+      "basic-callback": "17cc29a1",
+      "callback-with-rich-preview": "814f8c0c",
+      "selection-event": "cab82c3d",
+      "share-for-selection": "90f5810f",
+      "cancel-pending-callback": "ad117327",
+      "cancel-share-selection": "07b9447f",
+      "fileprovider": "eee30df4",
+      "file-share": "a051b7e1",
+      "multiple-images": "d2146a83",
+      "error-handling": "5a282aed",
+      "share-text-with-invalid-action": "3a1394e3",
+      "c-abi": "a8a2fea6",
+      "share-text-with-custom-chooser-action": "5aa9f7c1",
+      "opening-the-sharesheet": "3b053f7c",
+      "direct-share-target": "e8fd4a55",
+      "receiving-incoming-shares": "0252d9e6",
+      "error-values": "bae240e8",
+      "selection-and-chooser-action-events": "93cf3b8f",
+      "direct-share-targets": "a4e32bec",
+      "share-text": "8e30df3b",
+      "share-url": "2b85c1bb",
+      "image-share": "fb28850c",
+      "multiple-files": "de02cf3d",
+      "share-text-with-rich-preview": "9b935b12",
+      "share-with-subject-and-title": "1291c82c",
+      "chooser-action-events": "16294fea",
+      "register-direct-share-target": "410d2310",
+      "remove-direct-share-target": "8c379e46"
+    },
+    "ios": {
+      "threads-and-presenting": "7897f009",
+      "result-callback": "7786063c",
+      "share-file": "60cc5c3a",
+      "share-image": "fb7eb4a2",
+      "error-handling": "f27ca150",
+      "presenter-and-result": "1f4abbb6",
+      "share-from-the-foreground": "4217d637",
+      "two-shares-in-one-turn": "bf677bdf",
+      "not-verified": "3eaea181",
+      "error-values": "091f3f22",
+      "c-abi": "53b656f1",
+      "sharing-content": "ded2a2b2",
+      "one-share-sheet-at-a-time": "a2ec21e6",
+      "share-text": "9c3979e1",
+      "share-url": "ed954497",
+      "share-multiple-images": "9984ac51",
+      "share-multiple-files": "1deac45f",
+      "share-multiple-items": "f876048c",
+      "share-url-with-preview": "b7e618a2",
+      "share-with-subject": "a9cab1ac",
+      "exclude-activity-types": "2f434700",
+      "iossharemanager": "8a134efb"
+    },
+    "macos": {
+      "threads-and-presenting": "cfa83571",
+      "share-file": "aa5d89c4",
+      "share-image": "4ec1f287",
+      "error-handling": "ddf54ecf",
+      "presenter-and-anchor": "233db828",
+      "choosing-the-window": "4d451017",
+      "two-shares-at-once": "3a6767ab",
+      "share-after-a-dialog": "e865940b",
+      "error-values": "60a5b6cf",
+      "c-abi": "bbd79d18",
+      "sharing-with-the-picker": "68b9ffa4",
+      "sharing-with-a-named-service": "c67cb8da",
+      "one-share-at-a-time": "9fe58cd6",
+      "not-verified": "3d46380b",
+      "share-excluding-services": "48186ffc",
+      "share-text": "eef5aff7",
+      "share-url": "73e3e2f8",
+      "share-multiple-images": "f89f95c0",
+      "share-multiple-files": "97dd1088",
+      "share-text-and-url": "1ef4986c",
+      "share-via-mail": "a4a9b9a9",
+      "share-anchored-to-a-view": "40434c95",
+      "check-if-a-service-can-perform": "c0d5823f",
+      "macsharemanager": "538d1cff"
+    }
+  }
+}

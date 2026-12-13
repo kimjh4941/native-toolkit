@@ -4,7 +4,7 @@ sidebar:
   label: "ダイアログ機能"
   order: 11
 translation:
-  intro: "403d836f"
+  intro: "4d4151f2"
 ---
 
 macOS ライブラリは、ダイアログを 2 つの公開 API から提供します。どちらも実装は 1 つで、サンプルアプリは Swift API を使用しています。
@@ -15,7 +15,7 @@ macOS ライブラリは、ダイアログを 2 つの公開 API から提供し
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `mac-native-toolkit-capi-{{lib.macos}}.xcframework`（`mac-native-toolkit-{{lib.macos}}.xcframework` と一緒に埋め込みます） |
 
 - ライブラリには macOS 15.0 以降が必要です。Swift API を使うアプリは Xcode 26.3 以降でビルドします。
-- macOS にあるのは、アラート（`NSAlert`）と、オープンパネル・保存パネル（`NSOpenPanel`、`NSSavePanel`）です。iOS にある入力ダイアログ、ログインダイアログ、アクションシートや、Android にあるシングル選択・マルチ選択のリストはありません。
+- macOS にあるのは、アラート（`NSAlert`）と、オープンパネル・保存パネル（`NSOpenPanel`、`NSSavePanel`）です。テキスト入力、ログイン、リストからの選択のダイアログは、このライブラリの macOS 版にはありません。
 - 1.x のライブラリ向けに書いたコードは更新が必要です。[macOS ライブラリを 2.0.0 へ移行する](migrate-2-0.md) を参照してください。ダイアログについては、`show...` メソッドの名前、引数、既定値は変わりませんが、次の点が変わりました。
   - 完了ハンドラーは `@MainActor @Sendable` で、メインスレッドで、常に非同期に、ちょうど 1 回呼ばれます。何かを表示する前に見つかった失敗（空のタイトル、ボタンがない、既定のボタンが 2 つ以上、不正な `IconConfiguration`。[ShowDialog](#showdialog-basic-dialog) の表を参照）も、呼び出しが戻った後に完了ハンドラーで届きます。
   - ダイアログの表示中も、メインキューとメインアクターに積まれたほかの処理は動き続けます。ほかの操作の完了ハンドラーも同じです。2.0.0 より前は、ダイアログが閉じるまで待たされていました。
@@ -514,6 +514,15 @@ MacDialogManager.shared.show(.savePanel(title: "Save File", message: "Choose a d
 }
 ```
 
+<!-- id: not-verified src: b02a312b -->
+## 確かめていないこと
+
+次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
+
+- 複数の画面でのダイアログとパネル、アプリのウィンドウが別の Space にあるときのダイアログとパネル。テストに使った仮想マシンには、画面も Space も 1 つしかありません。
+- アラートのアイコンと、抑止のチェックボックスの見た目。人が見る確認が要り、まだ行っていません。
+- `allowedContentTypes` に含まれないファイルが、オープンパネルで選べないように灰色になるか。人が見る確認が要り、まだ行っていません。
+
 <!-- id: c-abi src: 1ef55763 -->
 ## C ABI
 
@@ -628,7 +637,7 @@ if (error != NTK_DIALOG_ERROR_NONE) {
 ntk_dialog_cancel(request_id);
 ```
 
-<!-- id: open-and-save-panels src: 643f37ba -->
+<!-- id: open-and-save-panels src: 1e749498 -->
 ### オープンパネルと保存パネル
 
 選ばずに閉じられたパネルはエラーではありません。リクエストは `NTK_DIALOG_ERROR_NONE` で完了し、オープンパネルでは `ntk_dialog_result_path_count` が 0、保存パネルでは `ntk_dialog_result_save_path` が `NULL` です。`ntk_dialog_result_directory` は、オープンパネルではパネルが閉じたときに表示していたディレクトリ、保存パネルでは選ばれたパスのフォルダです。選ばずに閉じられたパネルでは `""` で、`NULL` になるのはアラートだけです。`allowed_types` には、ドットを除いたファイル名の拡張子を入れます。`NULL` と 0 では絞り込みません。`directory` が `NULL` の場合は、最初のフォルダをシステムが選びます。`""` は拒否されます。
@@ -717,7 +726,7 @@ error = ntk_dialog_show_save_panel_async(&save, &on_panel_result, NULL, NULL, NU
 | `NTK_DIALOG_ERROR_NOT_FOREGROUND` | 完了 | ダイアログを表示しようとしたときに、アプリが前面にありませんでした（`DialogError.notForeground`） |
 | `NTK_DIALOG_ERROR_SHOW_FAILED` | 完了 | ダイアログがライブラリの知らない値を返したか、システムが失敗しました（`DialogError.executionFailed`） |
 
-`NTK_DIALOG_ERROR_NOT_INITIALIZED`、`NTK_DIALOG_ERROR_UNKNOWN`、`NTK_DIALOG_ERROR_OUT_OF_MEMORY`、`NTK_DIALOG_ERROR_HOST_START_FAILED` はすべてのプラットフォーム向けに宣言されていますが、macOS では返りません。
+`NTK_DIALOG_ERROR_NOT_INITIALIZED`、`NTK_DIALOG_ERROR_UNKNOWN`、`NTK_DIALOG_ERROR_OUT_OF_MEMORY`、`NTK_DIALOG_ERROR_HOST_START_FAILED` は宣言されていますが、macOS では返りません。
 
 | Swift API | C ABI |
 |---|---|

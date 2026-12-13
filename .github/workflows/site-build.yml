@@ -155,7 +155,7 @@ jobs:
         working-directory: website
         run: npm ci --no-fund --no-audit
       - name: Self-tests of the site's tools
-        run: ./scripts/common/test_scripts.sh website
+        run: ./scripts/common/test_scripts.sh website common/test_spec_pages common/test_translation_status common/test_verify_manual
       - name: Check the source
         run: ./scripts/common/verify_manual.sh
       - name: Check the C examples

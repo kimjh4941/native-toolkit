@@ -3,7 +3,9 @@ set -euo pipefail
 # Run the self-tests of the scripts (scripts/<os>/tests/, and website/scripts/tests/ as "website"), each test file in a process of its own.
 #
 # Usage:
-#   ./scripts/common/test_scripts.sh [<os>...]     # <os>: android, ios, mac, windows, common, website (default: all)
+#   ./scripts/common/test_scripts.sh [<os>[/<test file>]...]
+#     <os>: android, ios, mac, windows, common, website (default: all); a test file is named without .py, as
+#     common/test_spec_pages
 #
 # One process per file, not one `unittest discover` for everything: test_mac_ui_runner.py replaces
 # subprocess.Popen when it is imported (so that no self-test reaches the VM or this Mac), and in a shared
@@ -17,7 +19,12 @@ fi
 
 failed=()
 total_files=0
-for os_name in "$@"; do
+for wanted in "$@"; do
+  os_name="${wanted%%/*}"
+  pattern="test_*"
+  if [[ "${wanted}" == */* ]]; then
+    pattern="${wanted#*/}"
+  fi
   folder="${ROOT_DIR}/scripts/${os_name}/tests"
   if [[ "${os_name}" == website ]]; then
     folder="${ROOT_DIR}/website/scripts/tests"
@@ -26,7 +33,11 @@ for os_name in "$@"; do
     echo "no self-tests in ${folder}" >&2
     exit 2
   fi
-  for file in "${folder}"/test_*.py; do
+  for file in "${folder}"/${pattern}.py; do
+    if [[ ! -f "${file}" ]]; then
+      echo "no self-test ${file}" >&2
+      exit 2
+    fi
     total_files=$((total_files + 1))
     name="${os_name}/tests/$(basename "${file}")"
     if summary="$(python3 -m unittest discover -s "${folder}" -t "${folder}" -p "$(basename "${file}")" 2>&1)"; then

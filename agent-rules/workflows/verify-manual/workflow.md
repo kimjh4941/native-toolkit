@@ -24,7 +24,7 @@
    | 7 | source format | 停止 | front matter と見出しの id のコメントの決まり、訳の決まり（`src` の書き忘れ、英語に無い id、合う節の形が英語と違う） |
    | 8 | translations behind | 警告 | 英語が変わって古くなった訳の節と intro、訳の無い節、訳の無いページ、節の順の違い |
    | 9 | overview features | 停止 | 概要（`index.md`）の機能の一覧で、OS ごとの最上段の項目のリンク先が、`guide/<os>/` の機能のページの集まりとちょうど同じか。訳は合う節なら止め、古い節なら注記（8 が警告する） |
-   | 10 | spec markers | 停止 | 仕様のページの `spec-todo` の印が、ガイドのページの節に届く |
+   | 10 | specification | 停止 | ガイドのある機能すべてに仕様のページがあり、記録（`website/spec/<feature>.json`）・ガイド・C のヘッダーと合っている。下書きも止まる（`spec_pages.py` が照らす。中身は `write-manual` の仕様の節） |
    | 11 | version notes | 停止 | 概要（`index.md`）の「Version」に、`release.json` の版の見出しがある。作っている途中の先の版を、その上に書いてもよい |
    | 12 | frozen versions | 停止 | git に、`docs/<版>/` と `manual/<版>/` が新しく足されていない（サイトより前の 1.15.0 まで。`website/versions.json` の `before_website`） |
    | 13 | entry documents | 停止 | ルートの README（3 言語）が、凍結した `docs/` を案内していない、配布物やコマンドに版の数字を書いていない（リリースのときに直す手順が無いので、書くと古くなる）、リポジトリの中へのリンクが届く |
@@ -44,7 +44,7 @@
    - Node は `website/.nvmrc` の版を使う（`cd website && nvm use`。nvm が PATH に無ければ `export PATH="$HOME/.nvm/versions/node/v$(cat .nvmrc)/bin:$PATH"`）。既定のシェルの Node が古いと、Astro が「not supported」で止まる
    - `website/node_modules` が無い木（`git worktree` で取り出した木など）では、先に `npm ci` を流す
    - `website/` で `npm run check` を実行する（訳の状態の JSON を作り、`astro build` で組み、`scripts/check_site.py` で組み上がりを照らす）
-   - 止めるもの: あるはずのページの集まりと違う、リンク・画像・スクリプト・スタイルシートの行き先が無い、`#` の行き先が本文の id に無い、版の外への道、id の重なり、h1 が 2 つ以上、本文の見出しの id が原稿の id のコメントと違う、版の印の残り
+   - 止めるもの: あるはずのページの集まりと違う、リンク・画像・スクリプト・スタイルシートの行き先が無い、`#` の行き先が本文の id に無い、版の外への道、仕様のページからほかの言語のガイドへのリンク（訳の無い節が英語へ行くのは正しい）、ガイドの題の下の仕様のページへのリンクの欠け、id の重なり、h1 が 2 つ以上、本文の見出しの id が原稿の id のコメントと違う、版の印の残り
    - 版の外への道は、版の一覧 `/native-toolkit/` だけを許す。API リファレンスは手元の組みには入らないので、入口の道が `website/api-roots.json` と同じことだけを見る（中身は、1 版にまとめるときに `--assembled` で見る）
    - Windows の手元では流さない（Mac で流す。`website/` を変えた PR では、Actions の `site-build` も、ステップ 2・4 と、ステップ 3 の C の例の照合器（compile を除く）を流す）
 

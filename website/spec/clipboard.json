@@ -1,0 +1,913 @@
+{
+  "operations": [
+    {
+      "group": "Session and pasteboards",
+      "name": "Open the clipboard",
+      "android": {"api": {"getInstance": "androidclipboardmanager"}, "c": null},
+      "ios": {"api": {"IosClipboardManager.shared": "iosclipboardmanager"}, "c": null},
+      "macos": {"api": {"MacClipboardManager.shared": "macclipboardmanager"}, "c": null},
+      "windows": {"api": {"Session::Create": "create-the-session"}, "c": {"ntk_clipboard_session_create": "the-session-its-listeners-and-closing"}}
+    },
+    {
+      "group": "Session and pasteboards",
+      "name": "Close it",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"Close": "close", "CanClose": "canclose"}, "c": {"ntk_clipboard_session_close": "the-session-its-listeners-and-closing", "ntk_clipboard_session_can_close": "the-session-its-listeners-and-closing", "ntk_clipboard_session_free": "the-session-its-listeners-and-closing"}}
+    },
+    {
+      "group": "Session and pasteboards",
+      "name": "Create a named pasteboard",
+      "android": null,
+      "ios": {"api": {"createPasteboard(.named)": "create-named-pasteboard"}, "c": {"ntk_clipboard_create_pasteboard_async": "pasteboards"}},
+      "macos": {"api": {"createPasteboard(.named)": "create-named-pasteboard"}, "c": {"ntk_clipboard_create_pasteboard_async": "pasteboards"}},
+      "windows": null
+    },
+    {
+      "group": "Session and pasteboards",
+      "name": "Create a unique pasteboard",
+      "android": null,
+      "ios": {"api": {"createPasteboard(.unique)": "create-unique-pasteboard"}, "c": {"ntk_clipboard_create_pasteboard_async": "pasteboards"}},
+      "macos": {"api": {"createPasteboard(.unique)": "create-unique-pasteboard"}, "c": {"ntk_clipboard_create_pasteboard_async": "pasteboards"}},
+      "windows": null
+    },
+    {
+      "group": "Session and pasteboards",
+      "name": "Remove a pasteboard",
+      "android": null,
+      "ios": {"api": {"removePasteboard": "remove-active-pasteboard"}, "c": {"ntk_clipboard_remove_pasteboard_async": "pasteboards"}},
+      "macos": {"api": {"removePasteboard": "remove-current-pasteboard"}, "c": {"ntk_clipboard_remove_pasteboard_async": "pasteboards"}},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Copy plain text",
+      "android": {"api": {"copyPlainText": "copy-plain-text"}, "c": {"ntk_clipboard_copy_text": "copying-and-clearing"}},
+      "ios": {"api": {"copy(.plainText)": "copy-plain-text"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"copy": "copy-text"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": {"api": {"CopyText": "copy-plain-text"}, "c": {"ntk_clipboard_copy_text": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Copy HTML",
+      "android": {"api": {"copyHtmlText": "copy-html-text"}, "c": {"ntk_clipboard_copy_html": "copying-and-clearing"}},
+      "ios": {"api": {"copy(.htmlText)": "copy-html-text"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"copy": "copy-multiple-representations"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": {"api": {"CopyHtml": "copy-html"}, "c": {"ntk_clipboard_copy_html": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Copy a URL or URI",
+      "android": {"api": {"copyUri": "copy-uri"}, "c": {"ntk_clipboard_copy_uri": "copying-and-clearing"}},
+      "ios": {"api": {"copy(.url)": "copy-url"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"copy": "copy-url"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Copy an image from a file",
+      "android": null,
+      "ios": {"api": {"copy(.imageFile)": "copy-image-file"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Copy image bytes",
+      "android": null,
+      "ios": {"api": {"copy(.imageData)": "copy-image-data"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"copy": "copy-image"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": {"api": {"CopyDib": "copy-image"}, "c": {"ntk_clipboard_copy_dib": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Copy files",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"CopyFiles": "copy-files"}, "c": {"ntk_clipboard_copy_files": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Copy a color",
+      "android": null,
+      "ios": {"api": {"copy(.color)": "copy-color"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Copy bytes of any type",
+      "android": null,
+      "ios": {"api": {"copy(.customData)": "copy-custom-data"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"ClipboardContent": "content-is-a-dictionary-of-type-identifiers-and-bytes"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": {"api": {"CopyCustom": "copy-custom-format"}, "c": {"ntk_clipboard_copy_custom": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Copy several items",
+      "android": {"api": {"copyMultipleText": "copy-multiple-text"}, "c": {"ntk_clipboard_copy_texts": "copying-and-clearing"}},
+      "ios": {"api": {"copy(.multipleText)": "copy-multiple-text"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"copy": "copy-multiple-items"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Copy one item in several formats",
+      "android": null,
+      "ios": {"api": {"copy(.multiRepresentation)": "copy-multi-representation"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"copy": "copy-multiple-representations"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": {"api": {"CopyMultiple": "copy-multiple-formats"}, "c": {"ntk_clipboard_copy_multiple": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Add to what is there",
+      "android": null,
+      "ios": {"api": {"append(.plainText)": "append-plain-text", "append(.url)": "append-url"}, "c": {"ntk_clipboard_append_async": "copy-options-appending-and-clearing"}},
+      "macos": {"api": {"append": "copy-then-append"}, "c": {"ntk_clipboard_append_async": "copy-options-appending-and-clearing"}},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Mark as sensitive, or limit where it goes",
+      "android": {"api": {"isSensitive": "copy-sensitive"}, "c": {"ntk_clipboard_copy_text": "copying-and-clearing"}},
+      "ios": {"api": {"localOnly": "copy-with-localonly"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": {"api": {"localOnly": "localonly-defaults-to-true"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "windows": {"api": {"WriteOptions": "setup-write-options"}, "c": {"ntk_clipboard_copy_text": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Let the content expire",
+      "android": null,
+      "ios": {"api": {"expirationDate": "copy-with-expirationdate"}, "c": {"ntk_clipboard_copy_async": "copying"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Clear",
+      "android": {"api": {"clear": "clear-clipboard"}, "c": {"ntk_clipboard_clear": "copying-and-clearing"}},
+      "ios": {"api": {"clear": "clear"}, "c": {"ntk_clipboard_clear_async": "copy-options-appending-and-clearing"}},
+      "macos": {"api": {"clear": "clear"}, "c": {"ntk_clipboard_clear_async": "copy-options-appending-and-clearing"}},
+      "windows": {"api": {"Clear": "clear-clipboard"}, "c": {"ntk_clipboard_clear": "writing"}}
+    },
+    {
+      "group": "Writing",
+      "name": "Offer a format and render it later",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"ReserveDeferred": "reserve-deferred-formats", "RecoverDeferredState": "recover-deferred-state"}, "c": {"ntk_clipboard_reserve_deferred": "c-abi-deferred-rendering", "ntk_clipboard_recover_deferred_state": "c-abi-deferred-rendering"}}
+    },
+    {
+      "group": "Reading",
+      "name": "Read the content",
+      "android": {"api": {"read": "read-clipboard"}, "c": {"ntk_clipboard_read": "reading-and-querying"}},
+      "ios": {"api": {"read": "read"}, "c": {"ntk_clipboard_read_async": "reading"}},
+      "macos": {"api": {"read": "read"}, "c": {"ntk_clipboard_read_async": "reading"}},
+      "windows": {"api": {"PasteText": "paste-plain-text", "PasteHtml": "paste-html", "PasteFiles": "paste-files", "PasteDib": "paste-image"}, "c": {"ntk_clipboard_paste_text": "reading-and-inspecting", "ntk_clipboard_paste_html": "reading-and-inspecting", "ntk_clipboard_paste_files": "reading-and-inspecting", "ntk_clipboard_paste_dib": "reading-and-inspecting"}}
+    },
+    {
+      "group": "Reading",
+      "name": "Read the bytes of one type",
+      "android": null,
+      "ios": {"api": {"readData": "read-data"}, "c": {"ntk_clipboard_read_data_async": "reading"}},
+      "macos": {"api": {"readData": "read-data-for-one-type"}, "c": {"ntk_clipboard_read_data_async": "reading"}},
+      "windows": {"api": {"PasteCustom": "paste-custom-format"}, "c": {"ntk_clipboard_paste_custom": "reading-and-inspecting"}}
+    },
+    {
+      "group": "Reading",
+      "name": "Load one item in the background",
+      "android": null,
+      "ios": {"api": {"loadItem(.text)": "load-text", "loadItem(.url)": "load-url", "loadItem(.image)": "load-image", "loadItem(.file)": "load-file"}, "c": {"ntk_clipboard_load_item_async": "loading-and-cancelling"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Reading",
+      "name": "Cancel a load",
+      "android": null,
+      "ios": {"api": {"cancelLoad": "cancel-one-load-requestbox", "cancelAllLoads": "cancel-all-loads"}, "c": {"ntk_clipboard_cancel_load": "loading-and-cancelling"}},
+      "macos": null,
+      "windows": null
+    },
+    {
+      "group": "Reading",
+      "name": "System paste button",
+      "android": null,
+      "ios": {"api": {"makePasteControl": "make-paste-control"}, "c": null},
+      "macos": {"api": {"makePasteButton": "paste-control"}, "c": null},
+      "windows": null
+    },
+    {
+      "group": "Looking without reading",
+      "name": "See whether there is content",
+      "android": {"api": {"hasClip": "has-clip"}, "c": {"ntk_clipboard_has_clip": "reading-and-querying"}},
+      "ios": {"api": {"snapshot": "snapshot"}, "c": {"ntk_clipboard_get_snapshot_async": "reading"}},
+      "macos": {"api": {"snapshot": "snapshot"}, "c": {"ntk_clipboard_get_snapshot_async": "reading"}},
+      "windows": {"api": {"HasFormat": "has-format"}, "c": {"ntk_clipboard_has_format": "reading-and-inspecting"}}
+    },
+    {
+      "group": "Looking without reading",
+      "name": "List the types",
+      "android": {"api": {"getDescription": "get-description"}, "c": {"ntk_clipboard_get_description": "reading-and-querying"}},
+      "ios": {"api": {"snapshot": "snapshot"}, "c": {"ntk_clipboard_get_snapshot_async": "reading"}},
+      "macos": {"api": {"snapshot": "snapshot"}, "c": {"ntk_clipboard_get_snapshot_async": "reading"}},
+      "windows": {"api": {"GetFormats": "get-clipboard-formats", "GetPreferredFormat": "get-preferred-format"}, "c": {"ntk_clipboard_get_formats": "reading-and-inspecting", "ntk_clipboard_get_preferred_format": "reading-and-inspecting"}}
+    },
+    {
+      "group": "Looking without reading",
+      "name": "Find the items that have a type",
+      "android": null,
+      "ios": {"api": {"snapshot(matchingTypes)": "snapshot-matching-types"}, "c": {"ntk_clipboard_get_snapshot_async": "reading"}},
+      "macos": {"api": {"snapshot(matchingTypes)": "snapshot-with-a-type-filter"}, "c": {"ntk_clipboard_get_snapshot_async": "reading"}},
+      "windows": null
+    },
+    {
+      "group": "Looking without reading",
+      "name": "Detect patterns",
+      "android": null,
+      "ios": {"api": {"detectPatterns": "detect-patterns"}, "c": {"ntk_clipboard_detect_patterns_async": "detecting"}},
+      "macos": {"api": {"detectPatterns": "detect-patterns"}, "c": {"ntk_clipboard_detect_patterns_async": "detecting"}},
+      "windows": null
+    },
+    {
+      "group": "Looking without reading",
+      "name": "Detect values",
+      "android": null,
+      "ios": {"api": {"detectValues": "detect-values"}, "c": {"ntk_clipboard_detect_values_async": "detecting"}},
+      "macos": {"api": {"detectValues": "detect-values"}, "c": {"ntk_clipboard_detect_values_async": "detecting"}},
+      "windows": null
+    },
+    {
+      "group": "Looking without reading",
+      "name": "Detect metadata",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"detectMetadata": "detect-metadata"}, "c": {"ntk_clipboard_detect_metadata_async": "detecting"}},
+      "windows": null
+    },
+    {
+      "group": "Looking without reading",
+      "name": "Cancel a detection",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"cancelLoad": "cancel-a-detection-requestbox"}, "c": {"ntk_clipboard_cancel_detection": "detecting"}},
+      "windows": null
+    },
+    {
+      "group": "Looking without reading",
+      "name": "Ask for the user's paste setting",
+      "android": null,
+      "ios": null,
+      "macos": {"api": {"accessBehavior": "access-behavior"}, "c": {"ntk_clipboard_get_access_behavior_async": "reading"}},
+      "windows": null
+    },
+    {
+      "group": "Changes",
+      "name": "Start observing",
+      "android": {"api": {"startObserving": "start-observing", "isObserving": "start-observing"}, "c": {"ntk_clipboard_start_observing": "change-events"}},
+      "ios": {"api": {"startObserving": "start-observing"}, "c": {"ntk_clipboard_start_observing_async": "change-events"}},
+      "macos": {"api": {"startObserving": "start-observing", "changes.add": "several-receivers-changes"}, "c": {"ntk_clipboard_add_change_listener_async": "change-events"}},
+      "windows": {"api": {"onClipboardChanged": "create-the-session"}, "c": {"ntk_clipboard_session_create": "the-session-its-listeners-and-closing"}}
+    },
+    {
+      "group": "Changes",
+      "name": "Receive the changes",
+      "android": {"api": {"changes.addListener": "start-observing"}, "c": {"ntk_clipboard_add_change_listener": "change-events"}},
+      "ios": {"api": {"startObserving": "start-observing"}, "c": {"ntk_clipboard_add_change_listener": "change-events"}},
+      "macos": {"api": {"onEvent": "start-observing", "changes.add": "several-receivers-changes"}, "c": {"ntk_clipboard_add_change_listener_async": "change-events"}},
+      "windows": {"api": {"onClipboardChanged": "create-the-session"}, "c": {"ntk_clipboard_session_create": "the-session-its-listeners-and-closing"}}
+    },
+    {
+      "group": "Changes",
+      "name": "Stop observing",
+      "android": {"api": {"stopObserving": "stop-observing"}, "c": {"ntk_clipboard_stop_observing": "change-events"}},
+      "ios": {"api": {"stopObserving": "stop-observing"}, "c": {"ntk_clipboard_stop_observing_async": "change-events"}},
+      "macos": {"api": {"stopObserving": "stop-observing", "changes.remove": "several-receivers-changes"}, "c": {"ntk_clipboard_listener_remove": "change-events"}},
+      "windows": {"text": "Closing the session", "section": "close", "c": {"ntk_clipboard_session_close": "the-session-its-listeners-and-closing"}}
+    },
+    {
+      "group": "Changes",
+      "name": "Check for a change since the last look",
+      "android": null,
+      "ios": {"api": {"checkForegroundChange": "check-foreground-change"}, "c": {"ntk_clipboard_check_foreground_change_async": "change-events"}},
+      "macos": {"api": {"checkForegroundChange": "check-foreground-change"}, "c": {"ntk_clipboard_check_foreground_change_async": "change-events"}},
+      "windows": null
+    },
+    {
+      "group": "History",
+      "name": "Ask whether the history is on",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"GetHistoryAvailability": "get-history-availability"}, "c": {"ntk_clipboard_get_history_availability": "clipboard-history"}}
+    },
+    {
+      "group": "History",
+      "name": "Read the history",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"GetHistory": "get-clipboard-history"}, "c": {"ntk_clipboard_get_history": "clipboard-history"}}
+    },
+    {
+      "group": "History",
+      "name": "Restore an item",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"RestoreHistoryItem": "restore-history-item"}, "c": {"ntk_clipboard_restore_history_item": "clipboard-history"}}
+    },
+    {
+      "group": "History",
+      "name": "Delete an item",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"DeleteHistoryItem": "delete-history-item"}, "c": {"ntk_clipboard_delete_history_item": "clipboard-history"}}
+    },
+    {
+      "group": "History",
+      "name": "Clear the unpinned items",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"ClearUnpinnedHistory": "clear-unpinned-history"}, "c": {"ntk_clipboard_clear_unpinned_history": "clipboard-history"}}
+    },
+    {
+      "group": "History",
+      "name": "Cancel a history request",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"CancelRequest": "cancel-request"}, "c": {"ntk_clipboard_cancel_request": "clipboard-history"}}
+    },
+    {
+      "group": "History",
+      "name": "Receive history changes",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"api": {"SetHistoryHandlers": "history-event-handlers"}, "c": {"ntk_clipboard_set_history_handlers": "the-session-its-listeners-and-closing"}}
+    }
+  ],
+  "behaviors": [
+    {
+      "group": "Threads and results",
+      "name": "Threads you may call from",
+      "android": {"text": "Any; observing on the main thread only", "sections": ["threads-and-callbacks"]},
+      "ios": {"text": "Main actor; `cancelLoad` any", "sections": ["threading"]},
+      "macos": {"text": "Main actor; `cancelLoad` any", "sections": ["threading"]},
+      "windows": {"text": "Any; `Close`, history handlers and deferred rendering on the owner thread", "sections": ["the-owner-sta-thread"]}
+    },
+    {
+      "group": "Threads and results",
+      "name": "Thread your code is called on",
+      "android": {"text": "Main", "sections": ["threads-and-callbacks"]},
+      "ios": {"text": "Main", "sections": ["threading"]},
+      "macos": {"text": "Main", "sections": ["threading"]},
+      "windows": {"text": "The owner thread of the session", "sections": ["the-owner-sta-thread"]}
+    },
+    {
+      "group": "Threads and results",
+      "name": "How a result arrives",
+      "android": {"text": "Returned, or thrown", "sections": ["androidclipboardmanager"]},
+      "ios": {"text": "`async throws`, or a callback", "sections": ["two-calling-styles"]},
+      "macos": {"text": "`async throws`, or a callback", "sections": ["two-calling-styles"]},
+      "windows": {"text": "`Result`; the history calls a handler once", "sections": ["synchronous-and-asynchronous-operations", "history"]}
+    },
+    {
+      "group": "Threads and results",
+      "name": "Defaults and limits",
+      "android": null,
+      "ios": {"text": "64 MiB; timeouts of 5, 10 and 15 seconds", "sections": ["defaults"]},
+      "macos": {"text": "100 MiB for one representation, 200 MiB in total; polls every 0.5 seconds", "sections": ["defaults"]},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "What a copy does to the content before it",
+      "android": {"text": "Replaces all of it", "sections": ["copy"]},
+      "ios": {"text": "Replaces all of it", "sections": ["copy"]},
+      "macos": {"text": "Replaces all of it and returns an ownership", "sections": ["copy"]},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "A wrong argument",
+      "android": {"text": "Thrown", "sections": ["error-handling"]},
+      "ios": {"text": "Thrown", "sections": ["error-handling"]},
+      "macos": {"text": "Thrown, also for an empty filter, an empty pattern set and a wrong interval", "sections": ["error-handling", "snapshot-with-an-empty-filter-error-1512", "detect-with-no-patterns-error-1503", "invalid-interval-error-1523"]},
+      "windows": {"text": "`InvalidParameter`", "sections": ["error-handling"]}
+    },
+    {
+      "group": "Writing",
+      "name": "Blank text",
+      "android": {"text": "Allowed", "sections": ["copy-plain-text-empty"]},
+      "ios": {"text": "Allowed", "sections": ["copy-plain-text-empty"]},
+      "macos": null,
+      "windows": {"text": "Allowed", "sections": ["copy-plain-text-empty"]}
+    },
+    {
+      "group": "Writing",
+      "name": "Nothing to copy",
+      "android": {"text": "`EmptyItemList`", "sections": ["copy-multiple-text"]},
+      "ios": {"text": "`emptyItemList`", "sections": ["copy-multiple-text"]},
+      "macos": {"text": "Error 1501, or 1502 for an item without representations", "sections": ["copy-empty-error-1501", "copy-empty-representations-error-1502"]},
+      "windows": {"text": "`InvalidParameter` for an empty file list", "sections": ["copy-files", "error-handling"]}
+    },
+    {
+      "group": "Writing",
+      "name": "Other devices and the history, when you set nothing",
+      "android": null,
+      "ios": {"text": "Not offered to other devices", "sections": ["copy-options"]},
+      "macos": {"text": "Not offered to other devices", "sections": ["localonly-defaults-to-true", "copy-options"]},
+      "windows": {"text": "Both allowed", "sections": ["setup-write-options", "write-options"]}
+    },
+    {
+      "group": "Writing",
+      "name": "Sensitive content",
+      "android": {"text": "Hides the preview from Android 13", "sections": ["copy-sensitive", "copy-sensitive-text"]},
+      "ios": {"text": "`localOnly` and an expiration date", "sections": ["copy-options"]},
+      "macos": {"text": "`localOnly`; never on a named pasteboard", "sections": ["localonly-defaults-to-true", "scope"]},
+      "windows": {"text": "Kept out of the history and off other devices", "sections": ["setup-write-options"]}
+    },
+    {
+      "group": "Writing",
+      "name": "What `append` needs",
+      "android": null,
+      "ios": {"text": "Nothing", "sections": ["append"]},
+      "macos": {"text": "The ownership of the last write", "sections": ["append", "append-with-lost-ownership-error-1511"]},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Privacy of what `append` adds",
+      "android": null,
+      "ios": {"text": "Not carried over: use `copy`", "sections": ["append-does-not-carry-privacy-options"]},
+      "macos": {"text": "That of the copy it adds to", "sections": ["append-keeps-the-privacy-of-what-it-appends-to"]},
+      "windows": null
+    },
+    {
+      "group": "Writing",
+      "name": "Rendering later",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"text": "The provider must not call the clipboard, block, or keep the session", "sections": ["reserve-deferred-formats", "deferred-rendering"]}
+    },
+    {
+      "group": "Reading and the paste prompt",
+      "name": "An empty clipboard",
+      "android": {"text": "`null`, not an error", "sections": ["read-clipboard"]},
+      "ios": {"text": "No items, not an error", "sections": ["read"]},
+      "macos": {"text": "No items; a missing type is `nil`; not an error", "sections": ["read", "read-data-for-one-type"]},
+      "windows": {"text": "`FormatUnavailable`", "sections": ["error-handling"]}
+    },
+    {
+      "group": "Reading and the paste prompt",
+      "name": "When the system keeps the app from reading",
+      "android": {"text": "`null` without input focus; `ReadNotAllowed` when the system refuses", "sections": ["read-clipboard"]},
+      "ios": {"text": "`read` returns an empty item, `loadItem` fails", "sections": ["privacy-prompts-and-notifications"]},
+      "macos": {"text": "`read` looks empty; `detectValues` fails with 1514", "sections": ["privacy-what-macos-may-ask", "about-1514-and-1515"]},
+      "windows": {"text": "`Busy` while another process has it open", "sections": ["error-handling"]}
+    },
+    {
+      "group": "Reading and the paste prompt",
+      "name": "The main thread while the user is asked",
+      "android": null,
+      "ios": {"text": "`read` and `readData` stop it; the others do not", "sections": ["read", "privacy-prompts-and-notifications"]},
+      "macos": {"text": "Keeps running", "sections": ["threading"]},
+      "windows": null
+    },
+    {
+      "group": "Reading and the paste prompt",
+      "name": "Reading without stopping the main thread",
+      "android": null,
+      "ios": {"text": "Use `loadItem`", "sections": ["load-async"]},
+      "macos": {"text": "Every read", "sections": ["threading"]},
+      "windows": null
+    },
+    {
+      "group": "Reading and the paste prompt",
+      "name": "The paste button",
+      "android": null,
+      "ios": {"text": "General pasteboard only", "sections": ["paste-control", "make-paste-control"]},
+      "macos": {"text": "General pasteboard only; disabled for good if made while it is empty", "sections": ["paste-control", "invalid-type-identifier-error-1504"]},
+      "windows": null
+    },
+    {
+      "group": "Detecting, and cancelling",
+      "name": "What detection covers",
+      "android": null,
+      "ios": {"text": "`number` and `probableWebSearch` judge the whole clipboard", "sections": ["number-and-probablewebsearch-classify-the-whole-clipboard", "detect"]},
+      "macos": {"text": "From macOS 15.4; metadata fails for plain text", "sections": ["detect", "detect-metadata"]},
+      "windows": null
+    },
+    {
+      "group": "Detecting, and cancelling",
+      "name": "Cancelling a detection",
+      "android": null,
+      "ios": {"text": "The wait ends; the system call may go on", "sections": ["detection-has-no-cancellation-token"]},
+      "macos": {"text": "At once, from any thread", "sections": ["cancel-a-detection-requestbox"]},
+      "windows": null
+    },
+    {
+      "group": "Detecting, and cancelling",
+      "name": "Cancelling a load or a request",
+      "android": null,
+      "ios": {"text": "Four ways; the completion reports `CLIPBOARD_CANCELLED`", "sections": ["cancel-all-loads", "cancel-one-load-requestbox", "load-text-with-a-box-cancelled-before"]},
+      "macos": null,
+      "windows": {"text": "The handler still runs once, with `Canceled`", "sections": ["cancel-request"]}
+    },
+    {
+      "group": "Changes",
+      "name": "Who shares one observation",
+      "android": {"text": "The whole process, the C ABI included", "sections": ["observe", "stop-observing"]},
+      "ios": {"text": "One per manager; a second start replaces the first", "sections": ["start-observing"]},
+      "macos": {"text": "One for `startObserving`; any number with `changes.add`", "sections": ["start-observing", "several-receivers-changes"]},
+      "windows": {"text": "One session per process", "sections": ["the-owner-sta-thread"]}
+    },
+    {
+      "group": "Changes",
+      "name": "Changes that are not reported",
+      "android": {"text": "Those made while the app has no input focus", "sections": ["observe"]},
+      "ios": {"text": "Those of other apps, and those made in the background", "sections": ["start-observing"]},
+      "macos": {"text": "Several made while the app is inactive arrive as one", "sections": ["start-observing"]},
+      "windows": {"text": "Its own writes", "sections": ["create-the-session"]}
+    },
+    {
+      "group": "Changes",
+      "name": "The first `checkForegroundChange`",
+      "android": null,
+      "ios": {"text": "`false`", "sections": ["check-foreground-change"]},
+      "macos": {"text": "`true`", "sections": ["check-foreground-change"]},
+      "windows": null
+    },
+    {
+      "group": "Pasteboards and sessions",
+      "name": "The general pasteboard",
+      "android": null,
+      "ios": {"text": "The default scope; it cannot be removed", "sections": ["use-general", "remove-active-pasteboard"]},
+      "macos": {"text": "The default scope; it cannot be removed", "sections": ["scope", "remove-general-error-1508"]},
+      "windows": null
+    },
+    {
+      "group": "Pasteboards and sessions",
+      "name": "A name nobody created",
+      "android": null,
+      "ios": {"text": "`CLIPBOARD_UNAVAILABLE`", "sections": ["use-fixed-named-scope-no-create"]},
+      "macos": {"text": "Reads as empty; an empty name is 1505", "sections": ["error-codes-you-will-not-see-from-ordinary-use", "create-empty-named-pasteboard-error-1505"]},
+      "windows": null
+    },
+    {
+      "group": "Pasteboards and sessions",
+      "name": "Life of a named or unique pasteboard",
+      "android": null,
+      "ios": {"text": "Outlives the app for an unspecified time", "sections": ["named-and-unique-pasteboards-are-not-a-persistent-store", "scope"]},
+      "macos": {"text": "Stays until you remove it", "sections": ["scope"]},
+      "windows": null
+    },
+    {
+      "group": "Pasteboards and sessions",
+      "name": "Closing",
+      "android": null,
+      "ios": null,
+      "macos": null,
+      "windows": {"text": "Can be `Busy`: call it again from the message loop", "sections": ["close"]}
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "Errors",
+      "android": {"text": "`ClipboardDomainError`, seven codes", "sections": ["error-handling", "error-values"]},
+      "ios": {"text": "`ClipboardError` with a string code", "sections": ["error-handling", "error-values"]},
+      "macos": {"text": "`ClipboardError` with a number from 1501", "sections": ["error-handling", "error-values", "error-codes-you-will-not-see-from-ordinary-use"]},
+      "windows": {"text": "`ErrorCode`, the same numbers as the C ABI", "sections": ["error-handling"]}
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "C ABI contracts",
+      "android": {"text": "Any thread; start and stop are posted to the main thread", "sections": ["c-abi", "initialization", "change-events"]},
+      "ios": {"text": "Any thread, never waits; each callback comes once on the main thread", "sections": ["c-abi", "reading", "loading-and-cancelling", "detecting", "change-events"]},
+      "macos": {"text": "Any thread, never waits; each callback comes once on the main thread", "sections": ["c-abi", "reading", "detecting", "change-events", "swift-api-equivalents"]},
+      "windows": {"text": "The session is a handle of its STA thread", "sections": ["c-abi", "the-session-its-listeners-and-closing", "c-abi-deferred-rendering", "clipboard-history"]}
+    },
+    {
+      "group": "Errors, C ABI and what is open",
+      "name": "Not verified",
+      "android": null,
+      "ios": {"text": "When iOS discards a named pasteboard, and whether the paste control is silent", "sections": ["named-and-unique-pasteboards-are-not-a-persistent-store", "privacy-prompts-and-notifications"]},
+      "macos": {"text": "Size limits, other device pairs, and prompts for `snapshot` and for named pasteboards", "sections": ["defaults", "localonly-defaults-to-true", "privacy-what-macos-may-ask"]},
+      "windows": null
+    }
+  ],
+  "excluded": {
+    "android": {
+      "gradle-dependency": "setup",
+      "building": "setup"
+    },
+    "ios": {
+      "setup": "setup",
+      "building": "setup",
+      "load-text-then-cancel-at-once": "example"
+    },
+    "macos": {
+      "setup": "setup",
+      "building": "setup",
+      "changes-from-1x": "migration",
+      "copy-partial-paste-content": "example"
+    },
+    "windows": {
+      "setup": "setup"
+    }
+  },
+  "other_functions": {
+    "android": [
+      "ntk_clipboard_content_free",
+      "ntk_clipboard_content_item_coerced_text_at",
+      "ntk_clipboard_content_item_count",
+      "ntk_clipboard_content_item_html_at",
+      "ntk_clipboard_content_item_text_at",
+      "ntk_clipboard_content_item_uri_at",
+      "ntk_clipboard_content_label",
+      "ntk_clipboard_content_mime_type_at",
+      "ntk_clipboard_content_mime_type_count",
+      "ntk_clipboard_description_classification_status",
+      "ntk_clipboard_description_free",
+      "ntk_clipboard_description_is_styled_text",
+      "ntk_clipboard_description_label",
+      "ntk_clipboard_description_mime_type_at",
+      "ntk_clipboard_description_mime_type_count",
+      "ntk_clipboard_listener_remove"
+    ],
+    "ios": [
+      "ntk_clipboard_change_free",
+      "ntk_clipboard_change_kind",
+      "ntk_clipboard_change_scope_kind",
+      "ntk_clipboard_change_scope_name",
+      "ntk_clipboard_change_types_added_at",
+      "ntk_clipboard_change_types_added_count",
+      "ntk_clipboard_change_types_removed_at",
+      "ntk_clipboard_change_types_removed_count",
+      "ntk_clipboard_listener_remove",
+      "ntk_clipboard_loaded_item_file_path",
+      "ntk_clipboard_loaded_item_free",
+      "ntk_clipboard_loaded_item_image_data",
+      "ntk_clipboard_loaded_item_image_type",
+      "ntk_clipboard_loaded_item_kind",
+      "ntk_clipboard_loaded_item_text",
+      "ntk_clipboard_loaded_item_url",
+      "ntk_clipboard_read_result_free",
+      "ntk_clipboard_read_result_item_count",
+      "ntk_clipboard_read_result_item_image_type_at",
+      "ntk_clipboard_read_result_item_text_at",
+      "ntk_clipboard_read_result_item_type_at",
+      "ntk_clipboard_read_result_item_type_count",
+      "ntk_clipboard_read_result_item_url_at",
+      "ntk_clipboard_snapshot_free",
+      "ntk_clipboard_snapshot_has_colors",
+      "ntk_clipboard_snapshot_has_images",
+      "ntk_clipboard_snapshot_has_matching",
+      "ntk_clipboard_snapshot_has_strings",
+      "ntk_clipboard_snapshot_has_urls",
+      "ntk_clipboard_snapshot_item_type_at",
+      "ntk_clipboard_snapshot_item_type_count",
+      "ntk_clipboard_snapshot_matching_at",
+      "ntk_clipboard_snapshot_matching_count",
+      "ntk_clipboard_snapshot_number_of_items",
+      "ntk_clipboard_snapshot_type_at",
+      "ntk_clipboard_snapshot_type_count"
+    ],
+    "macos": [
+      "ntk_clipboard_change_count",
+      "ntk_clipboard_change_free",
+      "ntk_clipboard_change_scope_kind",
+      "ntk_clipboard_change_scope_name",
+      "ntk_clipboard_read_result_change_count",
+      "ntk_clipboard_read_result_data",
+      "ntk_clipboard_read_result_free",
+      "ntk_clipboard_read_result_item_count",
+      "ntk_clipboard_read_result_item_type_at",
+      "ntk_clipboard_read_result_item_type_count",
+      "ntk_clipboard_snapshot_change_count",
+      "ntk_clipboard_snapshot_free",
+      "ntk_clipboard_snapshot_item_count",
+      "ntk_clipboard_snapshot_item_type_at",
+      "ntk_clipboard_snapshot_item_type_count",
+      "ntk_clipboard_snapshot_matching_at",
+      "ntk_clipboard_snapshot_matching_count"
+    ],
+    "windows": [
+      "ntk_clipboard_history_count",
+      "ntk_clipboard_history_item_content_type_at",
+      "ntk_clipboard_history_item_content_type_count",
+      "ntk_clipboard_history_item_id",
+      "ntk_clipboard_history_item_text",
+      "ntk_clipboard_history_item_timestamp_unix_ms",
+      "ntk_clipboard_items_add_bytes",
+      "ntk_clipboard_items_add_html",
+      "ntk_clipboard_items_add_text",
+      "ntk_clipboard_items_create",
+      "ntk_clipboard_items_free",
+      "ntk_clipboard_render_target_set"
+    ]
+  },
+  "reviewed": {
+    "android": {
+      "threads-and-callbacks": "13ef6c57",
+      "androidclipboardmanager": "0bf98f4e",
+      "copy": "8c6bef2c",
+      "error-handling": "b28c528a",
+      "copy-plain-text-empty": "8a5d7180",
+      "copy-multiple-text": "cdf8085a",
+      "copy-sensitive": "1eeaef52",
+      "copy-sensitive-text": "6007ea59",
+      "read-clipboard": "5b6acd18",
+      "observe": "e2fb6524",
+      "stop-observing": "303301fb",
+      "error-values": "772213fc",
+      "c-abi": "8e648c46",
+      "initialization": "62ad4669",
+      "change-events": "178ffd68",
+      "copy-plain-text": "18b68c3b",
+      "copying-and-clearing": "0e8eeee1",
+      "copy-html-text": "38612510",
+      "copy-uri": "823a70ba",
+      "clear-clipboard": "c6c59bad",
+      "reading-and-querying": "493f0771",
+      "has-clip": "af6707a7",
+      "get-description": "1a1dfbda",
+      "start-observing": "28d138a9"
+    },
+    "ios": {
+      "threading": "a563265b",
+      "two-calling-styles": "42d7e4fe",
+      "defaults": "ad62e7f7",
+      "copy": "da3d07a7",
+      "error-handling": "37d0994a",
+      "copy-plain-text-empty": "1977758d",
+      "copy-multiple-text": "05d2ea63",
+      "copy-options": "36ecc674",
+      "append": "117ab202",
+      "append-does-not-carry-privacy-options": "051f4afb",
+      "read": "14315bb4",
+      "privacy-prompts-and-notifications": "b30fb392",
+      "load-async": "8d10422f",
+      "paste-control": "5da13822",
+      "make-paste-control": "2a490a87",
+      "number-and-probablewebsearch-classify-the-whole-clipboard": "039f1b7f",
+      "detect": "e148240a",
+      "detection-has-no-cancellation-token": "df524e5a",
+      "cancel-all-loads": "379fc5a5",
+      "cancel-one-load-requestbox": "3a941d59",
+      "load-text-with-a-box-cancelled-before": "c76204eb",
+      "start-observing": "80f4af8b",
+      "check-foreground-change": "dccc4a5e",
+      "use-general": "3e1bd1b9",
+      "remove-active-pasteboard": "9b500ab0",
+      "use-fixed-named-scope-no-create": "8dda5012",
+      "named-and-unique-pasteboards-are-not-a-persistent-store": "ac19dfc6",
+      "scope": "0c86ca1f",
+      "error-values": "0bf6905f",
+      "c-abi": "7670a3dc",
+      "reading": "122003ba",
+      "loading-and-cancelling": "4dca9bbb",
+      "detecting": "f1ceaad7",
+      "change-events": "7073ceb3",
+      "iosclipboardmanager": "b3288c6e",
+      "create-named-pasteboard": "b90fa2a2",
+      "pasteboards": "83986de3",
+      "create-unique-pasteboard": "36595c0e",
+      "copy-plain-text": "fa571126",
+      "copying": "450561a0",
+      "copy-html-text": "31b76201",
+      "copy-url": "6350c6fe",
+      "copy-image-file": "717f2c41",
+      "copy-image-data": "40f1a6c7",
+      "copy-color": "bdc6a741",
+      "copy-custom-data": "f888f5cf",
+      "copy-multi-representation": "f9bdd930",
+      "append-plain-text": "eb6607ee",
+      "append-url": "c253a726",
+      "copy-options-appending-and-clearing": "d5ca945f",
+      "copy-with-localonly": "d4ba5ed2",
+      "copy-with-expirationdate": "92b4067b",
+      "clear": "45124192",
+      "read-data": "88c5c295",
+      "load-text": "c6d448d9",
+      "load-url": "6fe0402f",
+      "load-image": "32459aee",
+      "load-file": "bdc22d7c",
+      "snapshot": "beb50d98",
+      "snapshot-matching-types": "12997410",
+      "detect-patterns": "64ddc56f",
+      "detect-values": "498b1ac3",
+      "stop-observing": "4fee1f49"
+    },
+    "macos": {
+      "threading": "6c76ef16",
+      "two-calling-styles": "b3f19d05",
+      "defaults": "40528873",
+      "copy": "5ef9595c",
+      "error-handling": "b318c00c",
+      "snapshot-with-an-empty-filter-error-1512": "ffedfe08",
+      "detect-with-no-patterns-error-1503": "477f5849",
+      "invalid-interval-error-1523": "9d37b129",
+      "copy-empty-error-1501": "7154e17d",
+      "copy-empty-representations-error-1502": "f3f37b36",
+      "localonly-defaults-to-true": "11a992d9",
+      "copy-options": "8a24b1f9",
+      "scope": "5dddfa3f",
+      "append": "96bf785a",
+      "append-with-lost-ownership-error-1511": "4fbb5947",
+      "append-keeps-the-privacy-of-what-it-appends-to": "27bfdc18",
+      "read": "9ac9fa51",
+      "read-data-for-one-type": "243992ba",
+      "privacy-what-macos-may-ask": "68b84751",
+      "about-1514-and-1515": "9512adec",
+      "paste-control": "1f1164a2",
+      "invalid-type-identifier-error-1504": "a91a6d49",
+      "detect": "1832803c",
+      "detect-metadata": "3782cb13",
+      "cancel-a-detection-requestbox": "0d521c0b",
+      "start-observing": "9c62dd0d",
+      "several-receivers-changes": "8294fbad",
+      "check-foreground-change": "0282cc9d",
+      "remove-general-error-1508": "e4c6fec0",
+      "error-codes-you-will-not-see-from-ordinary-use": "85506663",
+      "create-empty-named-pasteboard-error-1505": "f97cbe51",
+      "error-values": "4719ae77",
+      "c-abi": "6233650c",
+      "reading": "6dae16bf",
+      "detecting": "7c0fdea8",
+      "change-events": "096bbf0e",
+      "swift-api-equivalents": "3341e59d",
+      "macclipboardmanager": "94cdb3e3",
+      "create-named-pasteboard": "457c94f2",
+      "pasteboards": "bde5c007",
+      "create-unique-pasteboard": "cc63a820",
+      "remove-current-pasteboard": "6a2be9bb",
+      "copy-text": "022303cc",
+      "copying": "bc10ba73",
+      "copy-multiple-representations": "cbf1f7b5",
+      "copy-url": "465daebb",
+      "copy-image": "b136d78f",
+      "content-is-a-dictionary-of-type-identifiers-and-bytes": "cafd25fa",
+      "copy-multiple-items": "e6ad5fe3",
+      "copy-then-append": "e5ab88a0",
+      "copy-options-appending-and-clearing": "ef7ea15c",
+      "clear": "e2ed3937",
+      "snapshot": "374b042d",
+      "snapshot-with-a-type-filter": "a1361bf0",
+      "detect-patterns": "a1bcbdc0",
+      "detect-values": "a53bf628",
+      "access-behavior": "42c4ed22",
+      "stop-observing": "3d880d89"
+    },
+    "windows": {
+      "the-owner-sta-thread": "80b38d40",
+      "synchronous-and-asynchronous-operations": "3d11b619",
+      "history": "c7ff17ec",
+      "error-handling": "a8a4aba6",
+      "copy-plain-text-empty": "5f4bd065",
+      "copy-files": "3cfc412f",
+      "setup-write-options": "ae0c0f54",
+      "write-options": "5613302e",
+      "reserve-deferred-formats": "306c9c48",
+      "deferred-rendering": "8f33c8dd",
+      "cancel-request": "87fd3485",
+      "create-the-session": "e930a1f3",
+      "close": "1d469687",
+      "c-abi": "ff5f454a",
+      "the-session-its-listeners-and-closing": "b32bbb23",
+      "c-abi-deferred-rendering": "940411d5",
+      "clipboard-history": "d41fcd97",
+      "canclose": "105e33d1",
+      "copy-plain-text": "01fc80e1",
+      "writing": "db9c1348",
+      "copy-html": "b1381e98",
+      "copy-image": "46a7b07c",
+      "copy-custom-format": "049c4730",
+      "copy-multiple-formats": "5eb13fd7",
+      "clear-clipboard": "7a2c6a22",
+      "recover-deferred-state": "e7ce1278",
+      "paste-plain-text": "81949cf7",
+      "paste-html": "72f85462",
+      "paste-files": "eb49b97a",
+      "paste-image": "0d183167",
+      "reading-and-inspecting": "cf823350",
+      "paste-custom-format": "7bb741cd",
+      "has-format": "09f1c676",
+      "get-clipboard-formats": "099d0ae9",
+      "get-preferred-format": "5c9ddb85",
+      "get-history-availability": "49ed46f9",
+      "get-clipboard-history": "289943da",
+      "restore-history-item": "e62d543a",
+      "delete-history-item": "8acdbef6",
+      "clear-unpinned-history": "e852887c",
+      "history-event-handlers": "56fd8a86"
+    }
+  }
+}

@@ -1054,7 +1054,7 @@ uint32_t system_code = ntk_last_system_code();
 (void)system_code;
 ```
 
-`Common.h` also declares `ntk_string_list`, the list handle that the Windows C ABI returns (`Common.h` is the same on every OS). No iOS function returns one in 2.0.0; code shared across the OSes reads it the same way:
+`Common.h` also declares `ntk_string_list`, the list handle that the Windows C ABI returns. No iOS function returns one in 2.0.0; code shared across the OSes reads it the same way:
 
 ```c
 /* Reads and frees a string list (not returned by any iOS function in 2.0.0). */

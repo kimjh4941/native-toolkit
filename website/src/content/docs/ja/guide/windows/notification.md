@@ -161,10 +161,10 @@ Windows の通知設定の画面を開きます。`GetSetting` が `Enabled` 以
 const auto result = g_manager->OpenSettings();
 ```
 
-<!-- id: show-notification src: b5ac5745 -->
+<!-- id: show-notification src: 10fc558a -->
 ## 通知の表示
 
-トーストに載せられる内容はすべて `NotificationContent` にあります。サンプルはタイトル・本文・タグを入れ、そこから 1 つずつ足していきます。
+トーストに載せられる内容はすべて `NotificationContent` にあります。サンプルはタイトル・本文・タグを入れ、そこから 1 つずつ足していきます。サンプルに出てこない欄は、`scenario`（トーストの目立ち方。リマインダー、アラーム、着信）、`duration`、`timestamp`、`attribution`、`appLogo`、`inlineImage`、`expiresOnReboot`（パッケージアプリのみ）です。
 
 ```cpp
 Notification::NotificationContent MakeContent(std::wstring title, std::wstring body, std::wstring tag)
@@ -305,7 +305,7 @@ content.audio = audio;
 const auto result = g_manager->Show(content);
 ```
 
-<!-- id: schedule-notification src: d940782b -->
+<!-- id: schedule-notification src: 34743be8 -->
 ## スケジュール通知
 
 `Schedule` は絶対時刻を `std::chrono::system_clock::time_point` で受け取ります。予約では `expiration` と `progress` は無視されます。
@@ -318,15 +318,18 @@ const auto content = MakeContent(L"Scheduled", L"Fires in ~1 minute", L"schedule
 const auto result = g_manager->Schedule(content, when);
 ```
 
-> **注意:** 5 分以上過去の時刻を指定した通知は、配信時刻にアプリが起動していなかった場合、OS に破棄されることがあります。
+- 時刻は未来でなければなりません。過ぎた時刻は Windows が断り、`Schedule` は `ErrorCode::HResultFailure` で失敗します。
+- その時刻にアプリが起動している必要はありませんが、PC の電源は入っている必要があります。予定の時刻に電源が切れていて、その後 5 分を超えて切れたままだと、Windows は通知を破棄します（[Microsoft: スケジュールされた通知](https://learn.microsoft.com/windows/apps/design/shell/tiles-and-notifications/scheduled-toast)）。
 
-<!-- id: cancel-scheduled src: 8079e05b -->
+<!-- id: cancel-scheduled src: c1e64f32 -->
 ### スケジュールのキャンセル
 
 ```cpp
 // 予約した通知のタグとグループを指定します。
 const auto result = g_manager->CancelScheduled(L"scheduled", L"");
 ```
+
+空のタグやグループは、どれにも一致します。上の呼び出しは、グループに関係なくタグが `scheduled` の予約をすべて取り消します。両方を空にすると、アプリが予約した通知をすべて取り消します。
 
 <!-- id: update-progress src: d97d67c7 -->
 ## 進捗の更新
