@@ -201,6 +201,26 @@ class Doxygen(Case):
         shutil.rmtree(self.c)
         self.assertProblem(f"no public name was read from {self.c}", self.check()[0])
 
+    def test_a_header_of_another_tree(self):
+        title = "<title>Kit (Windows, C): {} File Reference</title>"
+        self.write({"b_8h.html": title.format("cpp/B.h"), "c_8h.html": title.format("A.h")})
+        self.assertEqual(self.check(), ([], 6))
+        self.write({"b_8h.html": title.format("other/B.h"), "c_8h.html": title.format("AA.h")})
+        self.assertProblem("2 headers are not of this tree: AA.h, other/B.h", self.check()[0])
+
+    def test_a_header_of_another_tree_with_the_same_name(self):
+        title = "<title>Kit (Windows, C): {} File Reference</title>"
+        self.write({"b_8h.html": title.format("B.h"), "c_8h.html": title.format("B.h")})
+        self.assertProblem("1 headers are not of this tree: B.h", self.check()[0])
+        self.write({"B.h": "struct Item {\n};\n"}, self.c)  # now there are two, one of them named with its folder
+        self.write({"c_8h.html": title.format("c/B.h")})
+        self.assertEqual(self.check()[0], [])
+
+    def test_a_header_that_is_not_called_h(self):
+        self.write({"E.hpp": "struct Item {\n};\n"}, self.cpp)
+        self.write({"e_8hpp.html": "<title>Kit (Windows, C++): E.hpp File Reference</title>"})
+        self.assertEqual(self.check(), ([], 6))
+
     def test_a_part_of_a_name_is_not_the_name(self):
         self.write({"a_8h.html": "NTK_API NTK_MAX ntk_open_file"})
         self.assertProblem("not documented: ntk_open", self.check()[0])

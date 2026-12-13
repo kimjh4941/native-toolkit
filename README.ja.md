@@ -110,6 +110,7 @@ OS ごとの機能の一覧は、[マニュアル](https://kimjh4941.github.io/n
   - C++ API の上の汎用の C ABI: `ntk_*` 関数、UTF-8 の文字列、不透明なハンドル
   - ヘッダ: `windows/WindowsLibraryCApi/include/NativeToolkitC/`
   - C#、Rust、Python などの言語向け
+  - Doc: Doxygen（`windows/WindowsLibraryCApi/Doxyfile`）
 
 ## リポジトリ構成
 

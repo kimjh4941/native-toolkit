@@ -112,6 +112,7 @@ In `dist/<version>/android`, `ios`, `mac` and `windows`. Each OS's library has a
   - The general-purpose C ABI over the C++ API: `ntk_*` functions, UTF-8 strings, opaque handles
   - Headers: `windows/WindowsLibraryCApi/include/NativeToolkitC/`
   - For C#, Rust, Python and other languages
+  - Docs: Doxygen (`windows/WindowsLibraryCApi/Doxyfile`)
 
 ## Repository layout
 

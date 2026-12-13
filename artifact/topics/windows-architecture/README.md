@@ -13,11 +13,10 @@ Windows のライブラリの構成を直し、C++ API（`WindowsLibrary`）と�
 
 ## 次にすること
 
-残りは 3 つ（もとの 5.3 の 1・2・4。詳しくは [plans/2026-09-19-windows-architecture-plan.md](plans/2026-09-19-windows-architecture-plan.md) の 5.3）。どれも `sdk-maintenance` の項目 F・I で扱う。
+残りは 2 つ（もとの 5.3 の 1・2。4 の API リファレンスを分けることは、2026-12-13 に済んだ。詳しくは [plans/2026-09-19-windows-architecture-plan.md](plans/2026-09-19-windows-architecture-plan.md) の 5.3）。どちらも `sdk-maintenance` の項目 I で扱う。
 
 1. パッケージ化しないアプリの通知の活性化を、自動テストにする（Windows の機械が要る）
 2. 段階 7（CI）
-3. API リファレンス（Doxygen）を C++ の API と C ABI に分け、LaTeX の出力を止める（Mac でできる）
 
 ## 文書
 

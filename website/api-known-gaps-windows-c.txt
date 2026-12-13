@@ -1,0 +1,39 @@
+# What Doxygen finds missing in the documentation of the C headers of Windows, known on 2026-12-13. scripts/build_api.py stops on
+# anything else, and on a line here that is no longer true: write the comment, then take the line out.
+# Adding one is for a name that needs no words; the headers are hashed into the distributables, so write the comments with the next change of them.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: Member ntk_clipboard_history_count(const ntk_clipboard_history *history) (function) of file Clipboard.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: Member ntk_clipboard_items_create(ntk_clipboard_items **out_items) (function) of file Clipboard.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: Member on_history_changed (variable) of struct ntk_clipboard_history_handlers is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: Member on_history_enabled_changed (variable) of struct ntk_clipboard_history_handlers is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: Member on_roaming_enabled_changed (variable) of struct ntk_clipboard_history_handlers is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: Member struct_size (variable) of struct ntk_clipboard_history_handlers is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: Member struct_size (variable) of struct ntk_clipboard_session_options is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: The following parameter of ntk_clipboard_session_create(const ntk_clipboard_session_options *options, ntk_clipboard_session **out_session) is not documented: parameter 'out_session'
+windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h: The following parameter of ntk_clipboard_set_history_handlers(ntk_clipboard_session *session, const ntk_clipboard_history_handlers *handlers) is not documented: parameter 'session'
+windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h: Member NTK_CALL (macro definition) of file Common.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h: Member NTK_VERSION_MAJOR (macro definition) of file Common.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h: Member NTK_VERSION_MINOR (macro definition) of file Common.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h: Member NTK_VERSION_PATCH (macro definition) of file Common.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member buttons (variable) of struct ntk_dialog_alert_request is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member default_button (variable) of struct ntk_dialog_alert_request is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member icon (variable) of struct ntk_dialog_alert_request is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member ntk_dialog_alert_buttons (typedef) of file Dialog.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member ntk_dialog_alert_default_button (typedef) of file Dialog.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member ntk_dialog_alert_icon (typedef) of file Dialog.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member ntk_dialog_alert_result (typedef) of file Dialog.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member struct_size (variable) of struct ntk_dialog_alert_request is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member struct_size (variable) of struct ntk_dialog_file_request is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member struct_size (variable) of struct ntk_dialog_folder_request is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: Member struct_size (variable) of struct ntk_dialog_save_file_request is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h: The following parameters of ntk_dialog_show_open_file(const ntk_dialog_file_request *request, const ntk_dialog_filter *filters, size_t filter_count, ntk_string **out_path) are not documented: parameter 'request' parameter 'filter_count'
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member ntk_notification_audio_kind (typedef) of file Notification.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member ntk_notification_content_create(ntk_notification_content **out_content) (function) of file Notification.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member ntk_notification_duration (typedef) of file Notification.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member ntk_notification_list_count(const ntk_notification_list *list) (function) of file Notification.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member ntk_notification_logo_crop (typedef) of file Notification.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member ntk_notification_scenario (typedef) of file Notification.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member ntk_notification_setting (typedef) of file Notification.h is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member struct_size (variable) of struct ntk_notification_manager_options is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: Member struct_size (variable) of struct ntk_notification_progress_update is not documented.
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: The following parameter of ntk_notification_get_all(ntk_notification_manager *manager, ntk_notification_list **out_list) is not documented: parameter 'manager'
+windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h: The following parameter of ntk_notification_runtime_initialize(uint32_t major_minor, ntk_notification_runtime **out_runtime) is not documented: parameter 'out_runtime'

@@ -129,13 +129,29 @@
           "CALL_GRAPH = NO",
           "CALLER_GRAPH = NO"
         ],
-        "known_gaps": "api-known-gaps-windows.txt",
+        "known_gaps": "api-known-gaps-windows-cpp.txt",
         "sources": [
-          "windows/WindowsLibrary/include",
+          "windows/WindowsLibrary/include"
+        ],
+        "inputs": [
+          "windows/WindowsLibrary/"
+        ]
+      }
+    },
+    {
+      "path": "windows/c",
+      "kind": "doxygen",
+      "label": "Windows (C)",
+      "entry": "",
+      "deep": "_clipboard_8h.html",
+      "make": {
+        "os": "windows",
+        "folder": "windows/WindowsLibraryCApi",
+        "known_gaps": "api-known-gaps-windows-c.txt",
+        "sources": [
           "windows/WindowsLibraryCApi/include"
         ],
         "inputs": [
-          "windows/WindowsLibrary/",
           "windows/WindowsLibraryCApi/"
         ]
       }

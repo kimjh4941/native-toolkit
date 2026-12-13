@@ -28,6 +28,7 @@ KOTLIN_PACKAGE = re.compile(r"^package\s+([\w.]+)", re.M)
 KOTLIN_TYPE = re.compile(r"^((?:@[\w.]+(?:\([^)]*\))?\s+|(?:public|internal|private|abstract|open|sealed|data|enum|annotation|value|fun|final|expect|actual)\s+)*)"
                          r"(?:class|interface|object)\s+(\w+)", re.M)
 GUARD = re.compile(r"\s*#ifndef[ \t]+(\w+)[ \t]*\n\s*#define[ \t]+\1[ \t]*$", re.M)
+HEADER_PAGE = re.compile(r"<title>[^<]*?([^\s<]+) File Reference</title>")
 C_NAME = re.compile(r"\b(?:ntk|NTK)_\w+\b")
 CPP_TYPE = re.compile(r"^\s*(?:template\s*<[^>]*>\s*)?(?:class|struct|enum class|enum)\s+(?:\[\[\w+\]\]\s+)?(\w+)\s*(?:final\s*)?(?::[^:;{]*)?\{", re.M)
 HIDDEN_NAMESPACE = re.compile(r"^namespace\s+(?:\w+::)*detail\s*\{.*?^\}", re.M | re.S)
@@ -139,11 +140,25 @@ def header_names(folder: Path) -> set[str]:
 
 def check_doxygen(tree: Path, sources: list[Path]) -> tuple[list[str], int]:
     # A header's own listing (*_source.html) has every name in it, documented or not.
-    words = set()
+    words, pages = set(), []
     for path in tree.rglob("*.html"):
         if not path.name.endswith("_source.html"):
-            words |= set(re.findall(r"\w+", path.read_text(encoding="utf-8")))
+            text = path.read_text(encoding="utf-8")
+            words |= set(re.findall(r"\w+", text))
+            pages += HEADER_PAGE.findall(text)
     problems, total = [], 0
+    # The C++ API and the C ABI of an OS have a tree each: what the Doxyfile reads besides is in two of them.
+    # Two may have one name (Clipboard.h), and a page that does not say its folder could be either: so each header of
+    # this tree stands for one page only.
+    headers, foreign = [path.as_posix() for folder in sources for path in folder.rglob("*")], []
+    for page in sorted(pages, key=len, reverse=True):
+        own = next((header for header in headers if header.endswith(f"/{page}")), None)
+        if own:
+            headers.remove(own)
+        else:
+            foreign.append(page)
+    if foreign:
+        problems.append(f"{len(foreign)} headers are not of this tree: {some(foreign)}")
     for folder in sources:
         names = header_names(folder)
         total += len(names)

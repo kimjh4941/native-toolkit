@@ -13,7 +13,7 @@ title: "native-toolkit Manual"
 - On this site, open them from **API reference** in the sidebar. They are the ones of the version you are reading.
 - Android: Dokka for the Kotlin API, Doxygen for the C ABI
 - iOS and macOS: DocC for the Swift API, Doxygen for the C ABI
-- Windows: Doxygen, for the C++ API and the C ABI together
+- Windows: Doxygen, one for the C++ API and one for the C ABI
 
 <!-- id: artifact-locations-distversion -->
 ## Artifact locations (`dist/<version>/`)

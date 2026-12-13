@@ -4,7 +4,7 @@
 
 - 1 つの版は、文書用のタグ `docs/<版>-<番号>`（例: `docs/1.16.0-1`）から 1 回だけ組み、同じ名の Release に固めて添付する（サイトの一式 `site-….tar.gz`。API リファレンスを新しく作った公開には、Xcode で開ける DocC の `docc-….tar.gz` も付く）。製品の版とは別で、文書を直しても製品の版は上がらない
 - サイトに何を載せるかは、`main` の `website/versions.json`（目録）で決まる。タグや Release を作っただけでは、サイトは変わらない
-- API リファレンスは、その版の最初の公開で、ソースから 7 つとも作る（`website/scripts/build_api.py`）。後の改訂は、最初の公開のものをそのまま使う
+- API リファレンスは、その版の最初の公開で、ソースから全部作る（`website/scripts/build_api.py`）。後の改訂は、最初の公開のものをそのまま使う
 - 作りと理由は `artifact/topics/manual-website/plans/` の `2026-12-13-stage2-design-v2.md`（公開）と `2026-12-13-stage3-design-v2.md`（API リファレンス）、道具は `scripts/README.md` の「Publish and verify」
 
 ## 守ること

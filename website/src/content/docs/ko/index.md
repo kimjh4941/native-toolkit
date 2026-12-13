@@ -9,13 +9,13 @@ translation:
 
 - 자동 생성 문서(Dokka / DocC / Doxygen)만으로는 다루기 어려운 도입 절차와 실무 운영 포인트를 정리합니다.
 
-<!-- id: generated-documentation-api-references src: 944787f1 -->
+<!-- id: generated-documentation-api-references src: d609ffd4 -->
 ## 자동 생성 문서(API 레퍼런스)
 
 - 이 사이트에서는 사이드바의 "API 레퍼런스"에서 엽니다. 읽고 있는 매뉴얼과 같은 버전의 문서입니다.
 - Android: Kotlin API는 Dokka, C ABI는 Doxygen
 - iOS와 macOS: Swift API는 DocC, C ABI는 Doxygen
-- Windows: C++ API와 C ABI를 함께 Doxygen
+- Windows: C++ API와 C ABI 각각 Doxygen
 
 <!-- id: artifact-locations-distversion src: b13a29ff -->
 ## 배포 산출물 위치 (`dist/<version>/`)

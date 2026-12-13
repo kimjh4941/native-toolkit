@@ -110,6 +110,7 @@ OS별 기능 목록은 [매뉴얼](https://kimjh4941.github.io/native-toolkit/la
   - C++ API 위의 범용 C ABI: `ntk_*` 함수, UTF-8 문자열, 불투명 핸들
   - 헤더: `windows/WindowsLibraryCApi/include/NativeToolkitC/`
   - C#, Rust, Python 등 다른 언어용
+  - 문서: Doxygen (`windows/WindowsLibraryCApi/Doxyfile`)
 
 ## 디렉터리 구조
 

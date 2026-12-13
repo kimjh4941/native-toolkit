@@ -109,7 +109,7 @@ squash は使用しない。
 
 ### PR の `site-build` を確かめる（ステップ5・ステップ6 で使う）
 
-`site-build` は、サイトと 7 つの API リファレンスを、公開するときと同じ道具で組む。**合格しなければマージしない。「続行しますか」で越えない。** API リファレンスの元（ソース、Doxyfile、Gradle の設定）の誤りは、製品のタグを押した後では、製品の版を上げないと直せないため。
+`site-build` は、サイトとすべての API リファレンスを、公開するときと同じ道具で組む。**合格しなければマージしない。「続行しますか」で越えない。** API リファレンスの元（ソース、Doxyfile、Gradle の設定）の誤りは、製品のタグを押した後では、製品の版を上げないと直せないため。
 
 1. PR の先頭のコミットを取る: `gh pr view <PR番号> --json headRefOid --jq .headRefOid`
 2. **そのコミット**の `site-build` の実行を探す: `gh run list --event pull_request --commit <コミット> --json databaseId,name,status,conclusion,url --jq '.[] | select(.name == "site-build")'`（`--workflow` は使わない。ワークフローが `main` に入る前の PR では 404 になる）

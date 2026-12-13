@@ -397,7 +397,7 @@ Visual Studio (Windows), the NDK's clang (Android) or Xcode's clang (iOS, macOS)
 reports SKIP without it, unless `--require-compile` is given.
 
 The workflows that call these are `write-manual/`, `verify-manual/`, `release/` and `publish-site/` in
-`agent-rules/workflows/`. `website/api-known-gaps-<os>.txt` lists what the headers of an OS leave undocumented: a gap that
+`agent-rules/workflows/`. `website/api-known-gaps-*.txt` list what the headers of a tree leave undocumented: a gap that
 is not in it stops `build_api.py`, and so does a line whose gap is gone.
 
 ## The lock of the shared VMs
