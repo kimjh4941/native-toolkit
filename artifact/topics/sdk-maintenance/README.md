@@ -32,6 +32,7 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | 文書 | 中身 |
 |---|---|
 | [plans/2026-12-06-sdk-maintenance-items.md](plans/2026-12-06-sdk-maintenance-items.md) | 項目: 整備の項目 A〜L（2026-12-06 の棚卸しと、その後に足したもの）、新しく見つけた項目 N1〜 |
+| [plans/2026-12-14-windows-agent-tasks.md](plans/2026-12-14-windows-agent-tasks.md) | 依頼: Windows 端末の agent が行うこと（G の Windows の分などの確かめと、H）。手順・合格の条件・尋ねること |
 | [results/2026-12-06-sdk-maintenance-log.md](results/2026-12-06-sdk-maintenance-log.md) | 記録: 決定・作業・見つけたことを日付の順に |
 | [results/2026-12-12-stage4-triage.md](results/2026-12-12-stage4-triage.md) | 段階 4: 終わりの記録に残した 51 件の仕分けと利用者の決定 |
 | [results/2026-12-13-stage6f-windows-api-reference.md](results/2026-12-13-stage6f-windows-api-reference.md) | 段階 6 の F: Windows の API リファレンスを C++ と C に分けた。確かめとレビュー |
