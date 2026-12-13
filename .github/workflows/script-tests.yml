@@ -1,0 +1,40 @@
+# The self-tests that keep the choice of tests true (artifact/topics/feature-scoped-testing): a new test class, a new
+# feature folder or a new script without its entry in scripts/common/test_features.json fails here, not in the run
+# that would have left the test out.
+#
+# Only what runs on Linux without a build, a device or a VM. Apart from site-build, so that a failure here never
+# holds back the site. Every self-test of the scripts: ./scripts/common/test_scripts.sh on the Mac.
+name: script-tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: script-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  feature-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # What the self-tests read: the sources and tests of every OS, without dist/ and the site's images.
+          sparse-checkout: |
+            android
+            ios
+            mac
+            scripts
+            website/scripts
+            windows
+      - name: The choice of tests
+        run: >-
+          ./scripts/common/test_scripts.sh
+          common/test_feature_names common/test_test_feature
+          android/test_android_selection windows/test_test_windows

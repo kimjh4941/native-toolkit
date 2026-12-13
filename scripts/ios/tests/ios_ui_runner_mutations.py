@@ -77,7 +77,7 @@ MUTATIONS = [
     ('results: NTK-GATED is a skip', M, '        if "NTK-GATED:" in reason:\n            return "failed"', '        if "NTK-GATED:" in reason:\n            return "skipped"'),
     ('cleanup: HUP left out of the trap', S, "  trap 'exit 129' HUP\n", ''),
     ('cleanup: the trap set after the first device call', S, '  setup_device_tmp\n  RESULT_ROOT=', '  RESULT_ROOT='),
-    ('cleanup: the device guard removed', S, '  if [[ "${DEVICE_TRAP_READY}" != 1 || "${APPROVAL_CONSUMED}" != 1 ]]; then', '  if false; then'),
+    ('cleanup: the device guard removed', S, 'device_guard() {\n  if [[ "${DEVICE_TRAP_READY}" != 1 || "${APPROVAL_CONSUMED}" != 1 ]]; then\n    echo "Error: refusing to touch the device before the approval is consumed and the cleanup trap is set" >&2\n    return 97\n  fi\n  runner', 'device_guard() {\n  runner'),
     ('baseline: lost coverage in scope ignored', M, '            if baseline_results[t] == "passed":\n                lost.append(t)', '            pass'),
     ('v1-1 cmd_approve ignores a mismatch', M, '    if problems:\n        return _fail("the approval does not match this run', '    if False:\n        return _fail("the approval does not match this run'),
     ('v1-2 cmd_record does not return 3 on the device', M, 'stopping the device run", 3)', 'stopping the device run", 0)'),
@@ -85,7 +85,18 @@ MUTATIONS = [
     ('v1-4 cmd_verify_tree always 0', M, '    if problems:\n        return _fail("the tree changed after the enumeration', '    if False:\n        return _fail("the tree changed after the enumeration'),
     ('v1-5 preflight accepts a changed trusted part', M, '    if args.kind == "device" and changes and not args.dry_run:', '    if False:'),
     ('v1-6 summary skips the ran-versus-approved check', M, '        if ran != approved:', '        if False:'),
-    ('v1-7 lost baseline tests do not fail', M, '    failed = failed or (bool(lost) and not args.save_baseline)', '    failed = failed'),
+    ('v1-7 lost baseline tests do not fail', M, '    failed = failed or uncompared or (bool(lost) and not args.save_baseline)', '    failed = failed or uncompared'),
+    ('feature: nothing to compare with passes', M, '    failed = failed or uncompared or (bool(lost) and not args.save_baseline)', '    failed = failed or (bool(lost) and not args.save_baseline)'),
+    ('feature: the common tests left out', M, '    return COMMON_FEATURE in own or bool(set(own) & set(feature.split(",")))', '    return bool(set(own) & set(feature.split(",")))'),
+    ('feature: a test of two features not read', M, '    own = (feature_of_class(class_of(key)), *ALSO_FEATURES.get(key, ()))', '    own = (feature_of_class(class_of(key)),)'),
+    ('feature: a class of which some tests are chosen named as a whole', M, '        whole = kind == "simulator" and not name_each_test and len(tests) == len(by_class[cls])', '        whole = kind == "simulator" and not name_each_test'),
+    ('feature: a gone test of another feature is not missed', M, '    if identifier not in plan["enumeration"]:\n        return True\n', ''),
+    ('feature: no unit test with --feature', S, '[[ "${KIND}" == "simulator" && "${SKIP_UNIT}" -eq 0', '[[ "${KIND}" == "simulator" && -z "${FEATURE}" && "${SKIP_UNIT}" -eq 0'),
+    ('feature: Simulator.app not checked before the sample', S, 'require_no_simulator_app\nrunner check-sources', 'runner check-sources'),
+    ('feature: an unknown feature accepted', M, '    if unknown:\n        raise RunnerError(f"--feature takes', '    if False:\n        raise RunnerError(f"--feature takes'),
+    ('capi-ui names: a test that is gone passes', M, '    return lines, [f"{t} is in {file_name} and no longer exists" for t in gone]', '    return lines, []'),
+    ('capi-ui names: no file passes', M, '        return [], [f"there is no {file_name}:', '        return [], [] and [f"there is no {file_name}:'),
+    ('capi-ui: the feature ignored', M, '                 and capi_in_feature(capi_key_from_enumeration_id(i), feature)]', ']'),
     ('v1-8 exit code != 0 with every test passed', M, '    if exit_code != 0 and cases and all(', '    if False and cases and all('),
     ('v1-9 zero tests', M, '    if not cases:\n        pseudo("zeroTests"', '    if False:\n        pseudo("zeroTests"'),
     ('v1-10 duplicated tests in the binary', M, '    if duplicates(binary_keys):', '    if False:'),
@@ -107,14 +118,15 @@ MUTATIONS = [
     ('R-13 a failed exec exits 0', S, ' or die "cannot run $ARGV[0]: $!\\n"\'', "'"),
     ('R-14 the device bundle not checked', M, '    problems = binary_inventory_problems(keys, plan["enumeration"])\n    problems += bundle_problems(args.tests_dir, args.products)', '    problems = binary_inventory_problems(keys, plan["enumeration"])'),
     ('R-15 an empty device plan allowed', M, '    if kind == "device" and not selected:', '    if False:'),
-    ('R-17 the simulator does not name each test', M, '        if kind == "simulator" and not name_each_test:', '        if kind == "simulator":'),
+    ('R-17 the simulator does not name each test', M, '        whole = kind == "simulator" and not name_each_test and len(tests) == len(by_class[cls])', '        whole = kind == "simulator" and len(tests) == len(by_class[cls])'),
     ("R-18 the runner files' commit not checked", M, '    problems = []\n    for relative in RUNNER_FILES:', '    problems = []\n    for relative in ():'),
     ("R-18 the runner files' hashes not compared", M, '    if not plan.get("runnerFiles") or runner_file_hashes(repo) != plan["runnerFiles"]:', '    if False:'),
     ('R-18 approve does not check the runner', M, '    problems += runner_problems(plan, args.repo)\n', ''),
     ('R-19 the gate ignores the plan digest', M, '    if plan_digest(plan) != approval.get("planDigest"):', '    if False:'),
     ('R-19 the gate ignores the ledger', M, '    if not consumed:\n        problems.append', '    if False:\n        problems.append'),
     ('R-19 device_guard without the gate', S, '  runner device-gate --plan "${PLAN}" --approved "${APPROVED}" --repo "${ROOT_DIR}" --tests-dir "${TESTS_DIR}" || return 97\n', ''),
-    ('R-19 the plan is not switched to the read-only copy', S, '  PLAN="${DEVICE_TMP}/plan.approved.json"\n', ''),
+    ('R-19 the plan is not switched to the read-only copy', S, '  PLAN="${DEVICE_TMP}/plan.approved.json"\n  device_devicectl', '  device_devicectl'),
+    ('R-19 the plan of the C ABI is not switched to the read-only copy', S, '  PLAN="${DEVICE_TMP}/plan.approved.json"\n\n  echo "[capi-device]', '\n  echo "[capi-device]'),
     ('R-20 only four unknown child kinds', M, '            shapes = sorted({str(c.get("nodeType")) for c in node.get("children", [])} - KNOWN_CASE_CHILDREN)', '            shapes = sorted({str(c.get("nodeType")) for c in node.get("children", [])} & {"Repetition", "Arguments", "Device", "Test Plan Configuration"})'),
     ("R-21 the sample's reply placeholder back to Type a message", SAMPLE, 'textInputPlaceholder: "IosLibraryExample reply"', 'textInputPlaceholder: "Type a message"'),
     ("R-21 the expanded root not checked for the sample's content", SB, '        )), "content of the expanded sample notification")\n        return root', '        ))\n        return root'),
@@ -122,9 +134,9 @@ MUTATIONS = [
     ('R-3 CB1 presses Allow Paste without the source check', CB, 'try springboard.tapPasteAlertFromKnownSource(SystemLabels.allowPaste)', 'try springboard.tapAlertButton(SystemLabels.allowPaste)'),
     ('C NTK_TEST_IOS_SOURCE_ONLY works when executed', S, 'if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then\n  if [[ "${NTK_TEST_IOS_SOURCE_ONLY:-0}" == 1 ]]; then\n    return 0\n  fi\nelif [[ -n "${NTK_TEST_IOS_SOURCE_ONLY:-}" ]]; then\n  echo "Error: NTK_TEST_IOS_SOURCE_ONLY is for the self-tests that source this file; unset it to run" >&2\n  exit 2\nfi', 'if [[ "${NTK_TEST_IOS_SOURCE_ONLY:-0}" == 1 ]]; then\n  return 0 2>/dev/null || exit 0\nfi'),
     ('device run 1: sim_xcodebuild without the path check', S, '  require_own_paths "${OUT_DIR:-}" "$@" || return 97\n', ''),
-    ('device run 1: device_xcodebuild without the path check', S, '  require_own_paths "${DEVICE_TMP:-}" "$@" || return 97\n', ''),
+    ('device run 1: device_xcodebuild without the path check', S, '  require_own_paths "${DEVICE_TMP:-}" "$@" || return 97\n  capped "${seconds}"', '  capped "${seconds}"'),
     ('device run 1: the simulator may use BUILD_ROOT outside the run', S, '  require_own_paths "${OUT_DIR:-}" "$@" || return 97\n', '  require_own_paths "${BUILD_ROOT}" "$@" || return 97\n'),
-    ('device run 1: the device may use BUILD_ROOT', S, '  require_own_paths "${DEVICE_TMP:-}" "$@" || return 97\n', '  require_own_paths "${BUILD_ROOT}" "$@" || return 97\n'),
+    ('device run 1: the device may use BUILD_ROOT', S, '  require_own_paths "${DEVICE_TMP:-}" "$@" || return 97\n  capped "${seconds}"', '  require_own_paths "${BUILD_ROOT}" "$@" || return 97\n  capped "${seconds}"'),
     ('device run 1: the device build outside DEVICE_TMP', S, '  DD_DEVICE="${DEVICE_TMP}/dd-build"\n', '  DD_DEVICE="${BUILD_ROOT}/DerivedData-device"\n'),
     ('device run 1: the simulator build shared between runs', S, 'DD_SIM="${OUT_DIR}/dd-build"\n', 'DD_SIM="${BUILD_ROOT}/DerivedData-simulator"\n'),
     ('device run 1: -derivedDataPath given twice', S, '  if [[ "${derived_count}" -ne 1 ]] || ! path_inside', '  if [[ "${derived_count}" -lt 1 ]] || ! path_inside'),
@@ -137,10 +149,10 @@ MUTATIONS = [
     ('device run 1: the simulator classes in the default DerivedData', S, '      -derivedDataPath "${OUT_DIR}/dd-test" -parallel-testing-enabled NO', '      -parallel-testing-enabled NO'),
     ('capi-ui: the script lets a device through', S, 'if [[ "${CAPI_UI}" -eq 1 && "${KIND}" != "simulator" ]]; then', 'if false; then'),
     ('capi-ui: the plan lets a device through', M, '    if kind != "simulator":\n        raise RunnerError("the UI tests of the C ABI', '    if False:\n        raise RunnerError("the UI tests of the C ABI'),
-    ('capi-ui: other options accepted', S, 'if [[ "${CAPI_UI}" -eq 1 && ( -n "${OTHER_OPTIONS}" || "${CAPI}" -eq 1 ) ]]; then', 'if false; then'),
+    ('capi-ui: other options accepted', S, 'if [[ "${CAPI_UI}" -eq 1 || "${CAPI}" -eq 1 ]]; then', 'if false; then'),
     ('capi-ui: no restart before a call', S, '    capi_restart_simulator\n', ''),
-    ('capi-ui: Simulator.app not checked at the start', S, '  runner capi-check-xcode --xcode "${XCODE}"\n  capi_require_no_simulator_app\n', '  runner capi-check-xcode --xcode "${XCODE}"\n'),
-    ('capi-ui: Simulator.app not checked before a restart', S, '  capi_restart_simulator() {\n    capi_require_no_simulator_app\n', '  capi_restart_simulator() {\n'),
+    ('capi-ui: Simulator.app not checked at the start', S, '  runner capi-check-xcode --xcode "${XCODE}"\n  require_no_simulator_app\n', '  runner capi-check-xcode --xcode "${XCODE}"\n'),
+    ('capi-ui: Simulator.app not checked before a restart', S, '  capi_restart_simulator() {\n    require_no_simulator_app\n', '  capi_restart_simulator() {\n'),
     ('capi-ui: no deletion before a fresh test', M, '                add("fresh", capi_key_from_enumeration_id(identifier), cls, [identifier], [identifier], True)', '                add("fresh", capi_key_from_enumeration_id(identifier), cls, [identifier], [identifier], False)'),
     ('capi-ui: the script ignores the deletion', S, '      xcrun simctl uninstall "${UDID}" "${CAPI_BUNDLE_ID}" \\\n        || {', '      : \\\n        || {'),
     ('capi-ui: deletes the sample instead', S, '      xcrun simctl uninstall "${UDID}" "${CAPI_BUNDLE_ID}"', '      xcrun simctl uninstall "${UDID}" "${BUNDLE_ID}"'),
@@ -149,7 +161,7 @@ MUTATIONS = [
     ('capi-ui: the bundle of the app not checked', M, '    require(CAPI_UI_APP_TARGET, f"PRODUCT_BUNDLE_IDENTIFIER = {CAPI_UI_BUNDLE_ID};")\n', ''),
     ('capi-ui: the bundle constant is the host', M, 'CAPI_UI_BUNDLE_ID = "com.jonghyunkim.nativetoolkit.IosLibraryCApiUITestApp"', 'CAPI_UI_BUNDLE_ID = "com.jonghyunkim.nativetoolkit.IosLibraryCApiTestHost"'),
     ('capi-ui: the app imports the Swift API', 'ios/IosLibraryCApiUITestApp/Rows/CommonRows.swift', 'import Foundation\n', 'import Foundation\nimport IosLibrary\n'),
-    ('capi-ui: the summary does not stop the script', S, '  runner capi-summary --plan "${PLAN}" --results "${RESULTS}"\n', '  runner capi-summary --plan "${PLAN}" --results "${RESULTS}" || true\n'),
+    ('capi-ui: the summary does not stop the script', S, '  runner capi-summary --plan "${PLAN}" --results "${RESULTS}" "${names_args[@]}"\n', '  runner capi-summary --plan "${PLAN}" --results "${RESULTS}" "${names_args[@]}" || true\n'),
     ('capi-ui form: internal import IosLibrary', ROWS, 'import Foundation\n', 'import Foundation\ninternal import IosLibrary\n'),
     ('capi-ui form: public import IosLibrary', ROWS, 'import Foundation\n', 'import Foundation\npublic import IosLibrary\n'),
     ('capi-ui form: package import IosLibrary', ROWS, 'import Foundation\n', 'import Foundation\npackage import IosLibrary\n'),
@@ -232,7 +244,7 @@ def run_one(title, relative, old, new):
         root = pathlib.Path(directory)
         if not prepare_copy(root, relative, old, new):
             return "NOT APPLIED"
-        finished = subprocess.run([sys.executable, "-m", "unittest", "scripts.tests.test_ios_ui_runner"], cwd=root,
+        finished = subprocess.run([sys.executable, "-m", "unittest", "scripts.ios.tests.test_ios_ui_runner"], cwd=root,
                                   capture_output=True, text=True, timeout=900, env=dict(os.environ, HOME=str(root)),
                                   stdin=subprocess.DEVNULL)
         failing = sorted({line.split(" ")[1] for line in finished.stderr.splitlines()
@@ -253,6 +265,10 @@ def main():
         expected = "SURVIVED" if title == MUTATIONS[0][0] else "CAUGHT"
         bad += not outcome.startswith(expected)
         print(f"{'ok ' if outcome.startswith(expected) else 'BAD'} {title}: {outcome}", flush=True)
+        if title == MUTATIONS[0][0] and not outcome.startswith(expected):
+            # Tests that fail on the unchanged copy would count every mutation as caught.
+            print("BAD the self-tests do not pass on the unchanged copy, so nothing can be told from the mutations")
+            break
     after = snapshot(REAL_LEDGER_DIR)
     if before != after:
         print(f"BAD the real ledger changed during the run: {before} -> {after}")

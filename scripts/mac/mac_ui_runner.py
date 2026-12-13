@@ -72,6 +72,10 @@ MAC_CATEGORIES = tuple(c for c in CATEGORIES if c not in VM_ONLY_CATEGORIES)
 
 FEATURES = ("Dialog", "Notification", "Share", "Clipboard")
 COMMON_FEATURE = "Common"
+# Tests of one feature that go through another one too: they run with either. The same entries as `also` of
+# scripts/common/test_features.json for this target (scripts/mac/tests/test_mac_ui_runner.py compares them; the VM gets
+# the runner's two scripts only, so the table is not read here).
+ALSO_FEATURES = {"ShareUITests/testS20_aShareWaitsForTheLibrarysDialog": ("Dialog",)}
 
 # Classes in the order of 6.3 step 7, with their feature. Common runs with every --feature.
 # The notification classes always run one test per xcodebuild (6.3 step 7).
@@ -1083,8 +1087,24 @@ def feature_of_class(name):
     raise RunnerError(f"unknown class {name}")
 
 
+def parse_features(text):
+    """--feature as the plan keeps it: the names in the order of FEATURES, once each, or None for every one."""
+    if not text:
+        return None
+    wanted = text.split(",")
+    unknown = sorted(set(wanted) - set(FEATURES))
+    if unknown:
+        raise RunnerError(f"--feature takes {', '.join(FEATURES)}, separated by commas; not {unknown}")
+    return ",".join(f for f in FEATURES if f in wanted)
+
+
 def in_feature(key, feature):
-    return feature is None or feature_of_class(class_of(key)) in (feature, COMMON_FEATURE)
+    """Whether a run of `feature` (parse_features) has this test: its class is of one of them or common, or the test
+    goes through one of them too."""
+    if feature is None:
+        return True
+    own = (feature_of_class(class_of(key)), *ALSO_FEATURES.get(key, ()))
+    return COMMON_FEATURE in own or bool(set(own) & set(feature.split(",")))
 
 
 def deferred_reason(key, verified_targets):
@@ -1166,7 +1186,7 @@ def select_tests(identifiers, declarations, where, os_major, allowed, feature=No
     return selected, excluded
 
 
-def build_invocations(identifiers, selected, where, feature=None, name_each_test=False):
+def build_invocations(identifiers, selected, where, name_each_test=False):
     """The xcodebuild runs in the order of 6.3: the permission stage (one test each, a reset
     before each), the classes (the watch first of the notification tests, the notification tests one
     each), the paste privacy stage. In the VM a class is one call naming its selected methods, unless
@@ -1191,15 +1211,14 @@ def build_invocations(identifiers, selected, where, feature=None, name_each_test
                             "timeout": ONE_TEST_TIMEOUT_SECONDS if len(tests) == 1 else CLASS_TIMEOUT_SECONDS,
                             "prepare": list(prepare), "after": list(after)})
 
-    if feature in (None, "Notification"):
-        for method in PERMISSION_ORDER:
-            identifier = enumeration_id_from_key(f"{PERMISSION_CLASS}/{method}")
-            if identifier in chosen:
-                add("permission", f"{PERMISSION_CLASS}/{method}", PERMISSION_CLASS, [identifier], prepare=("ncreset",))
-        stray = [i for i in by_class.get(PERMISSION_CLASS, []) if i in chosen and
-                 method_of(key_from_enumeration_id(i)) not in PERMISSION_ORDER]
-        if stray:
-            raise RunnerError(f"tests of {PERMISSION_CLASS} outside the permission order: {stray}")
+    for method in PERMISSION_ORDER:
+        identifier = enumeration_id_from_key(f"{PERMISSION_CLASS}/{method}")
+        if identifier in chosen:
+            add("permission", f"{PERMISSION_CLASS}/{method}", PERMISSION_CLASS, [identifier], prepare=("ncreset",))
+    stray = [i for i in by_class.get(PERMISSION_CLASS, []) if i in chosen and
+             method_of(key_from_enumeration_id(i)) not in PERMISSION_ORDER]
+    if stray:
+        raise RunnerError(f"tests of {PERMISSION_CLASS} outside the permission order: {stray}")
     watch = enumeration_id_from_key(WATCH_TEST) if WATCH_TEST else None
     watch_first = where == "mac" and watch in chosen
     if watch_first:
@@ -1223,10 +1242,8 @@ def build_invocations(identifiers, selected, where, feature=None, name_each_test
                     after=after if n == len(tests) - 1 else ())
         else:
             add("ui", cls, cls, tests, after=after)
-    if feature in (None, "Clipboard"):
-        tests = [i for i in by_class.get(PRIVACY_CLASS, []) if i in chosen]
-        if tests:
-            add("privacy", PRIVACY_CLASS, PRIVACY_CLASS, tests, prepare=("privacy",))
+    add("privacy", PRIVACY_CLASS, PRIVACY_CLASS, [i for i in by_class.get(PRIVACY_CLASS, []) if i in chosen],
+        prepare=("privacy",))
     for qualification_class in QUALIFICATION_CLASSES:
         for test in [i for i in by_class.get(qualification_class, []) if i in chosen]:
             add("qualification", key_from_enumeration_id(test), qualification_class, [test])
@@ -1412,7 +1429,7 @@ def make_plan(where, identifiers, declarations, allowed, feature, os_major, head
     if qualification is None and any("notification" in declarations[key_from_enumeration_id(i)] for i in selected) and \
             (not WATCH_TEST or enumeration_id_from_key(WATCH_TEST) not in selected):
         raise RunnerError("tests that declare notification are selected without the watch N4 (U-20)")
-    invocations = build_invocations(identifiers, selected, where, feature, name_each_test)
+    invocations = build_invocations(identifiers, selected, where, name_each_test)
     named = [k for inv in invocations for k in inv["expected"]]
     if sorted(named) != sorted(key_from_enumeration_id(i) for i in selected) or duplicates(named):
         raise RunnerError("the invocations do not cover exactly the selected tests")
@@ -2559,6 +2576,11 @@ def audit_table_digest(audit):
     return sha256_bytes(json.dumps({k: v for k, v in audit.items() if k != "review"}, sort_keys=True).encode())
 
 
+# Where a review of the audit is recorded: next to the runner. The closed macos-c-abi topic has the ones up to
+# 2026-12-05, and the review in use is one of them (sdk-maintenance N30).
+AUDIT_REVIEW_FOLDERS = ("scripts/mac/reviews/", "artifact/topics/macos-c-abi/reviews/")
+
+
 def audit_reviewed(audit):
     """Whether the table has a review by another model of this very table and tree (unit audit review v1:
     Codex B-3): by, model, the record's file and date, the tree hash and the table digest; the reviewing model
@@ -2568,7 +2590,7 @@ def audit_reviewed(audit):
         return False
     if not all(isinstance(review.get(k), str) and review.get(k) for k in ("by", "model", "file", "date")):
         return False
-    if not str(review["file"]).startswith("artifact/topics/macos-c-abi/reviews/"):
+    if not str(review["file"]).startswith(AUDIT_REVIEW_FOLDERS):
         return False
     if str(review["model"]).strip().lower() == str(audit.get("auditedModel", "")).strip().lower():
         return False
@@ -2915,19 +2937,41 @@ def removed_allowances(baseline_dir, plan, current, baseline_results, repo):
 
 def in_run_scope(test, plan):
     """Whether a baseline test belongs to this run: its feature ran, it was not excluded here, and
-    unit tests count only when they ran."""
+    unit tests count only when they ran. A UI test this build no longer has belongs to every run, whatever
+    its feature: a test that is gone must not wait for a run of its own feature to be missed."""
     target, _, key = test.partition("/")
     if target in UNIT_TARGETS:
         return any(u["target"] == target for u in plan.get("unitInvocations", []))
     if target != UI_TARGET or "/" not in key:
         return True
-    if any(entry["id"] == enumeration_id_from_key(key) for entry in plan["excluded"]):
+    identifier = enumeration_id_from_key(key)
+    if identifier not in plan["enumeration"]:
+        return True
+    if any(entry["id"] == identifier for entry in plan["excluded"]):
         return False
-    try:
-        feature = feature_of_class(class_of(key))
-    except RunnerError:
-        return plan["feature"] is None
-    return plan["feature"] is None or feature in (plan["feature"], COMMON_FEATURE)
+    return in_feature(key, plan["feature"])
+
+
+def not_run(plan, results):
+    """What this run left out, for the reader: scripts/common/test_feature.py repeats these lines."""
+    chosen = set(plan["selected"]) | {entry["id"] for entry in plan["excluded"]}
+    others, lines = {}, []
+    for identifier in plan["enumeration"]:
+        name = class_of(key_from_enumeration_id(identifier))
+        if identifier not in chosen and name not in {c for c, _ in SCRIPT_ONLY_CLASSES} | set(QUALIFICATION_CLASSES):
+            feature = feature_of_class(name)
+            others[feature] = others.get(feature, 0) + 1
+    if others:
+        lines.append("UI tests of the other features: " + ", ".join(f"{f} {n}" for f, n in sorted(others.items())))
+    if is_vm(plan["where"]) and CURRENT_PROFILE == "sample":
+        lines.append("the upgrade tests (scripts/mac/test_mac.sh --upgrade)")
+        if not plan["unitInvocations"]:
+            lines.append("the unit tests (--skip-unit)")
+    if is_vm(plan["where"]) and plan["feature"] is not None:
+        lines.append("the check that every button is pressed (a run of every feature)")
+    lines += [f"{UI_TARGET}/{key_from_enumeration_id(e['id'])}: it does not run here ({e['reason']})"
+              for e in plan["excluded"] if e["reason"] not in ("scriptOnly", "qualificationOnly")]
+    return lines + [f"{r['test']}: it skips here" for r in results if r["result"] == "skipped"]
 
 
 def baseline_counts(results, runs=None):
@@ -3355,7 +3399,7 @@ def cmd_preflight(args):
     if audit:
         for problem in audit["problems"]:
             print(f"[audit] {problem}")
-    plan = make_plan(args.where, identifiers, declarations, allowed, args.feature or None, args.os_major, args.head,
+    plan = make_plan(args.where, identifiers, declarations, allowed, parse_features(args.feature), args.os_major, args.head,
                      args.mac_tree, changes, args.unit == "1", audit, args.name_each_test,
                      runner_file_hashes(args.repo) if args.where == "mac" else
                      (json.loads(_read(args.runner_files)) if args.runner_files else None), args.qualification or None,
@@ -4315,7 +4359,12 @@ def cmd_summary(args):
                   f"fewer arguments: {lost}")
     else:
         print(f"[baseline] none ({baseline_path.name})")
+        if is_vm(plan["where"]) and not args.save_baseline:
+            print("[baseline] FAILED: there is nothing to compare with, so a test that did not run would not be seen")
+            failed = True
     failed = failed or bool(lost)
+    for line in not_run(plan, results):
+        print(f"[not run] {line}")
     if args.save_baseline:
         executed = [t.split("/", 1)[1] for t in current if t.startswith(UI_TARGET + "/")]
         refusal = table_refusal or baseline_refusal(env, plan, failed, bool(git_mac_changes(args.repo)), executed,
@@ -5425,12 +5474,37 @@ CAPI_SANITIZER_REPORT = re.compile(
 # The reasons a variant failed. Only these names leave the VM: a sanitizer's lines and the test output can hold
 # paths of the VM, so they stay in its run folder (3.4).
 CAPI_CODES = ("build", "noResult", "exit", "summary", "failedTests", "skippedTests", "noTests", "sanitizer", "runtime",
-              "otool")
+              "otool", "names")
+# A test's name as it may leave the VM: its target, its suites and its function, all from this repository's sources.
+CAPI_TEST_NAME = re.compile(r"^[A-Za-z_]\w*(?:/[A-Za-z_]\w*)+\((?:\w+:)*\)$", re.A)
+# The names a full `--capi` run had (`--capi --baseline`): the same in both VMs, so there is one file.
+CAPI_NAMES = "test_mac.capi.names.json"
 
 
-def capi_unit_record(variant, exit_code, summary_text, log_text, otool_texts):
+def capi_test_names(tests_text):
+    """The names of the tests of a result bundle (`xcresulttool get test-results tests`), `<target>/<suite>/<test>`,
+    or None when there is no list or a name has another form."""
+    names = []
+
+    def walk(node, bundle):
+        if node.get("nodeType") == "Unit test bundle":
+            bundle = node.get("name", "")
+        if node.get("nodeType") == "Test Case":
+            names.append(f"{bundle}/{node.get('nodeIdentifier')}")
+        for child in node.get("children", []):
+            walk(child, bundle)
+    try:
+        for node in json.loads(tests_text or "").get("testNodes", []):
+            walk(node, "")
+    except (ValueError, AttributeError):
+        return None
+    return sorted(names) if names and all(CAPI_TEST_NAME.match(n) for n in names) else None
+
+
+def capi_unit_record(variant, exit_code, summary_text, log_text, otool_texts, tests_text):
     """One variant's record: PASS when xcodebuild ended with 0, the summary has every test passed and none skipped,
-    the log has no sanitizer report, and both frameworks load the variant's sanitizer runtime and no other."""
+    the log has no sanitizer report, both frameworks load the variant's sanitizer runtime and no other, and the names of
+    its tests can be read."""
     if variant not in CAPI_VARIANTS:
         raise RunnerError(f"unknown variant {variant}")
     codes, tests = [], 0
@@ -5459,7 +5533,10 @@ def capi_unit_record(variant, exit_code, summary_text, log_text, otool_texts):
         codes.append("otool")
     elif any(sorted(set(_ANY_SANITIZER_RUNTIME.findall(text))) != wanted for text in otool_texts):
         codes.append("runtime")
-    return {"variant": variant, "status": "FAIL" if codes else "PASS", "tests": tests, "codes": codes}
+    names = capi_test_names(tests_text)
+    if names is None:
+        codes.append("names")
+    return {"variant": variant, "status": "FAIL" if codes else "PASS", "tests": tests, "codes": codes, "names": names or []}
 
 
 def capi_xcode_ok(version_line):
@@ -5488,7 +5565,7 @@ def cmd_capi_xcode_check(args):
 
 def capi_record(record):
     """The record exactly as it may leave the VM, or RunnerError: these keys and these values only."""
-    if not isinstance(record, dict) or set(record) != {"variant", "status", "tests", "codes"}:
+    if not isinstance(record, dict) or set(record) != {"variant", "status", "tests", "codes", "names"}:
         raise RunnerError("a C ABI record with keys outside its form")
     if record["variant"] not in CAPI_VARIANTS or record["status"] not in ("PASS", "FAIL"):
         raise RunnerError("a C ABI record with an unknown variant or status")
@@ -5497,6 +5574,8 @@ def capi_record(record):
     codes = record["codes"]
     if not isinstance(codes, list) or not all(code in CAPI_CODES for code in codes) or len(set(codes)) != len(codes):
         raise RunnerError("a C ABI record with a code outside its form")
+    if not isinstance(record["names"], list) or not all(isinstance(n, str) and CAPI_TEST_NAME.match(n) for n in record["names"]):
+        raise RunnerError("a C ABI record with a test name outside its form")
     if (record["status"] == "PASS") != (not codes):
         raise RunnerError("a C ABI record whose status and codes disagree")
     return dict(record)
@@ -5529,7 +5608,33 @@ def capi_summary(records, variants):
     if len(counts) > 1:
         lines.append(f"FAIL the variants ran different numbers of tests: {sorted(counts)}")
         passed = False
+    names = [set(by_variant[v]["names"]) for v in variants if v in by_variant and by_variant[v]["status"] == "PASS"]
+    differ = sorted(set.union(*names) - set.intersection(*names)) if names else []
+    if differ:
+        lines.append(f"FAIL {len(differ)} test(s) did not run in every variant, first: {differ[0]}")
+        passed = False
     return passed, lines
+
+
+def capi_names_summary(records, baseline_dir, save, passed):
+    """(passed, lines): the tests that ran against the names a full run saved, or, with `save`, saves them. A test that
+    is gone fails the run; a new one is only shown."""
+    path = pathlib.Path(baseline_dir) / CAPI_NAMES
+    names = sorted({n for record in records if record["status"] == "PASS" for n in record["names"]})
+    if save:
+        if not passed:
+            return False, ["[baseline] not saved: the run has failures"]
+        before = set(json.loads(_read(path))["tests"]) if path.is_file() else set()
+        _write_json(path, {"tests": names})
+        return True, [f"  REMOVED {n} (no longer in the baseline)" for n in sorted(before - set(names))] + \
+            [f"[baseline] saved {path.name} ({len(names)} names)"]
+    if not path.is_file():
+        return False, [f"[baseline] FAILED: there is no {path.name}: a test that is gone would not be seen (--baseline)"]
+    saved = set(json.loads(_read(path))["tests"])
+    gone, added = sorted(saved - set(names)), sorted(set(names) - saved)
+    lines = [f"[baseline] {path.name}: added={len(added)}, removed={len(gone)}"]
+    lines += [f"  ADDED {n}" for n in added] + [f"  REMOVED {n} (did not run)" for n in gone]
+    return passed and not gone, lines + ([f"[baseline] FAILED: {len(gone)} test(s) did not run"] if gone else [])
 
 
 def _optional_text(path):
@@ -5539,7 +5644,7 @@ def _optional_text(path):
 
 def cmd_capi_unit_record(args):
     record = capi_unit_record(args.variant, args.exit_code, _optional_text(args.summary_json), _optional_text(args.log),
-                              [_optional_text(path) for path in args.otool or []])
+                              [_optional_text(path) for path in args.otool or []], _optional_text(args.tests_json))
     print(json.dumps(capi_record(record)))
     return 0
 
@@ -5547,7 +5652,8 @@ def cmd_capi_unit_record(args):
 def cmd_capi_not_run(args):
     if args.code not in ("build", "noResult"):
         raise RunnerError("unknown reason")
-    print(json.dumps(capi_record({"variant": args.variant, "status": "FAIL", "tests": 0, "codes": [args.code]})))
+    print(json.dumps(capi_record({"variant": args.variant, "status": "FAIL", "tests": 0, "codes": [args.code],
+                                  "names": []})))
     return 0
 
 
@@ -5578,7 +5684,8 @@ def cmd_capi_summary(args):
     passed, lines = capi_summary(records, variants)
     capi_xcode, problems = capi_xcode_used(args.capi_xcode)
     lines += problems
-    passed = passed and not problems
+    passed, more = capi_names_summary(records, args.baseline_dir, args.save_baseline, passed and not problems)
+    lines += more
     for line in lines:
         print(f"  {line}")
     print(f"  Xcode: the VM's default {args.vm_xcode}, the C ABI's {capi_xcode or 'none (no variant built)'}")
@@ -5597,7 +5704,7 @@ def cmd_capi_summary(args):
 # notification stage, no qualification probe, no OS-only or deferred test. A process uses one profile, chosen
 # before its command runs (`--profile`); a plan of another profile names it, and a command refuses a plan of a
 # profile it does not run.
-PROFILE_NAMES = ("UI_TARGET", "SAMPLE_BUNDLE_ID", "RUNNER_BUNDLE_ID", "BASE_CLASS", "FEATURES", "UI_CLASSES",
+PROFILE_NAMES = ("UI_TARGET", "SAMPLE_BUNDLE_ID", "RUNNER_BUNDLE_ID", "BASE_CLASS", "FEATURES", "ALSO_FEATURES", "UI_CLASSES",
                  "NOTIFICATION_CLASSES", "PERMISSION_CLASS", "PERMISSION_ORDER", "PRIVACY_CLASS", "SEPARATE_CLASSES",
                  "QUALIFICATION_CLASSES", "SCRIPT_ONLY_CLASSES", "WATCH_TEST", "MAIL_CLASS", "NO_SAMPLE_CLASSES", "CLASS_MINIMUMS",
                  "CLASS_ANY_OF", "VM_ONLY_TESTS", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "QUALIFICATION_ONLY_TESTS",
@@ -5651,6 +5758,7 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "RUNNER_BUNDLE_ID": "com.jonghyunkim.nativetoolkit.MacLibraryCApiUITests.xctrunner",
     "BASE_CLASS": "CApiUITestCase",
     "FEATURES": ("Dialog", "Notification", "Share"),
+    "ALSO_FEATURES": {},
     "UI_CLASSES": (("CApiSupportRuleTests", COMMON_FEATURE), ("DialogCApiUITests", "Dialog"),
                    ("NotificationCApiUITests", "Notification"), ("NotificationColdStartCApiUITests", "Notification"),
                    ("ShareCApiUITests", "Share")),
@@ -6070,6 +6178,7 @@ def main(argv=None):
     p = sub.add_parser("capi-unit-record")
     p.add_argument("--variant", required=True, choices=CAPI_VARIANTS)
     p.add_argument("--summary-json", required=True)
+    p.add_argument("--tests-json", required=True)
     p.add_argument("--exit-code", required=True, type=int)
     p.add_argument("--log", required=True)
     p.add_argument("--otool", action="append")
@@ -6097,6 +6206,8 @@ def main(argv=None):
     p.add_argument("--vm-xcode", required=True)
     p.add_argument("--capi-xcode", action="append", default=[])
     p.add_argument("--out", required=True)
+    p.add_argument("--baseline-dir", required=True)
+    p.add_argument("--save-baseline", action="store_true")
     p.set_defaults(func=cmd_capi_summary)
 
     args = parser.parse_args(argv)

@@ -365,8 +365,34 @@ class Selection(unittest.TestCase):
 
     def test_feature_keeps_the_common_classes(self):
         selected, _ = self.mac(feature="Dialog")
-        classes = {r.class_of(k) for k in keys_of(selected)}
+        classes = {r.class_of(k) for k in keys_of(selected) if k not in r.ALSO_FEATURES}
         self.assertEqual(classes, {"DialogUITests", "SupportRuleTests", "NavigationUITests", "IdentifierInventoryUITests"})
+
+    def test_several_features_are_their_union_and_a_test_of_two_features_runs_with_either(self):
+        def keys(feature):
+            return set(keys_of(r.select_tests(enumeration(), declarations(), "vm", "15", [], feature)[0]))
+        self.assertEqual(r.parse_features("Share,Dialog,Share"), "Dialog,Share")
+        self.assertIsNone(r.parse_features(""))
+        self.assertEqual(keys("Dialog,Share"), keys("Dialog") | keys("Share"))
+        self.assertEqual(keys(",".join(r.FEATURES)), keys(None))
+        key, = r.ALSO_FEATURES
+        for feature, there in (("Dialog", True), ("Share", True), ("Clipboard", False)):
+            self.assertEqual(key in keys(feature), there, feature)
+        for wrong in ("dialog", "Dialog,", ",", "Common"):
+            with self.subTest(wrong), self.assertRaises(r.RunnerError):
+                r.parse_features(wrong)
+
+    def test_the_tables_are_the_ones_of_test_features_json(self):
+        # The names decide the feature (scripts/common/feature_names.py); these tables also hold an order and stages.
+        sys.path.insert(0, str(ROOT / "scripts" / "common"))
+        import feature_names
+        table = feature_names.load()
+        self.assertEqual(sorted(table["features"]), sorted(r.FEATURES))
+        for profile in (r.SAMPLE_PROFILE, r.CAPI_PROFILE):
+            for name, feature in profile["UI_CLASSES"] + profile["SEPARATE_CLASSES"]:
+                with self.subTest(name):
+                    self.assertEqual(feature_names.feature_of(name, table["features"]) or r.COMMON_FEATURE, feature)
+        self.assertEqual({k: tuple(v) for k, v in table["also"]["mac"].items()}, r.ALSO_FEATURES)
 
     def test_the_watch_comes_first_and_only_with_notification(self):
         selected, _ = self.mac()
@@ -375,7 +401,7 @@ class Selection(unittest.TestCase):
         self.assertEqual(invocations[0]["expected"], [r.WATCH_TEST])
         self.assertTrue(all(len(inv["expected"]) == 1 for inv in invocations))
         selected, _ = self.mac(allowed=(), feature="Dialog")
-        invocations = r.build_invocations(enumeration(), selected, "mac", "Dialog")
+        invocations = r.build_invocations(enumeration(), selected, "mac")
         self.assertFalse([inv for inv in invocations if inv["stage"] == "watch"])
         self.assertNotIn(r.WATCH_TEST, [k for inv in invocations for k in inv["expected"]])
 
@@ -1527,6 +1553,10 @@ class Audit(unittest.TestCase):
         changed = dict(good, suites=good["suites"] + [{"suite": "Other", "file": "O.swift", "allowed": []}])
         self.assertFalse(r.audit_reviewed(changed))   # the table changed after its review: stale
         self.assertTrue(r.audit_reviewed(good))
+        # N30: new records are kept next to the runner; a folder that only starts alike is not one.
+        for place, taken in (("scripts/mac/reviews/unit-audit-v13.md", True), ("scripts/mac/reviewsX/a.md", False),
+                             ("artifact/topics/macos-c-abi/results/a.md", False)):
+            self.assertEqual(r.audit_reviewed(dict(good, review=self.review(good, file=place))), taken, place)
         plan = mac_plan(audit=state)
         self.assertEqual(plan["unitInvocations"], [])
         self.assertEqual(plan["unitExcluded"], [{"target": "MacLibraryTests", "reason": "auditExpired"}])
@@ -1865,7 +1895,7 @@ class RemovedTests(unittest.TestCase):
                          {self.KEPT, self.OLD, f"{r.UI_TARGET}/DialogUITests/testD1_x"})
 
     def summary(self, profile, table, current, save=True, existing=(), created="2026-11-29T00:00:00+00:00",
-                existing_run=()):
+                existing_run=(), baseline=True):
         """cmd_summary of a VM run of `profile` whose previous baseline passed OLD, GONE and KEPT (unit tests) and one UI
         test; the checks of baseline_refusal but the lost and failed tests are out of the way. The baselines are in
         self.folder (with `existing`), the run's plan, environment and results in self.run (with `existing_run`)."""
@@ -1899,6 +1929,8 @@ class RemovedTests(unittest.TestCase):
         self.folder, self.run = folder, run
         baseline_path.write_text(json.dumps({"createdAt": created, "results": {
             f"{r.UI_TARGET}/{ui_key}": "passed", self.OLD: "passed", self.GONE: "passed", self.KEPT: "passed"}}))
+        if not baseline:
+            baseline_path.unlink()
         if table is not None:
             self.write_table(folder, table)
         argv = ["--profile", profile, "summary", "--plan", str(run / "plan.json"), "--environment",
@@ -1912,8 +1944,34 @@ class RemovedTests(unittest.TestCase):
                 unittest.mock.patch.object(r, "runner_changed", lambda repo, plan: False), \
                 redirect_stdout(out), redirect_stderr(self.err):
             code = r.main(argv)
-        saved = json.loads(baseline_path.read_text())
+        saved = json.loads(baseline_path.read_text()) if baseline_path.is_file() else None
         return code, out.getvalue(), saved
+
+    def test_a_run_with_nothing_to_compare_with_fails(self):
+        for profile in ("sample", "capi"):
+            with self.subTest(profile=profile):
+                every = {self.OLD, self.GONE, self.KEPT}
+                code, out, _ = self.summary(profile, None, every, save=False)
+                self.assertEqual(code, 0, out)
+                code, out, _ = self.summary(profile, None, every, save=False, baseline=False)
+                self.assertEqual(code, 1, out)
+                self.assertIn("there is nothing to compare with", out)
+                code, out, saved = self.summary(profile, None, every, baseline=False)
+                self.assertEqual(code, 0, out)
+                self.assertTrue(saved["results"])
+
+    def test_what_a_run_leaves_out_is_said(self):
+        plan = r.make_plan("vm", enumeration(), declarations(), [], "Dialog", "15", "h", "t", [], False, None)
+        lines = "\n".join(r.not_run(plan, [{"test": "MacLibraryTests/A/b", "result": "skipped"}]))
+        for part in ("UI tests of the other features: Clipboard ", "Notification ", "Share ", "--upgrade", "--skip-unit",
+                     "every button", "testM1b_backReturnsToTheMenu: it does not run here (osOnly)", "A/b: it skips here"):
+            self.assertIn(part, lines)
+        # A class that is gone belongs to every run: no table says which feature it was.
+        self.assertTrue(r.in_run_scope(f"{r.UI_TARGET}/GoneUITests/testG_x", plan))
+        self.assertTrue(r.in_run_scope(f"{r.UI_TARGET}/ClipboardPasteUITests/testG_x", plan),
+                        "a test that is gone, of a feature that did not run")
+        here = next(r.key_from_enumeration_id(i) for i in enumeration() if "/ClipboardPasteUITests/" in i)
+        self.assertFalse(r.in_run_scope(f"{r.UI_TARGET}/{here}", plan))
 
     def test_the_save_allows_only_the_listed_tests_in_both_profiles(self):
         for profile in ("sample", "capi"):
@@ -3122,12 +3180,23 @@ class CApiRuns(unittest.TestCase):
         text = self.PLAIN + (f"\t@rpath/{runtime} (compatibility version 0.0.0)\n" if runtime else "")
         return [text, text]
 
-    def record(self, variant="normal", exit_code=0, summary=None, log="Test Suite 'All tests' passed\n", otool=None):
+    @staticmethod
+    def tests(*names):
+        return json.dumps({"testNodes": [{"nodeType": "Test Plan", "children": [
+            {"nodeType": "Unit test bundle", "name": bundle, "children": [
+                {"nodeType": "Test Case", "nodeIdentifier": n.split("/", 1)[1]} for n in names if n.startswith(bundle + "/")]}
+            for bundle in sorted({n.split("/", 1)[0] for n in names})]}]})
+
+    NAMES = ["MacLibraryCApiHostlessTests/HostlessTests/testA()", "MacLibraryCApiTests/CommonTests/each(value:)"]
+
+    def record(self, variant="normal", exit_code=0, summary=None, log="Test Suite 'All tests' passed\n", otool=None,
+               tests=None):
         return r.capi_unit_record(variant, exit_code, self.SUMMARY if summary is None else summary, log,
-                                  self.otool() if otool is None else otool)
+                                  self.otool() if otool is None else otool, self.tests(*self.NAMES) if tests is None else tests)
 
     def test_a_variant_that_passed(self):
-        self.assertEqual(self.record(), {"variant": "normal", "status": "PASS", "tests": 40, "codes": []})
+        self.assertEqual(self.record(), {"variant": "normal", "status": "PASS", "tests": 40, "codes": [],
+                                         "names": self.NAMES})
         for variant, runtime in (("asan", "libclang_rt.asan_osx_dynamic.dylib"), ("tsan", "libclang_rt.tsan_osx_dynamic.dylib")):
             with self.subTest(variant=variant):
                 self.assertEqual(self.record(variant, otool=self.otool(runtime))["codes"], [])
@@ -3145,6 +3214,7 @@ class CApiRuns(unittest.TestCase):
             "sanitizer": self.record(log="==123==ERROR: AddressSanitizer: heap-use-after-free\n"),
             "runtime": self.record("asan"),
             "otool": self.record(otool=[self.PLAIN]),
+            "names": self.record(tests=self.tests("MacLibraryCApiTests/CommonTests/a name with a /Users/path")),
         }
         for code, record in cases.items():
             with self.subTest(code=code):
@@ -3153,34 +3223,62 @@ class CApiRuns(unittest.TestCase):
         self.assertIn("runtime", self.record("normal", otool=self.otool("libclang_rt.tsan_osx_dynamic.dylib"))["codes"])
         self.assertIn("sanitizer", self.record(log=None)["codes"], "a missing log is not a clean one")
         self.assertIn("sanitizer", self.record(log="ThreadSanitizer: reported 2 warnings\n")["codes"])
-        self.assertIn("summary", r.capi_unit_record("normal", 0, None, "", self.otool())["codes"])
+        for text in ("", "not json", "[]", "{}"):
+            self.assertIn("names", self.record(tests=text)["codes"], text)
+        self.assertIn("summary", r.capi_unit_record("normal", 0, None, "", self.otool(), None)["codes"])
         with self.assertRaises(r.RunnerError):
-            r.capi_unit_record("ubsan", 0, self.SUMMARY, "", self.otool())
+            r.capi_unit_record("ubsan", 0, self.SUMMARY, "", self.otool(), None)
 
     def test_only_the_form_of_a_record_leaves_the_vm(self):
-        good = {"variant": "asan", "status": "PASS", "tests": 3, "codes": []}
+        good = {"variant": "asan", "status": "PASS", "tests": 3, "codes": [], "names": self.NAMES}
         self.assertEqual(r.capi_record(good), good)
         for bad in (dict(good, detail="/Users/x"), dict(good, variant="ubsan"), dict(good, status="OK"), dict(good, tests=-1),
                     dict(good, tests=True), dict(good, codes=["exit"]), dict(good, status="FAIL"),
-                    dict(good, status="FAIL", codes=["a path"]), dict(good, status="FAIL", codes=["exit", "exit"]), []):
+                    dict(good, status="FAIL", codes=["a path"]), dict(good, status="FAIL", codes=["exit", "exit"]), [],
+                    dict(good, names=["/Users/x"]), dict(good, names=["A/b c()"]), dict(good, names="A/b()"),
+                    dict(good, names=[1]), {k: v for k, v in good.items() if k != "names"}):
             with self.subTest(bad=bad):
                 with self.assertRaises(r.RunnerError):
                     r.capi_record(bad)
 
     def test_the_summary_wants_every_variant_once_passed_with_the_same_count(self):
         variants = list(r.CAPI_VARIANTS)
-        passed = [{"variant": v, "status": "PASS", "tests": 40, "codes": []} for v in variants]
+        passed = [{"variant": v, "status": "PASS", "tests": 40, "codes": [], "names": self.NAMES} for v in variants]
         self.assertEqual(r.capi_summary(passed, variants)[0], True)
         for records in (passed[:3], passed + passed[:1], passed[:3] + [dict(passed[3], tests=39)],
-                        passed[:3] + [dict(passed[3], status="FAIL", codes=["exit"])]):
+                        passed[:3] + [dict(passed[3], status="FAIL", codes=["exit"])],
+                        passed[:3] + [dict(passed[3], names=self.NAMES[:1] + ["MacLibraryCApiTests/CommonTests/other()"])]):
             with self.subTest(records=records):
                 self.assertEqual(r.capi_summary(records, variants)[0], False)
         self.assertFalse(r.capi_summary(passed, variants[:3])[0], "a record of a variant that was not run")
 
+    def test_the_names_are_compared_with_the_saved_ones_or_saved(self):
+        records = [{"variant": v, "status": "PASS", "tests": 2, "codes": [], "names": self.NAMES} for v in r.CAPI_VARIANTS]
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / r.CAPI_NAMES
+            self.assertFalse(r.capi_names_summary(records, folder, False, True)[0], "nothing to compare with")
+            self.assertFalse(r.capi_names_summary(records, folder, True, False)[0])
+            self.assertFalse(path.exists(), "a run with failures saves nothing")
+            self.assertTrue(r.capi_names_summary(records, folder, True, True)[0])
+            self.assertEqual(json.loads(path.read_text()), {"tests": self.NAMES})
+            self.assertTrue(r.capi_names_summary(records, folder, False, True)[0])
+            self.assertFalse(r.capi_names_summary(records, folder, False, False)[0])
+            path.write_text(json.dumps({"tests": self.NAMES[:1]}))
+            passed, lines = r.capi_names_summary(records, folder, False, True)
+            self.assertTrue(passed)
+            self.assertIn(f"  ADDED {self.NAMES[1]}", lines)
+            path.write_text(json.dumps({"tests": self.NAMES + ["MacLibraryCApiTests/Gone/testG()"]}))
+            passed, lines = r.capi_names_summary(records, folder, False, True)
+            self.assertFalse(passed)
+            self.assertIn("MacLibraryCApiTests/Gone/testG()", " ".join(lines))
+            passed, lines = r.capi_names_summary(records, folder, True, True)
+            self.assertTrue(passed)
+            self.assertIn("  REMOVED MacLibraryCApiTests/Gone/testG() (no longer in the baseline)", lines)
+
     def test_accept_keeps_one_record_and_refuses_anything_else(self):
         with tempfile.TemporaryDirectory() as folder:
             results = pathlib.Path(folder) / "capi.jsonl"
-            line = json.dumps({"variant": "tsan", "status": "PASS", "tests": 2, "codes": []})
+            line = json.dumps({"variant": "tsan", "status": "PASS", "tests": 2, "codes": [], "names": self.NAMES})
             with StdinText("NTK-VM noise\n" + line + "\n"), redirect_stdout(io.StringIO()):
                 self.assertEqual(r.main(["capi-accept", "--results", str(results)]), 0)
             self.assertEqual(json.loads(results.read_text())["variant"], "tsan")
@@ -3224,15 +3322,18 @@ class CApiRuns(unittest.TestCase):
         variants = list(r.CAPI_VARIANTS)
         with tempfile.TemporaryDirectory() as folder:
             results = pathlib.Path(folder) / "capi.jsonl"
-            results.write_text("".join(json.dumps({"variant": v, "status": "PASS", "tests": 40, "codes": []}) + "\n"
+            results.write_text("".join(json.dumps({"variant": v, "status": "PASS", "tests": 40, "codes": [],
+                                                   "names": self.NAMES}) + "\n"
                                        for v in variants))
+
+            (pathlib.Path(folder) / r.CAPI_NAMES).write_text(json.dumps({"tests": self.NAMES}))
 
             def summary(*xcode_args):
                 out = pathlib.Path(folder) / "capi-summary.json"
                 with redirect_stdout(io.StringIO()) as shown, redirect_stderr(io.StringIO()):
                     code = r.main(["capi-summary", "--results", str(results), "--variants", " ".join(variants),
                                    "--head", "h", "--mac-tree", "t", "--os", "15.7.2 24G325", "--out", str(out),
-                                   *xcode_args])
+                                   "--baseline-dir", folder, *xcode_args])
                 return code, json.loads(out.read_text()), shown.getvalue()
 
             code, saved, shown = summary("--vm-xcode", "26.3", *[a for _ in variants for a in ("--capi-xcode", "26.6")])
@@ -3265,7 +3366,7 @@ class CApiRuns(unittest.TestCase):
         text = SCRIPT.read_text()
         main = function_body(text, "main")
         self.assertIn('fail "--capi runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"', main)
-        self.assertIn('fail "--capi takes no other option but --where, --vm and --keep-vm-run"', main)
+        self.assertIn('fail "--capi takes no other option but --where, --vm, --baseline and --keep-vm-run"', main)
         self.assertLess(main.index('if [[ "${CAPI}" == 1 ]]; then\n    CAPI_RESULTS'), main.index("    run_vm\n"))
         body = function_body(text, "run_vm_capi")
         # The same order as run_vm: the copy and the runner checked before anything is built.
@@ -3282,6 +3383,13 @@ class CApiRuns(unittest.TestCase):
         self.assertIn("capi-unit) vm_capi_unit", text)
         self.assertEqual(sorted(r.CAPI_VARIANTS), sorted('normal asan tsan x86_64'.split()))
         self.assertIn('CAPI_VARIANTS="normal asan tsan x86_64"', main)
+        # --baseline saves the names of its tests; a run without it compares with them.
+        self.assertIn('names_args=(--baseline-dir "${BASELINE_DIR}")\n  [[ "${BASELINE}" == 1 ]] && names_args+=(--save-baseline)', body)
+
+    def test_a_feature_run_has_the_unit_tests(self):
+        main = function_body(SCRIPT.read_text(), "main")
+        self.assertIn('\n  UNIT=1; [[ "${SKIP_UNIT}" == 1 ]] && UNIT=0\n', main)
+        self.assertNotIn('"${FEATURE}" ]] || SKIP_UNIT', main)
 
 
 class CApiUIProfile(unittest.TestCase):
@@ -3296,7 +3404,8 @@ class CApiUIProfile(unittest.TestCase):
     # new SCRIPT_ONLY_CLASSES, UpgradeUITests in CLASS_MINIMUMS and UC2 and UC2b in OS_ONLY_TESTS, nothing else.
     # Taken again on 2026-12-06 for the upgrade test's implementation review: LegacySampleApp and NotificationScreen
     # pinned again in TRUSTED_FILES, nothing else.
-    SAMPLE_DIGEST = "efa6ebc01ce4c7f14fc0281360f011dace0590702734a76212673ab822fd1d6b"
+    # Taken again on 2026-12-13 for the new ALSO_FEATURES (feature-scoped-testing), nothing else.
+    SAMPLE_DIGEST = "6aa59ca94c78b29801bf654e47e850cbc866bbad825d10461f269ba67dcf5e38"
     CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
     CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
 

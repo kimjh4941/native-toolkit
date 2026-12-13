@@ -1,0 +1,159 @@
+{
+  "about": "What the names cannot tell. Read by scripts/common/feature_names.py (which feature a test is of) and scripts/common/test_feature.py (what a changed file needs). Each part is described in those two files. scripts/common/tests/test_feature_names.py fails when an entry names something that is gone, and when a source starts to use another feature without an entry here.",
+  "features": ["Clipboard", "Dialog", "Notification", "Share"],
+  "common_paths": {
+    "android/AndroidLibraryExample/app/src/androidTest/java/**/infra/**": "the base of every UI test",
+    "android/android_library_capi_test/src/androidTest/**": "used by every flavor and every GoogleTest case",
+    "android/android_library_capi_test/src/main/java/**": "used by every GoogleTest case",
+    "ios/IosLibraryExample/IosLibraryExampleUITests/Support/**": "the base of every UI test",
+    "mac/MacLibraryExample/MacLibraryExampleUITests/Support/**": "the base of every UI test",
+    "mac/MacLibraryCApiUITests/Support/**": "the base of every UI test of the C ABI",
+    "windows/WindowsLibraryExampleUITest/Infra/**": "the base of every UI test",
+    "windows/WindowsLibraryExampleUITest/Pages/**": "the pages every UI test goes through"
+  },
+  "also": {
+    "android": {},
+    "ios": {
+      "ShareUITests/testS19_aSheetDismissedFromOutsideReportsDismissedBySystem": ["Dialog"]
+    },
+    "mac": {
+      "ShareUITests/testS20_aShareWaitsForTheLibrarysDialog": ["Dialog"]
+    },
+    "windows": {}
+  },
+  "unnamed": {
+    "Host#H-01_installReplace": ["Notification"],
+    "Host#H-02_reboot": ["Notification"],
+    "Host#H-03_dueDuringReboot": ["Notification"],
+    "Host#H-04_coldShare": ["Share"],
+    "Probe#IT-01_withoutStartup": ["Notification", "Dialog"],
+    "Probe#IT-03_afterProcessDeath": ["Notification", "Dialog"],
+    "Probe#IT-07_afterProcessDeath": ["Notification", "Dialog"],
+    "Probe#IT-10_coldStart": ["Notification", "Dialog"],
+    "Probe#IT-11_coldLaunch": ["Notification", "Dialog"],
+    "Probe#IT-19_manifest": ["Notification", "Dialog"],
+    "Probe#IT-19_permissions": ["Notification", "Dialog"],
+    "Probe#IT-22_r8": ["Notification", "Dialog"],
+    "Probe#IT-26_update": ["Notification", "Dialog"]
+  },
+  "touches": {
+    "ios/IosLibraryExample/IosLibraryExample/ShareSampleView.swift": {
+      "names": ["IosDialogManager"],
+      "why": "finds the view controller in the foreground; the test that goes through it is in also (testS19)"
+    },
+    "ios/IosLibraryExample/IosLibraryExampleUITests/ShareUITests.swift": {
+      "names": ["clipboardToken"],
+      "why": "the permission to press Copy in the share sheet; the library's clipboard is not used"
+    },
+    "mac/MacLibraryCApiUITests/ShareCApiUITests.swift": {
+      "names": ["clipboard", "clipboardToken"],
+      "why": "the permission to press Copy in the share picker; the library's clipboard is not used"
+    },
+    "mac/MacLibraryExample/MacLibraryExample/ShareSampleView.swift": {
+      "names": ["DialogButton", "DialogRequest", "MacDialogManager", "shareAfterDialog"],
+      "why": "shares right after a dialog of the library; the test that presses it is in also (testS20)"
+    },
+    "mac/MacLibraryExample/MacLibraryExampleUITests/ShareUITests.swift": {
+      "names": ["clipboard", "clipboardToken", "dialog", "shareAfterDialog", "testS20_aShareWaitsForTheLibrarysDialog"],
+      "why": "testS20 is in also; the clipboard names are the permission to press Copy in the share picker"
+    },
+    "windows/WindowsLibraryExampleUITest/Tests/Clipboard/ClipboardMonitoringTests.cs": {
+      "names": ["SelfCopy_DoesNotRaiseAChangeNotification"],
+      "why": "the change event of the clipboard, not a notification of the library"
+    }
+  },
+  "platform": [
+    "NotificationCenter", "changedNotification", "didBecomeActiveNotification", "didResignActiveNotification",
+    "ic_dialog_info", "removedNotification", "shareTemplateName", "textDidChangeNotification", "touchBarShareTemplateName"
+  ],
+  "paths": {
+    "nothing": {
+      "**/.idea/**": "settings of Android Studio; the scripts call Gradle",
+      "**/xcuserdata/**": "settings of one user of Xcode",
+      "**/.gitignore": "read by git only",
+      "**/ComputerUse/**": "steps and pictures for checks done by a person or an agent",
+      "**/AppIcon.appiconset/**": "the icon of a sample; no test looks at it",
+      "**/Doxyfile": "read when the API reference is built, checked by the site's own checks",
+      "android/android_library/MODULE.md": "text of the API reference",
+      "**/*.docc/**": "text of the API reference",
+      "*/*/docs/**": "an API reference made next to the sources; not in git since 2026-12-13, and paths of before are still read by --since",
+      "windows/WindowsLibraryExample/readme.txt": "made by the project template",
+      "artifact/**": "design documents and records; the ones a check reads are under contract",
+      "manual/**": "manuals of released versions",
+      "docs/**": "API references of released versions",
+      "agent-rules/**": "rules for agents",
+      ".claude/**": "pointers to agent-rules",
+      ".codex/**": "pointers to agent-rules",
+      ".github/skills/**": "pointers to agent-rules",
+      ".github/copilot-instructions.md": "a pointer to agent-rules",
+      ".gitignore": "read by git only",
+      ".ignore": "read by search tools only",
+      "AGENTS.md": "a pointer to agent-rules",
+      "CLAUDE.md": "a pointer to agent-rules",
+      "LICENSE": "text"
+    },
+    "site": {
+      "website/**": "the documentation site",
+      "README*.md": "names pages of the site",
+      ".github/workflows/script-tests.yml": "runs self-tests on GitHub; the change itself runs only there",
+      ".github/workflows/site-*.yml": "builds the site; the change itself runs only on GitHub"
+    },
+    "contract": {
+      "artifact/topics/android-c-abi/**": ["android"],
+      "artifact/topics/ios-c-abi/**": ["ios", "mac"],
+      "artifact/topics/macos-c-abi/**": ["mac"],
+      "artifact/topics/windows-architecture/**": ["windows"],
+      "artifact/windows/**": ["windows"],
+      "android/android_library_capi/src/main/cpp/include/**": ["android", "ios", "mac", "windows"],
+      "ios/IosLibraryCApi/include/**": ["android", "ios", "mac", "windows"],
+      "mac/MacLibraryCApi/include/**": ["android", "ios", "mac", "windows"],
+      "windows/WindowsLibraryCApi/include/**": ["android", "ios", "mac", "windows"]
+    },
+    "dist_layer": {
+      "android": [
+        "android/*.kts", "android/gradle.properties", "android/gradle/**", "android/gradlew*",
+        "android/android_library/*", "android/android_library/src/main/AndroidManifest.xml",
+        "android/android_library_capi/*", "android/android_library_capi/src/main/AndroidManifest.xml",
+        "android/android_library_capi/src/main/cpp/CMakeLists.txt", "android/android_library_capi/src/main/cpp/include/**",
+        "android/android_library_capi_smoke/**", "android/android_library_kotlin_consumer/**"
+      ],
+      "ios": [
+        "ios/IosLibrary/IosLibrary.xcodeproj/**", "ios/IosLibraryCApi/IosLibraryCApi.xcodeproj/**",
+        "ios/IosLibraryCApi/IosLibraryCApi/module.modulemap", "ios/IosLibraryCApi/include/**", "ios/IosLibraryCApiSmoke/**"
+      ],
+      "mac": [
+        "mac/MacLibrary/MacLibrary.xcodeproj/**", "mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/**",
+        "mac/MacLibraryCApi/MacLibraryCApi/module.modulemap", "mac/MacLibraryCApi/include/**", "mac/MacLibraryCApiSmoke/**"
+      ],
+      "windows": [
+        "windows/WindowsLibrary/*", "windows/WindowsLibrary/build/**", "windows/WindowsLibrary/include/**",
+        "windows/WindowsLibraryCApi/*", "windows/WindowsLibraryCApi/include/**", "windows/WindowsLibraryCApiSmoke/**"
+      ]
+    },
+    "export_lists": {
+      "android/android_library_capi/src/main/cpp/libntk.map": "android",
+      "ios/IosLibraryCApi/IosLibraryCApi/IosLibraryCApi.exp": "ios",
+      "mac/MacLibraryCApi/MacLibraryCApi/MacLibraryCApi.exp": "mac",
+      "windows/WindowsLibraryCApi/WindowsLibraryCApi.def": "windows"
+    }
+  },
+  "scripts": {
+    "also_used_by": {
+      "scripts/ios/check_c_abi_contract_ios.py": ["mac"],
+      "scripts/ios/check_ios_dist.py": ["mac"]
+    },
+    "runners": {
+      "common": ["scripts/common/feature_names.py", "scripts/common/test_feature.py", "scripts/common/test_features.json"],
+      "android": ["scripts/android/test_android.sh", "scripts/android/android_instrument.py", "scripts/android/android_capi_results.py", "scripts/android/android_selection.py"],
+      "ios": ["scripts/ios/test_ios.sh", "scripts/ios/ios_ui_runner.py", "scripts/ios/ios_capi_runner.py"],
+      "mac": ["scripts/mac/test_mac.sh", "scripts/mac/mac_ui_runner.py", "scripts/mac/ntk_vm_lock.py"],
+      "windows": ["scripts/windows/test_windows.ps1"]
+    },
+    "dist": {
+      "android": ["scripts/android/build_android_library_aar.sh", "scripts/android/check_android_dist.py", "scripts/android/run_android_capi_smoke.sh"],
+      "ios": ["scripts/ios/build_ios_library_xcframework.sh", "scripts/ios/check_ios_dist.py", "scripts/ios/run_ios_capi_smoke.sh"],
+      "mac": ["scripts/mac/build_mac_library_xcframework.sh", "scripts/mac/check_mac_dist.py", "scripts/mac/run_mac_capi_smoke.sh"],
+      "windows": ["scripts/windows/build_windows_library_dll.ps1", "scripts/windows/check_windows_dist.py", "scripts/windows/nuget/**"]
+    }
+  }
+}

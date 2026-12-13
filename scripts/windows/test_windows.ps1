@@ -28,8 +28,18 @@
   the user's clipboard history. That cannot be undone.
 
 .PARAMETER Baseline
-  Saves this run's outcomes as the new baseline. Only allowed without -Filter
-  and without -SkipUnitTests, and only when nothing failed.
+  Saves this run's outcomes as the new baseline. Only allowed without -Filter,
+  -Feature and -SkipUnitTests, and only when nothing failed.
+
+.PARAMETER Feature
+  Clipboard, Dialog or Notification, or several with commas: every unit test
+  and the smoke executables, and the UI tests without the classes that are only
+  another feature's. A class whose name carries no feature always runs. A test
+  of the baseline that should have run and did not fails the run, and so does
+  one of another feature that the sources no longer have. The names are those of
+  scripts/common/test_features.json, and scripts/common/test_feature.py calls
+  this. Quote several names in a PowerShell window ("Dialog,Clipboard"). Not
+  with -Filter or -SkipUnitTests.
 
 .PARAMETER Filter
   dotnet test filter for the UI tests (for example "TestCategory=Dialog").
@@ -39,6 +49,9 @@
 
 .EXAMPLE
   powershell -File scripts\windows\test_windows.ps1
+
+.EXAMPLE
+  powershell -File scripts\windows\test_windows.ps1 -Feature Dialog
 
 .EXAMPLE
   powershell -File scripts\windows\test_windows.ps1 -Filter "TestCategory=Notification"
@@ -51,6 +64,7 @@ param(
     [switch]$IncludeDestructive,
     [switch]$Baseline,
     [string]$Filter = '',
+    [string]$Feature = '',
     [switch]$SkipUnitTests
 )
 
@@ -63,6 +77,7 @@ $ExampleSln = Join-Path $WindowsDir 'WindowsLibraryExample\WindowsLibraryExample
 $UiTestProject = Join-Path $WindowsDir 'WindowsLibraryExampleUITest\WindowsLibraryExampleUITest.csproj'
 $BaselinePath = Join-Path $PSScriptRoot 'baselines\test_windows.baseline.json'
 $SettingsRecord = Join-Path ([IO.Path]::GetTempPath()) 'ntk-uitest-os-settings.json'
+$FeatureTable = Join-Path $RepoRoot 'scripts\common\test_features.json'
 $PackageName = '52870e33-d98c-4b7c-be95-bf290f9eff7b'
 $UnitTestConfiguration = 'Debug'
 $ExampleConfiguration = 'Release'
@@ -198,6 +213,51 @@ function Find-Trx([string]$directory) {
     return $file.FullName
 }
 
+# The features whose UI test classes a run of $wanted leaves out: every feature
+# of the table but those. A wrong name stops the run. A class belongs to the
+# feature its name contains; scripts/windows/tests/test_test_windows.py checks
+# that for the classes there are, this gives what scripts/common/feature_names.py
+# gives.
+function Get-OtherFeatures([string]$wanted) {
+    $table = Get-Content -LiteralPath $FeatureTable -Raw -Encoding UTF8 | ConvertFrom-Json
+    $all = @($table.features)
+    $chosen = @($wanted -split ',')
+    foreach ($name in $chosen) {
+        if ($all -cnotcontains $name) {
+            Fail "-Feature takes $($all -join ', '), separated by commas; not '$name'."
+        }
+    }
+    return @($all | Where-Object { $chosen -cnotcontains $_ })
+}
+
+# The tests of the UI test project as "Class.Method", from its sources: a
+# baseline test that is not among them was removed or renamed.
+# scripts/windows/tests/test_test_windows.py holds the same expressions against
+# the baseline.
+function Get-UiTestsOfSources {
+    $tests = New-Object 'System.Collections.Generic.HashSet[string]'
+    $folder = Split-Path $UiTestProject
+    foreach ($file in Get-ChildItem -LiteralPath $folder -Filter '*.cs' -Recurse) {
+        if ($file.FullName.Substring($folder.Length) -match '^\\(bin|obj)\\') { continue }
+        $text = [IO.File]::ReadAllText($file.FullName)
+        $classes = @([regex]::Matches($text, '(?m)^\s*(?:(?:public|internal|sealed|abstract|partial|static) )*class (\w+)'))
+        foreach ($mark in [regex]::Matches($text, '(?m)^\s*\[(?:Data)?TestMethod\b[^{;]*?\b(?:void|Task) (\w+)\(')) {
+            $class = @($classes | Where-Object { $_.Index -lt $mark.Index })[-1]
+            [void]$tests.Add("$($class.Groups[1].Value).$($mark.Groups[1].Value)")
+        }
+    }
+    return ,$tests
+}
+
+# Whether the UI test "Class.Method" is of one of $others.
+function Test-OfFeatures([string]$test, $others) {
+    $class = ($test -split '\.')[0]
+    foreach ($other in $others) {
+        if ($class.IndexOf($other, [StringComparison]::Ordinal) -ge 0) { return $true }
+    }
+    return $false
+}
+
 function Write-Summary([string]$suite, $outcomes) {
     $groups = $outcomes.Values | Group-Object | Sort-Object Name
     $counts = ($groups | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '
@@ -213,8 +273,19 @@ function Write-Summary([string]$suite, $outcomes) {
 # Main
 # ---------------------------------------------------------------------------
 
-if ($Baseline -and ($Filter -or $SkipUnitTests)) {
-    Fail "-Baseline needs a full run: do not combine it with -Filter or -SkipUnitTests."
+if ($Baseline -and ($Filter -or $Feature -or $SkipUnitTests)) {
+    Fail "-Baseline needs a full run: do not combine it with -Filter, -Feature or -SkipUnitTests."
+}
+$others = @()
+if ($PSBoundParameters.ContainsKey('Feature')) {
+    if ($Filter -or $SkipUnitTests) {
+        Fail "-Feature takes neither -Filter nor -SkipUnitTests."
+    }
+    $others = @(Get-OtherFeatures $Feature)
+    $Filter = ($others | ForEach-Object { "ClassName!~$_" }) -join '&'
+    if (-not (Test-Path $BaselinePath)) {
+        Fail "-Feature needs the baseline ($BaselinePath): without it a test that did not run would not be seen."
+    }
 }
 
 if (-not (Test-DesktopUnlocked)) {
@@ -313,11 +384,13 @@ if ($settingsOk) {
 }
 
 # 5. Summary and baseline
-$failed = @($results.Keys | Where-Object { $results[$_] -eq 'Failed' })
+# Timeout, Aborted, Error and the like are failures too; NotExecuted is a skip.
+$failed = @($results.Keys | Where-Object { $results[$_] -ne 'Passed' -and $results[$_] -ne 'NotExecuted' })
 $elapsed = (Get-Date) - $started
 Write-Step 'done' ("{0} tests, {1} failed, {2:mm\:ss} elapsed. Results: {3}" -f $results.Count, $failed.Count, $elapsed, $ResultsDir)
 
 $differences = @()
+$missing = @()
 if (Test-Path $BaselinePath) {
     $saved = Get-Content -LiteralPath $BaselinePath -Raw | ConvertFrom-Json
     $expected = @{}
@@ -327,13 +400,22 @@ if (Test-Path $BaselinePath) {
             $differences += "  new       $key ($($results[$key]))"
         } elseif ($expected[$key] -ne $results[$key]) {
             $differences += "  changed   $key ($($expected[$key]) -> $($results[$key]))"
+            # The destructive tests skip on purpose without -IncludeDestructive.
+            $optedOut = $key.StartsWith('ui/ClipboardHistoryDestructive') -and -not $IncludeDestructive
+            if ($expected[$key] -eq 'Passed' -and $results[$key] -eq 'NotExecuted' -and -not $optedOut) {
+                $missing += $key
+            }
         }
     }
-    if (-not $Filter -and -not $SkipUnitTests) {
+    if ($Feature -or (-not $Filter -and -not $SkipUnitTests)) {
+        $there = Get-UiTestsOfSources
         foreach ($key in $expected.Keys) {
-            if (-not $results.Contains($key)) {
-                $differences += "  missing   $key (was $($expected[$key]))"
+            if ($results.Contains($key)) { continue }
+            if ($key.StartsWith('ui/') -and (Test-OfFeatures $key.Substring(3) $others)) {
+                if ($there.Contains([regex]::Match($key.Substring(3), '^\w+\.\w+').Value)) { continue }
             }
+            $differences += "  missing   $key (was $($expected[$key]))"
+            $missing += $key
         }
     }
     if ($differences.Count -eq 0) {
@@ -361,7 +443,32 @@ if ($Baseline) {
     Write-Step 'baseline' "Saved $($results.Count) outcomes to $BaselinePath."
 }
 
-if ($failed.Count -gt 0 -or -not $settingsOk) {
+# What this run left out; scripts/common/test_feature.py repeats these lines.
+if ($Feature) {
+    $left = @($expected.Keys | Where-Object { $_.StartsWith('ui/') -and (Test-OfFeatures $_.Substring(3) $others) })
+    Write-Host "[not run] $($left.Count) UI tests of the other features ($($others -join ', '))"
+    foreach ($name in ($Feature -split ',')) {
+        if (@($expected.Keys | Where-Object { $_.StartsWith('ui/') -and (Test-OfFeatures $_.Substring(3) @($name)) }).Count -eq 0) {
+            Write-Host "[not run] $name has no UI test on Windows"
+        }
+    }
+}
+foreach ($key in $results.Keys) {
+    if ($results[$key] -ne 'Passed' -and $results[$key] -ne 'Failed') {
+        Write-Host "[not run] ${key}: $($results[$key])"
+    }
+}
+# A run that saves the baseline may leave tests out on purpose: the list above
+# says which, and the saved file shows them in git.
+if ($missing.Count -gt 0 -and -not $Baseline) {
+    Write-Host "[baseline] FAILED: $($missing.Count) test(s) of the baseline did not run." -ForegroundColor Red
+}
+$noBaseline = -not $Baseline -and -not $Filter -and -not $SkipUnitTests -and -not (Test-Path $BaselinePath)
+if ($noBaseline) {
+    Write-Host '[baseline] FAILED: there is no baseline, so a test that did not run would not be seen.' -ForegroundColor Red
+}
+
+if ($failed.Count -gt 0 -or ($missing.Count -gt 0 -and -not $Baseline) -or $noBaseline -or -not $settingsOk) {
     exit 1
 }
 exit 0

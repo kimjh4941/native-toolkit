@@ -121,6 +121,16 @@ class CopiedFiles(unittest.TestCase):
     def test_every_listed_path_exists(self):
         self.assertEqual([p for p in harness.COPIED if not (ROOT / p).exists()], [])
 
+    def test_every_mutation_finds_its_text_once(self):
+        # The harness takes long and runs only in the VM: a mutation whose text moved would only be found there.
+        broken = {}
+        for title, relative, old, _ in harness.MUTATIONS:
+            if relative is not None:
+                found = (ROOT / relative).read_text(encoding="utf-8").count(old)
+                if found != 1:
+                    broken[title] = found
+        self.assertEqual(broken, {}, "each mutation must replace one place of the files as they are now")
+
     def test_every_path_the_self_tests_read_is_copied(self):
         reads, stderr = run_child()
         self.assertTrue(reads["ok"], f"the self-tests failed in the child: {stderr[-2000:]}")

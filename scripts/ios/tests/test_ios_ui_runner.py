@@ -305,8 +305,43 @@ class Selection(unittest.TestCase):
 
     def test_feature_keeps_its_classes_and_the_common_ones(self):
         selected, _ = r.select_tests(self.ids, self.table, "simulator", [], "Dialog")
-        classes = {r.class_of(r.key_from_enumeration_id(i)) for i in selected}
-        self.assertEqual(classes, {"DialogUITests", "NavigationUITests", "IdentifierInventoryUITests"})
+        keys = {r.key_from_enumeration_id(i) for i in selected}
+        self.assertEqual({r.class_of(k) for k in keys - set(r.ALSO_FEATURES)},
+                         {"DialogUITests", "NavigationUITests", "IdentifierInventoryUITests"})
+
+    def test_several_features_are_their_union(self):
+        def keys(feature):
+            return set(r.select_tests(self.ids, self.table, "simulator", [], feature)[0])
+        self.assertEqual(r.parse_features("Share,Dialog,Share"), "Dialog,Share")
+        self.assertIsNone(r.parse_features(""))
+        self.assertEqual(keys("Dialog,Share"), keys("Dialog") | keys("Share"))
+        self.assertEqual(keys(",".join(r.FEATURES)), keys(None))
+        for wrong in ("dialog", "Dialog,", ",", "Common", "Dialog Share"):
+            with self.subTest(wrong), self.assertRaises(r.RunnerError):
+                r.parse_features(wrong)
+
+    def test_a_test_that_goes_through_another_feature_runs_with_it_alone_from_its_class(self):
+        key, = r.ALSO_FEATURES
+        selected, _ = r.select_tests(self.ids, self.table, "simulator", [], "Dialog")
+        share = [i for i in r.build_invocations(self.ids, selected, "simulator") if i["class"] == "ShareUITests"]
+        self.assertEqual([(i["onlyTesting"], i["expected"]) for i in share], [([ident(key)], [key])])
+        selected, _ = r.select_tests(self.ids, self.table, "simulator", [], "Clipboard")
+        self.assertNotIn(ident(key), selected)
+
+    def test_the_tables_are_the_ones_of_test_features_json(self):
+        # The names decide the feature (scripts/common/feature_names.py); these tables also hold an order.
+        sys.path.insert(0, str(ROOT / "scripts" / "common"))
+        import feature_names
+        table = feature_names.load()
+        self.assertEqual(sorted(table["features"]), sorted(r.FEATURES))
+        sample = r.UI_CLASSES + r.SEPARATE_CLASSES + r.SCRIPT_ONLY_CLASSES
+        for name, feature in sample + tuple((c, f) for c, f, _ in r.CAPI_UI_CLASSES):
+            if name == r.UPGRADE_CLASS:
+                continue  # scripts/ios/test_ios_upgrade.sh alone runs it: the feature here only counts it
+            with self.subTest(name):
+                self.assertEqual(feature_names.feature_of(name, table["features"]) or r.COMMON_FEATURE, feature)
+        also = {key: tuple(features) for key, features in table["also"]["ios"].items()}
+        self.assertEqual(also, r.ALSO_FEATURES)
 
     def test_the_simulator_names_classes_and_the_device_names_tests(self):
         selected, _ = r.select_tests(self.ids, self.table, "simulator", [])
@@ -349,10 +384,10 @@ class Selection(unittest.TestCase):
 
     def test_the_permission_and_cb2_stages_follow_the_feature(self):
         selected, _ = r.select_tests(self.ids, self.table, "simulator", [], "Dialog")
-        stages = {i["stage"] for i in r.build_invocations(self.ids, selected, "simulator", "Dialog")}
+        stages = {i["stage"] for i in r.build_invocations(self.ids, selected, "simulator")}
         self.assertEqual(stages, {"ui"})
         selected, _ = r.select_tests(self.ids, self.table, "simulator", [], "Clipboard")
-        stages = [i["stage"] for i in r.build_invocations(self.ids, selected, "simulator", "Clipboard")]
+        stages = [i["stage"] for i in r.build_invocations(self.ids, selected, "simulator")]
         self.assertEqual(stages[-1], "cb2")
         self.assertNotIn("permission", stages)
 
@@ -424,7 +459,7 @@ class SimulatorOnly(unittest.TestCase):
         for key in (self.N40, self.N42):
             self.assertNotIn(key, self.keys(selected))
             self.assertEqual(reasons[key], [r.SIMULATOR_ONLY])
-        device = r.build_invocations(self.ids, selected, "device", "Notification")
+        device = r.build_invocations(self.ids, selected, "device")
         permission = [i["name"] for i in device if i["stage"] == "permission"]
         self.assertEqual(permission, ["NotificationPermissionUITests/testNP2_denyPermission",
                                       "NotificationPermissionUITests/testNP1_allowPermission"])
@@ -435,7 +470,7 @@ class SimulatorOnly(unittest.TestCase):
 
     def test_the_simulator_runs_every_permission_test_after_a_fresh_install(self):
         selected, _ = r.select_tests(self.ids, self.table, "simulator", [], "Notification")
-        sim = r.build_invocations(self.ids, selected, "simulator", "Notification")
+        sim = r.build_invocations(self.ids, selected, "simulator")
         permission = [i for i in sim if i["stage"] == "permission"]
         self.assertEqual([i["name"].split("/")[1] for i in permission], list(r.PERMISSION_ORDER))
         self.assertTrue(all(i["uninstallBefore"] for i in permission))
@@ -467,7 +502,7 @@ class SimulatorOnly(unittest.TestCase):
                      "ClipboardPasteUITests/testCB6_aBoxCancelledBeforeTheLoadReadsNothing",
                      "ClipboardPasteDenyUITests/testCB2_denyPasteFailsLoadText"):
             self.assertIn(near, self.keys(selected), near)
-        device = r.build_invocations(self.ids, selected, "device", "Clipboard", True)
+        device = r.build_invocations(self.ids, selected, "device", True)
         named = [a for inv in device for a in inv["onlyTesting"]]
         self.assertFalse([n for n in named if "testCB1_" in n or "testCB3_" in n or "testCB4_" in n], named)
 
@@ -837,16 +872,48 @@ class Baseline(unittest.TestCase):
         plan = r.make_plan("simulator", SIMULATOR, SIMULATOR, ids, declarations(), [], "Dialog", HEAD, "h", [], False)
         self.assertTrue(r.in_run_scope("IosLibraryExampleUITests/DialogUITests/testD16_deletedSince", plan))
         self.assertTrue(r.in_run_scope("IosLibraryExampleUITests/IdentifierInventoryUITests/testI1a_dialogIdentifiers", plan))
-        self.assertFalse(r.in_run_scope("IosLibraryExampleUITests/ShareUITests/testS1_shareTextCopy", plan))
-        self.assertFalse(r.in_run_scope("IosLibraryExampleUITests/GoneUITests/testG1_x", plan))
+        share = "IosLibraryExampleUITests/ShareUITests/" + next(
+            r.key_from_enumeration_id(i).split("/")[1] for i in ids if "/ShareUITests/testS1_" in i)
+        self.assertFalse(r.in_run_scope(share, plan))
+        self.assertTrue(r.in_run_scope("IosLibraryExampleUITests/ShareUITests/testS99_deletedSince", plan),
+                        "a test that is gone, of a feature that did not run")
+        self.assertTrue(r.in_run_scope("IosLibraryExampleUITests/GoneUITests/testG1_x", plan), "no table says its feature")
         self.assertFalse(r.in_run_scope("IosLibraryTests/Foo/bar", plan))
         full = r.make_plan("simulator", SIMULATOR, SIMULATOR, ids, declarations(), [], None, HEAD, "h", [], True)
         self.assertTrue(r.in_run_scope("IosLibraryExampleUITests/GoneUITests/testG1_x", full))
         self.assertTrue(r.in_run_scope("IosLibraryTests/Foo/bar", full))
         device = r.make_plan("device", FAKE_DEVICE, SIMULATOR, ids, declarations(), ["systemui"], None, HEAD, "h", [], False)
-        self.assertFalse(r.in_run_scope("IosLibraryExampleUITests/ShareUITests/testS1_shareTextCopy", device))
+        self.assertFalse(r.in_run_scope(share, device))
         self.assertTrue(r.in_run_scope("IosLibraryExampleUITests/NotificationUITests/testN4_showImmediateShowsForegroundBanner",
                                        device))
+
+    def test_a_device_without_a_baseline_is_compared_by_name(self):
+        ids = enumeration()
+        plan = r.make_plan("simulator", SIMULATOR, SIMULATOR, ids, declarations(), [], "Dialog", HEAD, "h", [], True)
+        ran = {f"{r.UI_TARGET}/{r.key_from_enumeration_id(i)}": "passed" for i in plan["selected"]}
+        ran["IosLibraryTests/Foo/bar"] = "passed"
+        simulator = dict(ran, **{f"{r.UI_TARGET}/ShareUITests/testS1_shareTextCopy": "passed"})
+        device = {t: "passed" for t in simulator if t.startswith(r.UI_TARGET)}
+        lines, lost = r.compare_by_name(ran, {"s.json": simulator, "d.json": device}, plan)
+        self.assertEqual((lost, lines[0]), ([], "none for this device; compared by name with s.json: did not run=0"))
+        # Whatever the result there: a name says that the test exists.
+        gone = dict(simulator, **{f"{r.UI_TARGET}/DialogUITests/testD99_gone": "skipped", "IosLibraryTests/Foo/gone": "passed"})
+        lines, lost = r.compare_by_name(ran, {"s.json": gone}, plan)
+        self.assertEqual(lost, [f"{r.UI_TARGET}/DialogUITests/testD99_gone", "IosLibraryTests/Foo/gone"])
+        for nothing in ({}, {"d.json": device}):
+            self.assertTrue(r.compare_by_name(ran, nothing, plan)[0][0].startswith("FAILED"), nothing)
+
+    def test_what_a_run_leaves_out_is_said(self):
+        ids = enumeration()
+        plan = r.make_plan("simulator", SIMULATOR, SIMULATOR, ids, declarations(), [], "Dialog", HEAD, "h", [], False)
+        skipped = [{"test": "T/A/testA", "result": "skipped", "message": "needs iOS 27"}, {"test": "T/A/testB", "result": "passed"}]
+        text = "\n".join(r.not_run(plan, skipped))
+        for part in ("UI tests of the other features: Clipboard ", "Share ", "the upgrade tests", "--skip-unit",
+                     "every button", "T/A/testA: it skips here: needs iOS 27"):
+            self.assertIn(part, text)
+        self.assertNotIn("Dialog", text)
+        full = r.make_plan("simulator", SIMULATOR, SIMULATOR, ids, declarations(), [], None, HEAD, "h", [], True)
+        self.assertEqual(r.not_run(full, []), ["the upgrade tests (scripts/ios/test_ios_upgrade.sh)"])
 
     def test_the_baseline_is_refused_outside_a_full_run_and_the_two_environments(self):
         plan = {"feature": None, "kind": "simulator", "unitTests": True, "deviceAllow": []}
@@ -1593,11 +1660,16 @@ class ReviewV2(unittest.TestCase):
     def test_r19_the_script_switches_to_the_read_only_plan_before_the_device(self):
         lines = joined_script()
         main = lines.index('if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then')
-        after = lines[main:]
-        switch = after.index('PLAN="${DEVICE_TMP}/plan.approved.json"')
-        self.assertLess(after.index('chmod 0444 "${DEVICE_TMP}/plan.approved.json"'), switch)
-        first_device = next(i for i, line in enumerate(after) if line.startswith(("device_xcodebuild ", "device_devicectl ")))
-        self.assertLess(switch, first_device)
+        # Every way to the device: the C ABI's (--capi-device) and the sample's.
+        consumed = [i for i, line in enumerate(lines) if line == "APPROVAL_CONSUMED=1" and i > main]
+        self.assertEqual(len(consumed), 2)
+        calls = ("device_xcodebuild ", "device_devicectl ", "capi_device_xcodebuild ", "capi_device_devicectl ")
+        for start, end in zip(consumed, [*consumed[1:], len(lines)]):
+            with self.subTest(start=start):
+                after = lines[start:end]
+                switch = after.index('PLAN="${DEVICE_TMP}/plan.approved.json"')
+                self.assertLess(after.index('chmod 0444 "${DEVICE_TMP}/plan.approved.json"'), switch)
+                self.assertLess(switch, next(i for i, line in enumerate(after) if line.startswith(calls)))
         guard = lines[lines.index("device_guard() {"):]
         self.assertTrue(guard[guard.index("fi") + 1].startswith("runner device-gate --plan \"${PLAN}\" --approved"))
 
@@ -1806,7 +1878,14 @@ class Commands(unittest.TestCase):
         ran = [{"test": f"IosLibraryExampleUITests/{r.key_from_enumeration_id(i)}", "result": "passed"} for i in plan["selected"]]
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d)
-            self.assertEqual(self.summary(d, plan, ran, approval).returncode, 0)
+            finished = self.summary(d, plan, ran, approval)
+            self.assertEqual(finished.returncode, 1)
+            self.assertIn("there is no baseline to compare with", finished.stdout)
+            everything = {x["test"]: "passed" for x in ran}
+            (d / "baselines" / "test_ios.baseline.iPhone_99-99.0.json").write_text(json.dumps({"results": everything}))
+            finished = self.summary(d, plan, ran, approval)
+            self.assertEqual(finished.returncode, 0, finished.stdout)
+            self.assertIn("compared by name with test_ios.baseline.iPhone_99-99.0.json", finished.stdout)
             finished = self.summary(d, plan, ran[1:], approval)
             self.assertEqual(finished.returncode, 1)
             self.assertIn("differ from the approved list", finished.stdout)
@@ -2076,6 +2155,29 @@ class EndToEnd(unittest.TestCase):
                     runs = [args for args in actions if "test-without-building" in args and "-enumerate-tests" not in args]
                     self.assertTrue(runs, finished.stdout + finished.stderr)
 
+    def test_a_feature_run_has_every_unit_test(self):
+        (self.temp / "tests.json").write_text(fixture("xcresult-d1-tests.json"))
+        for extra, units in ((["--feature", "Dialog"], 1), (["--feature", "Dialog", "--skip-unit"], 0)):
+            with self.subTest(extra=extra):
+                _, log = self.run_script("--udid", SIMULATOR, *extra)
+                self.assertEqual(log.count("-only-testing:IosLibraryExampleTests"), units)
+                self.assertEqual(log.count('"-scheme", "IosLibrary",'), units)
+
+    def test_an_open_simulator_app_or_a_wrong_feature_stops_it_before_anything_is_built(self):
+        for env, extra, word in (({"FAKE_SIMULATOR_APP_OPEN": "1"}, [], "Simulator.app is open"),
+                                 ({"FAKE_SIMULATOR_APP_OPEN": "1"}, ["--feature", "Dialog"], "Simulator.app is open"),
+                                 ({}, ["--feature", "dialog"], "--feature takes"), ({}, ["--feature", ""], "--feature needs a value"),
+                                 ({}, ["--feature", "Dialog", "--with-dist"], "--with-dist goes with --capi --feature")):
+            with self.subTest(env=env, extra=extra):
+                self.env.update(env)
+                finished, log = self.run_script("--udid", SIMULATOR, *extra)
+                for key in env:
+                    del self.env[key]
+                self.assertEqual(finished.returncode, 2, finished.stdout + finished.stderr)
+                self.assertIn(word, finished.stderr)
+                for started in ("build-for-testing", "test-without-building", "bootstatus", "uninstall"):
+                    self.assertNotIn(started, log)
+
     def test_the_device_dry_run_never_calls_the_device(self):
         finished, log, approval = self.dry_run("systemui")
         self.assert_own_derived_data(log, finished.stdout)
@@ -2219,7 +2321,10 @@ CAPI_HEADERS = ROOT / "ios" / "IosLibraryCApi" / "include" / "NativeToolkitC"
 FRESH = "IosLibraryCApiUITests/CApiFreshInstallUITests/testFresh()"
 ROUND_A = "IosLibraryCApiUITests/CApiRoundTripUITests/testA()"
 ROUND_B = "IosLibraryCApiUITests/CApiRoundTripUITests/testB()"
-ALL_CAPI = [ROUND_A, FRESH, ROUND_B]
+NOTIFICATION_FRESH = "IosLibraryCApiUITests/CApiNotificationFreshInstallUITests/testN()"
+CAPI_OF_FEATURES = [f"IosLibraryCApiUITests/CApi{f}UITests/test{f}()" for f in ("Clipboard", "Dialog", "Notification", "Share")]
+ALL_CAPI = [ROUND_A, FRESH, *CAPI_OF_FEATURES, NOTIFICATION_FRESH, ROUND_B]
+ALL_CAPI_CLASSES = [c for c, _, fresh in r.CAPI_UI_CLASSES if not fresh]
 
 
 def capi_enumeration(identifiers):
@@ -2249,7 +2354,8 @@ class CApiUiEnumerationAndPlan(unittest.TestCase):
         self.assertEqual(r.capi_enumeration_problems(ALL_CAPI), [])
         self.assertIn("not listed ['CApiOtherUITests']",
                       r.capi_enumeration_problems(ALL_CAPI + ["IosLibraryCApiUITests/CApiOtherUITests/testX()"])[0])
-        self.assertIn("not enumerated ['CApiFreshInstallUITests']", r.capi_enumeration_problems([ROUND_A])[0])
+        self.assertIn("not enumerated ['CApiFreshInstallUITests']",
+                      r.capi_enumeration_problems([i for i in ALL_CAPI if i != FRESH])[0])
         self.assertIn("repeats", r.capi_enumeration_problems(ALL_CAPI + [ROUND_A])[0])
         self.assertTrue(r.capi_enumeration_problems([]))
 
@@ -2263,9 +2369,28 @@ class CApiUiEnumerationAndPlan(unittest.TestCase):
         self.assertEqual(shapes, [
             ("fresh", [FRESH], True),
             ("fresh", ["IosLibraryCApiUITests/CApiFreshInstallUITests/testFresh2()"], True),
-            ("ui", ["IosLibraryCApiUITests/CApiRoundTripUITests"], False)])
-        self.assertEqual(plan["invocations"][2]["expected"], ["CApiRoundTripUITests/testA", "CApiRoundTripUITests/testB"])
-        self.assertEqual([i["index"] for i in plan["invocations"]], [0, 1, 2])
+            ("fresh", [NOTIFICATION_FRESH], True)]
+            + [("ui", [f"IosLibraryCApiUITests/{c}"], False) for c in ALL_CAPI_CLASSES])
+        self.assertEqual(plan["invocations"][3]["expected"], ["CApiRoundTripUITests/testA", "CApiRoundTripUITests/testB"])
+        self.assertEqual([i["index"] for i in plan["invocations"]], list(range(8)))
+
+    def test_a_feature_runs_its_classes_and_the_common_ones_after_the_whole_enumeration_was_checked(self):
+        def names(feature):
+            return [i["name"] for i in r.capi_make_plan("simulator", SIMULATOR, ALL_CAPI, feature)["invocations"]]
+        common = ["CApiFreshInstallUITests/testFresh", "CApiRoundTripUITests"]
+        self.assertEqual(names("Dialog"), common + ["CApiDialogUITests"])
+        self.assertEqual(names("Notification,Share"), [common[0], "CApiNotificationFreshInstallUITests/testN", common[1],
+                                                       "CApiNotificationUITests", "CApiShareUITests"])
+        self.assertEqual(names(",".join(r.FEATURES)), names(None))
+        with self.assertRaisesRegex(r.RunnerError, "not enumerated \\['CApiShareUITests'\\]"):
+            r.capi_make_plan("simulator", SIMULATOR, [i for i in ALL_CAPI if "CApiShare" not in i], "Dialog")
+
+    def test_the_saved_names_tell_a_test_that_is_gone(self):
+        self.assertEqual(r.names_report(["A/a", "A/b"], ["A/a", "A/b"], "n.json"), (["[baseline] n.json: added=0, removed=0"], []))
+        lines, problems = r.names_report(["A/a", "A/new"], ["A/a", "A/b"], "n.json")
+        self.assertIn("  ADDED A/new", lines)
+        self.assertEqual(problems, ["A/b is in n.json and no longer exists"])
+        self.assertIn("there is no n.json", r.names_report(["A/a"], None, "n.json")[1][0])
 
     def test_a_plan_with_other_classes_is_refused(self):
         with self.assertRaises(r.RunnerError):
@@ -2537,7 +2662,7 @@ class CApiUiXcode(unittest.TestCase):
 class CApiUiResults(unittest.TestCase):
     def setUp(self):
         self.plan = r.capi_make_plan("simulator", SIMULATOR, ALL_CAPI)
-        self.keys = ["CApiFreshInstallUITests/testFresh", "CApiRoundTripUITests/testA", "CApiRoundTripUITests/testB"]
+        self.keys = [r.capi_key_from_enumeration_id(i) for i in ALL_CAPI]
 
     def results(self, keys=None, result="passed"):
         return [{"test": f"IosLibraryCApiUITests/{k}", "result": result, "message": ""} for k in (keys or self.keys)]
@@ -2589,6 +2714,11 @@ class CApiUiEndToEnd(unittest.TestCase):
         self.project = project
         self.enumeration = self.temp / "capi-enumeration.json"
         self.enumeration.write_text(json.dumps(capi_enumeration(ALL_CAPI)))
+        self.baselines = self.temp / "baselines"
+        self.baselines.mkdir()
+        self.names = self.baselines / r.CAPI_UI_NAMES
+        self.names.write_text(json.dumps({"tests": [r.capi_key_from_enumeration_id(i) for i in ALL_CAPI]}))
+        self.env["NTK_TEST_IOS_BASELINE_DIR"] = str(self.baselines)
         self.env.update(FAKE_CAPI_ENUMERATION=str(self.enumeration), FAKE_CAPI_UDID=SIMULATOR, FAKE_XCODE="26.6")
         more = r.capi_source_calls(CAPI_APP_DIR) - {"ntk_version", "ntk_last_system_code", "ntk_notification_install"}
         self.env["FAKE_APP_MORE_SYMBOLS"] = "\n".join(f"_{name}" for name in sorted(more))
@@ -2691,10 +2821,10 @@ class CApiUiEndToEnd(unittest.TestCase):
 
     def test_a_simulator_left_booted_at_the_end_gets_a_warning_and_the_run_still_passes(self):
         self.state_file("Shutdown")
-        self.env["FAKE_SHUTDOWN_FAILS_FROM"] = "3"  # the two restarts work, the last shutdown does not
+        self.env["FAKE_SHUTDOWN_FAILS_FROM"] = "8"  # the seven restarts work, the last shutdown does not
         finished, _ = self.run_script("--udid", SIMULATOR, "--capi-ui")
         self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
-        self.assertIn("[summary] 3 passed", finished.stdout)
+        self.assertIn("[summary] 8 passed", finished.stdout)
         self.assertEqual(finished.stderr.count("was shut down before this run and is now Booted"), 1)
 
     def test_a_simulator_shut_down_at_the_end_gets_no_warning(self):
@@ -2738,7 +2868,8 @@ class CApiUiEndToEnd(unittest.TestCase):
                 self.assertNotIn("-only-testing", log)
 
     def test_it_takes_no_other_option(self):
-        for extra in (["--feature", "Dialog"], ["--skip-unit"], ["--dry-run"], ["--baseline"], ["--name-each-test"],
+        for extra in (["--capi"], ["--with-dist"], ["--feature", "Dialog", "--with-dist"], ["--feature", "Dialog", "--baseline"],
+                      ["--feature", "dialog"], ["--skip-unit"], ["--dry-run"], ["--name-each-test"],
                       ["--device-allow", "systemui"], ["--device-allow", ""], ["--approved", "x"], ["--devicectl-id", "x"],
                       ["--enumerate-udid", SIMULATOR]):
             with self.subTest(extra=extra):
@@ -2749,7 +2880,7 @@ class CApiUiEndToEnd(unittest.TestCase):
     def test_a_simulator_run_restarts_before_each_call_and_deletes_only_this_app_before_a_fresh_test(self):
         finished, log = self.run_script("--udid", SIMULATOR, "--capi-ui")
         self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
-        self.assertIn("[summary] 3 passed, 0 problem(s)", finished.stdout)
+        self.assertIn("[summary] 8 passed, 0 problem(s)", finished.stdout)
         steps = []
         for line in log.splitlines():
             if line.startswith(('xcrun ["simctl", "uninstall"', 'xcrun ["simctl", "shutdown"')):
@@ -2757,7 +2888,10 @@ class CApiUiEndToEnd(unittest.TestCase):
             elif line.startswith("xcodebuild ") and "test-without-building" in line and "-enumerate-tests" not in line:
                 steps.append([a for a in json.loads(line[len("xcodebuild "):line.rindex(" ALLOW=")]) if a.startswith("-only-testing:")])
         self.assertEqual(steps, [["shutdown", SIMULATOR], ["uninstall", SIMULATOR, r.CAPI_UI_BUNDLE_ID], [f"-only-testing:{FRESH}"],
-                                 ["shutdown", SIMULATOR], ["-only-testing:IosLibraryCApiUITests/CApiRoundTripUITests"],
+                                 ["shutdown", SIMULATOR], ["uninstall", SIMULATOR, r.CAPI_UI_BUNDLE_ID],
+                                 [f"-only-testing:{NOTIFICATION_FRESH}"],
+                                 *[step for cls in ALL_CAPI_CLASSES
+                                   for step in (["shutdown", SIMULATOR], [f"-only-testing:IosLibraryCApiUITests/{cls}"])],
                                  # The fixture's simulator was shut down, and the run leaves it as it found it.
                                  ["shutdown", SIMULATOR]])
         build = next(line for line in log.splitlines() if "build-for-testing" in line)
@@ -2767,6 +2901,36 @@ class CApiUiEndToEnd(unittest.TestCase):
         for line in log.splitlines():
             if line.startswith("xcodebuild "):
                 self.assertTrue(line.endswith(" ALLOW="), line)
+
+    def test_a_feature_runs_and_says_what_it_left_out(self):
+        finished, log = self.run_script("--udid", SIMULATOR, "--capi-ui", "--feature", "Dialog")
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertIn("[summary] 4 passed, 0 problem(s)", finished.stdout)
+        self.assertIn("[not run] 4 UI tests of the C ABI of the other features", finished.stdout)
+        self.assertNotIn("-only-testing:IosLibraryCApiUITests/CApiShareUITests", log)
+
+    def test_a_test_that_is_gone_stops_it_before_the_first_test(self):
+        # It is a Share test, and the run is of Dialog: gone is gone for every feature.
+        self.names.write_text(json.dumps({"tests": ["CApiShareUITests/testOld"]}))
+        for finished, log in (self.run_script("--udid", SIMULATOR, "--capi-ui", "--feature", "Dialog"),):
+            self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
+            self.assertIn("CApiShareUITests/testOld is in", finished.stdout)
+            self.assertNotIn("-only-testing", log)
+        self.names.unlink()
+        finished, log = self.run_script("--udid", SIMULATOR, "--capi-ui")
+        self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
+        self.assertNotIn("-only-testing", log)
+
+    def test_the_names_are_saved_by_a_full_run_that_passed(self):
+        self.names.unlink()
+        self.env["FAKE_CAPI_FAIL"] = "testB"
+        finished, _ = self.run_script("--udid", SIMULATOR, "--capi-ui", "--baseline")
+        del self.env["FAKE_CAPI_FAIL"]
+        self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
+        self.assertFalse(self.names.exists())
+        finished, _ = self.run_script("--udid", SIMULATOR, "--capi-ui", "--baseline")
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertEqual(json.loads(self.names.read_text())["tests"], sorted(r.capi_key_from_enumeration_id(i) for i in ALL_CAPI))
 
     def test_the_results_decide_the_exit_status(self):
         for name, env, word in (("failed", {"FAKE_CAPI_FAIL": "testB"}, "FAILED"), ("missing", {"FAKE_CAPI_DROP": "testB"}, "did not run")):

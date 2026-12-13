@@ -1333,6 +1333,14 @@ class IosCAbiContractChecker(unittest.TestCase):
     def test_an_exported_symbol_that_is_not_ntk(self):
         self.assert_catches("symbols", before=self.fake_nm(extra=("_$s14IosLibraryCApi4mainyyF",)))
 
+    def test_a_debug_build_may_export_swift_names_and_nothing_else(self):
+        def debug(**options):
+            return lambda root: self.fake_nm(**options)(root) + ["--debug-library"]
+        self.assert_passes(before=debug(extra=("_$s14IosLibraryCApi4mainyyF",)))
+        for options in ({"extra": ("_ntk_internal_helper",)}, {"extra": ("_helper",)}, {"dropped": ("ntk_notification_install",)}):
+            with self.subTest(options=options):
+                self.assert_catches("symbols", before=debug(**options))
+
     def test_a_function_the_library_does_not_export(self):
         self.assert_catches("symbols", before=self.fake_nm(dropped=("ntk_notification_install",)))
 
@@ -1375,9 +1383,9 @@ class IosCAbiContractChecker(unittest.TestCase):
         self.assertEqual(code, 2, output)
 
     def test_nm_or_architectures_without_a_library_is_a_usage_error(self):
-        for option in ("--nm", "--architectures"):
-            with self.subTest(option=option):
-                output, code = self.run_checker(arguments=(option, "x"))
+        for arguments in (("--nm", "x"), ("--architectures", "x"), ("--debug-library",)):
+            with self.subTest(arguments=arguments):
+                output, code = self.run_checker(arguments=arguments)
                 self.assertEqual(code, 2, output)
 
     # The real nm, on a macOS library of the same names: the stand-in above

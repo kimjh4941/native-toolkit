@@ -19,7 +19,7 @@ enum CApiSection: String {
 /// How the tests operate `IosLibraryCApiUITestApp`. The identifiers are copies of the app's: the test
 /// bundle is a separate process and cannot reference them.
 struct CApiUITestApp {
-    /// Also in `scripts/ios_ui_runner.py` (`CAPI_UI_BUNDLE_ID`), which deletes the app by it.
+    /// Also in `scripts/ios/ios_ui_runner.py` (`CAPI_UI_BUNDLE_ID`), which deletes the app by it.
     static let bundleIdentifier = "com.jonghyunkim.nativetoolkit.IosLibraryCApiUITestApp"
     /// The app's `RowRunner.delay`, and a margin for the call to run.
     static let backgroundWait: TimeInterval = 5

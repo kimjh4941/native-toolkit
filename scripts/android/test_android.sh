@@ -3,13 +3,19 @@
 #
 # Follows section 8 of artifact/topics/android-c-abi/designs/2026-10-03-android-c-abi-ui-test-design.md.
 #
-# Usage: scripts/android/test_android.sh --serial <adb serial> [--skip-unit] [--filter <Category>|HostState|Library|Probe|CApi]
-#          [--include-host] [--hwasan] [--baseline]
+# Usage: scripts/android/test_android.sh --serial <adb serial> [--feature <Name>[,<Name>] [--with-dist]]
+#          [--filter HostState|Library|Probe|CApi] [--skip-unit] [--include-host] [--hwasan] [--baseline]
+#   --feature       Clipboard, Dialog, Notification or Share: every layer (unit, instrumented, UI, the C ABI)
+#                   without the tests that are only another feature's, and without the smoke. A test whose
+#                   name carries no feature always runs (scripts/android/android_selection.py)
+#   --with-dist     with --feature: also the smoke from the Maven repository and the distribution checker's
+#                   self-test, for a change of a public header, of the build or of a dependency
+#   --filter        only that part of a full run
 #   --include-host  also run H-01 to H-04 (updates the sample and reboots the device twice)
 #   --hwasan        also run the C ABI tests built with HWASan (arm64, API 34 or later; C ABI design
 #                   part 1, chapter 6); kept out of the baseline
 #   --baseline      save the results as the baseline; needs a full run (--include-host, no
-#                   --filter, no --skip-unit, no --hwasan) without failures
+#                   --feature, no --filter, no --skip-unit, no --hwasan) without failures
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -21,19 +27,23 @@ INFRA="${PKG}.infra"
 SERIAL=""
 SKIP_UNIT=0
 FILTER=""
+FEATURE=""
+WITH_DIST=0
 INCLUDE_HOST=0
 SAVE_BASELINE=0
 HWASAN=0
 
 usage() {
-  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^set -euo/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --serial) SERIAL="$2"; shift 2 ;;
     --skip-unit) SKIP_UNIT=1; shift ;;
-    --filter) FILTER="$2"; shift 2 ;;
+    --filter) FILTER="${2:-}"; shift 2 ;;
+    --feature) FEATURE="${2:-}"; [[ -n "${FEATURE}" ]] || { echo "Error: --feature needs a name" >&2; exit 2; }; shift 2 ;;
+    --with-dist) WITH_DIST=1; shift ;;
     --include-host) INCLUDE_HOST=1; shift ;;
     --hwasan) HWASAN=1; shift ;;
     --baseline) SAVE_BASELINE=1; shift ;;
@@ -42,28 +52,23 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "${SERIAL}" ]] || { echo "Error: --serial is required (a device and an emulator may both be connected)" >&2; exit 2; }
-if [[ "${SAVE_BASELINE}" -eq 1 && ( -n "${FILTER}" || "${SKIP_UNIT}" -eq 1 || "${INCLUDE_HOST}" -eq 0 || "${HWASAN}" -eq 1 ) ]]; then
-  echo "Error: --baseline needs a full run: add --include-host and drop --filter, --skip-unit and --hwasan" >&2; exit 2
+case "${FILTER}" in
+  ""|HostState|Library|Probe|CApi) ;;
+  *) echo "Error: --filter takes HostState, Library, Probe or CApi. For the tests of a feature use --feature Clipboard, Dialog, Notification or Share" >&2; exit 2 ;;
+esac
+if [[ -n "${FEATURE}" && ( -n "${FILTER}" || "${SKIP_UNIT}" -eq 1 || "${HWASAN}" -eq 1 ) ]]; then
+  echo "Error: --feature takes no --filter, --skip-unit or --hwasan" >&2; exit 2
+fi
+if [[ "${WITH_DIST}" -eq 1 && -z "${FEATURE}" ]]; then
+  echo "Error: --with-dist goes with --feature (a full run has the distributable's checks already)" >&2; exit 2
+fi
+RUN_DIST=1; [[ -n "${FEATURE}" && "${WITH_DIST}" -eq 0 ]] && RUN_DIST=0
+if [[ "${SAVE_BASELINE}" -eq 1 && ( -n "${FEATURE}" || -n "${FILTER}" || "${SKIP_UNIT}" -eq 1 || "${INCLUDE_HOST}" -eq 0 || "${HWASAN}" -eq 1 ) ]]; then
+  echo "Error: --baseline needs a full run: add --include-host and drop --feature, --filter, --skip-unit and --hwasan" >&2; exit 2
 fi
 
-adb_s() { "${ADB}" -s "${SERIAL}" "$@"; }
-OUT_DIR="${ANDROID_DIR}/AndroidLibraryExample/app/build/test_android/$(date +%Y%m%d-%H%M%S)-${SERIAL}"
-mkdir -p "${OUT_DIR}"
-RESULTS="${OUT_DIR}/results.jsonl"
-: > "${RESULTS}"
-
-# The library's instrumented tests (android_library/src/androidTest).
-LIB_PKG="com.jonghyunkim.nativetoolkit.test"
-LIB_RUNNER="${LIB_PKG}/androidx.test.runner.AndroidJUnitRunner"
-# Classes that need POST_NOTIFICATIONS revoked first (IT-07, IT-23).
-LIB_PERMISSION_CLASSES=(
-  com.jonghyunkim.nativetoolkit.notification.NotificationPermissionRequestTest
-  com.jonghyunkim.nativetoolkit.notification.ExistingPermissionHelperTest
-)
-# The release probe (Kotlin API design 0.8: IT-19, IT-22, IT-26).
-PROBE_PKG="com.jonghyunkim.android.nativetoolkit.releaseprobe"
-
-# Ordinary UI test classes, run one `am instrument` per class (section 8, step 4).
+# The sample's UI test classes, run one `am instrument` per class (section 8, step 4). A class that is missing here
+# stops the run: android_selection.py compares both lists below with the sources.
 UI_CLASSES=(
   TagInventoryTest ReceivedShareTagInventoryTest
   NavigationUiTest DialogUiTest
@@ -86,6 +91,29 @@ HOST_STATE_CASES=(
   n05_permissionRevoked_showFails:permissionRevoked
   n09_permissionRevoked_foregroundServicesAndScheduleFail:permissionRevoked
 )
+# What runs, decided before anything reaches the device. It stops when a test of the sources is in neither list above.
+SKIP_SUITES=""; RUN_HOST_STATE=1; RUN_PROBE=1; RUN_HOST=1
+SELECTION="$(python3 "${ROOT_DIR}/scripts/android/android_selection.py" plan ${FEATURE:+--feature "${FEATURE}"} \
+  --classes "${UI_CLASSES[@]}" --host-state "${HOST_STATE_CASES[@]%%:*}")"
+eval "${SELECTION}"
+[[ -z "${FEATURE}" ]] || echo "[feature] ${FEATURE}: ${#UI_CLASSES[@]} UI classes; GoogleTest suites left out: ${SKIP_SUITES:-none}"
+
+adb_s() { "${ADB}" -s "${SERIAL}" "$@"; }
+OUT_DIR="${ANDROID_DIR}/AndroidLibraryExample/app/build/test_android/$(date +%Y%m%d-%H%M%S)-${SERIAL}"
+mkdir -p "${OUT_DIR}"
+RESULTS="${OUT_DIR}/results.jsonl"
+: > "${RESULTS}"
+
+# The library's instrumented tests (android_library/src/androidTest).
+LIB_PKG="com.jonghyunkim.nativetoolkit.test"
+LIB_RUNNER="${LIB_PKG}/androidx.test.runner.AndroidJUnitRunner"
+# Classes that need POST_NOTIFICATIONS revoked first (IT-07, IT-23).
+LIB_PERMISSION_CLASSES=(
+  com.jonghyunkim.nativetoolkit.notification.NotificationPermissionRequestTest
+  com.jonghyunkim.nativetoolkit.notification.ExistingPermissionHelperTest
+)
+# The release probe (Kotlin API design 0.8: IT-19, IT-22, IT-26).
+PROBE_PKG="com.jonghyunkim.android.nativetoolkit.releaseprobe"
 
 ORIGINAL_STAYON=""
 restore_device() {
@@ -179,9 +207,7 @@ run_target() {  # <runner> <fully qualified target> [notAnnotation | notclass:<c
 
 # --- 4. Ordinary classes -------------------------------------------------------------------
 for class in "${UI_CLASSES[@]}"; do
-  if [[ -n "${FILTER}" ]] && ! grep -q "Category${FILTER}" "${ANDROID_DIR}/AndroidLibraryExample/app/src/androidTest/java/com/jonghyunkim/android/nativetoolkit/example/${class}.kt" 2>/dev/null; then
-    continue
-  fi
+  [[ -z "${FILTER}" ]] || continue
   echo "[ui] ${class}"
   run_target "${RUNNER}" "${PKG}.${class}" "${INFRA}.CategoryHostState" "${INFRA}.CategoryHost"
 done
@@ -193,7 +219,7 @@ if [[ -z "${FILTER}" ]]; then
 fi
 
 # --- 5. Host-state cases -------------------------------------------------------------------
-if [[ -z "${FILTER}" || "${FILTER}" == "HostState" ]]; then
+if [[ "${RUN_HOST_STATE}" -eq 1 && ( -z "${FILTER}" || "${FILTER}" == "HostState" ) ]]; then
   for entry in "${HOST_STATE_CASES[@]}"; do
     method="${entry%%:*}"; state="${entry##*:}"
     echo "[host-state] ${method} (${state})"
@@ -298,7 +324,7 @@ host_cleanup() {
   restore_device
 }
 
-if [[ "${INCLUDE_HOST}" -eq 1 && -z "${FILTER}" ]]; then
+if [[ "${INCLUDE_HOST}" -eq 1 && "${RUN_HOST}" -eq 1 && -z "${FILTER}" ]]; then
   if adb_s shell dumpsys window | grep -qE '^ +secure=true'; then
     echo "Error: the device has a secure lock; after a reboot BOOT_COMPLETED waits for the unlock (3.5)" >&2
     exit 1
@@ -462,7 +488,7 @@ probe_resume_task() {
   adb_s shell am start -f 0x10000000 -n "${PROBE_PKG}/${PROBE_PKG}.ProbeFragmentActivity" >/dev/null 2>&1 || true
 }
 
-if [[ -z "${FILTER}" || "${FILTER}" == "Probe" ]]; then
+if [[ "${RUN_PROBE}" -eq 1 && ( -z "${FILTER}" || "${FILTER}" == "Probe" ) ]]; then
   echo "[probe] building the release probe (R8)"
   (cd "${ANDROID_DIR}" && ./gradlew --no-daemon -q :releaseProbe:assembleFullRelease :releaseProbe:assembleFullNextRelease \
     :releaseProbe:assembleNoPermissionsRelease :releaseProbe:assembleNoStartupRelease)
@@ -639,7 +665,8 @@ capi_flavors() {  # <prefix> [gradle arguments]: the three flavors of android_li
 }
 
 if [[ -z "${FILTER}" || "${FILTER}" == "CApi" ]]; then
-  capi_flavors capi
+  # Suite names with commas: nothing a shell on the way to the device could take apart (design v2, 3.2).
+  capi_flavors capi ${SKIP_SUITES:+"-Pandroid.testInstrumentationRunnerArguments.ntkSkipSuites=${SKIP_SUITES}"}
 
   echo "[capi] the contract of the release libntk.so"
   (cd "${ANDROID_DIR}" && ./gradlew --no-daemon -q :ntk:assembleRelease)
@@ -652,23 +679,25 @@ if [[ -z "${FILTER}" || "${FILTER}" == "CApi" ]]; then
     fi
   done
 
-  echo "[capi] the smoke from the Maven repository"
-  CAPI_VERSION="$(sed -n 's/^libraryVersion=//p' "${ANDROID_DIR}/gradle.properties")"
-  rm -rf "${ANDROID_DIR}/build/m2"
-  (cd "${ANDROID_DIR}" && ./gradlew --no-daemon -q -PlibraryVersion="${CAPI_VERSION}" \
-    :android_library:publishReleasePublicationToMavenRepository :ntk:publishReleasePublicationToMavenRepository)
-  set +e
-  "${ROOT_DIR}/scripts/android/run_android_capi_smoke.sh" --serial "${SERIAL}" --version "${CAPI_VERSION}" > "${OUT_DIR}/capi-smoke.txt" 2>&1
-  set -e
-  python3 "${ROOT_DIR}/scripts/android/android_capi_results.py" smoke capi-smoke "${OUT_DIR}/capi-smoke.txt" >> "${RESULTS}"
+  if [[ "${RUN_DIST}" -eq 1 ]]; then
+    echo "[capi] the smoke from the Maven repository"
+    CAPI_VERSION="$(sed -n 's/^libraryVersion=//p' "${ANDROID_DIR}/gradle.properties")"
+    rm -rf "${ANDROID_DIR}/build/m2"
+    (cd "${ANDROID_DIR}" && ./gradlew --no-daemon -q -PlibraryVersion="${CAPI_VERSION}" \
+      :android_library:publishReleasePublicationToMavenRepository :ntk:publishReleasePublicationToMavenRepository)
+    set +e
+    "${ROOT_DIR}/scripts/android/run_android_capi_smoke.sh" --serial "${SERIAL}" --version "${CAPI_VERSION}" > "${OUT_DIR}/capi-smoke.txt" 2>&1
+    set -e
+    python3 "${ROOT_DIR}/scripts/android/android_capi_results.py" smoke capi-smoke "${OUT_DIR}/capi-smoke.txt" >> "${RESULTS}"
 
-  # The distribution checker's self-test breaks the repository just published; without it, the
-  # self-test would skip (and pass) on a machine that never built the AARs.
-  echo "[capi] the distribution checker's self-test"
-  if (cd "${ROOT_DIR}" && NTK_REQUIRE_DIST_FIXTURE=1 python3 -m unittest scripts.tests.test_check_android_dist) > "${OUT_DIR}/capi-dist-selftest.txt" 2>&1; then
-    capi_result "capi-dist-selftest" passed
-  else
-    capi_result "capi-dist-selftest" failed "$(tail -1 "${OUT_DIR}/capi-dist-selftest.txt")"
+    # The distribution checker's self-test breaks the repository just published; without it, the
+    # self-test would skip (and pass) on a machine that never built the AARs.
+    echo "[capi] the distribution checker's self-test"
+    if (cd "${ROOT_DIR}" && NTK_REQUIRE_DIST_FIXTURE=1 python3 -m unittest scripts.android.tests.test_check_android_dist) > "${OUT_DIR}/capi-dist-selftest.txt" 2>&1; then
+      capi_result "capi-dist-selftest" passed
+    else
+      capi_result "capi-dist-selftest" failed "$(tail -1 "${OUT_DIR}/capi-dist-selftest.txt")"
+    fi
   fi
 
   if [[ "${HWASAN}" -eq 1 ]]; then
@@ -694,55 +723,11 @@ adb_s shell appops get "${PKG}" SCHEDULE_EXACT_ALARM | grep -q 'allow' || STATE_
 
 # --- 8. Summary and baseline ---------------------------------------------------------------
 set +e
-FULL_RUN=0
-[[ -z "${FILTER}" && "${SKIP_UNIT}" -eq 0 && "${INCLUDE_HOST}" -eq 1 ]] && FULL_RUN=1
-python3 - "${RESULTS}" "${BASELINE}" "${SAVE_BASELINE}" "${FINGERPRINT}" "${MODEL}" "${API}" "${FULL_RUN}" <<'PY'
-import json, os, sys
-results_path, baseline_path, save, fingerprint, model, api, full_run = sys.argv[1:8]
-results = [json.loads(line) for line in open(results_path, encoding="utf-8") if line.strip()]
-counts = {}
-for r in results:
-    counts[r["result"]] = counts.get(r["result"], 0) + 1
-print(f"[summary] {len(results)} results: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
-for r in results:
-    if r["result"] == "failed":
-        print(f"  FAILED {r['test']}: {r['message']}")
-current = {r["test"]: r["result"] for r in results}
-if os.path.exists(baseline_path):
-    base = json.load(open(baseline_path, encoding="utf-8"))["results"]
-    changed = sorted(t for t in current.keys() & base.keys() if current[t] != base[t])
-    added = sorted(current.keys() - base.keys())
-    removed = sorted(base.keys() - current.keys())
-    print(f"[baseline] {os.path.basename(baseline_path)}: changed={len(changed)}, added={len(added)}, removed={len(removed)}")
-    for t in changed:
-        print(f"  CHANGED {t}: {base[t]} -> {current[t]}")
-    for t in added:
-        print(f"  ADDED {t}: {current[t]}")
-    for t in removed:
-        print(f"  REMOVED {t}: {base[t]}")
-    # In a full run, a test that went away (it never ran, so it never failed) or that passed and
-    # now skips is lost coverage: a failure, unless the baseline is being taken again on purpose.
-    lost = removed + [t for t in changed if base[t] == "passed" and current[t] == "skipped"]
-    if full_run == "1" and save != "1" and lost:
-        print(f"[baseline] FAILED: {len(lost)} test(s) of the baseline did not run or now skip")
-        lost_coverage = True
-    else:
-        lost_coverage = False
-else:
-    print(f"[baseline] none for {model}-{api}")
-    lost_coverage = False
-failed = bool(counts.get("failed")) or lost_coverage
-if save == "1":
-    if failed:
-        print("[baseline] not saved: the run has failures")
-    else:
-        with open(baseline_path, "w", encoding="utf-8") as f:
-            json.dump({"model": model, "api": int(api), "fingerprint": fingerprint,
-                       "results": dict(sorted(current.items()))}, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-        print(f"[baseline] saved {os.path.basename(baseline_path)}")
-sys.exit(1 if failed else 0)
-PY
+python3 "${ROOT_DIR}/scripts/android/android_selection.py" summary --results "${RESULTS}" \
+  --baseline-dir "${ROOT_DIR}/scripts/android/baselines" --model "${MODEL}" --api "${API}" --fingerprint "${FINGERPRINT}" \
+  ${FEATURE:+--feature "${FEATURE}"} --filter "${FILTER}" \
+  $([[ "${SKIP_UNIT}" -eq 1 ]] && echo --skip-unit) $([[ "${INCLUDE_HOST}" -eq 1 ]] && echo --include-host) \
+  $([[ "${RUN_DIST}" -eq 0 ]] && echo --no-dist) $([[ "${SAVE_BASELINE}" -eq 1 ]] && echo --save)
 SUMMARY_EXIT=$?
 set -e
 [[ "${SUMMARY_EXIT}" -eq 0 && "${STATE_OK}" -eq 1 ]] || exit 1

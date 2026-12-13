@@ -290,8 +290,9 @@ fi
 # (the archives, the xcframeworks, include/NativeToolkitC) is compared by its physical path, before anything is
 # written or deleted:
 # - never the repository, a folder that holds it, the home folder or a folder that holds it;
-# - inside the repository, only strictly inside dist/ or ios/Build/ (the sources, the projects, scripts/ and the
-#   rest are refused, symbolic links and .. included);
+# - inside the repository, only strictly inside dist/, ios/Build/ or ios/IosLibraryExample/build/test_ios/ (the
+#   folder of test_ios.sh's runs, whose --capi builds here; git ignores it). The sources, the projects, scripts/ and
+#   the rest are refused, symbolic links and .. included;
 # - an existing archive is replaced only when it is one (a folder with Info.plist, not a link), an existing output
 #   only when it is an xcframework, and an output's name ends in .xcframework.
 ROOT_PHYSICAL="$(cd -P -- "${ROOT_DIR}" && pwd -P)"
@@ -307,7 +308,7 @@ guard_removal_target() {
     exit 1
   fi
   if same_or_inside "${target}" "${ROOT_PHYSICAL}"; then
-    for area in "${ROOT_PHYSICAL}/dist" "${ROOT_PHYSICAL}/ios/Build"; do
+    for area in "${ROOT_PHYSICAL}/dist" "${ROOT_PHYSICAL}/ios/Build" "${ROOT_PHYSICAL}/ios/IosLibraryExample/build/test_ios"; do
       if [[ -e "${area}" ]] && same_or_inside "${target}" "${area}" && ! [[ -e "${target}" && "${target}" -ef "${area}" ]]; then
         allowed=true
       elif [[ ! -e "${area}" && "${target}" == "${area}/"* ]]; then
@@ -315,7 +316,7 @@ guard_removal_target() {
       fi
     done
     if [[ "${allowed}" != "true" ]]; then
-      echo "Error: the ${what} ${given} is inside the repository but not inside dist/ or ios/Build/; this script would delete it." >&2
+      echo "Error: the ${what} ${given} is inside the repository but not inside dist/, ios/Build/ or ios/IosLibraryExample/build/test_ios/; this script would delete it." >&2
       exit 1
     fi
   fi

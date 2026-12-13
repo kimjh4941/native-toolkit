@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
-  "auditedAt": "2026-12-05",
-  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit; stage 4 DocC re-audit; stage 4 nil completion and notification id re-audit); stage 4 correction of the id comments",
+  "about": "U-29 of artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md: the MacLibraryTests suites that may run on this Mac without approval. A suite is listed only after reading its body and what it builds; the word counts are a helper check, not the audit. Default-scope calls (copy without a scope) were looked for by hand in the listed suites. Every enumerated suite, nested ones by their full name (Outer.Inner), is either under suites or under notListed; a suite nested in an allowed one must be allowed itself. treeHash covers MacLibrary, MacLibraryTests, the project, the scheme and the workspace (the Unity plugin's Clipboard sources left it in stage 0e, when the two suites that read them stopped doing so; D-22). review: null until another model has reviewed this table; then {\"by\", \"model\", \"file\" (the review record under scripts/mac/reviews/; those up to 2026-12-05 are under artifact/topics/macos-c-abi/reviews/), \"date\", \"treeHash\", \"tableDigest\" (sha256 of this table without review)}; the model differs from auditedModel, and any change of the table or the tree makes the review stale.",
+  "auditedAt": "2026-12-14",
+  "auditedBy": "Claude (stage 2 TB-0b, version 2.0.0, N22 and CP1 re-audit; stage 4 DocC re-audit; stage 4 nil completion and notification id re-audit); stage 4 correction of the id comments; the router test counted on the main actor (feature-scoped-testing)",
   "auditedModel": "Claude",
   "review": {
     "by": "Codex",
     "model": "GPT-6",
-    "file": "artifact/topics/macos-c-abi/reviews/2026-12-05-macos-c-abi-unit-audit-review-v12.md",
-    "date": "2026-12-05",
-    "treeHash": "658ede5f557b8a888ebdd7d9345e0b13ad83d5956ef87e60399846980a3f41a9",
-    "tableDigest": "6974588690cf373d3f1eb9ed618ba6130990af6dca0f5a6ed1b4640989582ac0"
+    "file": "scripts/mac/reviews/2026-12-14-mac-unit-audit-review.md",
+    "date": "2026-12-14",
+    "treeHash": "e507c5620f2c643bfef23f2a8e7590910449a365d01fa550d4b0251f6aa787c6",
+    "tableDigest": "6c283c66c39e657857573083baa9defb68ed99abeecde72ef1112ddb65571648"
   },
-  "treeHash": "658ede5f557b8a888ebdd7d9345e0b13ad83d5956ef87e60399846980a3f41a9",
+  "treeHash": "e507c5620f2c643bfef23f2a8e7590910449a365d01fa550d4b0251f6aa787c6",
   "suites": [
     {
       "suite": "MacLibraryTests",

@@ -141,6 +141,20 @@ class RemovalGuardTest(ScriptTreeCase):
                      "--build-dir", str(self.base / "build"), message="is not one this script made")
         self.assertTrue((archive / "notes.txt").is_file())
 
+    def test_the_folder_of_a_test_run_is_allowed_and_the_one_around_it_is_not(self):
+        # test_ios.sh --capi builds the distributable there; from 2026-11-30 to 2026-12-14 this guard refused it.
+        script = (ROOT / "scripts/ios/test_ios.sh").read_text(encoding="utf-8")
+        self.assertIn('BUILD_ROOT="${IOS_DIR}/IosLibraryExample/build/test_ios"', script)
+        self.assertIn('--output-dir "${CAPI_DIST}" --build-dir "${OUT_DIR}/capi-dist-build"', script)
+        for folder, message in (("ios/IosLibraryExample/build/test_ios/run", "is not one this script made"),
+                                ("ios/IosLibraryExample/build/other", "this script would delete it")):
+            archive = self.tree / folder / "IosLibrary" / "IosLibrary-iOS.xcarchive"
+            archive.mkdir(parents=True)
+            (archive / "notes.txt").write_text("keep\n")
+            self.refuses(self.tree, "-m", "IosLibrary", "--output-dir", str(self.base / "out"), "--build-dir", folder,
+                         message=message)
+            self.assertTrue((archive / "notes.txt").is_file())
+
     def test_the_dependency_is_guarded_too(self):
         # -m IosLibraryCApi builds IosLibrary first: its archives are checked as well.
         archive = self.base / "build" / "IosLibrary" / "IosLibrary-Simulator.xcarchive"

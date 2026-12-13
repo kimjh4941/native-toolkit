@@ -31,6 +31,9 @@ packages/
 Generated Files/
 **/WindowsL.*/
 
+# Logs of scripts/common/test_feature.py run
+/build/test_feature/
+
 # Python bytecode from scripts/
 __pycache__/
 *.pyc

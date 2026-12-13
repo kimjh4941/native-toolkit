@@ -137,6 +137,11 @@ class Summary(unittest.TestCase):
                 self.assertTrue(c.summary_problems(summary)[0])
 
 
+def named_tests(*identifiers):
+    return json.dumps({"testNodes": [{"nodeType": "Unit test bundle", "children": [
+        {"nodeType": "Test Case", "nodeIdentifier": i, "result": "Passed"} for i in identifiers]}]})
+
+
 class Records(unittest.TestCase):
     def setUp(self):
         self.temp = pathlib.Path(tempfile.mkdtemp())
@@ -149,16 +154,20 @@ class Records(unittest.TestCase):
         path.write_text(text)
         return str(path)
 
-    def unit(self, variant="asan", summary=None, output="Test Suite passed\n", runtime=ASAN_LINE, code=0, timed_out=False):
+    def unit(self, variant="asan", summary=None, output="Test Suite passed\n", runtime=ASAN_LINE, code=0, timed_out=False,
+             tests=None):
         summary_path = self.write("summary.json", json.dumps(summary or passed_summary())) if summary != "missing" else "/nonexistent"
         logs = [("test log", self.write("test.log", "** TEST SUCCEEDED **\n"))]
         logs.append(("action log", self.write("action.json", json.dumps({"emittedOutput": output})) if output is not None else "/nonexistent"))
         otool = [(f, self.write(f"otool-{f}.txt", f"/x/{f}:\n{SYSTEM_LINE}\n{runtime}\n")) for f in c.FRAMEWORKS]
-        return c.unit_record(variant, code, timed_out, summary_path, logs, otool)
+        tests_path = self.write("tests.json", tests if tests is not None else named_tests("A/testA()", "B/testB()"))
+        return c.unit_record(variant, code, timed_out, summary_path, logs, otool,
+                             tests_json=tests_path if tests != "missing" else "/nonexistent")
 
     def test_a_clean_variant_passes(self):
         record = self.unit()
         self.assertEqual((record["status"], record["tests"], record["step"]), ("PASS", 474, "unit-asan"), record)
+        self.assertEqual(record["names"], ["A/testA()", "B/testB()"])
 
     def test_each_problem_fails_the_variant(self):
         for name, kwargs in (("report", {"output": "==1==ERROR: AddressSanitizer: heap-use-after-free\n"}),
@@ -167,6 +176,9 @@ class Records(unittest.TestCase):
                              ("failed test", {"summary": dict(passed_summary(), failedTests=1, passedTests=473, result="Failed")}),
                              ("no runtime", {"runtime": ""}),
                              ("exit status", {"code": 65}),
+                             ("no list of tests", {"tests": "missing"}),
+                             ("a list that is not JSON", {"tests": "x"}),
+                             ("an empty list", {"tests": named_tests()}),
                              ("time limit", {"code": 142, "timed_out": True})):
             with self.subTest(name):
                 self.assertEqual(self.unit(**kwargs)["status"], "FAIL")
@@ -206,9 +218,9 @@ class Records(unittest.TestCase):
         with self.assertRaises(c.RunnerError):
             c.step_record("unit-asan", 0, False, log, "")
 
-    def all_passed(self, counts=(474, 474, 474)):
-        records = [{"step": f"unit-{v}", "status": "PASS", "tests": n} for v, n in zip(c.VARIANTS, counts)]
-        return records + [{"step": s, "status": "PASS"} for s in c.STEPS if not s.startswith("unit-")]
+    def all_passed(self, counts=(474, 474, 474), steps=c.STEPS):
+        records = [{"step": f"unit-{v}", "status": "PASS", "tests": n, "names": ["A/a", "B/b"]} for v, n in zip(c.VARIANTS, counts)]
+        return records + [{"step": s, "status": "PASS"} for s in steps if not s.startswith("unit-")]
 
     def test_the_summary_needs_every_step_once_and_the_same_count(self):
         lines, passed = c.summary(self.all_passed())
@@ -220,10 +232,32 @@ class Records(unittest.TestCase):
             "unknown": self.all_passed() + [{"step": "unit-ubsan", "status": "PASS"}],
             "failed": [dict(r, status="FAIL") if r["step"] == "contract-ios-arm64" else r for r in self.all_passed()],
             "counts": self.all_passed((474, 474, 473)),
+            "names": [dict(r, names=["A/a", "B/c"]) if r["step"] == "unit-tsan" else r for r in self.all_passed()],
         }
         for name, records in cases.items():
             with self.subTest(name):
                 self.assertFalse(c.summary(records)[1])
+
+    def test_a_run_without_the_distributable_has_its_own_steps(self):
+        short = self.all_passed(steps=c.STEPS_WITHOUT_DIST)
+        self.assertTrue(c.summary(short, c.STEPS_WITHOUT_DIST)[1])
+        self.assertFalse(c.summary(short)[1])
+        self.assertFalse(c.summary(short[:-1], c.STEPS_WITHOUT_DIST)[1])
+        self.assertFalse(c.summary(self.all_passed(), c.STEPS_WITHOUT_DIST)[1])
+
+    def test_the_names_are_compared_or_saved(self):
+        records = self.all_passed()
+        path = self.temp / base.r.CAPI_UNIT_NAMES
+        self.assertFalse(c.names_summary(records, self.temp, False, True)[1], "there is no file")
+        self.assertFalse(c.names_summary(records, self.temp, True, False)[1])
+        self.assertFalse(path.exists(), "a run with problems saves nothing")
+        self.assertTrue(c.names_summary(records, self.temp, True, True)[1])
+        self.assertTrue(c.names_summary(records, self.temp, False, True)[1])
+        self.assertFalse(c.names_summary(records, self.temp, False, False)[1])
+        path.write_text(json.dumps({"tests": ["A/a", "B/b", "C/gone"]}))
+        lines, passed = c.names_summary(records, self.temp, False, True)
+        self.assertFalse(passed)
+        self.assertIn("C/gone", "\n".join(lines))
 
     def test_the_steps_are_the_ones_of_tb12(self):
         self.assertEqual(c.STEPS, ("unit-normal", "unit-asan", "unit-tsan", "dist-build", "dist-check",
@@ -260,6 +294,9 @@ if "test" in args and opt("-scheme") == "IosLibraryCApi":
     (bundle / "fake-summary.json").write_text(json.dumps({
         "result": "Failed" if failed else "Passed", "totalTestCount": total, "passedTests": total - failed,
         "failedTests": failed, "skippedTests": 0, "expectedFailures": 0}))
+    names = ["A/testA()", "B/testB()"] + (["C/testOnce()"] if os.environ.get("FAKE_UNIT_EXTRA") == variant else [])
+    (bundle / "fake-tests.json").write_text(json.dumps({"testNodes": [
+        {"nodeType": "Test Case", "nodeIdentifier": n, "result": "Passed"} for n in names]}))
     output = "Test Suite 'All tests' started\n"
     if os.environ.get("FAKE_SANITIZER_REPORT") == variant:
         output += "==4242==ERROR: AddressSanitizer: heap-use-after-free on address 0x602000000010\n"
@@ -283,7 +320,7 @@ if args[:2] in (["simctl", "shutdown"], ["simctl", "bootstatus"]):
     sys.exit(0)
 if args[:1] == ["xcresulttool"]:
     bundle = pathlib.Path(args[args.index("--path") + 1])
-    name = "fake-action.json" if args[1:3] == ["get", "log"] else "fake-summary.json"
+    name = "fake-action.json" if args[1:3] == ["get", "log"] else "fake-tests.json" if "tests" in args else "fake-summary.json"
     if args[1:3] == ["get", "log"] and (args[args.index("--type") + 1] != "action" or os.environ.get("FAKE_NO_ACTION_LOG")):
         sys.exit(1)
     print((bundle / name).read_text()); sys.exit(0)
@@ -387,6 +424,11 @@ class CApiEndToEnd(unittest.TestCase):
             path.chmod(0o755)
         shutil.copytree(base.CAPI_HEADERS, self.root / "ios" / "IosLibraryCApi" / "include" / "NativeToolkitC")
         self.env.pop("FAKE_XCODE", None)
+        baselines = self.temp / "baselines"
+        baselines.mkdir()
+        self.names = baselines / base.r.CAPI_UNIT_NAMES
+        self.names.write_text(json.dumps({"tests": ["A/testA()", "B/testB()"]}))
+        self.env["NTK_TEST_IOS_BASELINE_DIR"] = str(baselines)
 
     def run_capi(self, *extra, udid=SIMULATOR):
         finished, log = self.run_script("--udid", udid, "--capi", *extra)
@@ -452,6 +494,39 @@ class CApiEndToEnd(unittest.TestCase):
         # The run's folder is under ios/IosLibraryExample/build/; the sample's scheme is never built.
         self.assertNotIn('"IosLibraryExample"', log)
 
+    def test_a_feature_has_every_unit_test_and_the_contract_without_the_distributable(self):
+        finished, log = self.run_capi("--feature", "Dialog")
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertIn(f"[summary] {len(c.STEPS_WITHOUT_DIST)} passed, 0 problem(s)", finished.stdout)
+        self.assertIn("[not run] the distributable", finished.stdout)
+        self.assertEqual(len([a for a in self.calls(log, "xcodebuild") if "test" in a]), 3)
+        contract, = self.calls(log, "contract")
+        self.assertIn("--debug-library", contract)
+        library = pathlib.Path(contract[contract.index("--library") + 1])
+        self.assertTrue(library.is_file(), library)
+        self.assertIn("dd-capi-normal", str(library))
+        for word in ("build-script", "check-dist", "smoke "):
+            self.assertNotIn(word, log)
+        finished, log = self.run_capi("--feature", "Dialog", "--with-dist")
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertIn(f"[summary] {len(c.STEPS)} passed, 0 problem(s)", finished.stdout)
+        self.assertNotIn("[not run]", finished.stdout)
+
+    def test_a_contract_that_fails_fails_a_feature_run(self):
+        self.env["FAKE_CONTRACT_FAILS"] = "dd-capi-normal"
+        finished, _ = self.run_capi("--feature", "Dialog")
+        self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
+        self.assertIn("FAIL contract-debug", finished.stdout)
+
+    def test_the_names_of_the_tests_are_compared_and_saved(self):
+        self.names.write_text(json.dumps({"tests": ["A/testA()", "B/testB()", "B/testGone()"]}))
+        finished, _ = self.run_capi("--feature", "Dialog")
+        self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
+        self.assertIn("B/testGone()", finished.stdout)
+        finished, _ = self.run_capi("--baseline")
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertEqual(json.loads(self.names.read_text()), {"tests": ["A/testA()", "B/testB()"]})
+
     def test_the_device_is_refused_before_anything_runs(self):
         finished, log = self.run_capi(udid=FAKE_DEVICE)
         self.assertEqual(finished.returncode, 2, finished.stdout + finished.stderr)
@@ -459,8 +534,8 @@ class CApiEndToEnd(unittest.TestCase):
         self.assert_nothing_ran(log)
 
     def test_it_takes_no_other_option(self):
-        for extra in (["--capi-ui"], ["--feature", "Dialog"], ["--skip-unit"], ["--dry-run"], ["--baseline"],
-                      ["--name-each-test"], ["--device-allow", "systemui"], ["--approved", "x"], ["--devicectl-id", "x"],
+        for extra in (["--capi-ui"], ["--with-dist"], ["--feature", "Dialog", "--baseline"], ["--feature", "dialog"],
+                      ["--skip-unit"], ["--dry-run"], ["--name-each-test"], ["--device-allow", "systemui"], ["--approved", "x"], ["--devicectl-id", "x"],
                       ["--enumerate-udid", SIMULATOR]):
             with self.subTest(extra=extra):
                 finished, log = self.run_capi(*extra)
@@ -490,7 +565,8 @@ class CApiEndToEnd(unittest.TestCase):
                 with self.subTest(mode=mode, option=option):
                     finished, log = self.run_script("--udid", SIMULATOR, mode, option, "")
                     self.assertEqual(finished.returncode, 2, finished.stdout + finished.stderr)
-                    self.assertIn(f"{mode} takes no other option but --udid", finished.stderr)
+                    self.assertIn("--feature needs a value" if option == "--feature" else f"{option} does not go with --capi",
+                                  finished.stderr)
                     self.assert_nothing_ran(log)
                     self.assertNotIn("simctl", log)
 
@@ -521,6 +597,7 @@ class CApiEndToEnd(unittest.TestCase):
             ("a TSan report in the action log only", {"FAKE_SANITIZER_REPORT": "tsan", "FAKE_SANITIZER_REPORT_IN": "action"},
              "in the action log"),
             ("fewer tests in one variant", {"FAKE_UNIT_COUNT_TSAN": "473"}, "different numbers of tests"),
+            ("another test in one variant", {"FAKE_UNIT_EXTRA": "tsan"}, "did not run in every variant"),
             ("the distributable's check", {"FAKE_DIST_CHECK_FAILS": "1"}, "FAIL dist-check"),
             ("the contract on the device slice", {"FAKE_CONTRACT_FAILS": "/ios-arm64/"}, "FAIL contract-ios-arm64:"),
             ("a SKIP in the contract", {"FAKE_CONTRACT_SKIP": "simulator"}, "FAIL contract-ios-arm64_x86_64-simulator"),
@@ -650,7 +727,7 @@ class Commands(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             results = pathlib.Path(temp) / "results.jsonl"
             results.write_text("")
-            finished = subprocess.run([sys.executable, str(script), "summary", "--results", str(results)],
+            finished = subprocess.run([sys.executable, str(script), "summary", "--results", str(results), "--baseline-dir", temp],
                                       capture_output=True, text=True)
             self.assertEqual(finished.returncode, 1)
             self.assertIn("recorded 0 times", finished.stdout)

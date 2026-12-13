@@ -1,6 +1,7 @@
 package com.jonghyunkim.nativetoolkit.capitest
 
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -20,7 +21,22 @@ class NtkGoogleTest(private val case: String) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<String> {
             NtkTestNative.load()
-            return NtkTestNative.listCases().toList()
+            return withoutSuites(
+                NtkTestNative.listCases().toList(),
+                InstrumentationRegistry.getArguments().getString("ntkSkipSuites"),
+            )
+        }
+
+        /**
+         * The cases without those of the comma-separated suites [skip]: the ones test_android.sh --feature leaves
+         * out. A suite that does not exist is an error, so that a renamed one is not silently run or left out.
+         */
+        private fun withoutSuites(cases: List<String>, skip: String?): List<String> {
+            if (skip.isNullOrEmpty()) return cases
+            val suites = skip.split(",").toSet()
+            val unknown = suites - cases.map { it.substringBefore(".") }.toSet()
+            require(unknown.isEmpty()) { "ntkSkipSuites names suites that do not exist: $unknown" }
+            return cases.filter { it.substringBefore(".") !in suites }
         }
     }
 

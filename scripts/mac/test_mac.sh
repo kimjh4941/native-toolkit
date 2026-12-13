@@ -9,8 +9,9 @@
 #
 # Usage: scripts/mac/test_mac.sh --where vm|vm26 [--vm <name>] [--feature Dialog|Notification|Share|Clipboard]
 #          [--skip-unit] [--baseline] [--name-each-test] [--keep-vm-run] [--qualification <stage>]
+#          (several features with commas)
 #        scripts/mac/test_mac.sh --where mac (--dry-run | --approved <file>) [--vm <name>]
-#        scripts/mac/test_mac.sh --where vm|vm26 --capi [--vm <name>] [--keep-vm-run]
+#        scripts/mac/test_mac.sh --where vm|vm26 --capi [--vm <name>] [--keep-vm-run] [--baseline]
 #        scripts/mac/test_mac.sh --where vm|vm26 --capi-ui [--vm <name>] [--keep-vm-run] [--name-each-test] [--baseline]
 #        scripts/mac/test_mac.sh --where vm|vm26 --upgrade [--vm <name>] [--group A|B|C] [--keep-vm-run]
 #   --where             vm (the macOS 15 VM), vm26 (the macOS 26 VM) or mac; required. The VM must pass the
@@ -19,14 +20,17 @@
 #                       --allow, --feature or --qualification (D-21 revised 2026-11-28)
 #   --vm                the tart VM (default ntk-macos-15-new for vm and mac, ntk-macos-26 for vm26); this
 #                       Mac's runs enumerate in the macOS 15 VM
-#   --feature           only that feature's UI classes and the common ones; no unit tests
+#   --feature           that feature's UI tests (or those of several, with commas), the common ones and every unit
+#                       test. Not a full run: the end says what did not run. --capi and --capi-ui take none: they
+#                       are short and always whole (scripts/common/test_feature.py calls the three)
 #   --skip-unit         no unit tests
 #   --allow             refused: no UI test runs on this Mac (D-21 revised 2026-11-28)
 #   --allow-lsregister  mac only: NOT IMPLEMENTED; the run stops (U-21)
 #   --dry-run           mac only: enumerates in the VM, starts nothing on this Mac (no build), prints
 #                       the list, what happens, what to prepare and the time, and writes the approval list
 #   --approved          mac only: the approval list the user approved; an approval runs once
-#   --baseline          saves the results as the baseline of that environment (6.3 "基準の条件")
+#   --baseline          saves the results as the baseline of that environment (6.3 "基準の条件"). With --capi, the
+#                       names of its tests (the same in both VMs), which every later run must have
 #   --name-each-test    vm only: one xcodebuild per test (this Mac always does)
 #   --qualification     mac26|mac26-reply (vm26) or vm-ja (vm): only the U-30 probes of that stage
 #                       (MacQualificationProbeTests)
@@ -34,8 +38,8 @@
 #   --capi              vm and vm26 only: the C ABI's tests instead of the sample's and the library's (C ABI design
 #                       part 2, 12.1 and 12.5): MacLibraryCApiTests and MacLibraryCApiHostlessTests built and run
 #                       four times in the VM, with no sanitizer, ASan, TSan, and as x86_64 under Rosetta. The same
-#                       qualification, hand-over and identity checks as any VM run; no other option but --vm and
-#                       --keep-vm-run. The C ABI's tests never run on this Mac
+#                       qualification, hand-over and identity checks as any VM run; no other option but --vm,
+#                       --baseline and --keep-vm-run. The C ABI's tests never run on this Mac
 #   --capi-ui           vm and vm26 only: the C ABI's UI tests (MacLibraryCApiUITests over MacLibraryCApiUITestApp; C ABI
 #                       design part 2, 12.2) instead of the sample's, on the same way as the sample's UI tests in the VM
 #                       (qualification, hand-over, closed source rules, enumeration, declarations, trusted part, build
@@ -464,7 +468,7 @@ vm_capi_unit() {  # <variant>: one JSON record of the variant on stdout (mac_ui_
   /usr/bin/env DEVELOPER_DIR="${developer}" xcrun otool -L "${products}/MacLibrary.framework/MacLibrary" \
     > "${LOGS}/capi-${variant}-otool-library.txt" 2>&1 || true
   vrunner capi-unit-record --variant "${variant}" \
-    --summary-json "${RES}/capi-${variant}-summary.json" --exit-code "${code}" --log "${LOGS}/capi-${variant}.log" \
+    --summary-json "${RES}/capi-${variant}-summary.json" --tests-json "${RES}/capi-${variant}-tests.json" --exit-code "${code}" --log "${LOGS}/capi-${variant}.log" \
     --otool "${LOGS}/capi-${variant}-otool-capi.txt" --otool "${LOGS}/capi-${variant}-otool-library.txt"
 }
 
@@ -1502,10 +1506,11 @@ run_vm_capi() {
   VM_FINISHED=1
   vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" > "${PRIVATE}/finish.out" || true
   grep '^NTK-VM' "${PRIVATE}/finish.out" | sed 's/^/  /' || true
-  local code=0
+  local code=0 names_args=(--baseline-dir "${BASELINE_DIR}")
+  [[ "${BASELINE}" == 1 ]] && names_args+=(--save-baseline)
   runner capi-summary --results "${CAPI_RESULTS}" --variants "${CAPI_VARIANTS}" --head "${head}" --mac-tree "${mac_tree}" \
     --os "$(printf '%s' "${VM_OS}" | cut -f1,2 | tr '\t' ' ')" --vm-xcode "${vm_xcode}" ${capi_xcodes[@]+"${capi_xcodes[@]}"} \
-    --out "${OUT}/capi-summary.json" || code=$?
+    --out "${OUT}/capi-summary.json" "${names_args[@]}" || code=$?
   echo "[out] the public results: mac/MacLibraryExample/build/test_mac/${RUN_ID}-${WHERE}/"
   return "${code}"
 }
@@ -1915,7 +1920,7 @@ main() {
     case "$1" in
       --where) WHERE="${2:-}"; shift 2 ;;
       --vm) VM_NAME="${2:-}"; shift 2 ;;
-      --feature) FEATURE="${2:-}"; shift 2 ;;
+      --feature) FEATURE="${2:-}"; [[ -n "${FEATURE}" ]] || fail "--feature needs a name"; shift 2 ;;
       --skip-unit) SKIP_UNIT=1; shift ;;
       --allow) ALLOW="${2-}"; shift 2 ;;
       --allow-lsregister) ALLOW_LSREGISTER=1; shift ;;
@@ -1938,8 +1943,8 @@ main() {
     # The C ABI's tests run in a VM only, and take nothing that selects the sample's or the library's tests.
     [[ "${WHERE}" != mac ]] || fail "--capi runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"
     [[ -z "${FEATURE}" && "${SKIP_UNIT}" == 0 && -z "${ALLOW}" && "${ALLOW_LSREGISTER}" == 0 && "${DRY_RUN}" == 0 \
-       && -z "${APPROVED}" && "${BASELINE}" == 0 && "${NAME_EACH_TEST}" == 0 && -z "${QUALIFICATION}" ]] || \
-      fail "--capi takes no other option but --where, --vm and --keep-vm-run"
+       && -z "${APPROVED}" && "${NAME_EACH_TEST}" == 0 && -z "${QUALIFICATION}" ]] || \
+      fail "--capi takes no other option but --where, --vm, --baseline and --keep-vm-run"
   fi
   if [[ "${CAPI_UI}" == 1 ]]; then
     # The C ABI's UI tests: the sample's VM way with the capi profile (C ABI design part 2, 12.2 and 12.5).
@@ -1967,7 +1972,8 @@ main() {
     VM_NAME="ntk-macos-15-new"; [[ "${VM_WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"
   fi
   [[ "${VM_NAME}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "malformed --vm"
-  case "${FEATURE}" in ""|Dialog|Notification|Share|Clipboard) ;; *) fail "--feature must be Dialog, Notification, Share or Clipboard" ;; esac
+  [[ "${FEATURE}" =~ ^((Dialog|Notification|Share|Clipboard)(,(Dialog|Notification|Share|Clipboard))*)?$ ]] \
+    || fail "--feature must be Dialog, Notification, Share or Clipboard, or several with commas"
   case "${QUALIFICATION}" in ""|mac26|mac26-reply|vm-ja) ;; *) fail "--qualification must be mac26, mac26-reply or vm-ja" ;; esac
   if [[ "${WHERE}" != mac ]]; then
     [[ -z "${ALLOW}" && "${ALLOW_LSREGISTER}" == 0 && "${DRY_RUN}" == 0 && -z "${APPROVED}" ]] || \
@@ -1992,7 +1998,6 @@ main() {
       [[ -f "${APPROVED}" && -r "${APPROVED}" ]] || fail "the approval file does not exist or cannot be read"
     fi
   fi
-  [[ -z "${FEATURE}" ]] || SKIP_UNIT=1
   UNIT=1; [[ "${SKIP_UNIT}" == 1 ]] && UNIT=0
   [[ -n "${QUALIFICATION}" ]] && UNIT=0
   [[ "${CAPI_UI}" == 1 ]] && UNIT=0

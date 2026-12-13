@@ -108,13 +108,16 @@ Usage:
                                                 [--require-compile] [--require-complete]
                                                 [--clang <clang>]
                                                 [--library <binary> [--nm <nm>]
-                                                 [--architectures <a,b>]]
+                                                 [--architectures <a,b>]
+                                                 [--debug-library]]
 
 --root aims every path at another copy of the repository, which is how the
 self-test breaks one thing at a time without editing the real one.
 --library takes one binary, so one slice of the xcframework per run;
 --architectures says which architectures that slice must have, because a slice
-that lost one has nothing left to compare.
+that lost one has nothing left to compare. --debug-library says that the binary
+is a Debug build: it is built for @testable, so it also exports Swift names
+(_$s...), which are then not compared. The distributable never gets this option.
 
 Exit status is 1 when any check fails.
 """
@@ -331,7 +334,7 @@ def configure(profile):
     globals()["ERROR_TABLES"] = {prefix: heading for prefix, (heading, _, _) in profile["ERRORS"].items()}
     globals()["USAGE"] = (f"usage: {profile['SCRIPT']} [--root <tree>] [--design-only] "
                           "[--require-compile] [--require-complete] [--clang <clang>] "
-                          "[--library <binary> [--nm <nm>] [--architectures <a,b>]]")
+                          "[--library <binary> [--nm <nm>] [--architectures <a,b>] [--debug-library]]")
 
 
 @contextlib.contextmanager
@@ -1559,8 +1562,10 @@ def thin_architecture(library):
     return MACH_O_CPU_TYPES.get(int.from_bytes(header[4:8], "little"))
 
 
-def check_symbols(library, nm, architectures, implemented, rep):
+def check_symbols(library, nm, architectures, implemented, rep, debug=False):
     name = "symbols: the library exports the _ntk_* of 8.2 less what is not implemented yet, and nothing else (AP-15)"
+    if debug:
+        name += ", but for the Swift names of a Debug build"
     if library is None:
         rep.skip(name, "no --library (run after the build)")
         return
@@ -1592,6 +1597,8 @@ def check_symbols(library, nm, architectures, implemented, rep):
             problems.append(f"the library has the architectures {sorted(map(str, has))}, not {architectures}")
     for architecture, exported in sorted(sections.items()):
         where = f"{architecture}: " if architecture else ""
+        if debug:
+            exported = {symbol for symbol in exported if not symbol.startswith("_$s")}
         if exported - wanted:
             problems.append(f"{where}exported but not an implemented function of 8.2: {', '.join(sorted(exported - wanted))}")
         if wanted - exported:
@@ -1781,7 +1788,7 @@ def check_copy(require, rep):
 def parse_arguments(argv):
     """{option: value} for the options with a value, and the flags; None on a usage error."""
     with_value = {"--root", "--library", "--nm", "--architectures", "--clang"}
-    flags = {"--design-only", "--require-compile", "--require-complete"}
+    flags = {"--design-only", "--require-compile", "--require-complete", "--debug-library"}
     parsed, rest = {}, list(argv)
     while rest:
         argument = rest.pop(0)
@@ -1798,7 +1805,7 @@ def parse_arguments(argv):
         else:
             print(f"unknown argument {argument}\n{USAGE}", file=sys.stderr)
             return None
-    for option in ("--nm", "--architectures"):
+    for option in ("--nm", "--architectures", "--debug-library"):
         if option in parsed and "--library" not in parsed:
             print(f"{option} needs --library\n{USAGE}", file=sys.stderr)
             return None
@@ -1916,7 +1923,8 @@ def main(argv, profile=None):
         if OBJC_NAMES is not None:
             check_objc_names(rep)
     check_complete(parsed.get("--require-complete", False), rep)
-    check_symbols(library, nm, parsed.get("--architectures"), listed - set(NOT_IMPLEMENTED_YET), rep)
+    check_symbols(library, nm, parsed.get("--architectures"), listed - set(NOT_IMPLEMENTED_YET), rep,
+                  parsed.get("--debug-library", False))
     return 0 if rep.dump() else 1
 
 

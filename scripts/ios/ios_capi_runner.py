@@ -4,7 +4,9 @@ C ABI design part 1, C-6 and 6.1 (P1-20), part 2, TB-12 and 12.1 to 12.4: IosLib
 variants (no sanitizer, ASan, TSan), a build of the distributable outside dist/, check_ios_dist.py, the
 contract check with --library on each slice of that build, --require-compile and --require-complete, and
 the smoke. test_ios.sh runs xcodebuild and the scripts; this file reads what they left and says whether
-each step passed, and the summary says whether the run did.
+each step passed, and the summary says whether the run did. A run of one feature (test_ios.sh --feature
+without --with-dist) has the three variants, every test of them, and the contract against the Debug
+framework they built, and nothing of the distributable (artifact/topics/feature-scoped-testing, 3.2).
 
 --capi never reaches the device: it refuses one before anything is built (test_ios.sh). The device has its
 own option, --capi-device (stage 2 working notes, 17: the checkpoint before 2.0.0; part 1, 6 P1-20; part 2,
@@ -16,10 +18,11 @@ that list and judge what ran.
 Commands:
   version       the library version of the tree's Common.h (NTK_VERSION_MAJOR.MINOR.PATCH)
   check-xcode   exit 2 unless `xcodebuild -version` is the Xcode the C ABI compiles with
-  unit-record   one variant of IosLibraryCApiTests: its result bundle's summary, the sanitizer runtime
-                each framework loads, and no sanitizer report in the logs
+  unit-record   one variant of IosLibraryCApiTests: its result bundle's summary and the names of its tests,
+                the sanitizer runtime each framework loads, and no sanitizer report in the logs
   step-record   one of the other steps: its exit status and its report
-  summary       every step once, all passed, and the three variants ran the same number of tests
+  summary       every step of the run once, all passed, the three variants ran the same tests, and no test of
+                the saved names is gone
   device-plan   --capi-device: the plan of the device run; with --dry-run also the approval list to show
   device-approve
                 the approval matches the plan, the runner and the tree; its ID is consumed in the ledger
@@ -74,6 +77,8 @@ SANITIZER_REPORT = re.compile(
 SLICES = (("ios-arm64", "arm64"), ("ios-arm64_x86_64-simulator", "arm64,x86_64"))
 STEPS = (("unit-normal", "unit-asan", "unit-tsan", "dist-build", "dist-check")
          + tuple(f"contract-{slice_name}" for slice_name, _ in SLICES) + ("smoke",))
+# The steps without the distributable: the contract is checked against the Debug framework of unit-normal.
+STEPS_WITHOUT_DIST = ("unit-normal", "unit-asan", "unit-tsan", "contract-debug")
 
 
 class RunnerError(Exception):
@@ -172,12 +177,19 @@ def unit_record(variant, exit_code, timed_out, summary_json, logs, otool_files, 
         if text is not None:
             otool[framework] = text
     problems += runtime_problems(variant, otool, DEVICE_SANITIZER_RUNTIME if device else None)
-    if device:
-        tests_text = _read_optional(tests_json)
-        if tests_text is None:
-            problems.append("no list of the tests of the result bundle")
-        else:
-            problems += expected_tests_problems(expected or [], tests_text)
+    tests_text = _read_optional(tests_json)
+    names = []
+    if tests_text is None:
+        problems.append("no list of the tests of the result bundle")
+    elif device:
+        problems += expected_tests_problems(expected or [], tests_text)
+    else:
+        try:
+            names = sorted(result_cases(tests_text))
+        except ValueError as error:
+            problems.append(f"the tests of the result bundle are not JSON ({error})")
+        if not names:
+            problems.append("the result bundle names no test")
     for label, path in logs:
         text = _read_optional(path)
         if text is None:
@@ -190,7 +202,8 @@ def unit_record(variant, exit_code, timed_out, summary_json, logs, otool_files, 
             problems.append(f"{len(reports)} sanitizer report line(s) in the {label}, first: {reports[0][:200]}")
     status = "FAIL" if problems else "PASS"
     detail = "; ".join(problems) if problems else f"{total} tests"
-    return {"step": f"{'device-' if device else ''}unit-{variant}", "status": status, "detail": detail, "tests": total}
+    record = {"step": f"{'device-' if device else ''}unit-{variant}", "status": status, "detail": detail, "tests": total}
+    return record if device else dict(record, names=names)
 
 
 def report_problems(step, text):
@@ -226,7 +239,7 @@ def report_problems(step, text):
 
 
 def step_record(step, exit_code, timed_out, log, not_run):
-    if step not in STEPS or step.startswith("unit-"):
+    if step not in STEPS + STEPS_WITHOUT_DIST or step.startswith("unit-"):
         raise RunnerError(f"unknown step {step}")
     if not_run:
         return {"step": step, "status": "FAIL", "detail": f"not run: {not_run}"}
@@ -246,32 +259,49 @@ def step_record(step, exit_code, timed_out, log, not_run):
     return {"step": step, "status": "FAIL" if problems else "PASS", "detail": detail}
 
 
-def summary(records):
-    """Lines to print and whether the run passed."""
+def summary(records, steps=STEPS):
+    """Lines to print and whether the run passed. `steps`: STEPS, or STEPS_WITHOUT_DIST."""
     problems = []
     by_step = {}
     for record in records:
         by_step.setdefault(record.get("step"), []).append(record)
     for step in by_step:
-        if step not in STEPS:
-            problems.append(f"{step}: not a step of --capi")
-    for step in STEPS:
+        if step not in steps:
+            problems.append(f"{step}: not a step of this run")
+    for step in steps:
         found = by_step.get(step, [])
         if len(found) != 1:
             problems.append(f"{step}: recorded {len(found)} times, expected once")
-    counts = {}
+    counts, names = {}, {}
     for variant in VARIANTS:
         found = by_step.get(f"unit-{variant}", [])
         if len(found) == 1 and found[0].get("status") == "PASS":
             counts[variant] = found[0].get("tests")
-    if len(counts) == len(VARIANTS) and len(set(counts.values())) != 1:
-        problems.append(f"the variants ran different numbers of tests: {counts}")
+            names[variant] = set(found[0].get("names", []))
+    if len(counts) == len(VARIANTS):
+        if len(set(counts.values())) != 1:
+            problems.append(f"the variants ran different numbers of tests: {counts}")
+        differ = sorted(set.union(*names.values()) - set.intersection(*names.values()))
+        if differ:
+            problems.append(f"{len(differ)} test(s) did not run in every variant, first: {differ[0]}")
     failed = [r["step"] for r in records if r.get("status") != "PASS"]
     lines = [f"  {r.get('status')} {r.get('step')}" + (f": {r['detail']}" if r.get("detail") else "") for r in records]
     lines += [f"  PROBLEM {p}" for p in problems]
     passed = sum(1 for r in records if r.get("status") == "PASS")
     lines.append(f"[summary] {passed} passed, {len(failed) + len(problems)} problem(s)")
     return lines, not failed and not problems
+
+
+def names_summary(records, baseline_dir, save, passed):
+    """(lines, passed): the tests that ran against the names a full run saved, or, with `save`, saves them."""
+    names = {name for r in records if r.get("step") == "unit-normal" for name in r.get("names", [])}
+    if save:
+        if not passed:
+            return ["[baseline] not saved: the run has problems"], False
+        ui.save_names(baseline_dir, ui.CAPI_UNIT_NAMES, names)
+        return [], True
+    lines, problems = ui.names_report(names, ui.load_names(baseline_dir, ui.CAPI_UNIT_NAMES), ui.CAPI_UNIT_NAMES)
+    return lines + [f"  PROBLEM {p}" for p in problems], passed and not problems
 
 
 # --- The device: --capi-device (stage 2 working notes, 17.1 decision 4; part 1, 6 P1-20; part 2, 15.2) --------
@@ -711,6 +741,7 @@ def main(argv):
     p.add_argument("--log", action="append", default=[], nargs=2, metavar=("LABEL", "PATH"))
     p.add_argument("--otool", action="append", default=[], nargs=2, metavar=("FRAMEWORK", "PATH"))
     p.add_argument("--results", required=True)
+    p.add_argument("--tests-json", required=True)
     p = sub.add_parser("step-record")
     p.add_argument("--step", required=True)
     p.add_argument("--exit-code", type=int, default=0)
@@ -720,6 +751,9 @@ def main(argv):
     p.add_argument("--results", required=True)
     p = sub.add_parser("summary")
     p.add_argument("--results", required=True)
+    p.add_argument("--baseline-dir", required=True)
+    p.add_argument("--save-baseline", action="store_true")
+    p.add_argument("--without-dist", action="store_true")
     p = sub.add_parser("device-identity")
     p.add_argument("--plan", required=True)
     p.add_argument("--devicectl-json", required=True)
@@ -821,7 +855,7 @@ def main(argv):
                 if framework not in FRAMEWORKS:
                     raise RunnerError(f"unknown framework {framework}")
             _append(args.results, unit_record(args.variant, args.exit_code, bool(args.timed_out), args.summary_json,
-                                              args.log, args.otool))
+                                              args.log, args.otool, tests_json=args.tests_json))
             return 0
         if args.command == "step-record":
             _append(args.results, step_record(args.step, args.exit_code, bool(args.timed_out), args.log, args.not_run))
@@ -831,8 +865,14 @@ def main(argv):
         for line in text.splitlines():
             if line.strip():
                 records.append(json.loads(line))
-        lines, passed = summary(records)
+        if args.save_baseline and args.without_dist:
+            raise RunnerError("--baseline needs a full run: drop --feature")
+        lines, passed = summary(records, STEPS_WITHOUT_DIST if args.without_dist else STEPS)
         print("\n".join(lines))
+        lines, passed = names_summary(records, args.baseline_dir, args.save_baseline, passed)
+        print("\n".join(lines))
+        if args.without_dist:
+            print("[not run] the distributable: its build, its check and the smoke (--with-dist)")
         return 0 if passed else 1
     except (RunnerError, ui.RunnerError, OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)

@@ -19,7 +19,7 @@ The three pillars that protect the private device (design 2, U-9):
 
 Updating the pinned hashes (TRUSTED_FILES, FROZEN_CLIPBOARD_SHA256): only after a review of the
 change by another model (design 2, "信頼する部分"). `python3 scripts/ios/ios_ui_runner.py hashes`
-prints the current values; record the review in artifact/topics/ios-c-abi/ next to the change.
+prints the current values; record the review in scripts/ios/reviews/ (the ones before 2026-12-13 are in artifact/topics/ios-c-abi/).
 """
 
 import argparse
@@ -85,6 +85,9 @@ UPGRADE_STEPS = (
 )
 FEATURES = ("Dialog", "Notification", "Share", "Clipboard")
 COMMON_FEATURE = "Common"
+# Tests of one feature that go through another one too: they run with either. The same entries as `also` of
+# scripts/common/test_features.json for this target (scripts/ios/tests/test_ios_ui_runner.py compares them).
+ALSO_FEATURES = {"ShareUITests/testS19_aSheetDismissedFromOutsideReportsDismissedBySystem": ("Dialog",)}
 
 CLASS_TIMEOUT_SECONDS = {"ClipboardUITests": 75 * 60}
 DEFAULT_TIMEOUT_SECONDS = 30 * 60
@@ -239,8 +242,8 @@ IOS_OUTPUT_PREFIX = "ios/IosLibraryExample/build/"
 
 # The UI tests of the C ABI (C ABI design part 2, TB-2b, 12.2; `test_ios.sh --capi-ui`). They run on the
 # simulator only and nothing here reaches the device's stages: no declarations, no approval, no
-# --device-allow. A class of the table runs as a whole, or, when the second value is true, one test per
-# xcodebuild with the app deleted before each (a new install: the notification permission undetermined,
+# --device-allow. Each class has its feature for --feature. It runs as a whole, or, when the third value is
+# true, one test per xcodebuild with the app deleted before each (a new install: the notification permission undetermined,
 # stage 2 working notes, chapter 5). In this order, so that what the permission tests leave is what the
 # other classes start from (as the sample's permission stage, U-7). Every enumerated class must be here
 # and every class here must be enumerated.
@@ -251,9 +254,18 @@ CAPI_UI_BUNDLE_ID = "com.jonghyunkim.nativetoolkit.IosLibraryCApiUITestApp"
 CAPI_TEST_HOST_TARGET = "IosLibraryCApiTestHost"
 CAPI_TEST_HOST_BUNDLE_ID = "com.jonghyunkim.nativetoolkit.IosLibraryCApiTestHost"
 CAPI_UI_CLASSES = (
-    ("CApiFreshInstallUITests", True),
-    ("CApiRoundTripUITests", False),
+    ("CApiFreshInstallUITests", COMMON_FEATURE, True),
+    ("CApiNotificationFreshInstallUITests", "Notification", True),
+    ("CApiRoundTripUITests", COMMON_FEATURE, False),
+    ("CApiClipboardUITests", "Clipboard", False),
+    ("CApiDialogUITests", "Dialog", False),
+    ("CApiNotificationUITests", "Notification", False),
+    ("CApiShareUITests", "Share", False),
 )
+# The names of the C ABI's tests a full run had. They do not depend on the simulator, so there is one file for
+# all of them; `--capi-ui --baseline` and `--capi --baseline` write theirs.
+CAPI_UI_NAMES = "test_ios.capi-ui.names.json"
+CAPI_UNIT_NAMES = "test_ios.capi.names.json"
 # The app calls the library through C only: `IosLibrary` is embedded for the framework's sake, and
 # importing it would compile (TB-2b). A row must not reach the system directly either, or it would
 # report what the C function should have done: these names are what the four features wrap, and the
@@ -990,8 +1002,24 @@ def feature_of_class(name):
     raise RunnerError(f"unknown class {name}")
 
 
+def parse_features(text):
+    """--feature as the plan keeps it: the names in the order of FEATURES, once each, or None for every one."""
+    if not text:
+        return None
+    wanted = text.split(",")
+    unknown = sorted(set(wanted) - set(FEATURES))
+    if unknown:
+        raise RunnerError(f"--feature takes {', '.join(FEATURES)}, separated by commas; not {unknown}")
+    return ",".join(f for f in FEATURES if f in wanted)
+
+
 def in_feature(key, feature):
-    return feature is None or feature_of_class(class_of(key)) in (feature, COMMON_FEATURE)
+    """Whether a run of `feature` (parse_features) has this test: its class is of one of them or common, or the
+    test goes through one of them too."""
+    if feature is None:
+        return True
+    own = (feature_of_class(class_of(key)), *ALSO_FEATURES.get(key, ()))
+    return COMMON_FEATURE in own or bool(set(own) & set(feature.split(",")))
 
 
 def select_tests(identifiers, declarations, kind, allowed, feature=None):
@@ -1026,11 +1054,11 @@ def select_tests(identifiers, declarations, kind, allowed, feature=None):
     return selected, excluded
 
 
-def build_invocations(identifiers, selected, kind, feature=None, name_each_test=False):
+def build_invocations(identifiers, selected, kind, name_each_test=False):
     """The xcodebuild runs: the permission stage, the classes, the CB2 stage (6.3 steps 5-7).
 
-    On the simulator a class is named as a whole and must give back exactly its enumerated
-    tests. On the device every selected test is named on its own; a class with none is not run."""
+    On the simulator a class with every test selected is named as a whole and must give back exactly
+    its enumerated tests; with some of them only (ALSO_FEATURES), each is named. On the device every selected test is named on its own; a class with none is not run."""
     chosen = set(selected)
     by_class = {}
     for identifier in identifiers:
@@ -1047,29 +1075,26 @@ def build_invocations(identifiers, selected, kind, feature=None, name_each_test=
                             "timeout": CLASS_TIMEOUT_SECONDS.get(cls, DEFAULT_TIMEOUT_SECONDS),
                             "uninstallBefore": uninstall})
 
-    if feature in (None, "Notification"):
-        for method in PERMISSION_ORDER:
-            identifier = enumeration_id_from_key(f"{PERMISSION_CLASS}/{method}")
-            if identifier in chosen:
-                add("permission", f"{PERMISSION_CLASS}/{method}", PERMISSION_CLASS, [identifier], [identifier], True)
-        stray = [i for i in by_class.get(PERMISSION_CLASS, []) if i in chosen and
-                 method_of(key_from_enumeration_id(i)) not in PERMISSION_ORDER]
-        if stray:
-            raise RunnerError(f"tests of {PERMISSION_CLASS} outside the permission order: {stray}")
+    def name(cls, tests):
+        whole = kind == "simulator" and not name_each_test and len(tests) == len(by_class[cls])
+        return [f"{UI_TARGET}/{cls}"] if whole else tests
+
+    for method in PERMISSION_ORDER:
+        identifier = enumeration_id_from_key(f"{PERMISSION_CLASS}/{method}")
+        if identifier in chosen:
+            add("permission", f"{PERMISSION_CLASS}/{method}", PERMISSION_CLASS, [identifier], [identifier], True)
+    stray = [i for i in by_class.get(PERMISSION_CLASS, []) if i in chosen and
+             method_of(key_from_enumeration_id(i)) not in PERMISSION_ORDER]
+    if stray:
+        raise RunnerError(f"tests of {PERMISSION_CLASS} outside the permission order: {stray}")
     for cls, _ in UI_CLASSES:
         tests = [i for i in by_class.get(cls, []) if i in chosen]
         if not tests:
             continue
-        if kind == "simulator" and not name_each_test:
-            add("ui", cls, cls, [f"{UI_TARGET}/{cls}"], by_class[cls] if len(tests) == len(by_class[cls]) else tests,
-                False)
-        else:
-            add("ui", cls, cls, tests, tests, False)
-    if feature in (None, "Clipboard"):
-        tests = [i for i in by_class.get(CB2_CLASS, []) if i in chosen]
-        if tests:
-            named = [f"{UI_TARGET}/{CB2_CLASS}"] if kind == "simulator" and not name_each_test else tests
-            add("cb2", CB2_CLASS, CB2_CLASS, named, tests, False)
+        add("ui", cls, cls, name(cls, tests), tests, False)
+    tests = [i for i in by_class.get(CB2_CLASS, []) if i in chosen]
+    if tests:
+        add("cb2", CB2_CLASS, CB2_CLASS, name(CB2_CLASS, tests), tests, False)
     return invocations
 
 
@@ -1117,7 +1142,7 @@ def make_plan(kind, udid, enumerate_udid, identifiers, declarations, allowed, fe
         raise RunnerError("no test is selected for the device; nothing to approve or run (stage 0d review R-15)")
     if kind == "device":
         name_each_test = True
-    invocations = build_invocations(identifiers, selected, kind, feature, name_each_test)
+    invocations = build_invocations(identifiers, selected, kind, name_each_test)
     if name_each_test:
         problems = device_names_tests_only(invocations)
         if problems:
@@ -1678,20 +1703,57 @@ def compare_with_baseline(current, baseline_results, in_scope):
 def in_run_scope(test, plan):
     """Whether a baseline test belongs to this run: its feature was run (all of them without
     --feature), it was not excluded on the device (by category or as simulator only), and unit
-    tests count only when they ran. A UI test of a class that no longer exists is in scope of a
-    full run."""
+    tests count only when they ran. A UI test this build no longer has is in scope whatever its feature:
+    a test that is gone must not wait for a run of its own feature to be missed."""
     target, _, key = test.partition("/")
     if target in UNIT_TARGETS:
         return bool(plan.get("unitTests"))
     if target != UI_TARGET or "/" not in key:
         return True
-    if any(entry["id"] == enumeration_id_from_key(key) for entry in plan["excluded"]):
+    identifier = enumeration_id_from_key(key)
+    if identifier not in plan["enumeration"]:
+        return True
+    if any(entry["id"] == identifier for entry in plan["excluded"]):
         return False
-    try:
-        feature = feature_of_class(class_of(key))
-    except RunnerError:
-        return plan["feature"] is None
-    return plan["feature"] is None or feature in (plan["feature"], COMMON_FEATURE)
+    return in_feature(key, plan["feature"])
+
+
+def compare_by_name(current, baselines, plan):
+    """(report lines, lost tests) for a device without a baseline of its own: the names the baselines of the other
+    devices agree on (`baselines`: file name -> results). Those of a simulator also have the unit tests, so a
+    simulator is compared with them."""
+    if plan["kind"] == "simulator":
+        baselines = {name: results for name, results in baselines.items()
+                     if any(t.partition("/")[0] in UNIT_TARGETS for t in results)}
+    if not baselines:
+        return ["FAILED: there is no baseline to compare with, so a test that did not run would not be seen"], []
+    agreed = set.intersection(*(set(results) for results in baselines.values()))
+    lost = sorted(t for t in agreed - current.keys() if in_run_scope(t, plan))
+    return [f"none for this device; compared by name with {', '.join(sorted(baselines))}: did not run={len(lost)}"] + \
+        [f"  REMOVED {t} (did not run)" for t in lost], lost
+
+
+def not_run(plan, results):
+    """What this run left out, for the reader: scripts/common/test_feature.py repeats these lines."""
+    lines = []
+    chosen = set(plan["selected"]) | {entry["id"] for entry in plan["excluded"]}
+    script_only = {c for c, _ in SCRIPT_ONLY_CLASSES}
+    others = {}
+    for identifier in plan["enumeration"]:
+        name = class_of(key_from_enumeration_id(identifier))
+        if identifier not in chosen and name not in script_only:
+            feature = feature_of_class(name)
+            others[feature] = others.get(feature, 0) + 1
+    if others:
+        lines.append("UI tests of the other features: " + ", ".join(f"{f} {n}" for f, n in sorted(others.items())))
+    if plan["kind"] == "simulator":
+        lines.append("the upgrade tests (scripts/ios/test_ios_upgrade.sh)")
+    if plan["kind"] == "simulator" and not plan["unitTests"]:
+        lines.append("the unit tests (--skip-unit)")
+    if plan["kind"] == "simulator" and plan["feature"] is not None:
+        lines.append("the check that every button of the sample is pressed (a run of every feature)")
+    lines += [f"{r['test']}: it skips here: {r.get('message') or 'no reason given'}" for r in results if r["result"] == "skipped"]
+    return lines
 
 
 def baseline_counts(results):
@@ -1763,16 +1825,45 @@ def capi_enumeration_problems(identifiers):
     if repeated:
         problems.append(f"the enumeration repeats identifiers: {repeated}")
     classes = {class_of(capi_key_from_enumeration_id(i)) for i in identifiers}
-    known = {c for c, _ in CAPI_UI_CLASSES}
+    known = {c for c, _, _ in CAPI_UI_CLASSES}
     if classes != known:
         problems.append(f"the enumerated classes differ from CAPI_UI_CLASSES: not listed {sorted(classes - known)}, "
                         f"not enumerated {sorted(known - classes)}")
     return problems
 
 
-def capi_make_plan(kind, udid, identifiers):
+def capi_in_feature(key, feature):
+    own = {c: f for c, f, _ in CAPI_UI_CLASSES}[class_of(key)]
+    return feature is None or own == COMMON_FEATURE or own in feature.split(",")
+
+
+def load_names(baseline_dir, file_name):
+    """The test names a full run had, or None when none was saved."""
+    path = pathlib.Path(baseline_dir) / file_name
+    return json.loads(_read(path))["tests"] if path.is_file() else None
+
+
+def save_names(baseline_dir, file_name, names):
+    for name in sorted(set(load_names(baseline_dir, file_name) or []) - set(names)):
+        print(f"  REMOVED {name} (no longer in the baseline)")
+    _write_json(pathlib.Path(baseline_dir) / file_name, {"tests": sorted(names)})
+    print(f"[baseline] saved {file_name} ({len(names)} names)")
+
+
+def names_report(current, saved, file_name):
+    """(lines to print, problems) of the tests there are now against the names that were saved. Every name is
+    compared, whatever the run selects: a test that is gone is gone for every feature."""
+    if saved is None:
+        return [], [f"there is no {file_name}: a test that is gone would not be seen (save it with --baseline)"]
+    gone, added = sorted(set(saved) - set(current)), sorted(set(current) - set(saved))
+    lines = [f"[baseline] {file_name}: added={len(added)}, removed={len(gone)}"] + [f"  ADDED {t}" for t in added]
+    return lines, [f"{t} is in {file_name} and no longer exists" for t in gone]
+
+
+def capi_make_plan(kind, udid, identifiers, feature=None):
     """The xcodebuild runs of `--capi-ui`, in the shape of make_plan's invocations. Refuses anything but
-    a simulator: there is no approval and no selection by category here."""
+    a simulator: there is no approval and no selection by category here. The enumeration is checked as a
+    whole before the feature (parse_features) chooses its classes."""
     if kind != "simulator":
         raise RunnerError("the UI tests of the C ABI run on the simulator only (C ABI design part 2, 12.2)")
     problems = capi_enumeration_problems(identifiers)
@@ -1785,14 +1876,18 @@ def capi_make_plan(kind, udid, identifiers):
                             "onlyTesting": named, "expected": [capi_key_from_enumeration_id(i) for i in expected],
                             "timeout": DEFAULT_TIMEOUT_SECONDS, "uninstallBefore": uninstall})
 
-    for cls, fresh in CAPI_UI_CLASSES:
-        tests = [i for i in identifiers if class_of(capi_key_from_enumeration_id(i)) == cls]
+    for cls, _, fresh in CAPI_UI_CLASSES:
+        tests = [i for i in identifiers if class_of(capi_key_from_enumeration_id(i)) == cls
+                 and capi_in_feature(capi_key_from_enumeration_id(i), feature)]
+        if not tests:
+            continue
         if fresh:
             for identifier in tests:
                 add("fresh", capi_key_from_enumeration_id(identifier), cls, [identifier], [identifier], True)
         else:
             add("ui", cls, cls, [f"{CAPI_UI_TARGET}/{cls}"], tests, False)
-    return {"schema": 1, "kind": kind, "udid": udid, "target": CAPI_UI_TARGET, "invocations": invocations}
+    return {"schema": 1, "kind": kind, "udid": udid, "target": CAPI_UI_TARGET, "feature": feature,
+            "enumeration": [capi_key_from_enumeration_id(i) for i in identifiers], "invocations": invocations}
 
 
 def capi_only_testing_arguments(invocation):
@@ -2169,7 +2264,7 @@ def cmd_preflight(args):
     for relative, pinned, actual in changes:
         print(f"Warning: the trusted part changed: {relative} (sha256 {actual}, pinned {pinned})", file=sys.stderr)
     allowed = [c for c in (args.allow or "").split(",") if c]
-    feature = args.feature or None
+    feature = parse_features(args.feature)
     plan = make_plan(args.kind, args.udid, args.enumerate_udid, identifiers, declarations, allowed, feature,
                      args.head, tests_folder_hash(args.tests_dir), changes, args.unit == "1", args.name_each_test,
                      runner_file_hashes(args.repo) if args.kind == "device" else None)
@@ -2445,7 +2540,7 @@ def cmd_summary(args):
                   f"(ran only {sorted(set(ran) - set(approved))}, approved only {sorted(set(approved) - set(ran))})")
             failed = True
     baseline_path = pathlib.Path(args.baseline_dir) / baseline_name(env)
-    lost = []
+    lost, uncompared = [], False
     if baseline_path.is_file():
         baseline = json.loads(_read(baseline_path))
         base_results = baseline["results"]
@@ -2456,9 +2551,21 @@ def cmd_summary(args):
             print(line)
         if lost and not args.save_baseline:
             print(f"[baseline] FAILED: {len(lost)} test(s) that passed in the baseline skipped or did not run: {lost}")
-    else:
+    elif args.save_baseline:
         print(f"[baseline] none for {env['model']}-{env['os']} ({baseline_path.name})")
-    failed = failed or (bool(lost) and not args.save_baseline)
+    else:
+        others = {p.name: json.loads(_read(p))["results"]
+                  for p in sorted(pathlib.Path(args.baseline_dir).glob("test_ios.baseline.*.json"))}
+        lines, lost = compare_by_name(current, others, plan)
+        uncompared = lines[0].startswith("FAILED")
+        print(f"[baseline] {lines[0]}")
+        for line in lines[1:]:
+            print(line)
+        if lost:
+            print(f"[baseline] FAILED: {len(lost)} test(s) of the other devices' baselines did not run here")
+    failed = failed or uncompared or (bool(lost) and not args.save_baseline)
+    for line in not_run(plan, results):
+        print(f"[not run] {line}")
     if plan["kind"] == "device":
         print("[device] left on the device: copies in Files (On My iPhone) if files was allowed, the test strings "
               "on the pasteboard if clipboard was allowed, the category sample-category, words the keyboard may "
@@ -2474,6 +2581,11 @@ def cmd_summary(args):
                   "in the baseline")
         print(f"[baseline] saved {baseline_path.name}")
     return 1 if failed else 0
+
+
+def cmd_check_feature(args):
+    parse_features(args.feature)
+    return 0
 
 
 def cmd_capi_bundle_id(args):
@@ -2515,9 +2627,21 @@ def cmd_capi_simulator_state(args):
 
 def cmd_capi_plan(args):
     identifiers = capi_parse_enumeration(_read(args.enumeration))
-    plan = capi_make_plan(args.kind, args.udid, identifiers)
+    feature = parse_features(args.feature)
+    if args.save_baseline and feature is not None:
+        return _fail("--baseline needs a full run: drop --feature", 2)
+    plan = capi_make_plan(args.kind, args.udid, identifiers, feature)
+    if not args.save_baseline:
+        lines, problems = names_report(plan["enumeration"], load_names(args.baseline_dir, CAPI_UI_NAMES), CAPI_UI_NAMES)
+        print("\n".join(lines))
+        for problem in problems:
+            print(f"  FAIL {problem}")
+        if problems:
+            return _fail("the UI tests of the C ABI are not the ones that were saved; nothing ran")
     _write_json(args.plan, plan)
-    print(f"[select] simulator: {len(identifiers)} UI tests of the C ABI")
+    chosen = sum(len(invocation["expected"]) for invocation in plan["invocations"])
+    print(f"[select] simulator: {chosen} of {len(identifiers)} UI tests of the C ABI"
+          + (f" (--feature {feature})" if feature else ""))
     for invocation in plan["invocations"]:
         print(f"  CALL {invocation['index']}: {invocation['stage']} {invocation['name']} "
               f"({len(invocation['expected'])} tests{', uninstall first' if invocation['uninstallBefore'] else ''})")
@@ -2555,6 +2679,14 @@ def cmd_capi_summary(args):
     for problem in problems:
         print(f"  FAILED {problem}")
     print(f"[summary] {sum(1 for r in results if r['result'] == 'passed')} passed, {len(problems)} problem(s)")
+    left = [k for k in plan["enumeration"] if not capi_in_feature(k, plan["feature"])]
+    if left:
+        print(f"[not run] {len(left)} UI tests of the C ABI of the other features")
+    if args.save_baseline:
+        if problems:
+            print("[baseline] not saved: the run has problems")
+        else:
+            save_names(args.baseline_dir, CAPI_UI_NAMES, plan["enumeration"])
     return 1 if problems else 0
 
 
@@ -2892,6 +3024,10 @@ def main(argv=None):
     p.add_argument("--xcode", required=True)
     p.set_defaults(func=cmd_capi_check_xcode)
 
+    p = sub.add_parser("check-feature")
+    p.add_argument("--feature", required=True)
+    p.set_defaults(func=cmd_check_feature)
+
     p = sub.add_parser("capi-simulator-state")
     p.add_argument("--udid", required=True)
     p.add_argument("--simctl-devices", required=True)
@@ -2902,6 +3038,9 @@ def main(argv=None):
     p.add_argument("--udid", required=True)
     p.add_argument("--enumeration", required=True)
     p.add_argument("--plan", required=True)
+    p.add_argument("--feature", default="")
+    p.add_argument("--baseline-dir", required=True)
+    p.add_argument("--save-baseline", action="store_true")
     p.set_defaults(func=cmd_capi_plan)
 
     p = sub.add_parser("capi-only-testing")
@@ -2922,6 +3061,8 @@ def main(argv=None):
     p = sub.add_parser("capi-summary")
     p.add_argument("--plan", required=True)
     p.add_argument("--results", required=True)
+    p.add_argument("--baseline-dir", required=True)
+    p.add_argument("--save-baseline", action="store_true")
     p.set_defaults(func=cmd_capi_summary)
 
     p = sub.add_parser("hashes")
