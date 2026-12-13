@@ -43,7 +43,7 @@ README は agent も人も最初に一度で読む入口なので、小さく保
 | [sdk-maintenance](topics/sdk-maintenance/README.md) | 整備 | 進行中 | 2026-12-06 | 機能を足す前に、規則・記録・テストの口・配布の形を整える。下の未完のトピックと C ABI の終わりの記録の残りを棚卸しし、順番を決めた |
 | [migration](topics/migration/README.md) | 移行 | 一部対応 | 2026-12-06 | ツールチェーン・言語モードの移行。Android・iOS・macOS は各 C ABI の課題で済んだ。残りは Windows の Toolset・SDK の移行先 |
 | [bridge-testing](topics/bridge-testing/README.md) | テスト債務 | 完了 | 2026-12-06 | Unity のブリッジ層を通るテストが無かった。ブリッジは 2.0.0 で全 OS から消え、C ABI のテストに置き換わった |
-| [feature-scoped-testing](topics/feature-scoped-testing/README.md) | テスト基盤 | 未着手 | 2026-12-06 | 変えた機能のテストだけを全 OS でまとめて流す口。iOS・macOS は UI テストの `--feature` だけある |
+| [feature-scoped-testing](topics/feature-scoped-testing/README.md) | テスト基盤 | 完了 | 2026-12-14 | 変えた機能のテストだけを全 OS でまとめて流す口（`scripts/common/test_feature.py` と各 OS の `--feature`） |
 | [feature-split-distribution](topics/feature-split-distribution/README.md) | アーキテクチャ | 未着手 | 2026-10-10 | 必要な機能だけを入れられる配布物にする。全 OS の C ABI がそろったので着手できる。測ってから決める |
 | [manual-integrity](topics/manual-integrity/README.md) | ドキュメント | 完了 | 2026-12-06 | マニュアルの画像・アンカーの切れ。1.15.0 で `verify_manual.sh` の 8 項目がすべて 0 になった |
 | [android-c-abi](topics/android-c-abi/README.md) | アーキテクチャ | 完了 | 2026-10-18 | Android の汎用 C ABI（`android_library_capi`）を作り、`unity_android_plugin` を消した。1.13.0（Android 2.0.0）でリリース。小さな残りは README 5 章 |

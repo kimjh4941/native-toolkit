@@ -61,9 +61,13 @@ C ABI の確かめ（`scripts/ios/test_ios.sh --capi`）もシミュレーター
 次を 2026-11-06 に利用者が決めた。
 
 - シミュレーターでテストやアプリを動かす間（UI テスト、`IosLibraryCApiTests` などの単体テスト、手で動かすときを含む）、agent は Simulator.app を開かない。`scripts/ios/test_ios.sh` は `xcodebuild` と `simctl` だけを使い、Simulator.app を開かない
-- 流す前に `pgrep -x Simulator` で、Simulator.app が開いていないことを確かめる。開いていたら agent は閉じず、利用者に知らせて閉じてもらうまで流さない
+- 流す前に `pgrep -x Simulator` で、Simulator.app が開いていないことを確かめる。開いていたら agent は閉じず、利用者に知らせて閉じてもらうまで流さない。`scripts/ios/test_ios.sh` も、シミュレーターの実行のたびに自分で確かめ、開いていれば止まる
 - UI テストの設計書の U-19 の computer use で Simulator.app を開くときは、その都度利用者の許可を得る
 - この設定を agent から変えない。Mac のクリップボードを読み書きしない（Mac の `pbcopy`、`pbpaste` と、Mac とシミュレーターを同期する `xcrun simctl pbsync` を使わない）。`xcrun simctl pbcopy`、`pbpaste` はシミュレーターの中だけを読み書きするので使ってよい
+
+## 機能ごとの実行（`scripts/common/test_feature.py`）
+
+`test_feature.py` は実機の UDID を断り、iOS はシミュレーターだけ、macOS は VM だけを使う。実機で 1 つの機能だけを流すときも、上の許可の手順で `scripts/ios/test_ios.sh --dry-run` から行う。
 
 # 利用者の私物の Mac で流すテスト（macOS）
 
