@@ -99,6 +99,20 @@ draft: true
 """
 
 
+ENTRY = """# toolkit
+
+## Names, and (more)
+
+[1]: website/release.json
+
+- [The manual](https://example.com/native-toolkit/latest/), [its source](website/src/content/docs/index.md), [below](#names-and-more), [a folder](./website/), [c](<docs/README.md>#x)
+- `docs/<version>/` holds the documentation up to 1.15.0; the C ABI is there from macOS 2.0.0; see [docs/](docs/README.md)
+- `dist/<version>/android/android-native-toolkit-<library version>.aar`
+
+./build.sh -v "<library version>" -r "<version>"
+"""
+
+
 def translate(english: str, title: str, bodies: dict) -> str:
     page = docs_source.parse(pathlib.Path("x.md"), english)
     out = ["---", f'title: "{title}"']
@@ -117,6 +131,7 @@ def tree() -> dict:
         "website/release.json": '{"release": "1.15.0", "lib": {"android": "2.0.0", "ios": "2.0.0", "macos": "2.0.0", "windows": "2.0.0"}}',
         "website/versions.json": '{"before_website": ["1.14.0"]}',
         "docs/README.md": "x",
+        **{name: ENTRY for name in ("README.md", "README.ja.md", "README.ko.md")},
         "docs/latest/index.md": "x",
         "docs/1.14.0/index.md": "x",
         "manual/1.14.0/index.md": "x",
@@ -193,6 +208,19 @@ class VerifyManual(unittest.TestCase):
     def test_notes_of_a_version_still_being_made_pass(self):
         r = run(edit("index.md", "<!-- id: 1150 -->", "<!-- id: 1160 -->\n### 1.16.0\n\n<!-- id: 1150 -->"))
         self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_an_entry_document_of_one_version_fails(self):
+        for line in ("docs/latest/manual/index.md", "docs/<version>/manual/", "docs/1.15.0/", "dist/1.16.0/ios", "a-toolkit-2.1.0.aar",
+                     "./build.sh -v 2.1.0", './build.sh --version "1.16.0"', "[x](website/gone.md)",
+                     "[x]: website/gone.md", "[x](#gone)", "manual/1.15.0/index.md", "./build.sh -r '1.15.0'", "a-toolkit-capi-2.1.0.dll", "io.github.x:a-toolkit:2.1.0"):
+            for name in ("README.md", "README.ko.md"):
+                with self.subTest(line=line, name=name):
+                    files = tree()
+                    files[name] += line + "\n"
+                    self.assertFails(files, "entry documents")
+        files = tree()
+        del files["README.ja.md"]
+        self.assertFails(files, "entry documents")
 
     def test_a_new_frozen_folder_fails(self):
         for name in ("docs/1.15.0/index.md", "manual/1.15.0/index.md", "docs/next/a/b.html"):
@@ -351,7 +379,7 @@ class VerifyManual(unittest.TestCase):
         script = re.findall(r"^ *(\d+)\. (.+?) +(BLOCKING|warning) ", SCRIPT.read_text(encoding="utf-8"), re.M)
         workflow = (ROOT / "agent-rules/workflows/verify-manual/workflow.md").read_text(encoding="utf-8")
         table = re.findall(r"^ *\| (\d+) \| ([a-z ]+?) \| (停止|警告) \|", workflow, re.M)
-        self.assertEqual(len(script), 12)
+        self.assertEqual(len(script), 13)
         self.assertEqual([(n, name, "停止" if level == "BLOCKING" else "警告") for n, name, level in script], table)
 
     def test_the_old_version_argument_stops_with_a_reason(self):

@@ -1,7 +1,7 @@
 # 段階 1 の 1b（台帳の道具と行き先の表）— レビュー
 
 - 日付: 2026-12-12
-- 対象: [results/stage1-ledger/](../results/stage1-ledger/README.md) の `tools/`（`ledger_lib.py`・`align.py`・`resolve.py`）と `routes.toml`
+- 対象: [results/stage1-ledger/](../results/stage1-ledger/ledger-record.md) の `tools/`（`ledger_lib.py`・`align.py`・`resolve.py`）と `routes.toml`
 - レビューした者: サブエージェント（道具のコードの正しさ。github-slugger と mdast で全見出しのアンカーを作って比べ、全コードの塊で引用符の閉じを確かめた）と Codex（設定のモデル。行き先の表が設計に合うか、仕様に移す節の扱い）。観点が違うので 2 本にした
 - 結果: A 3 件、B 9 件、C 8 件（サブエージェントの C のうち、拾わないリンクの形は A-3 に、`unused-image` は B-9 に入れた）。A と B はすべて直した。C は 5 件を直し、3 件は 1c への申し送り
 

@@ -10,8 +10,8 @@ set -euo pipefail
 #   ./scripts/common/verify_manual.sh [--strict] [--quiet]
 #
 # The version of the artifacts the pages name comes from website/release.json. A frozen manual of an older
-# version (manual/<version>/, or the site source of an older tag) is checked by the scripts of its own tag:
-#   git worktree add /tmp/ntk-<tag> <tag> && /tmp/ntk-<tag>/scripts/common/verify_manual.sh <version>
+# version (manual/<version>/, or the site source of an older tag) is checked by the scripts of its own tag, as the
+# workflow of that tag says (agent-rules/workflows/verify-manual/workflow.md; their place and arguments differ).
 #
 # Exit codes:
 #   0  no blocking failure (warnings may still be present)

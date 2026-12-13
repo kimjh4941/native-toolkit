@@ -7,7 +7,7 @@
 - macOS: Swift の API と、その上の C ABI
 - Windows: C++ の API と、その上の C ABI
 
-OS ごとの機能の一覧は、マニュアル（`docs/<version>/manual/index.ja.md`）を参照。
+OS ごとの機能の一覧は、[マニュアル](https://kimjh4941.github.io/native-toolkit/latest/ja/)を参照。
 
 > 目的: ネイティブアプリから、各 OS の標準機能を一貫した呼び方で利用できるようにする。
 
@@ -18,47 +18,46 @@ OS ごとの機能の一覧は、マニュアル（`docs/<version>/manual/index.
 
 ## はじめに（最短）
 
-1. 配布物を使う場合は、`dist/<version>/` から対象 OS の成果物を取得。
-2. 組み込み手順は `docs/<version>/manual/index.ja.md` を参照。
-3. API 仕様は `docs/<version>/`（または `docs/latest/`）の各プラットフォーム資料を参照。
+1. `dist/<version>/` から対象 OS の成果物を取得（[配布物](#配布物)）。
+2. 組み込み手順は、[マニュアル](https://kimjh4941.github.io/native-toolkit/latest/ja/)の対象 OS のガイドを参照。
+3. API 仕様は、マニュアルのサイドバーの「API リファレンス」から開く。
 
-例（`1.15.0`）:
+## ドキュメント
 
-- マニュアル: `docs/1.15.0/manual/index.ja.md`
-- 公開ドキュメント: `docs/1.15.0/manual/`
+- 最新版: [日本語](https://kimjh4941.github.io/native-toolkit/latest/ja/) / [English](https://kimjh4941.github.io/native-toolkit/latest/) / [한국어](https://kimjh4941.github.io/native-toolkit/latest/ko/)
+- [版の一覧](https://kimjh4941.github.io/native-toolkit/)
+- このリポジトリにあるマニュアルの原稿: [日本語](website/src/content/docs/ja/index.md) / [English](website/src/content/docs/index.md) / [한국어](website/src/content/docs/ko/index.md)。読むにはサイトを使う（GitHub の上では画像が出ない）
 
-## 詳細ドキュメント
-
-- 最新版（日本語）: [docs/latest/manual/index.ja.md](docs/latest/manual/index.ja.md)
-- 最新版（English）: [docs/latest/manual/index.md](docs/latest/manual/index.md)
-- 最新版（한국어）: [docs/latest/manual/index.ko.md](docs/latest/manual/index.ko.md)
+1.15.0 までのドキュメントは [docs/](docs/README.md) にある。
 
 ## バージョン
 
-- 現在のリリース: 1.15.0
-- 最新公開ドキュメントのバージョン: [docs/latest/VERSION.txt](docs/latest/VERSION.txt)
+- [最新のリリース](https://github.com/kimjh4941/native-toolkit/releases/latest)
+- このソースが説明しているリリースと、OS ごとのライブラリの版: [website/release.json](website/release.json)
 
-## 対応 OS（1.15.0）
+## 対応 OS
 
 - Android 12 以降
 - iOS 18 以降
 - Windows 11 以降
 - macOS 15 以降
 
-## 配布物（1.15.0）
+## 配布物
+
+`dist/<version>/` の `android`・`ios`・`mac`・`windows` にある。ライブラリの版は OS ごとに持つ。
 
 - Android:
-  - `dist/1.15.0/android/android-native-toolkit-2.0.0.aar`（Kotlin API）
-  - `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar`（C ABI）
+  - `android-native-toolkit-<library version>.aar`（Kotlin API）
+  - `android-native-toolkit-capi-<library version>.aar`（C ABI）、ヘッダーは `include/NativeToolkitC/`
 - iOS:
-  - `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework`（Swift API）
-  - `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`（C ABI）、ヘッダーは `dist/1.15.0/ios/include/NativeToolkitC/`
+  - `ios-native-toolkit-<library version>.xcframework`（Swift API）
+  - `ios-native-toolkit-capi-<library version>.xcframework`（C ABI）、ヘッダーは `include/NativeToolkitC/`
 - macOS:
-  - `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework`（Swift API）
-  - `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework`（C ABI）、ヘッダーは `dist/1.15.0/mac/include/NativeToolkitC/`
+  - `mac-native-toolkit-<library version>.xcframework`（Swift API）
+  - `mac-native-toolkit-capi-<library version>.xcframework`（C ABI）、ヘッダーは `include/NativeToolkitC/`
 - Windows:
-  - `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg`（C++ API）
-  - `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`（C ABI）
+  - `windows-native-toolkit-<library version>.nupkg`（C++ API）
+  - `windows-native-toolkit-capi-<library version>.nupkg`（C ABI）
 
 ## 収録モジュール（概要）
 
@@ -149,25 +148,27 @@ docs/
 
 ## 必要環境
 
-- Android: JDK 11 / Android SDK / Android Studio
-- iOS: ソースからライブラリをビルドするには Xcode 26.4 以降（Swift 6.3）が必要です（1.14.0 は Xcode 26.6 でビルドしています）。ビルド済みの framework を使うアプリはマニュアルを参照してください（Xcode 26.3 以降。C ABI だけを使うアプリは Xcode 26 のどれでも可）
-- macOS: ソースからライブラリをビルドするには Xcode 26.4 以降（Swift 6.3）が必要です（`dist/1.15.0/mac` の macOS 2.0.0 の framework は Xcode 26.6 でビルドしています）
-- Windows: Visual Studio 2022（C++）、必要に応じて Doxygen
+- Android: Gradle の起動に JDK 17 以降（ビルドに使う JetBrains Runtime 21 は Gradle が用意） / Android SDK / Android Studio
+- iOS: ソースからライブラリをビルドするには Xcode 26.4 以降（Swift 6.3）が必要です。ビルド済みの framework を使うアプリはマニュアルを参照してください（Xcode 26.3 以降。C ABI だけを使うアプリは Xcode 26 のどれでも可）
+- macOS: ソースからライブラリをビルドするには Xcode 26.4 以降（Swift 6.3）が必要です
+- Windows: Visual Studio 2022（C++）
 
 ## ビルド（配布物作成）
 
+`<version>` にリリースの版、`<library version>` にライブラリの版を入れる。
+
 ```bash
 # Android AAR（全モジュール）
-./scripts/android/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.15.0 --m2
+./scripts/android/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v "<library version>" -r "<version>" --m2
 
 # iOS XCFramework（全モジュール）。Xcode 26.4 以降が必要。DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer で選択
-./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/ios
+./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v "<library version>" --output-dir dist/"<version>"/ios
 
 # macOS XCFramework（全モジュール）。Xcode 26.4 以降が必要。DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer で選択
-./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
+./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v "<library version>" --output-dir dist/"<version>"/mac
 
-# Windows C ABI（DLL、import ライブラリ、ヘッダ）
-./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0
+# Windows（2 つのライブラリ、ヘッダ、NuGet パッケージ）。Windows で実行
+./scripts/windows/build_windows_library_dll.ps1 -c release -v "<library version>" -r "<version>" -Package
 ```
 
 ## API リファレンス
@@ -178,7 +179,7 @@ Mac で作るには:
 
 ```bash
 # 1 つだけ作り、変更の結果を見る（道は website/api-roots.json にあります）
-python3 -I website/scripts/build_api.py make --version 1.15.0 --only ios/swift --any-tools --out /tmp/api
+python3 -I website/scripts/build_api.py make --version "<version>" --only ios/swift --any-tools --out /tmp/api
 ```
 
 `--only` と `--any-tools` を付けなければ、`website/api-tools.json` に書いた版の Xcode と Doxygen で、すべてを作ります。サイトの道具の一覧は [scripts/README.md](scripts/README.md) にあります。

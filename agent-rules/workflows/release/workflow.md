@@ -52,7 +52,6 @@ squash は使用しない。
 | dist 整合（macOS） | `python3 scripts/mac/check_mac_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/mac/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス `macos-arm64_x86_64`、capi が公開する関数が今のヘッダーと同じか、依存・install name・rpath・版・最小 macOS・bundle id、capi が Swift のモジュールを配らず `MacLibrary.framework` を埋め込まないこと、版付きの framework の symlink と ad-hoc で署名し直せること、署名が無いこと、組んだ Mac のパスがどのファイルにも無いこと。`artifact/topics/macos-c-abi/plans/2026-11-22-macos-c-abi-plan.md` の 7.3） |
 | dist 整合（Windows） | `python3 scripts/windows/check_windows_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/windows/` が今のソースから作られたか、ヘッダー・版番号付きのファイル名・DLL の関数名が合っているかを見る。`source` が ❌ なら `build_windows_library_dll.ps1` の全体ビルドで作り直す） |
 | manual | `website/release.json` の `release` が `<version>` であること（上で進めたもの。マニュアルの原稿 `website/src/content/docs/` は版のフォルダーを持たず、成果物の版はこのファイルが持つ。1.15.0 までのマニュアルは `manual/<version>/` とそのタグにある） |
-| 入口の文書 | `grep -n 'docs/latest\|docs/<version>/manual' README.md README.ja.md README.ko.md` が何も出さないこと（`docs/` は 1.15.0 で凍結した。README がそこを最新として案内したままタグを押すと、その版の README は後から直せない。サイトへ向ける: `artifact/topics/manual-website/README.md` の段階 5） |
 | artifact の README | `find artifact -name README.md -size +20k` が何も出さないこと（README を小さく保つ。`artifact/README.md`「README に書くもの」） |
 | manual 整合 | `./scripts/common/verify_manual.sh` が停止項目 0 件で終了し、C の例の 4 つの照合器（`agent-rules/workflows/verify-manual/workflow.md` のステップ 3）が FAIL 0 件、`website/` の `npm run check` が問題 0 件で終了すること（版の引数は取らない。画像・リンクとアンカー・成果物名・原稿と訳の決まり・組み上がりを検出する。警告項目は ❌ にしない） |
 

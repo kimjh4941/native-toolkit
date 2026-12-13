@@ -51,10 +51,20 @@
 | 6.2 のチェックリスト | ― | README が `docs/latest` を最新として案内していないことを足した | 段階 5 を忘れてタグを押すと、その版の README は直せない（R-5） |
 | 5 章の `on.pull_request.paths` | 見る道を大きい単位で書く | 目録だけの PR を除く形（`paths-ignore`） | GitHub は差分の先頭 3,000 ファイルしか `paths` と照らさない。1.13.0〜1.15.0 のリリースの差分はどれも約 1 万ファイルで、ソースの変更が後ろに来ると仕事が黙って動かない。見る道の一覧を保つ必要も無くなる |
 
+## 3d: 本物の Actions での試し（2026-12-13）
+
+下書きの PR [#36](https://github.com/kimjh4941/native-toolkit/pull/36)（`feature/NTKIT-20` → `develop`、コミット `f4e2efba`）で流し、マージせずに閉じた。直しは要らなかった。
+
+| 対象 | 結果 |
+|---|---|
+| [`site-build`](https://github.com/kimjh4941/native-toolkit/actions/runs/49095275240) | `plan`・`api`・`build` が合格、`release` は動かない（PR なので正しい）。全体で約 7 分（`api` 4 分 52 秒、`build` 2 分） |
+| `site-deploy` | 「目録に版が無いので、出すものは無い」で合格。公開の仕事は動かない |
+| 道具 | Xcode 26.6、Doxygen 1.18.0、Graphviz 16.1.2、JetBrains Runtime 21.0.11。手元との違いは Graphviz（16.1.0）だけ |
+| ランナーが作った API リファレンス | 手元のものと同じ 5,492 ファイル。JSON の並び順を除いて中身も同じ（違うのは DocC の索引の 3 ファイル）。外へのリンクも 3,607 本で同じ |
+| ランナーがまとめた一式 | 手元の `check_site.py --assembled` で問題 0 |
+| iOS・macOS・Windows の C の例のコンパイル | Linux のランナーには SDK が無いので SKIP。iOS と macOS は、リリースのステップ 3 の「manual 整合」を Mac で流して見る |
+
 ## 残ること
 
-- **3d**: 下書きの PR で本物の Actions を試す（PR を作る許可が要る）。見るもの: ワークフローの書式、ランナーの道具（Homebrew の graphviz、Gradle が取る JDK）、時間。Android の NDK（30.0.16248370）がランナーに無く、道具が自動で取る見込み（手元で 2 分 20 秒）。時間が分かったら、release のワークフローの「10 分ほど」を直す
 - 本物で確かめるのはリリースのとき: タグからの公開、2 つの添付、Pages
 - ヘッダーの説明の抜け: [整備の項目](../../sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md) の N13。直すと配布物を作り直すことになるので、E と一緒に行う
-- 段階 5（README をサイトへ向ける）は 1.16.0 のリリースの前
-- `results/stage1-ledger/README.md` が 20 KB を超えていて、リリースのチェックリストの「artifact の README」で止まる。リリースの前に分ける

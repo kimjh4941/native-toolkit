@@ -189,7 +189,7 @@
    - サイドバーは `guide/<os>/` のページから作られるので、設定の変更は要らない
 
 9. `README.md` / `README.ja.md` / `README.ko.md` を確かめる（必須）
-   - 版の番号とマニュアルへのリンクは、この手順では直さない（入口の文書をサイトに向けるのは manual-website の段階 5）
+   - マニュアルと API リファレンスへは、サイト（`/latest/`）へのリンクだけを書く。配布物の名やコマンドに版の数字を書かない（`<version>`、`<library version>` と書く）。検査の entry documents が止める
    - モジュール記載の整合性確認（必須・毎回実行する）
      - 冒頭の概要行（`- Android: ...` など）と「Modules (overview)」セクションの各 OS（Android / iOS / macOS / Windows）の Core・Variants・API 例・ヘッダ参照が、実際のソースコード（Manager / UseCase クラス名、公開ヘッダファイル）と一致しているか確認する
      - 対象機能の OS だけでなく、他 OS の記載も含めて全て確認する（機能追加時に他 OS の記載更新が漏れているケースがあるため）

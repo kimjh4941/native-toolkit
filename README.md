@@ -7,7 +7,7 @@ A cross-platform toolkit that bundles native platform features for native apps.
 - macOS: a Swift API, with a C ABI over it
 - Windows: a C++ API, with a C ABI over it
 
-The features of each OS are listed in the manual (`docs/<version>/manual/index.md`).
+The features of each OS are listed in [the manual](https://kimjh4941.github.io/native-toolkit/latest/).
 
 > Goal: make it easy for native apps to use each OS's standard features with a consistent calling pattern.
 
@@ -18,47 +18,48 @@ Other languages:
 
 ## Quick start
 
-1. If you use prebuilt artifacts, pick files from `dist/<version>/`.
-2. For integration steps, read `docs/<version>/manual/index.md`.
-3. For API references, use `docs/<version>/` (or `docs/latest/`).
+1. Pick the artifacts of your OS from `dist/<version>/` ([Distributables](#distributables)).
+2. For integration steps, read the guide of your OS in [the manual](https://kimjh4941.github.io/native-toolkit/latest/).
+3. For API references, open "API reference" in the sidebar of the manual.
 
-Example (`1.15.0`):
+## Documentation
 
-- Manual: `docs/1.15.0/manual/index.md`
-- Published docs: `docs/1.15.0/manual/`
+- The latest version: [English](https://kimjh4941.github.io/native-toolkit/latest/) / [日本語](https://kimjh4941.github.io/native-toolkit/latest/ja/) / [한국어](https://kimjh4941.github.io/native-toolkit/latest/ko/)
+- [All versions](https://kimjh4941.github.io/native-toolkit/)
+- The manual's source in this repository: [English](website/src/content/docs/index.md) /
+  [日本語](website/src/content/docs/ja/index.md) / [한국어](website/src/content/docs/ko/index.md). The site is the one to
+  read: GitHub does not show the images.
 
-## Detailed Documentation
-
-- Latest (English): [docs/latest/manual/index.md](docs/latest/manual/index.md)
-- Latest (Korean): [docs/latest/manual/index.ko.md](docs/latest/manual/index.ko.md)
-- Latest (Japanese): [docs/latest/manual/index.ja.md](docs/latest/manual/index.ja.md)
+The documentation up to 1.15.0 is in [docs/](docs/README.md).
 
 ## Version
 
-- Current release: 1.15.0
-- Latest published docs version: [docs/latest/VERSION.txt](docs/latest/VERSION.txt)
+- [The latest release](https://github.com/kimjh4941/native-toolkit/releases/latest)
+- The release and the library version of each OS that this source documents: [website/release.json](website/release.json)
 
-## Supported OS (1.15.0)
+## Supported OS
 
 - Android 12+
 - iOS 18+
 - Windows 11+
 - macOS 15+
 
-## Distributables (1.15.0)
+## Distributables
+
+In `dist/<version>/android`, `ios`, `mac` and `windows`. Each OS's library has a version of its own.
 
 - Android:
-  - `dist/1.15.0/android/android-native-toolkit-2.0.0.aar` (Kotlin API)
-  - `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar` (C ABI)
+  - `android-native-toolkit-<library version>.aar` (Kotlin API)
+  - `android-native-toolkit-capi-<library version>.aar` (C ABI), headers in `include/NativeToolkitC/`
 - iOS:
-  - `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework` (Swift API)
-  - `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework` (C ABI), headers in `dist/1.15.0/ios/include/NativeToolkitC/`
+  - `ios-native-toolkit-<library version>.xcframework` (Swift API)
+  - `ios-native-toolkit-capi-<library version>.xcframework` (C ABI), headers in `include/NativeToolkitC/`
 - macOS:
-  - `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework` (Swift API)
-  - `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework` (C ABI), headers in `dist/1.15.0/mac/include/NativeToolkitC/`
+  - `mac-native-toolkit-<library version>.xcframework` (Swift API)
+  - `mac-native-toolkit-capi-<library version>.xcframework` (C ABI), headers in `include/NativeToolkitC/`
 - Windows:
-  - `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg` (C++ API)
-  - `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg` (C ABI)
+  - `windows-native-toolkit-<library version>.nupkg` (C++ API)
+  - `windows-native-toolkit-capi-<library version>.nupkg` (C ABI)
 
 ## Modules (overview)
 
@@ -149,25 +150,27 @@ docs/
 
 ## Requirements
 
-- Android: JDK 11 / Android SDK / Android Studio
-- iOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source (1.14.0 was built with Xcode 26.6). Apps that use the prebuilt frameworks: see the manual (Xcode 26.3 or later; any Xcode 26 when the app uses only the C ABI)
-- macOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source (the macOS 2.0.0 frameworks in `dist/1.15.0/mac` were built with Xcode 26.6)
-- Windows: Visual Studio 2022 (C++), Doxygen when generating docs
+- Android: JDK 17 or later to start Gradle, which gets the JDK of the build itself (JetBrains Runtime 21) / Android SDK / Android Studio
+- iOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source. Apps that use the prebuilt frameworks: see the manual (Xcode 26.3 or later; any Xcode 26 when the app uses only the C ABI)
+- macOS: Xcode 26.4 or later (Swift 6.3) to build the libraries from source
+- Windows: Visual Studio 2022 (C++)
 
 ## Build (distributables)
 
+Put the version of the release and of the library in place of `<version>` and `<library version>`.
+
 ```bash
 # Android AAR (all modules)
-./scripts/android/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.15.0 --m2
+./scripts/android/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v "<library version>" -r "<version>" --m2
 
 # iOS XCFramework (all modules). Needs Xcode 26.4 or later; select it with DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer
-./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/ios
+./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v "<library version>" --output-dir dist/"<version>"/ios
 
 # macOS XCFramework (all modules). Needs Xcode 26.4 or later; select it with DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer
-./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
+./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v "<library version>" --output-dir dist/"<version>"/mac
 
-# Windows C ABI (DLL, import library and headers)
-./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0
+# Windows (both libraries, their headers and NuGet packages), on Windows
+./scripts/windows/build_windows_library_dll.ps1 -c release -v "<library version>" -r "<version>" -Package
 ```
 
 ## API references
@@ -180,7 +183,7 @@ To make them on a Mac:
 
 ```bash
 # One tree, to see what a change did (the paths are in website/api-roots.json)
-python3 -I website/scripts/build_api.py make --version 1.15.0 --only ios/swift --any-tools --out /tmp/api
+python3 -I website/scripts/build_api.py make --version "<version>" --only ios/swift --any-tools --out /tmp/api
 ```
 
 Without `--only` and `--any-tools` it makes all of them, with the versions of Xcode and Doxygen in

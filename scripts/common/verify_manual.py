@@ -25,6 +25,9 @@ Checks (blocking ones decide the exit code):
                                     later version may stand above it while it is being made
  12. frozen versions      BLOCKING  git holds no docs/<version> or manual/<version> but those of before the site
                                     (before_website of website/versions.json)
+ 13. entry documents      BLOCKING  README.md, .ja and .ko do not send a reader to the frozen docs/ or name a version
+                                    of the artifacts (nothing moves them at a release), and their links into the
+                                    repository reach a file
 
 Usage: verify_manual.py [--strict] [--quiet] [--root <repository root>]
 Known-intentional exceptions for check 3: agent-rules/workflows/verify-manual/SAMPLE_CONFORMANCE_IGNORE.txt
@@ -37,7 +40,7 @@ import posixpath
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_source  # noqa: E402
@@ -466,6 +469,42 @@ def check_frozen(src: Source):
             for top, folder in sorted(folders) if folder not in frozen]
 
 
+ENTRY_DOCUMENTS = ("README.md", "README.ja.md", "README.ko.md")
+# what is of one version: the frozen documentation, the folder, name or coordinate of an artifact, a command's argument.
+# The documentation of the past is linked as docs/README.md, which says what it is.
+OF_ONE_VERSION = re.compile(r"""docs/(?:latest|<version>/manual|\d+\.)|\bmanual/\d+\.|\bdist/["']?\d+\.|-\d+\.\d+\.\d+\.[a-z]"""
+                            r"""|[\w-]:\d+\.\d+\.\d+|\s(?:-v|-r|--version)[ =]+["']?\d+\.""")
+
+
+def check_entry_documents(src: Source):
+    listed = subprocess.run(["git", "-C", str(src.root), "ls-files", "-z"], capture_output=True, text=True, encoding="utf-8")
+    if listed.returncode:
+        return [f"cannot ask git what it holds: {listed.stderr.strip()}"]
+    held = set(listed.stdout.split("\0"))
+    held |= {str(folder) for name in held for folder in PurePosixPath(name).parents}
+    findings = []
+    for name in ENTRY_DOCUMENTS:
+        path = src.root / name
+        if not path.is_file():
+            findings.append(f"{name} is not there")
+            continue
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        # as GitHub makes them: lower case, no punctuation, a hyphen for a space
+        headings = {re.sub(r"[^\w\- ]", "", line.lstrip("#").strip().lower()).replace(" ", "-") for line in lines if re.match(r"#+ ", line)}
+        for i, line in enumerate(lines, start=1):
+            for m in OF_ONE_VERSION.finditer(line):
+                findings.append(f"{name}:{i} {m.group(0).strip()!r} is of one version: point to the site, write <version>, or to website/release.json")
+            for target in re.findall(r"\]\(<?([^)>\s]+)", line) + re.findall(r"^\[[^\]]+\]:\s+<?([^>\s]+)", line):
+                if re.match(r"[a-z]+:", target):
+                    continue
+                file, _, anchor = target.partition("#")
+                if file and posixpath.normpath(file) not in held:
+                    findings.append(f"{name}:{i} links to {file}, which git does not hold")
+                elif not file and anchor not in headings:
+                    findings.append(f"{name}:{i} links to #{anchor}, which no heading has")
+    return findings
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Verify website/src/content/docs/.")
     ap.add_argument("--strict", action="store_true", help="treat warnings as blocking too")
@@ -491,6 +530,7 @@ def main() -> int:
         ("spec markers", "BLOCKING", lambda: (check_spec_markers(src), [])),
         ("version notes", "BLOCKING", lambda: (check_version_notes(src), [])),
         ("frozen versions", "BLOCKING", lambda: (check_frozen(src), [])),
+        ("entry documents", "BLOCKING", lambda: (check_entry_documents(src), [])),
     ]
     print(f"Verifying website/src/content/docs (release {src.release['release']})\n")
     blocking, warned = [], []

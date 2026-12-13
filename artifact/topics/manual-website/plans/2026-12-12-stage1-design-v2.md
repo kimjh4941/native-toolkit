@@ -300,7 +300,7 @@ website/release.json            原稿の版の書き込みに入れる値（5.2
 
 ## 11. 1b〜1e で変えたこと（2026-12-12）
 
-作ってみて、この設計のままでは合わなかった所。理由と確かめは [台帳の README](../results/stage1-ledger/README.md)、[1c のレビュー](../reviews/2026-12-12-stage1c-review.md)、[1d の記録](../results/2026-12-12-stage1d-checks.md)、[1d のレビュー](../reviews/2026-12-12-stage1d-review.md)、[1e の記録](../results/2026-12-12-stage1e-switch.md) と [1e のレビュー](../reviews/2026-12-12-stage1e-review.md)。
+作ってみて、この設計のままでは合わなかった所。理由と確かめは [台帳の README](../results/stage1-ledger/ledger-record.md)、[1c のレビュー](../reviews/2026-12-12-stage1c-review.md)、[1d の記録](../results/2026-12-12-stage1d-checks.md)、[1d のレビュー](../reviews/2026-12-12-stage1d-review.md)、[1e の記録](../results/2026-12-12-stage1e-switch.md) と [1e のレビュー](../reviews/2026-12-12-stage1e-review.md)。
 
 | 所 | 設計 v2 | 変えた後 | 理由 |
 |---|---|---|---|

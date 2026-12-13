@@ -7,7 +7,7 @@
 - macOS: Swift API와 그 위의 C ABI
 - Windows: C++ API와 그 위의 C ABI
 
-OS별 기능 목록은 매뉴얼(`docs/<version>/manual/index.ko.md`)을 참고합니다.
+OS별 기능 목록은 [매뉴얼](https://kimjh4941.github.io/native-toolkit/latest/ko/)을 참고합니다.
 
 > 목표: 네이티브 앱에서 각 OS의 표준 기능을 공통된 호출 방식으로 사용할 수 있게 한다.
 
@@ -18,47 +18,46 @@ OS별 기능 목록은 매뉴얼(`docs/<version>/manual/index.ko.md`)을 참고�
 
 ## 빠른 시작
 
-1. 사전 빌드 산출물을 사용할 경우 `dist/<version>/` 에서 OS별 파일을 가져옵니다.
-2. 연동 절차는 `docs/<version>/manual/index.ko.md` 를 확인합니다.
-3. API 참조는 `docs/<version>/` 또는 `docs/latest/` 를 사용합니다.
+1. `dist/<version>/` 에서 OS별 파일을 가져옵니다([배포 산출물](#배포-산출물)).
+2. 연동 절차는 [매뉴얼](https://kimjh4941.github.io/native-toolkit/latest/ko/)에서 해당 OS의 가이드를 확인합니다.
+3. API 참조는 매뉴얼 사이드바의 "API 레퍼런스"에서 엽니다.
 
-예시 (`1.15.0`):
+## 문서
 
-- 매뉴얼: `docs/1.15.0/manual/index.ko.md`
-- 배포 문서: `docs/1.15.0/manual/`
+- 최신: [한국어](https://kimjh4941.github.io/native-toolkit/latest/ko/) / [English](https://kimjh4941.github.io/native-toolkit/latest/) / [日本語](https://kimjh4941.github.io/native-toolkit/latest/ja/)
+- [버전 목록](https://kimjh4941.github.io/native-toolkit/)
+- 이 저장소에 있는 매뉴얼 원고: [한국어](website/src/content/docs/ko/index.md) / [English](website/src/content/docs/index.md) / [日本語](website/src/content/docs/ja/index.md). 읽을 때는 사이트를 사용합니다(GitHub에서는 이미지가 표시되지 않습니다).
 
-## 상세 문서
-
-- 최신(한국어): [docs/latest/manual/index.ko.md](docs/latest/manual/index.ko.md)
-- 최신(English): [docs/latest/manual/index.md](docs/latest/manual/index.md)
-- 최신(日本語): [docs/latest/manual/index.ja.md](docs/latest/manual/index.ja.md)
+1.15.0까지의 문서는 [docs/](docs/README.md)에 있습니다.
 
 ## 버전
 
-- 현재 릴리스: 1.15.0
-- 최신 공개 문서 버전: [docs/latest/VERSION.txt](docs/latest/VERSION.txt)
+- [최신 릴리스](https://github.com/kimjh4941/native-toolkit/releases/latest)
+- 이 소스가 설명하는 릴리스와 OS별 라이브러리 버전: [website/release.json](website/release.json)
 
-## 지원 OS (1.15.0)
+## 지원 OS
 
 - Android 12 이상
 - iOS 18 이상
 - Windows 11 이상
 - macOS 15 이상
 
-## 배포 산출물 (1.15.0)
+## 배포 산출물
+
+`dist/<version>/` 의 `android`, `ios`, `mac`, `windows` 에 있습니다. 라이브러리 버전은 OS마다 따로 있습니다.
 
 - Android:
-  - `dist/1.15.0/android/android-native-toolkit-2.0.0.aar`(Kotlin API)
-  - `dist/1.15.0/android/android-native-toolkit-capi-2.0.0.aar`(C ABI)
+  - `android-native-toolkit-<library version>.aar`(Kotlin API)
+  - `android-native-toolkit-capi-<library version>.aar`(C ABI), 헤더는 `include/NativeToolkitC/`
 - iOS:
-  - `dist/1.15.0/ios/ios-native-toolkit-2.0.0.xcframework`(Swift API)
-  - `dist/1.15.0/ios/ios-native-toolkit-capi-2.0.0.xcframework`(C ABI), 헤더는 `dist/1.15.0/ios/include/NativeToolkitC/`
+  - `ios-native-toolkit-<library version>.xcframework`(Swift API)
+  - `ios-native-toolkit-capi-<library version>.xcframework`(C ABI), 헤더는 `include/NativeToolkitC/`
 - macOS:
-  - `dist/1.15.0/mac/mac-native-toolkit-2.0.0.xcframework`(Swift API)
-  - `dist/1.15.0/mac/mac-native-toolkit-capi-2.0.0.xcframework`(C ABI), 헤더는 `dist/1.15.0/mac/include/NativeToolkitC/`
+  - `mac-native-toolkit-<library version>.xcframework`(Swift API)
+  - `mac-native-toolkit-capi-<library version>.xcframework`(C ABI), 헤더는 `include/NativeToolkitC/`
 - Windows:
-  - `dist/1.15.0/windows/windows-native-toolkit-2.0.0.nupkg`(C++ API)
-  - `dist/1.15.0/windows/windows-native-toolkit-capi-2.0.0.nupkg`(C ABI)
+  - `windows-native-toolkit-<library version>.nupkg`(C++ API)
+  - `windows-native-toolkit-capi-<library version>.nupkg`(C ABI)
 
 ## 포함 모듈(개요)
 
@@ -149,25 +148,27 @@ docs/
 
 ## 필요 환경
 
-- Android: JDK 11 / Android SDK / Android Studio
-- iOS: 소스에서 라이브러리를 빌드하려면 Xcode 26.4 이상(Swift 6.3)이 필요합니다(1.14.0은 Xcode 26.6으로 빌드). 빌드된 framework를 사용하는 앱은 매뉴얼을 참고하세요(Xcode 26.3 이상. C ABI만 사용하는 앱은 Xcode 26이면 모두 가능)
-- macOS: 소스에서 라이브러리를 빌드하려면 Xcode 26.4 이상(Swift 6.3)이 필요합니다(`dist/1.15.0/mac`의 macOS 2.0.0 framework는 Xcode 26.6으로 빌드)
-- Windows: Visual Studio 2022(C++), 문서 생성 시 Doxygen
+- Android: Gradle 실행에 JDK 17 이상(빌드에 쓰는 JetBrains Runtime 21은 Gradle이 준비) / Android SDK / Android Studio
+- iOS: 소스에서 라이브러리를 빌드하려면 Xcode 26.4 이상(Swift 6.3)이 필요합니다. 빌드된 framework를 사용하는 앱은 매뉴얼을 참고하세요(Xcode 26.3 이상. C ABI만 사용하는 앱은 Xcode 26이면 모두 가능)
+- macOS: 소스에서 라이브러리를 빌드하려면 Xcode 26.4 이상(Swift 6.3)이 필요합니다
+- Windows: Visual Studio 2022(C++)
 
 ## 빌드(배포 산출물)
 
+`<version>` 에 릴리스 버전을, `<library version>` 에 라이브러리 버전을 넣습니다.
+
 ```bash
 # Android AAR (전체 모듈)
-./scripts/android/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v 2.0.0 -r 1.15.0 --m2
+./scripts/android/build_android_library_aar.sh -b release -m android_library -m android_library_capi -v "<library version>" -r "<version>" --m2
 
 # iOS XCFramework (전체 모듈). Xcode 26.4 이상이 필요하며 DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer 로 선택
-./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/ios
+./scripts/ios/build_ios_library_xcframework.sh -c release -m IosLibrary -m IosLibraryCApi -v "<library version>" --output-dir dist/"<version>"/ios
 
 # macOS XCFramework (전체 모듈). Xcode 26.4 이상이 필요하며 DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer 로 선택
-./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v 2.0.0 --output-dir dist/1.15.0/mac
+./scripts/mac/build_mac_library_xcframework.sh -c release -m MacLibrary -m MacLibraryCApi -v "<library version>" --output-dir dist/"<version>"/mac
 
-# Windows C ABI (DLL, import 라이브러리, 헤더)
-./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0
+# Windows(두 라이브러리, 헤더, NuGet 패키지). Windows에서 실행
+./scripts/windows/build_windows_library_dll.ps1 -c release -v "<library version>" -r "<version>" -Package
 ```
 
 ## API 레퍼런스
@@ -178,7 +179,7 @@ Mac에서 만들려면:
 
 ```bash
 # 하나만 만들어 변경 결과를 봅니다(경로는 website/api-roots.json에 있습니다)
-python3 -I website/scripts/build_api.py make --version 1.15.0 --only ios/swift --any-tools --out /tmp/api
+python3 -I website/scripts/build_api.py make --version "<version>" --only ios/swift --any-tools --out /tmp/api
 ```
 
 `--only`와 `--any-tools`를 붙이지 않으면 `website/api-tools.json`에 적힌 버전의 Xcode와 Doxygen으로 전부 만듭니다. 사이트 도구 목록은 [scripts/README.md](scripts/README.md)에 있습니다.

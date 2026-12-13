@@ -2,7 +2,7 @@
 
 - 日付: 2026-12-12
 - 対象:
-  - [results/stage1-ledger/](../results/stage1-ledger/README.md) の `tools/move.py`・`check_move.py`・`test_check_move.py`・`convert_images.py`、`ledger/`
+  - [results/stage1-ledger/](../results/stage1-ledger/ledger-record.md) の `tools/move.py`・`check_move.py`・`test_check_move.py`・`convert_images.py`、`ledger/`
   - `scripts/common/docs_source.py`・`translation_status.py`
   - `website/`（設定、プラグイン、`PageTitle.astro`、3 言語の新しい原稿、画像）
 - レビューした者（観点が違うので 2 本にした）:
