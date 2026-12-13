@@ -34,3 +34,10 @@ Generated Files/
 # Python bytecode from scripts/
 __pycache__/
 *.pyc
+
+# API references made by running doxygen by hand next to the sources. The published ones are made by
+# website/scripts/build_api.py, into a folder of its own.
+/android/android_library_capi/docs/
+/ios/IosLibraryCApi/docs/
+/mac/MacLibraryCApi/docs/
+/windows/WindowsLibrary/docs/
