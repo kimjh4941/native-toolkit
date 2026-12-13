@@ -55,8 +55,12 @@ struct NotificationDelegateRouterTableTests {
         let router = NotificationDelegateRouter.forTests(sink)
         let previous = FakePrevious(behavior)
 
-        router.didReceive(kind.response(), previous: previous.didReceive, completion: { system.handler(()) })
-        #expect(system.count == 0 || (!kind.isLibrary && behavior != .none),
+        // Called and counted on the main actor: from another thread the main queue could complete it in between.
+        let atReturn = await MainActor.run {
+            router.didReceive(kind.response(), previous: previous.didReceive, completion: { system.handler(()) })
+            return system.count
+        }
+        #expect(atReturn == 0 || (!kind.isLibrary && behavior != .none),
                 "a response the library handles is completed later, on the main queue")
         await settle()
 

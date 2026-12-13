@@ -183,9 +183,14 @@ class ShareUiTest : ExternalLaunchUiTest() {
 
     @Test
     fun s18_selectionEventReportsTheChosenTargetWithItsToken() {
+        // The status can be read only while no Sharesheet covers it, and how soon it does varies (8 of 12
+        // runs lost that race on 2026-12-14). A first share, dismissed, gives its token; the next one is
+        // the share that is chosen, which takes the place of the first.
         app.click("share.shareForSelection")
+        sharesheet.dismiss()
         app.waitForStatus("share", "waiting for selection...")
-        val token = Regex("token=(\\d+)").find(app.status("share"))!!.groupValues[1]
+        val token = Regex("token=(\\d+)").find(app.status("share"))!!.groupValues[1].toLong() + 1
+        app.click("share.shareForSelection")
         sharesheet.choose(SHARE_TARGET_LABEL)
         shareTarget.waitOpen()
         assertEquals("Hello with a selection event from native-toolkit", shareTarget.value("text"))

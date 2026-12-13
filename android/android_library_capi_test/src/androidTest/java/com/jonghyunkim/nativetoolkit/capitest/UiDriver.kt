@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -24,7 +25,11 @@ import java.util.concurrent.TimeUnit
  */
 object UiDriver {
 
+    private const val TAG = "ntk_test"
     private const val TIMEOUT_MS = 10_000L
+
+    /** The speeds [swipeAway] tries, in steps of 5 ms. */
+    private val SWIPE_STEPS = listOf(5, 15, 40, 10)
 
     /** The Sharesheet's package on API 34 and later. */
     private const val RESOLVER = "com.android.intentresolver"
@@ -135,15 +140,20 @@ object UiDriver {
     /**
      * Swipes the notification showing [text] away and waits until it is gone: a fast fling across
      * the screen at its height (a slow swipe over the text alone is not always taken as a
-     * dismissal), tried twice.
+     * dismissal). The emulator does not take every fling (1 of 3 runs on 2026-12-13, the same
+     * speed twice in a row), so each try has another speed, and the shade settles before its
+     * height is read.
      */
     @JvmStatic
     fun swipeAway(text: String): Boolean {
-        repeat(2) {
+        for (steps in SWIPE_STEPS) {
+            device.waitForIdle()
             val target = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS) ?: return false
             val y = target.visibleCenter.y
-            device.swipe(device.displayWidth / 10, y, device.displayWidth * 9 / 10, y, 5)
-            if (device.wait(Until.gone(By.text(text)), TIMEOUT_MS / 2) == true) return true
+            device.swipe(device.displayWidth / 10, y, device.displayWidth * 9 / 10, y, steps)
+            val gone = device.wait(Until.gone(By.text(text)), TIMEOUT_MS / 2) == true
+            Log.i(TAG, "[swipeAway] steps $steps at y $y: ${if (gone) "gone" else "still there"}")
+            if (gone) return true
         }
         return false
     }
