@@ -1,0 +1,56 @@
+{
+  "comment": "The API reference trees of a version, under /native-toolkit/<version>/api/. This is the only list: the sidebar (astro.config.mjs), scripts/assemble_version.py, scripts/check_site.py and scripts/check_live.py read it. path: the tree's folder. entry: where the sidebar points, inside the tree. deep: a page that must open on its own. data: a file the page's JavaScript loads (DocC).",
+  "roots": [
+    {
+      "path": "android/kotlin",
+      "kind": "dokka",
+      "label": "Android (Kotlin)",
+      "entry": "",
+      "deep": "android_library/com.jonghyunkim.nativetoolkit.clipboard.domain.model/index.html"
+    },
+    {
+      "path": "android/c",
+      "kind": "doxygen",
+      "label": "Android (C)",
+      "entry": "",
+      "deep": "_clipboard_8h.html"
+    },
+    {
+      "path": "ios/swift",
+      "kind": "docc",
+      "label": "iOS (Swift)",
+      "entry": "documentation/ioslibrary/",
+      "deep": "documentation/ioslibrary/iosclipboardmanager/index.html",
+      "data": "data/documentation/ioslibrary/iosclipboardmanager.json"
+    },
+    {
+      "path": "ios/c",
+      "kind": "doxygen",
+      "label": "iOS (C)",
+      "entry": "",
+      "deep": "_clipboard_8h.html"
+    },
+    {
+      "path": "mac/swift",
+      "kind": "docc",
+      "label": "macOS (Swift)",
+      "entry": "documentation/maclibrary/",
+      "deep": "documentation/maclibrary/macclipboardmanager/index.html",
+      "data": "data/documentation/maclibrary/macclipboardmanager.json"
+    },
+    {
+      "path": "mac/c",
+      "kind": "doxygen",
+      "label": "macOS (C)",
+      "entry": "",
+      "deep": "_clipboard_8h.html"
+    },
+    {
+      "path": "windows/cpp",
+      "kind": "doxygen",
+      "label": "Windows (C++)",
+      "entry": "",
+      "deep": "annotated.html"
+    }
+  ]
+}

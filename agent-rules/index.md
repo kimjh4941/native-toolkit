@@ -24,6 +24,7 @@ Agent-specific wrappers reference these files: `.claude/skills/` (Claude), `.cod
 - Implement sample app (サンプルアプリ実装): ./workflows/implement-sample-app/workflow.md
 - Write manual (マニュアル作成): ./workflows/write-manual/workflow.md
 - Verify manual (マニュアル整合検査): ./workflows/verify-manual/workflow.md
+- Publish the documentation site (文書のサイトの公開・改訂・戻し): ./workflows/publish-site/workflow.md
 - Release (リリース): ./workflows/release/workflow.md
 - Review implementation feature (機能実装レビュー): ./workflows/review-implementation-feature/workflow.md
 - Review implementation sample app (サンプルアプリ実装レビュー): ./workflows/review-implementation-sample-app/workflow.md

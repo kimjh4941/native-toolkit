@@ -1,0 +1,25 @@
+---
+// An empty place for the notice "this is not the latest version" (stage 2 design v2, 4.3). A version is built
+// once, before anyone knows which version comes after it, so scripts/deploy_site.py fills this in, only on the
+// copies of older versions. The element, its attributes and its class are part of contract 1 between a built
+// version and deploy_site.py: changing them needs a new contract number. The styles are global because the link
+// that deploy_site.py writes carries none of Astro's scope attributes.
+import Default from '@astrojs/starlight/components/Banner.astro';
+---
+
+<div class="ntk-version-notice" data-ntk-version-notice data-pagefind-ignore hidden></div>
+<Default />
+
+<style is:global>
+	.ntk-version-notice:not([hidden]) {
+		padding: var(--sl-nav-pad-y) var(--sl-nav-pad-x);
+		background-color: var(--sl-color-orange-low);
+		color: var(--sl-color-orange-high);
+		line-height: var(--sl-line-height-headings);
+		text-align: center;
+		text-wrap: balance;
+	}
+	.ntk-version-notice a {
+		color: inherit;
+	}
+</style>

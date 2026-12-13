@@ -3,6 +3,7 @@
 import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import headingIds from './src/plugins/heading-ids.mjs';
 import releaseMarks, { releaseValues } from './src/plugins/release-marks.mjs';
@@ -14,9 +15,11 @@ const values = releaseValues(here('./release.json'));
 const version = process.env.SITE_VERSION ?? values.release;
 const site = 'https://kimjh4941.github.io';
 const base = `/native-toolkit/${version}`;
-// The API reference is English only and not copied per language, so its links are absolute
-// (Starlight would put /ja/ in front of a root-relative link).
+// The API reference is English only and not copied per language, and the list of versions is outside every
+// version. Their links are written with the origin, or Starlight would put /ja/ in front of them;
+// src/routeData.ts takes the origin off again in the built pages.
 const api = `${site}${base}/api`;
+const apiRoots = JSON.parse(readFileSync(here('./api-roots.json'), 'utf8')).roots;
 
 const osGroup = (label, dir) => ({
 	label,
@@ -39,7 +42,7 @@ export default defineConfig({
 	},
 	integrations: [
 		starlight({
-			title: 'native-toolkit',
+			title: `native-toolkit ${version}`,
 			defaultLocale: 'root',
 			locales: {
 				root: { label: 'English', lang: 'en' },
@@ -55,18 +58,17 @@ export default defineConfig({
 				{
 					label: 'API reference',
 					translations: { ja: 'API リファレンス', ko: 'API 레퍼런스' },
-					items: [
-						{ label: 'Android (Kotlin)', link: `${api}/android/kotlin/` },
-						{ label: 'Android (C)', link: `${api}/android/c/` },
-						{ label: 'iOS (Swift)', link: `${api}/ios/swift/documentation/ioslibrary/` },
-						{ label: 'iOS (C)', link: `${api}/ios/c/` },
-						{ label: 'macOS (Swift)', link: `${api}/mac/swift/documentation/maclibrary/` },
-						{ label: 'macOS (C)', link: `${api}/mac/c/` },
-						{ label: 'Windows (C++)', link: `${api}/windows/cpp/` },
-					],
+					items: apiRoots.map((r) => ({ label: r.label, link: `${api}/${r.path}/${r.entry}` })),
+				},
+				{
+					label: 'All versions',
+					translations: { ja: '版の一覧', ko: '버전 목록' },
+					link: `${site}/native-toolkit/`,
 				},
 			],
+			routeMiddleware: './src/routeData.ts',
 			components: {
+				Banner: './src/components/Banner.astro',
 				PageTitle: './src/components/PageTitle.astro',
 			},
 		}),

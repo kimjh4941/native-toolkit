@@ -338,8 +338,9 @@ breaks exactly one of them there, and asserts that the matching check fails - so
 a checker cannot quietly stop checking. The real tree is never touched.
 
 ```bash
-./scripts/common/test_scripts.sh                # every OS: 23 files, 1477 cases (2026-12-12)
+./scripts/common/test_scripts.sh                # every OS and the site's tools
 ./scripts/common/test_scripts.sh ios mac        # some OSes
+./scripts/common/test_scripts.sh website        # the tools that publish the site
 python3 -m unittest discover -s scripts/mac/tests -p test_ntk_vm_lock.py    # one file
 ```
 
@@ -371,6 +372,21 @@ unrelated despite the similar names.
 
 The built site is checked in `website/` with `npm run check` (Node; `scripts/check_site.py` there): the
 expected pages, links, anchors, ids, the heading ids against the source, and no version mark left.
+
+The site is published by GitHub Actions, following `agent-rules/workflows/publish-site/workflow.md`. The tools live
+with the site, in `website/scripts/`, and each begins with what it does and stops on:
+
+| Script in `website/scripts/` | Does |
+|---|---|
+| `site_release.py plan \| publish \| rehearse` | Says whether a docs tag may be built; attaches what was built to the tag's release (`.github/workflows/site-build.yml`) |
+| `assemble_version.py` | Puts the built pages, the API reference trees of `api-roots.json` and the records together into one archive |
+| `site_manifest.py check \| add <docs tag>` | Checks `website/versions.json`, the list of published versions; adds or replaces a row from the release itself |
+| `deploy_site.py gather \| confirm` | Gathers the listed versions into one site and says what changes (`.github/workflows/site-deploy.yml`) |
+| `check_live.py [--base <address>]` | Reads the published site and checks that it opens |
+| `check_site.py [--assembled]`, `test_check_site.py` | The check of the built pages, and its self-test on copies of a real build |
+
+Their self-tests are `./scripts/common/test_scripts.sh website`. They use a fake `gh` (`tests/fake_gh.py`) and never
+reach GitHub.
 
 The sample conformance check of `verify_manual.sh` compares code examples against the sample app,
 which is Swift (iOS, macOS), Kotlin (Android) or C++ (Windows), so the C examples

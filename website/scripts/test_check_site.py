@@ -45,6 +45,11 @@ def outside(href_pattern: str, link: str):
     return apply
 
 
+def no_notice_style(dist: Path) -> None:
+    for style in (dist / "_astro").glob("*.css"):
+        style.write_text(style.read_text(encoding="utf-8").replace("ntk-version-notice", "ntk-x"), encoding="utf-8")
+
+
 # name -> (the fault, what check_site.py must say about it)
 FAULTS = {
     "a page missing": (lambda d: (d / "ko/guide/ios/dialog/index.html").unlink(), "expected, not built"),
@@ -64,7 +69,14 @@ FAULTS = {
     "a mark with a brace missing": (sub(r"(<div class=\"sl-markdown-content\">)", r"\1<p>{{lib.ios}</p>"), "version marks left"),
     "an anchor to the theme, not the content": (sub(r'href="#([a-z0-9-]+)"', 'href="#starlight__sidebar"'), "no id starlight__sidebar"),
     "the favicon missing": (lambda d: (d / "favicon.svg").unlink(), "favicon.svg reaches no file"),
-    "an API root not in the list": (sub(r'href="https://kimjh4941.github.io/native-toolkit/([0-9.]+)/api/ios/c/"', r'href="https://kimjh4941.github.io/native-toolkit/\1/api/ios/objc/"'), "reaches no file"),
+    "an API root not in the list": (sub(r'href="/native-toolkit/([0-9.]+)/api/ios/c/"', r'href="/native-toolkit/\1/api/ios/objc/"'), "reaches no file"),
+    "a link with the site's origin": (sub(r'href="/native-toolkit/([0-9.]+)/api/ios/c/"', r'href="https://kimjh4941.github.io/native-toolkit/\1/api/ios/c/"'), "carries the site's origin"),
+    "a root address that is not the list of versions": (sub(r'href="/native-toolkit/"', 'href="/native-toolkit/versions/"'), "leaves /native-toolkit/"),
+    "no place for the version notice": (sub(r' data-ntk-version-notice', ''), "0 empty version notices"),
+    "a canonical link to another page": (sub(r'(<link rel="canonical" href=")[^"]*', r'\1https://example.com/x'), "not its own address"),
+    "no search": (lambda d: (d / "pagefind/pagefind.js").unlink(), "there is no search"),
+    "no style for the version notice": (no_notice_style, "ntk-version-notice"),
+    "a second canonical link": (sub(r'<title>', '<link rel="canonical" href="https://example.com/"/><title>'), "2 canonical links"),
 }
 
 

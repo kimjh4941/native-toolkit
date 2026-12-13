@@ -7,13 +7,21 @@ Fails (exit 1) when:
   for each language (a language without the page gets Starlight's fallback copy), and 404.html
 - a link, an image, a script or a style sheet of a page does not reach a built file, or its #fragment is not an
   id of the target page
-- a link leaves the version's prefix (/native-toolkit/<version>/), except the API reference roots of
-  UNPLACED_API, which are not placed in stage 1 (stage 2 places them and drops this exception)
+- a link leaves the version's prefix (/native-toolkit/<version>/), except to the list of versions at
+  /native-toolkit/ itself
+- a link to the API reference is not one of the entries of api-roots.json. Their trees are not in dist/, so only
+  --assembled can follow these links
 - a page has an id twice or more than one h1
 - the headings of a page's content do not carry exactly the ids of its source's id comments, in order
 - a version mark ({{...}}) is left in a page
+- what publishing relies on later is missing: the places of contract 1 (scripts/site_common.py), each page's own
+  address in them, the notice's style, the search index
 
-Usage: python3 -I scripts/check_site.py [--dist dist]   (from website/)
+--assembled checks a whole version, the API reference included, as scripts/assemble_version.py puts it together:
+the entries are followed like any link, each tree's deep page and data file are there, and no page of a tree
+names a root address outside the version (DocC and Dokka pages are made for one base path).
+
+Usage: python3 -I scripts/check_site.py [--dist dist] [--assembled]   (from website/)
 """
 from __future__ import annotations
 
@@ -30,23 +38,14 @@ from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 WEBSITE = HERE.parent
-sys.path.insert(0, str(WEBSITE.parent / "scripts/common"))
+sys.path[:0] = [str(HERE), str(WEBSITE.parent / "scripts/common")]
 import docs_source  # noqa: E402
+from site_common import ORIGIN, PREFIX, api_roots, check_contract_page, Stop  # noqa: E402
 
-ORIGIN = "https://kimjh4941.github.io"
 DOCS = WEBSITE / "src/content/docs"
 LANGS = ("",) + tuple(f"{lang}/" for lang in docs_source.LANGS)
 SKIP_SOURCES = ("_astro/", "pagefind/")
-# The sidebar's API reference links (astro.config.mjs). Stage 2 places the reference and removes this list.
-UNPLACED_API = {
-    "api/android/kotlin/",
-    "api/android/c/",
-    "api/ios/swift/documentation/ioslibrary/",
-    "api/ios/c/",
-    "api/mac/swift/documentation/maclibrary/",
-    "api/mac/c/",
-    "api/windows/cpp/",
-}
+ROOT_ADDRESS = re.compile(r'(?:href|src)="(/(?!/)[^"]*)"')
 
 
 class Page(HTMLParser):
@@ -111,14 +110,18 @@ def expected_pages() -> dict[str, Path]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dist", type=Path, default=WEBSITE / "dist")
+    ap.add_argument("--assembled", action="store_true", help="the folder holds the API reference too")
     args = ap.parse_args()
     root = args.dist.resolve()
     version = os.environ.get("SITE_VERSION") or json.loads((WEBSITE / "release.json").read_text(encoding="utf-8"))["release"]
-    prefix = f"/native-toolkit/{version}/"
+    prefix = f"{PREFIX}/{version}/"
+    roots = api_roots()
+    unplaced = set() if args.assembled else {f"api/{r['path']}/{r['entry']}" for r in roots}
+    skip = SKIP_SOURCES + (("api/",) if args.assembled else ())
     problems: list[str] = []
 
     built = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.html")
-                   if not p.relative_to(root).as_posix().startswith(SKIP_SOURCES))
+                   if not p.relative_to(root).as_posix().startswith(skip))
     if not built:
         print(f"no page built under {root}")
         return 1
@@ -140,6 +143,13 @@ def main() -> int:
             cache[p] = pg
         return cache[p]
 
+    # What deploy_site.py and check_live.py rely on later, when this version cannot be built again.
+    if "pagefind/pagefind.js" not in files:
+        problems.append("pagefind/pagefind.js: there is no search")
+    styles = {url[len(prefix):] for rel in built for url in parse(root / rel).refs if url.startswith(prefix) and url.endswith(".css")}
+    if not any("ntk-version-notice" in (root / s).read_text(encoding="utf-8") for s in styles & files):
+        problems.append("no style sheet of the pages has the class ntk-version-notice (contract 1, scripts/site_common.py)")
+
     refs = 0
     for rel in built:
         page_path = root / rel
@@ -149,6 +159,11 @@ def main() -> int:
             problems.append(f"{rel}: ids more than once: {dup}")
         if pg.h1 > 1:
             problems.append(f"{rel}: {pg.h1} h1")
+        if rel != "404.html":
+            try:
+                check_contract_page(page_path.read_text(encoding="utf-8"), rel, version)
+            except Stop as stop:
+                problems.append(str(stop))
         text = "".join(pg.text)
         left = docs_source.MARK_LIKE.findall(text) + docs_source.BROKEN_MARK.findall(text)
         if left:
@@ -160,6 +175,7 @@ def main() -> int:
                 problems.append(f"{rel}: heading ids {pg.content_headings[:6]}... are not the source's {want[:6]}... ({src.relative_to(DOCS)})")
         for url in pg.refs:
             if url.startswith(ORIGIN + "/"):
+                problems.append(f"{rel}: {url} carries the site's origin, so the version cannot be read offline")
                 url = url[len(ORIGIN):]
             parts = urlsplit(url)
             if parts.scheme or parts.netloc:
@@ -169,11 +185,13 @@ def main() -> int:
             # Resolve the path as the browser does, in the site's own terms: `..` cannot climb out of the
             # version's prefix, and a file of the build folder outside it is not a page of the site.
             if path.startswith("/"):
+                if path == f"{PREFIX}/":  # the list of versions, outside every version
+                    continue
                 if not path.startswith(prefix):
                     problems.append(f"{rel}: {url} leaves {prefix}")
                     continue
                 inside = path[len(prefix):]
-                if inside in UNPLACED_API:
+                if inside in unplaced:
                     continue
                 joined = posixpath.normpath(inside) if inside else ""
             elif path == "":
@@ -192,6 +210,17 @@ def main() -> int:
                 continue
             if parts.fragment and target.suffix == ".html" and unquote(parts.fragment) not in parse(target).content_ids:
                 problems.append(f"{rel}: {url}: no id {parts.fragment} there")
+
+    if args.assembled:
+        for r in roots:
+            for name in (r["deep"], r.get("data")):
+                if name and f"api/{r['path']}/{name}" not in files:
+                    problems.append(f"api/{r['path']}: no {name}")
+        for name in sorted(f for f in files if f.startswith("api/") and f.endswith(".html")):
+            html = (root / name).read_text(encoding="utf-8", errors="replace")
+            out = sorted({a for a in ROOT_ADDRESS.findall(html) if not a.startswith(prefix)})
+            if out:
+                problems.append(f"{name}: root addresses outside {prefix}: {out[:3]}")
 
     print(f"pages {len(built)} (expected {len(expected)}), references checked {refs}, problems {len(problems)}")
     for p in problems:

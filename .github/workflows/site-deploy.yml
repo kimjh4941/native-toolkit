@@ -1,0 +1,122 @@
+# Publish the documentation site: gather the versions of website/versions.json and put them on GitHub Pages (stage
+# 2 design v2 of artifact/topics/manual-website, 5.2). Nothing is built here.
+#
+# - main: gather, wait for the approval of the github-pages environment, look once more that main still says the
+#   same, publish, and read the live site.
+# - A pull request: gather only, which shows what the change would do.
+# - Started by hand: the same as main, also to publish again. Prefer it to running an old run again. A trial makes
+#   `gather` fail on purpose, to show that the live site stays.
+#
+# `paths` is the list INPUTS of website/scripts/deploy_site.py (a self-test compares the two).
+# How to publish, revise and go back: agent-rules/workflows/publish-site/workflow.md.
+name: site-deploy
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - .github/workflows/site-deploy.yml
+      - website/versions.json
+      - website/scripts/deploy_site.py
+      - website/scripts/site_archive.py
+      - website/scripts/site_common.py
+      - website/scripts/site_gh.py
+      - website/scripts/site_manifest.py
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+    inputs:
+      trial:
+        description: Make the gathering fail on purpose, to show that the live site stays
+        type: choice
+        options: [none, missing-asset, size-limit]
+        default: none
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # with pipefail, which the default shell does not set
+
+# One at a time for each branch. A run that waits for approval keeps the next one waiting, so approve or reject it.
+concurrency:
+  group: site-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gather:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
+      attempt: ${{ github.run_attempt }}
+      inputs: ${{ steps.gather.outputs.inputs }}
+      publish: ${{ steps.gather.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            website
+      - name: Gather the versions
+        id: gather
+        working-directory: website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIAL: ${{ inputs.trial }}
+        run: |
+          if [ "${TRIAL:-none}" = none ]; then TRIAL=; fi
+          python3 -I scripts/deploy_site.py gather --out "$RUNNER_TEMP/site" --trial "$TRIAL"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.gather.outputs.publish == 'true' && github.event_name != 'pull_request'
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site
+          retention-days: 30 # as long as an approval may take
+
+  deploy:
+    needs: gather
+    if: needs.gather.outputs.publish == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # the newest one now, after the approval, not the commit of this run
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            website
+      - name: Check that main still says the same
+        working-directory: website
+        env:
+          INPUTS: ${{ needs.gather.outputs.inputs }}
+        run: python3 -I scripts/deploy_site.py confirm --inputs "$INPUTS"
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.gather.outputs.artifact }}
+
+  live:
+    needs: [gather, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: website
+      - name: Read the live site
+        working-directory: website
+        env:
+          ATTEMPT: ${{ needs.gather.outputs.attempt }}
+        run: python3 -I scripts/check_live.py --run "$GITHUB_RUN_ID" --attempt "$ATTEMPT" --wait 600 | tee -a "$GITHUB_STEP_SUMMARY"

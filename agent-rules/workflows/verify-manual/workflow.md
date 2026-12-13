@@ -42,7 +42,8 @@
    - `website/node_modules` が無い木（`git worktree` で取り出した木など）では、先に `npm ci` を流す
    - `website/` で `npm run check` を実行する（訳の状態の JSON を作り、`astro build` で組み、`scripts/check_site.py` で組み上がりを照らす）
    - 止めるもの: あるはずのページの集まりと違う、リンク・画像・スクリプト・スタイルシートの行き先が無い、`#` の行き先が本文の id に無い、版の外への道、id の重なり、h1 が 2 つ以上、本文の見出しの id が原稿の id のコメントと違う、版の印の残り
-   - Windows の手元では流さない（Mac で流す。段階 2 からは Actions でも流す）
+   - 版の外への道は、版の一覧 `/native-toolkit/` だけを許す。API リファレンスは手元の組みには入らないので、入口の道が `website/api-roots.json` と同じことだけを見る（中身は、1 版にまとめるときに `--assembled` で見る）
+   - Windows の手元では流さない（Mac で流す。`website/` を変えた PR では、Actions の `site-build` も、ステップ 2・4 と、ステップ 3 の C の例の照合器（compile を除く）を流す）
 
 5. 結果を解釈してユーザーに提示する
    - スクリプトの出力をそのまま貼るのではなく、次の観点で整理する:
@@ -66,7 +67,7 @@
 
 - `git worktree add <一時フォルダー> <版のタグ>` で取り出し、その木の中で、**その版のときのスクリプトと使い方**で流す。使い方はその木の `agent-rules/workflows/verify-manual/workflow.md` に従う（1.15.0 のタグでは `./scripts/verify_manual.sh 1.15.0`。スクリプトの置き場所も版で違う）
 - 終わったら `git worktree remove <一時フォルダー>` で消す
-- 凍結した版は直さない。誤りが見つかったら `artifact/` に記録し、今の原稿で直す
+- 公開したもの（タグ、Release、`manual/<版>/`）は変えない。誤りが見つかったら、今の原稿で直し、`artifact/` に記録する。サイトに載せている版の誤りで、すぐ直すものは、新しい改訂として出す（`agent-rules/workflows/publish-site/workflow.md` の「出した版の文書を直す」）
 
 ## 検査の限界（提示時に必ず添えること）
 
