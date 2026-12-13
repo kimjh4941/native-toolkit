@@ -4,19 +4,18 @@ translation:
   intro: "13e606ce"
 ---
 
-<!-- id: purpose-of-this-manual src: 279d8676 -->
+<!-- id: purpose-of-this-manual src: 68657c7a -->
 ## このマニュアルの目的
 
 - 自動生成ドキュメント（Dokka / DocC / Doxygen）だけでは補いにくい、導入手順や実運用のポイントをまとめる
-- 手書きドキュメントを生成物（`docs/`）と分離し、publish 時に上書きされないようにする
 
-<!-- id: generated-documentation-api-references src: 03608322 -->
+<!-- id: generated-documentation-api-references src: 944787f1 -->
 ## 自動生成ドキュメント（API リファレンス）
 
-- Android: `docs/<version>/android/`
-- iOS: `docs/<version>/ios/`
-- Windows: `docs/<version>/windows/`
-- macOS: `docs/<version>/mac/`
+- このサイトでは、サイドバーの「API リファレンス」から開きます。読んでいるマニュアルと同じ版のものです
+- Android: Kotlin API は Dokka、C ABI は Doxygen
+- iOS と macOS: Swift API は DocC、C ABI は Doxygen
+- Windows: C++ API と C ABI をまとめて Doxygen
 
 <!-- id: artifact-locations-distversion src: b13a29ff -->
 ## 配布物の場所（`dist/<version>/`）

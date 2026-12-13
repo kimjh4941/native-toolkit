@@ -21,12 +21,12 @@ def root_of(version: str) -> str:
     return f"{PREFIX.strip('/')}/{version}"
 
 
-def pack(tree: Path, version: str, out: Path) -> None:
-    """tree becomes native-toolkit/<version>/ in out. The same tree gives the same bytes."""
+def pack(tree: Path, folder: str, out: Path) -> None:
+    """tree becomes the one folder in out: root_of(version) for a version. The same tree gives the same bytes."""
     with out.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as zipped, \
             tarfile.open(fileobj=zipped, mode="w") as tar:
         for path in sorted(p for p in tree.rglob("*") if p.is_file()):
-            entry = tarfile.TarInfo(f"{root_of(version)}/{path.relative_to(tree).as_posix()}")
+            entry = tarfile.TarInfo(f"{folder}/{path.relative_to(tree).as_posix()}")
             entry.size, entry.mode = path.stat().st_size, 0o644
             with path.open("rb") as content:
                 tar.addfile(entry, content)

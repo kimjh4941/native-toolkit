@@ -33,7 +33,7 @@ Agent-specific wrappers reference these files: `.claude/skills/` (Claude), `.cod
 
 ## Searching the repository
 
-- `.ignore` keeps `docs/` (generated API references) and `dist/` (built binaries) out of ripgrep-based searches; they are about 93% of the tracked files. Name the path explicitly, or use `rg --no-ignore`, to look inside them.
+- `.ignore` keeps `docs/` (the published documentation up to 1.15.0, generated API references included; later versions are on the site) and `dist/` (built binaries) out of ripgrep-based searches; they are about 93% of the tracked files. Name the path explicitly, or use `rg --no-ignore`, to look inside them.
 
 ## Design documents
 

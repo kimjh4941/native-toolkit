@@ -11,7 +11,7 @@
    - `./scripts/common/verify_manual.sh` を実行する（`--strict` 指定時は `./scripts/common/verify_manual.sh --strict`）
      - 版の引数は渡さない。渡すと使い方の誤り（終了コード 2）で止まる
      - Python 3.10 以上が要る。.sh は bash で動く。bash の無い Windows では `py -3 scripts/common/verify_manual.py` を流す（中身は同じ）
-   - スクリプトが次の 10 項目を検査し、終了コードで停止項目の有無を返す。正は `scripts/common/verify_manual.py` の頭の一覧で、下の表の項目の名と区分がそれと同じことは `scripts/common/tests/test_verify_manual.py` が確かめる（項目を足したら両方を直す）
+   - スクリプトが次の 12 項目を検査し、終了コードで停止項目の有無を返す。正は `scripts/common/verify_manual.py` の頭の一覧で、下の表の項目の名と区分がそれと同じことは `scripts/common/tests/test_verify_manual.py` が確かめる（項目を足したら両方を直す）
 
    | # | 検査 | 区分 | 内容 |
    |---|---|---|---|
@@ -25,6 +25,8 @@
    | 8 | translations behind | 警告 | 英語が変わって古くなった訳の節と intro、訳の無い節、訳の無いページ、節の順の違い |
    | 9 | overview features | 停止 | 概要（`index.md`）の機能の一覧で、OS ごとの最上段の項目のリンク先が、`guide/<os>/` の機能のページの集まりとちょうど同じか。訳は合う節なら止め、古い節なら注記（8 が警告する） |
    | 10 | spec markers | 停止 | 仕様のページの `spec-todo` の印が、ガイドのページの節に届く |
+   | 11 | version notes | 停止 | 概要（`index.md`）の「Version」に、`release.json` の版の見出しがある。作っている途中の先の版を、その上に書いてもよい |
+   | 12 | frozen versions | 停止 | git に、`docs/<版>/` と `manual/<版>/` が新しく足されていない（サイトより前の 1.15.0 まで。`website/versions.json` の `before_website`） |
 
 3. C の例と配布物を照らす
    - 次の 4 つを実行する。どれも版の引数は取らない（`website/release.json` を読む）。`python3` は Python 3.10 以上（Windows では `py -3`。`python` が Python 2 の機械がある）

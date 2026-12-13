@@ -125,25 +125,25 @@ ios/
   IosLibrary/
   IosLibraryCApi/
   IosLibraryExample/
-  generate_docc.sh
 
 mac/
   MacWorkspace.xcworkspace  # opens the three projects below
   MacLibrary/
   MacLibraryCApi/
   MacLibraryExample/
-  generate_docc.sh
 
 windows/
   WindowsLibrary/           # C++ API (static library)
   WindowsLibraryCApi/       # C ABI (DLL)
   WindowsLibraryExample/
 
+website/                    # the documentation site (the manual, and the tools that publish it)
+
 manual/
-  <version>/
+  <version>/                # up to 1.15.0
 
 docs/
-  <version>/
+  <version>/                # up to 1.15.0
   latest/
 ```
 
@@ -170,65 +170,21 @@ docs/
 ./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0
 ```
 
-## API docs generation
+## API references
 
-### Android
+The API references are part of the documentation site, one set per release. GitHub Actions makes them from the sources
+(Dokka, DocC and Doxygen) and publishes them with the manual; they are not kept in the repository. `docs/<version>/` and
+`manual/<version>/` hold the documentation up to 1.15.0, as it was published then.
 
-```bash
-cd android
-./gradlew :android_library:dokkaGeneratePublicationHtml
-```
-
-### iOS (DocC)
+To make them on a Mac:
 
 ```bash
-cd ios
-./generate_docc.sh
+# One tree, to see what a change did (the paths are in website/api-roots.json)
+python3 -I website/scripts/build_api.py make --version 1.15.0 --only ios/swift --any-tools --out /tmp/api
 ```
 
-### iOS C ABI (Doxygen)
-
-```bash
-cd ios/IosLibraryCApi
-doxygen Doxyfile
-```
-
-### macOS (DocC)
-
-```bash
-cd mac
-./generate_docc.sh
-```
-
-### macOS C ABI (Doxygen)
-
-```bash
-cd mac/MacLibraryCApi
-doxygen Doxyfile
-```
-
-### Windows (Doxygen)
-
-```bash
-cd windows/WindowsLibrary
-doxygen Doxyfile
-```
-
-## Docs publish (version / latest)
-
-Publishes to `docs/<version>/`, and refreshes `docs/latest/` from the highest version under `docs/`.
-
-```bash
-./scripts/common/publish_docs.sh 1.15.0
-```
-
-Copy only (skip generation):
-
-```bash
-./scripts/common/publish_docs.sh 1.15.0 --skip-build
-```
-
-Manual source path is `manual/<version>/`.
+Without `--only` and `--any-tools` it makes all of them, with the versions of Xcode and Doxygen in
+`website/api-tools.json`. [scripts/README.md](scripts/README.md) lists the tools of the site.
 
 ## Native integration references
 

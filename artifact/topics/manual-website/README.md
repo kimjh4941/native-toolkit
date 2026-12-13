@@ -1,6 +1,6 @@
 # マニュアルの Web 化と仕様のページ
 
-- 状態: 段階 0 が済んだ（2026-12-12。道具は Astro Starlight で確定）。段階 1 の設計は v2 で、S-1〜S-9 を利用者が決めた（推奨のとおり）。1b（台帳の道具と行き先の表）が済んだ。仕様には段階 1 で何も移さない（`todo`、利用者が決めた）。1c（3 言語の新しい原稿 76 ページ、照合の問題 0、`website/` の土台、画像の WebP）が済んだ。1d（検査と訳の道具を新しい源に向けた。レビューの A 7 件はすべて直した）が済んだ。1e（手順と skills を切り替えた）が済み、段階 1 が終わった。段階 2 の設計 v2 ができた（2026-12-13。P-1〜P-8 は利用者が決めた）。2b（組む・集める・出す道具とワークフロー、公開の手順）が済み、**公開待ち**。公開は次のリリース 1.16.0 のときに行い、サイトも 1.16.0 から始める（利用者）。それまでこのブランチは `develop`・`main` に入れない。段階 3（API リファレンスとリリースの手順）の設計 v2 が決まった（2026-12-13。R-1〜R-6 は利用者が推奨のとおりに決めた。段階 5 は 1.16.0 のリリースの前に行う）
+- 状態: 段階 0 が済んだ（2026-12-12。道具は Astro Starlight で確定）。段階 1 の設計は v2 で、S-1〜S-9 を利用者が決めた（推奨のとおり）。1b（台帳の道具と行き先の表）が済んだ。仕様には段階 1 で何も移さない（`todo`、利用者が決めた）。1c（3 言語の新しい原稿 76 ページ、照合の問題 0、`website/` の土台、画像の WebP）が済んだ。1d（検査と訳の道具を新しい源に向けた。レビューの A 7 件はすべて直した）が済んだ。1e（手順と skills を切り替えた）が済み、段階 1 が終わった。段階 2 の設計 v2 ができた（2026-12-13。P-1〜P-8 は利用者が決めた）。2b（組む・集める・出す道具とワークフロー、公開の手順）が済み、**公開待ち**。公開は次のリリース 1.16.0 のときに行い、サイトも 1.16.0 から始める（利用者）。それまでこのブランチは `develop`・`main` に入れない。段階 3（API リファレンスとリリースの手順）の設計 v2 が決まった（2026-12-13。R-1〜R-6 は利用者が推奨のとおりに決めた。段階 5 は 1.16.0 のリリースの前に行う）。3b・3c（API リファレンスを作る道具、`site-build`、リリースの手順）が済み、残りは 3d（本物の Actions での試し）
 - 記録日: 2026-12-12
 - 分類: ドキュメント（横断課題。機能追加ではない）
 - 出所: [sdk-maintenance](../sdk-maintenance/README.md) の段階 5（項目 K）
@@ -13,7 +13,7 @@
 
 ## 次にすること
 
-1. 段階 3（API リファレンスを Actions で組む。release のワークフロー。リリースの前に要る）。次は 3b（道具とテスト）、3c（ワークフローと手順）、3d（下書きの PR で本物の Actions を試す。許可が要る）
+1. 段階 3 の 3d: 下書きの PR（`feature/NTKIT-20` → `develop`、マージしない）で本物の `site-build` を試す。許可が要る（[3b・3c の記録](results/2026-12-13-stage3-api-and-release.md) の「残ること」）
 2. 段階 5（README などの入口をサイトへ向ける。1.16.0 のリリースの前）
 3. 1.16.0 のリリースで、段階 2 の公開（設計 v2 の 7 章の操作）。サイトを GitHub Actions で組んで出す（[企画 v3](plans/2026-12-12-manual-website-plan-v3.md) の段階の表と、[1e の記録](results/2026-12-12-stage1e-switch.md) の「段階 1 の後に残るもの」）
 
@@ -27,6 +27,8 @@
 | [plans/2026-12-13-stage3-design-v2.md](plans/2026-12-13-stage3-design-v2.md) | 段階 3 の設計（最新）: API を作る道具と中身の検査、`site-build` の作り替え、`release.json` を進める手順、release のワークフロー、決まったこと R-1〜R-6 |
 | [plans/2026-12-13-stage3-design.md](plans/2026-12-13-stage3-design.md) | 段階 3 の設計の v1（Windows の図の事実に誤りがある。v2 の 11 章） |
 | [reviews/2026-12-13-stage3-design-review-v1.md](reviews/2026-12-13-stage3-design-review-v1.md) | 段階 3 の設計のレビュー 1 回目（サブエージェントが故障を入れて試した。Codex。指摘はすべて v2 に入れた） |
+| [results/2026-12-13-stage3-api-and-release.md](results/2026-12-13-stage3-api-and-release.md) | 段階 3 の 3b・3c: 作った道具、消したもの、確かめたこと、設計から変えたこと、残ること |
+| [reviews/2026-12-13-stage3-implementation-review.md](reviews/2026-12-13-stage3-implementation-review.md) | 3b・3c のレビュー（サブエージェントが故障を入れ、1.16.0 のリリースを通して試した。Codex。A はすべて直した） |
 | [plans/2026-12-13-stage2-design-v2.md](plans/2026-12-13-stage2-design-v2.md) | 段階 2 の設計（最新）: 組んで添付する仕事、目録、集めて出す仕事、古い版の帯、手順と戻し方、外への操作、決まったこと P-1〜P-8 |
 | [plans/2026-12-13-stage2-design.md](plans/2026-12-13-stage2-design.md) | 段階 2 の設計の v1 |
 | [results/2026-12-13-stage2b-tools.md](results/2026-12-13-stage2b-tools.md) | 段階 2 の 2b: 作った道具とワークフロー、手元の通し、設計から変えたこと、段階 3 への申し送り、リリースのときに確かめること |
@@ -51,4 +53,4 @@
 - [sdk-maintenance](../sdk-maintenance/README.md) の項目 K（決定の記録）、J（配布の形と `dist/`・`docs/` の版ごとのコミット）、L（完了した課題をフォルダーごと消す目標。照合器が artifact を読まなくなるのが条件）、N3（前の版と公開面を比べる仕組み）
 - [repository-size](../repository-size/README.md)（`docs/`・`manual/`・`dist/` の版ごとのコミット）
 - [manual-integrity](../manual-integrity/README.md)（`verify_manual.sh` の 8 項目）
-- `agent-rules/workflows/write-manual/`・`verify-manual/`・`release/`、`scripts/common/publish_docs.sh`、`scripts/common/verify_manual.sh`、`scripts/<os>/check_manual_c_examples_<os>.py`
+- `agent-rules/workflows/write-manual/`・`verify-manual/`・`release/`・`publish-site/`、`scripts/common/verify_manual.sh`、`scripts/<os>/check_manual_c_examples_<os>.py`

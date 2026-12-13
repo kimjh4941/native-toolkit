@@ -10,6 +10,7 @@ Run: python3 -m unittest discover -s scripts/common/tests -p test_verify_manual.
 
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,12 @@ title: "native-toolkit Manual"
 
 - iOS: `dist/{{release}}/ios/ios-native-toolkit-{{lib.ios}}.xcframework`
 - Android: `io.github.kimjh4941:android-native-toolkit:{{lib.android}}`
+
+<!-- id: version -->
+## Version
+
+<!-- id: 1150 -->
+### 1.15.0
 
 <!-- id: feature-list -->
 ## Feature list
@@ -108,6 +115,11 @@ def translate(english: str, title: str, bodies: dict) -> str:
 def tree() -> dict:
     files = {
         "website/release.json": '{"release": "1.15.0", "lib": {"android": "2.0.0", "ios": "2.0.0", "macos": "2.0.0", "windows": "2.0.0"}}',
+        "website/versions.json": '{"before_website": ["1.14.0"]}',
+        "docs/README.md": "x",
+        "docs/latest/index.md": "x",
+        "docs/1.14.0/index.md": "x",
+        "manual/1.14.0/index.md": "x",
         "website/src/content/docs/index.md": INDEX,
         "website/src/content/docs/guide/ios/clipboard.md": CLIPBOARD,
         "website/src/content/docs/spec/clipboard.md": SPEC,
@@ -132,13 +144,17 @@ def tree() -> dict:
     return files
 
 
-def run(files: dict, *args: str) -> subprocess.CompletedProcess:
+def run(files: dict, *args: str, git: bool = True) -> subprocess.CompletedProcess:
     with tempfile.TemporaryDirectory() as directory:
         root = pathlib.Path(directory)
         for name, text in files.items():
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
+        if git:
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "-f", "."], check=True, capture_output=True)
+            shutil.rmtree(root / "docs")  # as in a checkout without them
         return subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", str(root), *args],
                               capture_output=True, text=True, encoding="utf-8")
 
@@ -168,6 +184,27 @@ class VerifyManual(unittest.TestCase):
         r = run(tree())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("Warnings:          0", r.stdout)
+
+    def test_a_release_without_version_notes_fails(self):
+        self.assertFails(edit("index.md", "### 1.15.0", "### 1.14.0"), "version notes")
+        # the heading has to stand under "Version", not somewhere else on the page
+        self.assertFails(edit("index.md", "## Version", "## Versions of something\n\n<!-- id: version-notes -->\n## Notes"), "version notes")
+
+    def test_notes_of_a_version_still_being_made_pass(self):
+        r = run(edit("index.md", "<!-- id: 1150 -->", "<!-- id: 1160 -->\n### 1.16.0\n\n<!-- id: 1150 -->"))
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_new_frozen_folder_fails(self):
+        for name in ("docs/1.15.0/index.md", "manual/1.15.0/index.md", "docs/next/a/b.html"):
+            with self.subTest(name=name):
+                files = tree()
+                files[name] = "x"
+                self.assertFails(files, "frozen versions")
+
+    def test_without_git_the_frozen_folders_are_not_taken_for_granted(self):
+        r = run(tree(), git=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("cannot ask git", r.stdout)
 
     def test_an_image_without_its_file_fails(self):
         self.assertFails(edit("guide/ios/clipboard.md", "copy.webp", "paste.webp"), "images")
@@ -314,7 +351,7 @@ class VerifyManual(unittest.TestCase):
         script = re.findall(r"^ *(\d+)\. (.+?) +(BLOCKING|warning) ", SCRIPT.read_text(encoding="utf-8"), re.M)
         workflow = (ROOT / "agent-rules/workflows/verify-manual/workflow.md").read_text(encoding="utf-8")
         table = re.findall(r"^ *\| (\d+) \| ([a-z ]+?) \| (停止|警告) \|", workflow, re.M)
-        self.assertEqual(len(script), 10)
+        self.assertEqual(len(script), 12)
         self.assertEqual([(n, name, "停止" if level == "BLOCKING" else "警告") for n, name, level in script], table)
 
     def test_the_old_version_argument_stops_with_a_reason(self):

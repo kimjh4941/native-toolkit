@@ -125,25 +125,25 @@ ios/
   IosLibrary/
   IosLibraryCApi/
   IosLibraryExample/
-  generate_docc.sh
 
 mac/
   MacWorkspace.xcworkspace  # 下の 3 つのプロジェクトを開く
   MacLibrary/
   MacLibraryCApi/
   MacLibraryExample/
-  generate_docc.sh
 
 windows/
   WindowsLibrary/           # C++ API（静的ライブラリ）
   WindowsLibraryCApi/       # C ABI（DLL）
   WindowsLibraryExample/
 
+website/                    # 文書のサイト（マニュアルの原稿と、公開する道具）
+
 manual/
-  <version>/
+  <version>/                # 1.15.0 まで
 
 docs/
-  <version>/
+  <version>/                # 1.15.0 まで
   latest/
 ```
 
@@ -170,65 +170,18 @@ docs/
 ./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0
 ```
 
-## API ドキュメント生成
+## API リファレンス
 
-- Android (Dokka)
+API リファレンスは文書のサイトの一部で、リリースごとに 1 式あります。GitHub Actions がソースから（Dokka、DocC、Doxygen で）作り、マニュアルと一緒に公開します。リポジトリには置きません。`docs/<version>/` と `manual/<version>/` は、1.15.0 までの文書を公開したときのまま残したものです。
 
-```bash
-cd android
-./gradlew :android_library:dokkaGeneratePublicationHtml
-```
-
-- iOS (DocC)
+Mac で作るには:
 
 ```bash
-cd ios
-./generate_docc.sh
+# 1 つだけ作り、変更の結果を見る（道は website/api-roots.json にあります）
+python3 -I website/scripts/build_api.py make --version 1.15.0 --only ios/swift --any-tools --out /tmp/api
 ```
 
-- iOS C ABI (Doxygen)
-
-```bash
-cd ios/IosLibraryCApi
-doxygen Doxyfile
-```
-
-- macOS (DocC)
-
-```bash
-cd mac
-./generate_docc.sh
-```
-
-- macOS C ABI (Doxygen)
-
-```bash
-cd mac/MacLibraryCApi
-doxygen Doxyfile
-```
-
-- Windows (Doxygen)
-
-```bash
-cd windows/WindowsLibrary
-doxygen Doxyfile
-```
-
-## ドキュメント公開（version / latest）
-
-`docs/<version>/` を作成し、`docs/latest/` は `docs/` 配下の最大バージョンで更新されます。
-
-```bash
-./scripts/common/publish_docs.sh 1.15.0
-```
-
-既存の生成物をコピーだけする場合:
-
-```bash
-./scripts/common/publish_docs.sh 1.15.0 --skip-build
-```
-
-manual のコピー元は `manual/<version>/` です。
+`--only` と `--any-tools` を付けなければ、`website/api-tools.json` に書いた版の Xcode と Doxygen で、すべてを作ります。サイトの道具の一覧は [scripts/README.md](scripts/README.md) にあります。
 
 ## Native 連携の参照先
 

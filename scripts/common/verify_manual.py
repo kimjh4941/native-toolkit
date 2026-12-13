@@ -21,6 +21,10 @@ Checks (blocking ones decide the exit code):
                                     pages, one each (a stale translated section is a note)
  10. spec markers         BLOCKING  every spec-todo marker of a spec page reaches a section of a guide page; a
                                     spec page is a draft until stage 4
+ 11. version notes        BLOCKING  "Version" of index.md has a heading for the release of website/release.json; a
+                                    later version may stand above it while it is being made
+ 12. frozen versions      BLOCKING  git holds no docs/<version> or manual/<version> but those of before the site
+                                    (before_website of website/versions.json)
 
 Usage: verify_manual.py [--strict] [--quiet] [--root <repository root>]
 Known-intentional exceptions for check 3: agent-rules/workflows/verify-manual/SAMPLE_CONFORMANCE_IGNORE.txt
@@ -28,8 +32,10 @@ Known-intentional exceptions for check 3: agent-rules/workflows/verify-manual/SA
 from __future__ import annotations
 
 import argparse
+import json
 import posixpath
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -437,6 +443,29 @@ def check_spec_markers(src: Source):
     return findings
 
 
+def check_version_notes(src: Source):
+    page = src.pages.get("index.md")
+    inside, found = False, []
+    for section in page.sections if page else []:
+        if section.level <= 2:
+            inside = section.id == "version"
+        elif inside:
+            found.append(section.title.strip())
+    release = src.release["release"]
+    return [] if release in found else [f'index.md: "Version" has no heading {release}, the release of website/release.json; it has {found}']
+
+
+def check_frozen(src: Source):
+    """Asked of git: on GitHub Actions neither folder is in the working tree."""
+    listed = subprocess.run(["git", "-C", str(src.root), "ls-files", "-z", "--", "docs", "manual"], capture_output=True, text=True)
+    if listed.returncode:
+        return [f"cannot ask git what it holds: {listed.stderr.strip()}"]
+    frozen = set(json.loads((src.root / "website/versions.json").read_text(encoding="utf-8"))["before_website"]) | {"latest"}
+    folders = {tuple(name.split("/")[:2]) for name in listed.stdout.split("\0") if name.count("/") > 1}
+    return [f"{top}/{folder}/ is new: since the site, the manual is website/src/content/docs/ and the API reference is not committed"
+            for top, folder in sorted(folders) if folder not in frozen]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Verify website/src/content/docs/.")
     ap.add_argument("--strict", action="store_true", help="treat warnings as blocking too")
@@ -460,6 +489,8 @@ def main() -> int:
         ("translations behind", "warning", lambda: (check_translations(src), [])),
         ("overview features", "BLOCKING", lambda: check_overview(src)),
         ("spec markers", "BLOCKING", lambda: (check_spec_markers(src), [])),
+        ("version notes", "BLOCKING", lambda: (check_version_notes(src), [])),
+        ("frozen versions", "BLOCKING", lambda: (check_frozen(src), [])),
     ]
     print(f"Verifying website/src/content/docs (release {src.release['release']})\n")
     blocking, warned = [], []

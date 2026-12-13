@@ -1,10 +1,17 @@
-# Build one version of the documentation site (stage 2 design v2 of artifact/topics/manual-website, 5.1).
+# Build one version of the documentation site (stage 2 design v2 and stage 3 design v2 of
+# artifact/topics/manual-website).
 #
-# - A pull request that touches the site or its tools: build and check, nothing else.
-# - A docs tag (docs/<version>-<revision>): build once, and attach the result to the tag's own release. A published
-#   release is not changed again, so the tag is pushed only after the rehearsal below has passed.
+# - A pull request: make the API reference, build and check the pages, put all of it together and check that. Nothing
+#   is published. The API reference is made every time, because it is made from the product's source and cannot be
+#   mended once the product's tag is there: a release is merged only after this has passed.
+# - A docs tag (docs/<version>-<revision>): the same once more, and attach the result to the tag's own release. A
+#   published release is not changed again, so the tag is pushed only after the rehearsal below has passed. A later
+#   revision of a version takes the API reference of the one before it.
 # - Started by hand, on the branch the next tag will be pushed from: the same as that tag, with the same questions
 #   asked of it, up to a draft release, which is compared and deleted. Nothing is published.
+#
+# A job whose needs were skipped is skipped too, and the run still looks well. `build` and `release` therefore say
+# themselves when they run (the self-tests hold the conditions).
 #
 # How to publish, revise and go back: agent-rules/workflows/publish-site/workflow.md.
 name: site-build
@@ -13,12 +20,10 @@ on:
   push:
     tags: ["docs/*"]
   pull_request:
-    paths:
-      - .github/workflows/site-build.yml
-      - agent-rules/workflows/verify-manual/**
-      - scripts/*/check_manual_c_examples_*.py
-      - scripts/common/**
-      - website/**
+    # Not a list of what to watch: GitHub compares only the first 3,000 changed files with it, and a release changes
+    # more (about 10,000 in 1.13.0 to 1.15.0), so the sources could be past them and the build silently left out.
+    paths-ignore:
+      - website/versions.json # the list of versions: site-deploy looks at it
   workflow_dispatch:
 
 permissions:
@@ -33,18 +38,94 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     outputs:
-      archive: site-archive-${{ github.run_attempt }}
-      tag: ${{ steps.plan.outputs.tag }}
+      api: ${{ steps.plan.outputs.api }}
       commit: ${{ steps.plan.outputs.commit }}
+      earlier: ${{ steps.plan.outputs.earlier }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The history (without file contents) tells where a docs tag comes from.
           fetch-depth: ${{ github.event_name == 'pull_request' && 1 || 0 }}
+          persist-credentials: false
+          sparse-checkout: website
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          case "$EVENT" in
+            push) python3 -I website/scripts/site_release.py plan --tag "$REF_NAME" ;;
+            workflow_dispatch) python3 -I website/scripts/site_release.py plan --rehearsal ;;
+            pull_request) python3 -I website/scripts/site_release.py plan --pull-request ;;
+            *) exit 1 ;;
+          esac
+
+  api:
+    needs: plan
+    if: needs.plan.outputs.api == 'make'
+    runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      artifact: api-reference-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Whole folders: Gradle does not start when one of its modules is missing.
+          sparse-checkout: |
+            android
+            ios
+            mac
+            website
+            windows
+      - name: Doxygen and Graphviz
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet graphviz
+          program=$(python3 -I website/scripts/build_api.py get-doxygen --into "$RUNNER_TEMP/tools")
+          dirname "$program" >> "$GITHUB_PATH"
+      - name: Make the API reference
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: python3 -I website/scripts/build_api.py make --version "$VERSION" --out "$RUNNER_TEMP/api"
+      - name: Pack
+        # upload-artifact refuses the names DocC gives its files, such as init(title:).json.
+        run: |
+          cd "$RUNNER_TEMP/api"
+          python3 -I -m tarfile -c "$RUNNER_TEMP/api-reference.tar.gz" api docc api-info.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-reference-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/api-reference.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  build:
+    needs: [plan, api]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      artifact: site-archive-${{ github.run_attempt }}
+    steps:
+      - name: The API reference was made, or is not needed
+        env:
+          API: ${{ needs.plan.outputs.api }}
+          RESULT: ${{ needs.api.result }}
+        run: |
+          case "$API/$RESULT" in
+            make/success | earlier/skipped) echo "$API/$RESULT" ;;
+            *) echo "::error::the API reference was to be: $API, and its job ended with: $RESULT"; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           persist-credentials: false
           # What the checks read; dist/<version> is added below. A folder missing here fails the C examples check.
           sparse-checkout: |
@@ -52,6 +133,7 @@ jobs:
             agent-rules/workflows
             android/AndroidLibraryExample/app/src/main/java
             android/android_library_capi/src/main/cpp/include
+            android/gradle/wrapper
             ios/IosLibraryCApi
             ios/IosLibraryExample/IosLibraryExample
             mac/MacLibraryCApi
@@ -60,19 +142,10 @@ jobs:
             website
             windows/WindowsLibraryCApi
             windows/WindowsLibraryExample
-      - name: Plan
-        id: plan
+      - name: The artifacts the manual names
         env:
-          EVENT: ${{ github.event_name }}
-          GH_TOKEN: ${{ github.token }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          version=$(python3 -c 'import json; print(json.load(open("website/release.json"))["release"])')
-          git sparse-checkout add "dist/$version"
-          case "$EVENT" in
-            push) python3 -I website/scripts/site_release.py plan --tag "$REF_NAME" ;;
-            workflow_dispatch) python3 -I website/scripts/site_release.py plan --rehearsal ;;
-          esac
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: git sparse-checkout add "dist/$VERSION"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: website/.nvmrc
@@ -96,40 +169,40 @@ jobs:
       - name: Self-test of the page check
         working-directory: website
         run: python3 -I scripts/test_check_site.py
-      # From here on only for a docs tag or a rehearsal.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.plan.outputs.api == 'make'
+        with:
+          name: ${{ needs.api.outputs.artifact }} # the attempt that made it, also when only this job runs again
+          path: ${{ runner.temp }}/made
       - name: Assemble the version
-        if: github.event_name != 'pull_request'
         working-directory: website
         env:
-          COMMIT: ${{ steps.plan.outputs.commit }}
-          EARLIER: ${{ steps.plan.outputs.earlier }}
+          API: ${{ needs.plan.outputs.api }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+          EARLIER: ${{ needs.plan.outputs.earlier }}
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.plan.outputs.tag }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          if [ -n "$EARLIER" ]; then
+          if [ "$API" = make ]; then
+            mkdir "$RUNNER_TEMP/api"
+            tar -xzf "$RUNNER_TEMP/made/api-reference.tar.gz" -C "$RUNNER_TEMP/api"
+            set -- --api "$RUNNER_TEMP/api"
+          else
             # A documentation revision keeps the API reference of the revision before it, byte for byte.
             gh release download "$EARLIER" --pattern 'site-*.tar.gz' --dir "$RUNNER_TEMP/earlier"
-            python3 -I scripts/assemble_version.py --tag "$TAG" --commit "$COMMIT" --out "$RUNNER_TEMP/out" \
-              --api-from "$RUNNER_TEMP"/earlier/site-*.tar.gz
-          elif [ -d "$RUNNER_TEMP/api" ]; then
-            python3 -I scripts/assemble_version.py --tag "$TAG" --commit "$COMMIT" --out "$RUNNER_TEMP/out" \
-              --api "$RUNNER_TEMP/api" --api-source "run $GITHUB_RUN_ID"
-          else
-            # Stage 3 of artifact/topics/manual-website adds the jobs that make $RUNNER_TEMP/api.
-            echo "::error::there is no API reference to put into a first revision: stage 3 adds the jobs that build it"
-            exit 1
+            set -- --api-from "$RUNNER_TEMP"/earlier/site-*.tar.gz
           fi
+          python3 -I scripts/assemble_version.py --tag "$TAG" --commit "$COMMIT" --out "$RUNNER_TEMP/out" "$@"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name != 'pull_request'
         with:
           name: site-archive-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/out/site-*.tar.gz
+          path: ${{ runner.temp }}/out/*.tar.gz
           if-no-files-found: error
-          retention-days: 30
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
 
   release:
-    needs: build
-    if: github.event_name != 'pull_request'
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -141,21 +214,21 @@ jobs:
           ref: main
           persist-credentials: false
           sparse-checkout: website
+      # What the other jobs made is read here, and never run: they ran the code of the tag's commit.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.build.outputs.archive }} # the attempt that built, also when only this job runs again
+          name: ${{ needs.build.outputs.artifact }} # the attempt that built, also when only this job runs again
           path: ${{ runner.temp }}/out
       - name: Publish the release, or rehearse it
         working-directory: website
         env:
-          COMMIT: ${{ needs.build.outputs.commit }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
           EVENT: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build.outputs.tag }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          set -- "$RUNNER_TEMP"/out/site-*.tar.gz
           if [ "$EVENT" = push ]; then
-            python3 -I scripts/site_release.py publish --tag "$TAG" --commit "$COMMIT" --archive "$1" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 -I scripts/site_release.py publish --tag "$TAG" --commit "$COMMIT" --built "$RUNNER_TEMP/out" | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            python3 -I scripts/site_release.py rehearse --name "docs-rehearsal-$GITHUB_RUN_ID" --tag "$TAG" --commit "$COMMIT" --archive "$1" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 -I scripts/site_release.py rehearse --name "docs-rehearsal-$GITHUB_RUN_ID" --tag "$TAG" --commit "$COMMIT" --built "$RUNNER_TEMP/out" | tee -a "$GITHUB_STEP_SUMMARY"
           fi

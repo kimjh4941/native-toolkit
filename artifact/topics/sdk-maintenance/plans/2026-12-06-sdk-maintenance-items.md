@@ -12,7 +12,7 @@
 | C | 大きいトピックの README（ios-c-abi 164 KB、android-c-abi 108 KB、windows-architecture 49 KB、migration 35 KB）が一度に読めない | [topic-document-size](../../topic-document-size/README.md) | Mac |
 | D | 終わりの記録に残した未決の項目（iOS 19、macOS 30、Android 2）。利用者の決定が要るもの・直すもの・閉じるものに分けていない | 終わりの記録 3 章、android-c-abi 5 章 | Mac |
 | E | 公開面の文書の食い違いと漏れ: `PasteButtonFactory` の DocC が事実と違う、`update`・`registerCategory` などの DocC、移行の手引きの「利用者がすること」、MM-1 の注。Android の雛形の TODO の残骸（`strings.xml`、`fragment_native_dialog.xml`、サンプルの `data_extraction_rules.xml`） | macOS の終わりの記録 3 章の 5・10・18、ほか | Mac（直すと dist が変わるので次の版で） |
-| F | Windows の API リファレンス（Doxygen）を C++ の API と C ABI に分ける。LaTeX の出力を止める | [windows-architecture](../../windows-architecture/README.md) 5.3 の 4 | Mac（doxygen は入っている） |
+| F | Windows の API リファレンス（Doxygen）を C++ の API と C ABI に分ける。LaTeX の出力を止める（LaTeX は [manual-website の段階 3](../../manual-website/results/2026-12-13-stage3-api-and-release.md) で止めた。残りは分けること。`website/api-roots.json` の行を 2 つにする） | [windows-architecture](../../windows-architecture/README.md) 5.3 の 4 | Mac（doxygen は入っている） |
 | G | 変えた機能のテストだけを流す口（Android・Windows、iOS / macOS の単体と C ABI） | [feature-scoped-testing](../../feature-scoped-testing/README.md) | Mac（Windows の分は Windows） |
 | H | Windows の C ABI をサニタイザー（MSVC の ASan）で流したことが無い。全 OS で Windows だけ | [memory-sanitizers](../../memory-sanitizers/README.md)（優先度 高） | Windows の機械 |
 | I | Windows の残り: 通知の活性化の自動テスト、段階 7（CI）、ツールチェーンの移行先（公開の入口は 2026-12-08 に今の C++ API の形のままと決まった。`6140ab1d`） | windows-architecture 5.3 の 1〜3、migration 7 章 | Windows の機械 |
@@ -38,9 +38,9 @@
 | N10 | 中 | 配布物の完全性とライセンス: タグは軽量で保護も無い、SHA256 の一覧・SBOM が無い。AAR・nupkg・xcframework に LICENSE が無く（Apache-2.0 の 4(a)）、nuspec に `<license>` が無い | `release/workflow.md` ステップ 7、`scripts/nuget/.../NativeToolkit.CApi.nuspec` | 小〜中 |
 | N11 | 中 | 静的解析と「警告をエラーに」がまばら（Windows の `WindowsLibrary` は `/W3`、`WindowsLibraryCApi` は `/W4` だが `/WX` 無し。Kotlin の lint・detekt 無し。Swift の warnings-as-errors 無し） | `WindowsLibrary.vcxproj:109` ほか | 中 |
 | N12 | 中 | デバッグシンボル（dSYM・PDB・strip 前の `.so`）を残していない。利用者のクラッシュを読み解けない | `dist/1.15.0`、3 つのビルドスクリプト | 中 |
-| N13 | 中 | Android の C ABI のヘッダーで関数ごとの説明があるのは 37 / 155（iOS・macOS は全部）。返すエラーを関数ごとに書くのは Windows だけ。`android.md` に規則が無い | `android_library_capi` の公開ヘッダー | 小〜中 |
+| N13 | 中 | Android の C ABI のヘッダーで関数ごとの説明があるのは 37 / 155（iOS・macOS は全部）。返すエラーを関数ごとに書くのは Windows だけ。`android.md` に規則が無い。2026-12-13: Doxygen が見つけた抜けの一覧を `website/api-known-gaps-android.txt`（222）・`-mac.txt`（118、構造体の欄）・`-windows.txt`（96）に置き、新しい抜けは API リファレンスを組むときに止まるようにした。ヘッダーを直すと配布物を作り直すことになるので、E と一緒に行い、直した行を一覧から消す | `android_library_capi` の公開ヘッダー | 小〜中 |
 | N14 | 中 | リリースのチェックに `check_c_abi_contract_*`・`check_cpp_api_contract.py`・`scripts/<os>/tests/` が入っていない（CI が無いので、リリースが唯一の関門） | `release/workflow.md` ステップ 3 | 小 |
-| N15 | 中 | Gradle の供給網: 依存の検証（`verification-metadata.xml`）とロックが無い。wrapper に `distributionSha256Sum` が無い | `android/gradle/wrapper/gradle-wrapper.properties` | 小〜中 |
+| N15 | 中 | Gradle の供給網: 依存の検証（`verification-metadata.xml`）とロックが無い。wrapper の `distributionSha256Sum` は [manual-website の段階 3](../../manual-website/results/2026-12-13-stage3-api-and-release.md) で足した | `android/gradle/wrapper/gradle-wrapper.properties` | 小〜中 |
 | N16 | 中 | D-17 で「別のトピック」とした公開のレジストリ（Maven Central・SwiftPM・CocoaPods・NuGet）のトピックが作られていない。NuGet の ID は未登録 | `android-c-abi/plans/2026-10-03-android-c-abi-decisions.md:101`（2026-12-12 までは README の 511 行）、`ios-c-abi/plans/2026-10-18-ios-c-abi-decisions.md:127`（2026-12-12 までは README の 559 行） | 中（まず記録） |
 | N17 | 低 | テストの形: カバレッジを測る仕組みが無い。Android の Dialog は単体テスト 0、Windows の Dialog は Win32 の部分を通るテストが無い。固定時間の sleep が iOS 49・macOS 38・Android 25 か所。C ABI の入力（UTF-8・`struct_size`・JSON）に fuzz が無い | 調査の数え | 中 |
 | N18 | 低 | 中身の無い雛形のテスト 7 件が基準と合格数に入っている。`android_library` の `ExampleInstrumentedTest.kt` は中身が本物なのに名前が雛形 | `IosLibraryTests.swift`、`ExampleUnitTest.kt` ほか | 小 |
@@ -48,7 +48,7 @@
 | N20 | 低 | Windows の使われていないヘルパー（`DFLLog`・`ToWString`・`ConcatWStrings`。最後は呼び出し側が `delete[]` する生ポインタ）。`android_library` に `resourcePrefix` が無い | `CommonInternal.h:12-22`、`common.cpp:36-70` | 小 |
 | N21 | 低 | 既定のボタンの文言（OK・Cancel など）が英語に固定。どのライブラリにもローカライズの資源が無い | `AndroidDialogFragment.kt:240-285`、`IosDialogManager.swift` | 小〜中 |
 | N22 | 低 | 同じ名前の C の関数の引数が OS ごとに違う（`ntk_notification_content_create` は 3 通り）ことが、マニュアルとヘッダーに無い。新しい関数の名付けの規則も無い | macOS の C ABI の設計書の第 2 部 16 章にだけある | 小 |
-| N23 | 低 | ドキュメントの道具の版がそろわない（Windows の生成物は Doxygen 1.14.0、ほかは 1.18.0）。`publish_docs.sh` は doxygen が無いと黙って古い HTML を使う | `scripts/publish_docs.sh` 252・270・288 行 | 小 |
+| N23 | 低 | ドキュメントの道具の版がそろわない（Windows の生成物は Doxygen 1.14.0、ほかは 1.18.0）。`publish_docs.sh` は doxygen が無いと黙って古い HTML を使う。**済み**（2026-12-13、[manual-website の段階 3](../../manual-website/results/2026-12-13-stage3-api-and-release.md)。版を `website/api-tools.json` で固定し、スクリプトは消した） | `scripts/publish_docs.sh` 252・270・288 行 | 小 |
 | N24 | 中 | iOS・macOS の C ABI の Clipboard の受け口が、1.x の形の callback（`(succeeded, ..., errorCode, String?)`）を呼んでいる。Share・Dialog の受け口は `Result` の形。新しい規則（`common.md`「Manager の公開 API 方式」、2026-12-12）では新しい呼び出し元は型付きの callback を使うので、受け口を型付きの callback へ移す。Manager の 1.x 形の口を非推奨にする（N9）前に要る | `ios/IosLibraryCApi/IosLibraryCApi/Clipboard/ClipboardReceiver.swift:109`、`mac/MacLibraryCApi/MacLibraryCApi/Clipboard/ClipboardReceiver.swift:180` ほか | 中（公開面は変わらない） |
 | N25 | 低 | Xcode の「推奨の設定への更新」（`LastUpgradeCheck`）を iOS・macOS の project に反映していない。次にビルドの Xcode を上げるときに、設定の差を見てから反映する（段階 4 で立てた） | [iOS の終わりの記録](../../ios-c-abi/results/2026-11-22-ios-c-abi-closing.md) 3 章の 2、[macOS の終わりの記録](../../macos-c-abi/results/2026-12-06-macos-c-abi-closing.md) 3 章の 7 | 小 |
 | N26 | 低 | macOS 26 の VM が 26.6.2 のまま。作り直して、26 で残った MM-12・`mac26-reply`（返信が取れない）を測り直し、VM の残り物を消す（段階 4 で立てた） | macOS の終わりの記録 3 章の 6・11・12・19 | 中 |

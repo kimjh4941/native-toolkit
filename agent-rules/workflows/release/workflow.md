@@ -2,7 +2,7 @@
 
 以下の手順を実行してください。
 
-**リリースは Mac で行う。** `docs/<version>/` を作る `./scripts/common/publish_docs.sh <version> --os all` は iOS / macOS の DocC を作り直すので Mac が要り、作れなかった OS を飛ばしたまま `docs/latest/` を置き換える。Windows の PC では `docs/` を sparse checkout から外していることもある。Mac 以外で実行されたら、続けずにその旨をユーザーに伝える。
+**リリースは Mac で行う。** 配布物の照合（ステップ 3 の iOS・macOS の `check_*_dist.py` は Xcode の道具を使う）に Mac が要る。Mac 以外で実行されたら、続けずにその旨をユーザーに伝える。API リファレンスとマニュアルは GitHub Actions が作って公開する（ステップ 5・6・8）ので、手元では作らない。
 
 ## ステップ1: 引数解析
 
@@ -32,9 +32,13 @@ squash は使用しない。
 
 ## ステップ3: リリース前チェックリスト
 
-**先に、マニュアルの版を確かめる。** `website/release.json` の `release` が `<version>` でなければ、チェックリストに進まずに止め、その旨をユーザーに伝える。
-`release.json` を進める手順は `artifact/topics/manual-website` の段階 3 でこのワークフローに入る。それまで新しい SDK の版は出さない（同じ topic の設計 v2 の 6.5）。
-これは下の「続行しますか？」で越えない。
+**先に、マニュアルの版を進める。** 次を行う。`website/release.json` がもう `<version>` でも流す（配布物を組み直すと、OS ごとの版が変わることがあるため。変わりが無ければ 3 は要らない）。ここは下の「続行しますか？」で越えない:
+
+1. `dist/<version>/` に 4 つの OS の配布物がそろっていることを確かめる。無ければ止めて、ユーザーに伝える
+2. `python3 -I website/scripts/set_release.py <version>` を流す。配布物の名から OS ごとのライブラリの版を読み、`release.json` を書く。止まったときは、`release.json` を手で書かず、言われた原因を直す
+3. `git diff website/release.json` をユーザーに見せ、OS ごとの版が今回のリリースで正しいことを確かめる
+4. 概要の「Version」（`website/src/content/docs/index.md` の `<!-- id: version -->` の下）に `### <version>` があり、今回変わったことが書いてあるかを、英語・日本語・韓国語で見る。無ければ `agent-rules/workflows/write-manual/workflow.md` のステップ 8 の (c) で書く
+5. 変わったものがあれば、commit-msg の手順でコミットしてから続ける
 
 以下を順に確認し、結果を ✅ / ❌ で一覧表示する:
 
@@ -47,8 +51,8 @@ squash は使用しない。
 | dist 整合（iOS） | `python3 scripts/ios/check_ios_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/ios/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス、capi が公開する関数が今のヘッダーと同じか、依存・install name・版・最小 iOS・bundle id、capi が Swift のモジュールを配らないこと、プライバシーマニフェスト、署名が無いこと。`artifact/topics/ios-c-abi/README.md` の 7.3） |
 | dist 整合（macOS） | `python3 scripts/mac/check_mac_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/mac/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス `macos-arm64_x86_64`、capi が公開する関数が今のヘッダーと同じか、依存・install name・rpath・版・最小 macOS・bundle id、capi が Swift のモジュールを配らず `MacLibrary.framework` を埋め込まないこと、版付きの framework の symlink と ad-hoc で署名し直せること、署名が無いこと、組んだ Mac のパスがどのファイルにも無いこと。`artifact/topics/macos-c-abi/plans/2026-11-22-macos-c-abi-plan.md` の 7.3） |
 | dist 整合（Windows） | `python3 scripts/windows/check_windows_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/windows/` が今のソースから作られたか、ヘッダー・版番号付きのファイル名・DLL の関数名が合っているかを見る。`source` が ❌ なら `build_windows_library_dll.ps1` の全体ビルドで作り直す） |
-| manual | `website/release.json` の `release` が `<version>` であること（上で確かめたもの。マニュアルの原稿 `website/src/content/docs/` は版のフォルダーを持たず、成果物の版はこのファイルが持つ。1.15.0 までのマニュアルは `manual/<version>/` とそのタグにある） |
-| docs | `docs/<version>/` が存在すること |
+| manual | `website/release.json` の `release` が `<version>` であること（上で進めたもの。マニュアルの原稿 `website/src/content/docs/` は版のフォルダーを持たず、成果物の版はこのファイルが持つ。1.15.0 までのマニュアルは `manual/<version>/` とそのタグにある） |
+| 入口の文書 | `grep -n 'docs/latest\|docs/<version>/manual' README.md README.ja.md README.ko.md` が何も出さないこと（`docs/` は 1.15.0 で凍結した。README がそこを最新として案内したままタグを押すと、その版の README は後から直せない。サイトへ向ける: `artifact/topics/manual-website/README.md` の段階 5） |
 | artifact の README | `find artifact -name README.md -size +20k` が何も出さないこと（README を小さく保つ。`artifact/README.md`「README に書くもの」） |
 | manual 整合 | `./scripts/common/verify_manual.sh` が停止項目 0 件で終了し、C の例の 4 つの照合器（`agent-rules/workflows/verify-manual/workflow.md` のステップ 3）が FAIL 0 件、`website/` の `npm run check` が問題 0 件で終了すること（版の引数は取らない。画像・リンクとアンカー・成果物名・原稿と訳の決まり・組み上がりを検出する。警告項目は ❌ にしない） |
 
@@ -98,10 +102,22 @@ squash は使用しない。
 
 1. `gh pr create --base develop --title "feature: <現在のブランチ名>" --body "<ステップ4のリリースノート>"` を実行する
 2. PR URL を表示する
-3. 「PR をマージしますか？」を確認する:
+3. **文書の組み立てを待つ**（下の「PR の `site-build` を確かめる」）。合格するまでマージに進まない
+4. 「PR をマージしますか？」を確認する:
    - マージする: `gh pr merge <PR番号> --merge --delete-branch` を実行する
      （`--squash` は使用しない。ステップ2 参照）
    - あとで手動でマージする: PR URL を表示して終了
+
+### PR の `site-build` を確かめる（ステップ5・ステップ6 で使う）
+
+`site-build` は、サイトと 7 つの API リファレンスを、公開するときと同じ道具で組む。**合格しなければマージしない。「続行しますか」で越えない。** API リファレンスの元（ソース、Doxyfile、Gradle の設定）の誤りは、製品のタグを押した後では、製品の版を上げないと直せないため。
+
+1. PR の先頭のコミットを取る: `gh pr view <PR番号> --json headRefOid --jq .headRefOid`
+2. **そのコミット**の `site-build` の実行を探す: `gh run list --event pull_request --commit <コミット> --json databaseId,name,status,conclusion,url --jq '.[] | select(.name == "site-build")'`（`--workflow` は使わない。ワークフローが `main` に入る前の PR では 404 になる）
+   - 出ていなければ、少し待って探し直す。**検査が無いことを、合格と取り違えない**（コンフリクトのある PR では実行が作られない。先にコンフリクトを解く）
+3. 終わるまで待つ: `gh run watch <databaseId> --exit-status`（10 分ほど）
+4. 仕事ごとの結果を見る: `gh run view <databaseId> --json jobs --jq '.jobs[] | [.name, .conclusion] | @tsv'`。**`plan`・`api`・`build` の 3 つとも `success`** なら合格。`release` は PR では `skipped` が正しい。`api` が `skipped` は不合格
+5. 不合格なら、ログを見て原因を直し、push して 1 からやり直す（コミットが変わるので、前の結果は使わない）。取り先が落ちていたなど、こちらの誤りでないものは流し直す（`gh run rerun <databaseId> --failed`）
 
 ## ステップ6: develop → main PR を作成する
 
@@ -118,12 +134,13 @@ squash は使用しない。
 1. `git fetch origin && git checkout develop && git pull origin develop` を実行する
 2. `gh pr create --base main --title "Release v<version>" --body "<ステップ4のリリースノート>"` を実行する
 3. PR URL を表示する
-4. 「develop → main PR をマージしますか？」を確認する:
+4. ステップ5 の「PR の `site-build` を確かめる」を、この PR で行う。合格するまでマージに進まない
+5. 「develop → main PR をマージしますか？」を確認する:
    - マージする: `gh pr merge <PR番号> --merge` を実行する
      - コンフリクトが発生した場合:
        - `gh pr checkout <PR番号> && git fetch origin main` を実行する
        - コンフリクトファイルについて、`origin/main` 側の blob ハッシュが develop の過去コミット（前回リリース時点など）の blob ハッシュと一致するか確認する（squash-merge 由来の偽コンフリクトである可能性が高いため）
-       - 一致する場合: `git merge -X ours origin/main` で develop 側の内容を採用してマージし、push する
+       - 一致する場合: `git merge -X ours origin/main` で develop 側の内容を採用してマージし、push する。PR の先頭が変わるので、4 からやり直す
        - 一致しない場合（真のコンフリクト）: 内容を確認しユーザーに解決方針を確認する
    - あとで手動でマージする: PR URL を表示し、「手動マージ後にタグ・GitHub Release を作成しますか？」を確認する
      - 作成する: ステップ7 へ
@@ -133,8 +150,18 @@ squash は使用しない。
 
 （ステップ6 で main へマージした、またはユーザーが手動マージ後に続行を選択した場合のみ実行）
 
+**最初の 1 回だけ**: 変えられないリリース（Immutable releases）がまだ有効でなければ、先に `agent-rules/workflows/publish-site/workflow.md` の「最初の 1 回だけ」の 1 を行う（リポジトリの設定。ユーザーの許可を取る）。Release は公開したときの設定で固まるので、後から有効にしても、この版の Release には効かない。
+
 1. `git checkout main && git pull origin main` を実行する
 2. `git tag <version>` を実行する
 3. `git push origin <version>` を実行する
 4. `gh release create <version> --title "<version>" --notes "<ステップ4のリリースノート>"` を実行する
-5. Release URL を表示して終了する
+5. Release URL を表示し、ステップ8 へ進む
+
+## ステップ8: 文書のサイトに版を足す
+
+`agent-rules/workflows/publish-site/workflow.md` の「版を足す」を行う（初めての公開なら、その前に「最初の 1 回だけ」も）。外への操作は、そこに書かれたとおり毎回ユーザーの許可を取る。
+
+**`docs/<version>-1` の公開が済むまで、ライブラリのソース（テストを含む）の変更を `main` に入れない。** API リファレンスは製品のタグと同じソースから作るので、変わっていると最初の公開が止まる。
+
+ここで止まっても、製品のリリースは済んでいる。止まった所と、次にすることをユーザーに伝えて終える。

@@ -2,17 +2,18 @@
 """Put one version of the documentation together: the built pages, the API reference trees and the records, packed
 into one archive (stage 2 design v2, 5.1).
 
-The API reference comes as a folder already in the site's shape, one folder per `path` of api-roots.json. Who
-made it is not this tool's business: --api-source only records it. `--api-from <archive>` takes the trees of an
-earlier revision instead, byte for byte, because a documentation revision never changes the API reference.
+The API reference comes from build_api.py (--api <its output folder>), made for this version from this commit; what
+DocC made before its pages is packed into a second archive, docc-<version>-<revision>.tar.gz. `--api-from <archive>`
+takes the trees of an earlier revision instead, byte for byte, because a documentation revision never changes the API
+reference; the record of how they were made comes along, and there is no second archive.
 
-Stops when an API tree, its entry page or its deep page is missing, when a file is a symbolic link (GitHub Pages
-refuses them), when a page breaks the contract of site_common.py, or when check_site.py --assembled finds a
-problem.
+Stops when the API reference was made for another version, from another commit or as a trial, when a tree, its entry
+page or its deep page is missing, when a file is a symbolic link (GitHub Pages refuses them), when a page breaks the
+contract of site_common.py, or when check_site.py --assembled finds a problem.
 
 Usage (from website/):
   python3 -I scripts/assemble_version.py --tag docs/<version>-<revision> --commit <sha>
-      (--api <folder> --api-source <text> | --api-from <archive>) --out <folder> [--site dist]
+      (--api <folder> | --api-from <archive>) --out <folder> [--site dist]
 """
 from __future__ import annotations
 
@@ -27,8 +28,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import site_archive  # noqa: E402
-from site_common import (BUILD_FILES, BUILD_INFO, BUILD_PAGES, CONTRACT, HTML_LANG, LANGUAGES, PREFIX, WEBSITE,  # noqa: E402
-                         Stop, api_roots, asset_name, check_contract_page, parse_docs_tag, redirect_page, sha256_file)
+from site_common import (API_INFO, BUILD_FILES, BUILD_INFO, BUILD_PAGES, CONTRACT, HTML_LANG, LANGUAGES, PREFIX,  # noqa: E402
+                         WEBSITE, Stop, api_roots, asset_name, check_contract_page, docc_name, parse_docs_tag,
+                         published_roots, read_json, redirect_page, sha256_file)
 
 OUTSIDE_CONTRACT = ("api/", "pagefind/", "_astro/")
 
@@ -66,6 +68,18 @@ def list_pages(tree: Path) -> list[dict]:
     return pages
 
 
+def made_for(api: Path, version: str, commit: str, roots: list[dict]) -> dict:
+    """The record of build_api.py, if what it made is what this version needs."""
+    info = read_json(api / API_INFO)
+    if info["version"] != version or info["commit"] != commit:
+        raise Stop(f"the API reference was made for {info['version']} from {info['commit']}, not for {version} from {commit}")
+    if info["trial"]:
+        raise Stop(f"the API reference is a trial: {'; '.join(info['trial'])}")
+    if set(info["public_names"]) != {root["path"] for root in roots}:
+        raise Stop(f"the API reference has the trees {sorted(info['public_names'])}")
+    return info
+
+
 def node_version() -> str | None:
     try:
         return subprocess.run(["node", "--version"], capture_output=True, text=True, check=True).stdout.strip()
@@ -74,7 +88,7 @@ def node_version() -> str | None:
 
 
 def assemble(site: Path, tag: str, commit: str, out: Path, roots: list[dict], api: Path | None = None,
-             api_source: str | None = None, api_from: Path | None = None, check=None) -> Path:
+             api_from: Path | None = None, check=None) -> Path:
     version, revision = parse_docs_tag(tag)
     if not (site / "index.html").is_file():
         raise Stop(f"no built site in {site}")
@@ -91,10 +105,17 @@ def assemble(site: Path, tag: str, commit: str, out: Path, roots: list[dict], ap
             raise Stop("the built site already has an api/ folder")
         if api_from:
             earlier = site_archive.unpack(api_from, version, Path(directory) / "earlier")
-            api, api_source = earlier / "api", f"the archive {api_from.name}"
-        place_api(api, tree, roots, version, made_before=bool(api_from))
+            trees, source = earlier / "api", f"the archive {api_from.name}"
+            api_build = read_json(earlier / BUILD_INFO).get("api_build")
+        else:
+            api_build = {"tag": tag, **made_for(api, version, commit, roots)}
+            trees, source = api / "api", f"made for {tag}"
+            packed = Path(directory) / docc_name(version, revision)
+            site_archive.pack(api / "docc", "docc", packed)
+            api_build["docc"] = {"name": packed.name, "sha256": sha256_file(packed)}
+        place_api(trees, tree, roots, version, made_before=bool(api_from))
         if api_from:
-            same_files(api, tree / "api")
+            same_files(trees, tree / "api")
         pages = list_pages(tree)
         if check:
             check(tree)
@@ -104,12 +125,14 @@ def assemble(site: Path, tag: str, commit: str, out: Path, roots: list[dict], ap
         (tree / BUILD_FILES).write_text(json.dumps(files, indent=0, sort_keys=True) + "\n", encoding="utf-8")
         info = {
             "version": version, "revision": revision, "contract": CONTRACT, "tag": tag, "commit": commit,
-            "api": roots, "api_source": api_source, "node": node_version(), "runner": " ".join(filter(None, (os.environ.get("ImageOS"), os.environ.get("ImageVersion")))) or None,
+            "api": published_roots(roots), "api_source": source, "api_build": api_build, "node": node_version(), "runner": " ".join(filter(None, (os.environ.get("ImageOS"), os.environ.get("ImageVersion")))) or None,
             "files": len(files), "files_sha256": sha256_file(tree / BUILD_FILES),
         }
         (tree / BUILD_INFO).write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
         site_archive.check_files(tree, tag)
-        site_archive.pack(tree, version, archive)
+        site_archive.pack(tree, site_archive.root_of(version), archive)
+        if not api_from:
+            shutil.move(packed, out / packed.name)
     return archive
 
 
@@ -136,16 +159,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--commit", required=True)
     ap.add_argument("--site", type=Path, default=WEBSITE / "dist")
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--api", type=Path)
-    ap.add_argument("--api-source")
-    ap.add_argument("--api-from", type=Path)
+    which = ap.add_mutually_exclusive_group(required=True)
+    which.add_argument("--api", type=Path)
+    which.add_argument("--api-from", type=Path)
     args = ap.parse_args(argv)
-    if bool(args.api) == bool(args.api_from) or bool(args.api) != bool(args.api_source):
-        ap.error("give --api with --api-source, or --api-from")
     try:
         version, _ = parse_docs_tag(args.tag)
-        archive = assemble(args.site, args.tag, args.commit, args.out, api_roots(), args.api, args.api_source,
-                           args.api_from, check_assembled(version))
+        archive = assemble(args.site, args.tag, args.commit, args.out, api_roots(), args.api, args.api_from,
+                           check_assembled(version))
     except Stop as stop:
         print(f"STOP {stop}", file=sys.stderr)
         return 1

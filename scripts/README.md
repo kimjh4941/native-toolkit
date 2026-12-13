@@ -13,7 +13,7 @@ scripts/
               manual_c_examples_common.py, docs_source.py), the error numbers table (c_abi_error_numbers.json),
               the design and sample checks, the manual tools (verify_manual.sh, translation_status.py,
               convert_manual_images.py),
-              the docs publisher, and test_scripts.sh
+              and test_scripts.sh
 ```
 
 The file names did not change in the move (they still name their OS), except the macOS build script,
@@ -36,7 +36,7 @@ The prefix of a file name says what it does:
 | `check_` | Compares two things that must agree and fails when they do not |
 | `test_` | Runs a platform's test suites |
 | `run_` | Builds and runs a C ABI smoke against a build of the distributable |
-| `publish_`, `verify_` | The documentation site, and the manual before a release |
+| `verify_` | The manual |
 
 ## Build
 
@@ -365,8 +365,7 @@ unrelated despite the similar names.
 
 | Script | Does |
 |---|---|
-| `publish_docs.sh <version> [--skip-build] [--os <targets>]` | Generates each platform's API reference, copies it and `manual/<version>/` to `docs/<version>/`, and refreshes `docs/latest/` |
-| `verify_manual.sh [--strict] [--quiet]` | Ten checks over the site's source, `website/src/content/docs/` (the checks are in `verify_manual.py`; the head of that file lists them): images, unused images, sample conformance, links and anchors, artifact names (the version marks replaced from `website/release.json`, against `dist/<release>/`), prose style, source format (ids, front matter, the translation rules), translations behind English, the overview's feature lists, spec markers. The version argument is gone: a frozen `manual/<version>/` is checked by the script of its tag |
+| `verify_manual.sh [--strict] [--quiet]` | Twelve checks over the site's source, `website/src/content/docs/` (the checks are in `verify_manual.py`; the head of that file lists them): images, unused images, sample conformance, links and anchors, artifact names (the version marks replaced from `website/release.json`, against `dist/<release>/`), prose style, source format (ids, front matter, the translation rules), translations behind English, the overview's feature lists, spec markers, the notes of the release, no new `docs/<version>` or `manual/<version>`. The version argument is gone: a frozen `manual/<version>/` is checked by the script of its tag |
 | `convert_manual_images.py <os> <feature> <png>... [--replace] [--allow-16-bit]` | Puts screenshots into `website/public/images/<os>/<feature>/` as lossless WebP (`cwebp -lossless -exact -z 9 -metadata none`), decodes each again and stops unless its pixels are the PNG's; prints the tool's version, dimensions and SHA-256 for the commit or pull request. A 16-bit PNG stops unless `--allow-16-bit` keeps the high byte; palette, grey and interlaced PNGs stop. Needs `cwebp` and `dwebp` |
 | `translation_status.py [--json <file>] [--diff <page>]` | The state of the ja and ko pages: each section ok, stale or missing against the English hash it records; stops on a translation that cannot be right (no `src`, an id English lacks, an ok section whose shape differs). `--diff ja/guide/ios/clipboard.md` shows what changed in English since each stale part was translated, and the hash to write once the translation follows it. `npm run build` writes `--json` for the site's notes |
 
@@ -378,8 +377,10 @@ with the site, in `website/scripts/`, and each begins with what it does and stop
 
 | Script in `website/scripts/` | Does |
 |---|---|
-| `site_release.py plan \| publish \| rehearse` | Says whether a docs tag may be built; attaches what was built to the tag's release (`.github/workflows/site-build.yml`) |
-| `assemble_version.py` | Puts the built pages, the API reference trees of `api-roots.json` and the records together into one archive |
+| `site_release.py plan \| publish \| rehearse` | Says whether a docs tag may be built, and whether its API reference is made or taken from an earlier revision; checks what was built and attaches it to the tag's release (`.github/workflows/site-build.yml`) |
+| `set_release.py <version>` | Moves `website/release.json` to a version, reading each OS's library version from the names in `dist/<version>/`. Stops when an OS is missing or its artifacts disagree |
+| `build_api.py make --version <version> --out <folder> [--only <path>] [--any-tools]` | Makes the API references of `api-roots.json` (Dokka, DocC, Doxygen) with the tools of `api-tools.json`, and stops unless each is whole (`api_checks.py`: against the symbol graphs and the sources). Needs a Mac with Xcode, Graphviz and Doxygen; `get-doxygen --into <folder>` fetches the pinned Doxygen. `--only` and `--any-tools` are for looking at one tree: what they make cannot be published |
+| `assemble_version.py` | Puts the built pages, the API references (from `build_api.py`, or from the version's earlier revision) and the records together into one archive, and the DocC archives into another |
 | `site_manifest.py check \| add <docs tag>` | Checks `website/versions.json`, the list of published versions; adds or replaces a row from the release itself |
 | `deploy_site.py gather \| confirm` | Gathers the listed versions into one site and says what changes (`.github/workflows/site-deploy.yml`) |
 | `check_live.py [--base <address>]` | Reads the published site and checks that it opens |
@@ -395,9 +396,9 @@ are outside it.
 Visual Studio (Windows), the NDK's clang (Android) or Xcode's clang (iOS, macOS) and
 reports SKIP without it, unless `--require-compile` is given.
 
-`publish_docs.sh` also moves `docs/latest/`, so it belongs to a release rather
-than to day-to-day work. The workflows that call these two are
-`agent-rules/workflows/write-manual/` and `.../verify-manual/`.
+The workflows that call these are `write-manual/`, `verify-manual/`, `release/` and `publish-site/` in
+`agent-rules/workflows/`. `website/api-known-gaps-<os>.txt` lists what the headers of an OS leave undocumented: a gap that
+is not in it stops `build_api.py`, and so does a line whose gap is gone.
 
 ## The lock of the shared VMs
 

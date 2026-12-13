@@ -12,7 +12,7 @@ import unittest.mock
 from support import COMMIT, ROOTS, World
 import assemble_version
 import site_archive
-from site_common import Stop, sha256_file
+from site_common import INFO_KEYS, Stop, sha256_file
 
 
 def remove(name):
@@ -36,6 +36,7 @@ class Assemble(World):
         info = json.loads((tree / "build-info.json").read_text())
         site_archive.check_info(info, "1.2.0", 1, COMMIT)
         self.assertEqual(info["api"], ROOTS)
+        self.assertEqual((info["api_build"]["tag"], info["api_build"]["tools"]), ("docs/1.2.0-1", {"doxygen": "1"}))
         self.assertEqual(site_archive.pages_of(tree), {
             "index.html": "en", "guide/one/index.html": "en", "guide/only-here/index.html": "en",
             "ja/index.html": "ja", "ja/guide/one/index.html": "ja", "ko/index.html": "ko", "ko/guide/one/index.html": "ko"})
@@ -54,6 +55,29 @@ class Assemble(World):
         tree = self.unpacked(self.build("1.2.0", 2, api_from=first))
         self.assertEqual((tree / "api/x/c/deep.html").read_text(), "the first api")
         self.assertStops("not the one of the earlier revision", self.build, "1.2.0", 3, api_from=first, roots=ROOTS[:1])
+
+    def test_how_the_trees_are_made_is_not_recorded(self):
+        roots = [{**root, "make": {"sources": ["x"]}} for root in ROOTS]
+        self.assertEqual(site_archive.read_info(self.build("1.2.0", roots=roots), "1.2.0")["api"], ROOTS)
+
+    def test_the_second_archive_is_docc_own_output(self):
+        archive = self.build("1.2.0")
+        docc = archive.with_name("docc-1.2.0-1.tar.gz")
+        with tarfile.open(docc) as tar:
+            self.assertEqual(tar.getnames(), ["docc/X.doccarchive/data/init(x:).json"])
+        build = site_archive.read_info(archive, "1.2.0")["api_build"]
+        self.assertEqual(build["docc"], {"name": docc.name, "sha256": sha256_file(docc)})
+        # a later revision has none, and says where the API reference came from, however many lie between
+        second = self.build("1.2.0", 2, api_from=archive)
+        third = self.build("1.2.0", 3, api_from=second)
+        self.assertEqual([p.name for p in third.parent.iterdir()], [third.name])
+        self.assertEqual(site_archive.read_info(third, "1.2.0")["api_build"], build)
+
+    def test_an_api_reference_made_for_something_else_stops(self):
+        self.assertStops("made for 1.3.0 from", self.build, "1.2.0", version_made="1.3.0")
+        self.assertStops("from " + "b" * 40, self.build, "1.2.0", commit_made="b" * 40)
+        self.assertStops("is a trial: made with --any-tools", self.build, "1.2.0", trial=["made with --any-tools"])
+        self.assertStops("has the trees ['x/c']", self.build, "1.2.0", public_names={"x/c": 1})
 
     def test_a_page_that_could_not_be_published_stops_now(self):
         for name in ("migrate_2_0", "Big", "v1.2"):
@@ -86,13 +110,13 @@ class Assemble(World):
 
     def test_the_command_checks_the_pages(self):
         tag = ["--tag", "docs/1.2.0-1", "--commit", COMMIT, "--out", str(self.tmp / "out")]
-        for wrong in ([], ["--api", "x"], ["--api-source", "x"], ["--api", "x", "--api-source", "x", "--api-from", "x"]):
+        for wrong in ([], ["--api", "x", "--api-from", "x"]):
             with self.subTest(wrong=wrong), self.assertRaises(SystemExit):
                 self.said(assemble_version.main, tag + wrong)
         # the small version is not what the real source expects, so the real check must refuse it
         site, api = self.site("1.2.0"), self.api()
         with unittest.mock.patch.object(assemble_version, "api_roots", lambda: ROOTS):
-            code, said = self.said(assemble_version.main, tag + ["--site", str(site), "--api", str(api), "--api-source", "x"])
+            code, said = self.said(assemble_version.main, tag + ["--site", str(site), "--api", str(api)])
         self.assertEqual(code, 1)
         self.assertIn("check_site.py --assembled found problems", said)
         self.assertEqual(list((self.tmp / "out").glob("*.gz")), [])
@@ -178,7 +202,7 @@ class Unpack(World):
                 site_archive.check_info(info, *args)
             self.assertIn(reason, str(caught.exception))
         site_archive.check_info({**info, "more": 1}, "1.2.0", 1, COMMIT)  # a later tool may record more
-        for key in info:
+        for key in INFO_KEYS:
             with self.subTest(without=key):
                 self.assertStops("does not have all of the keys", site_archive.check_info,
                                  {k: v for k, v in info.items() if k != key}, "1.2.0", 1, COMMIT)

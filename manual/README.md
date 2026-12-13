@@ -1,53 +1,9 @@
-# Manual documentation (versioned source)
+# Manuals up to 1.15.0
 
-Put hand-written manual docs under version folders.
+The sources of the manuals of the releases up to 1.15.0, one folder per version. `docs/<version>/manual/` is the copy
+that was published.
 
-Directory structure:
-
-```text
-manual/
-  <version>/
-    index.md
-    index.ja.md
-    index.ko.md
-    images/
-```
-
-Publish command:
-
-```bash
-./scripts/common/publish_docs.sh <version> [--skip-build] [--os <targets>]
-```
-
-Examples:
-
-```bash
-# Full build + publish
-./scripts/common/publish_docs.sh 1.1.0
-
-# Copy only (skip generation)
-./scripts/common/publish_docs.sh 1.1.0 --skip-build
-
-# Build and publish a specific platform only
-./scripts/common/publish_docs.sh 1.1.0 --os android
-./scripts/common/publish_docs.sh 1.1.0 --os ios,mac
-./scripts/common/publish_docs.sh 1.1.0 --os all
-```
-
-How it is copied:
-
-- source: `manual/<version>/`
-- output: `docs/<version>/manual/`
-
-`docs/latest/` behavior:
-
-- `docs/latest/` is refreshed from the highest version under `docs/`.
-- `docs/latest/manual/` therefore reflects the manual from that highest version.
-- `docs/latest/VERSION.txt` stores the latest version.
-
-Notes:
-
-- Recommended entry files:
-  - `index.md` (English)
-  - `index.ja.md` (Japanese)
-  - `index.ko.md` (Korean)
+Nothing is added here. From 1.16.0 the manual has one source for every version, `website/src/content/docs/`, and is
+published as a site, https://kimjh4941.github.io/native-toolkit/ . How it is written:
+`agent-rules/workflows/write-manual/workflow.md`.
+`scripts/common/verify_manual.sh` stops when a folder for a later version appears here.

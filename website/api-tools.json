@@ -1,0 +1,10 @@
+{
+  "comment": "The versions of the tools that make the API reference; scripts/build_api.py stops on another one. Xcode is the one the distributables are built with (scripts/README.md). Gradle, Dokka and the JDK have theirs in android/gradle/. Graphviz is only recorded: it changes how a graph looks, not what the reference says.",
+  "xcode": "26.6",
+  "doxygen": {
+    "version": "1.18.0",
+    "url": "https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0-mac-arm.zip",
+    "sha256": "31d1c74467a9f6f456b4e6a4eff0c03e93d1ffa92da5fdf2d53a2f14ebaabbd7",
+    "member": "doxygen-1.18.0/doxygen"
+  }
+}

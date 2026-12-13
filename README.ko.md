@@ -125,25 +125,25 @@ ios/
   IosLibrary/
   IosLibraryCApi/
   IosLibraryExample/
-  generate_docc.sh
 
 mac/
   MacWorkspace.xcworkspace  # 아래 3개 프로젝트를 엽니다
   MacLibrary/
   MacLibraryCApi/
   MacLibraryExample/
-  generate_docc.sh
 
 windows/
   WindowsLibrary/           # C++ API (정적 라이브러리)
   WindowsLibraryCApi/       # C ABI (DLL)
   WindowsLibraryExample/
 
+website/                    # 문서 사이트(매뉴얼 원고와 공개 도구)
+
 manual/
-  <version>/
+  <version>/                # 1.15.0까지
 
 docs/
-  <version>/
+  <version>/                # 1.15.0까지
   latest/
 ```
 
@@ -170,65 +170,18 @@ docs/
 ./scripts/windows/build_windows_library_dll.ps1 -c release -v 2.0.0
 ```
 
-## API 문서 생성
+## API 레퍼런스
 
-### Android
+API 레퍼런스는 문서 사이트의 일부이며, 릴리스마다 한 벌씩 있습니다. GitHub Actions가 소스에서(Dokka, DocC, Doxygen으로) 만들어 매뉴얼과 함께 공개합니다. 저장소에는 두지 않습니다. `docs/<version>/`과 `manual/<version>/`은 1.15.0까지의 문서를 공개했을 때 그대로 남긴 것입니다.
 
-```bash
-cd android
-./gradlew :android_library:dokkaGeneratePublicationHtml
-```
-
-### iOS (DocC)
+Mac에서 만들려면:
 
 ```bash
-cd ios
-./generate_docc.sh
+# 하나만 만들어 변경 결과를 봅니다(경로는 website/api-roots.json에 있습니다)
+python3 -I website/scripts/build_api.py make --version 1.15.0 --only ios/swift --any-tools --out /tmp/api
 ```
 
-### iOS C ABI (Doxygen)
-
-```bash
-cd ios/IosLibraryCApi
-doxygen Doxyfile
-```
-
-### macOS (DocC)
-
-```bash
-cd mac
-./generate_docc.sh
-```
-
-### macOS C ABI (Doxygen)
-
-```bash
-cd mac/MacLibraryCApi
-doxygen Doxyfile
-```
-
-### Windows (Doxygen)
-
-```bash
-cd windows/WindowsLibrary
-doxygen Doxyfile
-```
-
-## 문서 배포(version / latest)
-
-`docs/<version>/` 를 생성하고, `docs/latest/` 는 `docs/` 내 가장 높은 버전으로 갱신됩니다.
-
-```bash
-./scripts/common/publish_docs.sh 1.15.0
-```
-
-생성 없이 복사만 할 경우:
-
-```bash
-./scripts/common/publish_docs.sh 1.15.0 --skip-build
-```
-
-manual 복사 원본은 `manual/<version>/` 입니다.
+`--only`와 `--any-tools`를 붙이지 않으면 `website/api-tools.json`에 적힌 버전의 Xcode와 Doxygen으로 전부 만듭니다. 사이트 도구 목록은 [scripts/README.md](scripts/README.md)에 있습니다.
 
 ## 네이티브 연동 참조 경로
 

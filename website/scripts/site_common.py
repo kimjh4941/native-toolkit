@@ -48,6 +48,7 @@ HTML_LANG = re.compile(r'<html[^>]*\slang="([^"]+)"')
 BUILD_INFO = "build-info.json"
 BUILD_FILES = "build-files.json"
 BUILD_PAGES = "build-pages.json"
+API_INFO = "api-info.json"  # the record build_api.py leaves for assemble_version.py
 INFO_KEYS = {"version", "revision", "contract", "tag", "commit", "api", "api_source", "node", "runner", "files", "files_sha256"}
 
 
@@ -68,6 +69,12 @@ def parse_docs_tag(tag: str) -> tuple[str, int]:
 
 def asset_name(version: str, revision: int) -> str:
     return f"site-{version}-{revision}.tar.gz"
+
+
+def docc_name(version: str, revision: int) -> str:
+    """The second file of a release whose API reference was made for it: DocC's own output, from which the pages
+    can be made for another address without the Xcode of that day."""
+    return f"docc-{version}-{revision}.tar.gz"
 
 
 def sha256_file(path: Path) -> str:
@@ -109,6 +116,11 @@ def https() -> ssl.SSLContext:
 
 def api_roots(website: Path = WEBSITE) -> list[dict]:
     return read_json(website / "api-roots.json")["roots"]
+
+
+def published_roots(roots: list[dict]) -> list[dict]:
+    """The rows as a built version records them: without how the trees are made."""
+    return [{key: value for key, value in root.items() if key != "make"} for root in roots]
 
 
 def page_url(path: str) -> str:

@@ -103,19 +103,29 @@ class World(unittest.TestCase):
             edit(site)
         return site
 
-    def api(self, edit=None, text="api"):
-        api = pathlib.Path(tempfile.mkdtemp(dir=self.tmp)) / "api"
+    def api(self, edit=None, text="api", version="1.2.0", commit=COMMIT, **info):
+        """What build_api.py leaves: its folder."""
+        built = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
+        api = built / "api"
         for name in ("x/c/index.html", "x/c/deep.html", "x/swift/index.html", "x/swift/documentation/x/index.html",
                      "x/swift/documentation/x/y/index.html", "x/swift/data/x.json"):
             (api / name).parent.mkdir(parents=True, exist_ok=True)
             (api / name).write_text(text)
+        (built / "docc/X.doccarchive/data").mkdir(parents=True)
+        (built / "docc/X.doccarchive/data/init(x:).json").write_text(text)
+        (built / "api-info.json").write_text(json.dumps({
+            "version": version, "commit": commit, "tools": {"doxygen": "1"},
+            "public_names": {r["path"]: 1 for r in ROOTS}, "trial": [],
+            **{key.removesuffix("_made"): value for key, value in info.items()}}))
         if edit:
             edit(api)
-        return api
+        return built
 
-    def build(self, version, revision=1, commit=COMMIT, edit=None, edit_api=None, api_from=None, roots=ROOTS):
-        api = {"api_from": api_from} if api_from else {"api": self.api(edit_api), "api_source": "test"}
-        return assemble_version.assemble(self.site(version, edit), f"docs/{version}-{revision}", commit, self.tmp / "out", roots, **api)
+    def build(self, version, revision=1, commit=COMMIT, edit=None, edit_api=None, api_from=None, roots=ROOTS, **info):
+        """The version's archive, in a folder that holds nothing else but the second one."""
+        api = {"api_from": api_from} if api_from else {"api": self.api(edit_api, version=version, commit=commit, **info)}
+        out = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
+        return assemble_version.assemble(self.site(version, edit), f"docs/{version}-{revision}", commit, out, roots, **api)
 
     def manifest(self, **change):
         path = self.root / "website/versions.json"

@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 
 from support import COMMIT, World
+import site_archive
 import site_release
 
 TAG = "docs/1.2.0-1"
@@ -18,10 +19,10 @@ class Publish(World):
         self.tag(TAG)
 
     def publish(self, archive=None, commit=COMMIT, tag=TAG):
-        return site_release.publish(tag, commit, archive or self.archive)
+        return site_release.publish(tag, commit, (archive or self.archive).parent)
 
     def rehearse(self, name="docs-rehearsal-7", tag=TAG, commit=COMMIT, archive=None):
-        return site_release.rehearse(name, tag, commit, archive or self.archive)
+        return site_release.rehearse(name, tag, commit, (archive or self.archive).parent)
 
     def release(self, tag=TAG):
         return self.state()["releases"].get(tag)
@@ -36,7 +37,48 @@ class Publish(World):
         release = self.release()
         self.assertEqual((release["draft"], release["latest"], release["name"]), (False, False, "Docs 1.2.0 (revision 1)"))
         self.assertIn(f"Built from commit {COMMIT}", release["body"])
-        self.assertEqual(self.asset(TAG, self.archive.name).read_bytes(), self.archive.read_bytes())
+        for name in ("site-1.2.0-1.tar.gz", "docc-1.2.0-1.tar.gz"):
+            self.assertEqual(self.asset(TAG, name).read_bytes(), self.archive.with_name(name).read_bytes())
+
+    def test_a_first_publication_with_a_later_number_has_docc_too(self):
+        # docs/1.2.0-1 failed and was skipped
+        self.tag("docs/1.2.0-2")
+        self.publish(self.build("1.2.0", 2), tag="docs/1.2.0-2")
+        self.assertTrue(self.asset("docs/1.2.0-2", "docc-1.2.0-2.tar.gz").is_file())
+
+    def test_a_revision_has_one_file(self):
+        self.tag("docs/1.2.0-2")
+        second = self.build("1.2.0", 2, api_from=self.archive)
+        self.publish(second, tag="docs/1.2.0-2")
+        self.assertEqual([p.name for p in self.asset("docs/1.2.0-2", "x").parent.iterdir()], [second.name])
+        self.assertIn("already published", self.publish(second, tag="docs/1.2.0-2"))
+
+    def test_what_was_built_is_checked_before_anything_is_public(self):
+        docc = self.archive.with_name("docc-1.2.0-1.tar.gz")
+        whole = docc.read_bytes()
+        docc.unlink()
+        self.assertStops("its record asks for ['docc-1.2.0-1.tar.gz', 'site-1.2.0-1.tar.gz']", self.publish)
+        docc.write_bytes(whole + b"x")
+        self.assertStops("docc-1.2.0-1.tar.gz is not the file the record", self.publish)
+        docc.write_bytes(whole)
+        (docc.parent / "more.txt").write_text("x")
+        self.assertStops("is ['docc-1.2.0-1.tar.gz', 'more.txt', 'site-1.2.0-1.tar.gz']", self.publish)
+        (docc.parent / "more.txt").unlink()
+        self.archive.rename(docc.parent / "moved")
+        self.assertStops("has no site-1.2.0-1.tar.gz", self.publish)
+        (docc.parent / "moved").rename(self.archive)
+        # an archive whose record is right and whose files are not
+        tree = site_archive.unpack(self.archive, "1.2.0", self.tmp / "opened")
+        (tree / "api/x/c/deep.html").unlink()
+        site_archive.pack(tree, site_archive.root_of("1.2.0"), self.archive)
+        self.assertStops("files it lists that are not there", self.publish)
+        self.assertStops("files it lists that are not there", self.rehearse)
+        self.assertIsNone(self.release())
+
+    def test_a_published_release_that_lost_a_file_is_not_a_success(self):
+        self.publish()
+        self.asset(TAG, "docc-1.2.0-1.tar.gz").unlink()
+        self.assertStops("has no docc-1.2.0-1.tar.gz", self.publish)
 
     def test_run_again_after_success_changes_nothing(self):
         self.publish()
@@ -108,10 +150,11 @@ class Publish(World):
         before = self.state()
         self.assertIn("nothing was published", self.rehearse())
         self.assertEqual(self.state(), before)
-        wrong = self.tmp / "site-1.2.0-1.tar.gz"
+        wrong = self.tmp / "wrong/site-1.2.0-1.tar.gz"
+        wrong.parent.mkdir()
         wrong.write_bytes(b"not an archive")
         self.assertStops("has no readable", self.rehearse, archive=wrong)
-        self.assertStops("the archive of docs/1.2.0-2 is", self.rehearse, tag="docs/1.2.0-2")
+        self.assertStops("has no site-1.2.0-2.tar.gz", self.rehearse, tag="docs/1.2.0-2")
         self.assertStops("but the tag names", self.rehearse, commit="b" * 40)
         self.environment(FAKE_GH_SPOILS_UPLOADS="1")
         self.assertStops("came back from GitHub different", self.rehearse)
@@ -138,6 +181,7 @@ class Plan(World):
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "user.name", "test")
         self.commit("website/release.json", json.dumps({"release": "1.2.0"}))
+        self.commit("website/api-roots.json", json.dumps({"roots": [{"path": "x/c", "make": {"inputs": ["ios/Lib/", "ios/build.kts"]}}]}))
         self.git("tag", "1.2.0")
         self.commit("notes.txt", "after the release")
         self.main()
@@ -174,6 +218,27 @@ class Plan(World):
         self.git("checkout", "-q", "1.2.0")
         self.git("tag", TAG)
         self.assertEqual(self.plan(TAG)["revision"], 1)
+
+    def test_the_first_revision_documents_the_product_as_it_was_tagged(self):
+        self.commit("README.md", "mended after the release")  # and so is notes.txt of setUp
+        self.commit("ios/Sample.swift", "x")
+        self.main()
+        self.git("tag", TAG)
+        self.assertEqual((self.plan(TAG)["api"], self.plan(TAG)["earlier"]), ("make", ""))
+        for name in ("ios/Lib/A.swift", "ios/build.kts"):
+            with self.subTest(name=name):
+                self.git("checkout", "-q", "-B", "main", TAG)
+                self.commit(name, "x")
+                self.main()
+                self.git("tag", "-f", "docs/1.2.0-2")
+                self.assertStops(f"the API reference is made from ['{name}'], changed since", self.plan, "docs/1.2.0-2")
+                self.assertStops("changed since", self.rehearse)
+
+    def test_a_pull_request_names_a_version_and_asks_nothing(self):
+        self.git("tag", "-d", "1.2.0")
+        self.git("checkout", "-qb", "work")
+        self.assertEqual(site_release.pull_request(self.repo), {
+            "tag": TAG, "version": "1.2.0", "revision": 1, "earlier": "", "commit": self.git("rev-parse", "HEAD"), "api": "make"})
 
     def test_a_first_revision_that_is_not_on_main_stops(self):
         self.git("checkout", "-qb", "work")
@@ -277,7 +342,7 @@ class Plan(World):
         self.tag_here(TAG)
         self.revision()
         plan = self.rehearse()
-        self.assertEqual((plan["tag"], plan["earlier"]), ("docs/1.2.0-2", TAG))
+        self.assertEqual((plan["tag"], plan["earlier"], plan["api"]), ("docs/1.2.0-2", TAG, "earlier"))
         self.commit("ios/Source.swift", "x")
         self.assertStops("changes more than the documentation", self.rehearse)
 
@@ -305,7 +370,7 @@ class Plan(World):
         self.git("tag", TAG)
         site_release.output(self.plan(TAG))
         lines = (self.tmp / "GITHUB_OUTPUT").read_text().splitlines()
-        self.assertEqual([l.split("=")[0] for l in lines], ["tag", "version", "revision", "earlier", "commit"])
+        self.assertEqual([l.split("=")[0] for l in lines], ["tag", "version", "revision", "earlier", "commit", "api"])
         self.assertIn(f"tag={TAG}", lines)
 
 

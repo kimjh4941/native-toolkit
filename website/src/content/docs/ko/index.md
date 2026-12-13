@@ -4,19 +4,18 @@ translation:
   intro: "13e606ce"
 ---
 
-<!-- id: purpose-of-this-manual src: 279d8676 -->
+<!-- id: purpose-of-this-manual src: 68657c7a -->
 ## 이 매뉴얼의 목적
 
 - 자동 생성 문서(Dokka / DocC / Doxygen)만으로는 다루기 어려운 도입 절차와 실무 운영 포인트를 정리합니다.
-- 수기 문서를 생성 산출물(`docs/`)과 분리해 publish 시 덮어쓰이지 않도록 합니다.
 
-<!-- id: generated-documentation-api-references src: 03608322 -->
+<!-- id: generated-documentation-api-references src: 944787f1 -->
 ## 자동 생성 문서(API 레퍼런스)
 
-- Android: `docs/<version>/android/`
-- iOS: `docs/<version>/ios/`
-- Windows: `docs/<version>/windows/`
-- macOS: `docs/<version>/mac/`
+- 이 사이트에서는 사이드바의 "API 레퍼런스"에서 엽니다. 읽고 있는 매뉴얼과 같은 버전의 문서입니다.
+- Android: Kotlin API는 Dokka, C ABI는 Doxygen
+- iOS와 macOS: Swift API는 DocC, C ABI는 Doxygen
+- Windows: C++ API와 C ABI를 함께 Doxygen
 
 <!-- id: artifact-locations-distversion src: b13a29ff -->
 ## 배포 산출물 위치 (`dist/<version>/`)

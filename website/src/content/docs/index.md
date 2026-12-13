@@ -6,15 +6,14 @@ title: "native-toolkit Manual"
 ## Purpose of this manual
 
 - Summarize setup steps and practical operation notes that are hard to cover with generated docs alone (Dokka / DocC / Doxygen)
-- Keep hand-written docs separate from generated output (`docs/`) so they are not overwritten during publish
 
 <!-- id: generated-documentation-api-references -->
 ## Generated documentation (API references)
 
-- Android: `docs/<version>/android/`
-- iOS: `docs/<version>/ios/`
-- Windows: `docs/<version>/windows/`
-- macOS: `docs/<version>/mac/`
+- On this site, open them from **API reference** in the sidebar. They are the ones of the version you are reading.
+- Android: Dokka for the Kotlin API, Doxygen for the C ABI
+- iOS and macOS: DocC for the Swift API, Doxygen for the C ABI
+- Windows: Doxygen, for the C++ API and the C ABI together
 
 <!-- id: artifact-locations-distversion -->
 ## Artifact locations (`dist/<version>/`)
