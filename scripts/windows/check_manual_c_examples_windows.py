@@ -152,6 +152,9 @@ PROJECT = """<?xml version="1.0" encoding="utf-8"?>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <AdditionalIncludeDirectories>__INCLUDE__;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>__IGNORED__</DisableSpecificWarnings>
+      <!-- The sources are UTF-8: a translated block keeps its comments in Japanese or Korean.
+           Without /utf-8 MSVC reads them in the console's code page. -->
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -179,7 +182,7 @@ def check_compile(found, rep, require, keep):
 
     work = Path(tempfile.mkdtemp(prefix="manual-c-examples-"))
     try:
-        sources, unwritable = common.write_sources(found, work, PRELUDE)
+        sources, unwritable = common.write_sources(found, work, PRELUDE, encoding="utf-8")
         if unwritable:
             rep.check(False, name, "; ".join(unwritable))
             return
