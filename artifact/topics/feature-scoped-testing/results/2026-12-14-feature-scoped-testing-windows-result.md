@@ -70,7 +70,7 @@
 
 | 見つけたもの | 扱い |
 |---|---|
-| `android/AndroidLibraryExample/build/` が無視されていない。Windows で Android をビルドしたことのある手元では、`--changed` が Android の「すべての機能」を選ぶ | 直していない。今回は `--skip android` で避けた。`.gitignore` に足すかは Mac 側で決める |
+| `android/AndroidLibraryExample/build/` が無視されていない。Windows で Android をビルドしたことのある手元では、`--changed` が Android の「すべての機能」を選ぶ | 直していない。今回は `--skip android` で避けた。**2026-12-14 に利用者が決めた: `.gitignore` に足す。** この結果をマージする PR で、Mac 側が足す |
 | 古い置き場所 `scripts/nuget/nuget.exe` が手元に残っていて、`--changed` が「no rule for scripts/nuget/nuget.exe」で止まった。scripts/ を組み直す前にダウンロードされたもの（無視されないファイル） | 手元のファイルを、ビルドのスクリプトが今使う無視される置き場所（`scripts/windows/nuget/nuget.exe`）へ移した。リポジトリは変えていない。同じ手元を持つ人は同じことが起きる |
 | `scripts/common/tests` の 2 つ（`test_feature_names.py`・`test_test_feature.py`）は Windows の Python 3.9 では流れない（`enterContext` は 3.11 から、ランナーが `fcntl` を読む） | 依頼のとおり、Windows で流れる形にはしていない。3-2 で足したテストは、`enterContext` を補う形で手元で流し、Execute・Main・Paths・Features の 32 件が通ることだけを見た。全体は Mac 側と PR の `script-tests` で流す |
 | 1-1 の実行で、MSBuild の警告 MSB8028（中間ディレクトリを `WindowsLibraryCore` と共有）と MSB3106（`Microsoft.Windows.AI.Foundation.winmd` が見つからない）が出る | 失敗ではない。前から出ているかは確かめていない |
@@ -90,7 +90,7 @@
 | C | GitHub の Windows の runner で流す | 手元の PC が要らない。段階 7 の CI の下見になる | runner の画面の大きさと DPI、通知と設定の変更が流せるかが分からない |
 | D | 今のまま、手元の PC で、流す前に利用者の許可を得て流す | 今すぐ使える | 流している間は PC が使えない |
 
-推奨: しばらくは D。長く続けるなら A。C と A のどちらにするかは、項目 I（CI）を考えるときに決める。
+**2026-12-14 に利用者が推奨のとおりに決めた:** しばらくは D。長く続けるなら A。C と A のどちらにするかは、項目 I（CI）を考えるときに決める。
 
 ## 6. 流していないもの
 
