@@ -19,7 +19,9 @@ Usage:
   --skip      leaves one OS out; the result says so. An OS that is needed and has neither a target nor --skip
               fails the run: not running something never looks like passing. macOS and Windows have no script for
               the checks of the distributable: when they are needed the run fails until they were done by hand
-              and --skip mac-dist or --skip windows-dist says so
+              and --skip mac-dist or --skip windows-dist says so. Windows does not start the shell scripts among the
+              checks (the self-tests, the manual): they fail the run there until they were run on a Mac or in CI
+              and --skip sh-checks says so
   --with-dist also the checks of the distributable (smoke). What changed adds them by itself when it can matter
 
 A feature run is not a full run. The end of `run` lists what did not run.
@@ -263,6 +265,8 @@ def print_plan(plan, targets, skipped):
             print(f"  {label}\n    $ {shown(env, command)}")
     for command, reasons in plan.checks.items():
         print(f"[check] $ {shown({}, command)}\n    {why(reasons)}")
+        if launched(command) is None:
+            print(f"    {NO_SHELL}, then --skip sh-checks")
     if plan.nothing:
         print(f"[nothing] {len(plan.nothing)} changed file(s) no test reads: {why(plan.nothing)}")
     if not plan.features and not plan.checks:
@@ -317,6 +321,20 @@ def target_problems(targets, call=subprocess.run):
     return problems
 
 
+# The plan writes its commands as macOS and Linux start them. Windows has no python3 (or only the alias that opens
+# the Microsoft Store), and does not start a shell script.
+NO_SHELL = "not run: Windows does not start a shell script; run it on a Mac or in CI"
+
+
+def launched(command, platform=sys.platform):
+    """The command as this OS starts it, or None when this OS cannot start it."""
+    if command[0] == "python3":
+        return [sys.executable, *command[1:]]
+    if platform == "win32" and command[0].endswith(".sh"):
+        return None
+    return list(command)
+
+
 def run_logged(env, command, log):
     """Runs one command, showing and keeping its output; its exit status."""
     with open(log, "wb") as out:
@@ -339,7 +357,7 @@ def left_out(log):
             if line.startswith("[not run] ")]
 
 
-def execute(plan, targets, skipped, out, run=run_logged):
+def execute(plan, targets, skipped, out, run=run_logged, platform=sys.platform):
     """Runs everything, one failure not stopping the rest; prints the table; True when nothing failed or is missing."""
     rows, missing = [], []
     steps = [("check", shown({}, c), {}, list(c)) for c in plan.checks]
@@ -366,6 +384,15 @@ def execute(plan, targets, skipped, out, run=run_logged):
     out.mkdir(parents=True, exist_ok=True)
     for number, (os_name, label, env, command) in enumerate(steps, 1):
         log = out / f"{number:02d}-{os_name}.log"
+        command = launched(command, platform)
+        if command is None:
+            # Not running it never looks like passing: it fails the run until --skip sh-checks says it was run
+            # elsewhere, as the distributable of macOS and Windows does.
+            print(f"\n=== {number}/{len(steps)} {os_name}: {label}\n    {NO_SHELL}", flush=True)
+            rows.append((os_name, label, "left out (--skip sh-checks)" if "sh-checks" in skipped
+                         else f"NOT RUN: {NO_SHELL[len('not run: '):]}, then --skip sh-checks"))
+            missing.append(f"{os_name}: {label} ({NO_SHELL[len('not run: '):]})")
+            continue
         print(f"\n=== {number}/{len(steps)} {os_name}: {label}\n    $ {shown(env, command)}", flush=True)
         started = time.monotonic()
         status = run(env, command, log)
@@ -393,7 +420,7 @@ def parse(argv):
     parser.add_argument("--android", metavar="SERIAL")
     parser.add_argument("--mac", choices=("vm", "vm26"))
     parser.add_argument("--skip", action="append", default=[],
-                        choices=(*PRODUCT_OSES, *(f"{o}-dist" for o in DIST_BY_HAND)))
+                        choices=(*PRODUCT_OSES, *(f"{o}-dist" for o in DIST_BY_HAND), "sh-checks"))
     parser.add_argument("--with-dist", action="store_true")
     return parser.parse_args(argv)
 

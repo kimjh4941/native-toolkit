@@ -159,6 +159,9 @@ names go in one argument (`Share,Dialog`).
 - An OS that is needed and has neither a target nor `--skip` fails the run. A changed file no rule knows stops it.
   macOS and Windows have no script for the checks of the distributable: when a change needs them, `plan` prints what
   to do by hand, and `--skip mac-dist` or `--skip windows-dist` says that it was done
+- On Windows, the contract checks start with the Python that runs `test_feature.py`, and the self-tests
+  (`test_scripts.sh`, `verify_manual.sh`) do not start at all: the run prints `NOT RUN` for them and fails. Once they
+  have run on a Mac (`script-tests` and `site-build` run only some of them), `--skip sh-checks` says so
 - It never uses the user's iPhone and never tests on this Mac itself
 
 A feature run is for the work in between. Before a release, and to take a baseline again, run everything.
@@ -196,8 +199,8 @@ while they run, and the screen must not lock. `-Filter` takes a dotnet test
 filter and applies to the UI tests only. `-IncludeDestructive` adds
 ClipboardHistoryDestructive, which deletes every unpinned item in the user's
 clipboard history and cannot be undone: ask before running it. `-Baseline`
-needs a full run, so it refuses `-Feature`, `-Filter` and `-SkipUnitTests`. `-Feature` (written on 2026-12-13) has
-not been run on a Windows machine yet.
+needs a full run, so it refuses `-Feature`, `-Filter` and `-SkipUnitTests`. `-Feature` and the full run were
+checked on a Windows machine on 2026-12-14 (`artifact/topics/feature-scoped-testing/results/`).
 
 | Script | Runs |
 |---|---|
