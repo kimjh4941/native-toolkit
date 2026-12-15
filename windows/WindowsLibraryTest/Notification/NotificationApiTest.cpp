@@ -32,6 +32,11 @@ using Api::ErrorCode;
 
 namespace
 {
+    /// How many times the installed backend was unregistered. Kept outside the
+    /// backend: Close unregisters it and then destroys it, so a test that read
+    /// the backend afterwards would read freed memory (found with ASan).
+    int g_unregisterCalls = 0;
+
     /// Records what reached the backend. Kept separate from the one in
     /// NotificationManagerTest so the two tests cannot disturb each other.
     struct RecordingBackend final : public INotificationBackend
@@ -55,13 +60,12 @@ namespace
         bool removedByTag = false;
         bool removedAll  = false;
         bool listed      = false;
-        bool unregistered = false;
 
         int   settingReturn = 0;
         DWORD nextError     = NOTIFICATION_SUCCESS;
 
         void RegisterActivation(DWORD* pError) override { if (pError) *pError = NOTIFICATION_SUCCESS; }
-        void UnregisterActivation() override            { unregistered = true; }
+        void UnregisterActivation() override            { ++g_unregisterCalls; }
 
         void Deliver(const DeliverPayload& payload, DWORD* pError) override
         {
@@ -189,27 +193,30 @@ public:
 
     TEST_METHOD(Test_Close_IsIdempotentAndUnregisters)
     {
-        auto* backend = InstallBackend();
+        InstallBackend();
         auto manager = Open();
 
         manager.Close();
-        Assert::IsTrue(backend->unregistered);
+        Assert::AreEqual(1, g_unregisterCalls);
 
         manager.Close();  // must not fault, must not unregister a second time
+        Assert::AreEqual(1, g_unregisterCalls);
     }
 
     TEST_METHOD(Test_MovedFromManager_DoesNotClose)
     {
-        auto* backend = InstallBackend();
-        auto manager = Open();
-
+        InstallBackend();
         {
-            Api::Manager moved = std::move(manager);
-            Assert::IsFalse(backend->unregistered);
+            auto manager = Open();
+            {
+                Api::Manager moved = std::move(manager);
+                Assert::AreEqual(0, g_unregisterCalls);
+            }
+            // The move destination closed at the end of its scope.
+            Assert::AreEqual(1, g_unregisterCalls);
         }
-        // The move destination closed at the end of the scope; the source must
-        // not close again when it is destroyed.
-        Assert::IsTrue(backend->unregistered);
+        // The source must not close again when it is destroyed.
+        Assert::AreEqual(1, g_unregisterCalls);
     }
 
     // --- Delivery -----------------------------------------------------------
@@ -547,6 +554,7 @@ private:
     /// Installs a fresh backend and reports it. Ownership stays with the manager.
     static RecordingBackend* InstallBackend()
     {
+        g_unregisterCalls = 0;
         auto backend = std::make_unique<RecordingBackend>();
         auto* raw = backend.get();
         auto& backing = WindowsNotificationManager::GetInstance();
