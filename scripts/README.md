@@ -184,6 +184,7 @@ scripts/android/test_android.sh --serial emulator-5554 --include-host --baseline
 | Script | Runs |
 |---|---|
 | `test_windows.ps1` | The whole Windows suite: unit tests, the C ABI smoke executables, then the FlaUI UI tests against the real desktop |
+| `asan.props` | What the AddressSanitizer build of `test_windows.ps1 -Asan` changes in each project: no `/RTC`, and its own `asan\` output folders. No other build reads it |
 | `baselines/test_windows.baseline.json` | The recorded outcome of the last full run, which `-Baseline` rewrites |
 
 ```powershell
@@ -192,6 +193,7 @@ scripts/android/test_android.sh --serial emulator-5554 --include-host --baseline
 ./scripts/windows/test_windows.ps1 -Feature Dialog       # unit tests, smoke, and the UI tests of one feature
 ./scripts/windows/test_windows.ps1 -Filter "TestCategory=Dialog"   # some UI tests, by hand
 ./scripts/windows/test_windows.ps1 -IncludeDestructive   # also ClipboardHistoryDestructive
+./scripts/windows/test_windows.ps1 -Asan                 # unit tests and smoke with AddressSanitizer, no UI test
 ```
 
 The UI tests drive the real desktop, so nothing else should use the machine
@@ -201,6 +203,12 @@ ClipboardHistoryDestructive, which deletes every unpinned item in the user's
 clipboard history and cannot be undone: ask before running it. `-Baseline`
 needs a full run, so it refuses `-Feature`, `-Filter` and `-SkipUnitTests`. `-Feature` and the full run were
 checked on a Windows machine on 2026-12-14 (`artifact/topics/feature-scoped-testing/results/`).
+
+`-Asan` finds memory errors that an ordinary build lets pass. Run it before a release and after a change around
+registration, release, threads or callbacks. It does not use the screen, but it writes the clipboard. It fails on
+any report, on a run that stopped before writing its results (a report stops the test host), on a unit or smoke
+test of the baseline that did not pass, and, before any test, on a project or program built without ASan. The first build takes about 4 minutes, a run after that under 30 seconds.
+`test_feature.py` does not call it.
 
 | Script | Runs |
 |---|---|
