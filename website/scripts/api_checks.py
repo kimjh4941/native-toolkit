@@ -29,9 +29,16 @@ KOTLIN_TYPE = re.compile(r"^((?:@[\w.]+(?:\([^)]*\))?\s+|(?:public|internal|priv
                          r"(?:class|interface|object)\s+(\w+)", re.M)
 GUARD = re.compile(r"\s*#ifndef[ \t]+(\w+)[ \t]*\n\s*#define[ \t]+\1[ \t]*$", re.M)
 HEADER_PAGE = re.compile(r"<title>[^<]*?([^\s<]+) File Reference</title>")
+# The entry page that build_api.py gives a Doxygen tree; Doxygen also makes it a page of its own (build_api.py).
+ENTRY_PAGE_FILE = "mainpage.md"
 C_NAME = re.compile(r"\b(?:ntk|NTK)_\w+\b")
 CPP_TYPE = re.compile(r"^\s*(?:template\s*<[^>]*>\s*)?(?:class|struct|enum class|enum)\s+(?:\[\[\w+\]\]\s+)?(\w+)\s*(?:final\s*)?(?::[^:;{]*)?\{", re.M)
 HIDDEN_NAMESPACE = re.compile(r"^namespace\s+(?:\w+::)*detail\s*\{.*?^\}", re.M | re.S)
+
+
+def link_targets(html: str) -> list[str]:
+    """The targets of a page's links, without their #fragment."""
+    return [re.split(r"[?#]", m.group(1) if m.group(1) is not None else m.group(2))[0] for m in LINK.finditer(html)]
 
 
 def some(values, limit: int = 5) -> str:
@@ -140,12 +147,15 @@ def header_names(folder: Path) -> set[str]:
 
 def check_doxygen(tree: Path, sources: list[Path]) -> tuple[list[str], int]:
     # A header's own listing (*_source.html) has every name in it, documented or not.
-    words, pages = set(), []
+    words, pages, header_pages = set(), [], set()
     for path in tree.rglob("*.html"):
         if not path.name.endswith("_source.html"):
             text = path.read_text(encoding="utf-8")
             words |= set(re.findall(r"\w+", text))
-            pages += HEADER_PAGE.findall(text)
+            found = [name for name in HEADER_PAGE.findall(text) if name != ENTRY_PAGE_FILE]
+            pages += found
+            if found:
+                header_pages.add(path.relative_to(tree).as_posix())
     problems, total = [], 0
     # The C++ API and the C ABI of an OS have a tree each: what the Doxyfile reads besides is in two of them.
     # Two may have one name (Clipboard.h), and a page that does not say its folder could be either: so each header of
@@ -159,6 +169,12 @@ def check_doxygen(tree: Path, sources: list[Path]) -> tuple[list[str], int]:
             foreign.append(page)
     if foreign:
         problems.append(f"{len(foreign)} headers are not of this tree: {some(foreign)}")
+    # The entry page lists every header: without it a reader opens an empty page (sdk-maintenance N36).
+    index = tree / "index.html"
+    linked = set(link_targets(index.read_text(encoding="utf-8"))) if index.is_file() else set()
+    unlisted = sorted(header_pages - linked)
+    if unlisted:
+        problems.append(f"the entry page index.html does not link to {len(unlisted)} header pages: {some(unlisted)}")
     for folder in sources:
         names = header_names(folder)
         total += len(names)
@@ -197,7 +213,9 @@ def check_links(tree: Path) -> list[str]:
         page = path.relative_to(tree).as_posix()
         for m in LINK.finditer(path.read_text(encoding="utf-8")):
             target = m.group(1) if m.group(1) is not None else m.group(2)
-            if ELSEWHERE.match(target):
+            # The entry page of build_api.py leaves the tree by root addresses, for the other references and the
+            # guide: check_site.py --assembled follows them. Doxygen makes no root address on any other page.
+            if ELSEWHERE.match(target) or (page == "index.html" and target.startswith("/")):
                 continue
             name = unquote(re.split(r"[?#]", target.replace("&amp;", "&"))[0])
             place = os.path.normpath(os.path.join(os.path.dirname(page), name)).replace(os.sep, "/")

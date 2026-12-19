@@ -21,7 +21,8 @@ Fails (exit 1) when:
 
 --assembled checks a whole version, the API reference included, as scripts/assemble_version.py puts it together:
 the entries are followed like any link, each tree's deep page and data file are there, and no page of a tree
-names a root address outside the version (DocC and Dokka pages are made for one base path).
+names a root address outside the version (DocC and Dokka pages are made for one base path), and the links of the
+entry page that build_api.py gives a Doxygen tree reach files of the version.
 
 Usage: python3 -I scripts/check_site.py [--dist dist] [--assembled]   (from website/)
 """
@@ -146,6 +147,22 @@ def spec_problems(rel: str, page: Page, prefix: str, published: set[str]) -> lis
     return out
 
 
+def entry_page_problems(root: Path, files: set[str], roots: list[dict], prefix: str) -> list[str]:
+    """The entry page that build_api.py gives a Doxygen tree links, by root addresses, to the other references of its
+    OS and to its guide (sdk-maintenance N36). Only a whole version has their files."""
+    problems = []
+    for r in roots:
+        name = f"api/{r['path']}/index.html"
+        if r["kind"] != "doxygen" or name not in files:
+            continue
+        for url in sorted(set(ROOT_ADDRESS.findall((root / name).read_text(encoding="utf-8", errors="replace")))):
+            if url.startswith(prefix):
+                place = unquote(urlsplit(url).path[len(prefix):])
+                if place not in files and (place.rstrip("/") + "/index.html").lstrip("/") not in files:
+                    problems.append(f"{name}: {url} reaches no file")
+    return problems
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dist", type=Path, default=WEBSITE / "dist")
@@ -262,6 +279,7 @@ def main() -> int:
             out = sorted({a for a in ROOT_ADDRESS.findall(html) if not a.startswith(prefix)})
             if out:
                 problems.append(f"{name}: root addresses outside {prefix}: {out[:3]}")
+        problems += entry_page_problems(root, files, roots, prefix)
 
     print(f"pages {len(built)} (expected {len(expected)}), references checked {refs}, problems {len(problems)}")
     for p in problems:

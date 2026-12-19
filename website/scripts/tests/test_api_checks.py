@@ -12,6 +12,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import api_checks  # noqa: E402
 
 
+# An entry page that links to the two header pages of the Doxygen tests.
+LISTED = '<a name="x"></a><a href="b_8h.html">B.h</a><a href="c_8h.html">A.h</a>'
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="api-checks-"))
@@ -203,22 +206,41 @@ class Doxygen(Case):
 
     def test_a_header_of_another_tree(self):
         title = "<title>Kit (Windows, C): {} File Reference</title>"
-        self.write({"b_8h.html": title.format("cpp/B.h"), "c_8h.html": title.format("A.h")})
+        self.write({"b_8h.html": title.format("cpp/B.h"), "c_8h.html": title.format("A.h"), "index.html": LISTED})
         self.assertEqual(self.check(), ([], 6))
         self.write({"b_8h.html": title.format("other/B.h"), "c_8h.html": title.format("AA.h")})
         self.assertProblem("2 headers are not of this tree: AA.h, other/B.h", self.check()[0])
 
     def test_a_header_of_another_tree_with_the_same_name(self):
         title = "<title>Kit (Windows, C): {} File Reference</title>"
-        self.write({"b_8h.html": title.format("B.h"), "c_8h.html": title.format("B.h")})
+        self.write({"b_8h.html": title.format("B.h"), "c_8h.html": title.format("B.h"), "index.html": LISTED})
         self.assertProblem("1 headers are not of this tree: B.h", self.check()[0])
         self.write({"B.h": "struct Item {\n};\n"}, self.c)  # now there are two, one of them named with its folder
-        self.write({"c_8h.html": title.format("c/B.h")})
+        self.write({"c_8h.html": title.format("c/B.h"), "index.html": LISTED})
         self.assertEqual(self.check()[0], [])
 
     def test_a_header_that_is_not_called_h(self):
         self.write({"E.hpp": "struct Item {\n};\n"}, self.cpp)
-        self.write({"e_8hpp.html": "<title>Kit (Windows, C++): E.hpp File Reference</title>"})
+        self.write({"e_8hpp.html": "<title>Kit (Windows, C++): E.hpp File Reference</title>",
+                    "index.html": '<a name="x"></a><a href="e_8hpp.html">E.hpp</a>'})
+        self.assertEqual(self.check(), ([], 6))
+
+    def test_the_entry_page_lists_every_header(self):
+        title = "<title>Kit (Windows, C): {} File Reference</title>"
+        self.write({"b_8h.html": title.format("cpp/B.h"), "c_8h.html": title.format("A.h"), "index.html": '<a name="x"></a>'})
+        self.assertProblem("the entry page index.html does not link to 2 header pages: b_8h.html, c_8h.html", self.check()[0])
+        self.write({"index.html": '<a name="x"></a><a href="b_8h.html">B.h</a>'})
+        self.assertProblem("does not link to 1 header pages: c_8h.html", self.check()[0])
+        self.write({"index.html": LISTED})
+        self.assertEqual(self.check(), ([], 6))
+        # two headers of one name: each page must be linked
+        self.write({"B.h": "struct Item {\n};\n"}, self.c)
+        self.write({"d_8h.html": title.format("c/B.h")})
+        self.assertProblem("does not link to 1 header pages: d_8h.html", self.check()[0])
+        (self.tree / "d_8h.html").unlink()
+        (self.c / "B.h").unlink()
+        # Doxygen also makes the entry page's own file a page; it is not a header of another tree
+        self.write({"mainpage_8md.html": "<title>Kit (Windows, C): mainpage.md File Reference</title>"})
         self.assertEqual(self.check(), ([], 6))
 
     def test_a_part_of_a_name_is_not_the_name(self):
@@ -247,6 +269,11 @@ class LinksAndNames(Case):
         self.assertProblem("a/b.html -> ../c%20d.html?e=1#f", api_checks.check_links(self.tree))
         self.write({"c d.html": "x", "a/b.html": '<a href="../../outside.html">1</a>'})
         self.assertProblem("outside.html", api_checks.check_links(self.tree))
+        # the entry page leaves the tree by root addresses, which check_site.py --assembled follows; no other page does
+        self.write({"a/b.html": "x", "index.html": '<a href="/native-toolkit/1.2.0/guide/x/">1</a>'})
+        self.assertEqual(api_checks.check_links(self.tree), [])
+        self.write({"a/b.html": '<a href="/native-toolkit/1.2.0/guide/x/">1</a>'})
+        self.assertProblem("a/b.html -> /native-toolkit/1.2.0/guide/x/", api_checks.check_links(self.tree))
         self.assertProblem("there is no page", api_checks.check_links(self.source))
 
     def test_names(self):

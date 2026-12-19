@@ -1,5 +1,5 @@
 {
-  "comment": "The API reference trees of a version, under /native-toolkit/<version>/api/. This is the only list: the sidebar (astro.config.mjs), scripts/build_api.py, scripts/assemble_version.py, scripts/site_release.py, scripts/check_site.py and scripts/check_live.py read it. path: the tree's folder. entry: where the sidebar points, inside the tree. deep: a page that must open on its own. data: a file the page's JavaScript loads (DocC). make: how build_api.py makes it, which is not recorded in a built version. os: whose library version of release.json the pages show. sources: the folders the public names are read from, each checked on its own. inputs: what the reference is made from, as beginnings of paths; nothing of it may change between the product's tag and the first docs tag. A new operating system or public module needs a row here and its folder in the checkout of the job api of .github/workflows/site-build.yml; a new header or source file needs nothing.",
+  "comment": "The API reference trees of a version, under /native-toolkit/<version>/api/. This is the only list: the sidebar (astro.config.mjs), scripts/build_api.py, scripts/assemble_version.py, scripts/site_release.py, scripts/check_site.py and scripts/check_live.py read it. path: the tree's folder. entry: where the sidebar points, inside the tree. deep: a page that must open on its own. data: a file the page's JavaScript loads (DocC). make: how build_api.py makes it, which is not recorded in a built version. os: whose library version of release.json the pages show, and the folder of its guide. about (Doxygen): the first sentence of the entry page that build_api.py writes, which also lists the headers and links to the other references of the same os and to its guide. sources: the folders the public names are read from, each checked on its own. inputs: what the reference is made from, as beginnings of paths; nothing of it may change between the product's tag and the first docs tag. A new operating system or public module needs a row here and its folder in the checkout of the job api of .github/workflows/site-build.yml; a new header or source file needs nothing.",
   "roots": [
     {
       "path": "android/kotlin",
@@ -31,6 +31,7 @@
       "deep": "_clipboard_8h.html",
       "make": {
         "os": "android",
+        "about": "The C functions, types and constants of the Android library (libntk.so), for a caller in C or in a language that calls C. Kotlin code uses the Kotlin API instead.",
         "folder": "android/android_library_capi",
         "known_gaps": "api-known-gaps-android.txt",
         "sources": [
@@ -69,6 +70,7 @@
       "deep": "_clipboard_8h.html",
       "make": {
         "os": "ios",
+        "about": "The C functions, types and constants of the iOS library (IosLibraryCApi.framework), for a caller in C or in a language that calls C. Swift code uses the Swift API instead.",
         "folder": "ios/IosLibraryCApi",
         "sources": [
           "ios/IosLibraryCApi/include"
@@ -106,6 +108,7 @@
       "deep": "_clipboard_8h.html",
       "make": {
         "os": "macos",
+        "about": "The C functions, types and constants of the macOS library (MacLibraryCApi.framework), for a caller in C or in a language that calls C. Swift code uses the Swift API instead.",
         "folder": "mac/MacLibraryCApi",
         "known_gaps": "api-known-gaps-mac.txt",
         "sources": [
@@ -124,6 +127,7 @@
       "deep": "annotated.html",
       "make": {
         "os": "windows",
+        "about": "The C++ API of the Windows library (a static library, in the NuGet package NativeToolkit), for a C++ app. A caller in C or in another language that calls C uses the C ABI instead.",
         "folder": "windows/WindowsLibrary",
         "settings": [
           "CALL_GRAPH = NO",
@@ -146,6 +150,7 @@
       "deep": "_clipboard_8h.html",
       "make": {
         "os": "windows",
+        "about": "The C functions, types and constants of the Windows library (NativeToolkitC.dll), for a caller in C or in a language that calls C. A C++ app can use the C++ API instead.",
         "folder": "windows/WindowsLibraryCApi",
         "known_gaps": "api-known-gaps-windows-c.txt",
         "sources": [

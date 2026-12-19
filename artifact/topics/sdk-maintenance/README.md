@@ -2,7 +2,7 @@
 
 - 記録日: 2026-12-06
 - 分類: 横断課題（整備。機能追加ではない）
-- 状態: 進行中（段階 1・1b・2・3・4・4b は済んだ。段階 5（K）は中身が済み、1.16.0 での公開を待っている。段階 6 も F と G が済んだ。次は N36）
+- 状態: 進行中（段階 1・1b・2・3・4・4b は済んだ。段階 5（K）は中身が済み、1.16.0 での公開を待っている。段階 6 も F と G が済んだ。N36 も済んだ（2026-12-19）。次は Windows の H と、1.16.0 のリリース）
 - 関連: 下の表の各トピック、[iOS の終わりの記録](../ios-c-abi/results/2026-11-22-ios-c-abi-closing.md) と [macOS の終わりの記録](../macos-c-abi/results/2026-12-06-macos-c-abi-closing.md) の 3 章、[android-c-abi](../android-c-abi/README.md) の 5 章の「小さな残り」
 
 ## なぜ今やるか
@@ -35,6 +35,7 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | [plans/2026-12-14-windows-agent-tasks.md](plans/2026-12-14-windows-agent-tasks.md) | 依頼: Windows 端末の agent が行うこと（G の Windows の分などの確かめと、H）。手順・合格の条件・尋ねること |
 | [results/2026-12-06-sdk-maintenance-log.md](results/2026-12-06-sdk-maintenance-log.md) | 記録: 決定・作業・見つけたことを日付の順に |
 | [results/2026-12-12-stage4-triage.md](results/2026-12-12-stage4-triage.md) | 段階 4: 終わりの記録に残した 51 件の仕分けと利用者の決定 |
+| [results/2026-12-19-n36-api-entry-pages.md](results/2026-12-19-n36-api-entry-pages.md) | N36: Doxygen の API リファレンスの入口のページ。確かめとレビュー |
 | [results/2026-12-13-stage6f-windows-api-reference.md](results/2026-12-13-stage6f-windows-api-reference.md) | 段階 6 の F: Windows の API リファレンスを C++ と C に分けた。確かめとレビュー |
 | `reviews/` | 段階ごとのレビュー |
 

@@ -19,15 +19,16 @@ import build_api  # noqa: E402
 from site_common import Stop, sha256_file  # noqa: E402
 
 ROOTS = [
-    {"path": "a/kotlin", "kind": "dokka", "make": {"os": "android", "project": "a", "module": "lib", "sources": ["a/lib/src"], "inputs": ["a/lib/"]}},
-    {"path": "i/swift", "kind": "docc", "make": {"os": "ios", "project": "i/Lib.xcodeproj", "module": "Lib", "platform": "iOS", "sources": ["i/Lib"], "inputs": ["i/Lib/"]}},
-    {"path": "w/cpp", "kind": "doxygen", "make": {"os": "windows", "folder": "w", "sources": ["w/include"], "inputs": ["w/"],
+    {"path": "a/kotlin", "kind": "dokka", "label": "A (Kotlin)", "entry": "", "make": {"os": "android", "project": "a", "module": "lib", "sources": ["a/lib/src"], "inputs": ["a/lib/"]}},
+    {"path": "i/swift", "kind": "docc", "label": "I (Swift)", "entry": "documentation/lib/", "make": {"os": "ios", "project": "i/Lib.xcodeproj", "module": "Lib", "platform": "iOS", "sources": ["i/Lib"], "inputs": ["i/Lib/"]}},
+    {"path": "w/cpp", "kind": "doxygen", "label": "W (C++)", "entry": "", "make": {"os": "windows", "about": "The C++ API.", "folder": "w", "sources": ["w/include"], "inputs": ["w/"],
                                                    "settings": ["CALL_GRAPH = NO"], "known_gaps": "gaps.txt"}},
 ]
 FILES = {
     "a/lib/src/A.kt": "package p\nclass Box\n", "i/Lib/Box.swift": "public struct Box {}\n", "w/include/B.h": "void ntk_open(void);\n",
     "w/Doxyfile": "PROJECT_NUMBER = 9.9.9\nEXTRACT_ALL = YES\n", "website/release.json": json.dumps({"release": "1.2.0", "lib": {"android": "3.0.0", "ios": "4.0.0", "macos": "5.0.0", "windows": "6.0.0"}}),
     "website/api-tools.json": json.dumps({"xcode": "26.6", "doxygen": {"version": "1.18.0"}}),
+    "website/src/content/docs/guide/windows/index.md": "# Windows\n",
     "website/gaps.txt": "# known\nw/include/B.h: ntk_open is not documented.\n",
     "a/gradlew": """#!{python}
 import json, os, pathlib, sys
@@ -75,6 +76,9 @@ html = pathlib.Path(settings["OUTPUT_DIRECTORY"]) / settings["HTML_OUTPUT"]
 fail = os.environ.get("FAIL")
 everything = settings["EXTRACT_ALL"] == "YES"  # then it does not say what is not documented
 page = f"ntk_open {settings['PROJECT_NUMBER']} {settings['GENERATE_LATEX']} {settings['HAVE_DOT']} {settings['CALL_GRAPH']}"
+main = pathlib.Path(settings["USE_MDFILE_AS_MAINPAGE"])
+if settings["INPUT +"] != str(main) or settings["STRIP_FROM_PATH +"] != str(main.parent): sys.exit(4)
+page += " | " + main.read_text().splitlines()[0]
 if settings["GENERATE_HTML"] == "YES": html.mkdir(); (html / "index.html").write_text(page + (f" {pathlib.Path.cwd()}/B.h" if fail == "path" else ""))
 here = pathlib.Path.cwd()
 gaps = [] if fail == "mended" or everything else [f"{here}/include/B.h:3: warning: ntk_open is not documented."]
@@ -137,7 +141,7 @@ class Build(unittest.TestCase):
             "public_names": {"a/kotlin": 1, "i/swift": 1, "w/cpp": 1}})
         # each gets its own library's version, over what the Doxyfile says
         self.assertIn("3.0.0", (self.out / "api/a/kotlin/index.html").read_text())
-        self.assertEqual((self.out / "api/w/cpp/index.html").read_text(), "ntk_open 6.0.0 NO YES NO")
+        self.assertEqual((self.out / "api/w/cpp/index.html").read_text(), "ntk_open 6.0.0 NO YES NO | # W (C++) API reference")
         self.assertEqual((self.out / "api/i/swift/documentation/lib/box/index.html").read_text(), "native-toolkit/1.2.0/api/i/swift")
         self.assertEqual([p.name for p in (self.out / "docc").iterdir()], ["Lib.doccarchive"])
 
@@ -190,6 +194,27 @@ class Build(unittest.TestCase):
         (self.out / "left").write_text("x")
         with self.assertRaisesRegex(Stop, "is not empty"):
             self.make()
+
+    def test_the_entry_page(self):
+        (self.root / "w/include/A.h").write_text("/**\n * @file A.h\n * @brief Alerts | panels. And more.\n * @details x\n */\n")
+        (self.root / "w/include/sub").mkdir()
+        (self.root / "w/include/sub/C.h").write_text("/**\n * @file C.h\n * @brief The clipboard: copying,\n * reading.\n */\n")
+        c = {"path": "w/c", "kind": "doxygen", "label": "W (C)", "entry": "", "make": {**ROOTS[2]["make"], "about": "The C ABI."}}
+        roots = [*ROOTS, c]
+        page = build_api.entry_page(roots[2], roots, "1.2.0")
+        self.assertEqual(page, "\n".join([
+            "# W (C++) API reference", "", "The C++ API.", "", "@section headers The headers", "",
+            "| Header | What it declares |", "|---|---|",
+            '| @ref A.h "A.h" | Alerts \\| panels. |', '| @ref B.h "B.h" |  |', '| @ref sub/C.h "C.h" | The clipboard: copying, reading. |', "",
+            "@section elsewhere Elsewhere", "",
+            '- <a href="/native-toolkit/1.2.0/api/w/c/">W (C)</a>: the other API reference',
+            '- <a href="/native-toolkit/1.2.0/guide/windows/">The W guide</a>: how to use each feature, with examples', ""]))
+        self.assertNotIn("a/kotlin", page)  # another OS's reference
+        for stop, row in (("has no about", {**c, "make": {**c["make"], "about": ""}}),
+                          ("no guide for macos", {**c, "make": {**c["make"], "os": "macos"}}),
+                          ("no header to list", {**c, "make": {**c["make"], "sources": ["w/none"]}})):
+            with self.subTest(stop=stop), self.assertRaisesRegex(Stop, stop):
+                build_api.entry_page(row, roots, "1.2.0")
 
     def test_the_command(self):
         with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
