@@ -131,7 +131,6 @@
           "CALL_GRAPH = NO",
           "CALLER_GRAPH = NO"
         ],
-        "known_gaps": "api-known-gaps-windows-cpp.txt",
         "sources": [
           "windows/WindowsLibrary/include"
         ],
@@ -150,7 +149,6 @@
         "os": "windows",
         "about": "The C functions, types and constants of the Windows library (NativeToolkitC.dll), for a caller in C or in a language that calls C. A C++ app can use the C++ API instead.",
         "folder": "windows/WindowsLibraryCApi",
-        "known_gaps": "api-known-gaps-windows-c.txt",
         "sources": [
           "windows/WindowsLibraryCApi/include"
         ],

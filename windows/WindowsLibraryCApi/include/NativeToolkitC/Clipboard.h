@@ -1,7 +1,7 @@
 /**
  * @file Clipboard.h
  * @brief The clipboard: a session, reading and writing, deferred rendering,
- *        and the clipboard history (OP-21..OP-47).
+ *        and the clipboard history.
  *
  * The owner thread: the thread that calls ntk_clipboard_session_create owns
  * the session. It must be initialised for COM as an STA
@@ -24,7 +24,7 @@
  * NTK_CLIPBOARD_ERROR_WRONG_THREAD from any other.
  *
  * Inside a callback of a session, do not close, free, or replace the history
- * handlers of that session (design 1.3.5).
+ * handlers of that session.
  */
 #ifndef NATIVETOOLKITC_CLIPBOARD_H
 #define NATIVETOOLKITC_CLIPBOARD_H
@@ -44,8 +44,8 @@ enum {
     NTK_CLIPBOARD_ERROR_INVALID_PARAMETER = 1,      /**< A NULL handle, output or required argument; malformed input. */
     NTK_CLIPBOARD_ERROR_NOT_INITIALIZED = 2,        /**< The session is closed. */
     NTK_CLIPBOARD_ERROR_BUSY = 3,                   /**< Another program holds the clipboard; from close, work still in flight (a history request's WinRT work, or another thread's read or write). */
-    NTK_CLIPBOARD_ERROR_EMPTY = 4,
-    NTK_CLIPBOARD_ERROR_FORMAT_UNAVAILABLE = 5,
+    NTK_CLIPBOARD_ERROR_EMPTY = 4,                  /**< A read: the format is listed, but Windows gave no data for it. */
+    NTK_CLIPBOARD_ERROR_FORMAT_UNAVAILABLE = 5,     /**< A read: the clipboard does not hold the format, also when it holds nothing. */
     NTK_CLIPBOARD_ERROR_INVALID_DATA = 6,
     NTK_CLIPBOARD_ERROR_BUFFER_TOO_SMALL = 7,       /* reserved, never returned */
     NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY = 8,
@@ -115,7 +115,7 @@ typedef void (NTK_CALL *ntk_clipboard_availability_fn)(
 
 /** How to create the session. sizeof 24. */
 typedef struct ntk_clipboard_session_options {
-    uint32_t                 struct_size;
+    uint32_t                 struct_size;           /**< sizeof(ntk_clipboard_session_options). */
     uint32_t                 reserved0;             /**< Must be 0. */
     ntk_clipboard_changed_fn on_clipboard_changed;  /**< NULL: no listener. */
     void*                    user_data;             /**< Passed to on_clipboard_changed. */
@@ -123,11 +123,11 @@ typedef struct ntk_clipboard_session_options {
 
 /** The history handlers. sizeof 40. Any of the three may be NULL. */
 typedef struct ntk_clipboard_history_handlers {
-    uint32_t                         struct_size;
+    uint32_t                         struct_size;   /**< sizeof(ntk_clipboard_history_handlers). */
     uint32_t                         reserved0;     /**< Must be 0. */
-    ntk_clipboard_history_changed_fn on_history_changed;
-    ntk_clipboard_flag_changed_fn    on_history_enabled_changed;
-    ntk_clipboard_flag_changed_fn    on_roaming_enabled_changed;
+    ntk_clipboard_history_changed_fn on_history_changed;          /**< An item was added; not called when one is removed or the history is cleared. */
+    ntk_clipboard_flag_changed_fn    on_history_enabled_changed;  /**< The user turned the history on or off. */
+    ntk_clipboard_flag_changed_fn    on_roaming_enabled_changed;  /**< The user turned the history's roaming on or off. */
     void*                            user_data;     /**< Passed to all three. */
 } ntk_clipboard_history_handlers;
 
@@ -136,8 +136,10 @@ typedef struct ntk_clipboard_history_handlers {
 /* ------------------------------------------------------------------------ */
 
 /**
- * @brief OP-21. Opens the session; the calling thread becomes its owner.
+ * @brief Opens the session; the calling thread becomes its owner.
  * @param options NULL, or zeroed apart from struct_size, for no listener.
+ * @param out_session Receives the session, or NULL on failure. Close it with
+ *        ntk_clipboard_session_close, then free it with ntk_clipboard_session_free.
  * @retval NTK_CLIPBOARD_ERROR_WRONG_APARTMENT The calling thread is not an STA.
  * @retval NTK_CLIPBOARD_ERROR_NOT_SUPPORTED   A session exists (or was abandoned) on this thread, or options come from a newer version.
  * @retval NTK_CLIPBOARD_ERROR_WRONG_THREAD    A session exists (or was abandoned) on another thread.
@@ -146,7 +148,7 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_session_create(
     const ntk_clipboard_session_options* options, ntk_clipboard_session** out_session);
 
 /**
- * @brief OP-23. Closes the session. Owner thread only. Free the handle after.
+ * @brief Closes the session. Owner thread only. Free the handle after.
  * @details Requests still in flight are cancelled: their completions arrive
  *          inside this call with NTK_CLIPBOARD_ERROR_CANCELED, and delivering
  *          them needs no message loop.
@@ -168,7 +170,7 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_session_create(
 ntk_clipboard_error NTK_CALL ntk_clipboard_session_close(ntk_clipboard_session* session);
 
 /**
- * @brief OP-24. Whether a close that is under way has nothing left to wait for.
+ * @brief Whether a close that is under way has nothing left to wait for.
  * @details 0 for a session that has not started closing, non-zero once it is
  *          closed, and non-zero for NULL: there is nothing to close. Advice
  *          for a retry loop between two close attempts; close decides.
@@ -183,7 +185,8 @@ int32_t NTK_CALL ntk_clipboard_session_can_close(const ntk_clipboard_session* se
 void NTK_CALL ntk_clipboard_session_free(ntk_clipboard_session* session);
 
 /**
- * @brief OP-22. Replaces the history handlers. Owner thread only.
+ * @brief Replaces the history handlers. Owner thread only.
+ * @param session The session, on its owner thread.
  * @param handlers NULL, or all three NULL, removes them.
  * @details On success the previous user_data is no longer used once this
  *          returns. On failure the previous handlers stay and the new
@@ -198,50 +201,50 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_set_history_handlers(
 /* flag, and NTK_CLIPBOARD_ERROR_NOT_INITIALIZED once the session is closed.*/
 /* ------------------------------------------------------------------------ */
 
-/** OP-25. text is required. */
+/** Writes text as CF_UNICODETEXT. text is required. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_copy_text(
     ntk_clipboard_session* session, const char* text, uint32_t flags);
-/** OP-26. */
+/** Reads CF_UNICODETEXT. Free *out_text with ntk_string_free. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_paste_text(
     ntk_clipboard_session* session, ntk_string** out_text);
-/** OP-27. fragment is required; plain_text NULL is "". */
+/** Writes an HTML fragment as "HTML Format", with plain_text as the text fallback. fragment is required; plain_text NULL or "" writes no text fallback. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_copy_html(
     ntk_clipboard_session* session, const char* fragment, const char* plain_text, uint32_t flags);
-/** OP-28. The fragment, as it was copied. */
+/** Reads the fragment out of "HTML Format", as it was copied, without its header. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_paste_html(
     ntk_clipboard_session* session, ntk_string** out_html);
-/** OP-29. Every path is required. */
+/** Writes paths as CF_HDROP. Every path is required. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_copy_files(
     ntk_clipboard_session* session, const char* const* paths, size_t count, uint32_t flags);
-/** OP-30. */
+/** Reads the paths of CF_HDROP. Free *out_paths with ntk_string_list_free. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_paste_files(
     ntk_clipboard_session* session, ntk_string_list** out_paths);
-/** OP-31. A packed DIB (CF_DIB). dib may be NULL only when size is 0. */
+/** Writes a packed DIB as CF_DIB: header first, with no BITMAPFILEHEADER. dib may be NULL only when size is 0. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_copy_dib(
     ntk_clipboard_session* session, const uint8_t* dib, size_t size, uint32_t flags);
-/** OP-32. */
+/** Reads CF_DIB, in the shape ntk_clipboard_copy_dib takes. Free *out_dib with ntk_bytes_free. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_paste_dib(
     ntk_clipboard_session* session, ntk_bytes** out_dib);
-/** OP-33. format_name is required; data may be NULL only when size is 0. */
+/** Writes bytes under a registered format name. format_name is required; data may be NULL only when size is 0. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_copy_custom(
     ntk_clipboard_session* session, const char* format_name, const uint8_t* data, size_t size,
     uint32_t flags);
-/** OP-34. format_name is required. */
+/** Reads the bytes of a registered format. format_name is required. Free *out_data with ntk_bytes_free. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_paste_custom(
     ntk_clipboard_session* session, const char* format_name, ntk_bytes** out_data);
-/** OP-35. Writes every item at once, in the order they were added. */
+/** Writes every item at once, in the order they were added. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_copy_multiple(
     ntk_clipboard_session* session, const ntk_clipboard_items* items, uint32_t flags);
-/** OP-36. format_name is required; *out_present is non-zero when the format is there. */
+/** Whether the clipboard holds a format. format_name is required; *out_present is non-zero when the format is there. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_has_format(
     ntk_clipboard_session* session, const char* format_name, int32_t* out_present);
-/** OP-37. The names of the formats on the clipboard. */
+/** The names of the formats on the clipboard, in the order Windows reports them. Free *out_formats with ntk_string_list_free. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_formats(
     ntk_clipboard_session* session, ntk_string_list** out_formats);
-/** OP-38. The richest format this library can read, or "" when there is none. */
+/** The first of CF_UNICODETEXT, CF_HDROP, CF_DIB and CF_BITMAP that the clipboard holds, or "" when it holds none. HTML and registered formats are not chosen. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_preferred_format(
     ntk_clipboard_session* session, ntk_string** out_format);
-/** OP-39. */
+/** Empties the clipboard. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_clear(ntk_clipboard_session* session);
 
 /* ------------------------------------------------------------------------ */
@@ -249,6 +252,7 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_clear(ntk_clipboard_session* session)
 /* required everywhere; whether it suits the kind is checked by the copy.   */
 /* ------------------------------------------------------------------------ */
 
+/** Creates an empty builder. Free it with ntk_clipboard_items_free. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_items_create(ntk_clipboard_items** out_items);
 /** Adds text under a format name, e.g. "CF_UNICODETEXT". */
 ntk_clipboard_error NTK_CALL ntk_clipboard_items_add_text(
@@ -267,7 +271,7 @@ void NTK_CALL ntk_clipboard_items_free(ntk_clipboard_items* items);
 /* ------------------------------------------------------------------------ */
 
 /**
- * @brief OP-40. Puts formats on the clipboard whose bytes provider produces
+ * @brief Puts formats on the clipboard whose bytes provider produces
  *        only when a program asks for them.
  * @details release is called exactly once whatever this returns: when the
  *          reservation ends (the next reservation, a write or clear, another
@@ -278,7 +282,7 @@ void NTK_CALL ntk_clipboard_items_free(ntk_clipboard_items* items);
 ntk_clipboard_error NTK_CALL ntk_clipboard_reserve_deferred(
     ntk_clipboard_session* session, const char* const* formats, size_t count,
     ntk_clipboard_render_fn provider, void* user_data, ntk_release_fn release);
-/** OP-41. Clears what a failed reservation left behind. */
+/** Clears what a failed reservation left behind. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_recover_deferred_state(ntk_clipboard_session* session);
 /** Hands the requested format's bytes over; copied at once. Once per call of the provider. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_render_target_set(
@@ -293,12 +297,12 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_render_target_set(
 /* be NULL.                                                                 */
 /* ------------------------------------------------------------------------ */
 
-/** OP-42. */
+/** Asks for the items of the clipboard history; callback receives them. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_history(
     ntk_clipboard_session* session, ntk_clipboard_history_fn callback, void* user_data,
     uint32_t* out_request_id);
 /**
- * OP-43. Puts a history item back on the clipboard. item_id is required.
+ * Puts a history item back on the clipboard. item_id is required.
  *
  * A completion of NTK_CLIPBOARD_ERROR_NONE means the shell accepted the
  * request, not that the clipboard now holds that item. Windows reports success
@@ -311,20 +315,20 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_get_history(
 ntk_clipboard_error NTK_CALL ntk_clipboard_restore_history_item(
     ntk_clipboard_session* session, const char* item_id, ntk_clipboard_completion_fn callback,
     void* user_data, uint32_t* out_request_id);
-/** OP-44. item_id is required. */
+/** Removes an item from the clipboard history. item_id is required. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_delete_history_item(
     ntk_clipboard_session* session, const char* item_id, ntk_clipboard_completion_fn callback,
     void* user_data, uint32_t* out_request_id);
-/** OP-45. Deletes every item that is not pinned. */
+/** Deletes every item that is not pinned. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_clear_unpinned_history(
     ntk_clipboard_session* session, ntk_clipboard_completion_fn callback, void* user_data,
     uint32_t* out_request_id);
-/** OP-46. */
+/** Asks whether the user has the clipboard history, and its roaming, turned on. */
 ntk_clipboard_error NTK_CALL ntk_clipboard_get_history_availability(
     ntk_clipboard_session* session, ntk_clipboard_availability_fn callback, void* user_data,
     uint32_t* out_request_id);
 /**
- * @brief OP-47. Cancels a request: its completion comes with
+ * @brief Cancels a request: its completion comes with
  *        NTK_CLIPBOARD_ERROR_CANCELED unless it was already on its way.
  * @retval NTK_CLIPBOARD_ERROR_INVALID_PARAMETER Unknown or already completed.
  */
@@ -336,6 +340,7 @@ ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_request(
 /* only. NULL or an index out of range reads as 0 or NULL: check the count. */
 /* ------------------------------------------------------------------------ */
 
+/** How many items the history holds. */
 size_t      NTK_CALL ntk_clipboard_history_count(const ntk_clipboard_history* history);
 /** The id of the item at index, which restore and delete take. */
 const char* NTK_CALL ntk_clipboard_history_item_id(

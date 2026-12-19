@@ -2,10 +2,8 @@
  * @file Clipboard.h
  * @brief The clipboard session and the values its operations exchange.
  * @details
- *  Part of the public C++ API added in stage 3 of the windows-architecture
- *  topic (design sections 7.4.1 and 8). This header carries the session and
- *  its lifetime; the synchronous operations, deferred rendering and the
- *  history arrive with OP-25..OP-47.
+ *  This header carries the session and its lifetime, the synchronous
+ *  operations, deferred rendering and the clipboard history.
  *
  *  Keep this header ASCII only.
  */
@@ -34,29 +32,29 @@ namespace NativeToolkit::Clipboard {
 enum class RequestId : uint32_t {};
 
 /// Text under a named format.
-struct TextPayload { std::wstring formatName; std::wstring text; };
+struct TextPayload { std::wstring formatName; /**< The format to write it under, such as "CF_UNICODETEXT". */ std::wstring text; /**< The text. */ };
 
 /// An HTML fragment. The CF_HTML header is built inside the library.
-struct HtmlPayload { std::wstring formatName; std::wstring html; };
+struct HtmlPayload { std::wstring formatName; /**< The format to write it under, such as "HTML Format". */ std::wstring html; /**< The fragment. */ };
 
 /// Arbitrary bytes under a named format.
-struct BytesPayload { std::wstring formatName; std::vector<std::byte> bytes; };
+struct BytesPayload { std::wstring formatName; /**< The format to write it under. */ std::vector<std::byte> bytes; /**< The bytes, written as they are. */ };
 
 /// One item of a multi-format write. A variant, so no item can be half text and half bytes.
 using FormatPayload = std::variant<TextPayload, HtmlPayload, BytesPayload>;
 
 /// An entry of the clipboard history.
 struct HistoryItem {
-    std::wstring                id;
+    std::wstring                id;              ///< What RestoreHistoryItem and DeleteHistoryItem take.
     std::optional<std::wstring> text;            ///< Absent for an item that carries no text.
     std::vector<std::wstring>   contentTypes;    ///< As the OS reports them, unaltered.
-    int64_t                     timestampTicks = 0;
+    int64_t                     timestampTicks = 0;  ///< 100-nanosecond units since 1601-01-01 UTC; 0 when the OS gave no time.
 };
 
 /// Whether the OS has the history and its roaming turned on.
 struct HistoryAvailability {
-    bool historyEnabled = false;
-    bool roamingEnabled = false;
+    bool historyEnabled = false;  ///< The user has the clipboard history turned on.
+    bool roamingEnabled = false;  ///< The user lets the history reach their other devices.
 };
 
 /**
@@ -65,13 +63,13 @@ struct HistoryAvailability {
  *  Passing a default-constructed value unregisters every handler.
  *
  *  Handlers arrive on the thread that created the session, and are not moved
- *  to any other (CLP-04). onHistoryChanged fires when an item is added, not
- *  when one is removed or the history is cleared (CLP-31).
+ *  to any other. onHistoryChanged fires when an item is added, not when one
+ *  is removed or the history is cleared.
  */
 struct HistoryHandlers {
-    std::function<void()>     onHistoryChanged;
-    std::function<void(bool)> onHistoryEnabledChanged;
-    std::function<void(bool)> onRoamingEnabledChanged;
+    std::function<void()>     onHistoryChanged;         ///< An item was added. Empty: not told.
+    std::function<void(bool)> onHistoryEnabledChanged;  ///< The user turned the history on (true) or off. Empty: not told.
+    std::function<void(bool)> onRoamingEnabledChanged;  ///< The user turned the history's roaming on (true) or off. Empty: not told.
 };
 
 /**
@@ -93,7 +91,7 @@ struct WriteOptions {
  *          failure to register it survivable.
  */
 struct SessionOptions {
-    std::function<void()> onClipboardChanged;
+    std::function<void()> onClipboardChanged;  ///< See above. Empty: no listener.
 };
 
 /**
@@ -146,7 +144,7 @@ using AvailabilityHandler = std::function<void(RequestId, Result<HistoryAvailabi
  *
  *  **Inside a callback**, do not destroy the session, and do not call Close or
  *  SetHistoryHandlers on it: both change the gate the callback is running
- *  under, and a debug build asserts (CLP-05, CLP-34). Do not capture the
+ *  under, and a debug build asserts. Do not capture the
  *  session in a handler you give it either - that is a cycle.
  */
 class Session {
@@ -162,7 +160,9 @@ public:
      */
     static Result<Session> Create(const SessionOptions& options);
 
+    /// Takes over other's session; other is left as if closed.
     Session(Session&& other) noexcept;
+    /// Abandons the session this one held, if it was not closed, then takes over other's.
     Session& operator=(Session&& other) noexcept;
     Session(const Session&) = delete;
     Session& operator=(const Session&) = delete;
@@ -219,14 +219,14 @@ public:
     /**
      * @brief Installs or, with a default-constructed value, removes the history handlers.
      * @details Owner thread only, and never from inside one of the session's
-     *          own callbacks (CLP-05).
+     *          own callbacks.
      * @retval NotInitialized        Closed, or moved from.
      * @retval WrongThread           Called from a thread other than the owner.
      * @retval MonitorRegisterFailed The history event could not be subscribed to.
      */
     Result<void> SetHistoryHandlers(HistoryHandlers handlers);
 
-    // --- The synchronous core (OP-25..OP-39) -------------------------------
+    // --- The synchronous core ----------------------------------------------
     //
     // Callable from any thread. Each one opens and closes the clipboard for
     // itself, so between two of them anything may have changed it.
@@ -251,8 +251,8 @@ public:
      * @brief Reads CF_UNICODETEXT.
      * @retval NotInitialized    Closed, or moved from.
      * @retval Busy              Another process kept the clipboard open.
-     * @retval Empty             The clipboard holds nothing.
-     * @retval FormatUnavailable The clipboard holds something, but not this.
+     * @retval Empty             The format is listed, but Windows gave no data for it.
+     * @retval FormatUnavailable The clipboard does not hold this format, also when it holds nothing.
      * @retval InvalidData       What is there is not in the shape this format promises.
      * @retval OutOfMemory       The data could not be copied out.
      */
@@ -260,6 +260,7 @@ public:
 
     /**
      * @brief Writes an HTML fragment as CF_HTML, with plainText as the text fallback.
+     * @details An empty plainText writes no text fallback.
      * @retval NotInitialized   Closed, or moved from.
      * @retval InvalidParameter An argument with an embedded NUL, or one the format cannot take.
      * @retval Busy             Another process kept the clipboard open.
@@ -273,8 +274,8 @@ public:
      * @brief Reads the fragment out of CF_HTML, without its header.
      * @retval NotInitialized    Closed, or moved from.
      * @retval Busy              Another process kept the clipboard open.
-     * @retval Empty             The clipboard holds nothing.
-     * @retval FormatUnavailable The clipboard holds something, but not this.
+     * @retval Empty             The format is listed, but Windows gave no data for it.
+     * @retval FormatUnavailable The clipboard does not hold this format, also when it holds nothing.
      * @retval InvalidData       What is there is not in the shape this format promises.
      * @retval OutOfMemory       The data could not be copied out.
      */
@@ -294,8 +295,8 @@ public:
      * @brief Reads the paths of CF_HDROP.
      * @retval NotInitialized    Closed, or moved from.
      * @retval Busy              Another process kept the clipboard open.
-     * @retval Empty             The clipboard holds nothing.
-     * @retval FormatUnavailable The clipboard holds something, but not this.
+     * @retval Empty             The format is listed, but Windows gave no data for it.
+     * @retval FormatUnavailable The clipboard does not hold this format, also when it holds nothing.
      * @retval InvalidData       What is there is not in the shape this format promises.
      * @retval OutOfMemory       The data could not be copied out.
      */
@@ -320,8 +321,8 @@ public:
      * @brief Reads CF_DIB, in the same shape CopyDib takes.
      * @retval NotInitialized    Closed, or moved from.
      * @retval Busy              Another process kept the clipboard open.
-     * @retval Empty             The clipboard holds nothing.
-     * @retval FormatUnavailable The clipboard holds something, but not this.
+     * @retval Empty             The format is listed, but Windows gave no data for it.
+     * @retval FormatUnavailable The clipboard does not hold this format, also when it holds nothing.
      * @retval InvalidData       What is there is not in the shape this format promises.
      * @retval OutOfMemory       The data could not be copied out.
      */
@@ -342,8 +343,8 @@ public:
      * @brief Reads the bytes of a registered format.
      * @retval NotInitialized    Closed, or moved from.
      * @retval Busy              Another process kept the clipboard open.
-     * @retval Empty             The clipboard holds nothing.
-     * @retval FormatUnavailable The clipboard holds something, but not this.
+     * @retval Empty             The format is listed, but Windows gave no data for it.
+     * @retval FormatUnavailable The clipboard does not hold this format, also when it holds nothing or the name was never registered.
      * @retval InvalidData       What is there is not in the shape this format promises.
      * @retval OutOfMemory       The data could not be copied out.
      * @retval InvalidParameter  A format name with an embedded NUL.
@@ -375,7 +376,7 @@ public:
      *
      *  Asking registers the name with the OS as a side effect: a clipboard
      *  format name is registered the first time anything looks it up, and it
-     *  stays registered for the session of the machine (CLP-141).
+     *  stays registered for the session of the machine.
      * @retval NotInitialized   Closed, or moved from.
      * @retval InvalidParameter A name with an embedded NUL.
      */
@@ -392,6 +393,8 @@ public:
 
     /**
      * @brief The format a reader should prefer, or an empty name when there is none.
+     * @details The first of CF_UNICODETEXT, CF_HDROP, CF_DIB and CF_BITMAP that
+     *          the clipboard holds. HTML and registered formats are not chosen.
      * @retval NotInitialized Closed, or moved from.
      */
     Result<std::wstring> GetPreferredFormat();
@@ -404,7 +407,7 @@ public:
      */
     Result<void> Clear();
 
-    // --- Deferred rendering (OP-40, OP-41) ---------------------------------
+    // --- Deferred rendering ------------------------------------------------
     //
     // Owner thread only: these run on the same thread the messages arrive on.
 
@@ -419,7 +422,7 @@ public:
      *
      *  Naming the same format twice is not an error here: the later one takes
      *  its place. CopyMultiple refuses the same thing, and the difference is
-     *  kept rather than silently changed (CLP-138).
+     *  kept rather than silently changed.
      *
      * @retval NotInitialized   Closed, or moved from.
      * @retval InvalidParameter No formats, an unknown name, or no provider.
@@ -440,7 +443,7 @@ public:
      */
     Result<void> RecoverDeferredState();
 
-    // --- The clipboard history (OP-42..OP-47) ------------------------------
+    // --- The clipboard history ---------------------------------------------
     //
     // These five ask; they do not answer. Each returns as soon as the request
     // is accepted, and the handler is called later, on the thread that owns
@@ -465,9 +468,8 @@ public:
      *          success and leaves the clipboard untouched when the content it
      *          would replace was written with WriteOptions::excludeFromHistory,
      *          and says nothing about having declined: its status has only
-     *          Success, AccessDenied and ItemDeleted. Measured on 2026-09-26;
-     *          see results/2026-09-26-windows-clipboard-history-restore-finding.md
-     *          of the windows-architecture topic. A caller that must be certain
+     *          Success, AccessDenied and ItemDeleted (measured on 2026-09-26).
+     *          A caller that must be certain
      *          reads the clipboard back, or compares GetClipboardSequenceNumber
      *          across the call.
      * @retval NotInitialized   Closed, or moved from.
@@ -488,7 +490,7 @@ public:
 
     /**
      * @brief Asks for the history to be emptied.
-     * @details Pinned items stay (CLP-82).
+     * @details Pinned items stay.
      * @retval NotInitialized   Closed, or moved from.
      * @retval InvalidParameter An argument with an embedded NUL.
      * @retval OutOfMemory      The request could not be recorded.

@@ -4,7 +4,7 @@
  *        last system code, and the three output handles (a string, bytes and
  *        a list of strings).
  *
- * Rules that hold for the whole C ABI (stage 5 design, sections 1 and 7):
+ * Rules that hold for the whole C ABI:
  *  - Strings are NUL-terminated UTF-8, in and out.
  *  - Every handle a function hands out is released with its own _free, and
  *    _free(NULL) does nothing. Pointers read from a handle stay valid until
@@ -24,14 +24,19 @@
 extern "C" {
 #endif
 
+/** @def NTK_CALL
+    The calling convention of every function and callback: __cdecl with MSVC, the compiler's default elsewhere. */
 #if defined(_MSC_VER)
 #define NTK_CALL __cdecl
 #else
 #define NTK_CALL
 #endif
 
+/** The major part of the version of these headers. */
 #define NTK_VERSION_MAJOR 2
+/** The minor part of the version of these headers. */
 #define NTK_VERSION_MINOR 0
+/** The patch part of the version of these headers. */
 #define NTK_VERSION_PATCH 0
 /** (MAJOR << 16) | (MINOR << 8) | PATCH, written as a literal so that every binding generator can read it. */
 #define NTK_VERSION 0x020000
