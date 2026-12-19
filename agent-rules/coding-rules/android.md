@@ -161,6 +161,24 @@ fun deleteChannel(channelId: String): Result<Unit>
 
 ---
 
+## C（C ABI の公開ヘッダ）
+
+公開ヘッダ（`android/android_library_capi/src/main/cpp/include/NativeToolkitC/`）は ASCII だけで書く（`scripts/android/check_c_abi_contract_android.py` が照らす）。ファイルの頭は `/** @file ... @brief ... */`。宣言の説明は Doxygen が拾う形で書く: 関数・typedef・構造体・列挙は 1 つずつの `/** */`、構造体の項目と列挙の値は `/**< */`。`/* */` は Doxygen に拾われないので、いくつかの宣言にまとめて掛かる決まりは `@file` の説明に置き、中の宣言にもそれぞれ `/** */` を付ける。`#` で始まる語（`#RRGGBB` など）は Doxygen がリンクと読むので、コードスパンで書く。コメントの中に `/*` を書かない（`image/*` などは言い換える）。Doxygen（`android/android_library_capi/Doxyfile`）は説明の抜けを 0 件に保つ（`website/scripts/build_api.py` が、知られた抜けの一覧の無い Android の C で抜けを見つけると止まる）。
+
+`Common.h` は Windows の `Common.h` と宣言が同じ（照合が見る）。説明も Windows に合わせ、OS で違う所（`ntk_last_system_code` は Android では常に 0 など）だけ書き分ける。
+
+**エラーの書き方:** エラーの列挙は、値ごとに意味を 1 行書く（0〜5 は全機能で同じ意味）。どの関数がどのエラーを返すかはヘッダーに並べず、ガイドのエラーの表に任せる（2 か所に持つと、照らす検査が無いまま食い違う）。iOS・macOS のヘッダーと同じ形。
+
+**書くのは確かめた事実だけ:** 元はガイドの C ABI の節と実装。両者が違う所は書かずに、利用者に知らせる。
+
+**対象（必須）:**
+
+- 公開関数の宣言（読み取りの関数は、NULL の handle や範囲外の番号で何を返すかまで）
+- callback typedef、構造体とその項目（`struct_size`・`reserved*` を含む）
+- エラーなどの列挙の型と値、公開のマクロ
+
+---
+
 ## Coroutine（suspend fun の要否）
 
 方針は `common.md`「Manager の公開 API 方式」を参照。iOS の `async throws` / macOS の `async throws` に対応する Kotlin 側の判断基準を以下に定める。

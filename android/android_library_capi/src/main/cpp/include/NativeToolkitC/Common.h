@@ -6,9 +6,13 @@
  *
  * Rules for the whole C ABI (C ABI design part 1, chapter 1): every function may be called from any
  * thread and never waits for the main thread; completions, events and accepted releases arrive on
- * the main thread; strings are NUL-terminated UTF-8; this header is C99, includes only <stddef.h>
- * and <stdint.h>, and is ASCII only. The declarations are those of Appendix A of the C ABI design
+ * the main thread, and an exception must not leave one of those callbacks (the process ends); strings
+ * are NUL-terminated UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII
+ * only. The declarations are those of Appendix A of the C ABI design
  * part 2, which scripts/check_c_abi_contract_android.py compares with this file.
+ *
+ * The readers of the three handles return NULL or 0 for a NULL handle or an index out of range, and
+ * then *out_size receives 0.
  */
 #ifndef NATIVETOOLKITC_COMMON_H
 #define NATIVETOOLKITC_COMMON_H
@@ -20,25 +24,41 @@
 extern "C" {
 #endif
 
+/** @def NTK_CALL
+    The calling convention of every function and callback: __cdecl with MSVC, the compiler's default elsewhere. */
 #if defined(_MSC_VER)
 #define NTK_CALL __cdecl
 #else
 #define NTK_CALL
 #endif
 
+/** The major part of the version of these headers. */
 #define NTK_VERSION_MAJOR 2
+/** The minor part of the version of these headers. */
 #define NTK_VERSION_MINOR 0
+/** The patch part of the version of these headers. */
 #define NTK_VERSION_PATCH 0
 /** (MAJOR << 16) | (MINOR << 8) | PATCH, written as a literal so that every binding generator can read it. */
 #define NTK_VERSION 0x020000
 
-/** Tells the caller that the library is done with a user_data pointer. Called exactly once. */
+/**
+ * @brief Tells the caller that the library is done with a user_data pointer.
+ * @details Called exactly once for every registration that takes one, whatever the registering
+ *          function returned: on the calling thread before the function returns when it rejected
+ *          the call, on the main thread otherwise. Free user_data here.
+ */
 typedef void (NTK_CALL *ntk_release_fn)(void* user_data);
 
-/** The version of the library, in the form of NTK_VERSION. */
+/**
+ * @brief The version of libntk.so, in the form of NTK_VERSION.
+ * @details Compare it with NTK_VERSION to find headers and a library that do not belong together.
+ */
 uint32_t NTK_CALL ntk_version(void);
 
-/** The raw value the OS reported for the last failure on this thread. Always 0 on Android. */
+/**
+ * @brief The raw value the OS reported for the last failure on this thread.
+ * @details Always 0 on Android: the errors themselves say what failed.
+ */
 uint32_t NTK_CALL ntk_last_system_code(void);
 
 /** A string the library returned. */

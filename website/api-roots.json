@@ -33,7 +33,6 @@
         "os": "android",
         "about": "The C functions, types and constants of the Android library (libntk.so), for a caller in C or in a language that calls C. Kotlin code uses the Kotlin API instead.",
         "folder": "android/android_library_capi",
-        "known_gaps": "api-known-gaps-android.txt",
         "sources": [
           "android/android_library_capi/src/main/cpp/include"
         ],
