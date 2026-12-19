@@ -30,6 +30,14 @@ SCRIPT = "scripts/mac/build_mac_library_xcframework.sh"
 HEADERS = "mac/MacLibraryCApi/include/NativeToolkitC"
 PROJECTS = {"MacLibrary": "mac/MacLibrary/MacLibrary.xcodeproj/project.pbxproj",
             "MacLibraryCApi": "mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj"}
+def declared_version():
+    """The version the tree's Common.h declares: the one the script accepts."""
+    text = (ROOT / HEADERS / "Common.h").read_text(encoding="utf-8")
+    return [int(re.search(rf"^#define NTK_VERSION_{part} (\d+)", text, re.M).group(1)) for part in ("MAJOR", "MINOR", "PATCH")]
+
+
+VERSION = ".".join(map(str, declared_version()))
+OTHER_VERSION = ".".join(map(str, declared_version()[:2] + [declared_version()[2] + 1]))
 FAKE_XCODEBUILD = """#!/bin/bash
 # A stand-in for xcodebuild: the version, and a failure for everything else (nothing is built).
 if [[ "$1" == "-version" ]]; then
@@ -80,31 +88,31 @@ class ScriptTreeCase(unittest.TestCase):
 class HeadersGuardTest(ScriptTreeCase):
 
     def test_the_capi_folder_as_the_output(self):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibraryCApi", "--output-dir", str(self.tree / "mac/MacLibraryCApi"))
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibraryCApi", "--output-dir", str(self.tree / "mac/MacLibraryCApi"))
 
     def test_a_relative_output(self):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-m", "MacLibraryCApi", "--output-dir", "mac/MacLibraryCApi")
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibrary", "-m", "MacLibraryCApi", "--output-dir", "mac/MacLibraryCApi")
 
     def test_an_output_inside_the_headers(self):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibraryCApi", "--output-dir", str(self.tree / HEADERS / "out"))
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibraryCApi", "--output-dir", str(self.tree / HEADERS / "out"))
 
     def test_an_output_path_next_to_the_headers(self):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibraryCApi", "-o", str(self.tree / "mac/MacLibraryCApi/x.xcframework"))
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibraryCApi", "-o", str(self.tree / "mac/MacLibraryCApi/x.xcframework"))
 
     def test_a_symbolic_link_to_the_capi_folder(self):
         link = self.base / "link"
         link.symlink_to(self.tree / "mac/MacLibraryCApi")
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibraryCApi", "--output-dir", str(link))
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibraryCApi", "--output-dir", str(link))
 
     def test_dot_dot_through_a_missing_folder(self):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibraryCApi", "--output-dir",
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibraryCApi", "--output-dir",
                      str(self.tree / "mac/missing/../MacLibraryCApi"), message="cannot resolve")
 
     def test_an_output_that_holds_the_headers(self):
         out = self.base / "out"
         tree = out / "include" / "NativeToolkitC" / "repo"
         self.make_tree(tree)
-        self.refuses(tree, "-v", "2.0.0", "-m", "MacLibraryCApi", "--output-dir", str(out))
+        self.refuses(tree, "-v", VERSION, "-m", "MacLibraryCApi", "--output-dir", str(out))
 
 
 class ModuleCheckTest(ScriptTreeCase):
@@ -112,17 +120,17 @@ class ModuleCheckTest(ScriptTreeCase):
 
     def test_the_removed_bridge_module(self):
         # UnityMacPlugin was removed in 2.0.0: naming it stops the build instead of building nothing for it.
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-m", "UnityMacPlugin",
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibrary", "-m", "UnityMacPlugin",
                      message="Unknown module 'UnityMacPlugin'. Valid modules: MacLibrary, MacLibraryCApi")
 
     def test_the_capi_in_debug(self):
-        self.refuses(self.tree, "-c", "debug", "-v", "2.0.0", "-m", "MacLibraryCApi", "--output-dir", str(self.base / "out"),
+        self.refuses(self.tree, "-c", "debug", "-v", VERSION, "-m", "MacLibraryCApi", "--output-dir", str(self.base / "out"),
                      message="MacLibraryCApi is built in release only")
 
     def test_a_version_that_is_not_the_headers(self):
         # The capi's ntk_version() comes from Common.h; a framework of another version would disagree with it.
-        self.refuses(self.tree, "-v", "2.0.1", "-m", "MacLibrary", "-m", "MacLibraryCApi", "--output-dir", str(self.base / "out"),
-                     message="is not the version the tree's Common.h declares (2.0.0)")
+        self.refuses(self.tree, "-v", OTHER_VERSION, "-m", "MacLibrary", "-m", "MacLibraryCApi", "--output-dir", str(self.base / "out"),
+                     message=f"is not the version the tree's Common.h declares ({VERSION})")
 
     def test_the_capi_with_an_old_xcode(self):
         fake = self.base / "bin"
@@ -131,7 +139,7 @@ class ModuleCheckTest(ScriptTreeCase):
         (fake / "xcodebuild").chmod(0o755)
         env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "DEVELOPER_DIR": str(self.base)}
         projects = {name: (self.tree / path).read_bytes() for name, path in PROJECTS.items()}
-        finished = self.run_script(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-m", "MacLibraryCApi",
+        finished = self.run_script(self.tree, "-v", VERSION, "-m", "MacLibrary", "-m", "MacLibraryCApi",
                                    "--output-dir", str(self.base / "out"), env=env)
         self.assertEqual(1, finished.returncode, finished.stdout + finished.stderr)
         self.assertIn("MacLibraryCApi needs Xcode 26.4 or later", finished.stderr)
@@ -147,7 +155,7 @@ class RemovalGuardTest(ScriptTreeCase):
     SOURCES = ("mac/MacLibrary/MacLibrary.xcodeproj/project.pbxproj", HEADERS + "/Common.h")
 
     def refuses_removal(self, *arguments, message="this script would delete it"):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-m", "MacLibraryCApi", "--keep-project-versions",
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibrary", "-m", "MacLibraryCApi", "--keep-project-versions",
                      *arguments, message=message)
         for fragment in self.SOURCES:
             self.assertTrue((self.tree / fragment).is_file(), fragment)
@@ -166,7 +174,7 @@ class RemovalGuardTest(ScriptTreeCase):
         # <build-dir>/MacLibrary is the folder the repository is in.
         tree = self.base / "MacLibrary" / "repo"
         self.make_tree(tree)
-        self.refuses(tree, "-v", "2.0.0", "-m", "MacLibrary", "--keep-project-versions", "--build-dir", str(self.base),
+        self.refuses(tree, "-v", VERSION, "-m", "MacLibrary", "--keep-project-versions", "--build-dir", str(self.base),
                      "--output-dir", str(self.base / "out"), message="is or holds the repository or the home folder")
         self.assertTrue((tree / self.SOURCES[0]).is_file())
 
@@ -186,18 +194,18 @@ class RemovalGuardTest(ScriptTreeCase):
         self.refuses_removal("--output-dir", "mac")
 
     def test_an_output_that_is_not_an_xcframework(self):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-o", str(self.base / "out"),
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibrary", "-o", str(self.base / "out"),
                      message="does not end in .xcframework")
 
     def test_an_output_xcframework_in_the_sources(self):
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-o", "mac/MacLibrary/x.xcframework",
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibrary", "-o", "mac/MacLibrary/x.xcframework",
                      message="this script would delete it")
 
     def test_an_existing_output_that_is_not_an_xcframework(self):
         target = self.base / "kept.xcframework"
         target.mkdir()
         (target / "notes.txt").write_text("keep\n")
-        self.refuses(self.tree, "-v", "2.0.0", "-m", "MacLibrary", "-o", str(target), message="is not an xcframework")
+        self.refuses(self.tree, "-v", VERSION, "-m", "MacLibrary", "-o", str(target), message="is not an xcframework")
         self.assertTrue((target / "notes.txt").is_file())
 
     def test_a_build_folder_with_files_this_script_did_not_write(self):
@@ -254,7 +262,7 @@ class ProjectVersionTest(ScriptTreeCase):
         build = self.base / "build"
         (build / "MacLibrary" / "DerivedData").mkdir(parents=True)
         (build / "MacLibrary" / "MacLibrary-macOS.xcarchive").mkdir()
-        self.run_until_the_archive("-c", "debug", "-v", "2.0.0", "-m", "MacLibrary", "--keep-project-versions",
+        self.run_until_the_archive("-c", "debug", "-v", VERSION, "-m", "MacLibrary", "--keep-project-versions",
                                    "--build-dir", str(build))
         self.assertTrue((build / "MacLibrary" / ".ntk-xcframework-build-root").is_file())
         self.assertFalse((build / "MacLibrary" / "DerivedData").exists())

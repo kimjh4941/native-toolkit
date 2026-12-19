@@ -108,8 +108,8 @@ final class EntryFoundationTests: VMGatedTestCase {
         XCTAssertNotNil(VersionCheck.libraryVersion)
         let capi = try XCTUnwrap(Bundle(identifier: "com.jonghyunkim.nativetoolkit.MacLibraryCApi"))
         XCTAssertEqual(VersionCheck.capiVersion, capi.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
-        // MP1-21: MacLibrary is 2.0.0 too (raised with the C ABI), so the two frameworks of one build are the same.
-        XCTAssertEqual(VersionCheck.libraryVersion, "2.0.0")
+        // MP1-21: MacLibrary has the C ABI's version (raised with it), so the two frameworks of one build are the same.
+        XCTAssertEqual(VersionCheck.libraryVersion, "\(NTK_VERSION_MAJOR).\(NTK_VERSION_MINOR).\(NTK_VERSION_PATCH)")
         XCTAssertEqual(VersionCheck.compare(library: VersionCheck.libraryVersion, capi: VersionCheck.capiVersion), .same)
     }
 

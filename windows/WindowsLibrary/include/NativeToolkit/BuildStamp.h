@@ -24,7 +24,7 @@
 /** The minor version of these headers and the static library. */
 #define NATIVETOOLKIT_VERSION_MINOR 0
 /** The patch version of these headers and the static library. */
-#define NATIVETOOLKIT_VERSION_PATCH 0
+#define NATIVETOOLKIT_VERSION_PATCH 1
 
 /** What the linker compares: a consumer and a library built with different values do not link. */
 #define NATIVETOOLKIT_ABI_VERSION "1"

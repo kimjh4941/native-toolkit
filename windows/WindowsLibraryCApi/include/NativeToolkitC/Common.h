@@ -37,9 +37,9 @@ extern "C" {
 /** The minor part of the version of these headers. */
 #define NTK_VERSION_MINOR 0
 /** The patch part of the version of these headers. */
-#define NTK_VERSION_PATCH 0
+#define NTK_VERSION_PATCH 1
 /** (MAJOR << 16) | (MINOR << 8) | PATCH, written as a literal so that every binding generator can read it. */
-#define NTK_VERSION 0x020000
+#define NTK_VERSION 0x020001
 
 /** ntk_last_system_code() after an out-of-memory failure the C ABI caught (E_OUTOFMEMORY). */
 #define NTK_SYSTEM_CODE_E_OUTOFMEMORY 0x8007000E

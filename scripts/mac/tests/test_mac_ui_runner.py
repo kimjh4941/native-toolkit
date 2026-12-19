@@ -4646,10 +4646,11 @@ class UpgradeCopiesAndFramework(unittest.TestCase):
 
     def test_the_framework_of_each_half(self):
         legacy = {"CFBundleIdentifier": "mac.library.MacLibrary.MacLibrary", "CFBundleShortVersionString": "1.3.0"}
-        current = {"CFBundleIdentifier": "com.jonghyunkim.nativetoolkit.MacLibrary", "CFBundleShortVersionString": "2.0.0"}
+        current = {"CFBundleIdentifier": "com.jonghyunkim.nativetoolkit.MacLibrary",
+                   "CFBundleShortVersionString": r.UPGRADE_FRAMEWORKS["upgraded"][1]}
         self.assertEqual(r.upgrade_framework_facts("legacy", legacy), (True, legacy["CFBundleIdentifier"], "1.3.0"))
         self.assertEqual(r.upgrade_framework_facts("upgraded", current)[0], True)
-        self.assertEqual(r.upgrade_framework_facts("legacy", current)[0], False)  # UM-1: 2.0.0 in the 1.x half
+        self.assertEqual(r.upgrade_framework_facts("legacy", current)[0], False)  # UM-1: 2.x in the 1.x half
         self.assertEqual(r.upgrade_framework_facts("upgraded", legacy)[0], False)  # UM-2: still 1.x
         self.assertEqual(r.upgrade_framework_facts("legacy", None), (False, None, None))
         # A value outside upgrade.json's vocabulary is never kept.

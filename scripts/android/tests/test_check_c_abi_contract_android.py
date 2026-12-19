@@ -42,6 +42,11 @@ SHARE_ERROR = f"{KOTLIN_PACKAGE}/share/domain/error/ShareDomainError.kt"
 CLIPBOARD_ERROR_CODE = f"{KOTLIN_PACKAGE}/clipboard/domain/error/ClipboardErrorCode.kt"
 
 
+# The version line of the real Windows Common.h, which the tree copies as it is.
+WINDOWS_VERSION = re.search(r"#define NTK_VERSION 0x[0-9A-Fa-f]{6}",
+                            (ROOT / WINDOWS_COMMON).read_text(encoding="utf-8")).group(0)
+
+
 def failures(output):
     return [line.strip() for line in output.splitlines() if line.strip().startswith("FAIL")]
 
@@ -343,7 +348,7 @@ class AndroidCAbiContractChecker(unittest.TestCase):
         self.assert_catches("common", (WINDOWS_COMMON, "typedef struct ntk_bytes ntk_bytes;", "typedef struct ntk_bytes ntk_bytes;\ntypedef struct ntk_extra ntk_extra;"))
 
     def test_a_windows_version_that_is_not_its_parts(self):
-        self.assert_catches("common", (WINDOWS_COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020001"))
+        self.assert_catches("common", (WINDOWS_COMMON, WINDOWS_VERSION, "#define NTK_VERSION 0x7F7F7F"))
 
     def test_a_version_part_defined_in_two_branches(self):
         self.assert_catches("common", (COMMON, "#define NTK_VERSION_PATCH 0\n",
@@ -372,7 +377,7 @@ class AndroidCAbiContractChecker(unittest.TestCase):
         self.assert_catches("common", (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_SYSTEM_CODE_E_OUTOFMEMORY 0x8007000E"))
 
     def test_a_windows_constant_that_is_not_allowed(self):
-        self.assert_catches("common", (WINDOWS_COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_STRAY 1"))
+        self.assert_catches("common", (WINDOWS_COMMON, WINDOWS_VERSION, WINDOWS_VERSION + "\n#define NTK_STRAY 1"))
 
     def test_appendix_a_common_h_is_compared_under_design_only(self):
         self.assert_catches("common", (DESIGN, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020001"),
