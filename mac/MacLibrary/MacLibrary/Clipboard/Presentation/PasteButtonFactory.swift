@@ -14,9 +14,10 @@ private let pasteButtonFactoryLogger = Logger(subsystem: "com.jonghyunkim.native
 
 /// Builds a system paste button wired to a loader.
 ///
-/// - Important: The macOS `PasteButton` does **not** validate or invalidate itself the way its
-///   iOS counterpart does. It stays enabled whether or not the pasteboard holds an accepted
-///   type, and the load simply reports that nothing matched (RK-16).
+/// - Important: The macOS `PasteButton` does **not** follow the pasteboard the way its iOS
+///   counterpart does: it is not disabled when the pasteboard holds no accepted type, and the load
+///   then reports that nothing matched (RK-16). A button made while the general pasteboard is
+///   empty is disabled, and stays so after something is copied (seen on macOS 15.8.3).
 @MainActor
 enum PasteButtonFactory {
 

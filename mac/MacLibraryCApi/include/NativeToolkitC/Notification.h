@@ -49,8 +49,8 @@ extern "C" {
      any other check (a NULL callback among them). ntk_notification_install checks the thread first: off the main
      thread it is WRONG_THREAD. */
 
-/** The error of a notification function or callback: one of NTK_NOTIFICATION_ERROR_*. The numbers are those
-    of every OS (scripts/c_abi_error_numbers.json); macOS never returns some of them. */
+/** The error of a notification function or callback: one of NTK_NOTIFICATION_ERROR_*. A name has the same number on
+    Android, iOS and macOS; the Windows C ABI numbers its errors on its own. macOS never returns some of them. */
 typedef int32_t ntk_notification_error;
 /** The values of ntk_notification_error. */
 enum {
@@ -144,43 +144,43 @@ typedef struct ntk_notification_listener ntk_notification_listener;
     IMMEDIATE, which ntk_notification_schedule_async refuses. A NULL trigger is IMMEDIATE. A zero-filled trigger
     is TIME_INTERVAL with 0 seconds, so INVALID_PARAMETER: set kind. Any other trigger is INVALID_PARAMETER. */
 typedef struct ntk_notification_trigger {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    ntk_notification_trigger_kind kind;
-    uint8_t repeats;
-    uint8_t reserved1[3];
-    double seconds;
-    ntk_notification_calendar_fields calendar_fields;
-    int32_t year;
-    int32_t month;
-    int32_t day;
-    int32_t hour;
-    int32_t minute;
-    int32_t second;
-    int32_t weekday;
+    uint32_t struct_size;                     /**< sizeof(ntk_notification_trigger). */
+    uint32_t reserved0;                       /**< 0. */
+    ntk_notification_trigger_kind kind;       /**< TIME_INTERVAL, CALENDAR or IMMEDIATE. */
+    uint8_t repeats;                          /**< 1: repeat. */
+    uint8_t reserved1[3];                     /**< 0. */
+    double seconds;                           /**< TIME_INTERVAL: above 0, at least 1 without repeating and at least 60 when repeating. */
+    ntk_notification_calendar_fields calendar_fields; /**< CALENDAR: the fields set, bits of NTK_NOTIFICATION_CALENDAR_*; not 0. */
+    int32_t year;                             /**< CALENDAR: no range. */
+    int32_t month;                            /**< CALENDAR: 1 to 12. */
+    int32_t day;                              /**< CALENDAR: 1 to 31. */
+    int32_t hour;                             /**< CALENDAR: 0 to 23. */
+    int32_t minute;                           /**< CALENDAR: 0 to 59. */
+    int32_t second;                           /**< CALENDAR: 0 to 59. */
+    int32_t weekday;                          /**< CALENDAR: 1 to 7. */
 } ntk_notification_trigger;
 
 /** An action button of a category: id (not empty) and title are required; is_text_input 1 asks for text,
     with text_input_placeholder (NULL for none). A placeholder without is_text_input is INVALID_PARAMETER: it
     would be dropped. */
 typedef struct ntk_notification_action {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const char* id;
-    const char* title;
-    const char* text_input_placeholder;
-    uint8_t is_foreground;
-    uint8_t is_text_input;
-    uint8_t reserved1[6];
+    uint32_t struct_size;                     /**< sizeof(ntk_notification_action). */
+    uint32_t reserved0;                       /**< 0. */
+    const char* id;                           /**< Required, not empty. */
+    const char* title;                        /**< Required. */
+    const char* text_input_placeholder;       /**< NULL: none. Only with is_text_input 1. */
+    uint8_t is_foreground;                    /**< 1: brings the app to the front. */
+    uint8_t is_text_input;                    /**< 1: asks for text. */
+    uint8_t reserved1[6];                     /**< 0. */
 } ntk_notification_action;
 
 /** A category: id of 1 to 64 characters, and its actions (NULL when action_count is 0). */
 typedef struct ntk_notification_category {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const char* id;
-    const ntk_notification_action* actions;
-    size_t action_count;
+    uint32_t struct_size;                     /**< sizeof(ntk_notification_category). */
+    uint32_t reserved0;                       /**< 0. */
+    const char* id;                           /**< 1 to 64 characters. */
+    const ntk_notification_action* actions;   /**< NULL when action_count is 0. */
+    size_t action_count;                      /**< The number of actions. */
 } ntk_notification_category;
 #pragma pack(pop)
 

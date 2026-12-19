@@ -58,9 +58,10 @@ public typealias ClipboardVoidCallback =
 /// - **`localOnly` is unverified.** ``ClipboardCopyOptions/localOnly`` expresses the intent
 ///   through `NSPasteboard.ContentsOptions`, but its effect on Universal Clipboard has not
 ///   been confirmed on real hardware.
-/// - **The paste button does not validate itself.** ``makePasteButton(acceptedTypes:timeout:onPaste:)``
-///   stays enabled whether or not the pasteboard holds an accepted type, unlike its iOS
-///   counterpart.
+/// - **The paste button does not follow the pasteboard.** ``makePasteButton(acceptedTypes:timeout:onPaste:)``
+///   is not disabled when the pasteboard holds no accepted type, unlike its iOS counterpart. But a
+///   button made while the general pasteboard is empty is disabled, and stays so after something
+///   is copied (seen on macOS 15.8.3): make the view when the pasteboard holds something.
 /// - **Metadata detection can fail where you would expect an empty answer.**
 ///   ``detectMetadata(scope:)`` reports a failure for a pasteboard the system cannot
 ///   describe, which includes plain text. "Nothing to report" and "could not report" are not
@@ -720,8 +721,10 @@ public final class MacClipboardManager {
     ///     If the last reference goes away on another thread at the same moment a result is
     ///     being delivered on the main thread, that one result can still arrive.
     /// - Returns: A view to place in the hierarchy. Releasing it cancels a load in progress.
-    /// - Important: Unlike iOS, the macOS paste button does not enable or disable itself based
-    ///   on the pasteboard contents.
+    /// - Important: Unlike iOS, the macOS paste button does not follow the pasteboard: it is not
+    ///   disabled when the pasteboard holds no accepted type. But a button made while the general
+    ///   pasteboard is empty is disabled, and stays so after something is copied (seen on
+    ///   macOS 15.8.3): make the view when the pasteboard holds something.
     public func makePasteButton(acceptedTypes: [String],
                                 timeout: TimeInterval = 15,
                                 onPaste: @escaping @MainActor (ClipboardPasteResult) -> Void)

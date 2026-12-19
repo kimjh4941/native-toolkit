@@ -109,7 +109,6 @@
         "os": "macos",
         "about": "The C functions, types and constants of the macOS library (MacLibraryCApi.framework), for a caller in C or in a language that calls C. Swift code uses the Swift API instead.",
         "folder": "mac/MacLibraryCApi",
-        "known_gaps": "api-known-gaps-mac.txt",
         "sources": [
           "mac/MacLibraryCApi/include"
         ],

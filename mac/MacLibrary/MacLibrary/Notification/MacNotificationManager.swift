@@ -443,8 +443,12 @@ public final class MacNotificationManager: NSObject, Sendable {
 
     /// Updates an existing pending notification.
     ///
+    /// Adds a request with the identifier `content.id`, which replaces the pending and the
+    /// delivered notification with that identifier. `identifier` is not used: pass the same value
+    /// as `content.id`.
+    ///
     /// - Parameters:
-    ///   - identifier: Identifier of the notification to replace.
+    ///   - identifier: Identifier of the notification to replace; the same value as `content.id`.
     ///   - content: New notification payload.
     ///   - trigger: New trigger.
     ///   - completion: Called on the main queue.
@@ -635,10 +639,16 @@ public final class MacNotificationManager: NSObject, Sendable {
     /// Since 2.0.0 the other categories stay (the host's and those registered before this run):
     /// the library reads the current categories, changes only this one, writes them back and reads
     /// them again; then the completion is called. Changes are applied in the order they were made.
+    /// When the read-back never shows the change, the completion fails with
+    /// ``NotificationDomainError/invalidCategory(reason:)``, for which
+    /// ``NotificationDomainError/isCategoryNotReadBack`` is `true`: the change was written and may
+    /// still take effect.
     ///
     /// - Parameters:
     ///   - category: The category to register (an identifier of 1 to 64 characters).
-    ///   - completion: Called on the main queue, after the change.
+    ///   - completion: Called on the main queue: after the change was written and read back, or at
+    ///     once when the call is refused before that (an invalid identifier, or a call the entry
+    ///     checks refuse).
     public func registerCategory(
         _ category: NotificationCategory,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void
@@ -662,9 +672,15 @@ public final class MacNotificationManager: NSObject, Sendable {
 
     /// Removes a registered category by identifier; the other categories stay.
     ///
+    /// Written and read back as in ``registerCategory(_:completion:)``: when the read-back still
+    /// shows the category, the completion fails with ``NotificationDomainError/isCategoryNotReadBack``
+    /// `true`, and the removal may still take effect.
+    ///
     /// - Parameters:
     ///   - identifier: The category identifier to remove.
-    ///   - completion: Called on the main queue, after the change.
+    ///   - completion: Called on the main queue: after the change was written and read back, or at
+    ///     once when the call is refused before that (an invalid identifier, or a call the entry
+    ///     checks refuse).
     public func removeCategory(
         identifier: String,
         completion: @escaping @MainActor @Sendable (Result<Void, NotificationDomainError>) -> Void

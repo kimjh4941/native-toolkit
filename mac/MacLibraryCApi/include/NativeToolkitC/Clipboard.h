@@ -44,8 +44,8 @@ extern "C" {
    - system_code is always 0 on macOS (ntk_last_system_code too).
    - Enumerations can grow: write a default branch. */
 
-/** The error of a clipboard function or callback: one of NTK_CLIPBOARD_ERROR_*. The numbers are those of
-    every OS (scripts/c_abi_error_numbers.json); macOS never returns some of them. */
+/** The error of a clipboard function or callback: one of NTK_CLIPBOARD_ERROR_*. A name has the same number on
+    Android, iOS and macOS; the Windows C ABI numbers its errors on its own. macOS never returns some of them. */
 typedef int32_t ntk_clipboard_error;
 /** The values of ntk_clipboard_error. */
 enum {
@@ -143,64 +143,64 @@ typedef struct ntk_clipboard_listener ntk_clipboard_listener;
 /** A pasteboard. kind GENERAL (name NULL), NAMED (name is the pasteboard's name) or UNIQUE (name is the
     name the library gave it). NULL and zero-filled mean the general pasteboard. */
 typedef struct ntk_clipboard_scope {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    ntk_clipboard_scope_kind kind;
-    uint32_t reserved1;
-    const char* name;
+    uint32_t struct_size;                     /**< sizeof(ntk_clipboard_scope). */
+    uint32_t reserved0;                       /**< 0. */
+    ntk_clipboard_scope_kind kind;            /**< GENERAL, NAMED or UNIQUE. */
+    uint32_t reserved1;                       /**< 0. */
+    const char* name;                         /**< NULL for GENERAL; the pasteboard's name for NAMED; the name the library gave it for UNIQUE. */
 } ntk_clipboard_scope;
 
 /** One type of an item: type is a uniform type identifier, data and size its bytes (data may be NULL when
     size is 0). */
 typedef struct ntk_clipboard_representation {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const char* type;
-    const uint8_t* data;
-    size_t size;
+    uint32_t struct_size;                     /**< sizeof(ntk_clipboard_representation). */
+    uint32_t reserved0;                       /**< 0. */
+    const char* type;                         /**< A uniform type identifier. */
+    const uint8_t* data;                      /**< The bytes; may be NULL when size is 0. */
+    size_t size;                              /**< The number of bytes. */
 } ntk_clipboard_representation;
 
 /** One item: its representations, at least one, each type once. */
 typedef struct ntk_clipboard_item {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const ntk_clipboard_representation* representations;
-    size_t representation_count;
+    uint32_t struct_size;                     /**< sizeof(ntk_clipboard_item). */
+    uint32_t reserved0;                       /**< 0. */
+    const ntk_clipboard_representation* representations; /**< The representations, each type once. */
+    size_t representation_count;              /**< At least 1. */
 } ntk_clipboard_item;
 
 /** What to write: the items, at least one (0 is EMPTY_CONTENT). */
 typedef struct ntk_clipboard_write_content {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const ntk_clipboard_item* items;
-    size_t item_count;
+    uint32_t struct_size;                     /**< sizeof(ntk_clipboard_write_content). */
+    uint32_t reserved0;                       /**< 0. */
+    const ntk_clipboard_item* items;          /**< The items to write. */
+    size_t item_count;                        /**< At least 1 (0 is EMPTY_CONTENT). */
 } ntk_clipboard_write_content;
 
 /** How to write. not_local_only 0 keeps the content on this Mac (the default). NULL and zero-filled are the
     defaults. */
 typedef struct ntk_clipboard_write_options {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    uint8_t not_local_only;
-    uint8_t reserved1[7];
+    uint32_t struct_size;                     /**< sizeof(ntk_clipboard_write_options). */
+    uint32_t reserved0;                       /**< 0. */
+    uint8_t not_local_only;                   /**< 0 (the default): the content stays on this Mac. */
+    uint8_t reserved1[7];                     /**< 0. */
 } ntk_clipboard_write_options;
 
 /** What ntk_clipboard_append_async appends to: the scope given to the write (NULL is the general
     pasteboard) and the change count its completion reported. Another write since then is OWNERSHIP_LOST. */
 typedef struct ntk_clipboard_ownership {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const ntk_clipboard_scope* scope;
-    int64_t change_count;
+    uint32_t struct_size;                     /**< sizeof(ntk_clipboard_ownership). */
+    uint32_t reserved0;                       /**< 0. */
+    const ntk_clipboard_scope* scope;         /**< The scope given to the write; NULL is the general pasteboard. */
+    int64_t change_count;                     /**< The change count the completion of the write reported. */
 } ntk_clipboard_ownership;
 
 /** A pasteboard to create: kind NAMED with name, or UNIQUE with name NULL. */
 typedef struct ntk_clipboard_create_request {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    ntk_clipboard_scope_kind kind;
-    uint32_t reserved1;
-    const char* name;
+    uint32_t struct_size;                     /**< sizeof(ntk_clipboard_create_request). */
+    uint32_t reserved0;                       /**< 0. */
+    ntk_clipboard_scope_kind kind;            /**< NAMED or UNIQUE. */
+    uint32_t reserved1;                       /**< 0. */
+    const char* name;                         /**< The name for NAMED; NULL for UNIQUE. */
 } ntk_clipboard_create_request;
 #pragma pack(pop)
 
