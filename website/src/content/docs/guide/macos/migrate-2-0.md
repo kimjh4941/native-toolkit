@@ -41,3 +41,10 @@ For the scheduled and shown notifications, this holds only when the updated app 
 The 2.0.0 frameworks carry only an ad-hoc signature and are signed by Embed & Sign: an app signed ad hoc with the Hardened Runtime and Library Validation on cannot load them; see [Code signing and Library Validation](index.md#code-signing-and-library-validation).
 
 New in 2.0.0: a presenter argument (`PresenterSelection`) for dialogs, Share and the notification permission request, `MacDialogManager.show(_:presenter:requestBox:completion:)` with a `DialogRequest`, a request box to cancel a dialog or a clipboard detection, a share anchor, several clipboard change receivers, `MacNotificationManager.isDelegateInstalled`, and a C ABI in a second XCFramework (see [C ABI](index.md#c-abi) above). The per-operation changes are in each feature page's macOS section.
+
+<!-- id: what-to-do-when-you-update -->
+## What to do when you update
+
+- **Keep the app's bundle identifier.** Categories and the notification permission belong to the app's bundle identifier; the scheduled and shown notifications also need the code signing requirement above. 2.0.0 changes only the bundle identifier of `MacLibrary.framework`, which does not touch what macOS kept for the app. Change code that looks the framework up by its bundle identifier (`Bundle(identifier:)`).
+- **Replace the app in place.** Delete the old `.app` and put the new one where it was. When a copy of the old app stays somewhere else, LaunchServices decides which copy a notification click starts, and it can start the old one.
+- **Keep secret values out of your own logs.** `Log` and `ClipboardLog` are no longer public. Where your code logged through them, log through your own `os.Logger`. `ClipboardLog` logged the shape and length of a clipboard value instead of the value, so mark secret values `privacy: .private` yourself.

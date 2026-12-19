@@ -602,7 +602,7 @@ error = ntk_clipboard_stop_observing();
 <!-- id: error-values -->
 ### Error values
 
-`ntk_clipboard_error` is the return value of every function above except the readers, the `_free` functions and `ntk_clipboard_listener_remove`. `ntk_last_system_code()` is always 0 on Android. Arguments are checked before initialization, so a bad argument gets its own error even before the C ABI is initialized.
+`ntk_clipboard_error` is the return value of every function above except the readers, the `_free` functions and `ntk_clipboard_listener_remove`. `ntk_last_system_code()` is always 0 on Android. A `NULL` argument, invalid UTF-8 and bad options are checked before initialization, so they get `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` even before the C ABI is initialized. A blank HTML fragment and a URI that does not start with `content://` or `file://` are checked after it, so before initialization they get `NTK_CLIPBOARD_ERROR_NOT_INITIALIZED`.
 
 | Value | Name | When | `ClipboardErrorCode` |
 |---|---|---|---|

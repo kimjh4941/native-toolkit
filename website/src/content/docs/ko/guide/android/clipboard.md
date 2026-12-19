@@ -601,10 +601,10 @@ listener = NULL;
 error = ntk_clipboard_stop_observing();
 ```
 
-<!-- id: error-values src: 772213fc -->
+<!-- id: error-values src: 0cdf453f -->
 ### 에러 값
 
-`ntk_clipboard_error`는 위 함수 중 읽기용 함수, `_free` 함수, `ntk_clipboard_listener_remove`를 제외한 모든 함수의 반환 값입니다. Android에서 `ntk_last_system_code()`는 항상 0입니다. 인수는 초기화보다 먼저 확인되므로, C ABI가 초기화되기 전에도 잘못된 인수에는 해당 에러가 반환됩니다.
+`ntk_clipboard_error`는 위 함수 중 읽기용 함수, `_free` 함수, `ntk_clipboard_listener_remove`를 제외한 모든 함수의 반환 값입니다. Android에서 `ntk_last_system_code()`는 항상 0입니다. `NULL` 인수, 잘못된 UTF-8, 잘못된 옵션은 초기화보다 먼저 확인되므로, C ABI가 초기화되기 전에도 `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`가 반환됩니다. 공백뿐인 HTML과 `content://` 또는 `file://`로 시작하지 않는 URI는 초기화 후에 확인되므로, 초기화 전에는 `NTK_CLIPBOARD_ERROR_NOT_INITIALIZED`가 반환됩니다.
 
 | 값 | 이름 | 조건 | `ClipboardErrorCode` |
 |---|---|---|---|

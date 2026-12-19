@@ -601,10 +601,10 @@ listener = NULL;
 error = ntk_clipboard_stop_observing();
 ```
 
-<!-- id: error-values src: 772213fc -->
+<!-- id: error-values src: 0cdf453f -->
 ### エラー値
 
-`ntk_clipboard_error` は、上の関数のうち、読み取り用の関数、`_free` の関数、`ntk_clipboard_listener_remove` を除くすべての戻り値です。Android では `ntk_last_system_code()` は常に 0 です。引数は初期化より先に確認されるため、C ABI の初期化前でも、不正な引数にはそれぞれのエラーが返ります。
+`ntk_clipboard_error` は、上の関数のうち、読み取り用の関数、`_free` の関数、`ntk_clipboard_listener_remove` を除くすべての戻り値です。Android では `ntk_last_system_code()` は常に 0 です。`NULL` の引数、不正な UTF-8、不正なオプションは初期化より先に確認されるため、C ABI の初期化前でも `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` が返ります。空白だけの HTML と、`content://` か `file://` で始まらない URI は初期化の後で確認されるため、初期化前は `NTK_CLIPBOARD_ERROR_NOT_INITIALIZED` が返ります。
 
 | 値 | 名前 | 条件 | `ClipboardErrorCode` |
 |---|---|---|---|

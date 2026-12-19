@@ -431,7 +431,7 @@ IosNotificationManager.shared.setBadgeCount(0) { isSuccess, errorMessage in
 
 カテゴリは、`categoryIdentifier` でそのカテゴリを指定した通知に、アクションボタンとテキスト入力を加えます。
 
-<!-- id: register-category src: 6641027a -->
+<!-- id: register-category src: f48d4f23 -->
 ### カテゴリの登録
 
 ```swift
@@ -473,11 +473,11 @@ IosNotificationManager.shared.registerCategory(category)
 - カテゴリの変更は、呼び出しの順に 1 つずつ適用されます。カテゴリを登録すると、同じ識別子のカテゴリが置き換えられます。
 - `NotificationCategoryOptions.allowAnnouncement` は非推奨で、効果はありません（iOS 15 以降、システムが無視します）。
 
-登録した直後にそのカテゴリを使う通知を送るには、カテゴリが登録された後に呼ばれる `completion` から送ってください。
+登録した直後にそのカテゴリを使う通知を送るには、`completion` から送ってください。`completion` は、ライブラリがカテゴリを書き込んで読み戻した後に呼ばれます。失敗は知らせません。読み戻しで変更がまだ見えないときは、ログを出したうえで完了するため、`completion` が来てもシステムがすでにそのカテゴリを表示できるとは限りません。
 
 ```swift
 IosNotificationManager.shared.registerCategory(category) {
-    // 登録された。これ以降に送る通知にはアクションが表示されます。
+    // 書き込んで読み戻した。そのカテゴリを使う通知は、ここから送ります。
 }
 ```
 
@@ -982,7 +982,7 @@ error = ntk_notification_cancel_all_scheduled_async(&on_removed, NULL, &release_
 error = ntk_notification_remove_all_async(&on_removed, NULL, &release_user_data);
 ```
 
-<!-- id: the-badge-and-categories src: ad8c3946 -->
+<!-- id: the-badge-and-categories src: 133e82b7 -->
 ### バッジとカテゴリ
 
 ```c
@@ -1034,8 +1034,8 @@ category.action_count = 2;
 category.text_input_actions = &reply;
 category.text_input_action_count = 1;
 
-/* 呼び出しの順に適用され、同じ識別子のカテゴリを置き換えます。コールバックは登録の後に
-   来ます。そのカテゴリを使う通知は、そこから送ります。 */
+/* 呼び出しの順に適用され、同じ識別子のカテゴリを置き換えます。コールバックは、カテゴリを
+   書き込んで読み戻した後に来ます（失敗は知らせません）。そのカテゴリを使う通知は、そこから送ります。 */
 error = ntk_notification_register_category_async(&category, &on_done, NULL, &release_user_data);
 
 /* "" は何も削除せず、NONE で完了します。 */

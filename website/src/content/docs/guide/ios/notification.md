@@ -471,11 +471,11 @@ Show a notification with `categoryIdentifier: "sample-category"` and long-press 
 - Category changes are applied one at a time, in the order of the calls. Registering a category replaces the one with the same identifier.
 - `NotificationCategoryOptions.allowAnnouncement` is deprecated and has no effect (the system ignores it since iOS 15).
 
-To post a notification that uses the category right after registering it, start it from the `completion`, which comes once the category is registered:
+To post a notification that uses the category right after registering it, start it from the `completion`, which comes after the library has written the categories and read them back. It does not report failure: when the read-back does not show the change yet, the library logs it and still completes, so the completion does not guarantee that the system already shows the category.
 
 ```swift
 IosNotificationManager.shared.registerCategory(category) {
-    // Registered: a notification posted from now on shows the actions.
+    // Written and read back: post the notifications that use the category from here.
 }
 ```
 
@@ -1033,7 +1033,8 @@ category.text_input_actions = &reply;
 category.text_input_action_count = 1;
 
 /* Applied in the order of the calls, replacing a category with the same identifier. The
-   callback comes once it is registered: post the notifications that use it from there. */
+   callback comes after the categories were written and read back (it does not report failure):
+   post the notifications that use it from there. */
 error = ntk_notification_register_category_async(&category, &on_done, NULL, &release_user_data);
 
 /* "" removes nothing and completes with NONE. */

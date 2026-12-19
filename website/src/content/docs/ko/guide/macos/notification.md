@@ -180,7 +180,7 @@ UNUserNotificationCenter.current().add(request) { error in
 <!-- id: permission src: d3136963 -->
 ## 권한
 
-<!-- id: request-notification-permission src: 02deb3b7 -->
+<!-- id: request-notification-permission src: 2574f020 -->
 ### 알림 권한 요청
 
 1.x 형식은 거부를 실패로 보고합니다. `permissionDenied`(1002), 또는 시스템이 거부를 오류(`UNError.notificationsNotAllowed`)로 보고한 경우에는 `permissionRequestFailed`(1003)입니다. 샘플 앱처럼 둘 다 거부로 취급해 주십시오.
@@ -205,7 +205,7 @@ MacNotificationManager.shared.requestPermission { result in
 </p>
 
 - `options`의 기본값은 `[.alert, .sound, .badge]`입니다.
-- 시스템은 알림 센터에서 묻습니다. 앱이 백그라운드에 있는 동안에도 마찬가지입니다.
+- 시스템은 알림 센터에서 묻습니다. 앱이 백그라운드에 있는 동안에도 마찬가지입니다. 이 질문은 알림으로 표시됩니다. 집중 모드나 알림 설정 때문에 배너가 표시되지 않으면 사용자가 알아차리지 못할 수 있고, 사용자가 답하기 전에 앱이 종료되면 권한은 거부됩니다.
 - 거부를 오류 대신 `false`로 받으려면 `requestPermission(options:presenter:completion:)` 또는 그 `async` 형식을 사용해 주십시오([권한 요청 형식](#permission-request-forms) 참조).
 
 <!-- id: check-permission src: 8eed3028 -->
@@ -651,7 +651,7 @@ Task {
 - `setBadgeCount` 이후 Dock 아이콘에 표시되는 배지. 호출과 결과는 확인했습니다. 아이콘은 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
 - macOS 26에서 배너에 입력한 답장. 테스트가 배너를 조작할 수 없었습니다. macOS 15에서는 확인했습니다.
 
-<!-- id: c-abi src: b6ab7d78 -->
+<!-- id: c-abi src: 17a9695b -->
 ## C ABI
 
 - C에서, 그리고 C 라이브러리를 호출할 수 있는 언어(C#, Rust, Dart, Go 등)에서 같은 알림을 사용하기 위한 API입니다. 함수는 `mac-native-toolkit-capi-{{lib.macos}}.xcframework`의 `MacLibraryCApi.framework`에 있으며, Swift API를 호출합니다. 같은 버전의 `mac-native-toolkit-capi-{{lib.macos}}.xcframework`와 `mac-native-toolkit-{{lib.macos}}.xcframework`를 모두 앱 타깃에 추가해 주십시오(Embed & Sign). 헤더는 `<NativeToolkitC/Common.h>`와 `<NativeToolkitC/Notification.h>`입니다(프레임워크에서는 `<MacLibraryCApi/NativeToolkitC/Notification.h>`. `dist/{{release}}/mac/include/NativeToolkitC/`에도 있습니다). 요건과 XCFramework를 추가하는 절차는 매뉴얼 상단의 [지원 플랫폼: macOS](index.md#supported-platform-macos-arm64-x86-64)에, 모든 기능에 공통되는 규칙은 마찬가지로 매뉴얼 상단의 [C ABI](index.md#c-abi)에 있습니다.
@@ -665,7 +665,7 @@ Task {
 - **문자열**은 NUL로 끝나는 UTF-8이며 엄격하게 확인됩니다. 잘못된 UTF-8은 `INVALID_PARAMETER`입니다. 반환되는 텍스트는 핸들이 해제될 때까지 유효합니다. `out_size`는 `NULL`이어도 됩니다.
 - **U+0000을 포함한 식별자.** 식별자에 U+0000을 포함한 알림은 라이브러리 밖의 코드만 만들 수 있으며, 테스트되지 않았고 지원하지 않습니다. C ABI가 그 알림에 대해 넘겨주는 식별자로는 그 알림을 삭제하거나 대체하지 못할 수 있습니다.
 - **권한 확인.** Swift API와 달리 `ntk_notification_show_async`, `_update_async`, `_schedule_async`는 먼저 권한을 읽습니다. 상태가 authorized나 provisional이 아니면 `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED`로 완료되며 아무것도 추가하지 않습니다(`update`는 아무것도 대체하지 않습니다). 확인 직후에 바뀐 상태는 잡지 못합니다.
-- **권한 요청**에는 포그라운드가 필요하지 않습니다. 시스템은 알림 센터에서 묻습니다. 거부는 `NTK_NOTIFICATION_ERROR_NONE`과 값 0으로 완료됩니다.
+- **권한 요청**에는 포그라운드가 필요하지 않습니다. 시스템은 알림 센터에서 묻습니다. 이 질문은 알림으로 표시됩니다. 집중 모드 중이거나 배너가 꺼져 있으면 사용자가 알아차리지 못할 수 있고, 사용자가 답하기 전에 앱이 종료되면 권한은 거부됩니다. 거부는 `NTK_NOTIFICATION_ERROR_NONE`과 값 0으로 완료됩니다.
 - **`system_code`**와 `ntk_last_system_code()`는 macOS에서 항상 0입니다.
 - **콜백은 예외를 던지면 안 됩니다**(C++나 C#의 예외, Rust의 panic이 콜백 밖으로 나가면 안 됩니다). 또한 메인 스레드를 오래 막으면 안 됩니다. 열거형은 값이 늘어날 수 있으므로 `default` 분기를 작성해 주십시오.
 

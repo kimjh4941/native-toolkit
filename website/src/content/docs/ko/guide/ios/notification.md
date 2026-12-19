@@ -431,7 +431,7 @@ IosNotificationManager.shared.setBadgeCount(0) { isSuccess, errorMessage in
 
 카테고리는 `categoryIdentifier`로 그 카테고리를 지정한 알림에 액션 버튼과 텍스트 입력을 추가합니다.
 
-<!-- id: register-category src: 6641027a -->
+<!-- id: register-category src: f48d4f23 -->
 ### 카테고리 등록
 
 ```swift
@@ -473,11 +473,11 @@ IosNotificationManager.shared.registerCategory(category)
 - 카테고리 변경은 호출 순서대로 하나씩 적용됩니다. 카테고리를 등록하면 같은 식별자의 카테고리가 대체됩니다.
 - `NotificationCategoryOptions.allowAnnouncement`는 사용 중단되었으며 효과가 없습니다(iOS 15부터 시스템이 무시합니다).
 
-등록 직후에 그 카테고리를 사용하는 알림을 보내려면, 카테고리가 등록된 뒤에 호출되는 `completion`에서 보내 주십시오.
+등록 직후에 그 카테고리를 사용하는 알림을 보내려면, `completion`에서 보내 주십시오. `completion`은 라이브러리가 카테고리를 기록하고 다시 읽은 뒤에 호출됩니다. 실패는 알리지 않습니다. 다시 읽었을 때 변경이 아직 보이지 않으면 로그를 남기고 완료하므로, `completion`이 와도 시스템이 이미 그 카테고리를 표시한다는 보장은 없습니다.
 
 ```swift
 IosNotificationManager.shared.registerCategory(category) {
-    // 등록됨. 이제부터 보내는 알림에는 액션이 표시됩니다.
+    // 기록하고 다시 읽음. 그 카테고리를 사용하는 알림은 여기서 보냅니다.
 }
 ```
 
@@ -982,7 +982,7 @@ error = ntk_notification_cancel_all_scheduled_async(&on_removed, NULL, &release_
 error = ntk_notification_remove_all_async(&on_removed, NULL, &release_user_data);
 ```
 
-<!-- id: the-badge-and-categories src: ad8c3946 -->
+<!-- id: the-badge-and-categories src: 133e82b7 -->
 ### 배지와 카테고리
 
 ```c
@@ -1034,8 +1034,8 @@ category.action_count = 2;
 category.text_input_actions = &reply;
 category.text_input_action_count = 1;
 
-/* 호출 순서대로 적용되며, 같은 식별자의 카테고리를 대체합니다. 콜백은 등록된 뒤에
-   옵니다. 그 카테고리를 사용하는 알림은 거기서 보냅니다. */
+/* 호출 순서대로 적용되며, 같은 식별자의 카테고리를 대체합니다. 콜백은 카테고리를
+   기록하고 다시 읽은 뒤에 옵니다(실패는 알리지 않습니다). 그 카테고리를 사용하는 알림은 거기서 보냅니다. */
 error = ntk_notification_register_category_async(&category, &on_done, NULL, &release_user_data);
 
 /* ""는 아무것도 삭제하지 않고 NONE으로 완료됩니다. */
