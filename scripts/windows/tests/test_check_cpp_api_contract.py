@@ -96,6 +96,10 @@ class ContractChecker(unittest.TestCase):
                             (CLIPBOARD_H, "Result<std::wstring> PasteText();",
                              "Result<std::wstring> PasteTextRenamed();"))
 
+    def test_a_design_number_in_a_header(self):
+        self.assert_catches("design numbers", (CLIPBOARD_H, "Result<std::wstring> PasteText();",
+                                               "Result<std::wstring> PasteText();  // CLP-141"))
+
     def test_a_public_operation_the_design_never_mentions(self):
         self.assert_catches("the headers declare nothing 8.1 does not",
                             (CLIPBOARD_H, "    Result<void> Clear();",

@@ -16,6 +16,8 @@ here, so neither can drift without the other noticing:
               chapter 11.
   names       every function, type and constant follows the rules of 1.1.
   ascii       the public headers are ASCII only (CT-03).
+  design numbers  no design number (OP-13, N-7) in the public headers' comments
+                  (agent-rules/coding-rules/common.md; UTF-8 is not one).
 
 A file that cannot be read fails its check (R-30): a check that skips because
 its subject is missing reports agreement it never checked.
@@ -332,6 +334,7 @@ def main(argv):
         check_values(design, headers, rep)
     check_names(headers, rep)
     check_ascii(rep)
+    common.check_design_numbers(texts, rep, "the public headers")
     return 0 if rep.dump() else 1
 
 

@@ -43,6 +43,8 @@ here, so neither can drift without the other noticing:
               a function ends in _async exactly when it takes a completion
               (P2-3).
   ascii       the public headers are ASCII only.
+  design numbers  no design number (OP-13, N-7) in the public headers' comments
+                  (agent-rules/coding-rules/common.md; UTF-8 is not one).
   common      the Common.h of iOS, Android and Windows (part 1, 5.2).
   entries     H = E of part 1, 5.5: every function of the headers has a
               @c @implementation public func in the capi's Swift sources, or is
@@ -1905,6 +1907,7 @@ def main(argv, profile=None):
         check_shared_names(texts if texts is not None else appendix, rep)
     if texts is not None:
         common.check_ascii(texts, rep, "the public headers")
+        common.check_design_numbers(texts, rep, "the public headers")
     else:
         common.check_ascii(appendix, rep, "the headers of Appendix A")
     check_common(texts.get("Common.h") if texts is not None else appendix.get("Common.h"), rep)

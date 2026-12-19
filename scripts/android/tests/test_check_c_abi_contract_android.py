@@ -42,9 +42,14 @@ SHARE_ERROR = f"{KOTLIN_PACKAGE}/share/domain/error/ShareDomainError.kt"
 CLIPBOARD_ERROR_CODE = f"{KOTLIN_PACKAGE}/clipboard/domain/error/ClipboardErrorCode.kt"
 
 
-# The version line of the real Windows Common.h, which the tree copies as it is.
-WINDOWS_VERSION = re.search(r"#define NTK_VERSION 0x[0-9A-Fa-f]{6}",
-                            (ROOT / WINDOWS_COMMON).read_text(encoding="utf-8")).group(0)
+# The version lines of the real Common.h of Android and Windows, which the tree copies as they are.
+def version_line(fragment, name, value):
+    return re.search(rf"#define {name} {value}", (ROOT / fragment).read_text(encoding="utf-8")).group(0)
+
+
+WINDOWS_VERSION = version_line(WINDOWS_COMMON, "NTK_VERSION", "0x[0-9A-Fa-f]{6}")
+VERSION = version_line(COMMON, "NTK_VERSION", "0x[0-9A-Fa-f]{6}")
+PATCH = version_line(COMMON, "NTK_VERSION_PATCH", r"\d+")
 
 
 def failures(output):
@@ -71,11 +76,7 @@ class AndroidCAbiContractChecker(unittest.TestCase):
                 shutil.copy(ROOT / fragment, destination)
             shutil.copytree(ROOT / KOTLIN, root / KOTLIN)
             if headers:
-                design = (ROOT / DESIGN).read_text(encoding="utf-8")
-                for name, code in c_abi_contract_common.appendix_headers(design).items():
-                    path = root / INCLUDE / name
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(code, encoding="utf-8")
+                shutil.copytree(ROOT / INCLUDE, root / INCLUDE)
             for fragment in removed:
                 (root / fragment).unlink()
             for fragment, old, new in edits:
@@ -334,6 +335,13 @@ class AndroidCAbiContractChecker(unittest.TestCase):
     def test_a_header_that_is_not_ascii(self):
         self.assert_catches("ascii", (CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* — */"))
 
+    def test_a_design_number_in_a_header(self):
+        # A one-letter prefix is a number too (sdk-maintenance stage 7, Q2).
+        self.assert_catches("design numbers", (CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* N-7 */"))
+
+    def test_utf_8_is_not_a_design_number(self):
+        self.assert_passes((CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* UTF-8 */"))
+
     def test_appendix_a_that_is_not_ascii(self):
         self.assert_catches("ascii", (DESIGN, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* — */"),
                             headers=False, arguments=("--design-only",))
@@ -351,8 +359,8 @@ class AndroidCAbiContractChecker(unittest.TestCase):
         self.assert_catches("common", (WINDOWS_COMMON, WINDOWS_VERSION, "#define NTK_VERSION 0x7F7F7F"))
 
     def test_a_version_part_defined_in_two_branches(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION_PATCH 0\n",
-                                       "#if BAD_ABI\n#define NTK_VERSION_PATCH 0\n#else\n#define NTK_VERSION_PATCH 1\n#endif\n"))
+        self.assert_catches("common", (COMMON, PATCH + "\n",
+                                       f"#if BAD_ABI\n{PATCH}\n#else\n#define NTK_VERSION_PATCH 99\n#endif\n"))
 
     def test_a_calling_convention_redefined_after_the_block(self):
         self.assert_catches("common", (COMMON, "#define NTK_VERSION_MAJOR 2", "#undef NTK_CALL\n#define NTK_CALL __attribute__((stdcall))\n#define NTK_VERSION_MAJOR 2"))
@@ -365,16 +373,16 @@ class AndroidCAbiContractChecker(unittest.TestCase):
         self.assert_catches("common", (COMMON, "typedef struct ntk_bytes ntk_bytes;", "typedef struct ntk_bytes ntk_bytes;\ntypedef struct ntk_extra ntk_extra;"))
 
     def test_a_version_part_that_is_missing(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION_PATCH 0\n", ""))
+        self.assert_catches("common", (COMMON, PATCH + "\n", ""))
 
     def test_a_version_that_is_not_its_parts(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020100"))
+        self.assert_catches("common", (COMMON, VERSION, "#define NTK_VERSION 0x7F7F7F"))
 
     def test_a_calling_convention_that_is_not_empty(self):
         self.assert_catches("common", (COMMON, "#else\n#define NTK_CALL\n", "#else\n#define NTK_CALL __attribute__((cdecl))\n"))
 
     def test_a_system_code_on_android(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_SYSTEM_CODE_E_OUTOFMEMORY 0x8007000E"))
+        self.assert_catches("common", (COMMON, VERSION, VERSION + "\n#define NTK_SYSTEM_CODE_E_OUTOFMEMORY 0x8007000E"))
 
     def test_a_windows_constant_that_is_not_allowed(self):
         self.assert_catches("common", (WINDOWS_COMMON, WINDOWS_VERSION, WINDOWS_VERSION + "\n#define NTK_STRAY 1"))

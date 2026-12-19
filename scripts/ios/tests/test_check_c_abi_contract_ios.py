@@ -713,6 +713,9 @@ class IosCAbiContractChecker(unittest.TestCase):
     def test_a_header_that_is_not_ascii(self):
         self.assert_catches("ascii", (CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* — */"))
 
+    def test_a_design_number_in_a_header(self):
+        self.assert_catches("design numbers", (CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* CLP-141 */"))
+
     def test_appendix_a_that_is_not_ascii(self):
         self.assert_catches_in_design("ascii", (DESIGN, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* — */"))
 
