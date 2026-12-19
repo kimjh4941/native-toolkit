@@ -266,6 +266,15 @@ class Execute(unittest.TestCase):
         _, _, commands = self.execute(checks, {})
         self.assertIn(({}, [SELF_TESTS, "windows"]), commands, "macOS and Linux still start it")
 
+    def test_skipping_the_shell_checks_does_not_leave_an_os_out(self):
+        # An OS's own tests are a shell script too: on Windows they do not start, and only --skip <os> leaves them out.
+        passed, printed, commands = self.execute(tool.plan_for(TABLE, features=["Dialog"]), {"android": "E"},
+                                                 ["ios", "mac", "windows", "sh-checks"], platform="win32")
+        self.assertFalse(passed)
+        self.assertEqual(commands, [])
+        self.assertIn("then --skip android", printed)
+        self.assertNotIn("left out (--skip sh-checks)", printed)
+
     def test_one_failure_does_not_stop_the_rest(self):
         passed, printed, commands = self.execute(tool.plan_for(TABLE, features=["Share"]),
                                                  {"ios": "SIM", "mac": "vm", "android": "E"}, ["windows"], [0, 1])

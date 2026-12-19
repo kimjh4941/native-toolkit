@@ -389,8 +389,11 @@ def execute(plan, targets, skipped, out, run=run_logged, platform=sys.platform):
             # Not running it never looks like passing: it fails the run until --skip sh-checks says it was run
             # elsewhere, as the distributable of macOS and Windows does.
             print(f"\n=== {number}/{len(steps)} {os_name}: {label}\n    {NO_SHELL}", flush=True)
-            rows.append((os_name, label, "left out (--skip sh-checks)" if "sh-checks" in skipped
-                         else f"NOT RUN: {NO_SHELL[len('not run: '):]}, then --skip sh-checks"))
+            # --skip sh-checks excuses the checks only: an OS's own tests left out are --skip <os>, which says so.
+            excused = os_name == "check" and "sh-checks" in skipped
+            rows.append((os_name, label, "left out (--skip sh-checks)" if excused
+                         else f"NOT RUN: {NO_SHELL[len('not run: '):]}, then --skip "
+                              + ("sh-checks" if os_name == "check" else os_name)))
             missing.append(f"{os_name}: {label} ({NO_SHELL[len('not run: '):]})")
             continue
         print(f"\n=== {number}/{len(steps)} {os_name}: {label}\n    $ {shown(env, command)}", flush=True)

@@ -9,6 +9,8 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+# The sample is a Gradle project of its own: its root build folder (made on Windows, 2026-12-14).
+/AndroidLibraryExample/build
 /captures
 .externalNativeBuild
 .kotlin
