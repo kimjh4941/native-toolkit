@@ -4496,11 +4496,18 @@ UPGRADE_HALF_CHECKS = ("upgradeFramework", "upgradeCopies")
 # The checks of the whole run after whose failure no half runs (6.1): UX-2, UX-3 and the tables.
 UPGRADE_STOPPING_CHECKS = ("upgradeLegacyTree", "upgradeXctestrun", "upgradeTables")
 def declared_library_version():
-    """The version the tree's C ABI Common.h declares, which the build script gives both frameworks."""
-    text = (pathlib.Path(__file__).resolve().parents[2] / "mac" / "MacLibraryCApi" / "include" / "NativeToolkitC"
-            / "Common.h").read_text(encoding="utf-8")
-    return ".".join(re.search(rf"^#define NTK_VERSION_{part} (\d+)", text, re.M).group(1)
-                    for part in ("MAJOR", "MINOR", "PATCH"))
+    """The version the tree's C ABI Common.h declares, which the build script gives both frameworks. The runner
+    is in scripts/mac/ of the repository, or in runner/ of a VM run folder next to src/mac/ (vm_prepare); None
+    when neither has the header, so that loading the runner never fails and an upgraded half cannot match."""
+    here = pathlib.Path(__file__).resolve().parent
+    for mac in (here.parents[1] / "mac", here.parent / "src" / "mac"):
+        header = mac / "MacLibraryCApi" / "include" / "NativeToolkitC" / "Common.h"
+        if not header.is_file():
+            continue
+        text = header.read_text(encoding="utf-8")
+        parts = [re.search(rf"^#define NTK_VERSION_{part} (\d+)", text, re.M) for part in ("MAJOR", "MINOR", "PATCH")]
+        return ".".join(found.group(1) for found in parts) if all(parts) else None
+    return None
 
 
 # The framework each half must carry (UG-5 (2), UX-4): its bundle id and version (F-1; 0g changed the id). The
