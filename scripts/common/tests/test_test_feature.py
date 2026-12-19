@@ -233,7 +233,7 @@ class Targets(unittest.TestCase):
 
 class Execute(unittest.TestCase):
 
-    def execute(self, plan, targets, skipped=(), statuses=(), text=""):
+    def execute(self, plan, targets, skipped=(), statuses=(), text="", platform="darwin"):
         out = Path(self.enterContext(tempfile.TemporaryDirectory()))
         commands, statuses = [], list(statuses)
 
@@ -241,8 +241,39 @@ class Execute(unittest.TestCase):
             commands.append((env, command))
             Path(log).write_text(text)
             return statuses.pop(0) if statuses else 0
-        passed, printed = quiet(tool.execute, plan, targets, skipped, out, run)
+        passed, printed = quiet(tool.execute, plan, targets, skipped, out, run, platform=platform)
         return passed, printed, commands
+
+    def test_a_python_check_starts_with_the_python_that_runs_this(self):
+        # Windows has no python3, or only the alias that opens the Microsoft Store.
+        for platform in ("darwin", "linux", "win32"):
+            _, _, commands = self.execute(plan("artifact/topics/windows-architecture/x.md"), {}, ["sh-checks"],
+                                          platform=platform)
+            self.assertIn(({}, [sys.executable, "scripts/windows/check_c_abi_contract_windows.py"]), commands, platform)
+            self.assertFalse(any(c[0] == "python3" for _, c in commands), platform)
+
+    def test_windows_does_not_start_a_shell_script_and_the_run_says_so(self):
+        checks = plan("artifact/topics/windows-architecture/x.md")
+        passed, printed, commands = self.execute(checks, {}, platform="win32")
+        self.assertFalse(passed, "a self-test that did not run must not look like a pass")
+        self.assertFalse(any(c[0].endswith(".sh") for _, c in commands))
+        self.assertIn("NOT RUN: Windows does not start a shell script; run it on a Mac or in CI, then --skip sh-checks",
+                      printed)
+        passed, printed, _ = self.execute(checks, {}, ["sh-checks"], platform="win32")
+        self.assertTrue(passed)
+        self.assertIn("left out (--skip sh-checks)", printed)
+        self.assertIn("Windows does not start a shell script", printed.split("Not run:")[1])
+        _, _, commands = self.execute(checks, {})
+        self.assertIn(({}, [SELF_TESTS, "windows"]), commands, "macOS and Linux still start it")
+
+    def test_skipping_the_shell_checks_does_not_leave_an_os_out(self):
+        # An OS's own tests are a shell script too: on Windows they do not start, and only --skip <os> leaves them out.
+        passed, printed, commands = self.execute(tool.plan_for(TABLE, features=["Dialog"]), {"android": "E"},
+                                                 ["ios", "mac", "windows", "sh-checks"], platform="win32")
+        self.assertFalse(passed)
+        self.assertEqual(commands, [])
+        self.assertIn("then --skip android", printed)
+        self.assertNotIn("left out (--skip sh-checks)", printed)
 
     def test_one_failure_does_not_stop_the_rest(self):
         passed, printed, commands = self.execute(tool.plan_for(TABLE, features=["Share"]),

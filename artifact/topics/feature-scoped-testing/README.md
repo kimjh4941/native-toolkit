@@ -2,7 +2,7 @@
 
 - 記録日: 2026-10-10
 - 分類: テスト基盤（横断課題）
-- 状態: 完了（2026-12-14。Windows の機械での確かめだけが残る。[結果](results/2026-12-14-feature-scoped-testing-result.md)、[設計 v2](plans/2026-12-13-feature-scoped-testing-design-v2.md)、[設計のレビュー](reviews/2026-12-13-feature-scoped-testing-design-review-v1.md)、[実装のレビュー](reviews/2026-12-13-feature-scoped-testing-implementation-review.md)。sdk-maintenance の段階 6 の G）
+- 状態: 完了（2026-12-14。Windows の機械でも同じ日に確かめた。[結果](results/2026-12-14-feature-scoped-testing-result.md)、[Windows の結果](results/2026-12-14-feature-scoped-testing-windows-result.md)、[設計 v2](plans/2026-12-13-feature-scoped-testing-design-v2.md)、[設計のレビュー](reviews/2026-12-13-feature-scoped-testing-design-review-v1.md)、[実装のレビュー](reviews/2026-12-13-feature-scoped-testing-implementation-review.md)。sdk-maintenance の段階 6 の G）
 - 関連: [feature-split-distribution](../feature-split-distribution/README.md)（機能ごとの配布物。境目が同じ）、[android-c-abi](../android-c-abi/README.md)（2b のレビューの対処で、関係するテストだけを流して確かめた）
 
 ## 何が問題か

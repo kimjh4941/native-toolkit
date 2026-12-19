@@ -13,24 +13,39 @@ internal static class FlaUiHelpers
 {
     public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan StableTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan StablePeriod = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
-    /// Waits until the element's bounding rectangle is the same on two reads in
-    /// a row, or the timeout elapses (the caller then acts at the last position).
+    /// Waits until the element's bounding rectangle has not changed for
+    /// <see cref="StablePeriod"/>, or the timeout elapses (the caller then acts
+    /// at the last position).
     /// </summary>
+    /// <remarks>
+    /// Two equal reads 100 ms apart are not enough: a page that was just
+    /// navigated to slides in with the WinUI entrance transition, and the
+    /// rectangle can stay at its start offset for longer than one poll before it
+    /// moves. A click computed there lands one or two buttons lower once the page
+    /// settles (found on 2026-12-14 with Windows 11 26H2 build 26300; see
+    /// artifact/topics/feature-scoped-testing/results/).
+    /// </remarks>
     public static void WaitUntilStable(AutomationElement element)
     {
         var last = element.BoundingRectangle;
-        var deadline = DateTime.UtcNow + StableTimeout;
+        var unchangedSince = DateTime.UtcNow;
+        var deadline = unchangedSince + StableTimeout;
         while (DateTime.UtcNow < deadline)
         {
             Thread.Sleep(PollInterval);
             var now = element.BoundingRectangle;
-            if (now == last)
+            if (now != last)
+            {
+                last = now;
+                unchangedSince = DateTime.UtcNow;
+            }
+            else if (DateTime.UtcNow - unchangedSince >= StablePeriod)
             {
                 return;
             }
-            last = now;
         }
     }
 

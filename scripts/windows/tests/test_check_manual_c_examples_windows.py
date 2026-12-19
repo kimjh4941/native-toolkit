@@ -174,6 +174,12 @@ class Options(CheckerCase):
         code, output = self.run_checker("--require-compiles")
         self.assertEqual(code, 2, output)
 
+    def test_the_sources_are_compiled_as_utf_8(self):
+        # A stale translation's block is compiled with its Japanese or Korean
+        # comments. Only a Windows PC with MSBuild compiles, so this is also
+        # checked where the compile step is skipped.
+        self.assertIn("<AdditionalOptions>/utf-8 ", check_manual_c_examples_windows.PROJECT)
+
 
 if __name__ == "__main__":
     unittest.main()
