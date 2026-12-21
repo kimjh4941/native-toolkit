@@ -338,8 +338,12 @@ class IosCAbiContractChecker(unittest.TestCase):
         self.assert_catches_in_design("shape", (DESIGN, "__has_include(<IosLibraryCApi/NativeToolkitC/Common.h>)", "__has_include(<NativeToolkitC/Common.h>)"))
 
     def test_another_version_whose_parts_agree(self):
-        self.assert_catches("signatures", (COMMON, "#define NTK_VERSION_MAJOR 2", "#define NTK_VERSION_MAJOR 3"),
-                            (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x030000"))
+        # The header declares the version: Appendix A keeps the one it was written for.
+        self.assert_passes((COMMON, "#define NTK_VERSION_MAJOR 2", "#define NTK_VERSION_MAJOR 3"),
+                           (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x030000"))
+
+    def test_another_version_line_than_appendix_a(self):
+        self.assert_catches("signatures", (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_VERSION_BUILD 1"))
 
     # What the reading cannot place fails: it is not left out of the comparison.
 
@@ -708,6 +712,9 @@ class IosCAbiContractChecker(unittest.TestCase):
 
     def test_a_header_that_is_not_ascii(self):
         self.assert_catches("ascii", (CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* — */"))
+
+    def test_a_design_number_in_a_header(self):
+        self.assert_catches("design numbers", (CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* CLP-141 */"))
 
     def test_appendix_a_that_is_not_ascii(self):
         self.assert_catches_in_design("ascii", (DESIGN, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* — */"))

@@ -132,7 +132,8 @@ struct ClipboardDocumentationTests {
 
     @Test("RK-16: the paste button's lack of validation is stated")
     func documentsPasteButtonValidation() {
-        #expect(managerDoc.contains("does not validate itself"))
+        #expect(managerDoc.contains("does not follow the pasteboard"))
+        #expect(managerDoc.contains("stays so after something"))
     }
 
     @Test("RK-25: metadata detection failing on plain text is stated")

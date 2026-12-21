@@ -43,3 +43,10 @@ translation:
 2.0.0 프레임워크에는 애드혹 서명만 있으며 Embed & Sign으로 서명됩니다. 애드혹 서명이고 Hardened Runtime과 Library Validation을 켠 앱은 이 프레임워크를 로드할 수 없습니다. [코드 서명과 Library Validation](index.md#code-signing-and-library-validation)을 참조해 주세요.
 
 2.0.0에서 추가된 것: 다이얼로그, Share, 알림 권한 요청의 presenter 인수(`PresenterSelection`), `DialogRequest`를 받는 `MacDialogManager.show(_:presenter:requestBox:completion:)`, 다이얼로그나 클립보드 감지를 취소하기 위한 요청 박스, 공유 앵커, 여러 개의 클립보드 변경 수신자, `MacNotificationManager.isDelegateInstalled`, 그리고 두 번째 XCFramework의 C ABI(위의 [C ABI](index.md#c-abi) 참조). 작업별 변경 사항은 각 기능 페이지의 macOS 절에 있습니다.
+
+<!-- id: what-to-do-when-you-update src: 6425e7c5 -->
+## 업데이트할 때 할 일
+
+- **앱의 번들 ID를 바꾸지 마세요.** 카테고리와 알림 권한은 앱의 번들 ID에 묶여 있습니다. 예약한 알림과 표시 중인 알림에는 위의 코드 서명 요구 사항도 필요합니다. 2.0.0에서 바뀌는 것은 `MacLibrary.framework`의 번들 ID뿐이며, macOS가 앱을 위해 보관한 것에는 영향을 주지 않습니다. 프레임워크를 번들 ID로 찾는 코드(`Bundle(identifier:)`)는 고치세요.
+- **앱은 같은 위치에서 교체하세요.** 이전 `.app`을 삭제하고 새 앱을 같은 위치에 둡니다. 이전 앱의 복사본이 다른 위치에 남아 있으면, 알림을 클릭했을 때 어느 복사본이 실행될지는 LaunchServices가 정하므로 이전 앱이 실행될 수 있습니다.
+- **직접 남기는 로그에서 비밀 값을 빼세요.** `Log`와 `ClipboardLog`는 더 이상 공개되지 않습니다. 이것들로 로그를 남기던 곳은 직접 만든 `os.Logger`로 남기세요. `ClipboardLog`는 클립보드 값 대신 그 형태와 길이를 로그에 남겼습니다. 비밀 값에는 직접 `privacy: .private`를 붙이세요.

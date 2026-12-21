@@ -43,3 +43,10 @@ translation:
 2.0.0 のフレームワークの署名はアドホック署名だけで、Embed & Sign で署名されます。Hardened Runtime と Library Validation を有効にしたアドホック署名のアプリは、これらを読み込めません。[コード署名と Library Validation](index.md#code-signing-and-library-validation) を参照してください。
 
 2.0.0 で加わったもの: ダイアログ、Share、通知権限のリクエストの presenter 引数（`PresenterSelection`）、`DialogRequest` を受け取る `MacDialogManager.show(_:presenter:requestBox:completion:)`、ダイアログやクリップボードの検出をキャンセルするためのリクエストボックス、共有のアンカー、クリップボードの変更の複数の受け手、`MacNotificationManager.isDelegateInstalled`、そして 2 つ目の XCFramework にある C ABI（上の [C ABI](index.md#c-abi) を参照）です。操作ごとの変更は、各機能ページの macOS の節に記載しています。
+
+<!-- id: what-to-do-when-you-update src: 6425e7c5 -->
+## 更新するときにすること
+
+- **アプリのバンドル ID を変えないでください。** カテゴリと通知の許可は、アプリのバンドル ID に結びついています。スケジュールした通知と表示中の通知には、上のコード署名の要件も必要です。2.0.0 で変わるのは `MacLibrary.framework` のバンドル ID だけで、macOS がアプリのために保持しているものには影響しません。フレームワークをバンドル ID で探すコード（`Bundle(identifier:)`）は直してください。
+- **アプリは同じ場所で置き換えてください。** 古い `.app` を削除し、新しいものを同じ場所に置きます。古いアプリのコピーが別の場所に残っていると、通知のクリックでどのコピーが起動するかは LaunchServices が決めるため、古いほうが起動することがあります。
+- **自分のログから秘密の値を除いてください。** `Log` と `ClipboardLog` は公開されなくなりました。これらでログを書いていた箇所は、自分の `os.Logger` で書いてください。`ClipboardLog` はクリップボードの値の代わりに、その形と長さをログに書いていました。秘密の値には自分で `privacy: .private` を付けてください。

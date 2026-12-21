@@ -4495,9 +4495,25 @@ UPGRADE_GROUP_CHECKS = ("upgradeReset",)
 UPGRADE_HALF_CHECKS = ("upgradeFramework", "upgradeCopies")
 # The checks of the whole run after whose failure no half runs (6.1): UX-2, UX-3 and the tables.
 UPGRADE_STOPPING_CHECKS = ("upgradeLegacyTree", "upgradeXctestrun", "upgradeTables")
-# The framework each half must carry (UG-5 (2), UX-4): its bundle id and version (F-1; 0g changed the id).
+def declared_library_version():
+    """The version the tree's C ABI Common.h declares, which the build script gives both frameworks. The runner
+    is in scripts/mac/ of the repository, or in runner/ of a VM run folder next to src/mac/ (vm_prepare); None
+    when neither has the header, so that loading the runner never fails and an upgraded half cannot match."""
+    here = pathlib.Path(__file__).resolve().parent
+    for mac in (here.parents[1] / "mac", here.parent / "src" / "mac"):
+        header = mac / "MacLibraryCApi" / "include" / "NativeToolkitC" / "Common.h"
+        if not header.is_file():
+            continue
+        text = header.read_text(encoding="utf-8")
+        parts = [re.search(rf"^#define NTK_VERSION_{part} (\d+)", text, re.M) for part in ("MAJOR", "MINOR", "PATCH")]
+        return ".".join(found.group(1) for found in parts) if all(parts) else None
+    return None
+
+
+# The framework each half must carry (UG-5 (2), UX-4): its bundle id and version (F-1; 0g changed the id). The
+# upgraded half carries the version this tree declares.
 UPGRADE_FRAMEWORKS = {"legacy": ("mac.library.MacLibrary.MacLibrary", "1.3.0"),
-                      "upgraded": ("com.jonghyunkim.nativetoolkit.MacLibrary", "2.0.0")}
+                      "upgraded": ("com.jonghyunkim.nativetoolkit.MacLibrary", declared_library_version())}
 # PROVISIONAL (UQ-1, UQ-2): where the placed app keeps the framework's Info.plist (both trees embed MacLibrary.framework;
 # a macOS framework keeps it in Versions/A/Resources, reached through the Resources link). Matched with the real bundle.
 UPGRADE_FRAMEWORK_PLIST = "Contents/Frameworks/MacLibrary.framework/Resources/Info.plist"

@@ -2,26 +2,20 @@
  * @file Notification.h
  * @brief Toast notifications, their content and the values they carry back.
  * @details
- *  Part of the public C++ API added in stage 3 of the windows-architecture
- *  topic (design section 8). This header carries the content types; the
- *  Manager and Runtime that use them arrive with OP-07..OP-20.
+ *  This header carries the content types, and the Manager and Runtime that
+ *  use them.
  *
- *  The fields come from what the JSON payload of the 1.x C ABI accepted,
- *  listed in designs/2026-09-20-windows-architecture-c-abi-input-inventory.md
- *  section 1. That payload is gone (stage 5), but the "JSON: <key>" notes
- *  below stay: they are how a field is traced back to the inventory, and to
- *  what NotificationPayloadTest pins. One shape there does not reduce to
- *  fixed fields and is kept open: a button's arguments are an arbitrary
- *  string map.
+ *  The fields come from what the JSON payload of the 1.x C ABI accepted. That
+ *  payload is gone, but the "JSON: <key>" notes below stay: they name the key
+ *  each field takes the place of. One shape there does not reduce to fixed
+ *  fields and is kept open: a button's arguments are an arbitrary string map.
  *
  *  Several fields are optional where a plain string would do, because the
  *  platform tells an absent value from an empty one and the two are not the
  *  same: an empty title is a blank line on the toast, an empty image URI is a
  *  failure rather than no image, and whether a button carries arguments at all
- *  is what decides its exclusivity with invokeUri. Section 1.10 of the input
- *  inventory lists the ten places this matters, derived from the
- *  implementation. The fields that are plain strings were checked the same way
- *  and come out identical either way.
+ *  is what decides its exclusivity with invokeUri. The fields that are plain
+ *  strings come out identical either way.
  *
  *  Keep this header ASCII only.
  */
@@ -79,7 +73,7 @@ enum class NotificationSetting {
 
 /// The version of the Windows App Runtime to bootstrap, as 0xMMMMmmmm.
 struct RuntimeVersion {
-    uint32_t majorMinor = 0;
+    uint32_t majorMinor = 0;  ///< The major version in the high 16 bits and the minor in the low, e.g. 0x00010007 for 1.7.
 };
 
 /// Arbitrary key/value pairs, kept in order. Used for button arguments and activation values.
@@ -114,7 +108,7 @@ struct ComboInput {
     std::wstring           id;                ///< JSON: id. Required.
     std::wstring           title;             ///< JSON: title.
     std::wstring           defaultSelection;  ///< JSON: defaultSelection. Not checked against items.
-    std::vector<ComboItem> items;
+    std::vector<ComboItem> items;             ///< JSON: items. The choices, in order.
 };
 
 /// The app logo override. JSON: appLogo.
@@ -125,7 +119,7 @@ struct AppLogo {
 
 /// The sound. JSON: audio.
 struct AudioSpec {
-    AudioKind    kind = AudioKind::Event;
+    AudioKind    kind = AudioKind::Event;  ///< JSON: audio.type.
     std::wstring eventName;   ///< JSON: audio.event, e.g. "reminder", "alarm", "loopingAlarm", "loopingCall".
     std::optional<std::wstring> uri;  ///< JSON: audio.uri. Required when kind is Uri.
     bool         loop = false;///< JSON: audio.loop. Requires Duration::Long.
@@ -155,12 +149,12 @@ struct NotificationContent {
     std::optional<std::wstring> body;             ///< JSON: body. Shown second.
     std::wstring                tag;              ///< JSON: tag.
     std::wstring                group;            ///< JSON: group.
-    Scenario                    scenario = Scenario::Default;
+    Scenario                    scenario = Scenario::Default;  ///< JSON: scenario.
     std::optional<std::wstring> heroImage;        ///< JSON: heroImage.
     std::optional<std::wstring> inlineImage;      ///< JSON: inlineImage.
     std::optional<AppLogo>      appLogo;          ///< JSON: appLogo.
     std::optional<std::wstring> attribution;      ///< JSON: attribution.
-    Duration                    duration = Duration::Short;
+    Duration                    duration = Duration::Short;    ///< JSON: duration.
     std::optional<AudioSpec>    audio;            ///< JSON: audio. Absent leaves the sound to the OS.
     std::vector<Button>         buttons;          ///< At most five.
     std::vector<TextInput>      textInputs;       ///< JSON: textBoxes.
@@ -173,19 +167,19 @@ struct NotificationContent {
 
 /// What to change on a notification that is already showing a progress bar.
 struct ProgressUpdate {
-    std::wstring tag;
-    std::wstring group;
-    double       value = 0.0;
-    std::wstring valueString;
-    std::wstring status;
-    uint32_t     sequenceNumber = 0;  ///< The caller owns this; the OS rejects stale ones.
+    std::wstring tag;                 ///< The tag the notification was shown with.
+    std::wstring group;               ///< The group the notification was shown with.
+    double       value = 0.0;         ///< 0.0 to 1.0.
+    std::wstring valueString;         ///< The text shown for the value, in place of the percentage.
+    std::wstring status;              ///< The status text of the bar.
+    uint32_t     sequenceNumber = 0;  ///< The caller owns this; the OS rejects stale ones. 0 is always applied.
 };
 
 /// A notification that is currently in the action centre.
 struct NotificationRef {
-    uint32_t     id = 0;
-    std::wstring tag;
-    std::wstring group;
+    uint32_t     id = 0;  ///< What RemoveById takes.
+    std::wstring tag;     ///< The tag it was shown with.
+    std::wstring group;   ///< The group it was shown with.
 };
 
 /**
@@ -197,7 +191,7 @@ struct NotificationRef {
  *  argument of the same name.
  */
 struct ActivationArgs {
-    ArgumentPairs values;
+    ArgumentPairs values;        ///< See above.
     std::wstring  rawArguments;  ///< The untouched argument string, for anything values cannot express.
 };
 
@@ -231,7 +225,7 @@ struct ManagerOptions {
  *  Only an unpackaged app needs this: a packaged one already has the runtime.
  *  Destroying the token shuts the bootstrapper down again, which the 1.x C
  *  ABI never did: initWinAppSdk had no counterpart and left the runtime
- *  loaded for the life of the process (N-7). The 2.x C ABI has the matching
+ *  loaded for the life of the process. The 2.x C ABI has the matching
  *  pair as well - ntk_notification_runtime_free shuts it down, waiting for
  *  the last manager to close first.
  *
@@ -244,7 +238,7 @@ public:
      * @brief Makes the runtime of that version available to this process.
      * @details
      *  For an unpackaged app only, and before Manager::Create. A packaged app
-     *  has the runtime through its package and does not call this (NTF-39).
+     *  has the runtime through its package and does not call this.
      *  Nothing in the types enforces that; calling it from a packaged app is
      *  an HRESULT failure from the bootstrapper.
      *
@@ -253,7 +247,9 @@ public:
      */
     static Result<Runtime> Initialize(RuntimeVersion version);
 
+    /// Takes over other's runtime; other then holds none.
     Runtime(Runtime&& other) noexcept;
+    /// Shuts down the runtime this one held, then takes over other's.
     Runtime& operator=(Runtime&& other) noexcept;
     Runtime(const Runtime&) = delete;
     Runtime& operator=(const Runtime&) = delete;
@@ -283,7 +279,7 @@ namespace Detail { class TestAccess; }
  *
  *  **Where the handler runs.** On whichever thread the OS delivers the
  *  activation, and it is not moved to yours: a handler that touches UI has to
- *  marshal to the UI thread itself (NTF-02, RK-04). It is called outside the
+ *  marshal to the UI thread itself. It is called outside the
  *  library's own locks.
  *
  *  **The first activation can arrive before Create returns.** When an
@@ -292,18 +288,18 @@ namespace Detail { class TestAccess; }
  *  arrive as soon as Create has registered the process, before Create
  *  returns. With the calling thread an STA it has been seen to arrive inside
  *  Create, on that thread. A handler must not assume the Manager it was given
- *  to already exists (RK-10). The process's command line says only that COM
+ *  to already exists. The process's command line says only that COM
  *  launched it (`-ToastActivated -Embedding`); it carries nothing of the
  *  toast.
  *
  *  **COM.** Create initialises COM on the calling thread as a multi-threaded
  *  apartment, accepts RPC_E_CHANGED_MODE when the thread already has another
- *  apartment, and never uninitialises it (N-8, NTF-61). A thread that Create
+ *  apartment, and never uninitialises it. A thread that Create
  *  leaves as an MTA cannot then create a Clipboard::Session, which needs an
  *  STA: initialise the thread as an STA first if both run on it.
  *
  *  **Unpackaged apps** get NotSupported from SetBadge, RemoveById and GetAll,
- *  which the platform offers to packaged apps only (NTF-52).
+ *  which the platform offers to packaged apps only.
  */
 class Manager {
 public:
@@ -317,7 +313,9 @@ public:
      */
     static Result<Manager> Create(const ManagerOptions& options);
 
+    /// Takes over other's registration; other is left closed.
     Manager(Manager&& other) noexcept;
+    /// Closes this one, then takes over other's registration.
     Manager& operator=(Manager&& other) noexcept;
     Manager(const Manager&) = delete;
     Manager& operator=(const Manager&) = delete;
@@ -334,7 +332,7 @@ public:
     /**
      * @brief Unregisters.
      * @details The registration is revoked before the handler is dropped, so an
-     *          activation cannot arrive with nothing to receive it (NTF-40).
+     *          activation cannot arrive with nothing to receive it.
      *          Doing it twice is allowed and does nothing. Returns nothing:
      *          there is nothing a caller could do about a failure to
      *          unregister, and ntk_notification_manager_close says as much.
@@ -356,10 +354,14 @@ public:
     /**
      * @brief Shows a notification at a time.
      * @details
-     *  The platform's scheduler knows nothing of an expiration or a progress
-     *  bar, so both are ignored here (NTF-63). It may also drop a notification
-     *  scheduled more than a few minutes ahead; the library logs a warning when
-     *  asked to.
+     *  Expiration and the progress data are ignored: the scheduled
+     *  notification is given neither.
+     *
+     *  The time has to be in the future: Windows refuses a time that has
+     *  passed, and this fails with HResultFailure. The app does not have to be
+     *  running at that time, but the PC has to be on: when it is off at the
+     *  scheduled time and stays off for more than 5 minutes after it, Windows
+     *  drops the notification.
      * @retval NotInitialized   Closed, or moved from.
      * @retval Disabled         Notifications are off for this app or this user.
      * @retval InvalidParameter The content breaks one of the rules.
@@ -370,6 +372,8 @@ public:
 
     /**
      * @brief Takes back a scheduled notification, by the tag and group it was given.
+     * @details An empty tag or group matches any, so with both empty every
+     *          notification this app scheduled is cancelled.
      * @retval NotInitialized Closed, or moved from.
      * @retval HResultFailure The platform refused.
      */
@@ -378,7 +382,8 @@ public:
     /**
      * @brief Changes the progress bar of a notification that is showing.
      * @details The sequence number is the caller's to keep: the OS discards an
-     *          update whose number is not newer than the last it saw (NTF-44).
+     *          update whose number is not newer than the last it saw. 0 is
+     *          always applied.
      * @retval NotInitialized   Closed, or moved from.
      * @retval ProgressNotFound No such notification, or the update was stale.
      * @retval HResultFailure   The platform refused.
@@ -390,7 +395,7 @@ public:
      * @details
      *  The sign decides the meaning: a positive value is a count with no upper
      *  limit, zero clears the badge, and -1 to -6 name the glyphs alert,
-     *  activity, newMessage, available, busy and away (NTF-65).
+     *  activity, newMessage, available, busy and away.
      * @retval NotInitialized   Closed, or moved from.
      * @retval InvalidParameter A value below -6.
      * @retval BadgeFailed      The platform refused.

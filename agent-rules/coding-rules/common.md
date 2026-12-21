@@ -342,6 +342,17 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
 
 ---
 
+## 公開の宣言のコメント
+
+公開の宣言のコメント（C・C++ のヘッダー、Swift の DocC、Kotlin の KDoc）は API リファレンスになり、タグの後は直せない。読み手は利用者なので、利用者が辿れないものを書かない。
+
+- 設計の番号（`OP-13`・`NTF-63`・`CLP-05`・`N-7` など）や設計書・作業の記録の章を書かない。決まりは中身を文で書く（「`N-7` により」ではなく、何がどうなるかを書く）
+- C ABI と C++ の公開ヘッダーは、照合器が番号の形（`\b[A-Z][A-Z0-9]{0,3}-\d+\b`）を見つけると止める（`scripts/common/c_abi_contract_common.py` の `check_design_numbers`。番号でない語は同じファイルの `NOT_DESIGN_NUMBERS` に足す。今は `UTF-8` だけ）
+- DocC と KDoc は検査の外（Swift・Kotlin のソースのどこが公開かを見分けるのは重い）。書くときとレビューで守る
+- 公開でないコメント（実装・テスト・スクリプト）には、設計の番号を書いてよい
+
+---
+
 ## サンプルアプリの依存方向
 
 ネイティブサンプルアプリ（`AndroidLibraryExample` / `IosLibraryExample` / `MacLibraryExample` / `WindowsLibraryExample`）は、**ネイティブライブラリのみに依存する。C ABI のモジュールへ依存してはならない。**

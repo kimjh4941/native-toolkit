@@ -98,3 +98,18 @@
 - `-IncludeDestructive`（依頼のとおり付けていない。`ClipboardHistoryDestructive` は `NotExecuted`）
 - `-Baseline`（基準は取り直していない）
 - `build_windows_library_dll.ps1` の確かめ（依頼の 5 章のとおり、配布物の組み直しと一緒に）
+
+## 7. Mac 側の確かめ（2026-12-19、マージの前）
+
+| 確かめたこと | 結果 |
+|---|---|
+| 関係する自己テスト（`common/test_test_feature`・`test_feature_names`、`windows` の 5 つ、`android/test_android_selection`） | 合格 |
+| 入口から、このブランチの変更が求める確かめ（`run --since origin/feature/NTKIT-20`、OS はすべて `--skip`） | 合格。自己テストの全件（`test_scripts.sh`）が 14.6 分 |
+| 照合器が選ばれる形（`windows-architecture` の README を一時的に変えて `run --changed`） | 合格。2 つの照合器が `/usr/local/bin/python3`（`sys.executable`）で起動された。変えたファイルは戻した |
+
+見つけて直したもの:
+
+- **`--skip sh-checks` が、OS のテストまで外していた。** OS のテストのスクリプト（`test_android.sh` など）も `.sh` なので、Windows では起動されない。そこへ `--skip sh-checks` を付けると、Android の端末を指定しても `left out (--skip sh-checks)` になり、流していないのに実行が合格になった（Mac で `platform="win32"` として再現した）。`--skip sh-checks` は照合だけを外す形にし、OS のテストは `NOT RUN … then --skip <OS>` と出して失敗にした。テストを 1 つ足し、直しを外すと落ちることを見た
+- 4 章の決定のとおり、`android/.gitignore` に `/AndroidLibraryExample/build` を足した
+
+流していないもの: Android・iOS・macOS の Dialog。設計では `test_feature.py` を変えると全 OS の Dialog を求める。ただ、今回の変更は照合と Windows の起動の仕方だけで、Mac・Linux で OS のテストを起動する道（`launched` がそのまま返す）は変わらない。その道は上の 2 回の実行と自己テストで通っている。

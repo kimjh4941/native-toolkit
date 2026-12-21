@@ -641,8 +641,8 @@ Only when androidx.startup is disabled, or in a process other than the default o
 ```c
 #include <NativeToolkitC/Android.h>
 
-/* env: the JNIEnv* of the calling thread. context: any Context (jobject); an Activity is also
-   taken as the current foreground Activity. */
+/* env: the JNIEnv* of the calling thread. context: any Context (jobject); before initialization,
+   an Activity is also taken as the current foreground Activity. */
 static void initialize_native_toolkit(void* env, void* context)
 {
     /* Never waits; safe to call more than once. */
@@ -829,7 +829,7 @@ The app still declares the share target in `shortcuts.xml`, as in [Direct Share 
 | 1 | `NTK_SHARE_ERROR_INVALID_PARAMETER` | A `NULL` argument or callback, invalid UTF-8, a `struct_size` that is too small | Return value |
 | 2 | `NTK_SHARE_ERROR_NOT_INITIALIZED` | Called before initialization. The argument checks come first, and `ntk_share_cancel_selection` returns `NONE` | Return value |
 | 3 | `NTK_SHARE_ERROR_NOT_SUPPORTED` | A nonzero value in the part of a struct this version does not know | Return value |
-| 4 | `NTK_SHARE_ERROR_UNKNOWN` | Anything else; logcat (tag `ntk`) has the detail | Both |
+| 4 | `NTK_SHARE_ERROR_UNKNOWN` | Anything else; logcat has the detail | Both |
 | 5 | `NTK_SHARE_ERROR_OUT_OF_MEMORY` | An allocation failed | Both |
 | 6 | `NTK_SHARE_ERROR_NOT_FOREGROUND` | The app is not in the foreground; nothing opened | Completion |
 | 7 | `NTK_SHARE_ERROR_EMPTY_CONTENT` | The text is empty (return value) or white space only (completion) | Both |

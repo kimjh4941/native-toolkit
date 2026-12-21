@@ -2,15 +2,13 @@
  * @file Dialog.h
  * @brief The dialogs of Windows: message boxes, file pickers, folder pickers.
  * @details
- *  Part of the public C++ API added in stage 3 of the windows-architecture
- *  topic (design section 8, OP-01..OP-06). These are free functions rather
- *  than members of a class: a dialog owns no state and holds no resource
+ *  These are free functions rather than members of a class: a dialog owns no state and holds no resource
  *  between calls, so there is nothing for an object to carry.
  *
  *  Every call is modal and blocks the calling thread, so call them from the
  *  UI thread. The folder pickers initialise COM themselves as
  *  apartment-threaded and tolerate a thread that is already in another
- *  apartment (DLG-06).
+ *  apartment.
  *
  *  Cancelling is not a failure of the call but it is not a value either, so it
  *  arrives as DialogError::Canceled. Whatever the OS reported stays in
@@ -63,17 +61,17 @@ enum class AlertDefaultButton {
 /// Which button the user pressed.
 enum class AlertResult {
     Ok, Cancel, Yes, No, Retry, Abort, Ignore, TryAgain, Continue,
-    Close,  ///< The dialog was closed with its own control (IDCLOSE).
-    Help,   ///< The help button (IDHELP), which only appears with showHelpButton.
+    Close,  ///< IDCLOSE. MessageBoxW is not documented to return it.
+    Help,   ///< IDHELP. MessageBoxW is not documented to return it: its help button (showHelpButton) sends WM_HELP to the owner instead.
 };
 
 /** @brief What to show in a message box. */
 struct AlertRequest {
-    std::wstring       title;
-    std::wstring       message;
-    AlertButtons       buttons        = AlertButtons::Ok;
-    AlertIcon          icon           = AlertIcon::None;
-    AlertDefaultButton defaultButton  = AlertDefaultButton::First;
+    std::wstring       title;                       ///< The caption.
+    std::wstring       message;                     ///< The text.
+    AlertButtons       buttons        = AlertButtons::Ok;            ///< Which buttons it shows.
+    AlertIcon          icon           = AlertIcon::None;             ///< Which icon it shows.
+    AlertDefaultButton defaultButton  = AlertDefaultButton::First;   ///< Which button starts out focused.
     bool               topMost        = false;  ///< MB_TOPMOST
     bool               showHelpButton = false;  ///< MB_HELP
     WindowHandle       owner          = nullptr;///< The window the dialog belongs to, or none.
@@ -83,7 +81,7 @@ struct AlertRequest {
  * @brief One entry of a file dialog's type list.
  * @details
  *  The 1.x C ABI took the Win32 block directly: pairs of strings separated by
- *  NULs and terminated by two (DLG-12). This is that block as data. An entry
+ *  NULs and terminated by two. This is that block as data. An entry
  *  with no patterns matches everything.
  */
 struct FileFilter {
@@ -95,33 +93,33 @@ struct FileFilter {
  * @brief What to show in an open-file dialog.
  * @details
  *  With no filters the dialog offers every file, which is what the 1.x C ABI did
- *  when it is handed no filter at all (DLG-12). title has no counterpart in
- *  the 1.x C ABI, where these dialogs took no title (DLG-13).
+ *  when it is handed no filter at all. title has no counterpart in
+ *  the 1.x C ABI, where these dialogs took no title.
  */
 struct FileRequest {
-    std::wstring            title;
-    std::vector<FileFilter> filters;
-    bool                    fileMustExist = true;   ///< OFN_FILEMUSTEXIST (DLG-11).
-    WindowHandle            owner         = nullptr;
+    std::wstring            title;                  ///< Empty: the dialog's own title.
+    std::vector<FileFilter> filters;                ///< The type list. Empty: every file.
+    bool                    fileMustExist = true;   ///< OFN_FILEMUSTEXIST.
+    WindowHandle            owner         = nullptr;///< The window the dialog belongs to, or none.
 };
 
 /// What to show in a save-file dialog.
 struct SaveFileRequest {
-    std::wstring            title;
-    std::vector<FileFilter> filters;
+    std::wstring            title;                  ///< Empty: the dialog's own title.
+    std::vector<FileFilter> filters;                ///< The type list. Empty: every file.
     std::wstring            defaultExtension;       ///< Appended when the user types none.
-    bool                    overwritePrompt = true; ///< OFN_OVERWRITEPROMPT (DLG-11).
-    WindowHandle            owner           = nullptr;
+    bool                    overwritePrompt = true; ///< OFN_OVERWRITEPROMPT.
+    WindowHandle            owner           = nullptr;///< The window the dialog belongs to, or none.
 };
 
-/// What to show in a folder picker. An empty title leaves the OS default (DLG-05).
+/// What to show in a folder picker.
 struct FolderRequest {
-    std::wstring title;
-    WindowHandle owner = nullptr;
+    std::wstring title;            ///< Empty: the dialog's own title.
+    WindowHandle owner = nullptr;  ///< The window the dialog belongs to, or none.
 };
 
 /**
- * @brief OP-01. Shows a message box and reports which button was pressed.
+ * @brief Shows a message box and reports which button was pressed.
  * @details Pressing Cancel is a button like any other and comes back as
  *          AlertResult::Cancel, not as a failure.
  * @retval InvalidParameter A request the message box could not be built from.
@@ -131,7 +129,7 @@ struct FolderRequest {
 Result<AlertResult> ShowAlert(const AlertRequest& request);
 
 /**
- * @brief OP-02. Asks for one existing file.
+ * @brief Asks for one file, which must exist unless fileMustExist is false.
  * @retval InvalidParameter A request the dialog could not be built from.
  * @retval Canceled         The user dismissed the dialog.
  * @retval SystemError      The OS reported a failure; systemCode holds its value.
@@ -140,9 +138,9 @@ Result<AlertResult> ShowAlert(const AlertRequest& request);
 Result<std::wstring> ShowOpenFile(const FileRequest& request);
 
 /**
- * @brief OP-03. Asks for one or more existing files, in the order the dialog returned them.
+ * @brief Asks for one or more files, in the order the dialog returned them; they must exist unless fileMustExist is false.
  * @details Every path is a full path. The 1.x C ABI handed back the folder and the
- *          names separately and counts the folder as an entry (DLG-02); here
+ *          names separately and counts the folder as an entry; here
  *          that is already joined.
  * @retval InvalidParameter A request the dialog could not be built from.
  * @retval Canceled         The user dismissed the dialog.
@@ -152,7 +150,7 @@ Result<std::wstring> ShowOpenFile(const FileRequest& request);
 Result<std::vector<std::wstring>> ShowOpenFiles(const FileRequest& request);
 
 /**
- * @brief OP-04. Asks where to save a file.
+ * @brief Asks where to save a file.
  * @retval InvalidParameter A request the dialog could not be built from.
  * @retval Canceled         The user dismissed the dialog.
  * @retval SystemError      The OS reported a failure; systemCode holds its value.
@@ -161,7 +159,7 @@ Result<std::vector<std::wstring>> ShowOpenFiles(const FileRequest& request);
 Result<std::wstring> ShowSaveFile(const SaveFileRequest& request);
 
 /**
- * @brief OP-05. Asks for one folder.
+ * @brief Asks for one folder.
  * @retval InvalidParameter A request the dialog could not be built from.
  * @retval Canceled         The user dismissed the dialog.
  * @retval SystemError      The OS reported a failure; systemCode holds its value.
@@ -170,7 +168,7 @@ Result<std::wstring> ShowSaveFile(const SaveFileRequest& request);
 Result<std::wstring> ShowPickFolder(const FolderRequest& request);
 
 /**
- * @brief OP-06. Asks for one or more folders.
+ * @brief Asks for one or more folders.
  * @retval InvalidParameter A request the dialog could not be built from.
  * @retval Canceled         The user dismissed the dialog.
  * @retval SystemError      The OS reported a failure; systemCode holds its value.

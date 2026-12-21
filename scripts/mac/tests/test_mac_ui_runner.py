@@ -4644,12 +4644,36 @@ class UpgradeCopiesAndFramework(unittest.TestCase):
             self.assertEqual(fact, {"group": "B", "half": "upgraded", "installedMark": r.copy_mark(UPGRADE_PLACE),
                                     "registeredCopies": 3, "registeredOnlyAtPlace": False})
 
+    def test_the_declared_version_in_a_vm_run_folder(self):
+        # The VM runs the runner from <run>/runner/ with the tree in <run>/src/mac/ (vm_prepare): loading it there
+        # reads that tree's version, and without the header it still loads (the upgraded half then cannot match).
+        import importlib.util
+        header = ROOT / "mac" / "MacLibraryCApi" / "include" / "NativeToolkitC" / "Common.h"
+
+        def load(runner):
+            spec = importlib.util.spec_from_file_location("mac_ui_runner_in_a_vm", runner)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module.UPGRADE_FRAMEWORKS["upgraded"][1]
+
+        with tempfile.TemporaryDirectory() as folder:
+            run = pathlib.Path(folder)
+            (run / "runner").mkdir()
+            runner = run / "runner" / "mac_ui_runner.py"
+            runner.write_bytes((ROOT / "scripts" / "mac" / "mac_ui_runner.py").read_bytes())
+            self.assertIsNone(load(runner))
+            include = run / "src" / "mac" / "MacLibraryCApi" / "include" / "NativeToolkitC"
+            include.mkdir(parents=True)
+            include.joinpath("Common.h").write_text(header.read_text(encoding="utf-8"), encoding="utf-8")
+            self.assertEqual(load(runner), r.UPGRADE_FRAMEWORKS["upgraded"][1])
+
     def test_the_framework_of_each_half(self):
         legacy = {"CFBundleIdentifier": "mac.library.MacLibrary.MacLibrary", "CFBundleShortVersionString": "1.3.0"}
-        current = {"CFBundleIdentifier": "com.jonghyunkim.nativetoolkit.MacLibrary", "CFBundleShortVersionString": "2.0.0"}
+        current = {"CFBundleIdentifier": "com.jonghyunkim.nativetoolkit.MacLibrary",
+                   "CFBundleShortVersionString": r.UPGRADE_FRAMEWORKS["upgraded"][1]}
         self.assertEqual(r.upgrade_framework_facts("legacy", legacy), (True, legacy["CFBundleIdentifier"], "1.3.0"))
         self.assertEqual(r.upgrade_framework_facts("upgraded", current)[0], True)
-        self.assertEqual(r.upgrade_framework_facts("legacy", current)[0], False)  # UM-1: 2.0.0 in the 1.x half
+        self.assertEqual(r.upgrade_framework_facts("legacy", current)[0], False)  # UM-1: 2.x in the 1.x half
         self.assertEqual(r.upgrade_framework_facts("upgraded", legacy)[0], False)  # UM-2: still 1.x
         self.assertEqual(r.upgrade_framework_facts("legacy", None), (False, None, None))
         # A value outside upgrade.json's vocabulary is never kept.

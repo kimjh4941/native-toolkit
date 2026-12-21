@@ -1076,7 +1076,7 @@ manager.restoreScheduled()
 
 1.x が表示し、更新の後も画面に残っている通知は、タップにもアクションボタンにも反応しません。指す先のレシーバーのクラス名が変わったためです。まだ必要であれば、2.0.0 で表示し直してください。
 
-<!-- id: c-abi src: 700b6ebd -->
+<!-- id: c-abi src: d379d820 -->
 ## C ABI
 
 - C から、そして C のライブラリを呼べる言語（C#、Rust、Dart、Go など）から同じ通知を使うための API です。関数は `android-native-toolkit-capi-{{lib.android}}.aar` の `libntk.so` にあり、アプリには `android-native-toolkit-{{lib.android}}.aar` も必要です。要件を含むセットアップは、マニュアルトップの [C ABI](index.md#c-abi) にあります。
@@ -1107,7 +1107,7 @@ target_link_libraries(your_library PRIVATE ntk::ntk)
 - **初期化。** App Startup がアプリの起動時に C ABI を初期化します。App Startup を無効にしたアプリや、既定のプロセス以外のプロセスから呼ぶアプリは、先に `ntk_android_init` を呼びます。初期化の前、操作は `NTK_NOTIFICATION_ERROR_NOT_INITIALIZED` を返します（引数のエラーが先に報告されます。キャンセルは `NONE` を返します）。
 - **フォアグラウンド。** `ntk_notification_request_permission`（権限がまだ許可されていない場合）と `ntk_notification_open_settings_async` は、アプリがフォアグラウンドにある必要があります。バックグラウンドから呼ぶと受け付けられ、`NTK_NOTIFICATION_ERROR_NOT_FOREGROUND` で完了します。戻り値が示すのは、リクエストが受け付けられたかどうかだけです。
 - **コールバックは例外を投げてはいけません。** コールバックから抜ける C++ の例外、C# の例外、Rust の panic はプロセスを終了させます。
-- **黙った補正はしません。** Kotlin の API が値を調整する箇所では、C ABI は `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` を返します。チャンネルの重要度は 0〜4、ロック画面での表示と `visibility` は -1〜1、`priority` は -2〜2、`group_alert_behavior` は 0〜2、タイムスタンプとタイムアウトは 0 以上、確定のプログレスバーは `0 <= current <= max`、`alarm_type` は 0（`RTC_WAKEUP`）か 1（`RTC`）です。文字列は NUL 終端の UTF-8 で、セッターに `NULL` を渡すとその項目は既定値に戻ります。
+- **黙った補正はしません。** Kotlin の API が値を調整する箇所では、C ABI は `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` を返します。チャンネルの重要度は 0〜4、ロック画面での表示と `visibility` は -1〜1、`priority` は -2〜2、`group_alert_behavior` は 0〜2、タイムスタンプとタイムアウトは 0 以上、確定のプログレスバーは `0 <= current <= max`、`alarm_type` は 0（`RTC_WAKEUP`）か 1（`RTC`）です。文字列は NUL 終端の UTF-8 で、セッターに `NULL` を渡すと、省略できる項目は既定値に戻ります。必須の引数（スタイルやメッセージの本文、行、data のキーと値、ボタンのタイトルと ID など）に `NULL` を渡すと `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` です。
 - **権限の確認。** Kotlin の API が何もせずに成功する箇所では、C ABI は呼び出しの時点で先に確認します。`show`、`update`、時刻が過ぎたスケジュールは、権限がないか通知がオフのときに `PERMISSION_DENIED` を返し、未来の時刻への正確なスケジュールは、正確なアラームの権限がないときに `EXACT_ALARM_NOT_ALLOWED` を返します。確認の後の変化は捉えません。確認と呼び出しの間に通知がオフになった場合や、数ミリ秒先のスケジュールが作成時にはすでに過ぎていた場合は、`NONE` を返して何も表示しないことがあります。
 - **リソース名。** アイコン、BigPicture の画像、レイアウト、ビュー ID は名前で指定し、内容が `ntk_notification_show`、`_update`、`_schedule`、進捗の関数に渡されたときに探されます（アイコンと画像は `drawable`、次に `mipmap`、レイアウトは `layout`、ビュー ID は `id` として）。見つからない名前があると、その関数は `RESOURCE_NOT_FOUND` を返します。セッターは名前を探しません。リソースの縮小は名前からしか参照されないリソースを取り除くため、たとえば `res/raw/keep.xml` で残してください。
 
@@ -1199,7 +1199,7 @@ error = ntk_notification_open_settings_async(NTK_NOTIFICATION_SETTINGS_TARGET_EX
                                              &on_settings, NULL, &release_user_data);
 ```
 
-<!-- id: channels-and-the-content-builder src: eefe7cee -->
+<!-- id: channels-and-the-content-builder src: fa4203d2 -->
 ### チャンネルと内容のビルダー
 
 ```c
@@ -1234,7 +1234,7 @@ if (error != NTK_NOTIFICATION_ERROR_NONE) {
 ntk_notification_content_set_channel(content, channel);           /* コピーされます */
 ntk_notification_channel_free(channel);
 
-/* 文言と識別子。すべて UTF-8 で、NULL は項目を既定値に戻します。 */
+/* 文言と識別子。すべて UTF-8 で、NULL は省略できる項目を既定値に戻します。 */
 ntk_notification_content_set_tag(content, NULL);
 ntk_notification_content_set_sub_text(content, "Default");
 ntk_notification_content_set_ticker(content, "Native Toolkit");
@@ -1473,7 +1473,7 @@ ntk_notification_listener_remove(interactions);
 ntk_notification_listener_remove(shown);
 ```
 
-<!-- id: notification-errors src: 8f2ddf93 -->
+<!-- id: notification-errors src: e28c1031 -->
 ### 通知のエラー
 
 `ntk_notification_error` です。値 0〜5 は、Android の C ABI のすべての機能で同じ意味です。
@@ -1497,7 +1497,7 @@ ntk_notification_listener_remove(shown);
 | 14 | `NTK_NOTIFICATION_ERROR_SERVICE_START_NOT_ALLOWED` | Android が進捗フォアグラウンドサービスの開始や到達を拒否した |
 | 15 | `NTK_NOTIFICATION_ERROR_SETTINGS_NOT_OPENED` | どの設定画面も開けなかった |
 
-`ntk_android_init` は `ntk_android_error` を返します。`NONE`（0）、`INVALID_PARAMETER`（1。`env` か `context` が `NULL`）、`CLASS_NOT_FOUND`（2。AAR のクラスがないか、R8 で名前が変えられた。再試行しても解決しません）、`JNI_FAILURE`（3。一時的なもので、後でもう一度呼びます。詳細は logcat のタグ `ntk` にあります）、`IN_PROGRESS`（4。別のスレッドが初期化中。後でもう一度呼びます）です。
+`ntk_android_init` は `ntk_android_error` を返します。`NONE`（0）、`INVALID_PARAMETER`（1。`env` か `context` が `NULL`）、`CLASS_NOT_FOUND`（2。AAR のクラスがないか、R8 で名前が変えられた。再試行しても解決しません）、`JNI_FAILURE`（3。一時的なもので、後でもう一度呼びます。詳細は logcat にあります）、`IN_PROGRESS`（4。別のスレッドが初期化中。後でもう一度呼びます）です。
 
 | Kotlin の API | C ABI |
 |---|---|

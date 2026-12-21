@@ -330,6 +330,9 @@ public final class IosNotificationManager: NSObject, Sendable {
 
     /// Updates an existing pending notification.
     ///
+    /// Removes the pending request with `identifier` and adds the new content under that
+    /// identifier, also when nothing was pending; `content.id` is not used.
+    ///
     /// The userInfo and the trigger are checked first, as in ``show(content:trigger:completion:)``,
     /// and the library's repository makes the content (with its attachments) before it removes the
     /// pending request: an update rejected by the checks or by an attachment that cannot be made (a missing file
@@ -693,8 +696,10 @@ public final class IosNotificationManager: NSObject, Sendable {
     ///
     /// The change is queued inside this call: the category changes of the process take effect in
     /// the order of the calls, one at a time. `completion` is invoked on the main
-    /// thread, exactly once, never inside the call, after the category is registered (the system
-    /// shows its actions on a notification posted from then on).
+    /// thread, exactly once, never inside the call, after the library has written the categories
+    /// and read them back. It does not report failure: when the read-back does not show the change
+    /// yet, the library logs it and still completes, so the completion does not guarantee that the
+    /// system already shows the category.
     ///
     /// - Note: Before 2.0.0 this method took no `completion`, and two changes could undo each
     ///   other.
@@ -705,8 +710,8 @@ public final class IosNotificationManager: NSObject, Sendable {
         }
     }
 
-    /// The `async` form of ``registerCategory(_:completion:)``: returns once the category is
-    /// registered. Does not throw.
+    /// The `async` form of ``registerCategory(_:completion:)``: returns once the categories are
+    /// written and read back, with the same lack of guarantee. Does not throw.
     ///
     /// `nonisolated(nonsending)`: the change is queued on the caller's executor before the first
     /// suspension, so calls made in order from one task (or from main-actor tasks started in
@@ -722,7 +727,8 @@ public final class IosNotificationManager: NSObject, Sendable {
     /// Removes a registered notification category.
     ///
     /// Queued like ``registerCategory(_:completion:)``; `completion` is invoked on the main thread,
-    /// exactly once, after the category is removed.
+    /// exactly once, after the library has written the categories and read them back. As for a
+    /// registration, a change the read-back does not show yet is only logged.
     public func removeCategory(identifier: String, completion: (@MainActor @Sendable () -> Void)? = nil) {
         logger.log(level: .libraryDebug, "[removeCategory] identifier: \(identifier, privacy: .public), completion: \(completion == nil ? "nil" : "provided", privacy: .public)")
         removeCategoryUseCase.enqueue(identifier: identifier) {
@@ -730,9 +736,9 @@ public final class IosNotificationManager: NSObject, Sendable {
         }
     }
 
-    /// The `async` form of ``removeCategory(identifier:completion:)``: returns once the category
-    /// is removed. Does not throw. `nonisolated(nonsending)` as
-    /// ``registerCategory(_:)``.
+    /// The `async` form of ``removeCategory(identifier:completion:)``: returns once the categories
+    /// are written and read back, with the same lack of guarantee. Does not throw.
+    /// `nonisolated(nonsending)` as ``registerCategory(_:)``.
     nonisolated(nonsending)
     public func removeCategory(identifier: String) async {
         logger.log(level: .libraryDebug, "[removeCategory async] identifier: \(identifier, privacy: .public)")

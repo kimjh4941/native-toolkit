@@ -14,7 +14,7 @@ final class CommonEntryTests: XCTestCase {
     // MARK: - The version and the system code
 
     func testVersionIsTheOneOfTheHeader() {
-        XCTAssertEqual(ntk_version(), 0x020000)
+        XCTAssertEqual(NTK_VERSION_MAJOR, 2)  // the major is the ABI's; the minor and the patch follow the releases
         XCTAssertEqual(ntk_version(), UInt32(NTK_VERSION_MAJOR << 16 | NTK_VERSION_MINOR << 8 | NTK_VERSION_PATCH))
         XCTAssertEqual(ntk_version(), UInt32(NTK_VERSION))
     }

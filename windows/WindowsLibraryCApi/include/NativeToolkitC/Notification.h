@@ -1,7 +1,7 @@
 /**
  * @file Notification.h
  * @brief Toast notifications: the runtime, the manager, its operations, and
- *        the content builder (OP-07..OP-20).
+ *        the content builder.
  *
  * Threads: every function may be called from any thread. The operations that
  * wait for the OS block the calling thread until it answers.
@@ -19,8 +19,9 @@
  * NTK_NOTIFICATION_ERROR_NOT_SUPPORTED until the first is closed.
  *
  * COM: ntk_notification_manager_create initialises the calling thread for COM
- * as an MTA and does not uninitialise it. A thread that is to own a clipboard
- * session must not be that thread (design 1.3.3).
+ * as an MTA, accepts a thread that is already in another apartment, and does
+ * not uninitialise it. A clipboard session needs an STA: on a thread that is
+ * to run both, initialise it as an STA first.
  */
 #ifndef NATIVETOOLKITC_NOTIFICATION_H
 #define NATIVETOOLKITC_NOTIFICATION_H
@@ -47,6 +48,7 @@ enum {
     NTK_NOTIFICATION_ERROR_NOT_SUPPORTED = 8        /**< Not available for this app type, a second manager or runtime, or an input struct from a newer version. */
 };
 
+/** Whether the OS lets this app show notifications, and if not, why. */
 typedef int32_t ntk_notification_setting;
 enum {
     NTK_NOTIFICATION_SETTING_ENABLED = 0,
@@ -56,6 +58,7 @@ enum {
     NTK_NOTIFICATION_SETTING_DISABLED_BY_MANIFEST = 4
 };
 
+/** How the system treats the notification: the plain toast, or a reminder, alarm, urgent notification or incoming call. */
 typedef int32_t ntk_notification_scenario;
 enum {
     NTK_NOTIFICATION_SCENARIO_DEFAULT = 0,
@@ -65,6 +68,7 @@ enum {
     NTK_NOTIFICATION_SCENARIO_INCOMING_CALL = 4
 };
 
+/** Which sound the notification plays. */
 typedef int32_t ntk_notification_audio_kind;
 enum {
     NTK_NOTIFICATION_AUDIO_KIND_EVENT = 0,   /**< A named system sound. */
@@ -72,12 +76,14 @@ enum {
     NTK_NOTIFICATION_AUDIO_KIND_URI = 2      /**< The sound at the given URI. */
 };
 
+/** How long the notification stays on screen. SHORT is the default. */
 typedef int32_t ntk_notification_duration;
 enum {
     NTK_NOTIFICATION_DURATION_SHORT = 0,
     NTK_NOTIFICATION_DURATION_LONG = 1       /**< Required before a looping sound is allowed. */
 };
 
+/** How the app logo is cropped. */
 typedef int32_t ntk_notification_logo_crop;
 enum {
     NTK_NOTIFICATION_LOGO_CROP_NONE = 0,
@@ -108,7 +114,7 @@ typedef void (NTK_CALL *ntk_notification_invoked_fn)(
 
 /** How to create the manager. sizeof 56. */
 typedef struct ntk_notification_manager_options {
-    uint32_t                    struct_size;
+    uint32_t                    struct_size;         /**< sizeof(ntk_notification_manager_options). */
     uint32_t                    reserved0;           /**< Must be 0. */
     ntk_notification_invoked_fn on_invoked;          /**< NULL: activations are dropped. */
     void*                       user_data;           /**< Passed to on_invoked and release. */
@@ -128,14 +134,14 @@ typedef struct ntk_notification_manager_options {
 
 /** A new state for a notification that shows progress. sizeof 56. */
 typedef struct ntk_notification_progress_update {
-    uint32_t    struct_size;
+    uint32_t    struct_size;                         /**< sizeof(ntk_notification_progress_update). */
     uint32_t    reserved0;                           /**< Must be 0. */
     const char* tag;                                 /**< NULL is "". */
     const char* group;                               /**< NULL is "". */
     double      value;                               /**< 0.0 to 1.0. */
     const char* value_string;                        /**< NULL is "". */
     const char* status;                              /**< NULL is "". */
-    uint32_t    sequence_number;                     /**< Yours to increase; the OS drops stale ones. */
+    uint32_t    sequence_number;                     /**< Yours to increase; the OS drops stale ones. 0 is always applied. */
     uint32_t    reserved1;                           /**< Must be 0. */
 } ntk_notification_progress_update;
 
@@ -144,9 +150,11 @@ typedef struct ntk_notification_progress_update {
 /* ------------------------------------------------------------------------ */
 
 /**
- * @brief OP-07. Loads the Windows App SDK runtime for an app without package
+ * @brief Loads the Windows App SDK runtime for an app without package
  *        identity. Call it before ntk_notification_manager_create.
  * @param major_minor The runtime version, e.g. 0x00010007 for 1.7.
+ * @param out_runtime Receives the runtime, or NULL on failure. Free it with
+ *        ntk_notification_runtime_free.
  * @details One runtime per process: a second call while the first handle is
  *          alive, or while its release is still waiting for the managers to
  *          close, is NTK_NOTIFICATION_ERROR_NOT_SUPPORTED.
@@ -168,7 +176,7 @@ void NTK_CALL ntk_notification_runtime_free(ntk_notification_runtime* runtime);
 /* ------------------------------------------------------------------------ */
 
 /**
- * @brief OP-08. Registers this process for notifications and creates the manager.
+ * @brief Registers this process for notifications and creates the manager.
  * @details options->release is called exactly once whatever this returns: on
  *          failure, on the calling thread before this returns; on success,
  *          once the handler has been replaced or the manager closed and the
@@ -196,7 +204,7 @@ ntk_notification_error NTK_CALL ntk_notification_manager_set_invoked_handler(
     ntk_release_fn release);
 
 /**
- * @brief OP-09. Unregisters the process. Every operation then returns
+ * @brief Unregisters the process. Every operation then returns
  *        NTK_NOTIFICATION_ERROR_NOT_INITIALIZED. Closing twice does nothing.
  * @details An activation already in flight may still run once after this
  *          returns; the handler's release comes after it.
@@ -212,57 +220,67 @@ void NTK_CALL ntk_notification_manager_free(ntk_notification_manager* manager);
 /* the manager is closed.                                                   */
 /* ------------------------------------------------------------------------ */
 
-/** @brief OP-10. Shows a notification now. The content is not changed and may be reused. */
+/** @brief Shows a notification now. The content is not changed and may be reused. */
 ntk_notification_error NTK_CALL ntk_notification_show(
     ntk_notification_manager* manager, const ntk_notification_content* content);
 
 /**
- * @brief OP-11. Shows a notification at unix_ms (milliseconds since 1970-01-01 UTC).
- *        Progress is ignored. A time beyond about 29,000 years either side is
+ * @brief Shows a notification at unix_ms (milliseconds since 1970-01-01 UTC).
+ *        Expiration and the progress data are ignored. A time beyond about 29,000 years either side is
  *        NTK_NOTIFICATION_ERROR_INVALID_PARAMETER.
+ * @details The time has to be in the future: Windows refuses a time that has
+ *          passed, and this returns NTK_NOTIFICATION_ERROR_HRESULT_FAILURE.
+ *          The app does not have to be running at that time, but the PC has to
+ *          be on: when it is off at the scheduled time and stays off for more
+ *          than 5 minutes after it, Windows drops the notification.
  */
 ntk_notification_error NTK_CALL ntk_notification_schedule(
     ntk_notification_manager* manager, const ntk_notification_content* content, int64_t unix_ms);
 
-/** @brief OP-12. Cancels scheduled notifications with this tag and group. NULL is "". */
+/**
+ * @brief Cancels scheduled notifications with this tag and group. NULL is "".
+ * @details An empty tag or group matches any, so with both empty every
+ *          notification this app scheduled is cancelled.
+ */
 ntk_notification_error NTK_CALL ntk_notification_cancel_scheduled(
     ntk_notification_manager* manager, const char* tag, const char* group);
 
 /**
- * @brief OP-13. Updates the progress of a shown notification.
+ * @brief Updates the progress of a shown notification.
  * @retval NTK_NOTIFICATION_ERROR_PROGRESS_NOT_FOUND No such notification, or a stale sequence number.
  * @retval NTK_NOTIFICATION_ERROR_NOT_SUPPORTED      update comes from a newer version.
  */
 ntk_notification_error NTK_CALL ntk_notification_update_progress(
     ntk_notification_manager* manager, const ntk_notification_progress_update* update);
 
-/** @brief OP-14. Sets the badge on the taskbar icon: a count, or a glyph for -1 to -6. */
+/** @brief Sets the badge on the taskbar icon: a count, or a glyph for -1 to -6. */
 ntk_notification_error NTK_CALL ntk_notification_set_badge(
     ntk_notification_manager* manager, int32_t value);
 
-/** @brief OP-15. Removes the notification with this id from the action centre. */
+/** @brief Removes the notification with this id from the action centre. */
 ntk_notification_error NTK_CALL ntk_notification_remove_by_id(
     ntk_notification_manager* manager, uint32_t id);
 
-/** @brief OP-16. Removes the notifications with this tag and group. NULL is "". */
+/** @brief Removes the notifications with this tag and group. NULL is "". */
 ntk_notification_error NTK_CALL ntk_notification_remove_by_tag(
     ntk_notification_manager* manager, const char* tag, const char* group);
 
-/** @brief OP-17. Removes every notification of this app. */
+/** @brief Removes every notification of this app. */
 ntk_notification_error NTK_CALL ntk_notification_remove_all(ntk_notification_manager* manager);
 
 /**
- * @brief OP-18. Lists the notifications of this app in the action centre.
+ * @brief Lists the notifications of this app in the action centre.
+ * @param manager  The manager.
  * @param out_list Receives a handle to free with ntk_notification_list_free; NULL on failure.
  */
 ntk_notification_error NTK_CALL ntk_notification_get_all(
     ntk_notification_manager* manager, ntk_notification_list** out_list);
 
-/** @brief OP-19. Whether the user or the system lets this app show notifications. */
+/** @brief Whether the user or the system lets this app show notifications. */
 ntk_notification_error NTK_CALL ntk_notification_get_setting(
     ntk_notification_manager* manager, ntk_notification_setting* out_setting);
 
-/** @brief OP-20. Opens the notification page of the Settings app. */
+/** @brief Opens the notification page of the Settings app. */
 ntk_notification_error NTK_CALL ntk_notification_open_settings(ntk_notification_manager* manager);
 
 /* ------------------------------------------------------------------------ */
@@ -270,6 +288,7 @@ ntk_notification_error NTK_CALL ntk_notification_open_settings(ntk_notification_
 /* reads as 0 or NULL: check the count first.                               */
 /* ------------------------------------------------------------------------ */
 
+/** How many notifications the list holds. */
 size_t      NTK_CALL ntk_notification_list_count(const ntk_notification_list* list);
 /** The notification id at index, or 0 when index is out of range. */
 uint32_t    NTK_CALL ntk_notification_list_id_at(const ntk_notification_list* list, size_t index);
@@ -309,6 +328,7 @@ const char* NTK_CALL ntk_notification_activation_value_at(
 /* empty.                                                                   */
 /* ------------------------------------------------------------------------ */
 
+/** Creates an empty content. Free it with ntk_notification_content_free. */
 ntk_notification_error NTK_CALL ntk_notification_content_create(ntk_notification_content** out_content);
 /** Releases the content. Does nothing for NULL. */
 void NTK_CALL ntk_notification_content_free(ntk_notification_content* content);

@@ -203,7 +203,7 @@ MacNotificationManager.shared.requestPermission { result in
 </p>
 
 - `options` defaults to `[.alert, .sound, .badge]`.
-- The system asks in Notification Center, also while the app is in the background.
+- The system asks in Notification Center, also while the app is in the background. The question is a notification: when Focus or the notification settings keep its banner from showing, the user may not notice it, and when the app quits before the user answers, the permission is denied.
 - To receive a denial as `false` instead of an error, use `requestPermission(options:presenter:completion:)` or its `async` form (see [Permission Request Forms](#permission-request-forms)).
 
 <!-- id: check-permission -->
@@ -663,7 +663,7 @@ These have not been checked in 2.0.0. Do not rely on them without trying them in
 - **Strings** are NUL-terminated UTF-8 and checked strictly: invalid UTF-8 is `INVALID_PARAMETER`. Returned text stays valid until its handle is freed. `out_size` may be `NULL`.
 - **Identifiers with U+0000.** A notification whose identifier contains U+0000, which only code outside the library can create, is untested and not supported: the identifier the C ABI hands out for it may not remove or replace it.
 - **Permission check.** Unlike the Swift API, `ntk_notification_show_async`, `_update_async` and `_schedule_async` read the permission first: when the status is not authorized or provisional, they complete with `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` and add nothing (`update` replaces nothing). A status that changes right after the check is not caught.
-- **The permission request** needs no foreground: the system asks in Notification Center. A denial completes with `NTK_NOTIFICATION_ERROR_NONE` and the value 0.
+- **The permission request** needs no foreground: the system asks in Notification Center. The question is a notification: under Focus, or with banners turned off, the user may not notice it, and when the app quits before the user answers, the permission is denied. A denial completes with `NTK_NOTIFICATION_ERROR_NONE` and the value 0.
 - **`system_code`** and `ntk_last_system_code()` are always 0 on macOS.
 - **Callbacks must not throw** (a C++ or C# exception, or a Rust panic, must not leave a callback) and must not block the main thread for long. Enumerations can grow: write a `default` branch.
 

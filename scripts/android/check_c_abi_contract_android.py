@@ -26,6 +26,8 @@ here, so neither can drift without the other noticing:
               share (iOS C ABI design part 1, P1-7). Android.h is not in it.
   names       every function, type and constant follows the naming rules.
   ascii       the public headers are ASCII only.
+  design numbers  no design number (OP-13, N-7) in the public headers' comments
+                  (agent-rules/coding-rules/common.md; UTF-8 is not one).
   common      the Android Common.h against the Windows one (part 1, 5.2).
   symbols     after a build, the ntk_* symbols libntk.so exports are those of
               8.2, with JNI_OnLoad and nothing else (AP-15).
@@ -569,6 +571,7 @@ def main(argv):
                        "names: every function, type and constant follows the naming rules")
     if texts is not None:
         common.check_ascii(texts, rep, "the public headers")
+        common.check_design_numbers(texts, rep, "the public headers")
     else:
         common.check_ascii(appendix, rep, "the headers of Appendix A")
     check_common(texts.get("Common.h") if texts is not None else appendix.get("Common.h"), rep)

@@ -16,6 +16,8 @@ has been implemented starts to rot:
   documented every operation has a comment, and every one that can fail a
              @retval - the completion condition of T-16, kept checked.
   citations  every line number section 10 cites, against the document it cites.
+  design numbers  no design number (OP-13, N-7) in the comments of any public
+             header (agent-rules/coding-rules/common.md; UTF-8 is not one).
 
 Each check reports OK or FAIL. A check that cannot find its subject fails
 (stage 5 design 8.5, R-30): a silent vacuous pass hands out false confidence,
@@ -35,6 +37,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))  # the shared checks (scripts/README.md)
+import c_abi_contract_common as common
+
 # Every path is a fragment resolved against ROOT, so a test can aim the whole
 # checker at a copy of the tree instead of editing the real one to see whether
 # a check still fails when it should.
@@ -48,6 +53,9 @@ PUBLIC_HEADERS = [
     "windows/WindowsLibrary/include/NativeToolkit/Clipboard.h",
 ]
 ERROR_HEADER = "windows/WindowsLibrary/include/NativeToolkit/Error.h"
+# Every public header of the C++ API, Error.h, Types.h and BuildStamp.h included: the design numbers are looked
+# for in all of them, a header added later too.
+PUBLIC_INCLUDE = "windows/WindowsLibrary/include/NativeToolkit"
 # enum in Error.h  ->  the C ABI header whose anonymous enum carries its values
 # (stage 5 design E-8, 8.5).
 ERROR_SOURCES = {
@@ -584,6 +592,11 @@ def check_citations(design, rep):
               "; ".join(problems))
 
 
+def check_design_numbers(rep):
+    texts = {path.name: path.read_text(encoding="utf-8") for path in sorted(at(PUBLIC_INCLUDE).glob("*.h"))}
+    common.check_design_numbers(texts, rep, "the public headers")
+
+
 def main(argv):
     global ROOT
 
@@ -605,6 +618,7 @@ def main(argv):
     check_retvals(design, rep)
     check_documented(design, rep)
     check_citations(design, rep)
+    check_design_numbers(rep)
     return 0 if rep.dump() else 1
 
 

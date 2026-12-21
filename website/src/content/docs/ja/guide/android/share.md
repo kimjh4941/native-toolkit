@@ -601,7 +601,7 @@ try {
 - Direct Share の関数は同期的で、フォアグラウンドである必要はありません。
 - Android では、`ntk_last_system_code()` とすべての完了の `system_code` は常に 0 です。
 
-<!-- id: building src: fdeae363 -->
+<!-- id: building src: a8210f9d -->
 ### ビルド
 
 **app/build.gradle.kts:**
@@ -643,8 +643,8 @@ androidx.startup を無効にした場合、または既定以外のプロセス
 ```c
 #include <NativeToolkitC/Android.h>
 
-/* env: 呼び出し元のスレッドの JNIEnv*。context: 任意の Context（jobject）。Activity を渡すと、
-   現在のフォアグラウンドの Activity としても扱われます。 */
+/* env: 呼び出し元のスレッドの JNIEnv*。context: 任意の Context（jobject）。初期化の前は、
+   Activity を渡すと現在のフォアグラウンドの Activity としても扱われます。 */
 static void initialize_native_toolkit(void* env, void* context)
 {
     /* 待つことはなく、何度呼び出しても安全です。 */
@@ -820,7 +820,7 @@ static void update_direct_share_targets(const uint8_t* icon_png, size_t icon_png
 
 アプリは [Direct Share Target](#direct-share-target) と同じく、`shortcuts.xml` で share target を宣言する必要があります。
 
-<!-- id: error-values src: bae240e8 -->
+<!-- id: error-values src: 33d220d1 -->
 ### エラー値
 
 `ntk_share_error` です。0 から 5 は、Android の C ABI のどの機能でも同じ意味です。
@@ -831,7 +831,7 @@ static void update_direct_share_targets(const uint8_t* icon_png, size_t icon_png
 | 1 | `NTK_SHARE_ERROR_INVALID_PARAMETER` | `NULL` の引数やコールバック、不正な UTF-8、小さすぎる `struct_size` | 戻り値 |
 | 2 | `NTK_SHARE_ERROR_NOT_INITIALIZED` | 初期化前の呼び出しです。引数の検査が先に行われ、`ntk_share_cancel_selection` は `NONE` を返します | 戻り値 |
 | 3 | `NTK_SHARE_ERROR_NOT_SUPPORTED` | 構造体のうち、このバージョンが知らない部分に 0 以外の値があります | 戻り値 |
-| 4 | `NTK_SHARE_ERROR_UNKNOWN` | その他すべてです。詳細は logcat（タグ `ntk`）にあります | 両方 |
+| 4 | `NTK_SHARE_ERROR_UNKNOWN` | その他すべてです。詳細は logcat にあります | 両方 |
 | 5 | `NTK_SHARE_ERROR_OUT_OF_MEMORY` | メモリの確保に失敗しました | 両方 |
 | 6 | `NTK_SHARE_ERROR_NOT_FOREGROUND` | アプリがフォアグラウンドにありません。何も開いていません | 完了 |
 | 7 | `NTK_SHARE_ERROR_EMPTY_CONTENT` | テキストが空（戻り値）、または空白だけ（完了）です | 両方 |

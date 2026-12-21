@@ -1182,6 +1182,25 @@ def check_ascii(texts, rep, label):
     rep.check(not problems, f"ascii: {label} are ASCII only", ", ".join(problems))
 
 
+# The item number of a design (OP-13, NTF-63, CLP-05, N-7) in a public header: a reader cannot follow it, and
+# the API reference keeps it after the tag. The rule is written out as a sentence instead (sdk-maintenance
+# stage 7, Q2; common.md). Words of the same shape that are not numbers are listed here.
+DESIGN_NUMBER = re.compile(r"\b[A-Z][A-Z0-9]{0,3}-\d+\b")
+NOT_DESIGN_NUMBERS = frozenset({"UTF-8"})
+
+
+def design_number_lines(label, text):
+    return [f"{label}:{number} {found.group(0)}" for number, line in enumerate(text.splitlines(), 1)
+            for found in DESIGN_NUMBER.finditer(line) if found.group(0) not in NOT_DESIGN_NUMBERS]
+
+
+def check_design_numbers(texts, rep, label):
+    problems = [] if texts else ["nothing was read"]
+    for header, text in texts.items():
+        problems.extend(design_number_lines(header, text))
+    rep.check(not problems, f"design numbers: {label} name none", ", ".join(problems))
+
+
 def common_header_problems(headers, os_only=OS_ONLY_CONSTANTS):
     """Where the Common.h of several OSes break the rules of Android C ABI
     design part 1, 5.2.

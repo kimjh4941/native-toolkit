@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     tools:context=".dialog.AndroidDialogFragment">
 
-    <!-- TODO: Update blank fragment layout -->
+    <!-- The library does not use it, but every resource of the AAR is public: removing it waits for a major version. -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="match_parent"

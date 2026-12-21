@@ -1076,7 +1076,7 @@ manager.restoreScheduled()
 
 1.x가 표시했고 업데이트 후에도 화면에 남아 있는 알림은 탭에도 액션 버튼에도 반응하지 않습니다. 가리키는 리시버의 클래스 이름이 바뀌었기 때문입니다. 아직 필요하다면 2.0.0으로 다시 표시해 주십시오.
 
-<!-- id: c-abi src: 700b6ebd -->
+<!-- id: c-abi src: d379d820 -->
 ## C ABI
 
 - C에서, 그리고 C 라이브러리를 호출할 수 있는 언어(C#, Rust, Dart, Go 등)에서 같은 알림을 사용하기 위한 API입니다. 함수는 `android-native-toolkit-capi-{{lib.android}}.aar`의 `libntk.so`에 있으며, 앱에는 `android-native-toolkit-{{lib.android}}.aar`도 필요합니다. 요건을 포함한 설정은 매뉴얼 상단의 [C ABI](index.md#c-abi)에 있습니다.
@@ -1107,7 +1107,7 @@ target_link_libraries(your_library PRIVATE ntk::ntk)
 - **초기화.** App Startup이 앱 시작 시 C ABI를 초기화합니다. App Startup을 비활성화한 앱이나 기본 프로세스가 아닌 프로세스에서 호출하는 앱은 먼저 `ntk_android_init`을 호출합니다. 초기화 전에는 작업이 `NTK_NOTIFICATION_ERROR_NOT_INITIALIZED`를 반환합니다(인수 오류가 먼저 보고되며, 취소는 `NONE`을 반환합니다).
 - **포어그라운드.** `ntk_notification_request_permission`(권한이 아직 허용되지 않은 경우)과 `ntk_notification_open_settings_async`는 앱이 포어그라운드에 있어야 합니다. 백그라운드에서 호출하면 받아들여진 뒤 `NTK_NOTIFICATION_ERROR_NOT_FOREGROUND`로 완료됩니다. 반환값이 알려 주는 것은 요청이 받아들여졌는지뿐입니다.
 - **콜백은 예외를 던지면 안 됩니다.** 콜백 밖으로 나가는 C++ 예외, C# 예외, Rust의 panic은 프로세스를 종료시킵니다.
-- **조용한 보정은 없습니다.** Kotlin API가 값을 조정하는 곳에서 C ABI는 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`를 반환합니다. 채널 중요도는 0~4, 잠금 화면 표시와 `visibility`는 -1~1, `priority`는 -2~2, `group_alert_behavior`는 0~2, 타임스탬프와 타임아웃은 0 이상, 확정 진행률 표시줄은 `0 <= current <= max`, `alarm_type`은 0(`RTC_WAKEUP`) 또는 1(`RTC`)입니다. 문자열은 NUL로 끝나는 UTF-8이며, 세터에 `NULL`을 전달하면 그 항목은 기본값으로 돌아갑니다.
+- **조용한 보정은 없습니다.** Kotlin API가 값을 조정하는 곳에서 C ABI는 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`를 반환합니다. 채널 중요도는 0~4, 잠금 화면 표시와 `visibility`는 -1~1, `priority`는 -2~2, `group_alert_behavior`는 0~2, 타임스탬프와 타임아웃은 0 이상, 확정 진행률 표시줄은 `0 <= current <= max`, `alarm_type`은 0(`RTC_WAKEUP`) 또는 1(`RTC`)입니다. 문자열은 NUL로 끝나는 UTF-8이며, 세터에 `NULL`을 전달하면 생략할 수 있는 항목은 기본값으로 돌아갑니다. 필수 인수(스타일이나 메시지의 본문, 줄, data의 키와 값, 버튼의 제목과 ID 등)에 `NULL`을 전달하면 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`입니다.
 - **권한 확인.** Kotlin API가 아무것도 하지 않고 성공하는 곳에서 C ABI는 호출 시점에 먼저 확인합니다. `show`, `update`, 시각이 지난 예약은 권한이 없거나 알림이 꺼져 있으면 `PERMISSION_DENIED`를 반환하고, 미래 시각에 대한 정확한 예약은 정확한 알람 권한이 없으면 `EXACT_ALARM_NOT_ALLOWED`를 반환합니다. 확인 이후의 변화는 잡지 못합니다. 확인과 호출 사이에 알림이 꺼진 경우나, 몇 밀리초 뒤로 잡은 예약이 만들어질 때 이미 지나 있는 경우에는 `NONE`을 반환하고 아무것도 표시하지 않을 수 있습니다.
 - **리소스 이름.** 아이콘, BigPicture 이미지, 레이아웃, 뷰 ID는 이름으로 지정하며, 내용이 `ntk_notification_show`, `_update`, `_schedule`, 진행 상황 함수에 전달될 때 찾습니다(아이콘과 이미지는 `drawable`, 다음으로 `mipmap`, 레이아웃은 `layout`, 뷰 ID는 `id`로). 찾지 못한 이름이 있으면 그 함수는 `RESOURCE_NOT_FOUND`를 반환합니다. 세터는 이름을 찾지 않습니다. 리소스 축소는 이름으로만 참조되는 리소스를 제거하므로, 예를 들어 `res/raw/keep.xml`에서 유지해 주십시오.
 
@@ -1199,7 +1199,7 @@ error = ntk_notification_open_settings_async(NTK_NOTIFICATION_SETTINGS_TARGET_EX
                                              &on_settings, NULL, &release_user_data);
 ```
 
-<!-- id: channels-and-the-content-builder src: eefe7cee -->
+<!-- id: channels-and-the-content-builder src: fa4203d2 -->
 ### 채널과 내용 빌더
 
 ```c
@@ -1234,7 +1234,7 @@ if (error != NTK_NOTIFICATION_ERROR_NONE) {
 ntk_notification_content_set_channel(content, channel);           /* 복사됩니다 */
 ntk_notification_channel_free(channel);
 
-/* 문구와 식별자. 모두 UTF-8이며, NULL은 항목을 기본값으로 되돌립니다. */
+/* 문구와 식별자. 모두 UTF-8이며, NULL은 생략할 수 있는 항목을 기본값으로 되돌립니다. */
 ntk_notification_content_set_tag(content, NULL);
 ntk_notification_content_set_sub_text(content, "Default");
 ntk_notification_content_set_ticker(content, "Native Toolkit");
@@ -1473,7 +1473,7 @@ ntk_notification_listener_remove(interactions);
 ntk_notification_listener_remove(shown);
 ```
 
-<!-- id: notification-errors src: 8f2ddf93 -->
+<!-- id: notification-errors src: e28c1031 -->
 ### 알림 오류
 
 `ntk_notification_error`입니다. 값 0~5는 Android C ABI의 모든 기능에서 같은 의미입니다.
@@ -1497,7 +1497,7 @@ ntk_notification_listener_remove(shown);
 | 14 | `NTK_NOTIFICATION_ERROR_SERVICE_START_NOT_ALLOWED` | Android가 진행 상황 포어그라운드 서비스의 시작이나 연결을 거부함 |
 | 15 | `NTK_NOTIFICATION_ERROR_SETTINGS_NOT_OPENED` | 어떤 설정 화면도 열 수 없었음 |
 
-`ntk_android_init`은 `ntk_android_error`를 반환합니다. `NONE`(0), `INVALID_PARAMETER`(1, `env` 또는 `context`가 `NULL`), `CLASS_NOT_FOUND`(2, AAR의 클래스가 없거나 R8이 이름을 바꿈. 재시도해도 해결되지 않습니다), `JNI_FAILURE`(3, 일시적. 나중에 다시 호출합니다. 자세한 내용은 logcat 태그 `ntk`에 있습니다), `IN_PROGRESS`(4, 다른 스레드가 초기화 중. 나중에 다시 호출합니다)입니다.
+`ntk_android_init`은 `ntk_android_error`를 반환합니다. `NONE`(0), `INVALID_PARAMETER`(1, `env` 또는 `context`가 `NULL`), `CLASS_NOT_FOUND`(2, AAR의 클래스가 없거나 R8이 이름을 바꿈. 재시도해도 해결되지 않습니다), `JNI_FAILURE`(3, 일시적. 나중에 다시 호출합니다. 자세한 내용은 logcat에 있습니다), `IN_PROGRESS`(4, 다른 스레드가 초기화 중. 나중에 다시 호출합니다)입니다.
 
 | Kotlin API | C ABI |
 |---|---|

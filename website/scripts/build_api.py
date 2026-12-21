@@ -139,13 +139,59 @@ def make_docc(make: dict, address: str, tree: Path, archives: Path, work: Path) 
     return whole(*api_checks.check_docc(tree, module, graphs))
 
 
-def make_doxygen(make: dict, lib: str, tree: Path, work: Path) -> int:
+BRIEF = re.compile(r"@file\b[^\n]*\n\s*\*\s*@brief\s+(.*?)(?=\n\s*\*\s*(?:\n|@)|\*/)", re.S)
+
+
+def header_brief(text: str) -> str:
+    """The first sentence of the @brief that follows a header's @file, or nothing."""
+    m = BRIEF.search(text)
+    if not m:
+        return ""
+    brief = re.sub(r"\s*\n\s*\*\s*", " ", m.group(1)).strip()
+    return re.split(r"(?<=\.)\s", brief, maxsplit=1)[0]
+
+
+def entry_page(root: dict, roots: list[dict], version: str) -> str:
+    """The page a tree opens with (Doxygen's main page; N36 of artifact/topics/sdk-maintenance): what it is, every
+    header with its brief, and links to the other references of the same OS and to its guide. Doxygen leaves the
+    page empty otherwise, and the Doxyfile may not change after the product's tag. The links are root addresses
+    inside the version; check_site.py --assembled follows them."""
+    make = root["make"]
+    if not make.get("about"):
+        raise Stop(f"{root['path']}: api-roots.json has no about for the entry page")
+    guide = WEBSITE / "src/content/docs/guide" / make["os"] / "index.md"
+    if not guide.is_file():
+        raise Stop(f"{root['path']}: no guide for {make['os']} ({guide.relative_to(ROOT)}) to link to")
+    rows = []
+    for source in make["sources"]:
+        for header in sorted((ROOT / source).rglob("*.h")):
+            brief = header_brief(header.read_text(encoding="utf-8")).replace("|", "\\|")
+            # By its path under the folder (NativeToolkitC/Clipboard.h): two headers may have one name.
+            rows.append(f'| @ref {header.relative_to(ROOT / source).as_posix()} "{header.name}" | {brief} |')
+    if not rows:
+        raise Stop(f"{root['path']}: no header to list on the entry page")
+    base = f"{PREFIX}/{version}"
+    links = [f'- <a href="{base}/api/{other["path"]}/{other["entry"]}">{other["label"]}</a>: the other API reference'
+             for other in roots if other["make"]["os"] == make["os"] and other["path"] != root["path"]]
+    links.append(f'- <a href="{base}/guide/{make["os"]}/">The {root["label"].split(" (")[0]} guide</a>: how to use each '
+                 "feature, with examples")
+    return "\n".join([f"# {root['label']} API reference", "", make["about"], "", "@section headers The headers", "",
+                      "| Header | What it declares |", "|---|---|", *rows, "", "@section elsewhere Elsewhere", "",
+                      *links, ""])
+
+
+def make_doxygen(make: dict, lib: str, tree: Path, work: Path, entry: str) -> int:
     """With the Doxyfile next to the headers, and these settings over it. They are kept here because this file may
-    change after the product's tag, and a Doxyfile may not."""
+    change after the product's tag, and a Doxyfile may not. `entry` is the main page (entry_page)."""
     folder = ROOT / make["folder"]
     work.mkdir(parents=True)
     log = work / "warnings.txt"
-    settings = [f'OUTPUT_DIRECTORY = "{work}"', f"PROJECT_NUMBER = {lib}", "GENERATE_HTML = YES", "HTML_OUTPUT = html",
+    # With EXTRACT_ALL, Doxygen also gives the file an empty page of its own, which only its search finds; no setting
+    # leaves it out. STRIP_FROM_PATH keeps this machine's folder out of that page's title.
+    page = work / api_checks.ENTRY_PAGE_FILE
+    page.write_text(entry, encoding="utf-8")
+    settings = [f'OUTPUT_DIRECTORY = "{work}"', f'INPUT += "{page}"', f'USE_MDFILE_AS_MAINPAGE = "{page}"',
+                f'STRIP_FROM_PATH += "{work}"', f"PROJECT_NUMBER = {lib}", "GENERATE_HTML = YES", "HTML_OUTPUT = html",
                 "GENERATE_LATEX = NO", "HAVE_DOT = YES", "QUIET = YES", "WARNINGS = YES", "WARN_IF_UNDOCUMENTED = YES",
                 "WARN_IF_DOC_ERROR = YES", "WARN_AS_ERROR = NO", "FULL_PATH_NAMES = YES", 'WARN_FORMAT = "$file:$line: $text"',
                 f'WARN_LOGFILE = "{log}"', *make.get("settings", [])]
@@ -246,7 +292,7 @@ def make_all(version: str, out: Path, only: list[str], any_tools: bool) -> dict:
                 elif root["kind"] == "docc":
                     names[path] = make_docc(make, f"{PREFIX.strip('/')}/{version}/api/{path}", tree, out / "docc", build)
                 elif root["kind"] == "doxygen":
-                    names[path] = make_doxygen(make, lib, tree, build)
+                    names[path] = make_doxygen(make, lib, tree, build, entry_page(root, roots, version))
                 else:
                     raise Stop(f"no way to make a {root['kind']!r}")
                 whole(api_checks.check_names(tree, private), 0)

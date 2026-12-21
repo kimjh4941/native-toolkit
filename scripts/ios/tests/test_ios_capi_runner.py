@@ -469,7 +469,9 @@ class CApiEndToEnd(unittest.TestCase):
         self.assertTrue(output.startswith(str(run) + "/"), output)
         self.assertNotIn("/dist/", output + "/")
         self.assertIn("--keep-project-versions", build)
-        self.assertEqual(build[build.index("-v") + 1], "2.0.0")
+        # The version the tree's Common.h declares, whatever it is.
+        version = c.library_version((base.CAPI_HEADERS / "Common.h").read_text(encoding="utf-8"))
+        self.assertEqual(build[build.index("-v") + 1], version)
         self.assertEqual([build[i + 1] for i, a in enumerate(build) if a == "-m"], ["IosLibrary", "IosLibraryCApi"])
         dist, = self.calls(log, "check-dist")
         self.assertEqual(dist, ["--dist", output])
@@ -480,7 +482,7 @@ class CApiEndToEnd(unittest.TestCase):
             self.assertIn("--require-complete", args)
             self.assertEqual(args[args.index("--architectures") + 1], archs)
             self.assertEqual(args[args.index("--library") + 1],
-                             f"{output}/ios-native-toolkit-capi-2.0.0.xcframework/{slice_name}/IosLibraryCApi.framework/IosLibraryCApi")
+                             f"{output}/ios-native-toolkit-capi-{version}.xcframework/{slice_name}/IosLibraryCApi.framework/IosLibraryCApi")
         smoke, = self.calls(log, "smoke")
         self.assertEqual(smoke[smoke.index("--dist") + 1], output)
         self.assertEqual(smoke[smoke.index("--udid") + 1], SIMULATOR)

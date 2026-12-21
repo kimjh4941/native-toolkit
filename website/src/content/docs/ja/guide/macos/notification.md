@@ -180,7 +180,7 @@ UNUserNotificationCenter.current().add(request) { error in
 <!-- id: permission src: d3136963 -->
 ## パーミッション
 
-<!-- id: request-notification-permission src: 02deb3b7 -->
+<!-- id: request-notification-permission src: 2574f020 -->
 ### 通知権限をリクエストする
 
 1.x の形式は、拒否を失敗として報告します。`permissionDenied`（1002）か、システムが拒否をエラー（`UNError.notificationsNotAllowed`）で報告した場合は `permissionRequestFailed`（1003）です。サンプルアプリと同じく、どちらも拒否として扱ってください。
@@ -205,7 +205,7 @@ MacNotificationManager.shared.requestPermission { result in
 </p>
 
 - `options` の既定値は `[.alert, .sound, .badge]` です。
-- システムは通知センターで確認します。アプリがバックグラウンドにある間も同じです。
+- システムは通知センターで確認します。アプリがバックグラウンドにある間も同じです。この確認は通知として出ます。集中モードや通知の設定でバナーが表示されないと、ユーザーは気づかないことがあります。ユーザーが答える前にアプリが終了すると、権限は拒否になります。
 - 拒否をエラーではなく `false` として受け取るには、`requestPermission(options:presenter:completion:)` かその `async` 形式を使います（[権限リクエストの形式](#permission-request-forms) を参照）。
 
 <!-- id: check-permission src: 8eed3028 -->
@@ -651,7 +651,7 @@ Task {
 - `setBadgeCount` の後に Dock のアイコンに出るバッジ。呼び出しと結果は確かめました。アイコンは人が見る確認が要り、まだ行っていません。
 - macOS 26 で、バナーに入力した返信。テストがバナーを操作できませんでした。macOS 15 では確かめています。
 
-<!-- id: c-abi src: b6ab7d78 -->
+<!-- id: c-abi src: 17a9695b -->
 ## C ABI
 
 - C から、そして C のライブラリを呼べる言語（C#、Rust、Dart、Go など）から同じ通知を使うための API です。関数は `mac-native-toolkit-capi-{{lib.macos}}.xcframework` の `MacLibraryCApi.framework` にあり、Swift の API を呼び出します。同じバージョンの `mac-native-toolkit-capi-{{lib.macos}}.xcframework` と `mac-native-toolkit-{{lib.macos}}.xcframework` の両方をアプリのターゲットに追加してください（Embed & Sign）。ヘッダーは `<NativeToolkitC/Common.h>` と `<NativeToolkitC/Notification.h>` です（フレームワークからは `<MacLibraryCApi/NativeToolkitC/Notification.h>`。`dist/{{release}}/mac/include/NativeToolkitC/` にもあります）。要件と XCFramework を追加する手順はマニュアルトップの [対応プラットフォーム: macOS](index.md#supported-platform-macos-arm64-x86-64) に、すべての機能に共通する規則は同じくマニュアルトップの [C ABI](index.md#c-abi) にあります。
@@ -665,7 +665,7 @@ Task {
 - **文字列** は NUL 終端の UTF-8 で、厳密に確認されます。不正な UTF-8 は `INVALID_PARAMETER` です。返されるテキストは、ハンドルが解放されるまで有効です。`out_size` は `NULL` でも構いません。
 - **U+0000 を含む識別子。** 識別子に U+0000 を含む通知は、ライブラリの外のコードだけが作れるもので、テストしておらず、対応していません。そのような通知について C ABI が渡す識別子では、その通知を削除したり置き換えたりできないことがあります。
 - **権限の確認。** Swift の API と異なり、`ntk_notification_show_async`、`_update_async`、`_schedule_async` は先に権限を読みます。状態が authorized でも provisional でもなければ、`NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` で完了し、何も追加しません（`update` は何も置き換えません）。確認の直後に変わった状態は捉えません。
-- **権限のリクエスト** にフォアグラウンドは必要ありません。システムは通知センターで確認します。拒否は `NTK_NOTIFICATION_ERROR_NONE` と値 0 で完了します。
+- **権限のリクエスト** にフォアグラウンドは必要ありません。システムは通知センターで確認します。この確認は通知として出ます。集中モード中やバナーがオフのときはユーザーが気づかないことがあり、ユーザーが答える前にアプリが終了すると、権限は拒否になります。拒否は `NTK_NOTIFICATION_ERROR_NONE` と値 0 で完了します。
 - **`system_code`** と `ntk_last_system_code()` は、macOS では常に 0 です。
 - **コールバックは例外を投げてはいけません**（C++ や C# の例外、Rust の panic がコールバックから抜けてはいけません）。また、メインスレッドを長くブロックしてはいけません。列挙型は値が増えることがあるため、`default` の分岐を書いてください。
 

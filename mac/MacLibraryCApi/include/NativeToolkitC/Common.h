@@ -34,9 +34,9 @@ extern "C" {
 /** The minor version of the library. */
 #define NTK_VERSION_MINOR 0
 /** The patch version of the library. */
-#define NTK_VERSION_PATCH 0
+#define NTK_VERSION_PATCH 1
 /** (MAJOR << 16) | (MINOR << 8) | PATCH, written as a literal so that every binding generator can read it. */
-#define NTK_VERSION 0x020000
+#define NTK_VERSION 0x020001
 
 /** Tells the caller that the library is done with a user_data pointer. Called exactly once. */
 typedef void (NTK_CALL *ntk_release_fn)(void* user_data);

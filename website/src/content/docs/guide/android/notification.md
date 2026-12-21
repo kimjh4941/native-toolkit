@@ -1105,7 +1105,7 @@ target_link_libraries(your_library PRIVATE ntk::ntk)
 - **Initialization.** App Startup initializes the C ABI when the app starts. An app that disables App Startup, or calls from a process other than its default one, calls `ntk_android_init` first. Before initialization, operations return `NTK_NOTIFICATION_ERROR_NOT_INITIALIZED` (an argument error is reported first; a cancellation returns `NONE`).
 - **Foreground.** `ntk_notification_request_permission` (when the permission is not granted yet) and `ntk_notification_open_settings_async` need the app in the foreground. Called from the background, they are accepted and complete with `NTK_NOTIFICATION_ERROR_NOT_FOREGROUND`: their return value only says that the request was accepted.
 - **Callbacks must not throw.** A C++ exception, a C# exception or a Rust panic that leaves a callback ends the process.
-- **No silent corrections.** Where the Kotlin API adjusts a value, the C ABI returns `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`: channel importance 0 to 4, lock-screen visibility and `visibility` -1 to 1, `priority` -2 to 2, `group_alert_behavior` 0 to 2, timestamps and timeouts 0 or more, `0 <= current <= max` for a determinate progress bar, `alarm_type` 0 (`RTC_WAKEUP`) or 1 (`RTC`). Strings are NUL-terminated UTF-8, and `NULL` in a setter resets that item to its default.
+- **No silent corrections.** Where the Kotlin API adjusts a value, the C ABI returns `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`: channel importance 0 to 4, lock-screen visibility and `visibility` -1 to 1, `priority` -2 to 2, `group_alert_behavior` 0 to 2, timestamps and timeouts 0 or more, `0 <= current <= max` for a determinate progress bar, `alarm_type` 0 (`RTC_WAKEUP`) or 1 (`RTC`). Strings are NUL-terminated UTF-8, and `NULL` in a setter resets an optional item to its default. A required argument (such as the text of a style or a message, a line, a data key or value, a button's title or ID) is `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` when `NULL`.
 - **Permission checks.** Where the Kotlin API succeeds without doing anything, the C ABI checks first, at the time of the call: `show`, `update` and a schedule whose time has passed return `PERMISSION_DENIED` when the permission is missing or notifications are off, and an exact schedule for a future time returns `EXACT_ALARM_NOT_ALLOWED` without the exact alarm permission. A change after the check is not caught: notifications turned off between the check and the call, or a schedule a few milliseconds ahead that has passed when it is made, can still return `NONE` and show nothing.
 - **Resource names.** Icons, BigPicture images, layouts and view IDs are given by name and looked up when the content is passed to `ntk_notification_show`, `_update`, `_schedule` or a progress function (icons and images as `drawable`, then `mipmap`, layouts as `layout`, view IDs as `id`): a name that is not found makes that function return `RESOURCE_NOT_FOUND`. The setters do not look names up. Resource shrinking removes resources that only a name refers to, so keep them, for example in `res/raw/keep.xml`:
 
@@ -1232,7 +1232,7 @@ if (error != NTK_NOTIFICATION_ERROR_NONE) {
 ntk_notification_content_set_channel(content, channel);           /* copied */
 ntk_notification_channel_free(channel);
 
-/* Text and identity. UTF-8 throughout; NULL resets an item. */
+/* Text and identity. UTF-8 throughout; NULL resets an optional item. */
 ntk_notification_content_set_tag(content, NULL);
 ntk_notification_content_set_sub_text(content, "Default");
 ntk_notification_content_set_ticker(content, "Native Toolkit");
@@ -1495,7 +1495,7 @@ ntk_notification_listener_remove(shown);
 | 14 | `NTK_NOTIFICATION_ERROR_SERVICE_START_NOT_ALLOWED` | Android refused to start or reach the progress foreground service |
 | 15 | `NTK_NOTIFICATION_ERROR_SETTINGS_NOT_OPENED` | No settings screen could be opened |
 
-`ntk_android_init` returns `ntk_android_error`: `NONE` (0), `INVALID_PARAMETER` (1, `env` or `context` is `NULL`), `CLASS_NOT_FOUND` (2, the AAR's classes are missing or were renamed by R8; retrying does not help), `JNI_FAILURE` (3, transient; call again later, logcat tag `ntk` has the detail) and `IN_PROGRESS` (4, another thread is initializing; call again later).
+`ntk_android_init` returns `ntk_android_error`: `NONE` (0), `INVALID_PARAMETER` (1, `env` or `context` is `NULL`), `CLASS_NOT_FOUND` (2, the AAR's classes are missing or were renamed by R8; retrying does not help), `JNI_FAILURE` (3, transient; call again later, logcat has the detail) and `IN_PROGRESS` (4, another thread is initializing; call again later).
 
 | Kotlin API | C ABI |
 |---|---|

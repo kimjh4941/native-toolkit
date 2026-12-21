@@ -526,8 +526,8 @@ struct ClipboardSampleView: View {
 
     private var pasteControlSection: some View {
         sectionView(title: "8. Paste Control", identifier: "pasteControl") {
-            Text("The button is general scope only, and stays enabled whether or not the "
-                 + "pasteboard holds an accepted type.")
+            Text("The button is general scope only, and is not disabled when the pasteboard "
+                 + "holds no accepted type. Made while the pasteboard is empty, it stays disabled.")
                 .font(.caption)
                 .foregroundColor(.secondary)
             if let pasteButton {

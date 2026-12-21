@@ -363,6 +363,11 @@ class MacCAbiContractChecker(unittest.TestCase):
     def test_a_header_that_is_not_ascii(self):
         self.assert_catches("ascii", (DESIGN, "uint32_t NTK_CALL ntk_version(void);", "uint32_t NTK_CALL ntk_version(void); /* é */"))
 
+    def test_the_shape_of_a_design_number(self):
+        # sdk-maintenance stage 7, Q2: a one-letter prefix and a long number are caught; UTF-8 is not a number.
+        lines = c_abi_contract_common.design_number_lines("X.h", "/* N-7 */\n/* CLP-141 and NTF-63 */\n/* UTF-8 */\n")
+        self.assertEqual(lines, ["X.h:1 N-7", "X.h:2 CLP-141", "X.h:2 NTF-63"])
+
     # --- cross: the same name on every OS (part 2, 12.3; 17.5, 2026-12-01) -----------------
 
     def test_a_constant_whose_number_differs_from_ios(self):
@@ -554,6 +559,17 @@ class MacCAbiContractChecker(unittest.TestCase):
             return []
         output, _ = self.run_tree(arguments=(), before=write)
         self.assertTrue(any(reports(line, "signatures") for line in failures(output)), output)
+
+    def test_a_design_number_in_a_header(self):
+        def write(root):
+            shutil.copytree(ROOT / INCLUDE, root / INCLUDE)
+            path = root / INCLUDE / "Clipboard.h"
+            path.write_text(path.read_text(encoding="utf-8").replace("#define NATIVETOOLKITC_CLIPBOARD_H",
+                                                                     "#define NATIVETOOLKITC_CLIPBOARD_H /* AP-2 */", 1),
+                            encoding="utf-8")
+            return []
+        output, _ = self.run_tree(arguments=(), before=write)
+        self.assertTrue(any(reports(line, "design numbers") for line in failures(output)), output)
 
     @unittest.skipUnless(XCODE, "compile needs Xcode")
     def test_a_header_that_does_not_compile(self):

@@ -45,8 +45,8 @@ extern "C" {
    - system_code is always 0 on macOS (ntk_last_system_code too).
    - Enumerations can grow: write a default branch. */
 
-/** The error of a dialog function or callback: one of NTK_DIALOG_ERROR_*. The numbers are those of every OS
-    (scripts/c_abi_error_numbers.json). */
+/** The error of a dialog function or callback: one of NTK_DIALOG_ERROR_*. A name has the same number on
+    Android, iOS and macOS; the Windows C ABI numbers its errors on its own. */
 typedef int32_t ntk_dialog_error;
 /** The values of ntk_dialog_error. */
 enum {
@@ -145,28 +145,28 @@ typedef struct ntk_dialog_result ntk_dialog_result;
 /** A button of an alert. title is required; key_equivalent NULL is none; is_default 1 makes it the default
     button. */
 typedef struct ntk_dialog_alert_button {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const char* title;
-    const char* key_equivalent;
-    uint8_t is_default;
-    uint8_t reserved1[7];
+    uint32_t struct_size;                     /**< sizeof(ntk_dialog_alert_button). */
+    uint32_t reserved0;                       /**< 0. */
+    const char* title;                        /**< Required. */
+    const char* key_equivalent;               /**< NULL: none. */
+    uint8_t is_default;                       /**< 1: the default button. */
+    uint8_t reserved1[7];                     /**< 0. */
 } ntk_dialog_alert_button;
 
 /** The icon of an alert: kind (not 0) and value (a symbol name, a file path, an image name), and for a
     symbol its rendering mode (required, see ntk_dialog_icon_rendering), colors (strings such as
     `#RRGGBB`), point size, weight and scale (0 for each of the last three is the default). */
 typedef struct ntk_dialog_icon {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    ntk_dialog_icon_kind kind;
-    ntk_dialog_icon_rendering rendering_mode;
-    const char* value;
-    const char* const* colors;
-    size_t color_count;
-    double point_size;
-    ntk_dialog_icon_weight weight;
-    ntk_dialog_icon_scale scale;
+    uint32_t struct_size;                     /**< sizeof(ntk_dialog_icon). */
+    uint32_t reserved0;                       /**< 0. */
+    ntk_dialog_icon_kind kind;                /**< Not 0. */
+    ntk_dialog_icon_rendering rendering_mode; /**< Required for a symbol (see ntk_dialog_icon_rendering). */
+    const char* value;                        /**< A symbol name, a file path or an image name. */
+    const char* const* colors;                /**< For a symbol: strings such as `#RRGGBB`. */
+    size_t color_count;                       /**< The number of colors. */
+    double point_size;                        /**< For a symbol; 0 is the default. */
+    ntk_dialog_icon_weight weight;            /**< For a symbol; 0 is the default. */
+    ntk_dialog_icon_scale scale;              /**< For a symbol; 0 is the default. */
 } ntk_dialog_icon;
 
 /** An alert: title, message, style, buttons (at least one), icon (NULL for none), and a suppression
@@ -177,17 +177,17 @@ typedef struct ntk_dialog_icon {
     A NULL title is passed as empty: an empty title, more than one default button and an icon that
     does not hold together complete with INVALID_PARAMETER. */
 typedef struct ntk_dialog_alert_request {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const char* title;
-    const char* message;     /**< NULL: none. */
-    ntk_dialog_style style;
-    uint8_t show_suppression;
-    uint8_t reserved1[3];
-    const ntk_dialog_alert_button* buttons;
-    size_t button_count;
-    const ntk_dialog_icon* icon;
-    const char* suppression_title;
+    uint32_t struct_size;                     /**< sizeof(ntk_dialog_alert_request). */
+    uint32_t reserved0;                       /**< 0. */
+    const char* title;                        /**< NULL is passed as empty, and an empty title completes with INVALID_PARAMETER. */
+    const char* message;                      /**< NULL: none. */
+    ntk_dialog_style style;                   /**< The alert style. */
+    uint8_t show_suppression;                 /**< 1: show a suppression checkbox. */
+    uint8_t reserved1[3];                     /**< 0. */
+    const ntk_dialog_alert_button* buttons;   /**< The buttons, at least one. */
+    size_t button_count;                      /**< The number of buttons. */
+    const ntk_dialog_icon* icon;              /**< NULL: none. */
+    const char* suppression_title;            /**< NULL: the system's title. Only with show_suppression 1. */
 } ntk_dialog_alert_request;
 
 /** An open panel: choose files or directories, one or several, allowed_types filename extensions (NULL and
@@ -195,30 +195,30 @@ typedef struct ntk_dialog_alert_request {
     the other fields zero-filled choose one file. A NULL title is passed as empty, and an empty title
     completes with INVALID_PARAMETER (so a fully zero-filled request does too). */
 typedef struct ntk_dialog_open_panel_request {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const char* title;
-    const char* message;     /**< NULL: none. */
-    ntk_dialog_choose choose;
-    uint8_t allows_multiple;
-    uint8_t reserved1[3];
-    const char* const* allowed_types;
-    size_t allowed_type_count;
-    const char* directory;
+    uint32_t struct_size;                     /**< sizeof(ntk_dialog_open_panel_request). */
+    uint32_t reserved0;                       /**< 0. */
+    const char* title;                        /**< NULL is passed as empty, and an empty title completes with INVALID_PARAMETER. */
+    const char* message;                      /**< NULL: none. */
+    ntk_dialog_choose choose;                 /**< FILES or DIRECTORIES. */
+    uint8_t allows_multiple;                  /**< 1: one or several. */
+    uint8_t reserved1[3];                     /**< 0. */
+    const char* const* allowed_types;         /**< Filename extensions; may be NULL only when allowed_type_count is 0. */
+    size_t allowed_type_count;                /**< 0 does not filter. */
+    const char* directory;                    /**< NULL: the default ("" is INVALID_PARAMETER). */
 } ntk_dialog_open_panel_request;
 
 /** A save panel: name_field the proposed name, allowed_types filename extensions (NULL and 0 do not
     filter), directory (NULL is the default; "" is INVALID_PARAMETER at the entry). A NULL title is passed
     as empty, and an empty title completes with INVALID_PARAMETER. */
 typedef struct ntk_dialog_save_panel_request {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const char* title;
-    const char* message;     /**< NULL: none. */
-    const char* name_field;
-    const char* const* allowed_types;
-    size_t allowed_type_count;
-    const char* directory;
+    uint32_t struct_size;                     /**< sizeof(ntk_dialog_save_panel_request). */
+    uint32_t reserved0;                       /**< 0. */
+    const char* title;                        /**< NULL is passed as empty, and an empty title completes with INVALID_PARAMETER. */
+    const char* message;                      /**< NULL: none. */
+    const char* name_field;                   /**< The proposed name. */
+    const char* const* allowed_types;         /**< Filename extensions; may be NULL only when allowed_type_count is 0. */
+    size_t allowed_type_count;                /**< 0 does not filter. */
+    const char* directory;                    /**< NULL: the default ("" is INVALID_PARAMETER). */
 } ntk_dialog_save_panel_request;
 #pragma pack(pop)
 

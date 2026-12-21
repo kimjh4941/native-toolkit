@@ -65,5 +65,26 @@ class SpecificationLinks(unittest.TestCase):
             self.assertEqual(self.problems(rel), [], rel)
 
 
+
+class EntryPageLinks(unittest.TestCase):
+    def test_the_links_of_a_doxygen_entry_page(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = pathlib.Path(folder.name)
+        roots = [{"path": "x/c", "kind": "doxygen"}, {"path": "x/swift", "kind": "docc"}]
+        pages = {"api/x/c/index.html": f'<a href="{PREFIX}api/x/swift/documentation/x/">s</a><a href="{PREFIX}guide/x/#a">g</a>'
+                                       '<a href="other.html">o</a><a href="/native-toolkit/">v</a>',
+                 "api/x/swift/index.html": f'<a href="{PREFIX}nowhere/">DocC is not read</a>',
+                 "api/x/swift/documentation/x/index.html": "", "guide/x/index.html": ""}
+        for name, text in pages.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text)
+        files = set(pages)
+        self.assertEqual(check_site.entry_page_problems(root, files, roots, PREFIX), [])
+        files.discard("guide/x/index.html")
+        self.assertEqual(check_site.entry_page_problems(root, files, roots, PREFIX),
+                         [f"api/x/c/index.html: {PREFIX}guide/x/#a reaches no file"])
+
+
 if __name__ == "__main__":
     unittest.main()

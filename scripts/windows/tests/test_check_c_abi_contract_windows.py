@@ -154,6 +154,10 @@ class CAbiContractChecker(unittest.TestCase):
         self.assert_catches("ascii", (C_CLIPBOARD, "/** The one clipboard session of the process. */",
                                       "/** The one clipboard session of the process — only one. */"))
 
+    def test_a_design_number_in_a_header(self):
+        self.assert_catches("design numbers", (C_CLIPBOARD, "/** The one clipboard session of the process. */",
+                                               "/** The one clipboard session of the process (OP-13). */"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -601,7 +601,7 @@ try {
 - Direct Share 함수는 동기이며 포그라운드가 필요하지 않습니다.
 - Android에서 `ntk_last_system_code()`와 모든 완료의 `system_code`는 항상 0입니다.
 
-<!-- id: building src: fdeae363 -->
+<!-- id: building src: a8210f9d -->
 ### 빌드
 
 **app/build.gradle.kts:**
@@ -643,8 +643,8 @@ androidx.startup을 비활성화한 경우나 기본 프로세스가 아닌 프�
 ```c
 #include <NativeToolkitC/Android.h>
 
-/* env: 호출하는 스레드의 JNIEnv*. context: 임의의 Context(jobject). Activity를 전달하면
-   현재 포그라운드 Activity로도 사용됩니다. */
+/* env: 호출하는 스레드의 JNIEnv*. context: 임의의 Context(jobject). 초기화 전에는
+   Activity를 전달하면 현재 포그라운드 Activity로도 사용됩니다. */
 static void initialize_native_toolkit(void* env, void* context)
 {
     /* 기다리지 않으며, 여러 번 호출해도 안전합니다. */
@@ -820,7 +820,7 @@ static void update_direct_share_targets(const uint8_t* icon_png, size_t icon_png
 
 앱은 [Direct Share Target](#direct-share-target)에서와 같이 `shortcuts.xml`에 share target을 선언해야 합니다.
 
-<!-- id: error-values src: bae240e8 -->
+<!-- id: error-values src: 33d220d1 -->
 ### 에러 값
 
 `ntk_share_error`입니다. 0부터 5까지는 Android C ABI의 모든 기능에서 같은 의미입니다.
@@ -831,7 +831,7 @@ static void update_direct_share_targets(const uint8_t* icon_png, size_t icon_png
 | 1 | `NTK_SHARE_ERROR_INVALID_PARAMETER` | `NULL` 인수나 콜백, 잘못된 UTF-8, 너무 작은 `struct_size` | 반환값 |
 | 2 | `NTK_SHARE_ERROR_NOT_INITIALIZED` | 초기화 전의 호출입니다. 인수 검사가 먼저 수행되며, `ntk_share_cancel_selection`은 `NONE`을 반환합니다 | 반환값 |
 | 3 | `NTK_SHARE_ERROR_NOT_SUPPORTED` | 구조체 중 이 버전이 모르는 부분에 0이 아닌 값이 있습니다 | 반환값 |
-| 4 | `NTK_SHARE_ERROR_UNKNOWN` | 그 밖의 모든 경우입니다. 자세한 내용은 logcat(태그 `ntk`)에 있습니다 | 둘 다 |
+| 4 | `NTK_SHARE_ERROR_UNKNOWN` | 그 밖의 모든 경우입니다. 자세한 내용은 logcat에 있습니다 | 둘 다 |
 | 5 | `NTK_SHARE_ERROR_OUT_OF_MEMORY` | 메모리 할당에 실패했습니다 | 둘 다 |
 | 6 | `NTK_SHARE_ERROR_NOT_FOREGROUND` | 앱이 포그라운드에 있지 않습니다. 아무것도 열리지 않았습니다 | 완료 |
 | 7 | `NTK_SHARE_ERROR_EMPTY_CONTENT` | 텍스트가 비어 있거나(반환값) 공백뿐입니다(완료) | 둘 다 |

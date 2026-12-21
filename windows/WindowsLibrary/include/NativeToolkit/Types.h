@@ -2,8 +2,7 @@
  * @file Types.h
  * @brief Value types shared by every feature of the C++ API.
  * @details
- *  Part of the public C++ API added in stage 3 of the windows-architecture
- *  topic. The public headers never include <windows.h>: a consumer that has
+ *  The public headers never include <windows.h>: a consumer that has
  *  not included it still gets a usable WindowHandle, and one that has gets the
  *  very same type as HWND.
  *

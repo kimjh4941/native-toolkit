@@ -10,7 +10,8 @@ here, so neither can drift without the other noticing:
               struct, enum value and typedef - against Appendix A, nothing
               this reading cannot place, no preprocessor line a header may not
               have (an #if would hide a declaration from this reading), the
-              same preprocessor lines and #define values as Appendix A, and
+              same preprocessor lines and #define values as Appendix A (the
+              version lines by name only: the header declares the version), and
               the two ways a feature header includes Common.h (part 1, 5.2).
   shape       Appendix A itself: the same rules for its preprocessor lines and
               nothing unread, so that the headers TB-1 writes from it can pass.
@@ -42,6 +43,8 @@ here, so neither can drift without the other noticing:
               a function ends in _async exactly when it takes a completion
               (P2-3).
   ascii       the public headers are ASCII only.
+  design numbers  no design number (OP-13, N-7) in the public headers' comments
+                  (agent-rules/coding-rules/common.md; UTF-8 is not one).
   common      the Common.h of iOS, Android and Windows (part 1, 5.2).
   entries     H = E of part 1, 5.5: every function of the headers has a
               @c @implementation public func in the capi's Swift sources, or is
@@ -951,13 +954,24 @@ def shape_problems(label, text):
     return problems + (include_problems(label, text) if label in FEATURE_OF else [])
 
 
+# The value of a version line. Appendix A sits in a closed design and keeps the
+# version it was written for; the header is where the version is declared, and
+# `common` checks that its three parts make NTK_VERSION.
+VERSION_LINE = re.compile(r"#define\s+(NTK_VERSION(?:_MAJOR|_MINOR|_PATCH)?)\s+\S+")
+
+
+def without_version_values(lines):
+    return [f"#define {m.group(1)}" if (m := VERSION_LINE.fullmatch(line)) else line for line in lines]
+
+
 def against_appendix_problems(label, text, appendix):
-    """The preprocessor of a header against Appendix A: a #include or a version
-    (a #define with its value) the declarations do not show."""
+    """The preprocessor of a header against Appendix A: a #include or a #define
+    with its value the declarations do not show. The version lines are compared
+    by name only."""
     wanted = appendix.get(label)
     if wanted is None:
         return []
-    if preprocessor_lines(text) != preprocessor_lines(wanted):
+    if without_version_values(preprocessor_lines(text)) != without_version_values(preprocessor_lines(wanted)):
         return [f"{label} and Appendix A differ in their preprocessor lines"]
     return []
 
@@ -1893,6 +1907,7 @@ def main(argv, profile=None):
         check_shared_names(texts if texts is not None else appendix, rep)
     if texts is not None:
         common.check_ascii(texts, rep, "the public headers")
+        common.check_design_numbers(texts, rep, "the public headers")
     else:
         common.check_ascii(appendix, rep, "the headers of Appendix A")
     check_common(texts.get("Common.h") if texts is not None else appendix.get("Common.h"), rep)

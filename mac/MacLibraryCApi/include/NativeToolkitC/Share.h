@@ -44,8 +44,8 @@ extern "C" {
    - system_code is always 0 on macOS (ntk_last_system_code too).
    - Enumerations can grow: write a default branch. */
 
-/** The error of a share function or callback: one of NTK_SHARE_ERROR_*. The numbers are those of every OS
-    (scripts/c_abi_error_numbers.json); macOS never returns some of them. */
+/** The error of a share function or callback: one of NTK_SHARE_ERROR_*. A name has the same number on
+    Android, iOS and macOS; the Windows C ABI numbers its errors on its own. macOS never returns some of them. */
 typedef int32_t ntk_share_error;
 /** The values of ntk_share_error. */
 enum {
@@ -89,34 +89,34 @@ typedef struct ntk_share_result ntk_share_result;
 #pragma pack(push, 8)
 /** An item to share: kind, and value (required): the text, the URL, or the path of the image or the file. */
 typedef struct ntk_share_item {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    ntk_share_item_kind kind;
-    uint32_t reserved1;
-    const char* value;
+    uint32_t struct_size;                     /**< sizeof(ntk_share_item). */
+    uint32_t reserved0;                       /**< 0. */
+    ntk_share_item_kind kind;                 /**< What value is. */
+    uint32_t reserved1;                       /**< 0. */
+    const char* value;                        /**< Required: the text, the URL, or the path of the image or the file. */
 } ntk_share_item;
 
 /** A share with the picker: the items (at least one; 0 is EMPTY_CONTENT) and the titles of services not to
     offer (NULL and 0 exclude none). */
 typedef struct ntk_share_request {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const ntk_share_item* items;
-    size_t item_count;
-    const char* const* excluded_service_titles;
-    size_t excluded_service_title_count;
+    uint32_t struct_size;                     /**< sizeof(ntk_share_request). */
+    uint32_t reserved0;                       /**< 0. */
+    const ntk_share_item* items;              /**< The items to share. */
+    size_t item_count;                        /**< At least 1 (0 is EMPTY_CONTENT). */
+    const char* const* excluded_service_titles; /**< The titles of services not to offer; may be NULL only when the count is 0. */
+    size_t excluded_service_title_count;      /**< 0 excludes none. */
 } ntk_share_request;
 
 /** A share with a named service: the items, the recipients and the subject (NULL for none), for the
     services that use them. */
 typedef struct ntk_share_service_request {
-    uint32_t struct_size;
-    uint32_t reserved0;
-    const ntk_share_item* items;
-    size_t item_count;
-    const char* const* recipients;
-    size_t recipient_count;
-    const char* subject;
+    uint32_t struct_size;                     /**< sizeof(ntk_share_service_request). */
+    uint32_t reserved0;                       /**< 0. */
+    const ntk_share_item* items;              /**< The items to share. */
+    size_t item_count;                        /**< The number of items. */
+    const char* const* recipients;            /**< The recipients, for the services that use them. */
+    size_t recipient_count;                   /**< The number of recipients. */
+    const char* subject;                      /**< NULL: no subject. For the services that use one. */
 } ntk_share_service_request;
 #pragma pack(pop)
 

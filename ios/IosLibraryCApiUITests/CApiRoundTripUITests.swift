@@ -17,7 +17,7 @@ final class CApiRoundTripUITests: CApiUITestCase {
 
     func testTheVersionComesFromC() throws {
         let app = try launchApp(section: .common)
-        XCTAssertEqual(try app.run("common.version"), "[common.version@foregroundActive] 0x020000")
+        assertIsAVersionLine(try app.run("common.version"), state: "foregroundActive")
     }
 
     func testTheLastSystemCodeComesFromC() throws {
@@ -47,6 +47,13 @@ final class CApiRoundTripUITests: CApiUITestCase {
     /// was really made in the background.
     func testACallCanBeMadeInTheBackground() throws {
         let app = try launchApp(section: .common)
-        XCTAssertEqual(try app.runInTheBackground("common.version"), "[common.version@background] 0x020000")
+        assertIsAVersionLine(try app.runInTheBackground("common.version"), state: "background")
+    }
+
+    /// A 2.x version as `0x%06X`: CommonEntryTests checks that ntk_version() is the header's, so the line
+    /// does not name the release (the patch rises with it).
+    private func assertIsAVersionLine(_ line: String, state: String, file: StaticString = #filePath, line number: UInt = #line) {
+        let pattern = "^\\[common\\.version@\(state)\\] 0x02[0-9A-F]{4}$"
+        XCTAssertNotNil(line.range(of: pattern, options: .regularExpression), line, file: file, line: number)
     }
 }
