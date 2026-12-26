@@ -23,8 +23,8 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | 4b | L の畳む部分（ios-c-abi・android-c-abi・macos-c-abi） | D で終わりの記録の未決を片付けてから畳むと、畳んだ後に掘り返さない。K の仕様のページは設計書の最終版から書くので、先に畳むと読み違えない（利用者の決定、2026-12-12） | 済み（2026-12-12。保存のコミット `7668e5fc`、タグ `records/<topic>`） |
 | 5 | K（マニュアルの Web 化と仕様のページ。[manual-website](../manual-website/README.md)） | F・E・J は K の形（API リファレンスの載せ方、マニュアルの置き場、版ごとのコミット）に合わせるので、それより先にする。まず版の扱い・言語・源の置き場所と公開先を利用者と決める（利用者の決定、2026-12-12） | 進行中（2026-12-12 に企画の Q1〜Q6 を決め、段階 0 の試作が済んだ。道具は Starlight で確定。2026-12-13 に段階 1〜5 が済んだ。残りは公開だけで、1.16.0 のリリースのときに行う。今の状態は manual-website の README） |
 | 6 | F、G | Mac で行え、公開物の形を変えない。G は E の版の確かめを速くする | 済み（F は 2026-12-13、G は 2026-12-14。G の[結果](../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-result.md)。Windows の機械での G の確かめも 2026-12-14 に済んだ。[Windows の結果](../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-windows-result.md)） |
-| 7 | E | 直すと dist と `.swiftdoc` が変わり、`unity-native-plugin` の確かめにも響くので、まとめて 1 つの版にする | Mac の側は済み（2026-12-19。4 つの OS とも 2.0.1。[結果](results/2026-12-19-stage7-e-result.md)）。Windows の側（H と合わせた組み立て・テストと `dist/1.16.0/windows`）と、1.16.0 での公開が残る |
-| 8 | H → I | Windows の機械が要る。機械が使えるときは、段階に関係なく H を先に差し込む（基盤の SDK で、C ABI のメモリの誤りは利用者のアプリを壊すため） | 未 |
+| 7 | E | 直すと dist と `.swiftdoc` が変わり、`unity-native-plugin` の確かめにも響くので、まとめて 1 つの版にする | Mac の側は済み（2026-12-19。4 つの OS とも 2.0.1。[結果](results/2026-12-19-stage7-e-result.md)）。Windows の組み立て・全件・ASan も合格（2026-12-21。[結果](../memory-sanitizers/results/2026-12-14-windows-asan-result.md) の 7 章）。`dist/1.16.0` の組み立てと、1.16.0 での公開が残る |
+| 8 | H → I | Windows の機械が要る。機械が使えるときは、段階に関係なく H を先に差し込む（基盤の SDK で、C ABI のメモリの誤りは利用者のアプリを壊すため） | H は済み（2026-12-15。[結果](../memory-sanitizers/results/2026-12-14-windows-asan-result.md)）。I は未 |
 | 9 | J | 配布の形を変えると dist・照合・マニュアル・`unity-native-plugin` のすべてに響く。規則・テスト・文書が整ってから、全 OS をまとめて測って決める | 未 |
 
 ## 文書
