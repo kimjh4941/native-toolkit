@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The AddressSanitizer build of test_windows.ps1 -Asan. MSBuild reads this file through
+  /p:ForceImportBeforeCppTargets, after each project's own settings, and EnableASAN comes
+  from the command line (an EnableASAN set in a property sheet is not honored, as the
+  MSVC ASan known issues say). Nothing here is used by any other build.
+
+  artifact/topics/memory-sanitizers/designs/2026-12-14-windows-asan-design.md (3.2)
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Condition="'$(EnableASAN)' == 'true'">
+    <!-- Next to the ordinary build, not over it: that build keeps working without the ASan DLL on PATH. -->
+    <IntDir>$(IntDir)asan\</IntDir>
+    <OutDir>$(OutDir)asan\</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(EnableASAN)' == 'true'">
+    <ClCompile>
+      <!-- /RTC cannot be combined with /fsanitize=address, and MSBuild leaves it on in Debug.
+           MSBuild turns off /ZI and incremental linking by itself. -->
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>

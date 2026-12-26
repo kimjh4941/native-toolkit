@@ -256,6 +256,19 @@ WinRT の非同期 API は ABI 上は必ず非同期だが、**公開 API まで
 
 ---
 
+## メモリの誤りの検査（AddressSanitizer）
+
+解放した後の使用や領域の外の読み書きは、ふつうのビルドではたいてい落ちない。`scripts/windows/test_windows.ps1 -Asan` が、単体テストと C ABI の smoke を ASan で組んで流す（画面は使わない。クリップボードは書き換える）。
+
+- 流すとき: **リリースの前**と、**登録・解放・スレッド・コールバックのまわりを変えたとき**
+- 報告が 1 件でもあれば直す。製品の誤りかテストの誤りかを、報告の 3 つのスタック（使った所・解放した所・確保した所）で見分ける
+- テストは、Manager や Session が持つ偽物（backend など）を、`Close` や破棄の後に手元のポインタで読まない。閉じた後に確かめたいことは、偽物の外に記録する（2026-12-14 に ASan で見つけた誤り）
+- 外すとき: MSVC の ASan には報告を外す一覧が無い。外せるのはテストか、`__declspec(no_sanitize_address)` を付けた自分の関数だけなので、根拠のスタックを示して利用者に尋ねる
+- 見ないもの: リーク、スレッドの競合、初期化していない変数（最後のものは、ふつうの Debug の `/RTC1` が見る）
+- ASan の設定は `scripts/windows/asan.props` とコマンドラインだけに置く。プロジェクトの構成には足さない
+
+---
+
 ## UI 自動テスト（サンプルアプリ）
 
 `windows/WindowsLibraryExample` の E2E 確認に使う。単体テスト（`WindowsLibraryTest` は C++ API と実装、`WindowsLibraryCApiTest` は C ABI）とは目的も構成も別物として扱う。

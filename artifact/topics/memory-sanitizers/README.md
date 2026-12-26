@@ -2,8 +2,12 @@
 
 - 記録日: 2026-10-10
 - 分類: テスト債務（横断課題）
-- 状態: 一部対応（残りは Windows で、未着手。2026-12-06 に状態の語を一覧に合わせた）。iOS は `ios-c-abi` で済んだ（2026-11-22 の追記。下の「iOS の今の状態」）。macOS は `macos-c-abi` で済んだ（2026-12-06 の追記。下の「macOS の今の状態」）
+- 状態: 完了（2026-12-15。最後に残っていた Windows も済んだ。下の「Windows の今の状態」）。iOS は `ios-c-abi` で済んだ（2026-11-22 の追記。下の「iOS の今の状態」）。macOS は `macos-c-abi` で済んだ（2026-12-06 の追記。下の「macOS の今の状態」）
 - 関連: [android-c-abi](../android-c-abi/README.md)（Android は段階 2b の TB-9 で HWASan を入れた）、[bridge-testing](../bridge-testing/README.md)（iOS / macOS の橋渡しの層のテストの穴）、[ios-c-abi](../ios-c-abi/README.md)（iOS は C ABI のテストに ASan・TSan を入れた）
+
+## Windows の今の状態（2026-12-15 の追記）
+
+`scripts/windows/test_windows.ps1 -Asan` が、単体テスト 404 件（C ABI 130 件、C++ の API と実装 274 件）と C ABI の smoke 2 件を、MSVC の ASan で組んで流す。報告は 0 件。初めて流したときに、テストの側の解放後の使用を 1 つ見つけて直した（製品のコードの誤りは無かった）。[設計](designs/2026-12-14-windows-asan-design.md)、[結果](results/2026-12-14-windows-asan-result.md)。いつ流すかは `agent-rules/coding-rules/windows.md` の「メモリの誤りの検査」。下の表と「何が問題か」の Windows の記述は、当時の記録。
 
 ## macOS の今の状態（2026-12-06 の追記）
 
