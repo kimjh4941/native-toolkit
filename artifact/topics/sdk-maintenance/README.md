@@ -2,7 +2,7 @@
 
 - 記録日: 2026-12-06
 - 分類: 横断課題（整備。機能追加ではない）
-- 状態: 進行中（段階 1・1b・2・3・4・4b は済んだ。段階 5（K）は中身が済み、1.16.0 での公開を待っている。段階 6 も F と G が済んだ。N36 も済んだ（2026-12-19）。次は Windows の H と、1.16.0 のリリース）
+- 状態: 進行中（段階 1・1b・2・3・4・4b は済んだ。段階 5（K）は中身が済み、1.16.0 での公開を待っている。段階 6 も F と G が済んだ。N36 も済んだ（2026-12-19）。H も済んだ（2026-12-26）。残りは [残りの計画](plans/2026-12-27-remaining-maintenance-plan.md) の順に行い、全部終えてから 1.16.0 を出す（利用者の決定、2026-12-27））
 - 関連: 下の表の各トピック、[iOS の終わりの記録](../ios-c-abi/results/2026-11-22-ios-c-abi-closing.md) と [macOS の終わりの記録](../macos-c-abi/results/2026-12-06-macos-c-abi-closing.md) の 3 章、[android-c-abi](../android-c-abi/README.md) の 5 章の「小さな残り」
 
 ## なぜ今やるか
@@ -12,6 +12,8 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 機能を足すたびに写されて広がるので、今のうちに直す。
 
 ## 順番
+
+段階 8 までの記録。**2026-12-27 からの順番は[残りの計画](plans/2026-12-27-remaining-maintenance-plan.md)が正本**で、下の表の「未」と「残る」はそちらの段階で行う（段階の番号は別の数え方）。
 
 | 段階 | 項目 | この順にする理由 | 状態 |
 |---|---|---|---|
@@ -33,7 +35,8 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 |---|---|
 | [plans/2026-12-06-sdk-maintenance-items.md](plans/2026-12-06-sdk-maintenance-items.md) | 項目: 整備の項目 A〜L（2026-12-06 の棚卸しと、その後に足したもの）、新しく見つけた項目 N1〜 |
 | [plans/2026-12-14-windows-agent-tasks.md](plans/2026-12-14-windows-agent-tasks.md) | 依頼: Windows 端末の agent が行うこと（G の Windows の分などの確かめと、H）。手順・合格の条件・尋ねること |
-| [plans/2026-12-19-windows-agent-tasks-e.md](plans/2026-12-19-windows-agent-tasks-e.md) | 依頼: Windows 端末の agent が段階 7（E）を H に取り込んで確かめること（作業 3）と、1.16.0 の Windows の配布物（作業 4） |
+| [plans/2026-12-19-windows-agent-tasks-e.md](plans/2026-12-19-windows-agent-tasks-e.md) | 依頼: Windows 端末の agent が段階 7（E）を H に取り込んで確かめること（作業 3）と、1.16.0 の Windows の配布物（作業 4。保留） |
+| [plans/2026-12-27-remaining-maintenance-plan.md](plans/2026-12-27-remaining-maintenance-plan.md) | 計画: 残りの項目の順番、完了の線引き、決めること。Windows は最後、リリースは全部終えてから |
 | [results/2026-12-06-sdk-maintenance-log.md](results/2026-12-06-sdk-maintenance-log.md) | 記録: 決定・作業・見つけたことを日付の順に |
 | [results/2026-12-12-stage4-triage.md](results/2026-12-12-stage4-triage.md) | 段階 4: 終わりの記録に残した 51 件の仕分けと利用者の決定 |
 | [results/2026-12-19-stage7-e-result.md](results/2026-12-19-stage7-e-result.md) | 段階 7 の E: 公開面の文書の直しと版 2.0.1。確かめと気づいたこと（設計は [v2](designs/2026-12-19-stage7-e-design-v2.md)、レビューは `reviews/` の 2026-12-19） |

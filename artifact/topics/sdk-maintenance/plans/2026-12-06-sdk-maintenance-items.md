@@ -2,18 +2,19 @@
 
 - 2026-12-12 に README から移した（段階 3）。中身は変えていない。ただし、1 階層深くなったので相対リンクに `../` を 1 つずつ足し、行番号で README を指していた N16 の参照を移した先に直した。今の状態と順番は [README](../README.md)
 - 項目を足すときは、このファイルに足す（README には足さない）
+- 残りの項目の順番と、どこまで行えば完了とするかは[残りの計画](2026-12-27-remaining-maintenance-plan.md)（2026-12-27）。それより前に書いた「1.16.0 では触らない」「次の版で」などの時期は、この計画で読み替える
 
 ## 整備の項目（2026-12-06 の棚卸し）
 
 | # | 項目 | 元の記録 | どこで行うか |
 |---|---|---|---|
-| A | 記録が今と合っていない: `manual-integrity`（1.15.0 では `verify_manual.sh` の 8 項目がすべて 0 なのに「一部対応」のまま）、`migration`（Apple の 2 OS は閉じた。残りは Windows のツールチェーンだけ）、`artifact/README.md` のトピック一覧（1 行が数千文字） | 各 README | Mac |
-| B | 規則が 1.x の形のまま: `common.md` のエラーの流れ（`Manager → (Bool, String?) → Bridge`）、`implement-feature` の `isSuccess == true` の検査。2.0.0 の Swift / Kotlin の API（型付きのエラー）と C ABI に合わない | macOS の終わりの記録 3 章の 28 | Mac |
-| C | 大きいトピックの README（ios-c-abi 164 KB、android-c-abi 108 KB、windows-architecture 49 KB、migration 35 KB）が一度に読めない | [topic-document-size](../../topic-document-size/README.md) | Mac |
-| D | 終わりの記録に残した未決の項目（iOS 19、macOS 30、Android 2）。利用者の決定が要るもの・直すもの・閉じるものに分けていない | 終わりの記録 3 章、android-c-abi 5 章 | Mac |
+| A | **済み**（2026-12-06、段階 1）。元の記録: 記録が今と合っていない: `manual-integrity`（1.15.0 では `verify_manual.sh` の 8 項目がすべて 0 なのに「一部対応」のまま）、`migration`（Apple の 2 OS は閉じた。残りは Windows のツールチェーンだけ）、`artifact/README.md` のトピック一覧（1 行が数千文字） | 各 README | Mac |
+| B | **済み**（2026-12-12、段階 2。`95264953`）。元の記録: 規則が 1.x の形のまま: `common.md` のエラーの流れ（`Manager → (Bool, String?) → Bridge`）、`implement-feature` の `isSuccess == true` の検査。2.0.0 の Swift / Kotlin の API（型付きのエラー）と C ABI に合わない | macOS の終わりの記録 3 章の 28 | Mac |
+| C | **済み**（2026-12-12、段階 3。`7f628f99`）。元の記録: 大きいトピックの README（ios-c-abi 164 KB、android-c-abi 108 KB、windows-architecture 49 KB、migration 35 KB）が一度に読めない | [topic-document-size](../../topic-document-size/README.md) | Mac |
+| D | **済み**（2026-12-12、段階 4。[仕分けの表](../results/2026-12-12-stage4-triage.md)）。元の記録: 終わりの記録に残した未決の項目（iOS 19、macOS 30、Android 2）。利用者の決定が要るもの・直すもの・閉じるものに分けていない | 終わりの記録 3 章、android-c-abi 5 章 | Mac |
 | E | **済み**（2026-12-19、段階 7。1.16.0 で公開。[記録](../results/2026-12-19-stage7-e-result.md)）。元の記録: 公開面の文書の食い違いと漏れ: `PasteButtonFactory` の DocC が事実と違う、`update`・`registerCategory` などの DocC、移行の手引きの「利用者がすること」、MM-1 の注。Android の雛形の TODO の残骸（`strings.xml`、`fragment_native_dialog.xml`、サンプルの `data_extraction_rules.xml`） | macOS の終わりの記録 3 章の 5・10・18、ほか | Mac（直すと dist が変わるので次の版で） |
 | F | **済み（2026-12-13）**: Windows の API リファレンス（Doxygen）を C++ の API（`windows/cpp`）と C ABI（`windows/c`）に分けた。LaTeX も止めた。[記録](../results/2026-12-13-stage6f-windows-api-reference.md) | [windows-architecture](../../windows-architecture/README.md) 5.3 の 4 | Mac |
-| G | **済み（2026-12-14）**: 変えた機能のテストだけを全 OS でまとめて流す口（`scripts/common/test_feature.py`）。Windows の機械での確かめだけが残る（H のときに行う）。[記録](../../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-result.md) | [feature-scoped-testing](../../feature-scoped-testing/README.md) | Mac（Windows の分は Windows） |
+| G | **済み（2026-12-14）**: 変えた機能のテストだけを全 OS でまとめて流す口（`scripts/common/test_feature.py`）。Windows の機械での確かめも同じ日に済んだ（[Windows の結果](../../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-windows-result.md)）。[記録](../../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-result.md) | [feature-scoped-testing](../../feature-scoped-testing/README.md) | Mac（Windows の分は Windows） |
 | H | **済み（2026-12-15）**: Windows の C ABI と C++ の実装のテストを ASan で流す口（`scripts/windows/test_windows.ps1 -Asan`）。製品のコードの誤りは無く、テストの側の解放後の使用を 1 つ直した。[記録](../../memory-sanitizers/results/2026-12-14-windows-asan-result.md)。元の記録: Windows の C ABI をサニタイザー（MSVC の ASan）で流したことが無い。全 OS で Windows だけ | [memory-sanitizers](../../memory-sanitizers/README.md)（優先度 高） | Windows の機械 |
 | I | Windows の残り: 通知の活性化の自動テスト、段階 7（CI）、ツールチェーンの移行先（公開の入口は 2026-12-08 に今の C++ API の形のままと決まった。`6140ab1d`）。UI テストを流す場所（GitHub の runner か Windows 11 Pro の Hyper-V の VM か）もここで決める（2026-12-14。[Windows の結果](../../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-windows-result.md) の 5 章） | windows-architecture 5.3 の 1〜3、migration 7 章 | Windows の機械 |
 | J | 配布の形: 機能ごとの成果物、`dist/`・`docs/` を版ごとにコミットする運用 | [feature-split-distribution](../../feature-split-distribution/README.md)、[repository-size](../../repository-size/README.md) | Mac（測ってから決める） |
