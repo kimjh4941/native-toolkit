@@ -338,7 +338,22 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
   - 照合器を変えたら、その自己テスト（`scripts/<os>/tests/`）も直して通す（`scripts/common/test_scripts.sh <os>`）
 - C ABI のテスト: Android は `android_library_capi_test`（GoogleTest）と `android_library_capi/src/test` を `scripts/android/test_android.sh` が流す。iOS は `scripts/ios/test_ios.sh --capi`（`IosLibraryCApiTests`）、macOS は `scripts/mac/test_mac.sh --where vm|vm26 --capi`、Windows は `WindowsLibraryCApiTest` を `scripts/windows/test_windows.ps1` が流す
 - smoke（組んだ成果物を利用者と同じ形で使う確かめ）: Android・iOS・macOS は `scripts/<os>/run_<os>_capi_smoke.sh`（引数は各スクリプトの Usage。Android は adb の端末、macOS は VM が要るので `agent-rules/device-testing.md` に従う）。Windows は `WindowsLibraryCApiSmoke` を `scripts/windows/test_windows.ps1` が単体テストの後に流す
-- 版: その OS のライブラリの版をどう上げるか（足すだけか、変える・消すか）を設計書に書き、版を反映する箇所（ビルドの `-v`、ヘッダーの版のマクロ、配布物の名前）を実装タスクに挙げる。OS ごとのライブラリの版（例: 2.0.0）と製品の版（例: 1.15.0、`dist/<製品の版>/`）は別の番号なので、どちらの話かを必ず書く。版の方針そのものはまだ無い（`artifact/topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の N3）
+- 版: その OS のライブラリの版をどう上げるか（足すだけか、変える・消すか）を設計書に書き、版を反映する箇所（ビルドの `-v`、ヘッダーの版のマクロ、配布物の名前）を実装タスクに挙げる。OS ごとのライブラリの版（例: 2.0.0）と製品の版（例: 1.15.0、`dist/<製品の版>/`）は別の番号なので、どちらの話かを必ず書く。上げ方は下の「版と非推奨」に従う
+
+---
+
+## 版と非推奨
+
+利用者への約束の正本は `website/src/content/docs/spec/versions.md`（サイトの「Versions and support」）。版を決めるとき、公開の API を変える・消すとき、最低の OS や道具の版を上げるときは、先に読む。約束を変えるのは、利用者の決定があるときだけ。
+
+- ライブラリの版（OS ごと）は、最後に**リリースした**版から数えて 1 回だけ上げる。リリースとリリースの間に何度変えても、いちばん大きい変更に合わせる。中身が変わっていない OS は上げない
+- 製品の版は、ライブラリに破壊的変更があっても minor を上げる。どの OS の何が破壊的かを、リリースノート（`**breaking:**`）と移行の手引き（`guide/<os>/migrate-<x>-<y>.md`）に書く
+- 名前が同じでも、約束した動きを変えたら破壊的変更（例: 成功を返していた呼び出しがエラーを返す）。迷ったら利用者に尋ねる
+- C の構造体に欄を足してよいのは、`struct_size` で始まるものの末尾だけ。前からの欄の位置を変えず、古い大きさも受け、足した欄が 0 なら前と同じ動きにする。`struct_size` の無い構造体（固定と書いたもの）は、major を上げずに変えない
+- 非推奨の印には代わりに使うものを書く: Kotlin は `@Deprecated`、Swift は `@available(*, deprecated, message:)`、C++ は `[[deprecated("...")]]`、C はヘッダーの `@deprecated`
+- 印を付けた API は、印を付けたリリースから 6 か月以上たち、間に 1 回以上リリースがあり、major を上げるときにだけ消す
+- 最低の OS や道具の版を上げるのは、テストする環境を保てない・道具が切った・機能に要る、のどれかのときだけ。1 つ前までのリリースノートで予告する
+- 直しは最新の製品の版にだけ出す。古い版の枝は作らない
 
 ---
 
