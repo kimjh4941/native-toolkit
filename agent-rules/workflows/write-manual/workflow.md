@@ -235,6 +235,8 @@
 - 語は、ガイドの節に書いてあることだけにする。節に無ければ、先に節に書く（3 言語）
 - 確かめていないことは、ガイドに（確かめた版・構成と、確かめていない理由を）書き、「Not verified」の行で指す
 
+例外は `spec/versions.md`（版とサポートの約束）で、機能のページではなく、約束の正本。記録も表の生成も無く、手で書く（`spec_pages.py` の `GENERAL_PAGES`）。変えるときは `agent-rules/coding-rules/common.md` の「版と非推奨」に従う。
+
 手順:
 
 1. `python3 scripts/common/spec_pages.py diff <feature>` で、増えた・消えた C の関数と、表が指す節のうち英語が変わったものを見る（コード例も数える。注釈に約束が書いてあるため）

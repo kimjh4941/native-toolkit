@@ -54,13 +54,15 @@ translation:
 
 - Android ライブラリは 2.0.0 になりました。パッケージ名の変更、機能ごとのマネージャー、C ABI を含みます。[Android ライブラリを 2.0.0 へ移行する](guide/android/migrate-2-0.md) を参照してください。
 
-<!-- id: supported-os-versions src: a6614690 -->
+<!-- id: supported-os-versions src: e2c95909 -->
 ## 対応 OS バージョン
 
 - Android 12 以降
 - iOS 18 以降
 - Windows 11 以降
 - macOS 15 以降
+
+版の番号が約束すること、最低の版を上げるとき、直しを出すリリースについては、[Versions and support](spec/versions.md)（英語）を参照してください。
 
 <!-- id: feature-list src: ba0fd084 -->
 ## 機能一覧

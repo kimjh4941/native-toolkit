@@ -44,6 +44,8 @@ The documentation up to 1.15.0 is in [docs/](docs/README.md).
 - Windows 11+
 - macOS 15+
 
+What the version numbers promise and which releases get fixes: [Versions and support](https://kimjh4941.github.io/native-toolkit/latest/spec/versions/).
+
 ## Distributables
 
 In `dist/<version>/android`, `ios`, `mac` and `windows`. Each OS's library has a version of its own.

@@ -169,6 +169,20 @@ class Pages(Base):
         files["website/spec/sensors.json"] = files[RECORD]
         self.assertSays(files, "sensors: a specification of a feature that no guide describes")
 
+    def test_a_general_page(self):
+        general = f"{DOCS}/spec/versions.md"
+        files = tree()
+        files[general] = '---\ntitle: "Versions"\n---\n\nWords.\n'
+        self.assertPasses(files)
+        files[general] = '---\ntitle: "Versions"\ndraft: true\n---\n\nWords.\n'
+        self.assertSays(files, "spec/versions.md is a draft")
+        files = tree()
+        files["website/spec/versions.json"] = files[RECORD]
+        self.assertSays(files, "versions: a specification of a feature that no guide describes")
+        files = tree()
+        files[f"{DOCS}/guide/android/versions.md"] = GUIDE
+        self.assertSays(files, "a feature has the name of a general page")
+
     def test_a_table_edited_by_hand(self):
         self.assertSays(change(PAGE, ("| Copy text |", "| Copy any text |")), "the tables are not those")
 

@@ -6,7 +6,7 @@ translation:
   intro: "d598026a"
 ---
 
-<!-- id: supported-platform-windows-x64-win-x64 src: 6b74cc3b -->
+<!-- id: supported-platform-windows-x64-win-x64 src: 23b213e6 -->
 ## 지원 플랫폼: Windows x64（win-x64）
 
 Windows 라이브러리는 하나의 구현을 두 개의 NuGet 패키지로 배포합니다. 호출 방식에 맞는 쪽을 설치해 주세요. 둘 다 설치해도 괜찮습니다.
@@ -19,6 +19,8 @@ Windows 라이브러리는 하나의 구현을 두 개의 NuGet 패키지로 배
 `NativeToolkit`은 MSVC v143, `/std:c++20`, DLL 런타임(`/MD`, `/MDd`), x64로 만든 정적 라이브러리입니다. 이 설정이 다른 프로젝트는 LNK2038로 링크에 실패합니다. `NativeToolkit.CApi`에는 이런 제약이 없습니다. 헤더가 C99만으로 작성되어 있기 때문입니다.
 
 둘 다 `Microsoft.WindowsAppSDK`를 의존으로 선언하며 NuGet이 함께 복원합니다. 패키지 식별자가 없는 앱은 `Microsoft.WindowsAppRuntime.Bootstrap.dll`도 실행 파일 옆에 두어야 합니다.
+
+라이브러리의 마이너 버전에서 오류와 enum 값이 추가될 수 있습니다. 이에 대한 `switch`에는 `default` 분기를 작성해 주세요. [Versions and support](../../spec/versions.md)(영어)를 참고하세요.
 
 1. `windows-native-toolkit-{{lib.windows}}.nupkg`와 `windows-native-toolkit-capi-{{lib.windows}}.nupkg`를 `C:\packages`에 복사합니다.
 2. Visual Studio 2022에서 **Tools** → **Options** → **NuGet Package Manager** → **Package Sources**를 엽니다.

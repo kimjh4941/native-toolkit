@@ -19,6 +19,7 @@ Requirements:
 - `minSdk` 31 or later and `compileSdk` 36 or later
 - Android Gradle Plugin 8.9.1 or later (the AndroidX dependencies require it)
 - Kotlin 2.1 or later if your app is written in Kotlin (the library needs `kotlin-stdlib` 2.2 or later at run time, which Gradle resolves)
+- A minor version of the library can add errors, enum values and new kinds of an existing sealed type: write an `else` branch in Kotlin and `default` in C. See [Versions and support](../../spec/versions.md)
 
 <!-- id: option-a-the-maven-repository-recommended -->
 ### Option A: the Maven repository (recommended)

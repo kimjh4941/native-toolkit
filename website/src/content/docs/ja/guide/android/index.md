@@ -6,7 +6,7 @@ translation:
   intro: "6d612a86"
 ---
 
-<!-- id: supported-platform-android-12-api-31-and-later src: 0e93914a -->
+<!-- id: supported-platform-android-12-api-31-and-later src: b71ad1f2 -->
 ## 対応プラットフォーム: Android 12（API 31）以降
 
 Android ライブラリは 2 つの AAR で配布します。
@@ -21,6 +21,7 @@ Android ライブラリは 2 つの AAR で配布します。
 - `minSdk` 31 以降、`compileSdk` 36 以降
 - Android Gradle Plugin 8.9.1 以降（AndroidX の依存が必要とするため）
 - アプリを Kotlin で書く場合は Kotlin 2.1 以降（ライブラリは実行時に `kotlin-stdlib` 2.2 以降を必要とし、Gradle がこれを解決します）
+- ライブラリのマイナーバージョンで、エラーと enum の値、既存の sealed 型の種類が増えることがあります。Kotlin では `else`、C では `default` の分岐を書いてください。[Versions and support](../../spec/versions.md)（英語）を参照してください
 
 <!-- id: option-a-the-maven-repository-recommended src: afe194ac -->
 ### 方法 A: Maven リポジトリ（推奨）

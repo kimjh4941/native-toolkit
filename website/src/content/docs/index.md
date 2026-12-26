@@ -60,6 +60,8 @@ title: "native-toolkit Manual"
 - Windows 11+
 - macOS 15+
 
+What the version numbers promise, when a minimum version goes up and which releases get fixes: [Versions and support](spec/versions.md).
+
 <!-- id: feature-list -->
 ## Feature list
 

@@ -6,7 +6,7 @@ translation:
   intro: "d598026a"
 ---
 
-<!-- id: supported-platform-windows-x64-win-x64 src: 6b74cc3b -->
+<!-- id: supported-platform-windows-x64-win-x64 src: 23b213e6 -->
 ## 対応プラットフォーム: Windows x64（win-x64）
 
 Windows ライブラリは、1 つの実装を 2 つの NuGet パッケージとして配布します。呼び出し方に合う方を入れてください。両方入れても構いません。
@@ -19,6 +19,8 @@ Windows ライブラリは、1 つの実装を 2 つの NuGet パッケージと
 `NativeToolkit` は MSVC v143、`/std:c++20`、DLL ランタイム（`/MD`、`/MDd`）、x64 で作った静的ライブラリです。これらの設定が異なるプロジェクトは LNK2038 でリンクに失敗します。`NativeToolkit.CApi` にはこの制約はありません。ヘッダーが C99 だけで書かれているためです。
 
 どちらも `Microsoft.WindowsAppSDK` を依存として宣言しており、NuGet が一緒に復元します。パッケージ識別子を持たないアプリでは、`Microsoft.WindowsAppRuntime.Bootstrap.dll` を実行ファイルの隣に置く必要もあります。
+
+ライブラリのマイナーバージョンで、エラーと enum の値が増えることがあります。それらに対する `switch` には `default` の分岐を書いてください。[Versions and support](../../spec/versions.md)（英語）を参照してください。
 
 1. `windows-native-toolkit-{{lib.windows}}.nupkg` と `windows-native-toolkit-capi-{{lib.windows}}.nupkg` を `C:\packages` にコピーします。
 2. Visual Studio 2022 を起動し、**ツール** → **オプション** → **NuGet パッケージ マネージャー** → **パッケージ ソース** を開きます。

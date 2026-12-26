@@ -6,7 +6,7 @@ translation:
   intro: "6d612a86"
 ---
 
-<!-- id: supported-platform-android-12-api-31-and-later src: 0e93914a -->
+<!-- id: supported-platform-android-12-api-31-and-later src: b71ad1f2 -->
 ## 지원 플랫폼: Android 12(API 31) 이상
 
 Android 라이브러리는 두 개의 AAR로 배포합니다.
@@ -21,6 +21,7 @@ Android 라이브러리는 두 개의 AAR로 배포합니다.
 - `minSdk` 31 이상, `compileSdk` 36 이상
 - Android Gradle Plugin 8.9.1 이상(AndroidX 의존성이 이를 요구하기 때문)
 - 앱을 Kotlin으로 작성하는 경우 Kotlin 2.1 이상(라이브러리는 실행 시 `kotlin-stdlib` 2.2 이상이 필요하며, Gradle이 이를 해결합니다)
+- 라이브러리의 마이너 버전에서 오류와 enum 값, 기존 sealed 타입의 종류가 추가될 수 있습니다. Kotlin에서는 `else`, C에서는 `default` 분기를 작성해 주세요. [Versions and support](../../spec/versions.md)(영어)를 참고하세요
 
 <!-- id: option-a-the-maven-repository-recommended src: afe194ac -->
 ### 방법 A: Maven 저장소(권장)

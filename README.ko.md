@@ -42,6 +42,8 @@ OS별 기능 목록은 [매뉴얼](https://kimjh4941.github.io/native-toolkit/la
 - Windows 11 이상
 - macOS 15 이상
 
+버전 번호가 약속하는 것과 수정이 제공되는 릴리스: [Versions and support](https://kimjh4941.github.io/native-toolkit/latest/spec/versions/)(영어)
+
 ## 배포 산출물
 
 `dist/<version>/` 의 `android`, `ios`, `mac`, `windows` 에 있습니다. 라이브러리 버전은 OS마다 따로 있습니다.

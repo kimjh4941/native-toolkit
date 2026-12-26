@@ -18,6 +18,8 @@ The Windows library ships as two NuGet packages over one implementation. Install
 
 Both declare `Microsoft.WindowsAppSDK` as a dependency, which NuGet restores with them. An app without package identity also needs `Microsoft.WindowsAppRuntime.Bootstrap.dll` next to its executable.
 
+A minor version of the library can add errors and enum values: write a `default` branch when you switch over them. See [Versions and support](../../spec/versions.md).
+
 1. Copy `windows-native-toolkit-{{lib.windows}}.nupkg` and `windows-native-toolkit-capi-{{lib.windows}}.nupkg` to `C:\packages`.
 2. Launch Visual Studio 2022 and open **Tools** → **Options** → **NuGet Package Manager** → **Package Sources**.
 3. Click **+** and enter:

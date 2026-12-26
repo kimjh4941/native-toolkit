@@ -42,6 +42,8 @@ OS ごとの機能の一覧は、[マニュアル](https://kimjh4941.github.io/n
 - Windows 11 以降
 - macOS 15 以降
 
+版の番号が約束することと、直しを出すリリース: [Versions and support](https://kimjh4941.github.io/native-toolkit/latest/spec/versions/)（英語）
+
 ## 配布物
 
 `dist/<version>/` の `android`・`ios`・`mac`・`windows` にある。ライブラリの版は OS ごとに持つ。

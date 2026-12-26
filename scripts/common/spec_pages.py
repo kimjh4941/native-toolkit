@@ -59,6 +59,8 @@ HEADERS = {
     "windows": "windows/WindowsLibraryCApi/include/NativeToolkitC",
 }
 REASONS = ("setup", "migration", "example", "dev-only")
+# Pages of spec/ that are about the whole library, not a feature: written by hand, with no record and no tables.
+GENERAL_PAGES = ("versions",)
 REQUIRED_BEHAVIORS = ("C ABI contracts", "Not verified")
 NONE = "—"
 MARKER = "<!-- generated: scripts/common/spec_pages.py write. Edit website/spec/{feature}.json instead. -->"
@@ -474,7 +476,13 @@ def check(paths: Paths = Paths()) -> list[str]:
     feature whose guides it publishes."""
     problems: list[str] = []
     names = features(paths)
-    for extra in sorted({p.stem for p in paths.records.glob("*.json")} | {p.stem for p in (paths.docs / "spec").glob("*.md")}):
+    pages = {p.stem for p in (paths.docs / "spec").glob("*.md")}
+    for name in GENERAL_PAGES:
+        if name in names:
+            problems.append(f"{name}: a feature has the name of a general page of the specification (GENERAL_PAGES)")
+        elif name in pages and docs_source.parse(paths.page(name)).front.get("draft") is True:
+            problems.append(f"spec/{name}.md is a draft: the site would not have it")
+    for extra in sorted({p.stem for p in paths.records.glob("*.json")} | (pages - set(GENERAL_PAGES))):
         if extra not in names:
             problems.append(f"{extra}: a specification of a feature that no guide describes")
     for name in names:
