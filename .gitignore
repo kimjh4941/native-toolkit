@@ -31,8 +31,8 @@ packages/
 Generated Files/
 **/WindowsL.*/
 
-# Logs of scripts/common/test_feature.py run
-/build/test_feature/
+# What scripts/common/ writes: logs of test_feature.py run, the module cache of check_api.py, test records
+/build/
 
 # Python bytecode from scripts/
 __pycache__/

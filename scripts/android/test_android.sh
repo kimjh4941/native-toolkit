@@ -37,6 +37,7 @@ usage() {
   sed -n '2,/^set -euo/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'
 }
 
+ALL_OPTIONS=("$@")
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --serial) SERIAL="$2"; shift 2 ;;
@@ -155,6 +156,10 @@ if [[ "$(adb_s shell settings get global zen_mode | tr -d '\r')" != "0" ]]; then
   echo "Error: Do Not Disturb is on. Turn it off and run again." >&2
   exit 1
 fi
+
+# The record of a full run, which a release needs (scripts/common/test_record.py). It never fails the run.
+record() { python3 -I "${ROOT_DIR}/scripts/common/test_record.py" "$@" --run "$$" -- "${ALL_OPTIONS[@]}" || true; }
+record begin android
 
 # --- 1. Unit tests -------------------------------------------------------------------------
 if [[ "${SKIP_UNIT}" -eq 0 && -z "${FILTER}" ]]; then
@@ -741,3 +746,4 @@ python3 "${ROOT_DIR}/scripts/android/android_selection.py" summary --results "${
 SUMMARY_EXIT=$?
 set -e
 [[ "${SUMMARY_EXIT}" -eq 0 && "${STATE_OK}" -eq 1 ]] || exit 1
+record end android --results "${RESULTS}" --on "${MODEL}-${API}"

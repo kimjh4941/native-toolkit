@@ -1,0 +1,4 @@
+int layout fragment_native_dialog 0x0
+int string hello_blank_fragment 0x0
+int style NativeToolkit_Theme_Host 0x0
+int xml native_toolkit_share_file_paths 0x0

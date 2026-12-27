@@ -1,0 +1,2240 @@
+public final class com/jonghyunkim/nativetoolkit/clipboard/AndroidClipboardManager {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/AndroidClipboardManager$Companion;
+	public final fun clear ()V
+	public final fun copyHtmlText (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$HtmlText;)V
+	public final fun copyMultipleText (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$MultipleText;)V
+	public final fun copyPlainText (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$PlainText;)V
+	public final fun copyUri (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$UriContent;)V
+	public final fun errorCodeOf (Ljava/lang/Throwable;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public final fun getChanges ()Lcom/jonghyunkim/nativetoolkit/common/event/EventHub;
+	public final fun getDescription ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo;
+	public static final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/clipboard/AndroidClipboardManager;
+	public final fun hasClip ()Z
+	public final fun isObserving ()Z
+	public final fun read ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult;
+	public final fun startObserving ()V
+	public final fun stopObserving ()V
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/AndroidClipboardManager$Companion {
+	public final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/clipboard/AndroidClipboardManager;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository {
+	public abstract fun clear ()V
+	public abstract fun copy (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent;)V
+	public abstract fun getDescription ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo;
+	public abstract fun hasClip ()Z
+	public abstract fun read ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/ClearClipboardUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/ClearClipboardUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke ()V
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/ClearClipboardUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/ClipboardUseCases {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun getClear ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/ClearClipboardUseCase;
+	public final fun getCopyHtmlText ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyHtmlTextUseCase;
+	public final fun getCopyMultipleText ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyMultipleTextUseCase;
+	public final fun getCopyPlainText ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyPlainTextUseCase;
+	public final fun getCopyUri ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyUriUseCase;
+	public final fun getGetDescription ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/GetClipDescriptionUseCase;
+	public final fun getHasClip ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/HasClipUseCase;
+	public final fun getRead ()Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/ReadClipboardUseCase;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyHtmlTextUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyHtmlTextUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$HtmlText;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyHtmlTextUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyMultipleTextUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyMultipleTextUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$MultipleText;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyMultipleTextUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyPlainTextUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyPlainTextUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$PlainText;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyPlainTextUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyUriUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyUriUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$UriContent;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/CopyUriUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/GetClipDescriptionUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/GetClipDescriptionUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/GetClipDescriptionUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/HasClipUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/HasClipUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke ()Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/HasClipUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/ReadClipboardUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/ReadClipboardUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository;)V
+	public final fun invoke ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/application/usecase/ReadClipboardUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/data/repository/ClipboardRepositoryImpl : com/jonghyunkim/nativetoolkit/clipboard/application/port/ClipboardRepository {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/data/repository/ClipboardRepositoryImpl$Companion;
+	public fun <init> (Landroid/content/Context;)V
+	public fun clear ()V
+	public fun copy (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent;)V
+	public fun getDescription ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo;
+	public fun hasClip ()Z
+	public fun read ()Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/data/repository/ClipboardRepositoryImpl$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/data/repository/ClipboardUseCasesKt {
+	public static final fun ClipboardUseCases (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/clipboard/application/usecase/ClipboardUseCases;
+}
+
+public abstract class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError : java/lang/Exception {
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$ClipboardUnavailable : com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$ClipboardUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$EmptyContent : com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$EmptyContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$EmptyItemList : com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$EmptyItemList;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$InvalidUri : com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$InvalidUri;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$InvalidUri;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$InvalidUri;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$ReadNotAllowed : com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardDomainError$ReadNotAllowed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode : java/lang/Enum {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode$Companion;
+	public static final field EMPTY_CONTENT Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static final field EMPTY_ITEMS Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static final field INVALID_URI Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static final field READ_NOT_ALLOWED Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static final field SECURITY Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static final field UNAVAILABLE Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static final field UNKNOWN Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode$Companion {
+	public final fun of (Ljava/lang/Throwable;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/error/ClipboardErrorCode;
+}
+
+public abstract class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent {
+	public abstract fun getLabel ()Ljava/lang/String;
+	public abstract fun isSensitive ()Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$HtmlText : com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$HtmlText;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$HtmlText;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$HtmlText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHtmlText ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getPlainText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun isSensitive ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$MultipleText : com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Z)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$MultipleText;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$MultipleText;Ljava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$MultipleText;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getTexts ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun isSensitive ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$PlainText : com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$PlainText;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$PlainText;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$PlainText;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun isSensitive ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$UriContent : com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$UriContent;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$UriContent;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipContent$UriContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun isSensitive ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;ZLjava/lang/Integer;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;ZLjava/lang/Integer;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo;Ljava/lang/String;Ljava/util/List;ZLjava/lang/Integer;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipDescriptionInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClassificationStatus ()Ljava/lang/Integer;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getMimeTypes ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isStyledText ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipItemData {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipItemData;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipItemData;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipItemData;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCoercedText ()Ljava/lang/String;
+	public final fun getHtmlText ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/clipboard/domain/model/ClipReadResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItems ()Ljava/util/List;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getMimeTypes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/clipboard/presentation/ClipboardChangeMonitor {
+	public fun <init> ()V
+	public final fun isObserving ()Z
+	public final fun start (Landroid/content/Context;Lkotlin/jvm/functions/Function0;)V
+	public final fun stop ()V
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/domain/CancelReason : java/lang/Enum {
+	public static final field HOST_DESTROYED Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public static final field REQUESTED Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason : java/lang/Enum {
+	public static final field HOST_START_FAILED Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public static final field NOT_FOREGROUND Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public static final field NOT_INITIALIZED Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/event/EventHub {
+	public final fun addListener (Lcom/jonghyunkim/nativetoolkit/common/event/EventHub$Listener;)Lcom/jonghyunkim/nativetoolkit/common/event/EventHub$Registration;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/common/event/EventHub$Listener {
+	public abstract fun onEvent (Ljava/lang/Object;Lcom/jonghyunkim/nativetoolkit/common/event/EventHub$Registration;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/event/EventHub$Registration {
+	public final fun remove ()V
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/logging/LogRedaction {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/common/logging/LogRedaction;
+	public final fun redact (Ljava/lang/CharSequence;)Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/presentation/ForegroundActivityTracker : android/app/Application$ActivityLifecycleCallbacks {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/common/presentation/ForegroundActivityTracker;
+	public final fun current ()Landroid/app/Activity;
+	public final fun currentFragmentActivity ()Landroidx/fragment/app/FragmentActivity;
+	public fun onActivityCreated (Landroid/app/Activity;Landroid/os/Bundle;)V
+	public fun onActivityDestroyed (Landroid/app/Activity;)V
+	public fun onActivityPaused (Landroid/app/Activity;)V
+	public fun onActivityResumed (Landroid/app/Activity;)V
+	public fun onActivitySaveInstanceState (Landroid/app/Activity;Landroid/os/Bundle;)V
+	public fun onActivityStarted (Landroid/app/Activity;)V
+	public fun onActivityStopped (Landroid/app/Activity;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/runtime/LibraryInitializer : androidx/startup/Initializer {
+	public fun <init> ()V
+	public synthetic fun create (Landroid/content/Context;)Ljava/lang/Object;
+	public fun create (Landroid/content/Context;)V
+	public fun dependencies ()Ljava/util/List;
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime;
+	public final fun addOnInitializedListener (Lkotlin/jvm/functions/Function0;)V
+	public final fun ensureInitialized (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime$InitState;
+	public final fun isInitialized ()Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime$InitState : java/lang/Enum {
+	public static final field DONE Lcom/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime$InitState;
+	public static final field ERROR Lcom/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime$InitState;
+	public static final field IN_PROGRESS Lcom/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime$InitState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime$InitState;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/common/runtime/LibraryRuntime$InitState;
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/runtime/MainPoster {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/common/runtime/MainPoster;
+	public final fun isMainThread ()Z
+	public final fun post (Lkotlin/jvm/functions/Function0;)Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/common/runtime/RequestIds {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/common/runtime/RequestIds;
+	public final fun next ()J
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment : androidx/fragment/app/DialogFragment {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion;
+	public fun <init> ()V
+	public fun onCancel (Landroid/content/DialogInterface;)V
+	public fun onCreate (Landroid/os/Bundle;)V
+	public fun onCreateDialog (Landroid/os/Bundle;)Landroid/app/Dialog;
+	public fun onDestroy ()V
+	public fun onSaveInstanceState (Landroid/os/Bundle;)V
+	public final fun setConfirmDialogListener (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$ConfirmDialogListener;)V
+	public final fun setDialogListener (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$DialogListener;)V
+	public final fun setLoginDialogListener (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$LoginDialogListener;)V
+	public final fun setMultiChoiceItemDialogListener (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$MultiChoiceItemDialogListener;)V
+	public final fun setSingleChoiceItemDialogListener (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$SingleChoiceItemDialogListener;)V
+	public final fun setTextInputDialogListener (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$TextInputDialogListener;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion {
+	public final fun newInstance (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public final fun newInstance (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public final fun newInstance (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public final fun newInstance (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public final fun newInstance (Ljava/lang/String;[Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ZZ)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public final fun newInstance (Ljava/lang/String;[Ljava/lang/String;[ZLjava/lang/String;Ljava/lang/String;ZZ)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public static synthetic fun newInstance$default (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public static synthetic fun newInstance$default (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public static synthetic fun newInstance$default (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public static synthetic fun newInstance$default (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public static synthetic fun newInstance$default (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion;Ljava/lang/String;[Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+	public static synthetic fun newInstance$default (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$Companion;Ljava/lang/String;[Ljava/lang/String;[ZLjava/lang/String;Ljava/lang/String;ZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$ConfirmDialogListener {
+	public abstract fun onConfirmDialog (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;Ljava/lang/String;ZLjava/lang/String;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$DialogListener {
+	public abstract fun onDialog (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;Ljava/lang/String;ZLjava/lang/String;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$LoginDialogListener {
+	public abstract fun onLoginDialog (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$MultiChoiceItemDialogListener {
+	public abstract fun onMultiChoiceItemDialog (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;Ljava/lang/String;[ZZLjava/lang/String;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$SingleChoiceItemDialogListener {
+	public abstract fun onSingleChoiceItemDialog (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;Ljava/lang/String;Ljava/lang/Integer;ZLjava/lang/String;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment$TextInputDialogListener {
+	public abstract fun onTextInputDialog (Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogFragment;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogManager {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogManager$Companion;
+	public final fun cancel (J)V
+	public static final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogManager;
+	public final fun show (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun show (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest;Lkotlin/jvm/functions/Function1;)J
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/AndroidDialogManager$Companion {
+	public final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/dialog/AndroidDialogManager;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/application/port/DialogPresenter {
+	public abstract fun cancel (J)V
+	public abstract fun show (JLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/application/usecase/CancelDialogUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/dialog/application/port/DialogPresenter;)V
+	public final fun invoke (J)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/application/usecase/ShowDialogUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/dialog/application/port/DialogPresenter;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest;Lkotlin/jvm/functions/Function1;)J
+}
+
+public abstract class com/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError : java/lang/Exception {
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Canceled : com/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Canceled;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Canceled;Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Canceled;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Unavailable : com/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Unavailable;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Unavailable;Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogDomainError$Unavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError : java/lang/Enum {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError$Companion;
+	public static final field HOST_START_FAILED Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public static final field NOT_FOREGROUND Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public static final field NOT_INITIALIZED Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public static final field SHOW_FAILED Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError$Companion {
+	public final fun from (Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton : java/lang/Enum {
+	public static final field NEGATIVE Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;
+	public static final field POSITIVE Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions {
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCancelable ()Z
+	public final fun getCancelableOnTouchOutside ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest {
+	public abstract fun getOptions ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public abstract fun getTitle ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Alert : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Alert;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Alert;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Alert;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getButtonText ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun getOptions ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Confirm : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Confirm;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Confirm;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Confirm;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getNegativeText ()Ljava/lang/String;
+	public fun getOptions ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun getPositiveText ()Ljava/lang/String;
+	public fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Login : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Login;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Login;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$Login;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnablePositiveWhenEmpty ()Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getNegativeText ()Ljava/lang/String;
+	public fun getOptions ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun getPasswordHint ()Ljava/lang/String;
+	public final fun getPositiveText ()Ljava/lang/String;
+	public fun getTitle ()Ljava/lang/String;
+	public final fun getUsernameHint ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$MultiChoice : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$MultiChoice;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$MultiChoice;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$MultiChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecked ()Ljava/util/List;
+	public final fun getItems ()Ljava/util/List;
+	public final fun getNegativeText ()Ljava/lang/String;
+	public fun getOptions ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun getPositiveText ()Ljava/lang/String;
+	public fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$SingleChoice : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$SingleChoice;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$SingleChoice;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$SingleChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCheckedIndex ()Ljava/lang/Integer;
+	public final fun getItems ()Ljava/util/List;
+	public final fun getNegativeText ()Ljava/lang/String;
+	public fun getOptions ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun getPositiveText ()Ljava/lang/String;
+	public fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$TextInput : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun component7 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$TextInput;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$TextInput;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogRequest$TextInput;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnablePositiveWhenEmpty ()Z
+	public final fun getHint ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getNegativeText ()Ljava/lang/String;
+	public fun getOptions ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogOptions;
+	public final fun getPositiveText ()Ljava/lang/String;
+	public fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult {
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Answer : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult {
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Button : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Answer {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Button;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Button;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Button;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public final fun getValue ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue;
+	public final fun getWhich ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogButton;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Canceled : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Canceled;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Canceled;Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Canceled;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Dismissed : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Answer {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Dismissed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Failed : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Failed;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Failed;Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lcom/jonghyunkim/nativetoolkit/dialog/domain/error/DialogError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue {
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$Login : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPassword ()Ljava/lang/String;
+	public final fun getUsername ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$MultiChoice : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$MultiChoice;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$MultiChoice;Ljava/util/List;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$MultiChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecked ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$None : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$SingleChoice : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue {
+	public fun <init> (Ljava/lang/Integer;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/Integer;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$SingleChoice;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$SingleChoice;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$SingleChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue$Text : com/jonghyunkim/nativetoolkit/dialog/domain/model/DialogValue {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager$Companion;
+	public final fun areNotificationsEnabled ()Z
+	public final fun canScheduleExactAlarms ()Z
+	public final fun cancel-gIAlu-s (ILjava/lang/String;)Ljava/lang/Object;
+	public static synthetic fun cancel-gIAlu-s$default (Lcom/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun cancelAll-d1pmJ48 ()Ljava/lang/Object;
+	public final fun cancelAllScheduled-d1pmJ48 ()Ljava/lang/Object;
+	public final fun cancelPermissionRequest (J)V
+	public final fun cancelScheduled-gIAlu-s (ILjava/lang/String;)Ljava/lang/Object;
+	public static synthetic fun cancelScheduled-gIAlu-s$default (Lcom/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun completeProgress (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+	public final fun createChannel-IoAF18A (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;)Ljava/lang/Object;
+	public final fun createChannels-IoAF18A (Ljava/util/List;)Ljava/lang/Object;
+	public final fun deleteChannel-IoAF18A (Ljava/lang/String;)Ljava/lang/Object;
+	public final fun getActive ()Ljava/util/List;
+	public static final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager;
+	public final fun getInteractions ()Lcom/jonghyunkim/nativetoolkit/common/event/EventHub;
+	public final fun getShown ()Lcom/jonghyunkim/nativetoolkit/common/event/EventHub;
+	public final fun hasPermission ()Z
+	public final fun isScheduled (ILjava/lang/String;)Z
+	public static synthetic fun isScheduled$default (Lcom/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager;ILjava/lang/String;ILjava/lang/Object;)Z
+	public final fun openSettings (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+	public static synthetic fun openSettings$default (Lcom/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;Landroid/content/Context;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+	public final fun requestPermission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun requestPermission (Lkotlin/jvm/functions/Function1;)J
+	public final fun restoreScheduled-d1pmJ48 ()Ljava/lang/Object;
+	public final fun schedule-gIAlu-s (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule;)Ljava/lang/Object;
+	public final fun show-IoAF18A (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Ljava/lang/Object;
+	public final fun startProgress (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+	public final fun stopProgress ()V
+	public final fun update-IoAF18A (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Ljava/lang/Object;
+	public final fun updateProgress (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager$Companion {
+	public final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/notification/AndroidNotificationManager;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationAction : android/os/Parcelable {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> (Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;IZIZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;IZIZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun component5 ()I
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun copy (Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;IZIZZ)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationAction;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationAction;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;IZIZZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationAction;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowGeneratedReplies ()Z
+	public final fun getContextual ()Z
+	public final fun getIconResId ()I
+	public final fun getPendingIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun getSemanticAction ()I
+	public final fun getShowsUserInterface ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions : android/os/Parcelable {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> ()V
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;)V
+	public synthetic fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun component2 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun component3 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnswerIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun getDeclineIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun getHangUpIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;)V
+	public synthetic fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;
+	public final fun component2 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;
+	public final fun getPlatformOptions ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions : android/os/Parcelable {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;Ljava/util/List;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getViewActions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions : android/os/Parcelable {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> ()V
+	public fun <init> (Landroid/graphics/Bitmap;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;)V
+	public synthetic fun <init> (Landroid/graphics/Bitmap;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Landroid/graphics/Bitmap;
+	public final fun component2 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun component3 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun component4 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;
+	public final fun component7 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;
+	public final fun copy (Landroid/graphics/Bitmap;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;Landroid/graphics/Bitmap;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationPlatformOptions;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()Ljava/util/List;
+	public final fun getCallStyleOptions ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCallPlatformOptions;
+	public final fun getContentIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun getCustomViewOptions ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCustomViewPlatformOptions;
+	public final fun getDeleteIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun getFullScreenIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun getLargeIconBitmap ()Landroid/graphics/Bitmap;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest : android/os/Parcelable {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> (Landroid/content/Intent;ILcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;IZ)V
+	public synthetic fun <init> (Landroid/content/Intent;ILcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Landroid/content/Intent;
+	public final fun component2 ()I
+	public final fun component3 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun copy (Landroid/content/Intent;ILcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;IZ)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;Landroid/content/Intent;ILcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;IZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFlags ()I
+	public final fun getIntent ()Landroid/content/Intent;
+	public final fun getMutable ()Z
+	public final fun getRequestCode ()I
+	public final fun getType ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType : java/lang/Enum {
+	public static final field ACTIVITY Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+	public static final field BROADCAST Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+	public static final field FOREGROUND_SERVICE Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+	public static final field SERVICE Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentType;
+}
+
+public abstract class com/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction : android/os/Parcelable {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetClickIntent : com/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> (ILcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun copy (ILcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetClickIntent;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetClickIntent;ILcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetClickIntent;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPendingIntent ()Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun getViewId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetImage : com/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetImage;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetImage;IIILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetImage;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getResId ()I
+	public final fun getViewId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetText : com/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction {
+	public static final field CREATOR Landroid/os/Parcelable$Creator;
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetText;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetText;ILjava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/RemoteViewAction$SetText;
+	public final fun describeContents ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public final fun getViewId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun writeToParcel (Landroid/os/Parcel;I)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository {
+	public abstract fun build (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Landroid/app/Notification;
+	public abstract fun startForeground (Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;)V
+	public static synthetic fun startForeground$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public abstract fun stopForeground (Landroid/app/Service;Z)V
+	public static synthetic fun stopForeground$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;Landroid/app/Service;ZILjava/lang/Object;)V
+	public abstract fun updateForeground (Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;)V
+	public static synthetic fun updateForeground$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;ILjava/lang/Object;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository$DefaultImpls {
+	public static synthetic fun startForeground$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public static synthetic fun stopForeground$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;Landroid/app/Service;ZILjava/lang/Object;)V
+	public static synthetic fun updateForeground$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;ILjava/lang/Object;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository {
+	public abstract fun areNotificationsEnabled ()Z
+	public abstract fun cancel (ILjava/lang/String;)V
+	public static synthetic fun cancel$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;ILjava/lang/String;ILjava/lang/Object;)V
+	public abstract fun cancelAll ()V
+	public abstract fun cancelAllScheduled ()V
+	public abstract fun cancelScheduled (ILjava/lang/String;)V
+	public static synthetic fun cancelScheduled$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;ILjava/lang/String;ILjava/lang/Object;)V
+	public abstract fun createChannel (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;)V
+	public abstract fun createChannels (Ljava/util/List;)V
+	public abstract fun deleteChannel (Ljava/lang/String;)V
+	public abstract fun getActive ()Ljava/util/List;
+	public abstract fun hasPermission ()Z
+	public abstract fun restoreScheduled ()V
+	public abstract fun schedule (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule;)Z
+	public abstract fun send (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+	public abstract fun update (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository$DefaultImpls {
+	public static synthetic fun cancel$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;ILjava/lang/String;ILjava/lang/Object;)V
+	public static synthetic fun cancelScheduled$default (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;ILjava/lang/String;ILjava/lang/Object;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/notification/application/port/NotificationPermissionPort {
+	public abstract fun cancel (J)V
+	public abstract fun request (JLkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/notification/application/port/NotificationSettingsPort {
+	public abstract fun canScheduleExactAlarms ()Z
+	public abstract fun open (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/AreNotificationsEnabledUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/AreNotificationsEnabledUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke ()Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/AreNotificationsEnabledUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/BuildNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/BuildNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Landroid/app/Notification;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/BuildNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CanScheduleExactAlarmsUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationSettingsPort;)V
+	public final fun invoke ()Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllNotificationsUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllNotificationsUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-d1pmJ48 ()Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllNotificationsUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllScheduledNotificationsUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllScheduledNotificationsUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-d1pmJ48 ()Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllScheduledNotificationsUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelNotificationPermissionRequestUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationPermissionPort;)V
+	public final fun invoke (J)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-gIAlu-s (ILjava/lang/String;)Ljava/lang/Object;
+	public static synthetic fun invoke-gIAlu-s$default (Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelNotificationUseCase;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelScheduledNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelScheduledNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-gIAlu-s (ILjava/lang/String;)Ljava/lang/Object;
+	public static synthetic fun invoke-gIAlu-s$default (Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelScheduledNotificationUseCase;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CancelScheduledNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-IoAF18A (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelsUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelsUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-IoAF18A (Ljava/util/List;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelsUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/DeleteNotificationChannelUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/DeleteNotificationChannelUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-IoAF18A (Ljava/lang/String;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/DeleteNotificationChannelUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/GetActiveNotificationsUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/GetActiveNotificationsUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke ()Ljava/util/List;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/GetActiveNotificationsUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/HasNotificationPermissionUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/HasNotificationPermissionUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke ()Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/HasNotificationPermissionUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/NotificationUseCases {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun getAreNotificationsEnabled ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/AreNotificationsEnabledUseCase;
+	public final fun getCancel ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelNotificationUseCase;
+	public final fun getCancelAll ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllNotificationsUseCase;
+	public final fun getCancelAllScheduled ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelAllScheduledNotificationsUseCase;
+	public final fun getCancelScheduled ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CancelScheduledNotificationUseCase;
+	public final fun getCreateChannel ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelUseCase;
+	public final fun getCreateChannels ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/CreateNotificationChannelsUseCase;
+	public final fun getDeleteChannel ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/DeleteNotificationChannelUseCase;
+	public final fun getGetActive ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/GetActiveNotificationsUseCase;
+	public final fun getHasPermission ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/HasNotificationPermissionUseCase;
+	public final fun getRestoreScheduled ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/RestoreScheduledNotificationsUseCase;
+	public final fun getSchedule ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/ScheduleNotificationUseCase;
+	public final fun getShow ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/ShowNotificationUseCase;
+	public final fun getUpdate ()Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateNotificationUseCase;
+	public final fun isScheduled (Landroid/content/Context;ILjava/lang/String;)Z
+	public static synthetic fun isScheduled$default (Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/NotificationUseCases;Landroid/content/Context;ILjava/lang/String;ILjava/lang/Object;)Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/OpenNotificationSettingsUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationSettingsPort;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/RequestNotificationPermissionUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationPermissionPort;)V
+	public final fun invoke (Lkotlin/jvm/functions/Function1;)J
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/RestoreScheduledNotificationsUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/RestoreScheduledNotificationsUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-d1pmJ48 ()Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/RestoreScheduledNotificationsUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/ScheduleNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/ScheduleNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-gIAlu-s (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/ScheduleNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/ShowNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/ShowNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-IoAF18A (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/ShowNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/StartForegroundNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/StartForegroundNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;)V
+	public final fun invoke (Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;)V
+	public static synthetic fun invoke$default (Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/StartForegroundNotificationUseCase;Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;ILjava/lang/Object;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/StartForegroundNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/StopForegroundNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/StopForegroundNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;)V
+	public final fun invoke (Landroid/app/Service;Z)V
+	public static synthetic fun invoke$default (Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/StopForegroundNotificationUseCase;Landroid/app/Service;ZILjava/lang/Object;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/StopForegroundNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateForegroundNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateForegroundNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository;)V
+	public final fun invoke (Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;)V
+	public static synthetic fun invoke$default (Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateForegroundNotificationUseCase;Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;ILjava/lang/Object;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateForegroundNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateNotificationUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateNotificationUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository;)V
+	public final fun invoke-IoAF18A (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Ljava/lang/Object;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/application/usecase/UpdateNotificationUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/data/repository/NotificationRepositoryImpl : com/jonghyunkim/nativetoolkit/notification/application/port/AndroidNotificationRuntimeRepository, com/jonghyunkim/nativetoolkit/notification/application/port/NotificationCommandRepository {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/data/repository/NotificationRepositoryImpl$Companion;
+	public fun <init> (Landroid/content/Context;)V
+	public fun areNotificationsEnabled ()Z
+	public fun build (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Landroid/app/Notification;
+	public fun cancel (ILjava/lang/String;)V
+	public fun cancelAll ()V
+	public fun cancelAllScheduled ()V
+	public fun cancelScheduled (ILjava/lang/String;)V
+	public fun createChannel (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;)V
+	public fun createChannels (Ljava/util/List;)V
+	public fun deleteChannel (Ljava/lang/String;)V
+	public fun getActive ()Ljava/util/List;
+	public fun hasPermission ()Z
+	public fun restoreScheduled ()V
+	public fun schedule (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule;)Z
+	public fun send (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+	public fun startForeground (Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;)V
+	public fun stopForeground (Landroid/app/Service;Z)V
+	public fun update (Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+	public fun updateForeground (Landroid/app/Service;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;Ljava/lang/Integer;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/data/repository/NotificationRepositoryImpl$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/data/repository/NotificationUseCasesFactoryKt {
+	public static final fun NotificationUseCases (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/notification/application/usecase/NotificationUseCases;
+}
+
+public abstract class com/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError : java/lang/Exception {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Canceled : com/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)Lcom/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Canceled;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Canceled;Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Canceled;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Unavailable : com/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;)Lcom/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Unavailable;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Unavailable;Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/error/PermissionRequestDomainError$Unavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/ActiveNotification {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/ActiveNotification;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/ActiveNotification;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/ActiveNotification;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannelId ()Ljava/lang/String;
+	public final fun getGroupKey ()Ljava/lang/String;
+	public final fun getId ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getTag ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isOngoing ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvatarResId ()Ljava/lang/Integer;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType : java/lang/Enum {
+	public static final field INCOMING Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;
+	public static final field ONGOING Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;
+	public static final field SCREENING Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ZZLjava/lang/Integer;ZLjava/util/List;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ZZLjava/lang/Integer;ZLjava/util/List;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()I
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ZZLjava/lang/Integer;ZLjava/util/List;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ZZLjava/lang/Integer;ZLjava/util/List;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getEnableLights ()Z
+	public final fun getEnableVibration ()Z
+	public final fun getGroupId ()Ljava/lang/String;
+	public final fun getGroupName ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getImportance ()I
+	public final fun getLightColor ()Ljava/lang/Integer;
+	public final fun getLockscreenVisibility ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getShowBadge ()Z
+	public final fun getSoundUri ()Ljava/lang/String;
+	public final fun getVibrationPattern ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;Ljava/lang/Integer;Ljava/lang/Integer;IZZLjava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;ZZZZLjava/lang/Long;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;Ljava/lang/Integer;Ljava/lang/Integer;IZZLjava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;ZZZZLjava/lang/Long;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()Z
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Z
+	public final fun component13 ()Ljava/lang/Long;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()I
+	public final fun component17 ()Ljava/lang/Integer;
+	public final fun component18 ()Ljava/lang/Integer;
+	public final fun component19 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/lang/String;
+	public final fun component21 ()Z
+	public final fun component22 ()I
+	public final fun component23 ()Ljava/lang/String;
+	public final fun component24 ()Z
+	public final fun component25 ()Z
+	public final fun component26 ()Z
+	public final fun component27 ()Z
+	public final fun component28 ()Ljava/lang/Long;
+	public final fun component29 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component30 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()I
+	public final fun component9 ()Z
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;Ljava/lang/Integer;Ljava/lang/Integer;IZZLjava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;ZZZZLjava/lang/Long;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;Ljava/lang/Integer;Ljava/lang/Integer;IZZLjava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;ZZZZLjava/lang/Long;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoCancel ()Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getChannel ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;
+	public final fun getColor ()Ljava/lang/Integer;
+	public final fun getGroupAlertBehavior ()I
+	public final fun getGroupKey ()Ljava/lang/String;
+	public final fun getId ()I
+	public final fun getLargeIconResId ()Ljava/lang/Integer;
+	public final fun getLocalOnly ()Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getNumber ()Ljava/lang/Integer;
+	public final fun getOngoing ()Z
+	public final fun getOnlyAlertOnce ()Z
+	public final fun getPriority ()I
+	public final fun getProgress ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;
+	public final fun getShowTimestamp ()Z
+	public final fun getSilent ()Z
+	public final fun getSmallIconResId ()Ljava/lang/Integer;
+	public final fun getSortKey ()Ljava/lang/String;
+	public final fun getSoundUri ()Ljava/lang/String;
+	public final fun getStyle ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle;
+	public final fun getSubText ()Ljava/lang/String;
+	public final fun getTag ()Ljava/lang/String;
+	public final fun getTicker ()Ljava/lang/String;
+	public final fun getTimeoutAfterMillis ()Ljava/lang/Long;
+	public final fun getTimestampMillis ()Ljava/lang/Long;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUsesChronometer ()Z
+	public final fun getVisibility ()I
+	public fun hashCode ()I
+	public final fun isGroupSummary ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData {
+	public fun <init> (ILjava/lang/Integer;)V
+	public synthetic fun <init> (ILjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (ILjava/lang/Integer;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;ILjava/lang/Integer;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBigLayoutResId ()Ljava/lang/Integer;
+	public final fun getLayoutResId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationMessage {
+	public fun <init> (Ljava/lang/String;JLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;JLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;JLjava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationMessage;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationMessage;Ljava/lang/String;JLjava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSenderName ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTimestampMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress {
+	public fun <init> (IIZ)V
+	public synthetic fun <init> (IIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun copy (IIZ)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;IIZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationProgress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrent ()I
+	public final fun getIndeterminate ()Z
+	public final fun getMax ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule {
+	public fun <init> (JZZZI)V
+	public synthetic fun <init> (JZZZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()I
+	public final fun copy (JZZZI)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule;JZZZIILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSchedule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlarmType ()I
+	public final fun getAllowWhileIdle ()Z
+	public final fun getExact ()Z
+	public final fun getPersistAcrossBoot ()Z
+	public final fun getTriggerAtMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult : java/lang/Enum {
+	public static final field FAILED Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+	public static final field OPENED Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+	public static final field OPENED_FALLBACK Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsOpenResult;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget : java/lang/Enum {
+	public static final field APP_DETAILS Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;
+	public static final field EXACT_ALARM Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;
+	public static final field NOTIFICATIONS Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationSettingsTarget;
+}
+
+public abstract class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigPicture : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Z)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Z
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Z)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigPicture;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigPicture;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigPicture;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBigContentTitle ()Ljava/lang/String;
+	public final fun getHideExpandedLargeIcon ()Z
+	public final fun getLargeIconResId ()Ljava/lang/Integer;
+	public final fun getPictureResId ()Ljava/lang/Integer;
+	public final fun getPictureUriString ()Ljava/lang/String;
+	public final fun getSummaryText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigText : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigText;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigText;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$BigText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBigContentTitle ()Ljava/lang/String;
+	public final fun getBigText ()Ljava/lang/String;
+	public final fun getSummaryText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Call : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;ZLjava/lang/String;)V
+	public synthetic fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;
+	public final fun component2 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;ZLjava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Call;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Call;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;ZLjava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Call;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCallType ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallType;
+	public final fun getPerson ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCallPerson;
+	public final fun getVerificationText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isVideo ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedCustomView : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedCustomView;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedCustomView;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedCustomView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCustomView ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedMediaCustomView : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;Ljava/util/List;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedMediaCustomView;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedMediaCustomView;Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;Ljava/util/List;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$DecoratedMediaCustomView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCompactActionIndices ()Ljava/util/List;
+	public final fun getCustomView ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationCustomViewStyleData;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Default : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Default;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Inbox : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Inbox;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Inbox;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Inbox;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBigContentTitle ()Ljava/lang/String;
+	public final fun getLines ()Ljava/util/List;
+	public final fun getSummaryText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Media : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Media;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Media;Ljava/util/List;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Media;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCompactActionIndices ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Messaging : com/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Messaging;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Messaging;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationStyle$Messaging;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationTitle ()Ljava/lang/String;
+	public final fun getMessages ()Ljava/util/List;
+	public final fun getUserDisplayName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isGroupConversation ()Ljava/lang/Boolean;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Canceled : com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Canceled;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Canceled;Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Canceled;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/jonghyunkim/nativetoolkit/common/domain/CancelReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Denied : com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Denied;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Failed : com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;)V
+	public final fun component1 ()Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public final fun copy (Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Failed;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Failed;Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/jonghyunkim/nativetoolkit/common/domain/UiUnavailableReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Granted : com/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/notification/domain/model/PermissionRequestResult$Granted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleForegroundService : android/app/Service {
+	public static final field ACTION_ANSWER_CALL Ljava/lang/String;
+	public static final field ACTION_DECLINE_CALL Ljava/lang/String;
+	public static final field ACTION_HANG_UP_CALL Ljava/lang/String;
+	public static final field ACTION_START_INCOMING_CALL Ljava/lang/String;
+	public static final field ACTION_START_ONGOING_CALL Ljava/lang/String;
+	public static final field ACTION_START_SCREENING_CALL Ljava/lang/String;
+	public static final field ACTION_STOP_CALL Ljava/lang/String;
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleForegroundService$Companion;
+	public fun <init> ()V
+	public fun onBind (Landroid/content/Intent;)Landroid/os/IBinder;
+	public fun onDestroy ()V
+	public fun onStartCommand (Landroid/content/Intent;II)I
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleForegroundService$Companion {
+	public final fun createIncomingStartIntent (Landroid/content/Context;)Landroid/content/Intent;
+	public final fun createOngoingStartIntent (Landroid/content/Context;)Landroid/content/Intent;
+	public final fun createScreeningStartIntent (Landroid/content/Context;)Landroid/content/Intent;
+	public final fun createStopIntent (Landroid/content/Context;)Landroid/content/Intent;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleNotificationFactory {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleNotificationFactory;
+	public final fun createChannel ()Lcom/jonghyunkim/nativetoolkit/notification/domain/model/NotificationChannel;
+	public final fun createCommand (Landroid/content/Context;Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleType;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleType : java/lang/Enum {
+	public static final field INCOMING Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleType;
+	public static final field ONGOING Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleType;
+	public static final field SCREENING Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleType;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/notification/presentation/call/CallStyleType;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationEventIntents {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationEventIntents;
+	public final fun action (Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;Ljava/util/Map;Z)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public static synthetic fun action$default (Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationEventIntents;Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;Ljava/util/Map;ZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun bodyTap (Landroid/content/Context;ILjava/lang/String;Ljava/util/Map;Z)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public static synthetic fun bodyTap$default (Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationEventIntents;Landroid/content/Context;ILjava/lang/String;Ljava/util/Map;ZILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun dismiss (Landroid/content/Context;ILjava/lang/String;Ljava/util/Map;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public static synthetic fun dismiss$default (Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationEventIntents;Landroid/content/Context;ILjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+	public final fun fullScreenLaunch (Landroid/content/Context;ILjava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidPendingIntentRequest;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind;ILjava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActionId ()Ljava/lang/String;
+	public final fun getData ()Ljava/util/Map;
+	public final fun getKind ()Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind;
+	public final fun getNotificationId ()I
+	public final fun getTag ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind : java/lang/Enum {
+	public static final field ACTION Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind;
+	public static final field BODY_TAP Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind;
+	public static final field DISMISS Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind;
+	public static fun values ()[Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationInteraction$Kind;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationShown {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationShown;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationShown;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/notification/presentation/event/NotificationShown;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannelId ()Ljava/lang/String;
+	public final fun getNotificationId ()I
+	public final fun getTag ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/permission/NotificationPermissionHelper {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/presentation/permission/NotificationPermissionHelper$Companion;
+	public fun <init> (Landroidx/activity/ComponentActivity;)V
+	public final fun areNotificationsEnabled ()Z
+	public final fun canRequestPermission ()Z
+	public final fun canScheduleExactAlarms ()Z
+	public final fun hasPermission ()Z
+	public final fun openAppDetailsSettings ()Z
+	public final fun openExactAlarmSettings ()Z
+	public final fun openNotificationSettings ()Z
+	public final fun requestPermission (Lkotlin/jvm/functions/Function1;)V
+	public final fun shouldShowPermissionRationale ()Z
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/permission/NotificationPermissionHelper$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/progress/ProgressForegroundNotifications {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/notification/presentation/progress/ProgressForegroundNotifications;
+	public final fun complete (Landroid/content/Context;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+	public final fun start (Landroid/content/Context;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+	public final fun stop (Landroid/content/Context;)V
+	public final fun update (Landroid/content/Context;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/progress/ProgressForegroundService : android/app/Service {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/notification/presentation/progress/ProgressForegroundService$Companion;
+	public fun <init> ()V
+	public fun onBind (Landroid/content/Intent;)Landroid/os/IBinder;
+	public fun onDestroy ()V
+	public fun onStartCommand (Landroid/content/Intent;II)I
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/progress/ProgressForegroundService$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/progress/ProgressForegroundServiceIntents {
+	public static final field ACTION_COMPLETE Ljava/lang/String;
+	public static final field ACTION_START Ljava/lang/String;
+	public static final field ACTION_STOP Ljava/lang/String;
+	public static final field ACTION_UPDATE Ljava/lang/String;
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/notification/presentation/progress/ProgressForegroundServiceIntents;
+	public final fun createCompleteIntent (Landroid/content/Context;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Landroid/content/Intent;
+	public final fun createStartIntent (Landroid/content/Context;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Landroid/content/Intent;
+	public final fun createStopIntent (Landroid/content/Context;)Landroid/content/Intent;
+	public final fun createUpdateIntent (Landroid/content/Context;Lcom/jonghyunkim/nativetoolkit/notification/application/model/AndroidNotificationCommand;)Landroid/content/Intent;
+}
+
+public final class com/jonghyunkim/nativetoolkit/notification/presentation/resource/NotificationResourceResolver {
+	public fun <init> (Landroid/content/Context;)V
+	public final fun defaultSmallIcon ()I
+	public final fun resolve (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Integer;
+	public static synthetic fun resolve$default (Lcom/jonghyunkim/nativetoolkit/notification/presentation/resource/NotificationResourceResolver;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Integer;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/AndroidShareManager {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/AndroidShareManager$Companion;
+	public final fun cancelPendingCallback ()V
+	public final fun cancelShareSelection (J)V
+	public final fun getChooserActions ()Lcom/jonghyunkim/nativetoolkit/common/event/EventHub;
+	public static final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/share/AndroidShareManager;
+	public final fun getSelections ()Lcom/jonghyunkim/nativetoolkit/common/event/EventHub;
+	public final fun registerDirectShareTarget (Lcom/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget;[B)V
+	public final fun removeDirectShareTargets (Ljava/util/List;)V
+	public final fun shareFile (Ljava/lang/String;)V
+	public final fun shareFiles (Ljava/util/List;)V
+	public final fun shareForSelection (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)J
+	public static synthetic fun shareForSelection$default (Lcom/jonghyunkim/nativetoolkit/share/AndroidShareManager;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;ILjava/lang/Object;)J
+	public final fun shareImage (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun shareImages (Ljava/util/List;)V
+	public final fun shareText (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+	public static synthetic fun shareText$default (Lcom/jonghyunkim/nativetoolkit/share/AndroidShareManager;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;ILjava/lang/Object;)V
+	public final fun shareTextWithActions (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+	public static synthetic fun shareTextWithActions$default (Lcom/jonghyunkim/nativetoolkit/share/AndroidShareManager;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;ILjava/lang/Object;)V
+	public final fun shareWithCallback (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun shareWithCallback$default (Lcom/jonghyunkim/nativetoolkit/share/AndroidShareManager;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/AndroidShareManager$Companion {
+	public final fun getInstance (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/share/AndroidShareManager;
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/share/application/port/RichPreviewShareRepository : com/jonghyunkim/nativetoolkit/share/application/port/ShareRepository {
+	public abstract fun cancelPendingCallback ()V
+	public abstract fun shareText (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+	public abstract fun shareWithCallback (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/port/RichPreviewShareRepository$DefaultImpls {
+	public static fun cancelShareSelection (Lcom/jonghyunkim/nativetoolkit/share/application/port/RichPreviewShareRepository;J)V
+	public static fun shareForSelection (Lcom/jonghyunkim/nativetoolkit/share/application/port/RichPreviewShareRepository;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)J
+	public static fun shareTextWithActions (Lcom/jonghyunkim/nativetoolkit/share/application/port/RichPreviewShareRepository;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+}
+
+public abstract interface class com/jonghyunkim/nativetoolkit/share/application/port/ShareRepository {
+	public fun cancelShareSelection (J)V
+	public abstract fun registerDirectShareTarget (Lcom/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget;[B)V
+	public abstract fun removeDirectShareTargets (Ljava/util/List;)V
+	public abstract fun shareFile (Ljava/lang/String;)V
+	public abstract fun shareFiles (Ljava/util/List;)V
+	public fun shareForSelection (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)J
+	public abstract fun shareImage (Ljava/lang/String;Ljava/lang/String;)V
+	public abstract fun shareImages (Ljava/util/List;)V
+	public abstract fun shareText (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;)V
+	public fun shareTextWithActions (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+	public abstract fun shareWithCallback (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/port/ShareRepository$DefaultImpls {
+	public static fun cancelShareSelection (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;J)V
+	public static fun shareForSelection (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)J
+	public static fun shareTextWithActions (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/CancelPendingShareCallbackUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/CancelPendingShareCallbackUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke ()V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/CancelPendingShareCallbackUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/CancelShareSelectionUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (J)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/RegisterDirectShareTargetUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/RegisterDirectShareTargetUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget;[B)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/RegisterDirectShareTargetUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/RemoveDirectShareTargetsUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/RemoveDirectShareTargetsUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Ljava/util/List;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/RemoveDirectShareTargetsUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareFileUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareFileUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Ljava/lang/String;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareFileUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareForSelectionUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)J
+	public static synthetic fun invoke$default (Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareForSelectionUseCase;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;ILjava/lang/Object;)J
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareImageUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareImageUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareImageUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleFilesUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleFilesUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Ljava/util/List;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleFilesUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleImagesUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleImagesUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Ljava/util/List;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleImagesUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareTextUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareTextUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareTextUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareTextWithActionsUseCase {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+	public static synthetic fun invoke$default (Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareTextWithActionsUseCase;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;ILjava/lang/Object;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareUseCases {
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun getCancelPendingCallback ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/CancelPendingShareCallbackUseCase;
+	public final fun getRegisterDirectShareTarget ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/RegisterDirectShareTargetUseCase;
+	public final fun getRemoveDirectShareTargets ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/RemoveDirectShareTargetsUseCase;
+	public final fun getShareFile ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareFileUseCase;
+	public final fun getShareFiles ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleFilesUseCase;
+	public final fun getShareImage ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareImageUseCase;
+	public final fun getShareImages ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareMultipleImagesUseCase;
+	public final fun getShareText ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareTextUseCase;
+	public final fun getShareWithCallback ()Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareWithCallbackUseCase;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareWithCallbackUseCase {
+	public static final field Companion Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareWithCallbackUseCase$Companion;
+	public fun <init> (Lcom/jonghyunkim/nativetoolkit/share/application/port/ShareRepository;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
+	public final fun invoke (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun invoke$default (Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareWithCallbackUseCase;Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/application/usecase/ShareWithCallbackUseCase$Companion {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/data/repository/ShareRepositoryImpl : com/jonghyunkim/nativetoolkit/share/application/port/RichPreviewShareRepository {
+	public fun <init> (Landroid/content/Context;)V
+	public fun cancelPendingCallback ()V
+	public fun cancelShareSelection (J)V
+	public fun registerDirectShareTarget (Lcom/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget;[B)V
+	public fun removeDirectShareTargets (Ljava/util/List;)V
+	public fun shareFile (Ljava/lang/String;)V
+	public fun shareFiles (Ljava/util/List;)V
+	public fun shareForSelection (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)J
+	public fun shareImage (Ljava/lang/String;Ljava/lang/String;)V
+	public fun shareImages (Ljava/util/List;)V
+	public fun shareText (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;)V
+	public fun shareText (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+	public fun shareTextWithActions (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/util/List;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;)V
+	public fun shareWithCallback (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
+	public fun shareWithCallback (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/data/repository/ShareUseCasesKt {
+	public static final fun ShareUseCases (Landroid/content/Context;)Lcom/jonghyunkim/nativetoolkit/share/application/usecase/ShareUseCases;
+}
+
+public abstract class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError : java/lang/Exception {
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$DirectShareRegistrationFailed : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$DirectShareRegistrationFailed;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$DirectShareRegistrationFailed;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$DirectShareRegistrationFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$EmptyContent : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$EmptyContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$EmptyFileList : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$EmptyFileList;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$EmptyIdList : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$EmptyIdList;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$FileNotFound : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$FileNotFound;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$FileNotFound;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$FileNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$IllegalFileAccess : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$IllegalFileAccess;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$IllegalFileAccess;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$IllegalFileAccess;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidBase64Icon : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidBase64Icon;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidBase64Icon;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidBase64Icon;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidChooserAction : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidChooserAction;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidChooserAction;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidChooserAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidMimeType : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidMimeType;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidMimeType;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$InvalidMimeType;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMimeType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$NoShareTarget : com/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError {
+	public static final field INSTANCE Lcom/jonghyunkim/nativetoolkit/share/domain/error/ShareDomainError$NoShareTarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/DirectShareTarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/model/ShareChooserAction {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;[B)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIconBytes ()[B
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/model/ShareContent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMimeType ()Ljava/lang/String;
+	public final fun getSubject ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/SharePreviewOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getThumbnailPath ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/jonghyunkim/nativetoolkit/share/domain/model/ShareSelection {
+	public fun <init> (JLjava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareSelection;
+	public static synthetic fun copy$default (Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareSelection;JLjava/lang/String;ILjava/lang/Object;)Lcom/jonghyunkim/nativetoolkit/share/domain/model/ShareSelection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPackageName ()Ljava/lang/String;
+	public final fun getToken ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

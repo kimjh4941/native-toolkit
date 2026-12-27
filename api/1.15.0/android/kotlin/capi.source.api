@@ -1,0 +1,19 @@
+kotlin 2.2
+type com.jonghyunkim.nativetoolkit.capi.NativeToolkitCApi = final object : kotlin.Any {
+  fun init(context: android.content.Context): com.jonghyunkim.nativetoolkit.capi.NativeToolkitCApi.InitResult
+  val isAvailable: kotlin.Boolean
+  val isInitialized: kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.capi.NativeToolkitCApi.InitResult = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.capi.NativeToolkitCApi.InitResult> {
+  entry CLASS_NOT_FOUND
+  entry INITIALIZED
+  entry IN_PROGRESS
+  entry NATIVE_SETUP_REQUIRED
+  entry RETRYABLE_ERROR
+  entry UNAVAILABLE
+}
+type com.jonghyunkim.nativetoolkit.capi.NtkInitializer = final class : androidx.startup.Initializer<kotlin.Unit> {
+  constructor()
+  fun create(context: android.content.Context): kotlin.Unit
+  fun dependencies(): kotlin.collections.List<java.lang.Class<out androidx.startup.Initializer<*>>>
+}

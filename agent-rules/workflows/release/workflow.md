@@ -38,38 +38,45 @@ squash は使用しない。
 2. `python3 -I website/scripts/set_release.py <version>` を流す。配布物の名から OS ごとのライブラリの版を読み、`release.json` を書く。止まったときは、`release.json` を手で書かず、言われた原因を直す
 3. `git diff website/release.json` をユーザーに見せ、OS ごとの版が今回のリリースで正しいことを確かめる
 4. 概要の「Version」（`website/src/content/docs/index.md` の `<!-- id: version -->` の下）に `### <version>` があり、今回変わったことが書いてあるかを、英語・日本語・韓国語で見る。無ければ `agent-rules/workflows/write-manual/workflow.md` のステップ 8 の (c) で書く
-5. 変わったものがあれば、commit-msg の手順でコミットしてから続ける
+5. `python3 scripts/common/check_api.py --write <version>` を流し、`api/<version>/` を作る。リリースした版のフォルダーが 2 つより多くなれば、古いものを `git rm` で消す（`api/README.md`）
+6. `python3 scripts/common/check_api.py --dist <version>` を流し、「破壊的」と「足しただけ」の一覧をユーザーに見せる。版が足りなければ、止めて伝える（版を上げて配布物を組み直し、2 からやり直す）。印を付けずに消した API があれば止まる。印で予告できなかったものだけ、理由を `api/<version>/removals.json` に書く（書くかはユーザーが決める）
+7. 変わったものがあれば、commit-msg の手順でコミットしてから続ける
 
-以下を順に確認し、結果を ✅ / ❌ / 対象外 で一覧表示する。区分は 3 つ（利用者の決定、2026-12-27。分けた理由は `artifact/topics/sdk-maintenance/designs/2026-12-27-one-person-steps-design-v1.md`）:
+次に、機械で決まる検査をまとめて流す（約 10 分。区分と、分けた理由は `artifact/topics/sdk-maintenance/designs/` の 2026-12-27 の 2 つの設計）:
 
-- **必須**: 通らなければ出さない
-- **条件付き**: 項目に書いた所が前の版のタグから変わっていれば必須。変わっていなければ「対象外」
-- **任意**: あれば良い。❌ でも出せる
+```bash
+python3 scripts/common/check_release.py <version>
+```
+
+表をそのままユーザーに見せる。`FAIL` か `MISSING` が 1 つでもあれば、**リリースを止めて**直すものを示す。越える指定は無い。直した後は、落ちたものを `--only <名前>` で確かめてから、**最後に全部を流し直す**（`--only` だけでは合格にならない）。`N/A` は今回は要らないもの、`NOTE` は止めないもので、内訳を示して続けるかを尋ねる。
+
+| 結果の名前 | 見ているもの・落ちたとき |
+|---|---|
+| `branch`、`committed` | `feature/` か `release/` の枝で、未コミットの変更が無い |
+| `site-version` | `website/release.json` が `<version>` と `dist/<version>/` の版を指す |
+| `dist-<os>` | 配布物の照合器（`scripts/<os>/check_<os>_dist.py`）。今のソースから作られ、中身・版・公開する関数が合う。Windows の `source` が落ちたら `build_windows_library_dll.ps1` の全体ビルドで作り直す。NDK の道具が見つからないときの渡し方は照合器の説明にある |
+| `c-<os>`、`cpp-windows` | 公開のヘッダーと実装の受け口の照合 |
+| `api` | 前のリリースから変わった公開の API と、ライブラリの版の上げ方。`api/<version>/` が配布物と同じか |
+| `examples-<os>`、`manual`、`site` | マニュアルの C の例、原稿の整合（`agent-rules/workflows/verify-manual/workflow.md`）、サイトの組み上がり |
+| `test-<回>` | 製品のテストの記録。テストのランナーが `build/test-records/` に書いたものを読む。`MISSING` には、流すコマンドが出る。合格した後に、その OS のフォルダーかランナーが変わると、もう一度要る（版の番号だけの変更は除く）。Windows の分は、Windows の機械の `build/test-records/windows*.json` をこの Mac の同じ場所に写す。`test-windows-asan` は、前のリリースから Windows のライブラリのソースが変わったときだけ要る |
+| `readmes` | `artifact/` の README が 20 KB を超えていない（止めない） |
+| `self-tests` | scripts の自己テスト。約 6 分。落ちたら、検査かランナーが今の木で正しく動いていない |
+
+**機械で決まらないものを、人が見る。** 1 つずつユーザーに示し、確かめた結果を ✅ / ❌ / 対象外 で書く:
 
 | 区分 | 項目 | 確認方法 |
 |---|---|---|
-| 必須 | ブランチ | `git branch --show-current` が `feature/` または `release/` 系であること |
-| 必須 | 未コミット変更 | `git status --porcelain` の出力が空であること |
-| 必須 | dist | `dist/<version>/` が存在し、android / ios / mac / windows の各アーティファクトが揃っていること |
-| 必須 | dist 整合（Android） | `python3 scripts/android/check_android_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/android/` の 2 つの AAR・`include/NativeToolkitC/`・`m2/` を見る。ヘッダーが今のソースと同じか、`libntk.so` の ABI・16 KB の整列・公開する関数、POM と Module Metadata の版と依存、マニュアルの依存の一覧が合っているか。`<version>` が `website/release.json` の `release` と違うと manual の項目が失敗する（`--skip-manual` は古い版の dist をわざと調べるときのもので、リリースでは使わない）。NDK のツールは PATH・`ANDROID_NDK_HOME`・SDK の `ndk/` から探す。見つからなければ `--readelf` / `--nm` / `--strip` で渡す） |
-| 必須 | dist 整合（iOS） | `python3 scripts/ios/check_ios_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/ios/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス、capi が公開する関数が今のヘッダーと同じか、依存・install name・版・最小 iOS・bundle id、capi が Swift のモジュールを配らないこと、プライバシーマニフェスト、署名が無いこと。`artifact/topics/ios-c-abi/README.md` の 7.3） |
-| 必須 | dist 整合（macOS） | `python3 scripts/mac/check_mac_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/mac/` の 2 つの xcframework と `include/NativeToolkitC/` を見る。スライス `macos-arm64_x86_64`、capi が公開する関数が今のヘッダーと同じか、依存・install name・rpath・版・最小 macOS・bundle id、capi が Swift のモジュールを配らず `MacLibrary.framework` を埋め込まないこと、版付きの framework の symlink と ad-hoc で署名し直せること、署名が無いこと、組んだ Mac のパスがどのファイルにも無いこと。`artifact/topics/macos-c-abi/plans/2026-11-22-macos-c-abi-plan.md` の 7.3） |
-| 必須 | dist 整合（Windows） | `python3 scripts/windows/check_windows_dist.py <version>` が FAIL 0 件で終了すること（`dist/<version>/windows/` が今のソースから作られたか、ヘッダー・版番号付きのファイル名・DLL の関数名が合っているかを見る。`source` が ❌ なら `build_windows_library_dll.ps1` の全体ビルドで作り直す） |
-| 必須 | 公開面の照合 | 次の 5 つがどれも終わりの値 0 で、FAIL が 0 件であること。`python3 scripts/android/check_c_abi_contract_android.py`、`DEVELOPER_DIR=<配布物を組んだ Xcode> python3 scripts/ios/check_c_abi_contract_ios.py --require-compile --require-complete`、同じく `scripts/mac/check_c_abi_contract_mac.py --require-compile --require-complete`、`python3 scripts/windows/check_c_abi_contract_windows.py`、`python3 scripts/windows/check_cpp_api_contract.py`（公開のヘッダー・`.def`・設計の表と、実装の受け口が合っているか。`symbols` の SKIP は ❌ にしない: 配布物が公開する関数は、上の dist 整合が見る） |
-| 必須 | 製品のテスト | 4 つの OS の全件のテストに合格した記録（コマンド、件数、流したコミット）があること。Android は `scripts/android/test_android.sh --serial <エミュレーター> --include-host`。iOS は `scripts/ios/test_ios.sh --udid <シミュレーター>` と、同じ指定に `--capi`、`--capi-ui` を付けた 2 回。macOS は `scripts/mac/test_mac.sh --where vm` と `--where vm26` のそれぞれで、付けない回と `--capi`、`--capi-ui` の 3 回ずつ。Windows は Windows の機械で `scripts/windows/test_windows.ps1`。流したコミットから HEAD までに、その OS のフォルダー（`android/`・`ios/`・`mac/`・`windows/`）が変わっていなければ、その記録を使う（`git diff --stat <流したコミット> HEAD -- <フォルダー>/` が空。配布物を組むときに書く版の番号だけの差は除く）。変わっていれば、その OS の分を流し直す |
+| 必須 | 動きの変更と版 | `check_api.py` は宣言だけを見て、「少なくともこれだけ上げる」を言う。名前が同じで動きだけが変わったもの（`agent-rules/coding-rules/common.md` の「版と非推奨」）があれば、その分も版に入っていること |
+| 必須 | 道具から見えない値 | Swift の enum の生の値と、公開の定数の値は、`check_api.py` から見えない。`git diff <前タグ> HEAD -- ios/IosLibrary/IosLibrary mac/MacLibrary/MacLibrary` で、変わっていないこと |
+| 必須 | 配布物と今のソース | Android・iOS・macOS の配布物を組んだ後に、ライブラリのソースを変えていないこと（照合器は宣言と版だけを見るので、動きの直しが入っていない古い配布物に気づかない。Windows は `dist-windows` が見る）。`git log -1 --format=%h -- dist/<version>/<os>` のコミットから HEAD までの `git diff --stat` が、`android/android_library/src/main android/android_library_capi/src/main`、`ios/IosLibrary/IosLibrary ios/IosLibraryCApi/IosLibraryCApi`、`mac/MacLibrary/MacLibrary mac/MacLibraryCApi/MacLibraryCApi` で空。空でなければ組み直す |
+| 必須 | 消した API の理由 | `api/<version>/removals.json` があれば、理由が正しく、移行の手引きに書いてあること |
+| 必須 | 対応の表と予告 | 最低の OS や道具の版を上げるなら、前のリリースノートで予告してあること。`website/src/content/docs/spec/versions.md` の対応の表が、今のビルドの設定と合うこと |
 | 条件付き | 実機の確かめ | 通知・Share・パネルなど、画面に出るものの動きが変わっていれば、変わった OS の実機で確かめた記録があること。実機とこの Mac の操作は、`agent-rules/device-testing.md` のとおり利用者の許可を得てから行う。許可が無いか実機が無いときは ❌ とし、確かめずに出すかを利用者に決めてもらって、「確かめていない」とリリースノートに書く |
-| 条件付き | Windows の ASan | 前の版のタグから Windows のソースが変わっていれば（`git diff --stat <前タグ> HEAD -- windows/WindowsLibrary windows/WindowsLibraryCApi` が空でない）、Windows の機械で `scripts/windows/test_windows.ps1 -Asan` を流した合格の結果（報告 0 件）があること。Mac では流せないので、件数と、流したコミットを書いた記録を受け取る。流したコミットから HEAD までに同じ 2 つのフォルダーが変わっていれば（配布物を組むときに版を書く `.rc` だけの差は除く）、流し直してもらう。ソースが変わっていない版では「対象外」とする |
-| 必須 | ライブラリの版 | 前の版のタグからの公開面と動きの変更が、OS ごとのライブラリの版（`website/release.json` の `lib`）の上げ方と合うこと。決まりは `agent-rules/coding-rules/common.md` の「版と非推奨」。あわせて、最低の OS や道具の版を上げるなら前のリリースノートで予告してあること、`website/src/content/docs/spec/versions.md` の対応の表が今のビルドの設定と合うことを見る |
-| 必須 | スクリプトの自己テスト | `./scripts/common/test_scripts.sh` が `all <N> files passed` で終わること（全 OS と `website/` の自己テスト。並べて流し、約 6 分。scripts を変えていない版でも流す。公開ヘッダーや製品のテストのソースも読むので、そちらを変えただけで落ちることがある。端末は使わない。Windows の機械が要る部分は SKIP になる。落ちたものは、照合器やテストのランナーが今の木で正しく動かないことを示すので、直してから続ける） |
-| 必須 | manual | `website/release.json` の `release` が `<version>` であること（上で進めたもの。マニュアルの原稿 `website/src/content/docs/` は版のフォルダーを持たず、成果物の版はこのファイルが持つ。1.15.0 までのマニュアルは `manual/<version>/` とそのタグにある） |
-| 任意 | artifact の README | `find artifact -name README.md -size +20k` が何も出さないこと（README を小さく保つ。`artifact/README.md`「README に書くもの」） |
-| 必須 | manual 整合 | `./scripts/common/verify_manual.sh` が停止項目 0 件で終了し、`website/` の `npm run check` が問題 0 件で終了すること（版の引数は取らない。画像・リンクとアンカー・成果物名・原稿と訳の決まり・組み上がりを検出する。警告項目は ❌ にしない） |
-| 条件付き | C の例の照合 | 公開の C ヘッダーか、マニュアルの C の例が変わっていれば、C の例の 4 つの照合器（`agent-rules/workflows/verify-manual/workflow.md` のステップ 3）が FAIL 0 件で終了すること |
-| 任意 | 訳の追い付き | 日本語・韓国語のページが英語に追い付いていること（遅れた訳には、サイトが注記を出す） |
+| 任意 | 訳の追い付き | 日本語・韓国語のページが英語に追い付いていること（`python3 -I scripts/common/translation_status.py`。遅れた訳には、サイトが注記を出す） |
 
 必須と、対象になった条件付きの項目に ❌ が 1 件でもあれば、リリースを止めて、直すものを示す（実機の確かめだけは、上のとおり利用者に決めてもらう）。直した後は、このステップを初めから行う。任意の項目だけが ❌ なら、内訳を示して「任意の項目に未通過があります。続行しますか？」を確認する。続行するなら次へ、しないなら終了する。
 
-**manual 整合が ❌ の場合は、内訳を提示する。**
+**`manual` か `site` が落ちた場合は、内訳を提示する。**
 前のリリースのタグを `git worktree add` で取り出し、その木の verify-manual のワークフローに書かれた検査を流して差分を取り、今回のリリースで作り込んだものか、前のリリースから引き継いだものかを区別して示す。前のタグが `website/` より前の形（1.15.0 まで）なら、検査の項目も道も違って比べられないので、すべて今回のものとして示す。
 詳細は `agent-rules/workflows/verify-manual/workflow.md` を参照する。
 

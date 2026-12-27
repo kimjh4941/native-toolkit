@@ -298,6 +298,7 @@ usage() {
   sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'
 }
 
+ALL_OPTIONS=("$@")
 UDID=""
 ENUMERATE_UDID=""
 DEVICECTL_ID=""
@@ -467,6 +468,10 @@ PLAN="${OUT_DIR}/plan.json"
 : > "${RESULTS}"
 echo "[out] ${OUT_DIR}"
 
+# The record of a full run, which a release needs (scripts/common/test_record.py). It never fails the run. It begins
+# after the checks that refuse a run: a refused one leaves the last record as it is. The name of a simulator is the user's own: the record has its OS only.
+record() { python3 -I "${ROOT_DIR}/scripts/common/test_record.py" "$@" --run "$$" -- "${ALL_OPTIONS[@]}" || true; }
+
 # Leaves the simulator as it was found (xcodebuild boots it; the permission stage boots it too).
 restore_simulator() {
   if [[ "${INITIAL_SIM_STATE}" == "Shutdown" ]]; then
@@ -512,6 +517,7 @@ if [[ "${CAPI_UI}" -eq 1 ]]; then
     --framework-scheme "${CAPI_PROJECT}/xcshareddata/xcschemes/IosLibraryCApi.xcscheme" \
     --app-dir "${CAPI_APP_DIR}" --headers-dir "${CAPI_HEADERS}" --tests-dir "${IOS_DIR}/IosLibraryCApiUITests"
   CAPI_BUNDLE_ID="$(runner capi-bundle-id)"
+  record begin ios
 
   # Every run starts from a restart: a permission alert that a failed test left open survives the
   # deletion of its app and stops every later test until the simulator restarts (stage 2 working
@@ -599,6 +605,7 @@ if [[ "${CAPI_UI}" -eq 1 ]]; then
       --exit-code "${code}" --timed-out "${timed_out}" --results "${RESULTS}"
   done 3< "${OUT_DIR}/invocations.tsv"
   runner capi-summary --plan "${PLAN}" --results "${RESULTS}" "${names_args[@]}"
+  record end ios --results "${RESULTS}" --on "simulator-${LABEL##*-}"
   exit 0
 fi
 
@@ -611,6 +618,7 @@ if [[ "${CAPI}" -eq 1 ]]; then
   CAPI_VERSION="$(capi_runner version --common-h "${IOS_DIR}/IosLibraryCApi/include/NativeToolkitC/Common.h")"
   CAPI_DIST="${OUT_DIR}/capi-dist"
   echo "[capi] library ${CAPI_VERSION}; results in ${RESULTS}"
+  record begin ios
 
   # 1. IosLibraryCApiTests without a sanitizer, with ASan and with TSan (they cannot be combined), each
   # in its own DerivedData so that the framework each loads is the one built for it.
@@ -737,6 +745,7 @@ if [[ "${CAPI}" -eq 1 ]]; then
   fi
 
   capi_runner summary "${summary_args[@]}"
+  record end ios --results "${RESULTS}" --on "simulator-${LABEL##*-}"
   exit 0
 fi
 
@@ -912,6 +921,7 @@ fi
 # a simulator (a device run enumerates on one).
 require_no_simulator_app
 runner check-sources --tests-dir "${TESTS_DIR}" --pbxproj "${PBXPROJ}"
+record begin ios
 
 # --- 2a. Build for the enumeration simulator ------------------------------------------------
 echo "[build] simulator ${ENUM_UDID}"
@@ -1085,3 +1095,4 @@ summary_args=(--plan "${PLAN}" --environment "${OUT_DIR}/environment.json" --res
 [[ "${SAVE_BASELINE}" -eq 1 ]] && summary_args+=(--save-baseline)
 [[ -n "${APPROVED}" ]] && summary_args+=(--approved "${APPROVED}")
 runner summary "${summary_args[@]}"
+record end ios --results "${RESULTS}" --on "simulator-${LABEL##*-}"

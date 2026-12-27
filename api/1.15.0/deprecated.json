@@ -1,0 +1,30 @@
+{
+  "android": {},
+  "ios": {
+    "IosNotificationManager.onActionReceived": "1.14.0",
+    "IosNotificationManager.onTextInputActionReceived": "1.14.0",
+    "IosNotificationManager.setup()": "1.14.0",
+    "Log": "1.14.0",
+    "NotificationCategoryOptions.allowAnnouncement": "1.14.0",
+    "NotificationPermissionHelper": "1.14.0"
+  },
+  "macos": {
+    "DialogResult.helpButtonPressed": "1.15.0",
+    "IconConfiguration.from(json:)": "1.15.0",
+    "MacNotificationManager.onActionReceived": "1.15.0",
+    "MacNotificationManager.onTextInputActionReceived": "1.15.0",
+    "MacNotificationManager.setActionReceivedHandler(_:)": "1.15.0",
+    "MacNotificationManager.setTextInputActionReceivedHandler(_:)": "1.15.0",
+    "MacNotificationManager.setup()": "1.15.0",
+    "MacShareManager.share(content:serviceName:completion:)": "1.15.0",
+    "MacShareManager.shareViaService(content:serviceName:)": "1.15.0",
+    "NotificationBadgeUseCases.init(repository:)": "1.15.0",
+    "NotificationCategoryUseCases.init(repository:)": "1.15.0",
+    "NotificationDispatchUseCases.init(repository:)": "1.15.0",
+    "NotificationPermissionHelper": "1.15.0",
+    "NotificationQueryUseCases.init(repository:)": "1.15.0",
+    "NotificationRepositoryImpl.init(center:)": "1.15.0",
+    "NotificationScheduleUseCases.init(repository:)": "1.15.0"
+  },
+  "windows": {}
+}

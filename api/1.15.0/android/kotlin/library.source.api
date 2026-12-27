@@ -1,0 +1,1729 @@
+kotlin 2.2
+file com.jonghyunkim.nativetoolkit.clipboard.data.repository.ClipboardUseCasesKt {
+  fun ClipboardUseCases(context: android.content.Context): com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardUseCases
+}
+file com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactoryKt {
+  fun NotificationUseCases(context: android.content.Context): com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases
+}
+file com.jonghyunkim.nativetoolkit.share.data.repository.ShareUseCasesKt {
+  fun ShareUseCases(context: android.content.Context): com.jonghyunkim.nativetoolkit.share.application.usecase.ShareUseCases
+}
+type com.jonghyunkim.nativetoolkit.clipboard.AndroidClipboardManager = final class : kotlin.Any {
+  fun clear(): kotlin.Unit
+  fun copyHtmlText(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.HtmlText): kotlin.Unit
+  fun copyMultipleText(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.MultipleText): kotlin.Unit
+  fun copyPlainText(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.PlainText): kotlin.Unit
+  fun copyUri(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.UriContent): kotlin.Unit
+  fun errorCodeOf(error: kotlin.Throwable): com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode
+  fun getDescription(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo?
+  fun hasClip(): kotlin.Boolean
+  fun isObserving(): kotlin.Boolean
+  fun read(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult?
+  fun startObserving(): kotlin.Unit
+  fun stopObserving(): kotlin.Unit
+  val changes: com.jonghyunkim.nativetoolkit.common.event.EventHub<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.clipboard.AndroidClipboardManager.Companion = final companion : kotlin.Any {
+  fun getInstance(context: android.content.Context): com.jonghyunkim.nativetoolkit.clipboard.AndroidClipboardManager
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository = interface : kotlin.Any {
+  abstract fun clear(): kotlin.Unit
+  abstract fun copy(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent): kotlin.Unit
+  abstract fun getDescription(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo?
+  abstract fun hasClip(): kotlin.Boolean
+  abstract fun read(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult?
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClearClipboardUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClearClipboardUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardUseCases = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  val clear: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClearClipboardUseCase
+  val copyHtmlText: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyHtmlTextUseCase
+  val copyMultipleText: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyMultipleTextUseCase
+  val copyPlainText: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyPlainTextUseCase
+  val copyUri: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyUriUseCase
+  val getDescription: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.GetClipDescriptionUseCase
+  val hasClip: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.HasClipUseCase
+  val read: com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ReadClipboardUseCase
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyHtmlTextUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.HtmlText): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyHtmlTextUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyMultipleTextUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.MultipleText): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyMultipleTextUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyPlainTextUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.PlainText): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyPlainTextUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyUriUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.UriContent): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyUriUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.GetClipDescriptionUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo?
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.GetClipDescriptionUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.HasClipUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.HasClipUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ReadClipboardUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository)
+  operator fun invoke(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult?
+}
+type com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ReadClipboardUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.data.repository.ClipboardRepositoryImpl = final class : com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository {
+  constructor(context: android.content.Context)
+  fun clear(): kotlin.Unit
+  fun copy(content: com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent): kotlin.Unit
+  fun getDescription(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo?
+  fun hasClip(): kotlin.Boolean
+  fun read(): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult?
+}
+type com.jonghyunkim.nativetoolkit.clipboard.data.repository.ClipboardRepositoryImpl.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError = sealed class : java.lang.Exception {
+  protected constructor()
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError.ClipboardUnavailable = final data object : com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError.EmptyContent = final data object : com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError.EmptyItemList = final data object : com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError.InvalidUri = final data class : com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError {
+  constructor(uri: kotlin.String)
+  fun copy(uri: kotlin.String = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError.InvalidUri
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val uri: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError.ReadNotAllowed = final data object : com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode> {
+  entry EMPTY_CONTENT
+  entry EMPTY_ITEMS
+  entry INVALID_URI
+  entry READ_NOT_ALLOWED
+  entry SECURITY
+  entry UNAVAILABLE
+  entry UNKNOWN
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode.Companion = final companion : kotlin.Any {
+  fun of(error: kotlin.Throwable): com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent = sealed class : kotlin.Any {
+  abstract val isSensitive: kotlin.Boolean
+  abstract val label: kotlin.String
+  protected constructor()
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.HtmlText = final data class : com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent {
+  constructor(plainText: kotlin.String, htmlText: kotlin.String, label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...)
+  fun copy(plainText: kotlin.String = ..., htmlText: kotlin.String = ..., label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.HtmlText
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.String
+  operator fun component4(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val htmlText: kotlin.String
+  val isSensitive: kotlin.Boolean
+  val label: kotlin.String
+  val plainText: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.MultipleText = final data class : com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent {
+  constructor(texts: kotlin.collections.List<kotlin.String>, label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...)
+  fun copy(texts: kotlin.collections.List<kotlin.String> = ..., label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.MultipleText
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.collections.List<kotlin.String>
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val isSensitive: kotlin.Boolean
+  val label: kotlin.String
+  val texts: kotlin.collections.List<kotlin.String>
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.PlainText = final data class : com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent {
+  constructor(text: kotlin.String, label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...)
+  fun copy(text: kotlin.String = ..., label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.PlainText
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val isSensitive: kotlin.Boolean
+  val label: kotlin.String
+  val text: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.UriContent = final data class : com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent {
+  constructor(uri: kotlin.String, label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...)
+  fun copy(uri: kotlin.String = ..., label: kotlin.String = ..., isSensitive: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent.UriContent
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val isSensitive: kotlin.Boolean
+  val label: kotlin.String
+  val uri: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo = final data class : kotlin.Any {
+  constructor(label: kotlin.String?, mimeTypes: kotlin.collections.List<kotlin.String>, isStyledText: kotlin.Boolean, classificationStatus: kotlin.Int?)
+  fun copy(label: kotlin.String? = ..., mimeTypes: kotlin.collections.List<kotlin.String> = ..., isStyledText: kotlin.Boolean = ..., classificationStatus: kotlin.Int? = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String?
+  operator fun component2(): kotlin.collections.List<kotlin.String>
+  operator fun component3(): kotlin.Boolean
+  operator fun component4(): kotlin.Int?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val classificationStatus: kotlin.Int?
+  val isStyledText: kotlin.Boolean
+  val label: kotlin.String?
+  val mimeTypes: kotlin.collections.List<kotlin.String>
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipItemData = final data class : kotlin.Any {
+  constructor(text: kotlin.String? = ..., htmlText: kotlin.String? = ..., uri: kotlin.String? = ..., coercedText: kotlin.String? = ...)
+  fun copy(text: kotlin.String? = ..., htmlText: kotlin.String? = ..., uri: kotlin.String? = ..., coercedText: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipItemData
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String?
+  operator fun component2(): kotlin.String?
+  operator fun component3(): kotlin.String?
+  operator fun component4(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val coercedText: kotlin.String?
+  val htmlText: kotlin.String?
+  val text: kotlin.String?
+  val uri: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult = final data class : kotlin.Any {
+  constructor(label: kotlin.String?, mimeTypes: kotlin.collections.List<kotlin.String>, items: kotlin.collections.List<com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipItemData>)
+  fun copy(label: kotlin.String? = ..., mimeTypes: kotlin.collections.List<kotlin.String> = ..., items: kotlin.collections.List<com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipItemData> = ...): com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String?
+  operator fun component2(): kotlin.collections.List<kotlin.String>
+  operator fun component3(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipItemData>
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val items: kotlin.collections.List<com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipItemData>
+  val label: kotlin.String?
+  val mimeTypes: kotlin.collections.List<kotlin.String>
+}
+type com.jonghyunkim.nativetoolkit.clipboard.presentation.ClipboardChangeMonitor = final class : kotlin.Any {
+  constructor()
+  fun isObserving(): kotlin.Boolean
+  fun start(context: android.content.Context, onChange: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  fun stop(): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.common.domain.CancelReason = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.common.domain.CancelReason> {
+  entry HOST_DESTROYED
+  entry REQUESTED
+}
+type com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason> {
+  entry HOST_START_FAILED
+  entry NOT_FOREGROUND
+  entry NOT_INITIALIZED
+}
+type com.jonghyunkim.nativetoolkit.common.event.EventHub.Listener<T0> = fun interface : kotlin.Any {
+  abstract fun onEvent(event: T0, registration: com.jonghyunkim.nativetoolkit.common.event.EventHub.Registration): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.common.event.EventHub.Registration = final class : kotlin.Any {
+  fun remove(): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.common.event.EventHub<T0> = final class : kotlin.Any {
+  fun addListener(listener: com.jonghyunkim.nativetoolkit.common.event.EventHub.Listener<T0>): com.jonghyunkim.nativetoolkit.common.event.EventHub.Registration
+}
+type com.jonghyunkim.nativetoolkit.common.logging.LogRedaction = final object : kotlin.Any {
+  fun redact(value: kotlin.CharSequence?): kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.common.presentation.ForegroundActivityTracker = final object : android.app.Application.ActivityLifecycleCallbacks {
+  fun current(): android.app.Activity?
+  fun currentFragmentActivity(): androidx.fragment.app.FragmentActivity?
+  fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?): kotlin.Unit
+  fun onActivityDestroyed(activity: android.app.Activity): kotlin.Unit
+  fun onActivityPaused(activity: android.app.Activity): kotlin.Unit
+  fun onActivityResumed(activity: android.app.Activity): kotlin.Unit
+  fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle): kotlin.Unit
+  fun onActivityStarted(activity: android.app.Activity): kotlin.Unit
+  fun onActivityStopped(activity: android.app.Activity): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.common.runtime.LibraryInitializer = final class : androidx.startup.Initializer<kotlin.Unit> {
+  constructor()
+  fun create(context: android.content.Context): kotlin.Unit
+  fun dependencies(): kotlin.collections.List<java.lang.Class<out androidx.startup.Initializer<*>>>
+}
+type com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime = final object : kotlin.Any {
+  fun addOnInitializedListener(listener: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  fun ensureInitialized(context: android.content.Context): com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime.InitState
+  fun isInitialized(): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime.InitState = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime.InitState> {
+  entry DONE
+  entry ERROR
+  entry IN_PROGRESS
+}
+type com.jonghyunkim.nativetoolkit.common.runtime.MainPoster = final object : kotlin.Any {
+  fun isMainThread(): kotlin.Boolean
+  fun post(block: kotlin.Function0<kotlin.Unit>): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.common.runtime.RequestIds = final object : kotlin.Any {
+  fun next(): kotlin.Long
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment = final class : androidx.fragment.app.DialogFragment {
+  constructor()
+  fun onCancel(dialog: android.content.DialogInterface): kotlin.Unit
+  fun onCreate(savedInstanceState: android.os.Bundle?): kotlin.Unit
+  fun onCreateDialog(savedInstanceState: android.os.Bundle?): android.app.Dialog
+  fun onDestroy(): kotlin.Unit
+  fun onSaveInstanceState(outState: android.os.Bundle): kotlin.Unit
+  fun setConfirmDialogListener(listener: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.ConfirmDialogListener): kotlin.Unit
+  fun setDialogListener(listener: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.DialogListener): kotlin.Unit
+  fun setLoginDialogListener(listener: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.LoginDialogListener): kotlin.Unit
+  fun setMultiChoiceItemDialogListener(listener: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.MultiChoiceItemDialogListener): kotlin.Unit
+  fun setSingleChoiceItemDialogListener(listener: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.SingleChoiceItemDialogListener): kotlin.Unit
+  fun setTextInputDialogListener(listener: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.TextInputDialogListener): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.Companion = final companion : kotlin.Any {
+  fun newInstance(title: kotlin.String, message: kotlin.String, buttonText: kotlin.String? = ..., cancelableOnTouchOutside: kotlin.Boolean = ..., cancelable: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment
+  fun newInstance(title: kotlin.String, message: kotlin.String, hint: kotlin.String? = ..., negativeButtonText: kotlin.String? = ..., positiveButtonText: kotlin.String? = ..., enablePositiveButtonWhenEmpty: kotlin.Boolean = ..., cancelableOnTouchOutside: kotlin.Boolean = ..., cancelable: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment
+  fun newInstance(title: kotlin.String, message: kotlin.String, negativeButtonText: kotlin.String? = ..., positiveButtonText: kotlin.String? = ..., cancelableOnTouchOutside: kotlin.Boolean = ..., cancelable: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment
+  fun newInstance(title: kotlin.String, message: kotlin.String, usernameHint: kotlin.String? = ..., passwordHint: kotlin.String? = ..., negativeButtonText: kotlin.String? = ..., positiveButtonText: kotlin.String? = ..., enablePositiveButtonWhenEmpty: kotlin.Boolean = ..., cancelableOnTouchOutside: kotlin.Boolean = ..., cancelable: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment
+  fun newInstance(title: kotlin.String, multiChoiceItems: kotlin.Array<kotlin.String>, checkedItems: kotlin.BooleanArray, negativeButtonText: kotlin.String? = ..., positiveButtonText: kotlin.String? = ..., cancelableOnTouchOutside: kotlin.Boolean = ..., cancelable: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment
+  fun newInstance(title: kotlin.String, singleChoiceItems: kotlin.Array<kotlin.String>, checkedItem: kotlin.Int = ..., negativeButtonText: kotlin.String? = ..., positiveButtonText: kotlin.String? = ..., cancelableOnTouchOutside: kotlin.Boolean = ..., cancelable: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.ConfirmDialogListener = interface : kotlin.Any {
+  abstract fun onConfirmDialog(dialog: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment, buttonText: kotlin.String?, isSuccessful: kotlin.Boolean, errorMessage: kotlin.String?): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.DialogListener = interface : kotlin.Any {
+  abstract fun onDialog(dialog: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment, buttonText: kotlin.String?, isSuccessful: kotlin.Boolean, errorMessage: kotlin.String?): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.LoginDialogListener = interface : kotlin.Any {
+  abstract fun onLoginDialog(dialog: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment, buttonText: kotlin.String?, username: kotlin.String?, password: kotlin.String?, isSuccessful: kotlin.Boolean, errorMessage: kotlin.String?): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.MultiChoiceItemDialogListener = interface : kotlin.Any {
+  abstract fun onMultiChoiceItemDialog(dialog: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment, buttonText: kotlin.String?, checkedItems: kotlin.BooleanArray?, isSuccessful: kotlin.Boolean, errorMessage: kotlin.String?): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.SingleChoiceItemDialogListener = interface : kotlin.Any {
+  abstract fun onSingleChoiceItemDialog(dialog: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment, buttonText: kotlin.String?, checkedItem: kotlin.Int?, isSuccessful: kotlin.Boolean, errorMessage: kotlin.String?): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment.TextInputDialogListener = interface : kotlin.Any {
+  abstract fun onTextInputDialog(dialog: com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment, buttonText: kotlin.String?, inputText: kotlin.String?, isSuccessful: kotlin.Boolean, errorMessage: kotlin.String?): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogManager = final class : kotlin.Any {
+  fun cancel(requestId: kotlin.Long): kotlin.Unit
+  fun show(request: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest, onResult: kotlin.Function1<com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult, kotlin.Unit>): kotlin.Long
+  suspend fun show(request: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Answer
+}
+type com.jonghyunkim.nativetoolkit.dialog.AndroidDialogManager.Companion = final companion : kotlin.Any {
+  fun getInstance(context: android.content.Context): com.jonghyunkim.nativetoolkit.dialog.AndroidDialogManager
+}
+type com.jonghyunkim.nativetoolkit.dialog.application.port.DialogPresenter = interface : kotlin.Any {
+  abstract fun cancel(requestId: kotlin.Long): kotlin.Unit
+  abstract fun show(requestId: kotlin.Long, request: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest, onResult: kotlin.Function1<com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult, kotlin.Unit>): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.application.usecase.CancelDialogUseCase = final class : kotlin.Any {
+  constructor(presenter: com.jonghyunkim.nativetoolkit.dialog.application.port.DialogPresenter)
+  operator fun invoke(requestId: kotlin.Long): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.dialog.application.usecase.ShowDialogUseCase = final class : kotlin.Any {
+  constructor(presenter: com.jonghyunkim.nativetoolkit.dialog.application.port.DialogPresenter)
+  operator fun invoke(request: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest, onResult: kotlin.Function1<com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult, kotlin.Unit>): kotlin.Long
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError = sealed class : java.lang.Exception {
+  protected constructor()
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError.Canceled = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError {
+  constructor(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason)
+  fun copy(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason = ...): com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError.Canceled
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError.Unavailable = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError {
+  constructor(error: com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError)
+  fun copy(error: com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError = ...): com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError.Unavailable
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val error: com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError> {
+  entry HOST_START_FAILED
+  entry NOT_FOREGROUND
+  entry NOT_INITIALIZED
+  entry SHOW_FAILED
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError.Companion = final companion : kotlin.Any {
+  fun from(reason: com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason): com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogButton = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogButton> {
+  entry NEGATIVE
+  entry POSITIVE
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = final data class : kotlin.Any {
+  constructor(cancelable: kotlin.Boolean = ..., cancelableOnTouchOutside: kotlin.Boolean = ...)
+  fun copy(cancelable: kotlin.Boolean = ..., cancelableOnTouchOutside: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Boolean
+  operator fun component2(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val cancelable: kotlin.Boolean
+  val cancelableOnTouchOutside: kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest = sealed interface : kotlin.Any {
+  abstract val options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  abstract val title: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.Alert = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest {
+  constructor(title: kotlin.String, message: kotlin.String, buttonText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...)
+  fun copy(title: kotlin.String = ..., message: kotlin.String = ..., buttonText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.Alert
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.String
+  operator fun component4(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val buttonText: kotlin.String
+  val message: kotlin.String
+  val options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  val title: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.Confirm = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest {
+  constructor(title: kotlin.String, message: kotlin.String, negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...)
+  fun copy(title: kotlin.String = ..., message: kotlin.String = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.Confirm
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.String
+  operator fun component4(): kotlin.String
+  operator fun component5(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val message: kotlin.String
+  val negativeText: kotlin.String
+  val options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  val positiveText: kotlin.String
+  val title: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.Login = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest {
+  constructor(title: kotlin.String, message: kotlin.String, usernameHint: kotlin.String = ..., passwordHint: kotlin.String = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., enablePositiveWhenEmpty: kotlin.Boolean = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...)
+  fun copy(title: kotlin.String = ..., message: kotlin.String = ..., usernameHint: kotlin.String = ..., passwordHint: kotlin.String = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., enablePositiveWhenEmpty: kotlin.Boolean = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.Login
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.String
+  operator fun component4(): kotlin.String
+  operator fun component5(): kotlin.String
+  operator fun component6(): kotlin.String
+  operator fun component7(): kotlin.Boolean
+  operator fun component8(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val enablePositiveWhenEmpty: kotlin.Boolean
+  val message: kotlin.String
+  val negativeText: kotlin.String
+  val options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  val passwordHint: kotlin.String
+  val positiveText: kotlin.String
+  val title: kotlin.String
+  val usernameHint: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.MultiChoice = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest {
+  constructor(title: kotlin.String, items: kotlin.collections.List<kotlin.String>, checked: kotlin.collections.List<kotlin.Boolean>, negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...)
+  fun copy(title: kotlin.String = ..., items: kotlin.collections.List<kotlin.String> = ..., checked: kotlin.collections.List<kotlin.Boolean> = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.MultiChoice
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.collections.List<kotlin.String>
+  operator fun component3(): kotlin.collections.List<kotlin.Boolean>
+  operator fun component4(): kotlin.String
+  operator fun component5(): kotlin.String
+  operator fun component6(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val checked: kotlin.collections.List<kotlin.Boolean>
+  val items: kotlin.collections.List<kotlin.String>
+  val negativeText: kotlin.String
+  val options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  val positiveText: kotlin.String
+  val title: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.SingleChoice = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest {
+  constructor(title: kotlin.String, items: kotlin.collections.List<kotlin.String>, checkedIndex: kotlin.Int? = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...)
+  fun copy(title: kotlin.String = ..., items: kotlin.collections.List<kotlin.String> = ..., checkedIndex: kotlin.Int? = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.SingleChoice
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.collections.List<kotlin.String>
+  operator fun component3(): kotlin.Int?
+  operator fun component4(): kotlin.String
+  operator fun component5(): kotlin.String
+  operator fun component6(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val checkedIndex: kotlin.Int?
+  val items: kotlin.collections.List<kotlin.String>
+  val negativeText: kotlin.String
+  val options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  val positiveText: kotlin.String
+  val title: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.TextInput = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest {
+  constructor(title: kotlin.String, message: kotlin.String, hint: kotlin.String = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., enablePositiveWhenEmpty: kotlin.Boolean = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...)
+  fun copy(title: kotlin.String = ..., message: kotlin.String = ..., hint: kotlin.String = ..., negativeText: kotlin.String = ..., positiveText: kotlin.String = ..., enablePositiveWhenEmpty: kotlin.Boolean = ..., options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest.TextInput
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.String
+  operator fun component4(): kotlin.String
+  operator fun component5(): kotlin.String
+  operator fun component6(): kotlin.Boolean
+  operator fun component7(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val enablePositiveWhenEmpty: kotlin.Boolean
+  val hint: kotlin.String
+  val message: kotlin.String
+  val negativeText: kotlin.String
+  val options: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogOptions
+  val positiveText: kotlin.String
+  val title: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult = sealed interface : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Answer = sealed interface : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult {
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Button = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Answer {
+  constructor(which: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogButton, text: kotlin.String, value: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue)
+  fun copy(which: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogButton = ..., text: kotlin.String = ..., value: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Button
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogButton
+  operator fun component2(): kotlin.String
+  operator fun component3(): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val text: kotlin.String
+  val value: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue
+  val which: com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogButton
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Canceled = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult {
+  constructor(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason)
+  fun copy(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Canceled
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Dismissed = final data object : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Answer {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Failed = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult {
+  constructor(error: com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError)
+  fun copy(error: com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult.Failed
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val error: com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue = sealed interface : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue.Login = final class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue {
+  constructor(username: kotlin.String, password: kotlin.String)
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val password: kotlin.String
+  val username: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue.MultiChoice = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue {
+  constructor(checked: kotlin.collections.List<kotlin.Boolean>)
+  fun copy(checked: kotlin.collections.List<kotlin.Boolean> = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue.MultiChoice
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.collections.List<kotlin.Boolean>
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val checked: kotlin.collections.List<kotlin.Boolean>
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue.None = final data object : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue.SingleChoice = final data class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue {
+  constructor(index: kotlin.Int?)
+  fun copy(index: kotlin.Int? = ...): com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue.SingleChoice
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val index: kotlin.Int?
+}
+type com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue.Text = final class : com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue {
+  constructor(text: kotlin.String)
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val text: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.notification.AndroidNotificationManager = final class : kotlin.Any {
+  fun areNotificationsEnabled(): kotlin.Boolean
+  fun canScheduleExactAlarms(): kotlin.Boolean
+  fun cancel(id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Result<kotlin.Unit>
+  fun cancelAll(): kotlin.Result<kotlin.Unit>
+  fun cancelAllScheduled(): kotlin.Result<kotlin.Unit>
+  fun cancelPermissionRequest(requestId: kotlin.Long): kotlin.Unit
+  fun cancelScheduled(id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Result<kotlin.Unit>
+  fun completeProgress(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  fun createChannel(channel: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel): kotlin.Result<kotlin.Unit>
+  fun createChannels(channels: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel>): kotlin.Result<kotlin.Unit>
+  fun deleteChannel(channelId: kotlin.String): kotlin.Result<kotlin.Unit>
+  fun getActive(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification>
+  fun hasPermission(): kotlin.Boolean
+  fun isScheduled(id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Boolean
+  fun openSettings(target: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsTarget, from: android.content.Context? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsOpenResult
+  fun requestPermission(onResult: kotlin.Function1<com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult, kotlin.Unit>): kotlin.Long
+  fun restoreScheduled(): kotlin.Result<kotlin.Unit>
+  fun schedule(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, schedule: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule): kotlin.Result<kotlin.Unit>
+  fun show(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Result<kotlin.Unit>
+  fun startProgress(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  fun stopProgress(): kotlin.Unit
+  fun update(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Result<kotlin.Unit>
+  fun updateProgress(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  suspend fun requestPermission(): kotlin.Boolean
+  val interactions: com.jonghyunkim.nativetoolkit.common.event.EventHub<com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction>
+  val shown: com.jonghyunkim.nativetoolkit.common.event.EventHub<com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationShown>
+}
+type com.jonghyunkim.nativetoolkit.notification.AndroidNotificationManager.Companion = final companion : kotlin.Any {
+  fun getInstance(context: android.content.Context): com.jonghyunkim.nativetoolkit.notification.AndroidNotificationManager
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction = final data class : android.os.Parcelable {
+  constructor(title: kotlin.String, pendingIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest, iconResId: kotlin.Int = ..., allowGeneratedReplies: kotlin.Boolean = ..., semanticAction: kotlin.Int = ..., contextual: kotlin.Boolean = ..., showsUserInterface: kotlin.Boolean = ...)
+  fun copy(title: kotlin.String = ..., pendingIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest = ..., iconResId: kotlin.Int = ..., allowGeneratedReplies: kotlin.Boolean = ..., semanticAction: kotlin.Int = ..., contextual: kotlin.Boolean = ..., showsUserInterface: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): kotlin.String
+  operator fun component2(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  operator fun component3(): kotlin.Int
+  operator fun component4(): kotlin.Boolean
+  operator fun component5(): kotlin.Int
+  operator fun component6(): kotlin.Boolean
+  operator fun component7(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val allowGeneratedReplies: kotlin.Boolean
+  val contextual: kotlin.Boolean
+  val iconResId: kotlin.Int
+  val pendingIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  val semanticAction: kotlin.Int
+  val showsUserInterface: kotlin.Boolean
+  val title: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions = final data class : android.os.Parcelable {
+  constructor(answerIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., declineIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., hangUpIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ...)
+  fun copy(answerIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., declineIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., hangUpIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  operator fun component2(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  operator fun component3(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val answerIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  val declineIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  val hangUpIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand = final data class : kotlin.Any {
+  constructor(content: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent, platformOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions = ...)
+  fun copy(content: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent = ..., platformOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
+  operator fun component2(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val content: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
+  val platformOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCustomViewPlatformOptions = final data class : android.os.Parcelable {
+  constructor(viewActions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction> = ...)
+  fun copy(viewActions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction> = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCustomViewPlatformOptions
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction>
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val viewActions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions = final data class : android.os.Parcelable {
+  constructor(largeIconBitmap: android.graphics.Bitmap? = ..., contentIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., deleteIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., fullScreenIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., actions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction> = ..., callStyleOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions? = ..., customViewOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCustomViewPlatformOptions? = ...)
+  fun copy(largeIconBitmap: android.graphics.Bitmap? = ..., contentIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., deleteIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., fullScreenIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest? = ..., actions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction> = ..., callStyleOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions? = ..., customViewOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCustomViewPlatformOptions? = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): android.graphics.Bitmap?
+  operator fun component2(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  operator fun component3(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  operator fun component4(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  operator fun component5(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction>
+  operator fun component6(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions?
+  operator fun component7(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCustomViewPlatformOptions?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val actions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction>
+  val callStyleOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions?
+  val contentIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  val customViewOptions: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCustomViewPlatformOptions?
+  val deleteIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  val fullScreenIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+  val largeIconBitmap: android.graphics.Bitmap?
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest = final data class : android.os.Parcelable {
+  constructor(intent: android.content.Intent, requestCode: kotlin.Int, type: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType = ..., flags: kotlin.Int = ..., mutable: kotlin.Boolean = ...)
+  fun copy(intent: android.content.Intent = ..., requestCode: kotlin.Int = ..., type: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType = ..., flags: kotlin.Int = ..., mutable: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): android.content.Intent
+  operator fun component2(): kotlin.Int
+  operator fun component3(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType
+  operator fun component4(): kotlin.Int
+  operator fun component5(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val flags: kotlin.Int
+  val intent: android.content.Intent
+  val mutable: kotlin.Boolean
+  val requestCode: kotlin.Int
+  val type: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType> {
+  entry ACTIVITY
+  entry BROADCAST
+  entry FOREGROUND_SERVICE
+  entry SERVICE
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction = sealed class : android.os.Parcelable {
+  protected constructor()
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction.SetClickIntent = final data class : com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction {
+  constructor(viewId: kotlin.Int, pendingIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest)
+  fun copy(viewId: kotlin.Int = ..., pendingIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest = ...): com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction.SetClickIntent
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): kotlin.Int
+  operator fun component2(): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val pendingIntent: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  val viewId: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction.SetImage = final data class : com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction {
+  constructor(viewId: kotlin.Int, resId: kotlin.Int)
+  fun copy(viewId: kotlin.Int = ..., resId: kotlin.Int = ...): com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction.SetImage
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): kotlin.Int
+  operator fun component2(): kotlin.Int
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val resId: kotlin.Int
+  val viewId: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction.SetText = final data class : com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction {
+  constructor(viewId: kotlin.Int, text: kotlin.String)
+  fun copy(viewId: kotlin.Int = ..., text: kotlin.String = ...): com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction.SetText
+  fun describeContents(): kotlin.Int
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  fun writeToParcel(dest: android.os.Parcel, flags: kotlin.Int): kotlin.Unit
+  operator fun component1(): kotlin.Int
+  operator fun component2(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val text: kotlin.String
+  val viewId: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository = interface : kotlin.Any {
+  abstract fun build(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): android.app.Notification
+  abstract fun startForeground(service: android.app.Service, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, foregroundServiceType: kotlin.Int? = ...): kotlin.Unit
+  abstract fun stopForeground(service: android.app.Service, removeNotification: kotlin.Boolean = ...): kotlin.Unit
+  abstract fun updateForeground(service: android.app.Service, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, foregroundServiceType: kotlin.Int? = ...): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository = interface : kotlin.Any {
+  abstract fun areNotificationsEnabled(): kotlin.Boolean
+  abstract fun cancel(id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Unit
+  abstract fun cancelAll(): kotlin.Unit
+  abstract fun cancelAllScheduled(): kotlin.Unit
+  abstract fun cancelScheduled(id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Unit
+  abstract fun createChannel(channel: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel): kotlin.Unit
+  abstract fun createChannels(channels: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel>): kotlin.Unit
+  abstract fun deleteChannel(channelId: kotlin.String): kotlin.Unit
+  abstract fun getActive(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification>
+  abstract fun hasPermission(): kotlin.Boolean
+  abstract fun restoreScheduled(): kotlin.Unit
+  abstract fun schedule(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, schedule: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule): kotlin.Boolean
+  abstract fun send(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  abstract fun update(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.application.port.NotificationPermissionPort = interface : kotlin.Any {
+  abstract fun cancel(requestId: kotlin.Long): kotlin.Unit
+  abstract fun request(requestId: kotlin.Long, onResult: kotlin.Function1<com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult, kotlin.Unit>): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort = interface : kotlin.Any {
+  abstract fun canScheduleExactAlarms(): kotlin.Boolean
+  abstract fun open(target: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsTarget): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsOpenResult
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.AreNotificationsEnabledUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.AreNotificationsEnabledUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.BuildNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository)
+  operator fun invoke(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): android.app.Notification
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.BuildNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CanScheduleExactAlarmsUseCase = final class : kotlin.Any {
+  constructor(port: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort)
+  operator fun invoke(): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelAllNotificationsUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelAllNotificationsUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelAllScheduledNotificationsUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelAllScheduledNotificationsUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationPermissionRequestUseCase = final class : kotlin.Any {
+  constructor(port: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationPermissionPort)
+  operator fun invoke(requestId: kotlin.Long): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelScheduledNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelScheduledNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(channel: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelsUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(channels: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel>): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelsUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.DeleteNotificationChannelUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(channelId: kotlin.String): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.DeleteNotificationChannelUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.GetActiveNotificationsUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.GetActiveNotificationsUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.HasNotificationPermissionUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.HasNotificationPermissionUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  fun isScheduled(context: android.content.Context, id: kotlin.Int, tag: kotlin.String? = ...): kotlin.Boolean
+  val areNotificationsEnabled: com.jonghyunkim.nativetoolkit.notification.application.usecase.AreNotificationsEnabledUseCase
+  val cancel: com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationUseCase
+  val cancelAll: com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelAllNotificationsUseCase
+  val cancelAllScheduled: com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelAllScheduledNotificationsUseCase
+  val cancelScheduled: com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelScheduledNotificationUseCase
+  val createChannel: com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelUseCase
+  val createChannels: com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelsUseCase
+  val deleteChannel: com.jonghyunkim.nativetoolkit.notification.application.usecase.DeleteNotificationChannelUseCase
+  val getActive: com.jonghyunkim.nativetoolkit.notification.application.usecase.GetActiveNotificationsUseCase
+  val hasPermission: com.jonghyunkim.nativetoolkit.notification.application.usecase.HasNotificationPermissionUseCase
+  val restoreScheduled: com.jonghyunkim.nativetoolkit.notification.application.usecase.RestoreScheduledNotificationsUseCase
+  val schedule: com.jonghyunkim.nativetoolkit.notification.application.usecase.ScheduleNotificationUseCase
+  val show: com.jonghyunkim.nativetoolkit.notification.application.usecase.ShowNotificationUseCase
+  val update: com.jonghyunkim.nativetoolkit.notification.application.usecase.UpdateNotificationUseCase
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.OpenNotificationSettingsUseCase = final class : kotlin.Any {
+  constructor(port: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort)
+  operator fun invoke(target: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsTarget): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsOpenResult
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.RequestNotificationPermissionUseCase = final class : kotlin.Any {
+  constructor(port: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationPermissionPort)
+  operator fun invoke(onResult: kotlin.Function1<com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult, kotlin.Unit>): kotlin.Long
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.RestoreScheduledNotificationsUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.RestoreScheduledNotificationsUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.ScheduleNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, schedule: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.ScheduleNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.ShowNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.ShowNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.StartForegroundNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository)
+  operator fun invoke(service: android.app.Service, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, foregroundServiceType: kotlin.Int? = ...): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.StartForegroundNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.StopForegroundNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository)
+  operator fun invoke(service: android.app.Service, removeNotification: kotlin.Boolean = ...): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.StopForegroundNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.UpdateForegroundNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository)
+  operator fun invoke(service: android.app.Service, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, foregroundServiceType: kotlin.Int? = ...): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.UpdateForegroundNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.UpdateNotificationUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository)
+  operator fun invoke(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Result<kotlin.Unit>
+}
+type com.jonghyunkim.nativetoolkit.notification.application.usecase.UpdateNotificationUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationRepositoryImpl = final class : com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository & com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository {
+  constructor(context: android.content.Context)
+  fun areNotificationsEnabled(): kotlin.Boolean
+  fun build(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): android.app.Notification
+  fun cancel(id: kotlin.Int, tag: kotlin.String?): kotlin.Unit
+  fun cancelAll(): kotlin.Unit
+  fun cancelAllScheduled(): kotlin.Unit
+  fun cancelScheduled(id: kotlin.Int, tag: kotlin.String?): kotlin.Unit
+  fun createChannel(channel: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel): kotlin.Unit
+  fun createChannels(channels: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel>): kotlin.Unit
+  fun deleteChannel(channelId: kotlin.String): kotlin.Unit
+  fun getActive(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification>
+  fun hasPermission(): kotlin.Boolean
+  fun restoreScheduled(): kotlin.Unit
+  fun schedule(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, schedule: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule): kotlin.Boolean
+  fun send(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  fun startForeground(service: android.app.Service, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, foregroundServiceType: kotlin.Int?): kotlin.Unit
+  fun stopForeground(service: android.app.Service, removeNotification: kotlin.Boolean): kotlin.Unit
+  fun update(command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  fun updateForeground(service: android.app.Service, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand, foregroundServiceType: kotlin.Int?): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationRepositoryImpl.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError = sealed class : java.lang.Exception {
+  protected constructor()
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError.Canceled = final data class : com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError {
+  constructor(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason)
+  fun copy(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason = ...): com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError.Canceled
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError.Unavailable = final data class : com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError {
+  constructor(reason: com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason)
+  fun copy(reason: com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason = ...): com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError.Unavailable
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val reason: com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification = final data class : kotlin.Any {
+  constructor(id: kotlin.Int, tag: kotlin.String?, channelId: kotlin.String?, title: kotlin.String?, message: kotlin.String?, isOngoing: kotlin.Boolean, groupKey: kotlin.String?)
+  fun copy(id: kotlin.Int = ..., tag: kotlin.String? = ..., channelId: kotlin.String? = ..., title: kotlin.String? = ..., message: kotlin.String? = ..., isOngoing: kotlin.Boolean = ..., groupKey: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int
+  operator fun component2(): kotlin.String?
+  operator fun component3(): kotlin.String?
+  operator fun component4(): kotlin.String?
+  operator fun component5(): kotlin.String?
+  operator fun component6(): kotlin.Boolean
+  operator fun component7(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val channelId: kotlin.String?
+  val groupKey: kotlin.String?
+  val id: kotlin.Int
+  val isOngoing: kotlin.Boolean
+  val message: kotlin.String?
+  val tag: kotlin.String?
+  val title: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallPerson = final data class : kotlin.Any {
+  constructor(name: kotlin.String, avatarResId: kotlin.Int? = ...)
+  fun copy(name: kotlin.String = ..., avatarResId: kotlin.Int? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallPerson
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.Int?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val avatarResId: kotlin.Int?
+  val name: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallType = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallType> {
+  entry INCOMING
+  entry ONGOING
+  entry SCREENING
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel = final data class : kotlin.Any {
+  constructor(id: kotlin.String = ..., name: kotlin.String = ..., importance: kotlin.Int = ..., description: kotlin.String? = ..., showBadge: kotlin.Boolean = ..., enableLights: kotlin.Boolean = ..., lightColor: kotlin.Int? = ..., enableVibration: kotlin.Boolean = ..., vibrationPattern: kotlin.collections.List<kotlin.Long>? = ..., soundUri: kotlin.String? = ..., lockscreenVisibility: kotlin.Int = ..., groupId: kotlin.String? = ..., groupName: kotlin.String? = ...)
+  fun copy(id: kotlin.String = ..., name: kotlin.String = ..., importance: kotlin.Int = ..., description: kotlin.String? = ..., showBadge: kotlin.Boolean = ..., enableLights: kotlin.Boolean = ..., lightColor: kotlin.Int? = ..., enableVibration: kotlin.Boolean = ..., vibrationPattern: kotlin.collections.List<kotlin.Long>? = ..., soundUri: kotlin.String? = ..., lockscreenVisibility: kotlin.Int = ..., groupId: kotlin.String? = ..., groupName: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component10(): kotlin.String?
+  operator fun component11(): kotlin.Int
+  operator fun component12(): kotlin.String?
+  operator fun component13(): kotlin.String?
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.Int
+  operator fun component4(): kotlin.String?
+  operator fun component5(): kotlin.Boolean
+  operator fun component6(): kotlin.Boolean
+  operator fun component7(): kotlin.Int?
+  operator fun component8(): kotlin.Boolean
+  operator fun component9(): kotlin.collections.List<kotlin.Long>?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val description: kotlin.String?
+  val enableLights: kotlin.Boolean
+  val enableVibration: kotlin.Boolean
+  val groupId: kotlin.String?
+  val groupName: kotlin.String?
+  val id: kotlin.String
+  val importance: kotlin.Int
+  val lightColor: kotlin.Int?
+  val lockscreenVisibility: kotlin.Int
+  val name: kotlin.String
+  val showBadge: kotlin.Boolean
+  val soundUri: kotlin.String?
+  val vibrationPattern: kotlin.collections.List<kotlin.Long>?
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent = final data class : kotlin.Any {
+  constructor(id: kotlin.Int, title: kotlin.String, message: kotlin.String, tag: kotlin.String? = ..., channel: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel = ..., smallIconResId: kotlin.Int? = ..., largeIconResId: kotlin.Int? = ..., priority: kotlin.Int = ..., autoCancel: kotlin.Boolean = ..., ongoing: kotlin.Boolean = ..., subText: kotlin.String? = ..., showTimestamp: kotlin.Boolean = ..., timestampMillis: kotlin.Long? = ..., soundUri: kotlin.String? = ..., category: kotlin.String? = ..., visibility: kotlin.Int = ..., color: kotlin.Int? = ..., number: kotlin.Int? = ..., ticker: kotlin.String? = ..., groupKey: kotlin.String? = ..., isGroupSummary: kotlin.Boolean = ..., groupAlertBehavior: kotlin.Int = ..., sortKey: kotlin.String? = ..., onlyAlertOnce: kotlin.Boolean = ..., localOnly: kotlin.Boolean = ..., silent: kotlin.Boolean = ..., usesChronometer: kotlin.Boolean = ..., timeoutAfterMillis: kotlin.Long? = ..., progress: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationProgress? = ..., style: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle = ...)
+  fun copy(id: kotlin.Int = ..., title: kotlin.String = ..., message: kotlin.String = ..., tag: kotlin.String? = ..., channel: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel = ..., smallIconResId: kotlin.Int? = ..., largeIconResId: kotlin.Int? = ..., priority: kotlin.Int = ..., autoCancel: kotlin.Boolean = ..., ongoing: kotlin.Boolean = ..., subText: kotlin.String? = ..., showTimestamp: kotlin.Boolean = ..., timestampMillis: kotlin.Long? = ..., soundUri: kotlin.String? = ..., category: kotlin.String? = ..., visibility: kotlin.Int = ..., color: kotlin.Int? = ..., number: kotlin.Int? = ..., ticker: kotlin.String? = ..., groupKey: kotlin.String? = ..., isGroupSummary: kotlin.Boolean = ..., groupAlertBehavior: kotlin.Int = ..., sortKey: kotlin.String? = ..., onlyAlertOnce: kotlin.Boolean = ..., localOnly: kotlin.Boolean = ..., silent: kotlin.Boolean = ..., usesChronometer: kotlin.Boolean = ..., timeoutAfterMillis: kotlin.Long? = ..., progress: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationProgress? = ..., style: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int
+  operator fun component10(): kotlin.Boolean
+  operator fun component11(): kotlin.String?
+  operator fun component12(): kotlin.Boolean
+  operator fun component13(): kotlin.Long?
+  operator fun component14(): kotlin.String?
+  operator fun component15(): kotlin.String?
+  operator fun component16(): kotlin.Int
+  operator fun component17(): kotlin.Int?
+  operator fun component18(): kotlin.Int?
+  operator fun component19(): kotlin.String?
+  operator fun component2(): kotlin.String
+  operator fun component20(): kotlin.String?
+  operator fun component21(): kotlin.Boolean
+  operator fun component22(): kotlin.Int
+  operator fun component23(): kotlin.String?
+  operator fun component24(): kotlin.Boolean
+  operator fun component25(): kotlin.Boolean
+  operator fun component26(): kotlin.Boolean
+  operator fun component27(): kotlin.Boolean
+  operator fun component28(): kotlin.Long?
+  operator fun component29(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationProgress?
+  operator fun component3(): kotlin.String
+  operator fun component30(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle
+  operator fun component4(): kotlin.String?
+  operator fun component5(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
+  operator fun component6(): kotlin.Int?
+  operator fun component7(): kotlin.Int?
+  operator fun component8(): kotlin.Int
+  operator fun component9(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val autoCancel: kotlin.Boolean
+  val category: kotlin.String?
+  val channel: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
+  val color: kotlin.Int?
+  val groupAlertBehavior: kotlin.Int
+  val groupKey: kotlin.String?
+  val id: kotlin.Int
+  val isGroupSummary: kotlin.Boolean
+  val largeIconResId: kotlin.Int?
+  val localOnly: kotlin.Boolean
+  val message: kotlin.String
+  val number: kotlin.Int?
+  val ongoing: kotlin.Boolean
+  val onlyAlertOnce: kotlin.Boolean
+  val priority: kotlin.Int
+  val progress: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationProgress?
+  val showTimestamp: kotlin.Boolean
+  val silent: kotlin.Boolean
+  val smallIconResId: kotlin.Int?
+  val sortKey: kotlin.String?
+  val soundUri: kotlin.String?
+  val style: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle
+  val subText: kotlin.String?
+  val tag: kotlin.String?
+  val ticker: kotlin.String?
+  val timeoutAfterMillis: kotlin.Long?
+  val timestampMillis: kotlin.Long?
+  val title: kotlin.String
+  val usesChronometer: kotlin.Boolean
+  val visibility: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData = final data class : kotlin.Any {
+  constructor(layoutResId: kotlin.Int, bigLayoutResId: kotlin.Int? = ...)
+  fun copy(layoutResId: kotlin.Int = ..., bigLayoutResId: kotlin.Int? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int
+  operator fun component2(): kotlin.Int?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val bigLayoutResId: kotlin.Int?
+  val layoutResId: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationMessage = final data class : kotlin.Any {
+  constructor(text: kotlin.String, timestampMillis: kotlin.Long, senderName: kotlin.String? = ...)
+  fun copy(text: kotlin.String = ..., timestampMillis: kotlin.Long = ..., senderName: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationMessage
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.Long
+  operator fun component3(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val senderName: kotlin.String?
+  val text: kotlin.String
+  val timestampMillis: kotlin.Long
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationProgress = final data class : kotlin.Any {
+  constructor(max: kotlin.Int, current: kotlin.Int, indeterminate: kotlin.Boolean = ...)
+  fun copy(max: kotlin.Int = ..., current: kotlin.Int = ..., indeterminate: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationProgress
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int
+  operator fun component2(): kotlin.Int
+  operator fun component3(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val current: kotlin.Int
+  val indeterminate: kotlin.Boolean
+  val max: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule = final data class : kotlin.Any {
+  constructor(triggerAtMillis: kotlin.Long, exact: kotlin.Boolean = ..., allowWhileIdle: kotlin.Boolean = ..., persistAcrossBoot: kotlin.Boolean = ..., alarmType: kotlin.Int = ...)
+  fun copy(triggerAtMillis: kotlin.Long = ..., exact: kotlin.Boolean = ..., allowWhileIdle: kotlin.Boolean = ..., persistAcrossBoot: kotlin.Boolean = ..., alarmType: kotlin.Int = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Long
+  operator fun component2(): kotlin.Boolean
+  operator fun component3(): kotlin.Boolean
+  operator fun component4(): kotlin.Boolean
+  operator fun component5(): kotlin.Int
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val alarmType: kotlin.Int
+  val allowWhileIdle: kotlin.Boolean
+  val exact: kotlin.Boolean
+  val persistAcrossBoot: kotlin.Boolean
+  val triggerAtMillis: kotlin.Long
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsOpenResult = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsOpenResult> {
+  entry FAILED
+  entry OPENED
+  entry OPENED_FALLBACK
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsTarget = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsTarget> {
+  entry APP_DETAILS
+  entry EXACT_ALARM
+  entry NOTIFICATIONS
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle = sealed class : kotlin.Any {
+  protected constructor()
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.BigPicture = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(pictureResId: kotlin.Int? = ..., pictureUriString: kotlin.String? = ..., summaryText: kotlin.String? = ..., bigContentTitle: kotlin.String? = ..., largeIconResId: kotlin.Int? = ..., hideExpandedLargeIcon: kotlin.Boolean = ...)
+  fun copy(pictureResId: kotlin.Int? = ..., pictureUriString: kotlin.String? = ..., summaryText: kotlin.String? = ..., bigContentTitle: kotlin.String? = ..., largeIconResId: kotlin.Int? = ..., hideExpandedLargeIcon: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.BigPicture
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int?
+  operator fun component2(): kotlin.String?
+  operator fun component3(): kotlin.String?
+  operator fun component4(): kotlin.String?
+  operator fun component5(): kotlin.Int?
+  operator fun component6(): kotlin.Boolean
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val bigContentTitle: kotlin.String?
+  val hideExpandedLargeIcon: kotlin.Boolean
+  val largeIconResId: kotlin.Int?
+  val pictureResId: kotlin.Int?
+  val pictureUriString: kotlin.String?
+  val summaryText: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.BigText = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(bigText: kotlin.String, summaryText: kotlin.String? = ..., bigContentTitle: kotlin.String? = ...)
+  fun copy(bigText: kotlin.String = ..., summaryText: kotlin.String? = ..., bigContentTitle: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.BigText
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String?
+  operator fun component3(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val bigContentTitle: kotlin.String?
+  val bigText: kotlin.String
+  val summaryText: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Call = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(callType: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallType, person: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallPerson, isVideo: kotlin.Boolean = ..., verificationText: kotlin.String? = ...)
+  fun copy(callType: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallType = ..., person: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallPerson = ..., isVideo: kotlin.Boolean = ..., verificationText: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Call
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallType
+  operator fun component2(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallPerson
+  operator fun component3(): kotlin.Boolean
+  operator fun component4(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val callType: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallType
+  val isVideo: kotlin.Boolean
+  val person: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallPerson
+  val verificationText: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.DecoratedCustomView = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(customView: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData)
+  fun copy(customView: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.DecoratedCustomView
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val customView: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.DecoratedMediaCustomView = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(customView: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData, compactActionIndices: kotlin.collections.List<kotlin.Int> = ...)
+  fun copy(customView: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData = ..., compactActionIndices: kotlin.collections.List<kotlin.Int> = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.DecoratedMediaCustomView
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData
+  operator fun component2(): kotlin.collections.List<kotlin.Int>
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val compactActionIndices: kotlin.collections.List<kotlin.Int>
+  val customView: com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Default = final data object : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Inbox = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(lines: kotlin.collections.List<kotlin.String>, summaryText: kotlin.String? = ..., bigContentTitle: kotlin.String? = ...)
+  fun copy(lines: kotlin.collections.List<kotlin.String> = ..., summaryText: kotlin.String? = ..., bigContentTitle: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Inbox
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.collections.List<kotlin.String>
+  operator fun component2(): kotlin.String?
+  operator fun component3(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val bigContentTitle: kotlin.String?
+  val lines: kotlin.collections.List<kotlin.String>
+  val summaryText: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Media = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(compactActionIndices: kotlin.collections.List<kotlin.Int> = ...)
+  fun copy(compactActionIndices: kotlin.collections.List<kotlin.Int> = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Media
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.collections.List<kotlin.Int>
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val compactActionIndices: kotlin.collections.List<kotlin.Int>
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Messaging = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle {
+  constructor(userDisplayName: kotlin.String, messages: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationMessage>, conversationTitle: kotlin.String? = ..., isGroupConversation: kotlin.Boolean? = ...)
+  fun copy(userDisplayName: kotlin.String = ..., messages: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationMessage> = ..., conversationTitle: kotlin.String? = ..., isGroupConversation: kotlin.Boolean? = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle.Messaging
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationMessage>
+  operator fun component3(): kotlin.String?
+  operator fun component4(): kotlin.Boolean?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val conversationTitle: kotlin.String?
+  val isGroupConversation: kotlin.Boolean?
+  val messages: kotlin.collections.List<com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationMessage>
+  val userDisplayName: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult = sealed interface : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult.Canceled = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult {
+  constructor(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason)
+  fun copy(reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult.Canceled
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val reason: com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult.Denied = final data object : com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult.Failed = final data class : com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult {
+  constructor(reason: com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason)
+  fun copy(reason: com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason = ...): com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult.Failed
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val reason: com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
+}
+type com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult.Granted = final data object : com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequestResult {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleForegroundService = final class : android.app.Service {
+  constructor()
+  fun onBind(intent: android.content.Intent?): android.os.IBinder?
+  fun onDestroy(): kotlin.Unit
+  fun onStartCommand(intent: android.content.Intent?, flags: kotlin.Int, startId: kotlin.Int): kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleForegroundService.Companion = final companion : kotlin.Any {
+  const val ACTION_ANSWER_CALL: kotlin.String = "native.toolkit.call.ANSWER"
+  const val ACTION_DECLINE_CALL: kotlin.String = "native.toolkit.call.DECLINE"
+  const val ACTION_HANG_UP_CALL: kotlin.String = "native.toolkit.call.HANG_UP"
+  const val ACTION_START_INCOMING_CALL: kotlin.String = "native.toolkit.call.START_INCOMING"
+  const val ACTION_START_ONGOING_CALL: kotlin.String = "native.toolkit.call.START_ONGOING"
+  const val ACTION_START_SCREENING_CALL: kotlin.String = "native.toolkit.call.START_SCREENING"
+  const val ACTION_STOP_CALL: kotlin.String = "native.toolkit.call.STOP"
+  fun createIncomingStartIntent(context: android.content.Context): android.content.Intent
+  fun createOngoingStartIntent(context: android.content.Context): android.content.Intent
+  fun createScreeningStartIntent(context: android.content.Context): android.content.Intent
+  fun createStopIntent(context: android.content.Context): android.content.Intent
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleNotificationFactory = final object : kotlin.Any {
+  fun createChannel(): com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
+  fun createCommand(context: android.content.Context, type: com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleType): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleType = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleType> {
+  entry INCOMING
+  entry ONGOING
+  entry SCREENING
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationEventIntents = final object : kotlin.Any {
+  fun action(context: android.content.Context, notificationId: kotlin.Int, tag: kotlin.String?, actionId: kotlin.String, data: kotlin.collections.Map<kotlin.String, kotlin.String> = ..., launchApp: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  fun bodyTap(context: android.content.Context, notificationId: kotlin.Int, tag: kotlin.String?, data: kotlin.collections.Map<kotlin.String, kotlin.String> = ..., launchApp: kotlin.Boolean = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  fun dismiss(context: android.content.Context, notificationId: kotlin.Int, tag: kotlin.String?, data: kotlin.collections.Map<kotlin.String, kotlin.String> = ...): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
+  fun fullScreenLaunch(context: android.content.Context, notificationId: kotlin.Int, tag: kotlin.String?): com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest?
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction = final class : kotlin.Any {
+  constructor(kind: com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction.Kind, notificationId: kotlin.Int, tag: kotlin.String?, actionId: kotlin.String?, data: kotlin.collections.Map<kotlin.String, kotlin.String>)
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val actionId: kotlin.String?
+  val data: kotlin.collections.Map<kotlin.String, kotlin.String>
+  val kind: com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction.Kind
+  val notificationId: kotlin.Int
+  val tag: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction.Kind = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction.Kind> {
+  entry ACTION
+  entry BODY_TAP
+  entry DISMISS
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationShown = final data class : kotlin.Any {
+  constructor(notificationId: kotlin.Int, tag: kotlin.String?, channelId: kotlin.String)
+  fun copy(notificationId: kotlin.Int = ..., tag: kotlin.String? = ..., channelId: kotlin.String = ...): com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationShown
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int
+  operator fun component2(): kotlin.String?
+  operator fun component3(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val channelId: kotlin.String
+  val notificationId: kotlin.Int
+  val tag: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.permission.NotificationPermissionHelper = final class : kotlin.Any {
+  constructor(activity: androidx.activity.ComponentActivity)
+  fun areNotificationsEnabled(): kotlin.Boolean
+  fun canRequestPermission(): kotlin.Boolean
+  fun canScheduleExactAlarms(): kotlin.Boolean
+  fun hasPermission(): kotlin.Boolean
+  fun openAppDetailsSettings(): kotlin.Boolean
+  fun openExactAlarmSettings(): kotlin.Boolean
+  fun openNotificationSettings(): kotlin.Boolean
+  fun requestPermission(callback: kotlin.Function1<kotlin.Boolean, kotlin.Unit>): kotlin.Unit
+  fun shouldShowPermissionRationale(): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.permission.NotificationPermissionHelper.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundNotifications = final object : kotlin.Any {
+  fun complete(context: android.content.Context, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  fun start(context: android.content.Context, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+  fun stop(context: android.content.Context): kotlin.Unit
+  fun update(context: android.content.Context, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundService = final class : android.app.Service {
+  constructor()
+  fun onBind(intent: android.content.Intent?): android.os.IBinder?
+  fun onDestroy(): kotlin.Unit
+  fun onStartCommand(intent: android.content.Intent?, flags: kotlin.Int, startId: kotlin.Int): kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundService.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundServiceIntents = final object : kotlin.Any {
+  const val ACTION_COMPLETE: kotlin.String = "native.toolkit.progress.fgs.COMPLETE"
+  const val ACTION_START: kotlin.String = "native.toolkit.progress.fgs.START"
+  const val ACTION_STOP: kotlin.String = "native.toolkit.progress.fgs.STOP"
+  const val ACTION_UPDATE: kotlin.String = "native.toolkit.progress.fgs.UPDATE"
+  fun createCompleteIntent(context: android.content.Context, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): android.content.Intent
+  fun createStartIntent(context: android.content.Context, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): android.content.Intent
+  fun createStopIntent(context: android.content.Context): android.content.Intent
+  fun createUpdateIntent(context: android.content.Context, command: com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand): android.content.Intent
+}
+type com.jonghyunkim.nativetoolkit.notification.presentation.resource.NotificationResourceResolver = final class : kotlin.Any {
+  constructor(context: android.content.Context)
+  fun defaultSmallIcon(): kotlin.Int
+  fun resolve(name: kotlin.String, type: kotlin.String? = ...): kotlin.Int?
+}
+type com.jonghyunkim.nativetoolkit.share.AndroidShareManager = final class : kotlin.Any {
+  fun cancelPendingCallback(): kotlin.Unit
+  fun cancelShareSelection(token: kotlin.Long): kotlin.Unit
+  fun registerDirectShareTarget(target: com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget, iconBytes: kotlin.ByteArray): kotlin.Unit
+  fun removeDirectShareTargets(ids: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  fun shareFile(filePath: kotlin.String): kotlin.Unit
+  fun shareFiles(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  fun shareForSelection(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions = ...): kotlin.Long
+  fun shareImage(filePath: kotlin.String, mimeType: kotlin.String): kotlin.Unit
+  fun shareImages(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  fun shareText(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions = ...): kotlin.Unit
+  fun shareTextWithActions(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, actions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction>, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions = ...): kotlin.Unit
+  fun shareWithCallback(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions = ..., onResult: kotlin.Function1<kotlin.String?, kotlin.Unit>, onFinished: kotlin.Function0<kotlin.Unit> = ...): kotlin.Unit
+  val chooserActions: com.jonghyunkim.nativetoolkit.common.event.EventHub<kotlin.String>
+  val selections: com.jonghyunkim.nativetoolkit.common.event.EventHub<com.jonghyunkim.nativetoolkit.share.domain.model.ShareSelection>
+}
+type com.jonghyunkim.nativetoolkit.share.AndroidShareManager.Companion = final companion : kotlin.Any {
+  fun getInstance(context: android.content.Context): com.jonghyunkim.nativetoolkit.share.AndroidShareManager
+}
+type com.jonghyunkim.nativetoolkit.share.application.port.RichPreviewShareRepository = interface : com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository {
+  abstract fun cancelPendingCallback(): kotlin.Unit
+  abstract fun shareText(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions): kotlin.Unit
+  abstract fun shareWithCallback(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions, onResult: kotlin.Function1<kotlin.String?, kotlin.Unit>, onFinished: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository = interface : kotlin.Any {
+  abstract fun registerDirectShareTarget(target: com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget, iconBytes: kotlin.ByteArray): kotlin.Unit
+  abstract fun removeDirectShareTargets(ids: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  abstract fun shareFile(filePath: kotlin.String): kotlin.Unit
+  abstract fun shareFiles(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  abstract fun shareImage(filePath: kotlin.String, mimeType: kotlin.String): kotlin.Unit
+  abstract fun shareImages(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  abstract fun shareText(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent): kotlin.Unit
+  abstract fun shareWithCallback(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, onResult: kotlin.Function1<kotlin.String?, kotlin.Unit>): kotlin.Unit
+  open fun cancelShareSelection(token: kotlin.Long): kotlin.Unit
+  open fun shareForSelection(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions): kotlin.Long
+  open fun shareTextWithActions(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, actions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction>, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.CancelPendingShareCallbackUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.CancelPendingShareCallbackUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.CancelShareSelectionUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(token: kotlin.Long): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.RegisterDirectShareTargetUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(target: com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget, iconBytes: kotlin.ByteArray): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.RegisterDirectShareTargetUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.RemoveDirectShareTargetsUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(ids: kotlin.collections.List<kotlin.String>): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.RemoveDirectShareTargetsUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareFileUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(filePath: kotlin.String): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareFileUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareForSelectionUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions = ...): kotlin.Long
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareImageUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(filePath: kotlin.String, mimeType: kotlin.String): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareImageUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareMultipleFilesUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareMultipleFilesUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareMultipleImagesUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareMultipleImagesUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent): kotlin.Unit
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextWithActionsUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, actions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction>, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions = ...): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareUseCases = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  val cancelPendingCallback: com.jonghyunkim.nativetoolkit.share.application.usecase.CancelPendingShareCallbackUseCase
+  val registerDirectShareTarget: com.jonghyunkim.nativetoolkit.share.application.usecase.RegisterDirectShareTargetUseCase
+  val removeDirectShareTargets: com.jonghyunkim.nativetoolkit.share.application.usecase.RemoveDirectShareTargetsUseCase
+  val shareFile: com.jonghyunkim.nativetoolkit.share.application.usecase.ShareFileUseCase
+  val shareFiles: com.jonghyunkim.nativetoolkit.share.application.usecase.ShareMultipleFilesUseCase
+  val shareImage: com.jonghyunkim.nativetoolkit.share.application.usecase.ShareImageUseCase
+  val shareImages: com.jonghyunkim.nativetoolkit.share.application.usecase.ShareMultipleImagesUseCase
+  val shareText: com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextUseCase
+  val shareWithCallback: com.jonghyunkim.nativetoolkit.share.application.usecase.ShareWithCallbackUseCase
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareWithCallbackUseCase = final class : kotlin.Any {
+  constructor(repository: com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository)
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, onResult: kotlin.Function1<kotlin.String?, kotlin.Unit>): kotlin.Unit
+  operator fun invoke(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions, onResult: kotlin.Function1<kotlin.String?, kotlin.Unit>, onFinished: kotlin.Function0<kotlin.Unit> = ...): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.application.usecase.ShareWithCallbackUseCase.Companion = final companion : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.share.data.repository.ShareRepositoryImpl = final class : com.jonghyunkim.nativetoolkit.share.application.port.RichPreviewShareRepository {
+  constructor(context: android.content.Context)
+  fun cancelPendingCallback(): kotlin.Unit
+  fun cancelShareSelection(token: kotlin.Long): kotlin.Unit
+  fun registerDirectShareTarget(target: com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget, iconBytes: kotlin.ByteArray): kotlin.Unit
+  fun removeDirectShareTargets(ids: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  fun shareFile(filePath: kotlin.String): kotlin.Unit
+  fun shareFiles(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  fun shareForSelection(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions): kotlin.Long
+  fun shareImage(filePath: kotlin.String, mimeType: kotlin.String): kotlin.Unit
+  fun shareImages(filePaths: kotlin.collections.List<kotlin.String>): kotlin.Unit
+  fun shareText(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent): kotlin.Unit
+  fun shareText(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions): kotlin.Unit
+  fun shareTextWithActions(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, actions: kotlin.collections.List<com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction>, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions): kotlin.Unit
+  fun shareWithCallback(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, onResult: kotlin.Function1<kotlin.String?, kotlin.Unit>): kotlin.Unit
+  fun shareWithCallback(content: com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent, preview: com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions, onResult: kotlin.Function1<kotlin.String?, kotlin.Unit>, onFinished: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError = sealed class : java.lang.Exception {
+  protected constructor()
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.DirectShareRegistrationFailed = final data class : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  constructor(reason: kotlin.String)
+  fun copy(reason: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.DirectShareRegistrationFailed
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val reason: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.EmptyContent = final data object : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.EmptyFileList = final data object : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.EmptyIdList = final data object : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.FileNotFound = final data class : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  constructor(path: kotlin.String)
+  fun copy(path: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.FileNotFound
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val path: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.IllegalFileAccess = final data class : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  constructor(path: kotlin.String)
+  fun copy(path: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.IllegalFileAccess
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val path: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.InvalidBase64Icon = final data class : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  constructor(id: kotlin.String)
+  fun copy(id: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.InvalidBase64Icon
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val id: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.InvalidChooserAction = final data class : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  constructor(id: kotlin.String)
+  fun copy(id: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.InvalidChooserAction
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val id: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.InvalidMimeType = final data class : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  constructor(mimeType: kotlin.String)
+  fun copy(mimeType: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.InvalidMimeType
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val mimeType: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError.NoShareTarget = final data object : com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget = final data class : kotlin.Any {
+  constructor(id: kotlin.String, label: kotlin.String, category: kotlin.String = ...)
+  fun copy(id: kotlin.String = ..., label: kotlin.String = ..., category: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String
+  operator fun component3(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val category: kotlin.String
+  val id: kotlin.String
+  val label: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction = final class : kotlin.Any {
+  constructor(id: kotlin.String, label: kotlin.String, iconBytes: kotlin.ByteArray)
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val iconBytes: kotlin.ByteArray
+  val id: kotlin.String
+  val label: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent = final data class : kotlin.Any {
+  constructor(text: kotlin.String, title: kotlin.String? = ..., subject: kotlin.String? = ..., mimeType: kotlin.String = ...)
+  fun copy(text: kotlin.String = ..., title: kotlin.String? = ..., subject: kotlin.String? = ..., mimeType: kotlin.String = ...): com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String
+  operator fun component2(): kotlin.String?
+  operator fun component3(): kotlin.String?
+  operator fun component4(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val mimeType: kotlin.String
+  val subject: kotlin.String?
+  val text: kotlin.String
+  val title: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions = final data class : kotlin.Any {
+  constructor(title: kotlin.String? = ..., thumbnailPath: kotlin.String? = ...)
+  fun copy(title: kotlin.String? = ..., thumbnailPath: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.String?
+  operator fun component2(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val thumbnailPath: kotlin.String?
+  val title: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.share.domain.model.ShareSelection = final data class : kotlin.Any {
+  constructor(token: kotlin.Long, packageName: kotlin.String?)
+  fun copy(token: kotlin.Long = ..., packageName: kotlin.String? = ...): com.jonghyunkim.nativetoolkit.share.domain.model.ShareSelection
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Long
+  operator fun component2(): kotlin.String?
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val packageName: kotlin.String?
+  val token: kotlin.Long
+}

@@ -1,0 +1,57 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.2.4 effective-5.10 (swiftlang-6.2.4.1.4 clang-1700.6.4.2)
+// swift-module-flags: -target arm64-apple-macos15.0 -enable-objc-interop -enable-library-evolution -swift-version 5 -module-name Sample
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.4
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public protocol Store : AnyObject {
+  func load(name: Swift.String) throws -> Swift.String
+}
+public enum Fault : Swift.Int, Swift.Error {
+  case none, busy
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.Int)
+  #endif
+  public typealias RawValue = Swift.Int
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+public enum Shape : Swift.Sendable {
+  case circle(radius: Swift.Int), square
+}
+public struct Options : Swift.Sendable, Swift.Equatable {
+  public var quiet: Swift.Bool
+  public let times: Swift.Int
+  public init(quiet: Swift.Bool = false, times: Swift.Int = 1)
+  public static func == (a: Sample.Options, b: Sample.Options) -> Swift.Bool
+}
+public typealias Done = @Sendable (Swift.Bool) -> Swift.Void
+open class Base {
+  public init()
+  open func go()
+  @objc deinit
+}
+@_inheritsConvenienceInitializers final public class Manager : Sample.Base, @unchecked Swift.Sendable {
+  public static let limit: Swift.Int
+  public static let shared: Sample.Manager
+  final public func copy(_ text: Swift.String, options: Sample.Options = Options(), completion: @escaping (Swift.Bool) -> Swift.Void)
+  final public func count(of name: Swift.String) -> Swift.Int
+  final public func count(at index: Swift.Int) -> Swift.Int
+  @discardableResult
+  final public func run() -> Swift.Bool
+  final public func read() throws -> Swift.String
+  @available(*, deprecated, message: "Use read.")
+  final public func old()
+  final public var state: Swift.Int {
+    get
+    set
+  }
+  override public init()
+  @objc deinit
+}
+extension Sample.Fault : Swift.Equatable {}
+extension Sample.Fault : Swift.Hashable {}
+extension Sample.Fault : Swift.RawRepresentable {}

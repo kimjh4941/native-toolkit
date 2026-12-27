@@ -1,0 +1,86 @@
+kotlin 2.2
+file com.jonghyunkim.nativetoolkit.extra.ExtraKt {
+  const val TOP: kotlin.Long = 7
+  infix fun kotlin.Int.plusOne(other: kotlin.Int): kotlin.Int
+  inline fun <reified T0: kotlin.CharSequence> T0.twice(crossinline block: kotlin.Function1<T0, kotlin.Unit>, noinline other: kotlin.Function0<kotlin.Unit> = ...): kotlin.Pair<T0, T0>
+  typealias Done = kotlin.Function1<kotlin.Boolean, kotlin.Unit>
+  typealias Stopped = kotlin.Int @Deprecated(ERROR)
+  typealias Warned = kotlin.Int @Deprecated(WARNING)
+  val kotlin.String.half: kotlin.String
+}
+file com.jonghyunkim.nativetoolkit.extra.ReifiedKt {
+  inline fun <reified T0> decode(text: kotlin.String): T0
+}
+type com.jonghyunkim.nativetoolkit.extra.Act = fun interface : kotlin.Any {
+  abstract fun act(value: kotlin.Int): kotlin.Unit
+}
+type com.jonghyunkim.nativetoolkit.extra.Base = abstract class : kotlin.Any {
+  abstract fun must(): kotlin.Int
+  constructor()
+  open var(protected set) changing: kotlin.Int
+  protected abstract val size: kotlin.Int
+  protected open fun may(id: com.jonghyunkim.nativetoolkit.extra.Id): com.jonghyunkim.nativetoolkit.extra.Id
+}
+type com.jonghyunkim.nativetoolkit.extra.Id = final value class : kotlin.Any {
+  constructor(raw: kotlin.Long)
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val raw: kotlin.Long
+}
+type com.jonghyunkim.nativetoolkit.extra.Kind = sealed interface : kotlin.Any {
+}
+type com.jonghyunkim.nativetoolkit.extra.Kind.A = final data object : com.jonghyunkim.nativetoolkit.extra.Kind {
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
+type com.jonghyunkim.nativetoolkit.extra.Kind.B = final data class : com.jonghyunkim.nativetoolkit.extra.Kind {
+  constructor(n: kotlin.Int)
+  fun copy(n: kotlin.Int = ...): com.jonghyunkim.nativetoolkit.extra.Kind.B
+  fun hashCode(): kotlin.Int
+  fun toString(): kotlin.String
+  operator fun component1(): kotlin.Int
+  operator fun equals(other: kotlin.Any?): kotlin.Boolean
+  val n: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.extra.Level = final enum : kotlin.Enum<com.jonghyunkim.nativetoolkit.extra.Level> {
+  entry HIGH @Deprecated(WARNING)
+  entry LOW
+}
+type com.jonghyunkim.nativetoolkit.extra.Mixed = final class : kotlin.Any {
+  constructor(name: kotlin.String)
+  constructor(name: kotlin.String, count: kotlin.Int = ...) @Deprecated(WARNING)
+  fun stopped(): kotlin.Unit @Deprecated(ERROR)
+  fun warned(first: kotlin.String?, second: kotlin.collections.List<kotlin.String?>): kotlin.Unit @Deprecated(WARNING)
+  val field: kotlin.Int
+  val gone: kotlin.Int @Deprecated(WARNING)
+  val name: kotlin.String
+  val state: kotlin.Int
+  var open: kotlin.String?
+}
+type com.jonghyunkim.nativetoolkit.extra.Mixed.Companion = final companion : kotlin.Any {
+  const val LIMIT: kotlin.Int = 5
+  const val NAME: kotlin.String = "a \"b\"\n"
+  fun make(): com.jonghyunkim.nativetoolkit.extra.Mixed
+}
+type com.jonghyunkim.nativetoolkit.extra.Note = final annotation : kotlin.Annotation {
+  constructor(text: kotlin.String)
+  val text: kotlin.String
+}
+type com.jonghyunkim.nativetoolkit.extra.Old = final class : kotlin.Any @Deprecated(WARNING) {
+  constructor(a: kotlin.Int)
+  val a: kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.extra.Plan<in T0: kotlin.Any & kotlin.Comparable<T0>, out T1> = interface : kotlin.Any {
+  abstract fun run(input: T0): T1?
+  abstract suspend fun wait(vararg names: kotlin.Array<out kotlin.String>): kotlin.Unit
+  open fun extra(): kotlin.Int
+}
+type com.jonghyunkim.nativetoolkit.extra.Screen = abstract class : java.lang.Thread {
+  abstract fun title(): kotlin.String
+  constructor()
+}
+type com.jonghyunkim.nativetoolkit.extra.Single = final object : kotlin.Any {
+  fun go(): kotlin.Unit
+}

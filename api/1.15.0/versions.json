@@ -1,0 +1,34 @@
+{
+  "product": "1.15.0",
+  "os": {
+    "android": {
+      "library": "2.0.0",
+      "declarations": {
+        "C": 281,
+        "Kotlin": 3275,
+        "resources": 23
+      }
+    },
+    "ios": {
+      "library": "2.0.0",
+      "declarations": {
+        "C": 346,
+        "Swift": 2271
+      }
+    },
+    "macos": {
+      "library": "2.0.0",
+      "declarations": {
+        "C": 342,
+        "Swift": 1506
+      }
+    },
+    "windows": {
+      "library": "2.0.0",
+      "declarations": {
+        "C": 232,
+        "C++": 333
+      }
+    }
+  }
+}

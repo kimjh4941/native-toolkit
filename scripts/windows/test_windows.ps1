@@ -87,6 +87,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Only the names: an option with a value never belongs to a full run. A switch given as -Name:$false is not given.
+$GivenOptions = @($PSBoundParameters.Keys |
+    Where-Object { $PSBoundParameters[$_] -isnot [switch] -or $PSBoundParameters[$_].IsPresent } | ForEach-Object { "-$_" })
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $WindowsDir = Join-Path $RepoRoot 'windows'
 $LibrarySln = Join-Path $WindowsDir 'WindowsLibrary\WindowsLibrary.sln'
@@ -356,6 +359,22 @@ function Test-OfFeatures([string]$test, $others) {
     return $false
 }
 
+# The record of a full run, which a release needs (scripts/common/test_record.py;
+# copy build/test-records/windows*.json to the Mac). It never fails the run.
+function Write-Record([string]$action, [string[]]$counts = @()) {
+    $python = Get-Command python, python3 -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $python) {
+        Write-Host '[record] NOT recorded: python not found' -ForegroundColor Yellow
+        return
+    }
+    $arguments = @((Join-Path $RepoRoot 'scripts\common\test_record.py'), $action, 'windows', '--run', "$PID") + $counts + @('--') + $GivenOptions
+    try {
+        [void](Invoke-Logged $python.Source $arguments (Join-Path $ResultsDir "record-$action.log"))
+    } catch {
+        Write-Host "[record] NOT recorded: $_" -ForegroundColor Yellow
+    }
+}
+
 function Write-Summary([string]$suite, $outcomes) {
     $groups = $outcomes.Values | Group-Object | Sort-Object Name
     $counts = ($groups | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '
@@ -415,6 +434,7 @@ $asanReports = 0
 $previousPath = $env:PATH
 $previousAsanOptions = $env:ASAN_OPTIONS
 
+Write-Record 'begin'
 [void][NtkTestWindows.Native]::SetThreadExecutionState($KeepAwake)
 try {
     # 1. Unit tests
@@ -637,4 +657,6 @@ if ($noBaseline) {
 if ($failed.Count -gt 0 -or ($missing.Count -gt 0 -and -not $Baseline) -or $noBaseline -or -not $settingsOk -or $asanReports -gt 0) {
     exit 1
 }
+$passed = @($results.Values | Where-Object { $_ -eq 'Passed' }).Count
+Write-Record 'end' @('--count', "passed=$passed", '--count', "skipped=$($results.Count - $passed)")
 exit 0

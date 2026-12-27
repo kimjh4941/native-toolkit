@@ -37,3 +37,6 @@ include(":testShareTarget")
 project(":testShareTarget").projectDir = file("AndroidLibraryExample/testShareTarget")
 include(":releaseProbe")
 project(":releaseProbe").projectDir = file("AndroidLibraryExample/releaseProbe")
+// A tool: the public Kotlin API of an AAR as text (scripts/common/check_api.py).
+include(":apiDump")
+project(":apiDump").projectDir = file("api_dump")

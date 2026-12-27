@@ -1303,6 +1303,8 @@ PY
   IFS=$'\t' read -r VM_UUID VM_BOOT VM_SESSION < "${PRIVATE}/vm-id"
   VM_OS="$(python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); print(f["osVersion"], f["osBuild"], f["arch"], f["language"], f["xcodeVersion"], sep="\t")' "${PRIVATE}/vm-facts.json")"
   rm -f "${facts}" "${PRIVATE}/vm-facts.json" "${PRIVATE}/vm-id"
+  # After the caller took the hash of mac/ and before vm_push compares it: the record is of the files the VM gets.
+  record begin mac
 }
 
 vm_push() {  # 6.3 step 1: mac/ as git would hand it over, and the runner, by tar over ssh
@@ -1699,6 +1701,7 @@ on_exit() {
 
 # What runs on this Mac: the options, the private folder and its trap, then the VM's run.
 main() {
+  local all_options=("$@")
   ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   MAC_DIR="${ROOT_DIR}/mac"
   TESTS_DIR="${MAC_DIR}/MacLibraryExample/MacLibraryExampleUITests"
@@ -1797,6 +1800,9 @@ main() {
   echo "[run] ${RUN_ID} (${WHERE})"
   # Every way below uses a VM: the lock first (16.11).
   vm_lock_take
+  # The record of a full run, which a release needs (scripts/common/test_record.py). It never fails the run. It
+  # begins once the VM is qualified: a refused run leaves the last record as it is.
+  record() { python3 -I "${ROOT_DIR}/scripts/common/test_record.py" "$@" --run "$$" -- "${all_options[@]}" || true; }
   if [[ "${CAPI}" == 1 ]]; then
     CAPI_RESULTS="${OUT}/capi-results.jsonl"
     : > "${CAPI_RESULTS}"
@@ -1807,6 +1813,9 @@ main() {
   else
     run_vm
   fi
+  # Only a run that passed comes here (set -e).
+  [[ "${CAPI}" == 1 ]] && RESULTS="${CAPI_RESULTS}"
+  record end mac --results "${RESULTS}" --on "${WHERE}-${VM_OS%%$'\t'*}"
 }
 
 # The last two lines. bash reads a line whole before it runs it, and each of these ends the script, so
