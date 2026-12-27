@@ -113,6 +113,7 @@ MUTATIONS = [
     ("VM: the identity not bound", M,
      "        (\"identity\", isinstance(get(\"platformUUID\"), str) and",
      "        (\"identity\", True or isinstance(get(\"platformUUID\"), str) and"),
+    ("VM: the screen's scale not checked (N42)", M, "        (\"display\", get(\"display\") == VM_DISPLAY),", "        (\"display\", True),"),
     ("VM: hv_vmm_present not checked", M, "        (\"hvVmmPresent\", get(\"hvVmmPresent\") == \"1\"),", "        (\"hvVmmPresent\", True),"),
     ("VM: the boot session not compared", S,
      "[ \\\"\\$s\\\" = '${VM_SESSION}' ] && \\\n[ -n \\\"\\$s\\\" ] && ", ""),

@@ -1272,6 +1272,7 @@ echo "language=$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | tr -d
 echo "platformUUID=$(/usr/sbin/ioreg -rd1 -c IOPlatformExpertDevice | /usr/bin/awk -F'"' '/IOPlatformUUID/{print $4}')"
 echo "macAddress=$(/sbin/ifconfig en0 2>/dev/null | /usr/bin/awk '/ether/{print $2}')"
 echo "arch=$(uname -m)"
+echo "display=$(/usr/bin/osascript -l JavaScript -e 'ObjC.import("AppKit"); var s = $.NSScreen.mainScreen; s.frame.size.width + "x" + s.frame.size.height + "@" + s.backingScaleFactor' 2>/dev/null)"
 EOS
   python3 - "${facts}" "${PRIVATE}/vm-facts.json" <<'PY'
 import json, sys

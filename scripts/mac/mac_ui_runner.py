@@ -282,6 +282,10 @@ VM_PROFILES = {
              "provenance": "cirrus-macos-tahoe-vanilla-26.6.2", "major": "26"},
 }
 WHERE_VALUES = ("vm", "vm26")
+# The VM's screen, in points and with its scale. `tart set <vm> --display 1024x768px` fixes it: with points (tart's
+# default) the VM takes the scale of the screen this Mac uses when the VM starts, and at 2 the 15 VM's XCTest calls a
+# banner's `Options` not hittable and the C ABI's icon test counts other pixels (sdk-maintenance N42, 2026-12-27).
+VM_DISPLAY = "1024x768@1"
 
 
 COVERAGE_ATTACHMENT = re.compile(r"^ntk-button-coverage-v1(_\d+_[0-9A-Fa-f-]+)?\.json$")
@@ -1457,6 +1461,7 @@ def vm_qualification(facts, where="vm"):
         ("noAppleAccount", get("mobileMeAccounts") == "absent"),
         ("accountsOnlySystem", accounts_ok),
         ("noSharedFolder", get("virtiofsMounts") == "0"),
+        ("display", get("display") == VM_DISPLAY),
         ("tartIsThePeer", isinstance(get("macAddress"), str) and
          re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", get("macAddress").lower()) is not None and
          str(get("tartMacAddress") or "").lower() == get("macAddress").lower()),

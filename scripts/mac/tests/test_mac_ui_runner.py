@@ -631,7 +631,7 @@ def tearDownModule():
 
 def good_facts():
     return {"hvVmmPresent": "1", "hwModel": "VirtualMac2,1", "osVersion": "15.8.3", "osBuild": "24H241",
-            "mobileMeAccounts": "absent", "virtiofsMounts": "0", "xcodeVersion": "26.3", "xcodeBuild": "17C529",
+            "mobileMeAccounts": "absent", "virtiofsMounts": "0", "display": "1024x768@1", "xcodeVersion": "26.3", "xcodeBuild": "17C529",
             "language": "en-US", "platformUUID": FAKE_VM_UUID, "arch": "arm64",
             "vmBoottime": "1795358134", "bootSession": "00000000-0000-4000-8000-0000000000B1", "macAddress": "86:44:0f:12:49:26", "tartMacAddress": "86:44:0f:12:49:26",
             "accounts": [{"type": "com.apple.account.iTunesStore", "authenticated": "0"},
@@ -660,6 +660,7 @@ class VMQualification(unittest.TestCase):
             "identity": ("platformUUID", "not-a-uuid"), "tartRunArgs": ("tartProblems", ["x"]),
             "identity ": ("vmBoottime", "soon"), "identity  ": ("bootSession", "x; reboot"), "tartIsThePeer": ("macAddress", "86:44:0f:12:49:27"),
             "tartIsThePeer ": ("tartMacAddress", "86:44:0f:12:49:27"),
+            "display": ("display", "1024x768@2"),   # N42: the scale of this Mac's screen, not the VM's own
         }
         for item, (key, value) in cases.items():
             facts = good_facts()

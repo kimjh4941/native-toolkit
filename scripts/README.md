@@ -339,6 +339,8 @@ and DerivedData and the result bundles stay in the run's folder in the VM, which
 it was killed. A message that still names a place is replaced by a fixed code.
 The hashes of the trusted test files are pinned in
 `mac_ui_runner.py`; change them only after another model has reviewed the change.
+The VM's screen must be 1024x768 at scale 1, set once per VM with `tart set <vm> --display 1024x768px` (without
+`px` a VM takes the scale of the screen this Mac uses when it starts, and UI tests fail at 2). The runner checks it.
 The runner does not start the VM: start it first with `tart run <vm> --no-graphics --no-clipboard` (one
 VM at a time; a stopped VM can still answer `tart ip` with an old address, and the runner's ssh then times out).
 
