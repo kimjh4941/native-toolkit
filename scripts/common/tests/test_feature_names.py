@@ -132,7 +132,7 @@ class RealTree(unittest.TestCase):
 
     def test_every_pattern_matches_a_file(self):
         rules = self.table["paths"]
-        patterns = [*self.table["common_paths"], *rules["nothing"], *rules["site"], *rules["contract"], *rules["export_lists"],
+        patterns = [*self.table["common_paths"], *rules["nothing"], *rules["site"], *rules["contract"], *rules["also_read_by"], *rules["export_lists"],
                     *(p for group in rules["dist_layer"].values() for p in group),
                     *(p for part in ("runners", "dist") for group in self.table["scripts"][part].values() for p in group),
                     *self.table["scripts"]["also_used_by"]]

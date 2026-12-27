@@ -7,12 +7,7 @@ source, website/src/content/docs/guide/macos/ (manual_c_examples_common.py).
 Every feature page must have that section, and a heading that reads "C ABI"
 under another id fails.
 
-  headers    what the examples are checked against: the public headers under
-             mac/MacLibraryCApi/include, or, while none of them is written
-             (until TB-1), the headers of Appendix A of part 2. Some headers
-             written and others not is a failure, as is an Appendix A this
-             cannot read.
-  coverage   every function the headers declare appears in an example
+  coverage   every function the public headers declare appears in an example
   symbols    every ntk_ and NTK_ name an example uses exists in the headers
   parity     a translation that matches its English hash carries the same
              code, comments aside (a stale one that differs is a warning)
@@ -46,17 +41,16 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('mac', 'ios', 'common')]  # this folder and the shared ones (scripts/README.md)
 import manual_c_examples_common as common
-from c_abi_contract_common import Report, appendix_headers, declarations
+from c_abi_contract_common import Report, declarations
 
 ROOT = Path(__file__).resolve().parents[2]
 
 INCLUDE = "mac/MacLibraryCApi/include"
-DESIGN = "artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md"
 # The public headers that must be there: coverage asks for each function of
 # each, so a header that is missing has to fail rather than shrink what is asked for.
 HEADERS = ("Common.h", "Clipboard.h", "Dialog.h", "Notification.h", "Share.h")
 OS_NAME = "macOS"
-# The lowest macOS the library supports (part 1, 1.2).
+# The lowest macOS the library supports (its deployment target).
 TARGET = "arm64-apple-macos15.0"
 
 # What the examples take as given. Declared for the compile check so the
@@ -82,42 +76,19 @@ def at(fragment):
     return ROOT / fragment
 
 
-def headers_folder(work, rep):
-    """The folder holding NativeToolkitC/*.h to check against, or None.
-
-    The real headers when any is written; the headers of Appendix A, written
-    into work, while none is."""
-    folder = at(f"{INCLUDE}/NativeToolkitC")
-    written = [h for h in HEADERS if (folder / h).exists()]
-    name = "headers: the examples are checked against the macOS headers"
-    if written:
-        missing = [h for h in HEADERS if h not in written]
-        rep.check(not missing, name, f"cannot read {', '.join(f'{INCLUDE}/NativeToolkitC/{h}' for h in missing)}")
-        return at(INCLUDE) if not missing else None
-    name = "headers: the examples are checked against Appendix A of part 2 (no macOS header yet)"
-    path = at(DESIGN)
-    if not path.exists():
-        rep.check(False, name, f"cannot read {DESIGN}")
+def exported(rep):
+    """The functions the public headers declare, or None. The export list is
+    _ntk_*, so the headers are the list. The library's real
+    exports are check_c_abi_contract_mac.py --library's to compare with them."""
+    missing = [h for h in HEADERS if not at(f"{INCLUDE}/NativeToolkitC/{h}").exists()]
+    if missing:
+        rep.check(False, "coverage: every exported function appears in an example",
+                  f"cannot read {', '.join(f'{INCLUDE}/NativeToolkitC/{h}' for h in missing)}")
         return None
-    found = appendix_headers(path.read_text(encoding="utf-8")) or {}
-    problems = [f"Appendix A has no {h}" for h in HEADERS if h not in found]
-    problems += [f"{h}: cannot read '{item}'" for h, code in found.items() for item in declarations(code)["unread"]]
-    rep.check(not problems, name, "; ".join(problems))
-    if problems:
-        return None
-    target = Path(work) / "include" / "NativeToolkitC"
-    target.mkdir(parents=True)
-    for header, code in found.items():
-        (target / header).write_text(code, encoding="utf-8")
-    return target.parent
-
-
-def exported(include):
-    """The functions the headers declare. The export list is _ntk_* (part 1,
-    5.4), so the headers are the list; every header there is, not only the
-    ones this script knows of, so that a new one adds to what is asked for."""
+    # Every header there is, not only the ones this script knows of: a new one
+    # must add to what is asked for.
     names = set()
-    for path in sorted((Path(include) / "NativeToolkitC").glob("*.h")):
+    for path in sorted(at(f"{INCLUDE}/NativeToolkitC").glob("*.h")):
         names |= set(declarations(path.read_text(encoding="utf-8"))["function"])
     return names
 
@@ -141,7 +112,7 @@ def find_sdk():
     return xcrun("--sdk", "macosx", "--show-sdk-path")
 
 
-def check_compile(found, include, rep, require, keep, clang):
+def check_compile(found, rep, require, keep, clang):
     name = "compile: the examples compile as plain C"
     if clang and not Path(clang).exists():
         rep.check(False, name, f"cannot run {clang}")
@@ -152,6 +123,11 @@ def check_compile(found, include, rep, require, keep, clang):
             rep.check(False, name, "Xcode's clang and macOS SDK were not found and --require-compile was given")
         else:
             rep.skip(name, "Xcode's clang and macOS SDK were not found; install Xcode")
+        return
+
+    include = at(INCLUDE)
+    if not include.is_dir():
+        rep.check(False, name, f"cannot read {INCLUDE}")
         return
 
     work = Path(tempfile.mkdtemp(prefix="manual-c-examples-mac-"))
@@ -219,17 +195,14 @@ def main(argv):
 
     found = common.pages(ROOT, rep, "macos")
     if found is not None:
-        with tempfile.TemporaryDirectory(prefix="manual-c-headers-mac-") as work:
-            include = headers_folder(work, rep)
-            if include is not None:
-                common.check_coverage(found, exported(include), rep)
-                declared = common.declared_names(include, ".", rep)
-                if declared is not None:
-                    common.check_symbols(found, declared, rep)
-            common.check_parity(found, rep, OS_NAME)
-            if include is not None:
-                check_compile(found, include, rep, parsed.get("--require-compile", False),
-                              parsed.get("--keep", False), parsed.get("--clang"))
+        exports = exported(rep)
+        if exports is not None:
+            common.check_coverage(found, exports, rep)
+        declared = common.declared_names(ROOT, INCLUDE, rep)
+        if declared is not None:
+            common.check_symbols(found, declared, rep)
+        common.check_parity(found, rep, OS_NAME)
+        check_compile(found, rep, parsed.get("--require-compile", False), parsed.get("--keep", False), parsed.get("--clang"))
     return 0 if rep.dump() else 1
 
 

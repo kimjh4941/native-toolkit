@@ -3,7 +3,7 @@
 Each case writes a small source of its own into a temporary tree: one feature
 page of guide/macos/ in three languages (manual_pages.py) whose C ABI section
 (id c-abi) has two blocks. The first uses every function, one `(void)ntk_x;` a line
-(coverage reads code, not comments); the second is real code. The examples are checked against Appendix A of part 2, copied into the tree; the cases with headers write them from it.
+(coverage reads code, not comments); the second is real code. The tree gets the real headers.
 The real tree is never touched.
 
 The compile cases need Xcode's clang and are skipped, saying so, without it.
@@ -26,7 +26,6 @@ import check_manual_c_examples_mac  # noqa: E402
 import manual_c_examples_common  # noqa: E402
 import manual_pages  # noqa: E402
 
-DESIGN = check_manual_c_examples_mac.DESIGN
 INCLUDE = check_manual_c_examples_mac.INCLUDE
 OS = "macos"
 FEATURE = "clipboard"
@@ -57,21 +56,11 @@ class MacManualChecker(unittest.TestCase):
     def setUp(self):
         self.tree = pathlib.Path(tempfile.mkdtemp(prefix="manual-c-check-mac-"))
         self.addCleanup(shutil.rmtree, self.tree, True)
-        (self.tree / DESIGN).parent.mkdir(parents=True)
-        shutil.copy(ROOT / DESIGN, self.tree / DESIGN)
-        design = (ROOT / DESIGN).read_text(encoding="utf-8")
-        self.appendix = c_abi_contract_common.appendix_headers(design)
-        self.functions = set(c_abi_contract_common.declarations(
-            c_abi_contract_common.appendix_code(design))["function"])
+        shutil.copytree(ROOT / INCLUDE, self.tree / INCLUDE)
+        self.functions = {name for path in sorted((ROOT / INCLUDE).rglob("*.h")) for name in
+                          c_abi_contract_common.declarations(path.read_text(encoding="utf-8"))["function"]}
         every = "".join(f"(void){name};\n" for name in sorted(self.functions))
         manual_pages.write(self.tree, OS, FEATURE, [every, CODE])
-
-    def write_headers(self, names=None):
-        folder = self.tree / INCLUDE / "NativeToolkitC"
-        folder.mkdir(parents=True)
-        for name, code in self.appendix.items():
-            if names is None or name in names:
-                (folder / name).write_text(code, encoding="utf-8")
 
     def run_checker(self, *arguments):
         result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.tree), *arguments],
@@ -101,33 +90,21 @@ class MacManualChecker(unittest.TestCase):
 
     # --- the unbroken tree --------------------------------------------------
 
-    def test_passes_against_appendix_a(self):
+    def test_passes(self):
         code, output = self.run_checker()
         self.assertEqual((code, failures(output)), (0, []), output)
-        self.assertIn("OK   headers: the examples are checked against Appendix A of part 2 (no macOS header yet)", output)
         self.assertIn(f"coverage: every exported function appears in an example ({len(self.functions)})", output)
-        self.assertEqual(len(self.functions), 104)
-
-    def test_passes_against_the_headers(self):
-        self.write_headers()
-        (self.tree / DESIGN).unlink()
-        code, output = self.run_checker()
-        self.assertEqual((code, failures(output)), (0, []), output)
-        self.assertIn("OK   headers: the examples are checked against the macOS headers", output)
 
     # --- headers ------------------------------------------------------------
 
-    def test_some_headers_written_and_others_not(self):
-        self.write_headers({"Common.h", "Clipboard.h"})
-        self.assertFails("headers")
+    def test_a_header_that_is_not_there(self):
+        (self.tree / INCLUDE / "NativeToolkitC" / "Share.h").unlink()
+        self.assertFails("coverage")
 
-    def test_no_headers_and_no_design(self):
-        (self.tree / DESIGN).unlink()
-        self.assertFails("headers")
-
-    def test_an_appendix_a_that_cannot_be_read(self):
-        self.edit_file(DESIGN, "NTK_SHARE_ERROR_NONE = 0", "NTK_SHARE_ERROR_NONE = 0 + 0")
-        self.assertFails("headers")
+    def test_a_new_header_adds_to_what_is_asked_for(self):
+        (self.tree / INCLUDE / "NativeToolkitC" / "Camera.h").write_text(
+            "NTK_API void NTK_CALL ntk_camera_open(void);\n", encoding="utf-8")
+        self.assertFails("coverage")
 
     # --- coverage, symbols and parity ---------------------------------------
 
@@ -135,11 +112,11 @@ class MacManualChecker(unittest.TestCase):
         self.edit_all("(void)ntk_share_content_async;\n", "")
         self.assertFails("coverage")
 
-    def test_a_name_appendix_a_does_not_declare(self):
+    def test_a_name_the_headers_do_not_declare(self):
         self.edit_all("ntk_clipboard_cancel_detection(1)", "ntk_clipboard_cancel_all(1)")
         self.assertFails("symbols")
 
-    def test_a_constant_appendix_a_does_not_declare(self):
+    def test_a_constant_the_headers_do_not_declare(self):
         self.edit_all("NTK_CLIPBOARD_ERROR_NONE", "NTK_CLIPBOARD_ERROR_NOTHING")
         self.assertFails("symbols")
 
@@ -215,7 +192,7 @@ class MacManualChecker(unittest.TestCase):
     # --- compile ------------------------------------------------------------
 
     @unittest.skipUnless(CLANG, "Xcode's clang and macOS SDK are needed")
-    def test_examples_compile_against_appendix_a(self):
+    def test_examples_compile(self):
         code, output = self.run_checker("--require-compile")
         self.assertEqual(code, 0, output)
         self.assertIn("OK   compile: the examples compile as plain C (2 examples)", output)

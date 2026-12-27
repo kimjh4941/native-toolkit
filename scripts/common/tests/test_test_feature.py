@@ -15,6 +15,7 @@ import feature_names as names  # noqa: E402
 import test_feature as tool  # noqa: E402
 
 TABLE = names.load()
+WINDOWS_HEADER = "windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h"
 SELF_TESTS = "scripts/common/test_scripts.sh"
 
 
@@ -24,6 +25,20 @@ def plan(*paths, **options):
 
 def wanted(result):
     return {os_name: result.wanted(os_name) for os_name in result.features}
+
+
+def contract(os_name):
+    return ("python3", f"scripts/{os_name}/check_c_abi_contract_{os_name}.py")
+
+
+def names_of_headers(part):
+    """The headers of the tree that a part of check_api.py collects, as paths of the repository."""
+    with tempfile.TemporaryDirectory() as folder:
+        part.collect(ROOT, None, Path(folder) / "headers")
+        copied = {path.name: path.read_bytes() for path in (Path(folder) / "headers").iterdir()}
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", *names.OSES], capture_output=True, check=True).stdout
+    return [path for path in tool.nul_paths(listed) if f"include/{part.kept}/" in path
+            and copied.get(Path(path).name) == (ROOT / path).read_bytes()]
 
 
 def quiet(function, *args, **options):
@@ -37,7 +52,20 @@ class Paths(unittest.TestCase):
     def test_a_feature_path_needs_that_feature_on_its_os(self):
         result = plan("ios/IosLibrary/IosLibrary/Share/IosShareManager.swift", "mac/MacLibrary/MacLibrary/Dialog/X.swift")
         self.assertEqual(wanted(result), {"ios": ["Share"], "mac": ["Dialog"]})
-        self.assertEqual((result.dist, result.checks), ({}, {}))
+        self.assertEqual(result.dist, {})
+
+    def test_a_product_path_needs_the_contract_of_its_os(self):
+        """The contract reads the headers against the sources and the tests of the C ABI: any of them can break it."""
+        for path in ("ios/IosLibrary/IosLibrary/Share/Domain/Model/ShareError.swift", "ios/IosLibraryCApiTests/ShareTests.swift"):
+            self.assertEqual(list(plan(path).checks), [contract("ios")], path)
+        self.assertEqual(list(plan("windows/WindowsLibraryCApiTest/ShareTest.cpp").checks),
+                         [contract("windows"), ("python3", "scripts/windows/check_cpp_api_contract.py")])
+
+    def test_what_another_os_copies_needs_its_contract_too(self):
+        sys.path.insert(0, str(ROOT / "scripts/mac"))
+        import check_c_abi_contract_mac
+        source = check_c_abi_contract_mac.MAC["COPY_OF"]["source"]
+        self.assertEqual(list(plan(f"{source}/Registry.swift").checks), [contract("mac"), contract("ios")])
 
     def test_two_features_are_one_run(self):
         result = plan("android/a/Share.kt", "android/a/dialog/X.kt")
@@ -58,24 +86,34 @@ class Paths(unittest.TestCase):
                       "ios/IosLibraryCApi/Doxyfile")
         self.assertEqual((result.features, result.checks, len(result.nothing)), ({}, {}, 4))
 
-    def test_a_design_document_a_check_reads_needs_the_check(self):
+    def test_no_design_document_needs_a_check(self):
         result = plan("artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md")
-        self.assertEqual(set(result.checks), {("python3", "scripts/ios/check_c_abi_contract_ios.py"),
-                                              ("python3", "scripts/mac/check_c_abi_contract_mac.py"),
-                                              (SELF_TESTS, "ios", "mac")})
-        self.assertEqual((result.features, result.nothing), ({}, []))
+        self.assertEqual((result.features, result.checks, len(result.nothing)), ({}, {}, 1))
 
     def test_a_public_header_adds_the_distributable_and_every_contract(self):
         result = plan("ios/IosLibraryCApi/include/NativeToolkitC/Share.h")
         self.assertEqual((wanted(result), set(result.dist)), ({"ios": ["Share"]}, {"ios"}))
         self.assertEqual({c[1].split("/")[1] for c in result.checks if c[0] == "python3"}, {*names.OSES, "common"})
         self.assertIn(("python3", "scripts/common/check_c_names.py"), result.checks)
+        self.assertIn(("python3", tool.API_CHECK, "--headers", "ios"), result.checks)
         self.assertIn((SELF_TESTS, *names.OSES), result.checks)
+
+    def test_every_header_folder_the_comparison_reads_starts_it(self):
+        import check_api
+        for os_name, parts in check_api.PARTS.items():
+            for part in parts:
+                if part.built:
+                    continue
+                found = names_of_headers(part)
+                self.assertTrue(found, f"{os_name} {part.title}")
+                for path in found:
+                    name = "mac" if os_name == "macos" else os_name
+                    self.assertIn(("python3", tool.API_CHECK, "--headers", name), plan(path).checks, path)
 
     def test_an_export_list_needs_the_distributable_and_one_feature(self):
         result = plan("ios/IosLibraryCApi/IosLibraryCApi/IosLibraryCApi.exp", "ios/x/Share/A.swift")
         self.assertEqual((wanted(result), set(result.dist)), ({"ios": ["Dialog", "Share"]}, {"ios"}))
-        self.assertEqual(list(result.checks), [("python3", "scripts/ios/check_c_abi_contract_ios.py")])
+        self.assertEqual(list(result.checks), [contract("ios")])
 
     def test_a_script_needs_the_self_tests_of_everyone_who_uses_it(self):
         self.assertEqual(list(plan("scripts/ios/check_c_abi_contract_ios.py").checks), [(SELF_TESTS, "ios", "mac")])
@@ -248,13 +286,13 @@ class Execute(unittest.TestCase):
     def test_a_python_check_starts_with_the_python_that_runs_this(self):
         # Windows has no python3, or only the alias that opens the Microsoft Store.
         for platform in ("darwin", "linux", "win32"):
-            _, _, commands = self.execute(plan("artifact/topics/windows-architecture/x.md"), {}, ["sh-checks"],
+            _, _, commands = self.execute(plan(WINDOWS_HEADER), {}, ["sh-checks", "windows", "windows-dist"],
                                           platform=platform)
             self.assertIn(({}, [sys.executable, "scripts/windows/check_c_abi_contract_windows.py"]), commands, platform)
             self.assertFalse(any(c[0] == "python3" for _, c in commands), platform)
 
     def test_windows_does_not_start_a_shell_script_and_the_run_says_so(self):
-        checks = plan("artifact/topics/windows-architecture/x.md")
+        checks = plan("scripts/windows/tests/x.py")
         passed, printed, commands = self.execute(checks, {}, platform="win32")
         self.assertFalse(passed, "a self-test that did not run must not look like a pass")
         self.assertFalse(any(c[0].endswith(".sh") for _, c in commands))
@@ -266,6 +304,17 @@ class Execute(unittest.TestCase):
         self.assertIn("Windows does not start a shell script", printed.split("Not run:")[1])
         _, _, commands = self.execute(checks, {})
         self.assertIn(({}, [SELF_TESTS, "windows"]), commands, "macOS and Linux still start it")
+
+    def test_only_a_mac_compares_the_public_headers(self):
+        comparison = [sys.executable, tool.API_CHECK, "--headers", "windows"]
+        left = ["windows", "windows-dist"]
+        for platform in ("linux", "win32"):
+            passed, printed, commands = self.execute(plan(WINDOWS_HEADER), {}, left, platform=platform)
+            self.assertFalse(passed)
+            self.assertNotIn(({}, comparison), commands)
+            self.assertIn("NOT RUN: it reads the headers with the clang of Xcode; run it on a Mac, then --skip sh-checks", printed)
+            self.assertTrue(self.execute(plan(WINDOWS_HEADER), {}, [*left, "sh-checks"], platform=platform)[0])
+        self.assertIn(({}, comparison), self.execute(plan(WINDOWS_HEADER), {}, left)[2])
 
     def test_skipping_the_shell_checks_does_not_leave_an_os_out(self):
         # An OS's own tests are a shell script too: on Windows they do not start, and only --skip <os> leaves them out.
@@ -306,7 +355,7 @@ class Execute(unittest.TestCase):
 
     def test_every_feature_is_the_script_without_feature(self):
         _, printed, commands = self.execute(plan("android/gradle.properties"), {"android": "E"})
-        self.assertEqual(commands, [({}, ["scripts/android/test_android.sh", "--serial", "E"])])
+        self.assertEqual(commands[-1], ({}, ["scripts/android/test_android.sh", "--serial", "E"]))
         self.assertNotIn("other features", printed)
 
     def test_the_distributable(self):

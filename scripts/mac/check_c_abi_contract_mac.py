@@ -1,32 +1,11 @@
 #!/usr/bin/env python3
-"""Check the macOS C ABI against its design (macOS C ABI design part 2, 12.3).
+"""Check the macOS C ABI: its public headers against the code and the tests.
 
 The checks are those of check_c_abi_contract_ios.py, run with the table of
 macOS below (decisions D-1): this file holds only what differs between the
 two OSes. See that file for what each check compares. What macOS reads its
 own way:
 
-  functions   8.2 is written | ヘッダー | 数 | 関数 |, with names that start
-              with _ short for the handle of the last whole name
-              (c_abi_contract_common.section_8_2_by_header). A part of a row
-              that cannot be read, or a count that does not match, fails.
-  swift       8.1 writes some entries as a call (`show(.alert(...),
-              presenter: .foreground, requestBox:completion:)`); they are
-              compared as their selectors. 8.1 has no sentence listing the
-              rows of the receiver's own ledger.
-  behaviours  chapter 10 counts its kinds itself (区分の数:) and has five
-              columns: every operation of 8.1 is in a row, the CM rows are the
-              operations that take a completion, and the names the last column
-              reads are functions of 8.2 or types of Appendix A.
-  values      chapter 11 is written Swift case first (| Swift の case |
-              errorCode | C の名前 | 番号 |): every C name is declared with
-              its number, and 0 to 5 are the names of the sentence 共通の 0〜5.
-  cases       the first column of chapter 11 against the cases of
-              ClipboardError, ShareError, DialogError and
-              NotificationDomainError, both ways.
-  numbers     the macOS errors, from the headers or with --design-only from
-              Appendix A, and those of iOS and Android against the table of
-              numbers; a name none of them declares is stale.
   names       also: no function has the name of a type, and X_free takes one
               X* alone.
   common      the Common.h of macOS, iOS, Android and Windows.
@@ -35,8 +14,7 @@ own way:
               may have blocks marked // BEGIN macOS only (MP2-19) and
               // END macOS only (MP2-19) (part 2, MP2-19), which are left out
               of the comparison. A marker of another form or in another file
-              fails. Until TB-2 writes the copy this says SKIP;
-              --require-complete makes its absence a failure.
+              fails.
   logs        part 2, 12.1 "ログ": the capi's log lines by the rules of
               LibraryLogAuditTests (MacLibraryTests/Common), read from that
               file: its lists and its pattern of a call, with the capi's own
@@ -44,8 +22,8 @@ own way:
               capi, each with its reason. print, NSLog, os_log and dump fail.
   objc        D-11: no @objc(Name) in the Swift of MacLibraryCApi and
               MacLibrary, no class written in Objective-C there.
-  cross       what the macOS headers (or Appendix A) declare under a name the
-              iOS, Android or Windows headers also declare means the same
+  cross       what the macOS headers declare under a name the iOS, Android or
+              Windows headers also declare means the same
               there (AP-5, MP2-24; c_abi_contract_common.shared_name_problems):
               the kind of the declaration, a constant's number, a typedef's
               type, what a function or a callback returns, and in an
@@ -58,7 +36,7 @@ own way:
               are declared per OS on purpose (part 2, chapter 16; 2026-12-01).
 
 Usage:
-    python3 scripts/mac/check_c_abi_contract_mac.py [--root <tree>] [--design-only]
+    python3 scripts/mac/check_c_abi_contract_mac.py [--root <tree>]
                                                 [--require-compile] [--require-complete]
                                                 [--clang <clang>]
                                                 [--library <binary> [--nm <nm>]
@@ -88,14 +66,9 @@ _LIBRARY = "mac/MacLibrary/MacLibrary"
 MAC = {
     "OS": "macOS",
     "SCRIPT": "check_c_abi_contract_mac.py",
-    "DESIGN": NUMBER_OSES["macOS"][1],
-    # Part 2 counts its behaviours itself; nothing is read from a README.
-    "README": None,
-    # The public API after TB-0 and its review v1, the baseline part 2 cites (12.3).
-    "SWIFT_INTERFACE": "artifact/topics/macos-c-abi/results/swiftinterface/MacLibrary-after-2-tb0b.swiftinterface",
     "CAPI": _CAPI,
     "FRAMEWORK": "MacLibraryCApi",
-    "INCLUDE": NUMBER_OSES["macOS"][0],
+    "INCLUDE": NUMBER_OSES["macOS"],
     "MODULE_MAP": f"{_CAPI}/MacLibraryCApi/module.modulemap",
     "LAYOUT_TEST": "mac/MacLibraryCApiTests/StructLayoutTests.m",
     "PROJECT": _PROJECT,
@@ -104,8 +77,8 @@ MAC = {
     "RECEIVER": f"{_CAPI}/MacLibraryCApi/Notification/NotificationReceiver.swift",
     "INSTALL_RESULT": f"{_LIBRARY}/Notification/Domain/Model/NotificationInstallResult.swift",
     "INSTALL_ENUM": "NotificationInstallResult",
-    "COMMON_OTHERS": (("Windows", WINDOWS_COMMON), ("Android", f"{NUMBER_OSES['Android'][0]}/Common.h"),
-                      ("iOS", f"{NUMBER_OSES['iOS'][0]}/Common.h")),
+    "COMMON_OTHERS": (("Windows", WINDOWS_COMMON), ("Android", f"{NUMBER_OSES['Android']}/Common.h"),
+                      ("iOS", f"{NUMBER_OSES['iOS']}/Common.h")),
     # Part 1, 5.2 (MP1-3).
     "COMMON_INCLUDE": (
         "#if defined(__has_include) && __has_include(<MacLibraryCApi/NativeToolkitC/Common.h>)",
@@ -114,37 +87,13 @@ MAC = {
         '#include "Common.h"',
         "#endif",
     ),
-    # | OP | C の関数 | 同期 / 非同期 | Swift の口 | 取り消し |
-    "OPS_C_COLUMN": 1,
-    "OPS_SWIFT_COLUMN": 3,
-    "MANAGER": r"Mac\w+Manager",
-    # OP-21 to OP-41 name no Manager: each row's is that of its function's feature.
-    "OWNER_BY_FEATURE": "Mac{}Manager",
-    "SWIFT_CALLS": True,
-    # 基本情報: **公開 OP**: OP-01〜OP-43 の **43 件**
-    "OPS_CLAIM": r"OP-01〜OP-\d+ の \*\*(\d+) 件\*\*",
-    "STRICT_TABLES": True,
-    "LEDGER": "受け口の帳簿",
-    "LEDGER_LISTED": False,
-    "FUNCTIONS_TABLE": "header",
-    "BEHAVIOURS": "kinds",
-    "KINDS_OF": {
-        "BH": {"操作"},
-        "CM": {"完了"},
-        "EV": {"イベント"},
-        "RG": {"登録と解除"},
-        "PR": {"追加"},
-    },
-    "ERROR_TABLE": "case",
+    "TESTS": "mac/MacLibraryCApiTests",
     "ERRORS": {
-        "NTK_DIALOG_ERROR_": ("### 11.1", "DialogError", f"{_LIBRARY}/Dialog/Domain/DialogError.swift"),
-        "NTK_NOTIFICATION_ERROR_": ("### 11.2", "NotificationDomainError",
-                                    f"{_LIBRARY}/Notification/Domain/Error/NotificationDomainError.swift"),
-        "NTK_CLIPBOARD_ERROR_": ("### 11.3", "ClipboardError", f"{_LIBRARY}/Clipboard/Domain/Error/ClipboardError.swift"),
-        "NTK_SHARE_ERROR_": ("### 11.4", "ShareError", f"{_LIBRARY}/Share/Domain/Error/ShareError.swift"),
+        "NTK_DIALOG_ERROR_": ("DialogError", f"{_LIBRARY}/Dialog/Domain/DialogError.swift"),
+        "NTK_NOTIFICATION_ERROR_": ("NotificationDomainError", f"{_LIBRARY}/Notification/Domain/Error/NotificationDomainError.swift"),
+        "NTK_CLIPBOARD_ERROR_": ("ClipboardError", f"{_LIBRARY}/Clipboard/Domain/Error/ClipboardError.swift"),
+        "NTK_SHARE_ERROR_": ("ShareError", f"{_LIBRARY}/Share/Domain/Error/ShareError.swift"),
     },
-    # The first column holds cases only.
-    "NOT_ERROR_CASES": set(),
     "HANDLE_NAMES": True,
     "COPY_OF": {
         "source": "ios/IosLibraryCApi/IosLibraryCApi/Common",
@@ -158,8 +107,8 @@ MAC = {
     },
     # Part 2, 12.3: iOS first, as macOS follows it where the others differ among themselves (2026-12-01).
     # Each with the public headers it must have: one missing or unreadable fails (Codex review v1, B-1).
-    "CROSS_OS": (("iOS", NUMBER_OSES["iOS"][0], ("Clipboard.h", "Common.h", "Dialog.h", "Notification.h", "Share.h")),
-                 ("Android", NUMBER_OSES["Android"][0],
+    "CROSS_OS": (("iOS", NUMBER_OSES["iOS"], ("Clipboard.h", "Common.h", "Dialog.h", "Notification.h", "Share.h")),
+                 ("Android", NUMBER_OSES["Android"],
                   ("Android.h", "Clipboard.h", "Common.h", "Dialog.h", "Notification.h", "Share.h")),
                  ("Windows", WINDOWS_INCLUDE, ("Clipboard.h", "Common.h", "Dialog.h", "Notification.h"))),
     # Part 2, 12.1 "ログ" (and 4.2): the capi's sources by the rules of LibraryLogAuditTests, read from it.

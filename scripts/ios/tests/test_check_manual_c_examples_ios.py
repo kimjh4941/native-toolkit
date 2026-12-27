@@ -4,7 +4,7 @@ Each case writes a small source of its own into a temporary tree: one feature
 page of guide/ios/ in three languages (manual_pages.py) whose C ABI section
 (id c-abi) has two blocks. The first uses every function, one `(void)ntk_x;` a line
 (coverage reads code, not comments); the second is real code. The tree gets
-the headers of Appendix A of part 2. The real tree is never touched.
+the real headers. The real tree is never touched.
 
 The compile cases need Xcode's clang and are skipped, saying so, without it.
 
@@ -28,7 +28,6 @@ import check_manual_c_examples_ios  # noqa: E402
 import manual_c_examples_common  # noqa: E402
 import manual_pages  # noqa: E402
 
-DESIGN = "artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md"
 INCLUDE = "ios/IosLibraryCApi/include"
 OS = "ios"
 FEATURE = "clipboard"
@@ -58,13 +57,9 @@ class IosManualChecker(unittest.TestCase):
     def setUp(self):
         self.tree = pathlib.Path(tempfile.mkdtemp(prefix="manual-c-check-ios-"))
         self.addCleanup(shutil.rmtree, self.tree, True)
-        design = (ROOT / DESIGN).read_text(encoding="utf-8")
-        for name, code in c_abi_contract_common.appendix_headers(design).items():
-            path = self.tree / INCLUDE / "NativeToolkitC" / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(code, encoding="utf-8")
-        self.functions = set(c_abi_contract_common.declarations(
-            c_abi_contract_common.appendix_code(design))["function"])
+        shutil.copytree(ROOT / INCLUDE, self.tree / INCLUDE)
+        self.functions = {name for path in sorted((ROOT / INCLUDE).rglob("*.h")) for name in
+                          c_abi_contract_common.declarations(path.read_text(encoding="utf-8"))["function"]}
         every = "".join(f"(void){name};\n" for name in sorted(self.functions))
         manual_pages.write(self.tree, OS, FEATURE, [every, CODE])
 

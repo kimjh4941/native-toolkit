@@ -198,13 +198,13 @@ class Case(unittest.TestCase):
             del headers[name]
         if self.reader not in Case.unchanged:
             Case.unchanged[self.reader] = self.surface("old", self.originals)
-        old, new = Case.unchanged[self.reader], self.surface("new", headers)
+        old, new = Case.unchanged[self.reader], self.read(headers)
         self.assertEqual([], old.problems + new.problems)
         self.new = new
         return self.reader.compare(old, new)
 
     def expect(self, changes, *expected):
-        self.assertEqual(sorted(expected), sorted((change.level, change.what, change.name) for change in changes),
+        self.assertEqual(sorted(expected, key=str), sorted(((change.level, change.what, change.name) for change in changes), key=str),
                          [str(change) for change in changes])
 
 
@@ -215,9 +215,14 @@ class CTests(Case):
     def test_nothing_changed(self):
         self.expect(self.changed())
 
-    def test_comments_parameter_names_and_the_version_are_no_change(self):
+    def test_names_of_parameters_are_a_note(self):
+        """They ask for no version; but two of one type that change places show in nothing else."""
+        self.expect(self.changed(("Dialog.h", "const char* text,", "const char *message,")), (None, CHANGED, "ntk_dialog_show"))
+        found, = self.changed(("Common.h", "void* context, ntk_error error", "void* user, ntk_error error"))
+        self.assertEqual("changed ntk_done_fn: its parameters have other names: (context, error) -> (user, error)", str(found))
+
+    def test_comments_and_the_version_are_no_change(self):
         self.expect(self.changed(("Dialog.h", "/** Shows it. */", "/** Shows the dialog. */"),
-                                 ("Dialog.h", "const char* text,", "const char *message,"),
                                  ("Common.h", "NTK_VERSION_MAJOR 2", "NTK_VERSION_MAJOR 3"),
                                  ("Common.h", "0x020000", "0x030000")))
 
@@ -626,6 +631,37 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(1, self.run_command())
         self.assertIn("(1.1.0) ->", self.output)
         self.assertIn("removed without a deprecation", self.output)
+
+    def test_the_headers_alone_say_what_a_release_will_need(self):
+        parts = check_api.PARTS["android"]
+        built = check_api.Part("Kotlin", check_api.api_kotlin, "kotlin", lambda *_: self.fail("it built something"))
+        check_api.PARTS = {"android": [*parts, built]}
+        self.tree(dialog=DIALOG_H.replace("void NTK_CALL ntk_dialog_hide(void)", "int32_t NTK_CALL ntk_dialog_hide(void)"))
+        self.assertEqual(0, self.run_command("--headers"), self.output)
+        self.assertIn("breaking: changed ntk_dialog_hide", self.output)
+        self.assertIn("At the release the version has to be 3.0.0 or more; it is 2.0.0", self.output)
+        self.tree(dialog=DIALOG_H.replace("const char* text,", "const char* message,"))
+        self.assertEqual(0, self.run_command("--headers"), self.output)
+        self.assertIn("note: changed ntk_dialog_show", self.output)
+
+    def test_the_headers_alone_still_fail_for_a_removal_and_what_cannot_be_read(self):
+        self.tree(dialog=DIALOG_H.replace(self.HIDE, ""))
+        self.assertEqual(1, self.run_command("--headers"))
+        self.assertIn("removed without a deprecation", self.output)
+        self.reasons("1.2.0", {"ntk_dialog_hide": "It was never meant to be public.", "Kotlin.name": "Not read here."})
+        self.assertEqual(0, self.run_command("--headers"), self.output)
+        self.tree(dialog=DIALOG_H.replace("void NTK_CALL ntk_dialog_hide", "void ntk_dialog_hide"))
+        self.assertEqual(1, self.run_command("--headers"))
+        self.assertIn("cannot read", self.output)
+
+    def test_the_headers_alone_only_say_that_a_deprecation_is_young(self):
+        self.dist("1.2.0", "2.1.0", dialog=DIALOG_H.replace(self.HIDE, self.MARKED))
+        self.write("1.2.0")
+        self.release("1.2.0", "2026-12-01")
+        self.tree("2.1.0", dialog=DIALOG_H.replace(self.HIDE, ""))
+        self.assertEqual(0, self.run_command("--headers"), self.output)
+        self.assertIn("not yet: ntk_dialog_hide: deprecated in 1.2.0", self.output)
+        self.assertEqual(1, self.run_command())
 
     def test_the_last_release_has_to_be_there(self):
         self.tree()

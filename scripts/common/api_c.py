@@ -29,16 +29,17 @@ DOC = re.compile(r"/\*\*(?!<).*?\*/|(?:^[ \t]*///(?!<)[^\n]*\n)+", re.S | re.M)
 TRAILING_DOC = re.compile(r"/\*\*<.*?\*/|///<[^\n]*", re.S)
 
 
-def without_names(parameters):
-    """The types of a parameter list: C callers do not see the names, so a new name is no change."""
-    types = []
+def types_and_names(parameters):
+    """(the types, the names) of a parameter list. The types are what a caller depends on. The names are only for a
+    note: two parameters of one type that change places look like nothing but new names."""
+    types, names = [], []
     for parameter in split_top(parameters):
         words = parameter.replace("*", "* ").split()
         last = words[-1]
-        if len(words) > 1 and re.fullmatch(r"\w+", last) and last not in TYPE_WORDS and set(words[:-1]) - {"const", "struct"}:
-            words.pop()
+        named = len(words) > 1 and re.fullmatch(r"\w+", last) and last not in TYPE_WORDS and set(words[:-1]) - {"const", "struct"}
+        names.append(words.pop() if named else "")
         types.append(" ".join(words))
-    return ", ".join(types)
+    return ", ".join(types), names
 
 
 def plain_value(value):
@@ -113,7 +114,7 @@ def read(folder):
     texts = {path.name: path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.h"))} if folder.is_dir() else {}
     if not texts:
         surface.problems.append("no C header to read")
-    surface.headers, surface.includes = {}, {}
+    surface.headers, surface.includes, surface.parameters = {}, {}, {}
     for name, error in compile_alone(texts, folder.parent, folder.name, ["-x", "c", "-std=c99"]).items():
         surface.problems.append(f"{name}: {error}")
     for name, text in texts.items():
@@ -125,7 +126,8 @@ def read(folder):
             for symbol, value in declared[kind].items():
                 if kind in ("function", "callback"):
                     returned, parameters = re.fullmatch(r"(.*?) \((.*)\)", value, re.S).groups()
-                    value = f"{returned} ({without_names(parameters)})"
+                    types, surface.parameters[symbol] = types_and_names(parameters)
+                    value = f"{returned} ({types})"
                 own[(kind, symbol)] = value
         for symbol, value in conditional_macros(text).items():
             own[("macro", symbol)] = value
@@ -198,4 +200,8 @@ def compare(old, new):
             if key not in new.items and key not in reported:
                 reported.add(key)
                 changes.append(Change(BREAKING, REMOVED, key[1]))
+    for name, before in old.parameters.items():
+        after = new.parameters.get(name, before)
+        if after != before and len(after) == len(before):
+            changes.append(Change(None, CHANGED, name, f"its parameters have other names: ({', '.join(before)}) -> ({', '.join(after)})"))
     return changes + [Change(ADDED, NEW, name) for kind, name in new.items if (kind, name) not in old.items]

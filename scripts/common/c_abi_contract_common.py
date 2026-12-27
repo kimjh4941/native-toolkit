@@ -1,17 +1,17 @@
 """What the C ABI contract checkers of every OS share.
 
-The checkers are one file per OS (check_c_abi_contract_<os>.py, Android C ABI
-design part 2, 0.3). This module holds what does not depend on the OS:
+The checkers are one file per OS (check_c_abi_contract_<os>.py). What an OS
+declares is what its public headers say: nothing here reads a design document.
+That a declaration changed since the last release is for check_api.py. This
+module holds what does not depend on the OS:
 
   reading     the report, reading a file so that a missing one fails the check
-              that needed it (R-30), C declarations, the design's tables and
-              Appendix A.
-  checks      the ones every OS runs the same way: the functions of 8.2, the
-              headers against Appendix A, the error enumerations against the
-              tables of chapter 11 and against the table of numbers the OSes
-              share (iOS C ABI design part 1, P1-7), the naming rules, ASCII,
-              and the Common.h of any number of OSes against each other
-              (Android C ABI design part 1, 5.2).
+              that needed it, and C declarations.
+  checks      the ones every OS runs the same way: that the headers can be
+              read whole, that the tests of the C ABI use every function, the
+              errors against the table of numbers the OSes share, the naming
+              rules, ASCII, and the Common.h of any number of OSes against
+              each other.
   dist        what every dist checker asks of the files it ships: none names
               an absolute path of the machine that built it (builder_paths_in,
               which says what it reads and so what it guarantees), no symbolic
@@ -321,7 +321,7 @@ def read(root, fragment, rep, check_name):
 
 
 # ---------------------------------------------------------------------------
-# Reading C declarations: the headers and Appendix A are parsed the same way
+# Reading C declarations
 # ---------------------------------------------------------------------------
 
 def strip_comments(text):
@@ -514,381 +514,67 @@ def directive_problems(label, text, include_blocks=()):
     return problems
 
 
-def appendix_code(design):
-    """The C of Appendix A, all code blocks together."""
-    start = design.find("## 付録 A")
-    if start < 0:
-        return None
-    return "\n".join(re.findall(r"```c\n(.*?)```", design[start:], re.S))
-
-
-def appendix_headers(design):
-    """Header name -> its C, for an Appendix A with one '### A.N `NativeToolkitC/X.h`' per header."""
-    start = design.find("## 付録 A")
-    if start < 0:
-        return None
-    found = {}
-    for name, code in re.findall(r"### A\.\d+ `NativeToolkitC/(\w+\.h)`.*?```c\n(.*?)```", design[start:], re.S):
-        found[name] = code
-    return found
-
-
-# ---------------------------------------------------------------------------
-# Reading the design's tables
-# ---------------------------------------------------------------------------
-
-def table_rows(text, heading):
-    start = text.find(heading)
-    if start < 0:
-        return []
-    rows, started = [], False
-    for line in text[start:].splitlines()[1:]:
-        if line.startswith("#") and started:
-            break
-        if not line.startswith("|"):
-            if started:
-                break
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if all(set(c) <= set("-: ") for c in cells):
-            continue
-        started = True
-        rows.append(cells)
-    return rows[1:] if rows else []
-
-
-TABLE_SEPARATOR = re.compile(r"\|(?:\s*:?-+:?\s*\|)+")
-
-
-def table_like(line):
-    """Whether a line reads as a row of a table: it starts with | once its
-    indentation is gone, or it has two | or more outside backticks."""
-    stripped = line.strip()
-    return stripped.startswith("|") or re.sub(r"`[^`]*`", "", stripped).count("|") >= 2
-
-
-def strict_table_rows(text, heading):
-    """The rows of the one table of the section under a heading line, and
-    what does not read as that table (macOS part 2; table_rows passes over
-    such lines).
-
-    The section runs from the line that starts with heading to the next
-    heading line. Its table is the first run of lines that start with | once
-    their indentation is gone (indentation is read as none): a header row, a
-    separator row, then the rows, each ending with |. A separator anywhere
-    else, a row that does not end with |, and any line of the section after
-    the table that reads as a row (table_like) are problems, not lines to
-    pass over."""
-    match = re.search(rf"^{re.escape(heading)}", text, re.M)
-    if match is None:
-        return [], [f"no heading {heading}"]
-    lines = text[match.end():].splitlines()[1:]
-    section = []
-    for line in lines:
-        if line.startswith("#"):
-            break
-        section.append(line)
-    rows, problems, state = [], [], "before"
-    for number, line in enumerate(section, 1):
-        stripped = line.strip()
-        is_row = stripped.startswith("|")
-        if state == "before":
-            if not is_row:
-                if table_like(line):
-                    problems.append(f"{heading}: '{stripped}' reads as a row outside the table")
-                continue
-            state = "header"
-        if state in ("header", "separator", "rows"):
-            if not is_row:
-                state = "after"
-            elif not stripped.endswith("|") or stripped == "|":
-                problems.append(f"{heading}: the row '{stripped}' does not end with |")
-                continue
-        if state == "header":
-            if TABLE_SEPARATOR.fullmatch(stripped):
-                problems.append(f"{heading}: the table has no header row")
-            state = "separator"
-            continue
-        if state == "separator":
-            if not TABLE_SEPARATOR.fullmatch(stripped):
-                problems.append(f"{heading}: the second row '{stripped}' is not a separator")
-            state = "rows"
-            continue
-        if state == "rows":
-            if TABLE_SEPARATOR.fullmatch(stripped):
-                problems.append(f"{heading}: a separator '{stripped}' inside the table")
-                continue
-            # One | off each end, no more: a doubled one is an empty cell, so the row has a column too many.
-            rows.append([c.strip() for c in stripped[1:-1].split("|")])
-            continue
-        if table_like(line):
-            problems.append(f"{heading}: '{stripped}' reads as a row after the table ended")
-    if state in ("before", "header", "separator"):
-        problems.append(f"{heading}: no table with rows")
-    return rows, problems
-
-
-def backticked(cell):
-    return re.findall(r"`([^`]+)`", cell)
-
-
-def op_range(cell):
-    """The operations a cell names; each part between 、 is an ID or a range."""
-    ids = []
-    for part in re.split(r"[、,]", cell):
-        numbers = [int(n) for n in re.findall(r"OP-(\d+)", part)]
-        if any(mark in part for mark in ("〜", "～", "~")) and len(numbers) >= 2:
-            ids.extend(range(numbers[0], numbers[-1] + 1))
-        else:
-            ids.extend(numbers)
-    return [f"OP-{n:02d}" for n in ids]
-
-
-def c_functions_of_ops(design, column):
-    """OP -> the C function named first in the given column of 8.1."""
-    table = {}
-    for cells in table_rows(design, "### 8.1"):
-        if len(cells) <= column or not cells[0].startswith("OP-"):
-            continue
-        c = backticked(cells[column])
-        if c:
-            table[cells[0]] = c[0].split("(")[0].strip()
-    return table
-
-
-def section_8_2(design, ops):
-    """The functions of 8.2 and the count each row and the total claim.
-
-    ops maps OP -> C function, for the rows that say '8.1 の N 関数'."""
-    names, problems, total = [], [], None
-    for cells in table_rows(design, "### 8.2"):
-        if len(cells) < 4:
-            continue
-        count = re.search(r"\d+", cells[3])
-        count = int(count.group(0)) if count else None
-        if cells[0] == "合計":
-            total = count
-            continue
-        listed = backticked(cells[2])
-        from_ops = re.search(r"8\.1 の (\d+) 関数", cells[2])
-        if from_ops:
-            row = [ops[op] for op in op_range(cells[1]) if op in ops]
-            if int(from_ops.group(1)) != len(row):
-                problems.append(f"the row '{cells[1]}' says '8.1 の {from_ops.group(1)} 関数' but 8.1 has {len(row)}")
-        elif any(t.startswith("_") for t in listed):
-            # "_create, _free, ... (each follows ntk_notification_content)"
-            prefix = [t for t in listed if t.startswith("ntk_")]
-            row = [prefix[0] + t for t in listed if t.startswith("_")] if prefix else []
-        else:
-            row = [t for t in listed if t.startswith("ntk_")]
-        if count is not None and count != len(row):
-            problems.append(f"the row '{cells[1]}' says {count} but names {len(row)}")
-        names.extend(row)
-    return names, total, problems
-
-
-# The parts a functions cell of an 8.2 by header may be written with, in the
-# order they are tried. Anything else is a part the reader cannot place.
-FUNCTION_CELL_PARTS = (
-    ("name", re.compile(r"`(ntk_\w+)`")),
-    ("short", re.compile(r"`(_\w+)`")),
-    ("ops", re.compile(r"(OP-\d+(?:\s*[〜～~]\s*OP-\d+)?)")),
-    ("ops_count", re.compile(r"の\s*(\d+)")),
-    ("group", re.compile(r"（(\d+)）")),
-    ("word", re.compile(r"の関数|と|[、。,\s]")),
-)
-
-
-def function_cell(cell, ops, handles):
-    """The functions one cell of an 8.2 by header names, and what it cannot read.
-
-    A whole name `ntk_...` stands for itself. A name `_...` is short for the
-    longest of handles that the last whole name starts with, then the short
-    name: after `ntk_dialog_result_answer_kind`, `_free` is
-    ntk_dialog_result_free. OP-a〜OP-b and OP-a、OP-b stand for the functions
-    8.1 gives them (ops), and 'の N' after them says how many those are. （N）
-    says how many names the cell has named since its last （N）, OP or start.
-    The words の関数 and と, and 、 and 。, join the parts. Nothing else is
-    read: a part that is none of these is a problem, never passed over."""
-    names, problems = [], []
-    group, last_whole, last_ops, position = 0, None, None, 0
-    while position < len(cell):
-        for kind, pattern in FUNCTION_CELL_PARTS:
-            match = pattern.match(cell, position)
-            if match:
-                break
-        else:
-            problems.append(f"cannot read '{cell[position:]}'")
-            break
-        position = match.end()
-        if kind == "name":
-            last_whole = match.group(1)
-            names.append(last_whole)
-            group += 1
-        elif kind == "short":
-            base = [h for h in handles if last_whole and last_whole.startswith(h + "_")]
-            if not base:
-                problems.append(f"`{match.group(1)}` follows no whole name that starts with a handle")
-                continue
-            names.append(max(base, key=len) + match.group(1))
-            group += 1
-        elif kind == "ops":
-            wanted = op_range(match.group(1))
-            missing = [op for op in wanted if op not in ops]
-            if missing or not wanted:
-                problems.append(f"{match.group(1)} names {', '.join(missing) or 'nothing'} that 8.1 lacks")
-            last_ops = [ops[op] for op in wanted if op in ops]
-            names.extend(last_ops)
-            group = 0
-        elif kind == "ops_count":
-            if last_ops is None:
-                problems.append(f"'{match.group(0)}' follows no OP")
-            elif int(match.group(1)) != len(last_ops):
-                problems.append(f"'{match.group(0)}' after OPs that are {len(last_ops)} functions")
-            last_ops = None
-        elif kind == "group":
-            if int(match.group(1)) != group:
-                problems.append(f"（{match.group(1)}） closes {group} names")
-            group = 0
-    return names, problems
-
-
-def section_8_2_by_header(design, ops, handles, declared_in=None):
-    """The functions of an 8.2 written as | ヘッダー | 数 | 関数 | (macOS part 2),
-    its total and its problems, as section_8_2 returns them.
-
-    A row's header is a `X.h`, with a note in （） after it if any; its count
-    is a number, and the names of its functions cell (function_cell) must be
-    that many. The row 計 gives the total and is the last. The table is read by
-    strict_table_rows. A row of another shape is a problem,
-    not a row to skip. declared_in maps a header to the functions Appendix A
-    declares in it, so that a row cannot name another header's function."""
-    names, total = [], None
-    rows, problems = strict_table_rows(design, "### 8.2")
-    for cells in rows:
-        if total is not None:
-            problems.append(f"the row '{' | '.join(cells)}' follows the row 計")
-            continue
-        if len(cells) != 3:
-            problems.append(f"the row '{' | '.join(cells)}' has {len(cells)} columns, not 3")
-            continue
-        header, count, cell = cells
-        if not re.fullmatch(r"\d+", count):
-            problems.append(f"the row '{header}' gives '{count}' as its count")
-            continue
-        if header == "計":
-            total = int(count)
-            if cell:
-                problems.append(f"the row 計 has '{cell}' in its functions cell")
-            continue
-        label = re.fullmatch(r"`(\w+\.h)`(?:（[^）]+）)?", header)
-        if label is None:
-            problems.append(f"the row '{header}' does not name a header as `X.h`")
-            continue
-        row, found = function_cell(cell, ops, handles)
-        problems += [f"the row '{header}': {p}" for p in found]
-        if int(count) != len(row):
-            problems.append(f"the row '{header}' says {count} but names {len(row)}")
-        if declared_in is not None:
-            own = declared_in.get(label.group(1))
-            if own is None:
-                problems.append(f"the row '{header}' names a header Appendix A does not have")
-            else:
-                for function in row:
-                    if function not in own:
-                        problems.append(f"the row '{header}' names {function}, which Appendix A does not declare in {label.group(1)}")
-        names.extend(row)
-    return names, total, problems
-
-
-def error_mapping_rows(design, heading):
-    """The rows of a chapter 11 table written Swift case first (macOS part 2):
-    | Swift の case | errorCode | C の名前 | 番号 |, and what cannot be read.
-
-    Each row is (case, errorCode, NAME, number). The case is `name`, with a
-    note in （） after it if any, or None for a row whose first cell is only a
-    note in （）, which then has - as its errorCode. NAME is written `NAME`,
-    with a note in （） after it if any. The table is read by
-    strict_table_rows. A row of another shape is a problem,
-    not a row to skip."""
-    rows = []
-    found, problems = strict_table_rows(design, heading)
-    for cells in found:
-        where = f"{heading} '{' | '.join(cells)}'"
-        if len(cells) != 4:
-            problems.append(f"{where} has {len(cells)} columns, not 4")
-            continue
-        case_cell, code, name_cell, number = cells
-        case = re.fullmatch(r"`([a-z]\w*)`(?:（[^）]+）)?", case_cell)
-        note_only = re.fullmatch(r"（[^）]+）", case_cell)
-        name = re.fullmatch(r"`([A-Z][A-Z0-9_]*)`(?:（.+）)?", name_cell)
-        if case is None and note_only is None:
-            problems.append(f"{where}: '{case_cell}' is not `case` or a note")
-        elif case is not None and not re.fullmatch(r"\d+", code):
-            problems.append(f"{where}: errorCode '{code}' is not a number")
-        elif note_only is not None and code != "-":
-            problems.append(f"{where}: a row with no case has errorCode '{code}', not -")
-        elif name is None:
-            problems.append(f"{where}: '{name_cell}' is not `NAME`")
-        elif not re.fullmatch(r"\d+", number):
-            problems.append(f"{where}: '{number}' is not a number")
-        else:
-            rows.append((case.group(1) if case else None, int(code) if case else None,
-                         name.group(1), int(number)))
-    return rows, problems
-
-
-def error_table(design, heading):
-    """NAME -> value from a chapter 11 table, the name as the table writes it."""
-    return dict(error_table_rows(design, heading))
-
-
-def error_table_rows(design, heading):
-    """(NAME, value) of every row of a chapter 11 table, a name named twice included."""
-    rows = []
-    for cells in table_rows(design, heading):
-        if len(cells) >= 2 and cells[0].isdigit():
-            for name in backticked(cells[1]):
-                rows.append((name, int(cells[0])))
-    return rows
-
-
 # ---------------------------------------------------------------------------
 # The checks every OS runs the same way
 # ---------------------------------------------------------------------------
 
-def check_functions(design, ops, expected, headers, rep, reader=None):
-    """The functions of 8.2 against Appendix A and, unless headers is None, the
-    headers. ops maps OP -> C function. reader reads 8.2 when it is not
-    written the way section_8_2 reads, and returns what that does. Returns
-    the functions of 8.2."""
-    name = "functions: headers, 8.2 and Appendix A agree"
-    in_8_2, total, problems = (reader or section_8_2)(design, ops)
-    listed = set(in_8_2)
-    if len(in_8_2) != len(listed):
-        problems.append("8.2 names a function twice")
-    in_appendix = set(expected["function"])
-    sides = [("Appendix A", in_appendix)]
-    if headers is not None:
-        sides.append(("the headers", set(merged(headers)["function"])))
-    else:
-        name += " (headers skipped: --design-only)"
-    for label, other in sides:
-        if other - listed:
-            problems.append(f"{label} but not 8.2: {', '.join(sorted(other - listed))}")
-        if listed - other:
-            problems.append(f"8.2 but not {label}: {', '.join(sorted(listed - other))}")
-    heading = re.search(r"^### 8\.2 [^\n]*（(\d+)）", design, re.M)
-    if total is None:
-        problems.append("8.2 has no total")
-    elif total != len(listed):
-        problems.append(f"8.2 says {total} in all but names {len(listed)}")
-    if heading and total is not None and int(heading.group(1)) != total:
-        problems.append(f"the heading of 8.2 says {heading.group(1)}, its total {total}")
-    if not listed:
-        problems.append("8.2 names nothing")
-    rep.check(not problems, f"{name} ({len(listed)} functions)", "; ".join(problems))
-    return listed
+def public_headers(root, folder, rep):
+    """name -> text of every header of a folder. Which there are is read from the folder, so a new one needs no entry
+    anywhere; that one has gone is for check_api.py, which knows the last release."""
+    texts = {path.name: path.read_text(encoding="utf-8") for path in sorted((Path(root) / folder).glob("*.h"))}
+    rep.check("Common.h" in texts and len(texts) > 1, f"headers: {', '.join(texts) or 'none'}", f"{folder} has no Common.h, or nothing else")
+    return texts
+
+
+def features(headers):
+    """header -> the feature its names begin with. Common.h holds what belongs to no feature."""
+    return {name: Path(name).stem.lower() for name in headers if name != "Common.h"}
+
+
+def check_declarations(texts, rep, shape=directive_problems):
+    """shape gives what is wrong with the preprocessor lines of a header (label, text)."""
+    problems, count = [], 0
+    for label, text in texts.items():
+        problems += shape(label, text)
+        found = declarations(text)
+        problems += [f"{label}: '{item}' is not a declaration or an initializer this check can read" for item in found["unread"]]
+        count += sum(len(found[kind]) for kind in ("function", "callback", "struct", "value", "typedef"))
+    rep.check(not problems and count > 0, f"declarations: every line of the headers can be read ({count} declarations)",
+              "; ".join(problems) or "nothing was read")
+
+
+TEST_SOURCES = {".c", ".cpp", ".h", ".kt", ".m", ".mm", ".swift"}
+
+
+# A comment or a literal of C++, Kotlin, Objective-C or Swift, whichever begins first: the raw strings of C++ and Swift,
+# the strings over several lines of Kotlin and Swift, then the strings and characters of one line. A backslash means
+# nothing in the ones over several lines, as in Kotlin: three quotes that Swift escapes end the string here.
+NOT_CODE = re.compile(r"""(?P<comment>//[^\n]*|/\*.*?\*/)
+    |\b(?:L|u8?|U)?R"(?P<mark>[^()\\\s]*)\(.*?\)(?P=mark)"
+    |(?P<hashes>\#+)(?:\"{3}.*?\"{3}|"[^\n]*?")(?P=hashes)
+    |\"{3}.*?\"{3}
+    |"(?:[^"\\\n]|\\.)*"
+    |'(?:[^'\\\n]|\\.[^'\n]{0,8})'""", re.S | re.X)
+
+
+def code_only(text):
+    """A source without comments and strings: what is only written about is not used."""
+    return NOT_CODE.sub(lambda found: " " if found.group("comment") else '""', text)
+
+
+def check_tested(root, functions, folder, rep):
+    """That a function is named says nothing of how well it is tested; that it is not named says it is not tested."""
+    name = "tests: the tests of the C ABI use every function of the headers"
+    used = set()
+    for path in sorted((Path(root) / folder).rglob("*")):
+        if path.suffix in TEST_SOURCES:
+            used |= set(re.findall(r"\bntk_\w+", code_only(path.read_text(encoding="utf-8"))))
+    if not used:
+        rep.check(False, name, f"no test under {folder} names an ntk_ function")
+        return
+    unused = sorted(set(functions) - used)
+    rep.check(not unused and functions, f"{name} ({len(functions)} functions)",
+              f"no test under {folder} names {', '.join(unused)}" if unused else "the headers declare no function")
 
 
 def takes_callback(signature):
@@ -901,48 +587,8 @@ def is_listener(function, signature):
     return bool(re.fullmatch(r"ntk_\w+_add_\w+_listener", function)) and takes_callback(signature)
 
 
-def check_signatures(expected, actual, rep, problems=None):
-    """expected: the declarations of Appendix A; actual: those of the headers,
-    merged. problems: what the caller already found (directive_problems)."""
-    name = "signatures: the headers declare what Appendix A does"
-    problems = list(problems or [])
-    for item in sorted(set(expected["unread"]) | set(actual["unread"])):
-        problems.append(f"'{item}' is not a declaration or an initializer this check can read")
-    for kind in ("function", "callback", "struct", "value", "typedef"):
-        for item in sorted(set(expected[kind]) | set(actual[kind])):
-            want, got = expected[kind].get(item), actual[kind].get(item)
-            if want is None:
-                problems.append(f"{kind} {item} is not in Appendix A")
-            elif got is None:
-                problems.append(f"{kind} {item} is not declared")
-            elif want != got:
-                problems.append(f"{kind} {item}: Appendix A has '{want}', the header '{got}'")
-    compared = sum(len(v) for v in expected.values())
-    rep.check(not problems and compared > 0, f"{name} ({compared} declarations)",
-              "; ".join(problems) or "nothing was compared")
-
-
-def error_table_problems(design, values, error_tables):
-    """Where the error enumerations and the tables of chapter 11 differ.
-
-    error_tables maps a constant prefix to its heading. A table may write the
-    whole name or only what follows the prefix."""
-    problems = []
-    for prefix, heading in sorted(error_tables.items()):
-        table = {}
-        for written, value in error_table_rows(design, heading):
-            key = written[len(prefix):] if written.startswith(prefix) else written
-            if key in table:
-                problems.append(f"{heading} names {key} twice")
-            table[key] = value
-        mine = {k[len(prefix):]: v for k, v in values.items() if k.startswith(prefix)}
-        if not table:
-            problems.append(f"no table under {heading}")
-            continue
-        if table != mine:
-            differ = sorted(set(table.items()) ^ set(mine.items()))
-            problems.append(f"{heading} and {prefix}* differ in {differ}")
-    return problems
+# 0 to 5 mean the same in every feature (agent-rules/coding-rules/common.md).
+SHARED_ERRORS = ("NONE", "INVALID_PARAMETER", "NOT_INITIALIZED", "NOT_SUPPORTED", "UNKNOWN", "OUT_OF_MEMORY")
 
 
 def error_numbers(text, problems):
@@ -982,15 +628,21 @@ def error_numbers(text, problems):
         holes = sorted(set(range(max(seen, default=-1) + 1)) - set(seen))
         if holes:
             problems.append(f"{feature}: no name has {', '.join(map(str, holes))}")
+    for feature, numbers in table.items():
+        first = {name: number for name, number in numbers.items() if name in SHARED_ERRORS or number in range(len(SHARED_ERRORS))}
+        if first != {name: number for number, name in enumerate(SHARED_ERRORS)}:
+            problems.append(f"{feature}: 0 to {len(SHARED_ERRORS) - 1} are not {', '.join(SHARED_ERRORS)}")
     return table
 
 
-def error_number_problems(table, values_by_os, other_features=(), every_os=False):
+def error_number_problems(table, values_by_os, features_by_os, other_features=(), every_os=False):
     """Where the headers of the OSes and the table of numbers differ.
 
     values_by_os maps an OS to its NTK_ constants. Every error of a header must
     be in the table with the same number; a name of the table an OS lacks is a
-    gap there. every_os says values_by_os holds all the OSes the table is for,
+    gap there, but for the shared ones, which every feature has. features_by_os
+    maps an OS to the features it has a header for: a feature of the table
+    without a header is not on that OS yet. every_os says values_by_os holds all the OSes the table is for,
     so a name none of them declares is stale. other_features are enumerations
     one OS has by itself (Android.h), which the table is not for."""
     problems = []
@@ -1011,8 +663,14 @@ def error_number_problems(table, values_by_os, other_features=(), every_os=False
             elif table[feature][name] != number:
                 problems.append(f"{os_name}: {constant} = {number}, the table says {table[feature][name]}")
         for feature in sorted(table):
+            if feature not in features_by_os[os_name]:
+                continue
             if (os_name, feature) not in declared:
                 problems.append(f"{os_name}: no header declares an error of {feature}")
+                continue
+            missing = [name for name in SHARED_ERRORS if name not in declared[(os_name, feature)]]
+            if missing:
+                problems.append(f"{os_name}: {feature} does not declare {', '.join(missing)}, which every feature has")
     if every_os:
         for feature, numbers in sorted(table.items()):
             everywhere = set().union(*(declared.get((o, feature), set()) for o in values_by_os))
@@ -1021,16 +679,21 @@ def error_number_problems(table, values_by_os, other_features=(), every_os=False
     return problems
 
 
-def check_error_numbers(root, values_by_os, rep, other_features=(), every_os=False):
-    names = list(values_by_os)
+def check_error_numbers(root, texts_by_os, rep, other_features=(), every_os=False):
+    """texts_by_os maps an OS to its headers, {name: text}."""
+    names = list(texts_by_os)
+    found = {os_name: merged({label: declarations(text) for label, text in texts.items()}) for os_name, texts in texts_by_os.items()}
+    values_by_os = {os_name: declared["value"] for os_name, declared in found.items()}
+    features_by_os = {os_name: set(features(texts).values()) for os_name, texts in texts_by_os.items()}
     oses = " and ".join(names) if len(names) < 3 else f"{', '.join(names[:-1])} and {names[-1]}"
-    name = f"numbers: the {oses} errors match {ERROR_NUMBERS} (P1-7)"
+    name = f"numbers: the {oses} errors match {ERROR_NUMBERS}"
     text = read(root, ERROR_NUMBERS, rep, name)
     if text is None:
         return
-    problems = []
+    problems = [f"{os_name}: no header could be read" for os_name, texts in texts_by_os.items() if not texts]
+    problems += [f"{os_name}: cannot read '{item}'" for os_name, declared in found.items() for item in declared["unread"]]
     table = error_numbers(text, problems)
-    problems += error_number_problems(table, values_by_os, other_features, every_os)
+    problems += error_number_problems(table, values_by_os, features_by_os, other_features, every_os)
     count = sum(len(numbers) for numbers in table.values())
     rep.check(not problems and count > 0, f"{name} ({count} names)", "; ".join(problems) or "the table is empty")
 

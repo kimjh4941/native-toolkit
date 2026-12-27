@@ -1,13 +1,11 @@
 """Break each check of the iOS C ABI contract checker and confirm it notices.
 
 Each case copies the files the checker reads into a temporary tree, makes one
-small change there, and asserts that the named check fails. The tree's public
-headers are written from Appendix A as it stands, so that the cases do not
-depend on the comments of the real ones; the capi's sources and the layout test
-are the real ones. The real tree is never touched. A case whose own anchor text
-is missing fails too, so a case cannot go quiet because the file it edits has
-moved on, and every case runs against trees checked to have no failure before
-it breaks them, so a name that fails anyway proves nothing.
+small change there, and asserts that the named check fails. The real tree is
+never touched. A case whose own anchor text is missing fails too, so a case
+cannot go quiet because the file it edits has moved on, and every case runs
+against a tree checked to have no failure before it breaks it, so a name that
+fails anyway proves nothing.
 
 Run: python3 -m unittest discover -s scripts/ios/tests -p test_check_c_abi_contract_ios.py  (all of them: ./scripts/common/test_scripts.sh)
 """
@@ -31,16 +29,14 @@ sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ('ios', 'common')]
 import c_abi_contract_common  # noqa: E402
 import check_c_abi_contract_ios  # noqa: E402
 
-DESIGN = "artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md"
-README = "artifact/topics/ios-c-abi/plans/2026-10-18-ios-c-abi-plan.md"
-SWIFT = "artifact/topics/ios-c-abi/results/swiftinterface/IosLibrary-after-tb0.swiftinterface"
 SOURCES = {enumeration: f"ios/IosLibrary/IosLibrary/{feature}/Domain/Model/{enumeration}.swift"
            for enumeration, feature in (("DialogError", "Dialog"), ("NotificationError", "Notification"),
                                         ("ClipboardError", "Clipboard"), ("ShareError", "Share"))}
 NUMBERS = "scripts/common/c_abi_error_numbers.json"
-# The table is shared with macOS, whose errors are read from Appendix A until its headers exist.
-MAC_DESIGN = "artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md"
 INCLUDE = "ios/IosLibraryCApi/include/NativeToolkitC"
+MAC_INCLUDE = check_c_abi_contract_ios.NUMBER_OSES["macOS"]
+TESTS = "ios/IosLibraryCApiTests"
+MAC_CLIPBOARD = f"{MAC_INCLUDE}/Clipboard.h"
 ANDROID_INCLUDE = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
 WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
 COMMON = f"{INCLUDE}/Common.h"
@@ -69,6 +65,20 @@ CLANG = shutil.which("clang")
 XCODE = shutil.which("xcrun")
 
 
+# The version lines of the real Common.h, which the tree copies as they are.
+def version_line(name, value):
+    return re.search(rf"#define {name} {value}", (ROOT / COMMON).read_text(encoding="utf-8")).group(0)
+
+
+VERSION = version_line("NTK_VERSION", "0x[0-9A-Fa-f]{6}")
+PATCH = version_line("NTK_VERSION_PATCH", r"\d+")
+
+
+def header_functions(root):
+    return {name for path in sorted((root / INCLUDE).glob("*.h"))
+            for name in c_abi_contract_common.declarations(path.read_text(encoding="utf-8"))["function"]}
+
+
 def failures(output):
     return [line.strip() for line in output.splitlines() if line.strip().startswith("FAIL")]
 
@@ -85,15 +95,14 @@ class IosCAbiContractChecker(unittest.TestCase):
     def setUpClass(cls):
         # Red before anything is broken would make every assert_catches of that
         # check pass whatever it breaks.
-        for arguments, headers in (((), True), (("--design-only",), False)):
-            output, code = cls.run_tree(headers=headers, arguments=arguments)
-            if failures(output) or code != 0:
-                raise AssertionError(f"the unbroken tree fails with {arguments}: {output}")
+        output, code = cls.run_tree()
+        if failures(output) or code != 0:
+            raise AssertionError(f"the unbroken tree fails: {output}")
 
-    def run_checker(self, edits=(), removed=(), headers=True, arguments=(), before=None, env=None):
-        return self.run_tree(edits, removed, headers, arguments, before, env)
+    def run_checker(self, edits=(), removed=(), arguments=(), before=None, env=None):
+        return self.run_tree(edits, removed, arguments, before, env)
 
-    def run_checker_listing(self, listed, edits=(), removed=(), headers=True, arguments=(), before=None):
+    def run_checker_listing(self, listed, edits=(), removed=(), arguments=(), before=None):
         """The checker with NOT_IMPLEMENTED_YET set to `listed`. The list is the checker's own and is empty once every
         function has its entry (TB-9), so what the list does is tried on a copy of the checker beside its module."""
         with tempfile.TemporaryDirectory() as directory:
@@ -104,29 +113,19 @@ class IosCAbiContractChecker(unittest.TestCase):
             names = "".join(f'    "{name}",\n' for name in listed)
             (scripts / CHECKER.name).write_text(text[:start] + "NOT_IMPLEMENTED_YET = (\n" + names + ")" + text[end:], encoding="utf-8")
             shutil.copy(ROOT / "scripts" / "common" / "c_abi_contract_common.py", scripts / "c_abi_contract_common.py")
-            return self.run_tree(edits, removed, headers, arguments, before, checker=scripts / CHECKER.name)
+            return self.run_tree(edits, removed, arguments, before, checker=scripts / CHECKER.name)
 
     @staticmethod
-    def run_tree(edits=(), removed=(), headers=True, arguments=(), before=None, env=None, checker=None):
+    def run_tree(edits=(), removed=(), arguments=(), before=None, env=None, checker=None):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            for fragment in (DESIGN, README, SWIFT, NUMBERS, WINDOWS_COMMON, MAC_DESIGN, *SOURCES.values()):
+            for fragment in (NUMBERS, WINDOWS_COMMON, INSTALL_RESULT, *SOURCES.values()):
                 destination = root / fragment
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / fragment, destination)
-            shutil.copytree(ROOT / ANDROID_INCLUDE, root / ANDROID_INCLUDE)
-            if headers:
-                design = (ROOT / DESIGN).read_text(encoding="utf-8")
-                for name, code in c_abi_contract_common.appendix_headers(design).items():
-                    path = root / INCLUDE / name
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(code, encoding="utf-8")
-                shutil.copytree(ROOT / CAPI_SOURCES, root / CAPI_SOURCES)
-                shutil.copytree(ROOT / PROJECT, root / PROJECT, ignore=shutil.ignore_patterns("xcuserdata"))
-                (root / INSTALL_RESULT).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(ROOT / INSTALL_RESULT, root / INSTALL_RESULT)
-                (root / LAYOUT_TEST).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(ROOT / LAYOUT_TEST, root / LAYOUT_TEST)
+            for fragment in (INCLUDE, ANDROID_INCLUDE, MAC_INCLUDE, CAPI_SOURCES, TESTS):
+                shutil.copytree(ROOT / fragment, root / fragment)
+            shutil.copytree(ROOT / PROJECT, root / PROJECT, ignore=shutil.ignore_patterns("xcuserdata"))
             for fragment in removed:
                 (root / fragment).unlink()
             for fragment, old, new in edits:
@@ -142,19 +141,15 @@ class IosCAbiContractChecker(unittest.TestCase):
                                       capture_output=True, text=True, encoding="utf-8", env=env)
             return finished.stdout, finished.returncode
 
-    def assert_catches(self, name, *edits, removed=(), headers=True, arguments=(), before=None):
-        output, code = self.run_checker(edits, removed, headers, arguments, before)
+    def assert_catches(self, name, *edits, removed=(), arguments=(), before=None):
+        output, code = self.run_checker(edits, removed, arguments, before)
         reported = failures(output)
         self.assertTrue(any(reports(line, name) for line in reported),
                         f"breaking {name!r} was not reported; failures were {reported}")
         self.assertEqual(code, 1, "a failure must make the exit status 1")
 
-    def assert_catches_in_design(self, name, *edits):
-        """The same, with Appendix A in place of the headers."""
-        self.assert_catches(name, *edits, headers=False, arguments=("--design-only",))
-
-    def assert_passes(self, *edits, headers=True, arguments=(), before=None):
-        output, code = self.run_checker(edits, (), headers, arguments, before)
+    def assert_passes(self, *edits, arguments=(), before=None):
+        output, code = self.run_checker(edits, (), arguments, before)
         self.assertEqual(failures(output), [], output)
         self.assertEqual(code, 0, output)
         return output
@@ -164,60 +159,38 @@ class IosCAbiContractChecker(unittest.TestCase):
     def test_nothing_fails_when_nothing_is_wrong(self):
         output = self.assert_passes()
         self.assertIn("SKIP symbols", output)
-        self.assertNotIn("SKIP signatures", output)
-        self.assertIn("(134 functions)", output)
-        # 46 operations less the three the receiver answers (OP-16, OP-17, OP-44):
-        # the rows that say 同上 are compared too.
-        self.assertIn("(43 entries)", output)
-        self.assertIn(f"({134 - len(NOT_IMPLEMENTED_YET)} of 134, {len(NOT_IMPLEMENTED_YET)} not implemented yet)", output)
-        for check in ("public", "modulemap", "layout", "settings", "install"):
+        for check in ("headers", "declarations", "tests", "cases", "public", "modulemap", "layout", "settings", "install"):
             self.assertIn(f"OK   {check}:", output)
-        # Every function has its entry (TB-9): complete holds without the flag too.
+        # Every function has its entry: complete holds without the flag too.
         self.assertIn("OK   complete:", output)
 
-    def test_design_only_reads_appendix_a_in_place_of_the_headers(self):
-        output = self.assert_passes(headers=False, arguments=("--design-only",))
-        self.assertIn("SKIP signatures", output)
-        for check in ("entries", "public", "modulemap", "compile", "layout", "settings", "install"):
-            self.assertIn(f"SKIP {check}:", output)
-        self.assertIn("(134 functions)", output)
-
-    def test_a_missing_header_fails_rather_than_skips(self):
-        self.assert_catches("the public header Share.h", removed=(SHARE,))
-
-    def test_a_header_appendix_a_does_not_have(self):
-        def add(root):
-            (root / INCLUDE / "Ios.h").write_text("/* new */\n", encoding="utf-8")
+    def test_no_headers_fail(self):
+        def remove(root):
+            shutil.rmtree(root / INCLUDE)
             return []
-        self.assert_catches("the public header Ios.h", before=add)
+        for name in ("headers", "declarations", "tests", "numbers", "ascii", "entries", "modulemap", "layout", *(["compile"] if XCODE else [])):
+            with self.subTest(name=name):
+                self.assert_catches(name, before=remove)
 
-    def test_no_headers_without_design_only_fails(self):
-        self.assert_catches("functions", headers=False)
-        self.assert_catches("ascii", headers=False)
-        self.assert_catches("entries and public", headers=False)
-        self.assert_catches("modulemap", headers=False)
-        self.assert_catches("layout", headers=False)
-        if XCODE:
-            self.assert_catches("compile", headers=False)
+    def test_a_missing_common_h_fails(self):
+        self.assert_catches("headers", removed=(COMMON,))
 
-    def test_design_only_once_a_header_exists_fails(self):
-        self.assert_catches("design only", arguments=("--design-only",))
-
-    def test_design_only_with_a_header_elsewhere_in_the_module_fails(self):
-        for fragment in ("Sources/NativeToolkitC/Common.h", "Sources/Common.h"):
-            with self.subTest(fragment=fragment):
-                def stray(root):
-                    path = root / "ios/IosLibraryCApi" / fragment
-                    path.parent.mkdir(parents=True)
-                    path.write_text("/* moved */\n", encoding="utf-8")
-                    return []
-                self.assert_catches("design only", headers=False, arguments=("--design-only",), before=stray)
-
-    def test_a_missing_design_fails(self):
-        self.assert_catches("the C ABI design", removed=(DESIGN,))
-
-    def test_a_missing_readme_fails(self):
-        self.assert_catches("the plan", removed=(README,))
+    def test_a_new_header_is_read_without_an_entry_for_its_functions(self):
+        """What a new feature must have fails until it has it; its error enumeration is the one thing to register."""
+        def write(root):
+            text = (root / SHARE).read_text(encoding="utf-8")
+            start = text.index('extern "C" {\n#endif\n') + len('extern "C" {\n#endif\n')
+            end = text.index("#ifdef __cplusplus\n}")
+            body = "\ntypedef int32_t ntk_camera_error;\nenum {\n    NTK_CAMERA_ERROR_NONE = 0\n};\nntk_camera_error NTK_CALL ntk_camera_open(void);\n\n"
+            (root / INCLUDE / "Camera.h").write_text((text[:start] + body + text[end:]).replace("_SHARE_H", "_CAMERA_H"), encoding="utf-8")
+            return []
+        output, code = self.run_checker(before=write)
+        for name, detail in (("tests", "ntk_camera_open"), ("cases", "does not say which Swift enumeration NTK_CAMERA_ERROR_"),
+                             ("numbers", "NTK_CAMERA_ERROR_NONE belongs to no feature"), ("entries", "ntk_camera_open"), ("modulemap", "Camera.h")):
+            with self.subTest(name=name):
+                self.assertTrue(any(reports(line, name) and detail in line for line in failures(output)), output)
+        self.assertFalse(any(reports(line, "declarations") for line in failures(output)), output)
+        self.assertEqual(code, 1)
 
     def test_an_unknown_argument_is_a_usage_error(self):
         output, code = self.run_checker(arguments=("--libary", "x"))
@@ -227,423 +200,162 @@ class IosCAbiContractChecker(unittest.TestCase):
         output, code = self.run_checker(arguments=("--library",))
         self.assertEqual(code, 2, output)
 
-    # --- functions ----------------------------------------------------------
+    # --- tests ----------------------------------------------------------------
 
-    def test_a_header_function_8_2_does_not_name(self):
-        self.assert_catches("functions", (CLIPBOARD, "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);",
-                                          "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);\n"
-                                          "ntk_clipboard_error NTK_CALL ntk_clipboard_undesigned(void);"))
+    UNTESTED = (CLIPBOARD, "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);",
+                "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);\n"
+                "ntk_clipboard_error NTK_CALL ntk_clipboard_untested(void);")
 
-    def test_an_appendix_function_8_2_does_not_name(self):
-        self.assert_catches_in_design("functions", (DESIGN, "ntk_dialog_error NTK_CALL ntk_dialog_cancel(uint64_t request_id);",
-                                                    "ntk_dialog_error NTK_CALL ntk_dialog_cancel(uint64_t request_id);\n"
-                                                    "ntk_dialog_error NTK_CALL ntk_dialog_undesigned(void);"))
+    def test_a_function_no_test_uses(self):
+        self.assert_catches("tests", self.UNTESTED)
 
-    def test_a_function_of_8_2_appendix_a_lacks(self):
-        self.assert_catches_in_design("functions", (DESIGN, "ntk_dialog_error NTK_CALL ntk_dialog_cancel(uint64_t request_id);\n", ""))
+    def test_a_function_only_a_comment_or_a_string_of_a_test_names(self):
+        def write(text):
+            def prepare(root):
+                (root / TESTS / "Extra.swift").write_text(text, encoding="utf-8")
+                return []
+            return prepare
+        self.assert_catches("tests", self.UNTESTED, before=write('// ntk_clipboard_untested()\nlet s = "ntk_clipboard_untested()"\n'))
+        output, _ = self.run_checker((self.UNTESTED,), before=write("func f() { ntk_clipboard_untested() }\n"))
+        self.assertFalse(any(reports(line, "tests") for line in failures(output)), output)
 
-    def test_a_total_that_no_longer_adds_up(self):
-        self.assert_catches("functions", (DESIGN, "| 合計 | | | 134 |", "| 合計 | | | 135 |"))
+    def test_no_tests_fail(self):
+        def remove(root):
+            shutil.rmtree(root / TESTS)
+            return []
+        self.assert_catches("tests", before=remove)
+        self.assert_catches("cases", before=remove)
 
-    def test_a_row_of_8_2_that_miscounts(self):
-        self.assert_catches("functions", (DESIGN, "`ntk_bytes_data`、`ntk_bytes_size`、`ntk_bytes_free` | 3 |",
-                                          "`ntk_bytes_data`、`ntk_bytes_size`、`ntk_bytes_free` | 4 |"))
-
-    def test_a_row_whose_8_1_count_is_wrong(self):
-        self.assert_catches("functions", (DESIGN, "| 操作（OP-01〜OP-17） | 8.1 の 17 関数 | 17 |",
-                                          "| 操作（OP-01〜OP-17） | 8.1 の 15 関数 | 17 |"))
-
-    def test_a_heading_that_disagrees_with_the_total(self):
-        self.assert_catches("functions", (DESIGN, "### 8.2 公開する関数の全体（134）", "### 8.2 公開する関数の全体（130）"))
-
-    def test_a_group_of_8_2_missing_a_function(self):
-        self.assert_catches("functions", (DESIGN, "`_notification_id`、`_free`（いずれも `ntk_notification_settings_request` の後に続く） | 2 |",
-                                          "`_free`（いずれも `ntk_notification_settings_request` の後に続く） | 1 |"),
-                            (DESIGN, "| 合計 | | | 134 |", "| 合計 | | | 133 |"),
-                            (DESIGN, "### 8.2 公開する関数の全体（134）", "### 8.2 公開する関数の全体（133）"))
-
-    # --- signatures ---------------------------------------------------------
-
-    def test_a_parameter_type_that_changed(self):
-        self.assert_catches("signatures", (CLIPBOARD, "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);",
-                                           "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint32_t request_id);"))
-
-    def test_a_typedef_that_changed(self):
-        self.assert_catches("signatures", (CLIPBOARD, "typedef int32_t ntk_clipboard_error;", "typedef int64_t ntk_clipboard_error;"))
-
-    def test_a_bit_that_moved(self):
-        self.assert_catches("signatures", (CLIPBOARD, "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2", "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 3"))
+    # --- declarations -------------------------------------------------------
 
     def test_a_declaration_inside_an_if(self):
-        self.assert_catches("signatures", (CLIPBOARD, "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);",
+        self.assert_catches("declarations", (CLIPBOARD, "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);",
                                            "#if defined(NTK_EXPERIMENTAL)\nntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);\n#endif"))
 
     def test_another_packing(self):
-        self.assert_catches("signatures", (CLIPBOARD, "#pragma pack(push, 8)", "#pragma pack(push, 4)"))
+        self.assert_catches("declarations", (CLIPBOARD, "#pragma pack(push, 8)", "#pragma pack(push, 4)"))
 
     def test_a_feature_header_with_only_the_relative_include(self):
-        self.assert_catches("signatures", (CLIPBOARD, INCLUDE_BLOCK, '#include "Common.h"'))
+        self.assert_catches("declarations", (CLIPBOARD, INCLUDE_BLOCK, '#include "Common.h"'))
 
     def test_a_feature_header_with_no_include_of_common(self):
-        self.assert_catches("signatures", (CLIPBOARD, INCLUDE_BLOCK + "\n", ""))
+        self.assert_catches("declarations", (CLIPBOARD, INCLUDE_BLOCK + "\n", ""))
 
     def test_an_include_block_with_another_path(self):
-        self.assert_catches("signatures", (DIALOG, "__has_include(<IosLibraryCApi/NativeToolkitC/Common.h>)", "__has_include(<NativeToolkitC/Common.h>)"))
+        self.assert_catches("declarations", (DIALOG, "__has_include(<IosLibraryCApi/NativeToolkitC/Common.h>)", "__has_include(<NativeToolkitC/Common.h>)"))
 
     def test_the_include_block_is_not_allowed_in_common_h(self):
-        self.assert_catches("signatures", (COMMON, "#include <stddef.h>", INCLUDE_BLOCK + "\n#include <stddef.h>"))
+        self.assert_catches("declarations", (COMMON, "#include <stddef.h>", INCLUDE_BLOCK + "\n#include <stddef.h>"))
 
     CANCEL_LOAD = "ntk_clipboard_error NTK_CALL ntk_clipboard_cancel_load(uint64_t request_id);\n"
 
-    def test_a_value_the_header_lacks(self):
-        self.assert_catches("signatures", (CLIPBOARD, "    NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2,\n", ""))
-
     def test_a_declaration_moved_into_the_fallback_branch(self):
-        # Still declared, so the declarations compare equal; only one branch sees it.
-        self.assert_catches("signatures", (CLIPBOARD, self.CANCEL_LOAD, ""),
+        # Still declared; only one branch sees it.
+        self.assert_catches("declarations", (CLIPBOARD, self.CANCEL_LOAD, ""),
                             (CLIPBOARD, '#include "Common.h"\n#endif', f'#include "Common.h"\n{self.CANCEL_LOAD}#endif'))
 
     def test_a_declaration_moved_into_the_framework_branch(self):
-        self.assert_catches("signatures", (CLIPBOARD, self.CANCEL_LOAD, ""),
+        self.assert_catches("declarations", (CLIPBOARD, self.CANCEL_LOAD, ""),
                             (CLIPBOARD, '#include <IosLibraryCApi/NativeToolkitC/Common.h>\n#else', f'#include <IosLibraryCApi/NativeToolkitC/Common.h>\n{self.CANCEL_LOAD}#else'))
 
-    def test_a_declaration_moved_into_the_branch_of_appendix_a(self):
-        self.assert_catches_in_design("shape", (DESIGN, self.CANCEL_LOAD, ""),
-                                      (DESIGN, '#include "Common.h"\n#endif', f'#include "Common.h"\n{self.CANCEL_LOAD}#endif'))
-
     def test_the_include_block_inside_extern_c(self):
-        self.assert_catches("signatures", (CLIPBOARD, INCLUDE_BLOCK + "\n", ""),
+        self.assert_catches("declarations", (CLIPBOARD, INCLUDE_BLOCK + "\n", ""),
                             (CLIPBOARD, 'extern "C" {\n#endif\n', 'extern "C" {\n#endif\n' + INCLUDE_BLOCK + "\n"))
 
-    def test_the_include_block_inside_extern_c_in_appendix_a(self):
-        self.assert_catches_in_design("shape", (DESIGN, INCLUDE_BLOCK + "\n", ""),
-                                      (DESIGN, 'extern "C" {\n#endif\n', 'extern "C" {\n#endif\n' + INCLUDE_BLOCK + "\n"))
-
-    def test_an_include_appendix_a_does_not_have(self):
-        self.assert_catches("signatures", (CLIPBOARD, "#ifdef __cplusplus", "#include <Foundation/Foundation.h>\n#ifdef __cplusplus"))
-
     def test_an_include_of_common_outside_the_block(self):
-        self.assert_catches("signatures", (CLIPBOARD, "#ifdef __cplusplus", "#include <IosLibraryCApi/NativeToolkitC/Common.h>\n#ifdef __cplusplus"))
-
-    def test_a_second_relative_include_in_appendix_a(self):
-        self.assert_catches_in_design("shape", (DESIGN, INCLUDE_BLOCK + "\n", INCLUDE_BLOCK + '\n#include "Common.h"\n'))
-
-    def test_only_the_relative_include_in_appendix_a(self):
-        self.assert_catches_in_design("shape", (DESIGN, INCLUDE_BLOCK, '#include "Common.h"'))
-
-    def test_the_include_block_in_the_common_h_of_appendix_a(self):
-        self.assert_catches_in_design("shape", (DESIGN, "#include <stddef.h>", INCLUDE_BLOCK + "\n#include <stddef.h>"))
-
-    def test_another_include_form_in_appendix_a(self):
-        self.assert_catches_in_design("shape", (DESIGN, "__has_include(<IosLibraryCApi/NativeToolkitC/Common.h>)", "__has_include(<NativeToolkitC/Common.h>)"))
+        self.assert_catches("declarations", (CLIPBOARD, "#ifdef __cplusplus", "#include <IosLibraryCApi/NativeToolkitC/Common.h>\n#ifdef __cplusplus"))
 
     def test_another_version_whose_parts_agree(self):
-        # The header declares the version: Appendix A keeps the one it was written for.
-        self.assert_passes((COMMON, "#define NTK_VERSION_MAJOR 2", "#define NTK_VERSION_MAJOR 3"),
-                           (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x030000"))
+        self.assert_passes((COMMON, PATCH, "#define NTK_VERSION_PATCH 99"), (COMMON, VERSION, VERSION[:-2] + "63"))
 
-    def test_another_version_line_than_appendix_a(self):
-        self.assert_catches("signatures", (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_VERSION_BUILD 1"))
+    # What the reading cannot place fails: it is not left out.
 
-    # What the reading cannot place fails: it is not left out of the comparison.
+    def test_an_include_of_another_header(self):
+        self.assert_catches("declarations", (CLIPBOARD, "#ifdef __cplusplus", "#include <Foundation/Foundation.h>\n#ifdef __cplusplus"))
+
+    def test_a_second_relative_include(self):
+        self.assert_catches("declarations", (CLIPBOARD, INCLUDE_BLOCK + "\n", INCLUDE_BLOCK + '\n#include "Common.h"\n'))
 
     def test_a_function_without_ntk_call(self):
-        self.assert_catches("signatures", (SHARE, "#ifdef __cplusplus\n}", "ntk_share_error ntk_share_undesigned(void);\n#ifdef __cplusplus\n}"))
+        self.assert_catches("declarations", (SHARE, "#ifdef __cplusplus\n}", "ntk_share_error ntk_share_undesigned(void);\n#ifdef __cplusplus\n}"))
 
     def test_a_variable(self):
-        self.assert_catches("signatures", (SHARE, "#ifdef __cplusplus\n}", "extern int ntk_share_global;\n#ifdef __cplusplus\n}"))
+        self.assert_catches("declarations", (SHARE, "#ifdef __cplusplus\n}", "extern int ntk_share_global;\n#ifdef __cplusplus\n}"))
 
     def test_a_struct_without_its_typedef(self):
-        self.assert_catches("signatures", (SHARE, "#ifdef __cplusplus\n}", "struct ntk_share_plain { int a; };\n#ifdef __cplusplus\n}"))
+        self.assert_catches("declarations", (SHARE, "#ifdef __cplusplus\n}", "struct ntk_share_plain { int a; };\n#ifdef __cplusplus\n}"))
 
     def test_an_inline_function(self):
-        self.assert_catches("signatures", (SHARE, "#ifdef __cplusplus\n}", "static inline int ntk_share_inl(void) { return 0; }\n#ifdef __cplusplus\n}"))
+        self.assert_catches("declarations", (SHARE, "#ifdef __cplusplus\n}", "static inline int ntk_share_inl(void) { return 0; }\n#ifdef __cplusplus\n}"))
 
     def test_an_enum_value_outside_the_prefix(self):
-        self.assert_catches("signatures", (SHARE, "#ifdef __cplusplus\n}", "enum { OTHER_THING = 3 };\n#ifdef __cplusplus\n}"))
+        self.assert_catches("declarations", (SHARE, "#ifdef __cplusplus\n}", "enum { OTHER_THING = 3 };\n#ifdef __cplusplus\n}"))
 
     def test_an_enum_value_with_no_initializer(self):
-        self.assert_catches("signatures", (SHARE, "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21", "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21,\n    NTK_SHARE_ERROR_NEW_IMPLICIT"))
+        self.assert_catches("declarations", (SHARE, "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21", "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21,\n    NTK_SHARE_ERROR_NEW_IMPLICIT"))
 
     def test_an_initializer_that_adds(self):
-        self.assert_catches("signatures", (SHARE, "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21", "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21 + 1"))
+        self.assert_catches("declarations", (SHARE, "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21", "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21 + 1"))
 
     def test_a_bit_with_more_after_it(self):
-        self.assert_catches("signatures", (CLIPBOARD, "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2", "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2 | 1"))
-
-    def test_a_value_appendix_a_cannot_give(self):
-        # The same in both, so nothing differs: it fails because it is not read.
-        self.assert_catches("signatures", (DESIGN, "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2", "NTK_CLIPBOARD_PATTERN_NUMBER = (1u << 2)"),
-                            (CLIPBOARD, "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2", "NTK_CLIPBOARD_PATTERN_NUMBER = (1u << 2)"))
-
-    def test_appendix_a_with_an_initializer_it_cannot_read(self):
-        self.assert_catches_in_design("shape", (DESIGN, "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2", "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2 | 1"))
-
-    # --- operations ---------------------------------------------------------
-
-    def test_8_1_naming_a_function_appendix_a_lacks(self):
-        self.assert_catches("operations", (DESIGN, "| `ntk_clipboard_clear_async(scope, ...)` |", "| `ntk_clipboard_clear_all_async(scope, ...)` |"))
-
-    def test_a_gap_in_the_operations(self):
-        self.assert_catches("operations", (DESIGN, "| OP-46 | `IosShareManager", "| OP-47 | `IosShareManager"))
-
-    def test_a_count_of_operations_that_disagrees(self):
-        self.assert_catches("operations", (DESIGN, "8.1 の 46 操作", "8.1 の 45 操作"))
-
-    def test_two_operations_naming_one_function(self):
-        self.assert_catches("operations", (DESIGN, "| `ntk_clipboard_append_async(content, scope, ...)` |", "| `ntk_clipboard_copy_async(content, scope, ...)` |"))
-
-    # --- the Swift entries of 8.1 -------------------------------------------
-
-    APPEND = "final public func append(_ content: IosLibrary.ClipboardContent, scope: IosLibrary.PasteboardScope = .general, completion:"
-
-    def test_a_swift_entry_that_was_renamed(self):
-        self.assert_catches("swift", (SWIFT, self.APPEND, self.APPEND.replace("func append", "func appendItems")))
-
-    def test_a_swift_label_that_changed(self):
-        self.assert_catches("swift", (SWIFT, self.APPEND, self.APPEND.replace("completion:", "done:")))
-
-    def test_a_swift_entry_left_only_in_a_comment(self):
-        self.assert_catches("swift", (SWIFT, "  @_Concurrency.MainActor final public func stopObserving()",
-                                      "  // func stopObserving()\n  @_Concurrency.MainActor final public func stopEverything()"))
-
-    def test_a_swift_entry_on_another_type(self):
-        self.assert_catches("swift", (SWIFT, "  @_Concurrency.MainActor final public func stopObserving()", "  @_Concurrency.MainActor final public func stopEverything()"),
-                            (SWIFT, "public struct TextInputNotificationAction : Swift.Sendable {",
-                             "public struct TextInputNotificationAction : Swift.Sendable {\n  public func stopObserving()"))
-
-    def test_a_swift_entry_only_in_a_nested_type(self):
-        self.assert_catches("swift", (SWIFT, "  @_Concurrency.MainActor final public func stopObserving()", "  @_Concurrency.MainActor final public func stopEverything()"),
-                            (SWIFT, "  @_Concurrency.MainActor public static let shared: IosLibrary.IosClipboardManager",
-                             "  @_Concurrency.MainActor public static let shared: IosLibrary.IosClipboardManager\n"
-                             "  public struct Inner {\n    public func stopObserving()\n  }"))
-
-    def test_a_static_entry_only_the_instance_form_keeps(self):
-        self.assert_catches("swift", (SWIFT, "  nonisolated public static func cancelLoad(_ box: IosLibrary.RequestBox)\n", ""))
-
-    def test_an_entry_that_is_no_longer_async(self):
-        self.assert_catches("swift", (SWIFT, "? = nil)\n  #endif\n  final public func setBadgeCount(_ count: Swift.Int) async throws",
-                                      "? = nil)\n  #endif\n  final public func setBadgeCount(_ count: Swift.Int)"))
-
-    def test_a_row_that_says_async_of_a_callback_form(self):
-        self.assert_catches("swift", (DESIGN, "`clear(scope:completion:)`", "`clear(scope:completion:) async throws`"))
-
-    def test_a_property_entry_whose_property_is_gone(self):
-        self.assert_catches("swift", (SWIFT, "final public var settingsRequests:", "final public var settingsAsks:"))
-
-    def test_a_property_entry_whose_type_lost_the_function(self):
-        self.assert_catches("swift", (SWIFT, "final public class NotificationEventHub<Event> where Event : Swift.Sendable {\n  @discardableResult\n"
-                                             "  @_Concurrency.MainActor final public func addListener(",
-                                      "final public class NotificationEventHub<Event> where Event : Swift.Sendable {\n  @discardableResult\n"
-                                      "  @_Concurrency.MainActor final public func add(",))
-
-    def test_a_manager_that_is_gone(self):
-        self.assert_catches("swift", (SWIFT, "final public class IosShareManager", "final public class IosSharing"))
-
-    def test_the_same_as_above_rows_read_the_row_above(self):
-        self.assert_catches("swift", (DESIGN, "`IosDialogManager.show(_:presenter:requestBox:completion:)`", "`IosDialogManager.show(_:presenter:box:completion:)`"))
-
-    def test_the_same_as_above_under_a_row_with_no_entry(self):
-        self.assert_catches("swift", (DESIGN, "| OP-18 | `IosDialogManager.show(_:presenter:requestBox:completion:)` |", "| OP-18 | 同上 |"))
-
-    def test_a_row_of_the_ledger_that_is_not_a_listener(self):
-        self.assert_catches("swift", (DESIGN, "| OP-06 | `clear(scope:completion:)` |", "| OP-06 | （受け口の帳簿） |"))
-
-    def test_a_listener_row_called_the_ledger(self):
-        # A listener has the shape of a row of the ledger; 8.1's list says it is not one.
-        self.assert_catches("swift", (DESIGN, "| OP-42 | `responses.addListener(_:)` |", "| OP-42 | （受け口の帳簿） |"))
-
-    def test_a_list_of_the_ledger_that_disagrees(self):
-        self.assert_catches("swift", (DESIGN, "「（受け口の帳簿）」の行は OP-16、OP-17、OP-44", "「（受け口の帳簿）」の行は OP-16、OP-17"))
-
-    def test_a_row_of_the_ledger_listed_that_is_not_a_listener(self):
-        self.assert_catches("swift", (DESIGN, "| OP-06 | `clear(scope:completion:)` |", "| OP-06 | （受け口の帳簿） |"),
-                            (DESIGN, "「（受け口の帳簿）」の行は OP-16、", "「（受け口の帳簿）」の行は OP-06、OP-16、"))
-
-    def test_no_list_of_the_ledger(self):
-        self.assert_catches("swift", (DESIGN, "「（受け口の帳簿）」の行は OP-16、OP-17、OP-44 だけで、Swift の口を呼ばない（2a が読む）。", ""))
-
-    def test_a_swift_entry_left_only_in_a_block_comment(self):
-        self.assert_catches("swift", (SWIFT, "  @_Concurrency.MainActor final public func stopObserving()",
-                                      "  /*\n  func stopObserving()\n  */\n  @_Concurrency.MainActor final public func stopEverything()"))
-
-    def test_a_row_with_no_entry(self):
-        self.assert_catches("swift", (DESIGN, "| OP-06 | `clear(scope:completion:)` |", "| OP-06 | - |"))
-
-    def test_a_row_that_is_not_an_entry(self):
-        self.assert_catches("swift", (DESIGN, "| OP-06 | `clear(scope:completion:)` |", "| OP-06 | `clear scope` |"))
-
-    def test_a_missing_swiftinterface_fails(self):
-        output, code = self.run_checker(removed=(SWIFT,))
-        self.assertEqual(code, 1, output)
-        for name in ("swift", "cases"):
-            self.assertTrue(any(line.startswith(f"FAIL {name}:") for line in failures(output)), output)
-
-    # --- behaviours ---------------------------------------------------------
-
-    def test_a_behaviour_naming_an_unknown_operation(self):
-        self.assert_catches("behaviours", (DESIGN, "| BH-01 | 内容をコピーする | 操作 | 受け付けた後の完了 | CL-01 | OP-01 |",
-                                           "| BH-01 | 内容をコピーする | 操作 | 受け付けた後の完了 | CL-01 | OP-99 |"))
-
-    def test_a_behaviour_with_no_operation(self):
-        self.assert_catches("behaviours", (DESIGN, "| BH-01 | 内容をコピーする | 操作 | 受け付けた後の完了 | CL-01 | OP-01 |",
-                                           "| BH-01 | 内容をコピーする | 操作 | 受け付けた後の完了 | CL-01 | - |"))
-
-    def test_a_kind_its_prefix_does_not_allow(self):
-        self.assert_catches("behaviours", (DESIGN, "| BH-01 | 内容をコピーする | 操作 | 受け付けた後の完了 |",
-                                           "| BH-01 | 内容をコピーする | 操作 | 同期の結果 |"))
-
-    def test_a_completion_row_called_sync(self):
-        self.assert_catches("behaviours", (DESIGN, "| RG-03 | クリップボードの監視の開始 | 登録と解除 | 受け付けた後の完了 |",
-                                           "| RG-03 | クリップボードの監視の開始 | 登録と解除 | 同期の結果 |"))
-
-    def test_a_sync_row_called_a_completion(self):
-        self.assert_catches("behaviours", (DESIGN, "| RG-05 | delegate を入れる | 登録と解除 | 同期の結果 |",
-                                           "| RG-05 | delegate を入れる | 登録と解除 | 受け付けた後の完了 |"))
-
-    def test_an_event_row_called_a_registration(self):
-        self.assert_catches("behaviours", (DESIGN, "| EV-01 | クリップボードの変更 | 自発のイベント | イベント |",
-                                           "| EV-01 | クリップボードの変更 | 自発のイベント | 登録と解除 |"))
-
-    def test_a_completion_row_with_a_sync_function(self):
-        self.assert_catches("behaviours", (DESIGN, "| CL-01 | OP-01 |", "| CL-01 | OP-01、OP-12 |"))
-
-    def test_a_registration_row_that_adds_no_listener(self):
-        self.assert_catches("behaviours", (DESIGN, "| CL-13 | OP-16、OP-17 |", "| CL-13 | OP-17 |"))
-
-    def test_an_event_row_naming_only_the_removal(self):
-        self.assert_catches("behaviours", (DESIGN, "| - | OP-43、OP-44 |", "| - | OP-44 |"))
-
-    def test_an_operation_count_readme_disagrees_with(self):
-        self.assert_catches("behaviours", (README, "| 計 | 43 | 37 | 6 |", "| 計 | 43 | 38 | 6 |"))
-
-    def test_an_event_readme_lists_and_chapter_10_lacks(self):
-        self.assert_catches("behaviours", (README, "| 自発のイベント | Clipboard の変更、", "| 自発のイベント | 新しい変更、Clipboard の変更、"))
-
-    def test_a_count_of_the_bridge_that_disagrees(self):
-        self.assert_catches("behaviours", (README, "| 計 | 43 | 37 | 6 |", "| 計 | 44 | 37 | 6 |"))
-
-    def test_a_function_of_the_bridge_no_behaviour_names(self):
-        self.assert_catches("behaviours", (DESIGN, "| BH-37 | 共有する | 操作 | 受け付けた後の完了 | SH-01 | OP-46 |", "| BH-37 | 共有する | 操作 | 受け付けた後の完了 | - | OP-46 |"))
-
-    def test_a_row_of_the_bridge_that_is_gone(self):
-        self.assert_catches("behaviours", (DESIGN, "| SH-01 | `shareContent` |", "| SH-0x | `shareContent` |"))
-
-    def test_a_gap_in_the_ids(self):
-        self.assert_catches("behaviours", (DESIGN, "| EV-03 |", "| EV-04 |"))
-
-    def test_a_completion_row_removed_leaves_its_operation_uncounted(self):
-        self.assert_catches("behaviours", (DESIGN, "| PR-03 | 起動のきっかけの通知の取得（追加。D-7） | 問い合わせ | 受け付けた後の完了 | - | OP-45 |\n", ""))
-
-    def test_a_sync_row_removed_leaves_its_operation_uncounted(self):
-        self.assert_catches("behaviours", (DESIGN, "| PR-01 | Dialog の要求ごとの取り消し（追加。P1-24） | 操作 | 同期の結果 | - | OP-24 |\n", ""))
-
-    def test_a_listener_no_row_names(self):
-        self.assert_catches("behaviours", (DESIGN, "| PR-02 | `openSettingsFor` のイベント（追加。P1-10） | 自発のイベント | イベント | - | OP-43、OP-44 |\n", ""))
-
-    def test_an_operation_that_one_behaviour_no_longer_covers(self):
-        self.assert_catches("behaviours", (DESIGN, "| NT-12 | OP-34 |", "| NT-12 | OP-33 |"))
-
-    # --- values -------------------------------------------------------------
-
-    def test_a_header_value_the_table_disagrees_with(self):
-        self.assert_catches("tables of chapter 11", (SHARE, "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21", "NTK_SHARE_ERROR_ACTIVITY_FAILED = 22"))
-
-    def test_a_table_value_the_appendix_disagrees_with(self):
-        self.assert_catches_in_design("tables of chapter 11", (DESIGN, "| 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` |", "| 22 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` |"))
-
-    def test_a_table_naming_a_value_twice(self):
-        self.assert_catches("tables of chapter 11", (DESIGN, "| 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` | `.activityFailed` |",
-                                                     "| 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` | `.activityFailed` |\n| 21 | `ACTIVITY_FAILED` | x |"))
-
-    def test_a_shared_value_one_table_moved(self):
-        self.assert_catches("0 to 5", (DESIGN, "| 4 | `UNKNOWN` |", "| 4 | `UNKNOWN_ERROR` |"))
-
-    def test_a_shared_value_gone_from_every_table_and_header(self):
-        # Every side agrees; what fails is that chapter 11 no longer gives 0 to 5.
-        edits = [(DESIGN, "| 5 | `OUT_OF_MEMORY` |", "| x | `OUT_OF_MEMORY` |")]
-        for feature in ("DIALOG", "NOTIFICATION", "CLIPBOARD", "SHARE"):
-            edits.append((DESIGN, f"    NTK_{feature}_ERROR_OUT_OF_MEMORY = 5,\n", ""))
-            edits.append((DESIGN, f"| 5 | `NTK_{feature}_ERROR_OUT_OF_MEMORY`", f"| x | `NTK_{feature}_ERROR_OUT_OF_MEMORY`"))
-        self.assert_catches_in_design("0 to 5", *edits)
-
-    def test_a_shared_value_each_feature_moved(self):
-        for header, feature in ((DIALOG, "DIALOG"), (f"{INCLUDE}/Notification.h", "NOTIFICATION"), (CLIPBOARD, "CLIPBOARD"), (SHARE, "SHARE")):
-            with self.subTest(feature=feature):
-                self.assert_catches("0 to 5", (header, f"NTK_{feature}_ERROR_UNKNOWN = 4", f"NTK_{feature}_ERROR_FAILED = 4"))
+        self.assert_catches("declarations", (CLIPBOARD, "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2", "NTK_CLIPBOARD_PATTERN_NUMBER = 1u << 2 | 1"))
 
     # --- the cases of the Swift errors --------------------------------------
 
-    # The anchor is a case of the enumeration, in the baseline and in the source.
     ANCHORS = {"DialogError": "case presentationFailed\n", "NotificationError": "case invalidTrigger\n",
                "ClipboardError": "case cancelled\n", "ShareError": "case noValidItems\n"}
 
     def new_case(self, enumeration, case, attribute=""):
-        """The edits that add a case where both the baseline and the source
-        declare it, so that only the table can be behind."""
         anchor = self.ANCHORS[enumeration]
-        swift = "  case dismissedBySystem\n  case notForeground\n  " + anchor if enumeration == "DialogError" else "  " + anchor
-        return ((SWIFT, swift, swift + f"  {attribute}case {case}\n"), (SOURCES[enumeration], anchor, anchor + f"    {attribute}case {case}\n"))
+        return SOURCES[enumeration], anchor, anchor + f"    {attribute}case {case}\n"
 
     def test_a_new_case_of_each_error(self):
         for enumeration in SOURCES:
             with self.subTest(enumeration=enumeration):
-                self.assert_catches("does not name", *self.new_case(enumeration, "somethingNew(Swift.String)"))
+                self.assert_catches(f"every case of {enumeration}; the nearest lacks .somethingNew", self.new_case(enumeration, "somethingNew(String)"))
 
     def test_a_case_with_labels_in_its_values_is_read_by_its_name(self):
-        self.assert_catches("does not name ShareError.tooBig", *self.new_case("ShareError", "tooBig(size: Swift.Int, limit: Swift.Int)"))
+        self.assert_catches("lacks .tooBig", self.new_case("ShareError", "tooBig(size: Int, limit: Int)"))
 
     def test_a_case_behind_an_attribute_on_its_line(self):
-        self.assert_catches("does not name ShareError.hiddenCase", *self.new_case("ShareError", "hiddenCase", "@available(iOS 99, *) "))
+        self.assert_catches("lacks .hiddenCase", self.new_case("ShareError", "hiddenCase", "@available(iOS 99, *) "))
 
-    def test_a_case_only_the_source_has(self):
-        self.assert_catches("retake the baseline", (SOURCES["ClipboardError"], "case cancelled\n", "case cancelled\n    case fromTheSource\n"))
+    def test_a_case_that_only_contains_a_named_one(self):
+        self.assert_catches("lacks .cancel", self.new_case("DialogError", "cancel"))
 
-    def test_a_case_only_the_baseline_has(self):
-        self.assert_catches("retake the baseline", (SWIFT, "  case noValidItems\n", "  case noValidItems\n  case fromTheBaseline\n"))
+    def test_a_case_another_test_names_does_not_count(self):
+        # The numbers are held by one test: a case named somewhere else is not in it.
+        def write(root):
+            (root / TESTS / "Extra.swift").write_text("func f() { let e = ShareError.somethingNew }\n", encoding="utf-8")
+            return []
+        self.assert_catches("lacks .somethingNew", self.new_case("ShareError", "somethingNew"), before=write)
+
+    def table(self, text):
+        """The cases of ShareError and a new one, in one table of a test."""
+        cases = re.findall(r"^    case (\w+)", (ROOT / SOURCES["ShareError"]).read_text(encoding="utf-8"), re.M)
+
+        def write(root):
+            listed = ", ".join(f"(.{case}, 0)" for case in [*cases, "somethingNew"])
+            (root / TESTS / "Extra.swift").write_text(text.replace("CASES", listed), encoding="utf-8")
+            return []
+        return write
+
+    def test_a_table_outside_the_function_counts_when_it_is_used(self):
+        table = "private let numbers: [(ShareError, Int32)] = [CASES]\n"
+        self.assert_passes(self.new_case("ShareError", "somethingNew"), before=self.table(table + "func f() { check(numbers) }\n"))
+        self.assert_catches("lacks .somethingNew", self.new_case("ShareError", "somethingNew"), before=self.table(table))
+
+    def test_a_function_or_a_case_in_a_string_over_lines_does_not_count(self):
+        self.assert_catches("lacks .somethingNew", self.new_case("ShareError", "somethingNew"),
+                            before=self.table('func f() { let s: ShareError; let t = """\n CASES\n """ }\n'))
 
     def test_a_missing_source_fails(self):
         self.assert_catches("cases", removed=(SOURCES["ShareError"],))
 
-    def test_a_case_the_table_names_and_the_enumeration_lost(self):
-        self.assert_catches("which ShareError does not have", (SWIFT, "  case noValidItems\n", ""),
-                            (SOURCES["ShareError"], "case noValidItems\n", ""))
-
-    def test_a_case_written_with_no_dot_the_enumeration_lacks(self):
-        self.assert_catches("which ClipboardError does not have", (DESIGN, "`CLIPBOARD_EMPTY_CONTENT`（`emptyContent`）", "`CLIPBOARD_EMPTY_CONTENT`（`emptyContent`、`emptyContents`）"))
-
-    def test_a_name_written_like_a_case_that_never_was(self):
-        self.assert_catches("cases", (DESIGN, "| 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` | `.activityFailed` |", "| 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` | `.activityFailed`、`.neverExisted` |"))
-
-    def test_a_table_that_lost_a_case(self):
-        self.assert_catches("cases", (DESIGN, "| 19 | `NTK_SHARE_ERROR_SHOW_FAILED` | `.presentationFailed` |",
-                                      "| 19 | `NTK_SHARE_ERROR_SHOW_FAILED` | 表示の失敗 |"))
-
-    def test_a_case_named_only_in_another_table(self):
-        # `.canceled` is in 11.1; that does not put it in the table of ShareError.
-        self.assert_catches("does not name ShareError.canceled", *self.new_case("ShareError", "canceled"))
-
-    def test_a_case_that_only_contains_a_cited_name(self):
-        self.assert_catches("does not name DialogError.cancel", *self.new_case("DialogError", "cancel"))
-
-    def test_a_case_written_with_another_type(self):
-        self.assert_catches("cases", (DESIGN, "`DialogError.invalidRequest`", "`ShareError.invalidRequest`"))
-
-    def test_a_case_named_outside_the_table_column(self):
-        self.assert_catches("cases", (DESIGN, "| `.presentationFailed` |\n\n欠番: 9", "| 表示の失敗 |\n\n欠番: 9 `.presentationFailed`"))
-
-    def test_a_case_named_in_the_name_column(self):
-        self.assert_catches("cases", (DESIGN, "| 19 | `NTK_SHARE_ERROR_SHOW_FAILED` | `.presentationFailed` |",
-                                      "| 19 | `NTK_SHARE_ERROR_SHOW_FAILED`、`.presentationFailed` | 表示の失敗 |"))
-
     def test_an_enumeration_that_is_gone(self):
-        self.assert_catches("cases", (SWIFT, "public enum ShareError :", "public enum ShareFailure :"))
+        self.assert_catches("cases", (SOURCES["ShareError"], "enum ShareError", "enum ShareFailure"))
 
-    def test_the_order_of_the_cases_is_not_compared(self):
-        # P2-9 (7): the Swift order is not tied to the C numbers.
-        self.assert_passes((SWIFT, "  case canceled\n  case dismissedBySystem\n", "  case dismissedBySystem\n  case canceled\n"))
-
-    # --- the table of numbers (P1-7) ----------------------------------------
+    # --- the table of numbers -----------------------------------------------
 
     def test_a_number_the_table_moved(self):
         self.assert_catches("numbers", (NUMBERS, '"SHOW_FAILED": 10', '"SHOW_FAILED": 11'))
@@ -652,7 +364,7 @@ class IosCAbiContractChecker(unittest.TestCase):
         self.assert_catches("numbers", (SHARE, "NTK_SHARE_ERROR_ACTIVITY_FAILED = 21", "NTK_SHARE_ERROR_ACTIVITY_DIED = 21"))
 
     def test_an_ios_number_used_for_another_name(self):
-        self.assert_catches_in_design("numbers", (DESIGN, "NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS = 12", "NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS = 10"))
+        self.assert_catches("numbers", (CLIPBOARD, "NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS = 12", "NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS = 10"))
 
     def test_an_android_number_the_table_disagrees_with(self):
         self.assert_catches("numbers", (ANDROID_SHARE, "NTK_SHARE_ERROR_NO_SHARE_TARGET = 8", "NTK_SHARE_ERROR_NO_SHARE_TARGET = 18"))
@@ -673,11 +385,19 @@ class IosCAbiContractChecker(unittest.TestCase):
         self.assert_catches("numbers", (NUMBERS, '"SHOW_FAILED": 10', '"SHOW_FAILED": 10,\n    "NEVER_DECLARED": 11'))
 
     def test_a_name_only_macos_declares_needs_the_macos_errors(self):
-        """WRITE_REJECTED is macOS's alone: without macOS's Appendix A it would be stale, and one that cannot be
+        """WRITE_REJECTED is macOS's alone: without macOS's headers it would be stale, and one that cannot be
         read fails rather than leaving the comparison short."""
-        self.assert_catches("numbers", removed=(MAC_DESIGN,))
-        self.assert_catches("numbers", (MAC_DESIGN, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED", "NTK_CLIPBOARD_ERROR_WRITE_REFUSED"))
-        self.assert_catches("numbers", (MAC_DESIGN, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30", "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30 + 0"))
+        self.assert_catches("numbers", removed=(MAC_CLIPBOARD,))
+        self.assert_catches("numbers", (MAC_CLIPBOARD, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED", "NTK_CLIPBOARD_ERROR_WRITE_REFUSED"))
+        self.assert_catches("numbers", (MAC_CLIPBOARD, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30", "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30 + 0"))
+
+    def test_a_shared_error_a_feature_moved(self):
+        for header, feature in ((DIALOG, "DIALOG"), (NOTIFICATION, "NOTIFICATION"), (CLIPBOARD, "CLIPBOARD"), (SHARE, "SHARE")):
+            with self.subTest(feature=feature):
+                self.assert_catches("numbers", (header, f"NTK_{feature}_ERROR_UNKNOWN = 4", f"NTK_{feature}_ERROR_FAILED = 4"))
+
+    def test_a_shared_error_a_feature_lacks(self):
+        self.assert_catches("which every feature has", (SHARE, "    NTK_SHARE_ERROR_OUT_OF_MEMORY = 5,", ""))
 
     def test_a_table_that_gives_a_number_two_names(self):
         self.assert_catches("numbers", (NUMBERS, '"SHOW_FAILED": 10', '"SHOW_FAILED": 10,\n    "SHOWN_FAILED": 10'))
@@ -688,8 +408,11 @@ class IosCAbiContractChecker(unittest.TestCase):
     def test_a_missing_table_fails(self):
         self.assert_catches("numbers", removed=(NUMBERS,))
 
-    def test_a_missing_android_header_fails_the_table(self):
-        self.assert_catches("numbers", removed=(ANDROID_SHARE,))
+    def test_missing_android_headers_fail_the_table(self):
+        def remove(root):
+            shutil.rmtree(root / ANDROID_INCLUDE)
+            return []
+        self.assert_catches("Android: no header could be read", before=remove)
 
     def test_the_android_only_enumeration_is_not_in_the_table(self):
         output = self.assert_passes()
@@ -716,10 +439,7 @@ class IosCAbiContractChecker(unittest.TestCase):
     def test_a_design_number_in_a_header(self):
         self.assert_catches("design numbers", (CLIPBOARD, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* CLP-141 */"))
 
-    def test_appendix_a_that_is_not_ascii(self):
-        self.assert_catches_in_design("ascii", (DESIGN, "#define NATIVETOOLKITC_CLIPBOARD_H", "#define NATIVETOOLKITC_CLIPBOARD_H /* — */"))
-
-    # --- Common.h across the three OSes (part 1, 5.2) -----------------------
+    # --- Common.h across the three OSes ------------------------------------
 
     def test_an_ios_declaration_that_differs(self):
         self.assert_catches("common", (COMMON, "size_t         NTK_CALL ntk_bytes_size(const ntk_bytes* b);",
@@ -740,22 +460,19 @@ class IosCAbiContractChecker(unittest.TestCase):
         self.assert_catches("common", (COMMON, "uint32_t NTK_CALL ntk_last_system_code(void);\n", ""))
 
     def test_a_version_that_is_not_its_parts(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020100"))
+        self.assert_catches("common", (COMMON, VERSION, "#define NTK_VERSION 0x7F7F7F"))
 
     def test_a_version_part_that_is_missing(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION_PATCH 0\n", ""))
+        self.assert_catches("common", (COMMON, PATCH + "\n", ""))
 
     def test_a_calling_convention_that_is_not_empty(self):
-        self.assert_catches("common", (COMMON, "#else\n#define NTK_CALL\n", "#else\n#define NTK_CALL __attribute__((cdecl))\n"))
+        self.assert_catches("common", (COMMON, "#define NTK_CALL\n", "#define NTK_CALL __attribute__((cdecl))\n"))
 
     def test_a_calling_convention_under_another_guard(self):
         self.assert_catches("common", (COMMON, "#if defined(_MSC_VER)", "#if defined(_WIN32)"))
 
     def test_a_system_code_on_ios(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_SYSTEM_CODE_E_OUTOFMEMORY 0x8007000E"))
-
-    def test_appendix_a_common_h_is_compared_under_design_only(self):
-        self.assert_catches_in_design("common", (DESIGN, "#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020001"))
+        self.assert_catches("common", (COMMON, VERSION, VERSION + "\n#define NTK_SYSTEM_CODE_E_OUTOFMEMORY 0x8007000E"))
 
     def test_a_missing_windows_common_h_fails(self):
         self.assert_catches("common", removed=(WINDOWS_COMMON,))
@@ -852,10 +569,9 @@ class IosCAbiContractChecker(unittest.TestCase):
     # --- complete --------------------------------------------------------------
 
     def test_require_complete_fails_while_the_list_is_not_empty(self):
-        for headers, arguments in ((True, ("--require-complete",)), (False, ("--design-only", "--require-complete"))):
-            output, code = self.run_checker_listing([self.LISTED], headers=headers, arguments=arguments)
-            self.assertTrue(any(reports(line, "complete") for line in failures(output)), output)
-            self.assertEqual(code, 1)
+        output, code = self.run_checker_listing([self.LISTED], arguments=("--require-complete",))
+        self.assertTrue(any(reports(line, "complete") for line in failures(output)), output)
+        self.assertEqual(code, 1)
 
     def test_a_listed_function_without_its_entry_or_symbol_only_stops_require_complete(self):
         """The list's purpose end to end: a function still listed, with no entry and not exported, passes every
@@ -1197,7 +913,7 @@ class IosCAbiContractChecker(unittest.TestCase):
     def test_a_struct_whose_size_is_not_a_multiple_of_8(self):
         edit = (LAYOUT_TEST, "LAYOUT_SIZE(ntk_share_item, 24);", "LAYOUT_SIZE(ntk_share_item, 28);")
         self.assert_catches("layout", edit)
-        output, _ = self.run_checker((edit,), (), True, (), None)
+        output, _ = self.run_checker((edit,))
         self.assertIn("ntk_share_item: sizeof 28 is not a multiple of 8", output)
 
     def test_the_project_leaving_the_layout_test_out(self):
@@ -1229,7 +945,7 @@ class IosCAbiContractChecker(unittest.TestCase):
 
     @unittest.skipUnless(XCODE, "no Xcode")
     def test_a_header_that_moves_a_field_stops_compile_on_every_slice(self):
-        line = self.compile_failure((SHARE, "    uint32_t            reserved1;\n", ""))
+        line = self.compile_failure((SHARE, "    uint32_t            reserved1; ", "    "))
         for target in self.SLICES:
             self.assertIn(f"StructLayoutTests.m for {target}:", line)
 
@@ -1270,10 +986,10 @@ class IosCAbiContractChecker(unittest.TestCase):
 
     def test_a_struct_or_a_field_added_to_the_headers(self):
         field = "    const char*         value;                   /**< The text, the URL, or the file path. */\n"
-        self.assert_catches("layout", (SHARE, field, field + "    const char*         added;\n"), (DESIGN, field, field + "    const char*         added;\n"))
+        self.assert_catches("layout", (SHARE, field, field + "    const char*         added;\n"))
         struct = "typedef struct ntk_share_request {"
         added = "typedef struct ntk_share_added {\n    uint32_t struct_size;\n} ntk_share_added;\n\n"
-        self.assert_catches("layout", (SHARE, struct, added + struct), (DESIGN, struct, added + struct))
+        self.assert_catches("layout", (SHARE, struct, added + struct))
 
     def test_a_layout_test_that_is_missing(self):
         self.assert_catches("layout", removed=(LAYOUT_TEST,))
@@ -1291,9 +1007,7 @@ class IosCAbiContractChecker(unittest.TestCase):
         host's, with no heading, without it. architectures empty makes the
         binary thin. Flags other than -gU and -arch are refused."""
         def prepare(root):
-            design = (root / DESIGN).read_text(encoding="utf-8")
-            code = c_abi_contract_common.appendix_code(design)
-            names = sorted(set(c_abi_contract_common.declarations(code)["function"]) - set(NOT_IMPLEMENTED_YET) - set(dropped))
+            names = sorted(header_functions(root) - set(NOT_IMPLEMENTED_YET) - set(dropped))
             lines = [f"0000000000001000 T _{name}\n" for name in names] + [f"0000000000001000 T {name}\n" for name in extra]
             library = root / "IosLibraryCApi"
             cpu = {"arm64": 0x0100000C, "x86_64": 0x01000007}[thin]
@@ -1326,15 +1040,15 @@ class IosCAbiContractChecker(unittest.TestCase):
             return ["--library", str(library), "--nm", str(nm)]
         return prepare
 
-    def test_symbols_that_match_8_2(self):
+    def test_symbols_that_match_the_headers(self):
         output = self.assert_passes(before=self.fake_nm())
         self.assertIn("OK   symbols", output)
 
-    def test_symbols_of_every_architecture_that_match_8_2(self):
+    def test_symbols_of_every_architecture_that_match_the_headers(self):
         output = self.assert_passes(before=self.fake_nm(architectures=("x86_64", "arm64")))
         self.assertIn("2 architectures", output)
 
-    def test_an_exported_ntk_symbol_8_2_lacks(self):
+    def test_an_exported_ntk_symbol_the_headers_lack(self):
         self.assert_catches("symbols", before=self.fake_nm(extra=("_ntk_internal_helper",)))
 
     def test_an_exported_symbol_that_is_not_ntk(self):
@@ -1400,8 +1114,7 @@ class IosCAbiContractChecker(unittest.TestCase):
 
     def real_library(self, root, *slices):
         """A binary of the slices (architecture, whether it exports the functions)."""
-        design = (root / DESIGN).read_text(encoding="utf-8")
-        names = set(c_abi_contract_common.declarations(c_abi_contract_common.appendix_code(design))["function"]) - set(NOT_IMPLEMENTED_YET)
+        names = header_functions(root) - set(NOT_IMPLEMENTED_YET)
         full = root / "full.c"
         full.write_text("".join(f"void {name}(void) {{}}\n" for name in sorted(names)), encoding="utf-8")
         bare = root / "bare.c"
@@ -1457,8 +1170,7 @@ class CommonHeaders(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         read = lambda fragment: (ROOT / fragment).read_text(encoding="utf-8")
-        design = read(DESIGN)
-        cls.ios = c_abi_contract_common.appendix_headers(design)["Common.h"]
+        cls.ios = read(COMMON)
         cls.android = read(ANDROID_COMMON)
         cls.windows = read(WINDOWS_COMMON)
 
@@ -1507,50 +1219,54 @@ class CommonHeaders(unittest.TestCase):
         self.assertIn("NTK_SYSTEM_CODE_E_OUTOFMEMORY", self.windows)
         for label in ("iOS", "Android"):
             with self.subTest(label=label):
-                text = self.ios.replace("#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_SYSTEM_CODE_X 1")
+                text = self.ios.replace(VERSION, VERSION + "\n#define NTK_SYSTEM_CODE_X 1")
                 problems = c_abi_contract_common.common_header_problems({"Windows": self.windows, label: text})
                 self.assertTrue(any("NTK_SYSTEM_CODE_X" in p for p in problems), problems)
 
     def test_the_table_of_allowed_constants_is_per_os(self):
-        text = self.ios.replace("#define NTK_VERSION 0x020000", "#define NTK_VERSION 0x020000\n#define NTK_IOS_ONLY 1")
+        text = self.ios.replace(VERSION, VERSION + "\n#define NTK_IOS_ONLY 1")
         headers = {"Android": self.android, "iOS": text}
         self.assertTrue(c_abi_contract_common.common_header_problems(headers))
         self.assertEqual(c_abi_contract_common.common_header_problems(headers, {"iOS": r"^NTK_IOS_\w+$"}), [])
 
 
 class ErrorNumbers(unittest.TestCase):
-    """The table of numbers, read and compared on its own (P1-7)."""
+    """The table of numbers, read and compared on its own."""
 
-    TABLE = {"dialog": {"NONE": 0, "CANCELED": 1, "HOST_START_FAILED": 2}}
+    SHARED = {name: number for number, name in enumerate(c_abi_contract_common.SHARED_ERRORS)}
+    TABLE = {"dialog": {**SHARED, "CANCELED": 6, "HOST_START_FAILED": 7}}
 
     def read(self, text):
         problems = []
         return c_abi_contract_common.error_numbers(text, problems), problems
 
     def compare(self, values_by_os, table=None, **options):
-        return c_abi_contract_common.error_number_problems(table or self.TABLE, values_by_os, **options)
+        """values_by_os gives what each OS has besides the shared errors of dialog."""
+        shared = {f"NTK_DIALOG_ERROR_{name}": number for name, number in self.SHARED.items()}
+        return c_abi_contract_common.error_number_problems(table or self.TABLE, {os_name: {**shared, **values} for os_name, values in values_by_os.items()},
+                                                           {os_name: {"dialog"} for os_name in values_by_os}, **options)
+
+    def test_a_feature_an_os_has_no_header_for_is_not_on_that_os(self):
+        table = {**self.TABLE, "camera": dict(self.SHARED)}
+        self.assertEqual(self.compare({"iOS": {}}, table), [])
+        shared = {f"NTK_DIALOG_ERROR_{name}": number for name, number in self.SHARED.items()}
+        problems = c_abi_contract_common.error_number_problems(table, {"iOS": shared}, {"iOS": {"dialog", "camera"}})
+        self.assertEqual(problems, ["iOS: no header declares an error of camera"])
+
+    def test_a_shared_error_one_os_lacks(self):
+        shared = {f"NTK_DIALOG_ERROR_{name}": number for name, number in self.SHARED.items() if name != "UNKNOWN"}
+        problems = c_abi_contract_common.error_number_problems(self.TABLE, {"iOS": shared}, {"iOS": {"dialog"}})
+        self.assertEqual(problems, ["iOS: dialog does not declare UNKNOWN, which every feature has"])
+
+    def test_a_table_whose_shared_numbers_are_others(self):
+        self.assertEqual(self.read(json.dumps(self.TABLE))[1], [])
+        _, problems = self.read(json.dumps({"dialog": {**self.TABLE["dialog"], "UNKNOWN": 5, "OUT_OF_MEMORY": 4}}))
+        self.assertTrue(problems)
 
     def test_the_real_table_reads_without_problems(self):
         table, problems = self.read((ROOT / NUMBERS).read_text(encoding="utf-8"))
         self.assertEqual(problems, [])
         self.assertEqual(sorted(table), ["clipboard", "dialog", "notification", "share"])
-
-    def test_the_last_numbers_are_those_11_5_gives(self):
-        table = json.loads((ROOT / NUMBERS).read_text(encoding="utf-8"))
-        last = {feature: max(numbers.values()) for feature, numbers in table.items()}
-        design = (ROOT / DESIGN).read_text(encoding="utf-8")
-        written = re.search(r"今の表の最後は ([^（]+)（", design)
-        self.assertIsNotNone(written, "11.5 no longer says what the last numbers are")
-        said = {name.lower(): int(number) for name, number in re.findall(r"(\w+) (\d+)", written.group(1))}
-        # What macOS part 2, 11.5 adds after them, which no other OS declares.
-        added = re.search(r"足すもの: (\w+) の表に ([^（]*（\d+）(?:と[^（]*（\d+）)*)",
-                          (ROOT / MAC_DESIGN).read_text(encoding="utf-8"))
-        self.assertIsNotNone(added, "macOS part 2, 11.5 no longer says what it adds")
-        feature = added.group(1).lower()
-        for name, number in re.findall(r"`(\w+)`（(\d+)）", added.group(2)):
-            self.assertEqual(table[feature][name], int(number))
-            said[feature] = max(said[feature], int(number))
-        self.assertEqual(last, said)
 
     def test_names_only_one_os_has(self):
         table = json.loads((ROOT / NUMBERS).read_text(encoding="utf-8"))
@@ -1581,16 +1297,16 @@ class ErrorNumbers(unittest.TestCase):
                 self.assertTrue(self.read(text)[1])
 
     def test_each_os_may_have_a_gap(self):
-        self.assertEqual(self.compare({"iOS": {"NTK_DIALOG_ERROR_NONE": 0, "NTK_DIALOG_ERROR_CANCELED": 1},
-                                       "Android": {"NTK_DIALOG_ERROR_NONE": 0, "NTK_DIALOG_ERROR_HOST_START_FAILED": 2}},
+        self.assertEqual(self.compare({"iOS": {"NTK_DIALOG_ERROR_CANCELED": 6},
+                                       "Android": {"NTK_DIALOG_ERROR_HOST_START_FAILED": 7}},
                                       every_os=True), [])
 
     def test_the_same_name_with_another_number(self):
-        problems = self.compare({"iOS": {"NTK_DIALOG_ERROR_NONE": 0, "NTK_DIALOG_ERROR_CANCELED": 2}})
-        self.assertTrue(any("the table says 1" in p for p in problems), problems)
+        problems = self.compare({"iOS": {"NTK_DIALOG_ERROR_CANCELED": 7}})
+        self.assertTrue(any("the table says 6" in p for p in problems), problems)
 
     def test_a_number_used_for_another_name(self):
-        problems = self.compare({"iOS": {"NTK_DIALOG_ERROR_NONE": 0, "NTK_DIALOG_ERROR_REFUSED": 1}})
+        problems = self.compare({"iOS": {"NTK_DIALOG_ERROR_REFUSED": 6}})
         self.assertTrue(any("REFUSED" in p and "not in the table" in p for p in problems), problems)
 
     def test_a_feature_the_table_does_not_have(self):
@@ -1606,7 +1322,7 @@ class ErrorNumbers(unittest.TestCase):
         self.assertEqual(self.compare({"iOS": {"NTK_DIALOG_ERROR_NONE": 0, "NTK_DIALOG_BUTTON_POSITIVE": 7}}), [])
 
     def test_an_os_with_no_error_of_a_feature(self):
-        problems = self.compare({"iOS": {"NTK_DIALOG_BUTTON_POSITIVE": 7}})
+        problems = c_abi_contract_common.error_number_problems(self.TABLE, {"iOS": {"NTK_DIALOG_BUTTON_POSITIVE": 7}}, {"iOS": {"dialog"}})
         self.assertTrue(any("no header declares an error of dialog" in p for p in problems), problems)
 
     def test_a_name_no_os_declares_is_stale_only_when_every_os_is_given(self):
@@ -1661,21 +1377,6 @@ extension Module.M {
     def test_a_name_that_only_starts_the_same(self):
         self.assertEqual(check_c_abi_contract_ios.enum_cases(self.code + "public enum EE {\n  case z\n}\n", "E"), ["a", "b", "c", "d"])
 
-    def test_selectors(self):
-        selectors = [f[0] for f in check_c_abi_contract_ios.swift_functions(check_c_abi_contract_ios.swift_bodies(self.code, "M"))]
-        self.assertEqual(selectors, ["plain()", "stat(_:b:)", "callback(handler:last:)", "generic(_:)", "extended()"])
-
-    def test_traits(self):
-        functions = {f[0]: f for f in check_c_abi_contract_ios.swift_functions(check_c_abi_contract_ios.swift_bodies(self.code, "M"))}
-        self.assertIn("static", functions["stat(_:b:)"][1])
-        self.assertIn("async throws", functions["stat(_:b:)"][2])
-        self.assertNotIn("static", functions["plain()"][1])
-
-    def test_the_type_of_a_property(self):
-        body = check_c_abi_contract_ios.swift_bodies(self.code, "M")
-        self.assertEqual(check_c_abi_contract_ios.swift_property_type(body, "hub"), "Hub")
-        self.assertIsNone(check_c_abi_contract_ios.swift_property_type(body, "hu"))
-
     def test_nm_sections(self):
         sections = check_c_abi_contract_ios.exported_symbols(
             "\nlib (for architecture x86_64):\n0 T _a\n\nlib (for architecture arm64):\n0 T _b\n")
@@ -1711,14 +1412,9 @@ class DeclarationReading(unittest.TestCase):
                 with self.subTest(path=path.name):
                     self.assertEqual(c_abi_contract_common.declarations(path.read_text(encoding="utf-8"))["unread"], {})
 
-    def test_op_range_reads_each_part(self):
-        self.assertEqual(c_abi_contract_common.op_range("OP-01〜OP-02、OP-10"), ["OP-01", "OP-02", "OP-10"])
-        self.assertEqual(c_abi_contract_common.op_range("OP-08、OP-09～OP-10"), ["OP-08", "OP-09", "OP-10"])
-        self.assertEqual(c_abi_contract_common.op_range("操作（OP-13〜OP-15）"), ["OP-13", "OP-14", "OP-15"])
-
 
 class IncludeBlocks(unittest.TestCase):
-    """directive_problems on the conditional include, without Appendix A to differ from."""
+    """directive_problems on the conditional include, on its own."""
 
     HEADER = ("#ifndef NATIVETOOLKITC_X_H\n#define NATIVETOOLKITC_X_H\n\n" + INCLUDE_BLOCK +
               '\n\n#ifdef __cplusplus\nextern "C" {\n#endif\n\nint NTK_CALL ntk_x(void);\n\n#ifdef __cplusplus\n}\n#endif\n#endif\n')
@@ -1741,9 +1437,8 @@ class IncludeBlocks(unittest.TestCase):
         problems = self.problems(moved)
         self.assertTrue(any('inside extern "C"' in p for p in problems), problems)
 
-    def test_the_bits_of_appendix_a_are_all_different(self):
-        design = (ROOT / DESIGN).read_text(encoding="utf-8")
-        values = c_abi_contract_common.declarations(c_abi_contract_common.appendix_code(design))["value"]
+    def test_the_bits_are_all_different(self):
+        values = c_abi_contract_common.declarations((ROOT / CLIPBOARD).read_text(encoding="utf-8"))["value"]
         patterns = [v for k, v in values.items() if k.startswith("NTK_CLIPBOARD_PATTERN_")]
         self.assertEqual(sorted(patterns), [1 << n for n in range(len(patterns))])
         self.assertEqual(len(patterns), 11)

@@ -1,31 +1,25 @@
 #!/usr/bin/env python3
-"""Check the Windows C++ API design against the code and against what it cites.
+"""Check the Windows C++ API: its public headers against the code.
 
-check_design_consistency.py asks whether a document agrees with itself. This
-asks whether it agrees with everything outside it, which is where a design that
-has been implemented starts to rot:
-
-  ops        the 47 operations of section 8.1 against the public headers, so
-             neither list can drift without the other noticing. Whether the C
-             ABI exports its half is check_c_abi_contract_windows.py's to say: the C
-             names of this section are the 1.x ones, which stage 5 retired.
   errors     every error enumeration against the value the C ABI gives it,
              and against the constant the implementation uses internally
              (src/<feature>/<Feature>Codes.h), one to one, all read from source.
-  retvals    every @retval a public header promises against section 11.4.
-  documented every operation has a comment, and every one that can fail a
-             @retval - the completion condition of T-16, kept checked.
-  citations  every line number section 10 cites, against the document it cites.
+  retvals    every @retval of a public header names an error of its feature.
+             Which errors an operation really returns is for a review.
+  documented every operation has a comment, and every one that returns a
+             Result a @retval. The operations are what the headers declare.
   design numbers  no design number (OP-13, N-7) in the comments of any public
              header (agent-rules/coding-rules/common.md; UTF-8 is not one).
 
-Each check reports OK or FAIL. A check that cannot find its subject fails
-(stage 5 design 8.5, R-30): a silent vacuous pass hands out false confidence,
+That a declaration changed since the last release is for check_api.py; no
+design document is read (2026-12-28, N31).
+
+Each check reports OK or FAIL. A check that cannot find its subject fails: a silent vacuous pass hands out false confidence,
 which is worse than having no check at all. A check whose subject is present
 but which found nothing to compare also fails, for the same reason.
 
 Usage:
-    python3 scripts/windows/check_cpp_api_contract.py [design.md] [--root <tree>]
+    python3 scripts/windows/check_cpp_api_contract.py [--root <tree>]
 
 --root aims every path at another copy of the repository, which is how the
 self-test breaks one thing at a time without editing the real one.
@@ -45,19 +39,15 @@ import c_abi_contract_common as common
 # a check still fails when it should.
 ROOT = Path(__file__).resolve().parents[2]
 
-DEFAULT_DESIGN = "artifact/topics/windows-architecture/designs/2026-09-20-windows-architecture-cpp-api-design.md"
-
-PUBLIC_HEADERS = [
-    "windows/WindowsLibrary/include/NativeToolkit/Dialog.h",
-    "windows/WindowsLibrary/include/NativeToolkit/Notification.h",
-    "windows/WindowsLibrary/include/NativeToolkit/Clipboard.h",
-]
 ERROR_HEADER = "windows/WindowsLibrary/include/NativeToolkit/Error.h"
-# Every public header of the C++ API, Error.h, Types.h and BuildStamp.h included: the design numbers are looked
-# for in all of them, a header added later too.
+# Every public header of the C++ API is read, one added later too.
 PUBLIC_INCLUDE = "windows/WindowsLibrary/include/NativeToolkit"
-# enum in Error.h  ->  the C ABI header whose anonymous enum carries its values
-# (stage 5 design E-8, 8.5).
+NO_OPERATIONS = {
+    "Error.h": "the errors, and Result",
+    "Types.h": "values",
+    "BuildStamp.h": "what the build was",
+}
+# enum in Error.h  ->  the C ABI header whose anonymous enum carries its values.
 ERROR_SOURCES = {
     "DialogError": ("windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h",
                     "NTK_DIALOG_ERROR_"),
@@ -66,40 +56,26 @@ ERROR_SOURCES = {
     "NotificationError": ("windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h",
                           "NTK_NOTIFICATION_ERROR_"),
 }
-# enum in Error.h  ->  the #define the implementation reports it with (8.5).
-# DialogError has none: the dialogs report Win32 values, not codes of their own.
+# enum in Error.h  ->  the #define the implementation reports it with.
 INTERNAL_SOURCES = {
     "ClipboardError": ("windows/WindowsLibrary/src/Clipboard/ClipboardCodes.h", "CLIPBOARD_ERROR_"),
     "NotificationError": ("windows/WindowsLibrary/src/Notification/NotificationCodes.h", "NOTIFICATION_ERROR_"),
 }
-
-# Which section of 10 cites which document.
-CITED_DOCUMENTS = {
-    "### 10.1": ("clipboard v2",
-                 "artifact/windows/clipboard/designs/2026-07-28-windows-clipboard-design-v2.md"),
-    "### 10.2": ("notification v3",
-                 "artifact/windows/notification/designs/2026-05-30-windows-notification-design-v3.md"),
+NO_INTERNAL_SOURCE = {
+    "DialogError": "the dialogs report Win32 values, not codes of their own",
 }
-CITATION_WINDOW = 3  # lines either side, as T-13 specifies
-# An anchor shorter than this matches too much to prove anything: "int" is in
-# every other line of a design document.
-ANCHOR_MIN = 5
 
 
 def at(fragment):
     return ROOT / fragment
 
 
-# Public member functions that are deliberately not operations of section 8.1.
-# Every entry needs a reason, because this list is the one place the check can
-# be silenced.
+# Public member functions that are not operations, and need no comment of their
+# own. Every entry needs a reason, because this list is the one place the check
+# can be silenced.
 NOT_AN_OPERATION = {
-    # Section 7.4: a move-only owner declares these, and they are lifetime, not
-    # an operation the C ABI has a counterpart for.
+    # A move-only owner declares these, and they are its lifetime.
     "Manager", "Session", "Runtime", "~Manager", "~Session", "~Runtime", "operator=",
-    # N-10: exists so a C++ caller can do what a second initNotificationManager
-    # does today. It is a design decision, not one of the 47.
-    "SetInvokedHandler",
 }
 
 
@@ -113,7 +89,7 @@ class Report:
         self.notes.append(f"  OK   {name}" + (f": {detail}" if detail else ""))
 
     def skip(self, name, why):
-        # Not being able to look is a failure, never a pass (8.5).
+        # Not being able to look is a failure, never a pass.
         self.failures.append(f"  FAIL {name}: cannot check: {why}")
 
     def check(self, condition, name, detail=""):
@@ -130,83 +106,6 @@ class Report:
 
 
 # ---------------------------------------------------------------------------
-# Reading the document
-# ---------------------------------------------------------------------------
-
-def table_rows(text, heading):
-    """The rows of the first table under a heading, as lists of cell strings."""
-    start = text.find(heading)
-    if start < 0:
-        return []
-    rows = []
-    started = False
-    for line in text[start:].splitlines()[1:]:
-        if line.startswith("#") and started:
-            break
-        if not line.startswith("|"):
-            if started:
-                break
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if all(set(c) <= set("-: ") for c in cells):
-            continue
-        started = True
-        rows.append(cells)
-    return rows[1:] if rows else []  # drop the header row
-
-
-def backticked(cell):
-    return re.findall(r"`([^`]+)`", cell)
-
-
-def outside_parentheses(cell):
-    """The cell with every parenthesised aside removed.
-
-    In 11.4 a row reads "`InvalidParameter`(no `displayName`), `HResultFailure`".
-    The errors are the list; what is in the brackets explains them and names
-    other things entirely, so reading every backtick as an error name would
-    have the table promising a `CoInitializeEx` error.
-    """
-    kept = []
-    depth = 0
-    for character in cell:
-        if character in "(（":
-            depth += 1
-        elif character in ")）":
-            depth = max(0, depth - 1)
-        elif depth == 0:
-            kept.append(character)
-    return "".join(kept)
-
-
-def expand_op_key(cell):
-    """"OP-02〜OP-06", "OP-10 / OP-11" and "OP-07" all name their operations."""
-    ids = re.findall(r"OP-(\d+)", cell)
-    if "〜" in cell or "~" in cell:
-        if len(ids) >= 2:
-            return [f"OP-{n:02d}" for n in range(int(ids[0]), int(ids[-1]) + 1)]
-    return [f"OP-{int(n):02d}" for n in ids]
-
-
-def operations(design):
-    """OP id -> (C name, C++ function name, C++ class or None), from section 8.1."""
-    table = {}
-    for cells in table_rows(design, "### 8.1"):
-        if len(cells) < 3 or not cells[0].startswith("OP-"):
-            continue
-        c_names = backticked(cells[1])
-        signatures = backticked(cells[2])
-        if not c_names or not signatures:
-            continue
-        # "Result<void> Session::CopyText(std::wstring_view, ...)"
-        match = re.search(r"(?:(\w+)::)?(\w+)\s*\(", signatures[0])
-        if not match:
-            continue
-        table[cells[0]] = (c_names[0], match.group(2), match.group(1))
-    return table
-
-
-# ---------------------------------------------------------------------------
 # Reading the code
 # ---------------------------------------------------------------------------
 
@@ -217,15 +116,21 @@ DECLARATION = re.compile(
     re.S)
 
 
+# What has parentheses and is no operation: a constructor, a destructor, an operator, a type, a member with a value.
+NO_FUNCTION = re.compile(r"\s*(?:(?:explicit|constexpr|inline)\s+)*(?:~?\w+\s*\(|using\b|typedef\b|friend\b|struct\b|enum\b|[^(]*\boperator\b|[^(]*[={]|[\w:\s]*\bfunction<[^;]*>\s*\w+\s*[;={])")
+
+
 def header_declarations():
     """(class or None, function name) for every declaration in the public headers,
-    together with the text of each header for finding doc comments."""
-    found = set()
+    together with the text of each header for finding doc comments, and what
+    looks like a function and could not be read."""
+    found, unread = set(), []
     texts = {}
-    for header in (at(h) for h in PUBLIC_HEADERS):
-        if not header.exists():
+    for header in sorted(at(PUBLIC_INCLUDE).glob("*.h")):
+        if header.name in NO_OPERATIONS:
             continue
-        text = header.read_text(encoding="utf-8")
+        # An attribute ([[nodiscard]]) says nothing of the name, the type or the comment before it.
+        text = re.sub(r"\[\[.*?\]\]", "", header.read_text(encoding="utf-8"), flags=re.S)
         texts[header.name] = text
 
         # Track which class body each declaration falls in, and whether it is
@@ -252,16 +157,19 @@ def header_declarations():
                 if re.match(r"^\s*(public|private|protected)\s*:", line):
                     access = re.match(r"^\s*(\w+)\s*:", line).group(1)
                     continue
-            if line.lstrip().startswith(("//", "*", "/*")):
+            # What is no part of a declaration would hide the first one after it.
+            if line.lstrip().startswith(("//", "*", "/*", "#")) or re.match(r"^\s*(?:namespace\b[^;]*|[{}]\s*)$", line):
                 continue
             pending = (pending + " " + line).strip() if pending else line
             if ";" not in pending:
                 continue
             if access == "public":
-                for name in DECLARATION.findall(pending):
-                    found.add((current_class, name))
+                names = DECLARATION.findall(pending)
+                found |= {(current_class, name) for name in names}
+                if not names and "(" in pending and not NO_FUNCTION.match(pending):
+                    unread.append(f"{header.name}: {' '.join(pending.split())}")
             pending = ""
-    return found, texts
+    return found, texts, unread
 
 
 def class_body(text, name):
@@ -283,8 +191,8 @@ def class_body(text, name):
     return None
 
 
-def doc_comment_of(texts, function_name, class_name):
-    """The doc comment that introduces a declaration, or None.
+def introduction_of(texts, function_name, class_name):
+    """The doc comment that introduces a declaration, or None, and what it returns.
 
     Scoped to the class the operation belongs to. Close is a member of both
     Manager and Session, and taking whichever came first in a concatenation
@@ -302,27 +210,27 @@ def doc_comment_of(texts, function_name, class_name):
             continue
         before = scope[:position.start()]
         # Only the return type stands between the comment and the name.
+        returned = re.search(r"[\w:<>,\s&*]*$", before).group(0)
         block = re.search(r"/\*\*(?:(?!\*/).)*\*/[\w:<>,\s&*]*$", before, re.S)
         if block:
-            return block.group(0)
+            return block.group(0), returned
         lines = re.search(r"((?:[ \t]*///[^\n]*\n)+)[\w:<>,\s&*]*$", before)
         if lines:
-            return lines.group(1)
-        return None
-    return None
+            return lines.group(1), returned
+        return None, returned
+    return None, ""
 
 
-def retvals_of(texts, function_name, class_name):
-    """The @retval names of the doc comment that introduces a declaration."""
-    comment = doc_comment_of(texts, function_name, class_name)
-    return re.findall(r"@retval\s+(\w+)", comment) if comment else []
+def error_header():
+    """Error.h without comments and attributes; empty when it is not there."""
+    if not at(ERROR_HEADER).exists():
+        return ""
+    return re.sub(r"\[\[.*?\]\]", "", common.strip_comments(at(ERROR_HEADER).read_text(encoding="utf-8")), flags=re.S)
 
 
 def enum_values(name):
     """The members of an enum class in Error.h, as name -> value."""
-    if not at(ERROR_HEADER).exists():
-        return {}
-    text = at(ERROR_HEADER).read_text(encoding="utf-8")
+    text = error_header()
     body = re.search(r"enum class\s+" + re.escape(name) + r"[^{]*\{(.*?)\}", text, re.S)
     if not body:
         return {}
@@ -369,34 +277,13 @@ def flatten(name):
 # The checks
 # ---------------------------------------------------------------------------
 
-def check_operations(design, rep):
-    ops = operations(design)
-    if not ops:
-        rep.skip("operations", "no OP table under section 8.1")
-        return
-    declared, _ = header_declarations()
-    if not declared:
-        rep.skip("operations", "no public headers to read")
-        return
-
-    names = {n for _, n in declared}
-    undeclared = []
-    for op, (_, cpp, klass) in sorted(ops.items()):
-        if (klass, cpp) in declared or (klass is None and cpp in names):
-            continue
-        undeclared.append(f"{op} {klass + '::' if klass else ''}{cpp}")
-    rep.check(not undeclared, "every C++ name in 8.1 is declared",
-              f"not declared: {', '.join(undeclared)}")
-
-    promised = {cpp for _, cpp, _ in ops.values()}
-    extra = sorted(f"{k + '::' if k else ''}{n}" for k, n in declared
-                   if n not in promised and n not in NOT_AN_OPERATION)
-    rep.check(not extra, "the headers declare nothing 8.1 does not",
-              f"declared but not an operation: {', '.join(extra)}")
-
-
 def check_error_enums(rep):
     checked = 0
+    text = error_header()
+    declared = set(re.findall(r"^[ \t]*enum\s+(?:class|struct)\s+(\w+)", text, re.M))
+    problems = [f"{enum} is not in {table}" for enum in sorted(declared) for table, known in
+                (("ERROR_SOURCES", ERROR_SOURCES), ("INTERNAL_SOURCES or NO_INTERNAL_SOURCE", {**INTERNAL_SOURCES, **NO_INTERNAL_SOURCE})) if enum not in known]
+    rep.check(not problems and declared, "every error enumeration is compared", "; ".join(problems) or "Error.h declares none")
     sources = [(enum, path, prefix, defined_values, "the C ABI")
                for enum, (path, prefix) in sorted(ERROR_SOURCES.items())]
     sources += [(enum, path, prefix, internal_values, "its internal codes")
@@ -428,168 +315,33 @@ def check_error_enums(rep):
         rep.check(False, "error enumerations", "nothing was compared")
 
 
-def check_retvals(design, rep):
-    ops = operations(design)
-    rows = {}
-    for cells in table_rows(design, "### 11.4"):
-        if len(cells) < 2:
-            continue
-        # An operation can have more than one row: OP-42..OP-46 list what the
-        # call returns and, separately, what reaches the handler. Either is a
-        # legitimate thing for a header to document, so the rows are joined.
-        for op in expand_op_key(cells[0]):
-            rows.setdefault(op, set()).update(backticked(outside_parentheses(cells[1])))
-    if not ops or not rows:
-        rep.skip("@retval agrees with 11.4", "no 8.1 or no 11.4 table")
-        return
-
-    _, texts = header_declarations()
-    compared = 0
-    problems = []
-    for op, (_, cpp, klass) in sorted(ops.items()):
-        promised = retvals_of(texts, cpp, klass)
-        if not promised:
-            continue  # this operation documents no @retval yet
-        compared += 1
-        listed = rows.get(op)
-        if listed is None:
-            problems.append(f"{op} has @retval but no row in 11.4")
-            continue
-        for name in promised:
-            if name not in listed:
-                problems.append(f"{op} promises @retval {name}, which 11.4 does not list")
-
-    if compared == 0:
-        rep.check(False, "@retval agrees with 11.4",
-                  "no public header documents a @retval, so nothing was compared")
-    else:
-        rep.check(not problems, f"@retval agrees with 11.4 ({compared} of {len(ops)} operations "
-                                f"document one)", "; ".join(problems))
-
-    # Most operations document no @retval yet, so the check above sees only a
-    # corner of 11.4. What can be checked for all of it is that every error it
-    # names is an error that exists: a table naming an enumerator the code has
-    # renamed is drift whether or not a header quotes it.
-    known = set()
-    for enum in ("DialogError", "NotificationError", "ClipboardError"):
-        known |= set(enum_values(enum))
-    if not known:
-        rep.skip("11.4 names errors that exist", "no enumeration could be read")
-        return
-    unknown = sorted({name for names in rows.values() for name in names} - known)
-    rep.check(not unknown, f"11.4 names errors that exist ({len(rows)} operations)",
-              f"no such enumerator: {', '.join(unknown)}")
-
-
-def check_documented(design, rep):
-    """Every operation is documented, and every one that can fail says how.
-
-    This is T-16's completion condition made into something that stays true:
-    an operation added without a comment, or a @retval deleted from one that
-    section 11.4 says can fail, fails here rather than being noticed in a
-    review. An operation 11.4 lists as returning nothing - Manager::Close and
-    Session::CanClose - needs a comment but no @retval.
-    """
-    ops = operations(design)
-    rows = {}
-    for cells in table_rows(design, "### 11.4"):
-        if len(cells) < 2:
-            continue
-        for op in expand_op_key(cells[0]):
-            rows.setdefault(op, set()).update(backticked(outside_parentheses(cells[1])))
-    if not ops:
-        rep.skip("every operation is documented", "no 8.1 table")
-        return
-
-    _, texts = header_declarations()
-    undocumented = []
-    unexplained = []
-    for op, (_, cpp, klass) in sorted(ops.items()):
-        comment = doc_comment_of(texts, cpp, klass)
-        name = f"{op} {klass + '::' if klass else ''}{cpp}"
+def check_documented(rep):
+    """Every operation is documented, and every one that can fail says how, with errors that exist. Manager::Close and
+    Session::CanClose return no Result: they need a comment but no @retval."""
+    declared, texts, unread = header_declarations()
+    rep.check(not unread, "every declaration of a function can be read", "; ".join(unread))
+    operations = sorted((klass or "", name) for klass, name in declared if name not in NOT_AN_OPERATION)
+    undocumented, unexplained = [], []
+    for klass, function in operations:
+        comment, returned = introduction_of(texts, function, klass or None)
+        name = f"{klass + '::' if klass else ''}{function}"
         if not comment:
             undocumented.append(name)
-        elif rows.get(op) and not re.search(r"@retval\s+\w+", comment):
+        elif re.search(r"\bResult\s*<", returned) and not re.search(r"@retval\s+\w+", comment):
             unexplained.append(name)
+    rep.check(not undocumented and operations, f"every operation is documented ({len(operations)} operations)",
+              f"no comment: {', '.join(undocumented)}" if undocumented else "the headers declare no operation")
+    rep.check(not unexplained and operations, "every operation that returns a Result documents how it fails",
+              f"no @retval: {', '.join(unexplained)}" if unexplained else "the headers declare no operation")
 
-    rep.check(not undocumented, f"every operation is documented ({len(ops)} operations)",
-              f"no comment: {', '.join(undocumented)}")
-    rep.check(not unexplained, "every operation that can fail documents how",
-              f"11.4 lists errors but the header has no @retval: {', '.join(unexplained)}")
-
-
-def check_citations(design, rep):
-    """Every line number section 10 cites should still say what it is cited for.
-
-    A row cites either a line of the earlier design document or a place in the
-    implementation. Only the first can be checked from here: a row that cites
-    "reserveDeferredFormats (:687)" names a symbol but not which file, and
-    guessing would make the check less trustworthy than not making it.
-
-    The anchor is whatever the promise puts in backticks, compared with
-    underscores removed and case folded, because the promise usually names the
-    C++ enumerator where the source it cites still names the C constant -
-    PartialState against PARTIAL_STATE is agreement, not drift.
-    """
-    anchored = 0
-    unanchored = 0
-    implementation = 0
-    problems = []
-    read_a_table = False
-
-    for heading, (label, path) in sorted(CITED_DOCUMENTS.items()):
-        path = at(path)
-        rows = table_rows(design, heading)
-        if not rows or not path.exists():
-            rep.skip(f"section 10 cites {label} correctly",
-                     "the section or the cited document is missing")
-            continue
-        read_a_table = True
-        lines = path.read_text(encoding="utf-8").splitlines()
-
-        for cells in rows:
-            if len(cells) < 3:
-                continue
-            source = cells[1]
-            if "実装" in source:
-                implementation += 1
-                continue
-            numbers = [int(n) for n in re.findall(r"\d+", source)]
-            if not numbers:
-                continue
-
-            out_of_range = [n for n in numbers if not 1 <= n <= len(lines)]
-            if out_of_range:
-                problems.append(f"{cells[0]} cites line {out_of_range[0]}, "
-                                f"past the end of {label}")
-                continue
-
-            anchors = [flatten(a) for a in backticked(cells[2])]
-            anchors = [a for a in anchors if len(a) >= ANCHOR_MIN]
-            if not anchors:
-                unanchored += 1
-                continue
-
-            window = flatten("\n".join(lines[max(0, min(numbers) - 1 - CITATION_WINDOW):
-                                             max(numbers) + CITATION_WINDOW]))
-            if any(anchor in window for anchor in anchors):
-                anchored += 1
-            else:
-                problems.append(f"{cells[0]} cites {numbers} in {label}, but none of "
-                                f"{backticked(cells[2])} appears within "
-                                f"{CITATION_WINDOW} lines")
-
-    if not read_a_table:
-        rep.skip("section 10 cites its sources correctly", "no citation table was read")
-        return
-    if anchored == 0:
-        rep.check(False, "section 10 cites its sources correctly",
-                  "no row had an anchor worth matching, so nothing was compared")
-        return
-    rep.check(not problems,
-              f"section 10 cites its sources correctly ({anchored} checked, "
-              f"{unanchored} without an anchor, {implementation} citing the implementation)",
-              "; ".join(problems))
+    problems, count = [], 0
+    for header, text in texts.items():
+        promised = re.findall(r"@retval\s+(\w+)", text)
+        enum = f"{Path(header).stem}Error"
+        members = enum_values(enum)
+        problems += [f"{header} promises {name}, which is not in {enum}" for name in sorted(set(promised) - set(members))]
+        count += len(promised)
+    rep.check(not problems and count, f"every @retval names an error of its feature ({count})", "; ".join(problems) or "no header documents a @retval")
 
 
 def check_design_numbers(rep):
@@ -606,18 +358,13 @@ def main(argv):
         ROOT = Path(arguments[index + 1]).resolve()
         del arguments[index:index + 2]
 
-    path = Path(arguments[0]) if arguments else at(DEFAULT_DESIGN)
-    if not path.exists():
-        print(f"no such document: {path}", file=sys.stderr)
+    if arguments:
+        print(f"unknown argument {arguments[0]}", file=sys.stderr)
         return 2
 
-    design = path.read_text(encoding="utf-8")
-    rep = Report(path)
-    check_operations(design, rep)
+    rep = Report("C++ API contract (Windows)")
     check_error_enums(rep)
-    check_retvals(design, rep)
-    check_documented(design, rep)
-    check_citations(design, rep)
+    check_documented(rep)
     check_design_numbers(rep)
     return 0 if rep.dump() else 1
 

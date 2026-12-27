@@ -56,7 +56,6 @@ TARGET = "aarch64-linux-android31"
 
 # What the examples take as given: the handles and buffers a reader already
 # has. Declared for the compile check so the fragments stand on their own.
-# Stage 4 adds what its examples assume.
 PRELUDE = """/* Generated from the manual's C examples by check_manual_c_examples_android.py. */
 #include <stddef.h>
 #include <stdint.h>

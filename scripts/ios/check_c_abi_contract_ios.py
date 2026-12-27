@@ -1,44 +1,28 @@
 #!/usr/bin/env python3
-"""Check the iOS C ABI against its design (iOS C ABI design part 2, 12.3).
+"""Check the iOS C ABI: its public headers against the code and the tests.
 
-Both sides of every comparison are read from source, never from a list kept
-here, so neither can drift without the other noticing:
+What the C ABI declares is what the headers say. Both sides of every
+comparison are read from source, never from a list kept here, so neither can
+drift without the other noticing. A change of a declaration since the last
+release is for check_api.py; no design document is read (2026-12-28, N31).
 
-  functions   the public headers, the table of section 8.2 and Appendix A
-              all name the same functions, as many as 8.2 says.
-  signatures  every declaration in the headers - function, callback type,
-              struct, enum value and typedef - against Appendix A, nothing
-              this reading cannot place, no preprocessor line a header may not
-              have (an #if would hide a declaration from this reading), the
-              same preprocessor lines and #define values as Appendix A (the
-              version lines by name only: the header declares the version), and
-              the two ways a feature header includes Common.h (part 1, 5.2).
-  shape       Appendix A itself: the same rules for its preprocessor lines and
-              nothing unread, so that the headers TB-1 writes from it can pass.
-  operations  the rows of 8.1 run without gaps, as many as 8.2 says, and each
-              names its own C function, which Appendix A declares.
-  swift       the Swift entry each row of 8.1 calls exists in the
-              swiftinterface of TB-0, with its labels, and is static, async
-              and throwing where the row says so (P2-1, P2-12). Only the rows
-              8.1 lists as the receiver's own may name no entry, and each of
-              those adds or removes a listener.
-  behaviours  every behaviour of chapter 10 has operations of 8.1, its kind
-              agrees with its functions (a completion callback, a listener or
-              its removal, or neither), and the operations of each kind are
-              exactly those whose functions have that shape, so that the
-              counts of the kinds are read from both sides. The operations,
-              the events and the functions of the bridge are as many as README
-              chapter 6 counts, and every row of 8.3 has a behaviour.
-  values      the error enumerations against the tables of chapter 11, and the
-              shared meanings of 0 to 5 (AP-12).
+  headers     the headers of include/NativeToolkitC. A new one needs no entry
+              here, but for its errors (cases).
+  declarations  every line of the headers can be read, the preprocessor lines
+              are those a header may have (an #if would hide a declaration
+              from this reading), and a feature header includes Common.h in
+              its two ways.
+  tests       the tests of the C ABI use every function the headers declare.
+              How well they test it is for a review.
   cases       every case of ClipboardError, ShareError, DialogError and
-              NotificationError in the swiftinterface is in the table of
-              chapter 11 of its own enumeration, the table names no case that
-              is not, and the sources declare the same cases as the
-              swiftinterface. Their order is not compared (P2-9 (7)).
+              NotificationError in the library's sources is named by one test
+              of the C ABI, which holds each to its number: the compiler does
+              not stop a case the receiver has not mapped. An error enumeration
+              of the headers has its Swift one in ERRORS.
   numbers     the errors of the iOS and the Android headers against the table
               of numbers the OSes share, and no name in it that neither
-              declares (P1-7, part 1, 5.5).
+              declares. 0 to 5 are the same names in every feature, and a
+              feature is asked for on an OS that has its header.
   names       every function, type and constant follows the naming rules, and
               a function ends in _async exactly when it takes a completion
               (P2-3).
@@ -79,7 +63,7 @@ here, so neither can drift without the other noticing:
               the receiver (part 1, 1.4): the compiler only warns, and a new
               case would come out as UNKNOWN.
   symbols     after a build, the symbols the library exports are the _ntk_* of
-              8.2 less NOT_IMPLEMENTED_YET and nothing else, in every
+              the headers less NOT_IMPLEMENTED_YET and nothing else, in every
               architecture it has, and it has those --architectures names
               (AP-15, part 1, 5.5).
   logs        (a table with LOG_AUDIT: macOS) every value the capi's sources
@@ -91,23 +75,19 @@ here, so neither can drift without the other noticing:
               runtime name: no @objc(Name) on a Swift type, no @interface
               or @implementation in Objective-C (macOS D-11).
 
-A file that cannot be read fails its check (R-30). Four checks run only when
-they can, and say so: --design-only reads Appendix A in place of the headers
-(and fails once a header exists; those that need the headers or the capi's
-sources do not run); symbols needs a built library; compile needs Xcode, whose
+A file that cannot be read fails its check. Three checks run only when they
+can, and say so: symbols needs a built library; compile needs Xcode, whose
 absence --require-compile makes a failure, and a --clang that does not exist
 always fails; complete needs --require-complete. An argument this script does
 not know is a usage error, so a misspelt option cannot turn a check into a SKIP.
 
-Not checked here: what part 1, 5.5 compares with the distributable (no -Swift.h
-and no Swift module: scripts/ios/check_ios_dist.py, TB-11); which behaviour names
-which of two operations of one shape; the argument names 8.1 writes after a C
-function.
+Not checked here: what the distributable has besides (scripts/ios/check_ios_dist.py),
+and the names of the four OSes against each other (scripts/common/check_c_names.py).
 
 What every OS checks the same way lives in c_abi_contract_common.py.
 
 Usage:
-    python3 scripts/ios/check_c_abi_contract_ios.py [--root <tree>] [--design-only]
+    python3 scripts/ios/check_c_abi_contract_ios.py [--root <tree>]
                                                 [--require-compile] [--require-complete]
                                                 [--clang <clang>]
                                                 [--library <binary> [--nm <nm>]
@@ -136,7 +116,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('ios', 'common')]  # this folder and the shared ones (scripts/README.md)
 import c_abi_contract_common as common
-from c_abi_contract_common import Report, appendix_headers, backticked, declarations, merged, op_range, table_rows
+from c_abi_contract_common import Report, declarations, merged
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -144,37 +124,28 @@ ROOT = Path(__file__).resolve().parents[2]
 # What every OS this checker serves reads the same way
 # ---------------------------------------------------------------------------
 
-# The prefix every function of a header starts with. Common.h holds what
-# belongs to no feature.
-FEATURE_OF = {"Clipboard.h": "clipboard", "Dialog.h": "dialog", "Notification.h": "notification", "Share.h": "share"}
 COMMON_FUNCTIONS = re.compile(r"^ntk_(version|last_system_code|string_\w+|bytes_\w+|string_list_\w+)$")
 # The architectures of the thin binaries --architectures can be asked about:
 # nm prints no heading for one, so its Mach-O header names it.
 MACH_O_MAGIC = b"\xcf\xfa\xed\xfe"
 MACH_O_CPU_TYPES = {0x0100000C: "arm64", 0x01000007: "x86_64"}
-# The kinds of chapter 10 of iOS part 2, and which kinds each ID allows.
-# Nothing only accepts: an operation that needs main completes through a
-# callback (P2-2).
-SYNC, COMPLETION, EVENT, REGISTRATION = ("同期の結果", "受け付けた後の完了", "イベント", "登録と解除")
 # How each language compiles the headers (12.3). -pedantic is what makes -std=c99
 # mean something to clang.
 HEADER_LANGUAGES = (("C99", "c", "-std=c99"), ("C11", "c", "-std=c11"),
                     ("C++", "c++", "-std=c++11"), ("Objective-C", "objective-c", "-std=gnu11"))
 HEADER_WARNINGS = ("-Wall", "-Wextra", "-Werror", "-pedantic")
-# The OSes whose headers share the table of numbers (P1-7), and where each
-# keeps them: (the folder of its public headers, the design whose Appendix A
-# stands in for them until they are written). Each run compares its own errors
-# and those of every other OS here, so that a name of the table none of them
-# declares is stale whichever OS runs (macOS part 2, TA-1).
+# The OSes whose headers share the table of numbers, and the folder of the
+# public headers of each. Each run compares its own errors and those of every
+# other OS here, so that a name of the table none of them declares is stale
+# whichever OS runs.
 NUMBER_OSES = {
-    "iOS": ("ios/IosLibraryCApi/include/NativeToolkitC", None),
-    "Android": ("android/android_library_capi/src/main/cpp/include/NativeToolkitC", None),
-    "macOS": ("mac/MacLibraryCApi/include/NativeToolkitC",
-              "artifact/topics/macos-c-abi/designs/2026-11-29-macos-c-abi-c-abi-design-part2.md"),
+    "iOS": "ios/IosLibraryCApi/include/NativeToolkitC",
+    "Android": "android/android_library_capi/src/main/cpp/include/NativeToolkitC",
+    "macOS": "mac/MacLibraryCApi/include/NativeToolkitC",
 }
 WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
 WINDOWS_INCLUDE = "windows/WindowsLibraryCApi/include/NativeToolkitC"
-ANDROID_INCLUDE = NUMBER_OSES["Android"][0]
+ANDROID_INCLUDE = NUMBER_OSES["Android"]
 
 # ---------------------------------------------------------------------------
 # What differs between the OSes (macOS decisions D-1): one table per OS. The
@@ -195,14 +166,9 @@ _IOS_PROJECT = f"{_IOS_CAPI}/IosLibraryCApi.xcodeproj"
 IOS = {
     "OS": "iOS",
     "SCRIPT": "check_c_abi_contract_ios.py",
-    "DESIGN": "artifact/topics/ios-c-abi/designs/2026-11-03-ios-c-abi-c-abi-design-part2.md",
-    # The plan: chapters 0-7 of the topic README until 2026-12-12, when they moved to plans/ unchanged.
-    "README": "artifact/topics/ios-c-abi/plans/2026-10-18-ios-c-abi-plan.md",
-    # The public API after TB-0, the baseline part 2 cites (12.3).
-    "SWIFT_INTERFACE": "artifact/topics/ios-c-abi/results/swiftinterface/IosLibrary-after-tb0.swiftinterface",
     "CAPI": _IOS_CAPI,
     "FRAMEWORK": "IosLibraryCApi",
-    "INCLUDE": NUMBER_OSES["iOS"][0],
+    "INCLUDE": NUMBER_OSES["iOS"],
     "MODULE_MAP": f"{_IOS_CAPI}/IosLibraryCApi/module.modulemap",
     "LAYOUT_TEST": "ios/IosLibraryCApiTests/StructLayoutTests.m",
     "PROJECT": _IOS_PROJECT,
@@ -223,53 +189,15 @@ IOS = {
         '#include "Common.h"',
         "#endif",
     ),
-    # The columns of 8.1 that hold the C function and the Swift entry, the
-    # Manager types an entry may name, whether an entry may be written as a
-    # call rather than a selector, and where the design says how many
-    # operations 8.1 has.
-    "OPS_C_COLUMN": 2,
-    "OPS_SWIFT_COLUMN": 1,
-    "MANAGER": r"Ios\w+Manager",
-    # The Manager of a row that names none, from the feature of its C function
-    # ("Mac{}Manager"), or None for the one the rows above last named.
-    "OWNER_BY_FEATURE": None,
-    "SWIFT_CALLS": False,
-    "OPS_CLAIM": r"8\.1 の (\d+) 操作",
-    # Whether 8.1 is read by strict_table_rows too (the macOS design; the other
-    # tables of a design written so are read by readers that use it).
-    "STRICT_TABLES": False,
-    # The row of 8.1 whose function the receiver answers from its own ledger,
-    # with no Swift entry to call, and whether 8.1 lists those rows in a sentence.
-    "LEDGER": "受け口の帳簿",
-    "LEDGER_LISTED": True,
-    # How 8.2 is written: "ops" for | 区分 | OP | 関数 | 数 | (section_8_2),
-    # "header" for | ヘッダー | 数 | 関数 | (section_8_2_by_header).
-    "FUNCTIONS_TABLE": "ops",
-    # How chapter 10 is read: "bridge" checks the kinds of iOS part 2 against
-    # chapter 6 of the plan and 8.3; "kinds" the kinds the design counts itself.
-    "BEHAVIOURS": "bridge",
-    # The kinds of chapter 10, and which kinds each ID allows.
-    "KINDS_OF": {
-        "BH": {COMPLETION},
-        "EV": {EVENT},
-        "RG": {REGISTRATION, COMPLETION, SYNC},
-        "PR": {SYNC, EVENT, COMPLETION},
-    },
-    # How chapter 11 is written: "number" for a value first, "case" for a
-    # Swift case first (error_mapping_rows).
-    "ERROR_TABLE": "number",
-    # Each error enumeration: its chapter 11 table, the Swift enumeration that
-    # table cites, and the source declaring it.
+    # The tests of the C ABI, which name every function and every error.
+    "TESTS": "ios/IosLibraryCApiTests",
+    # The Swift enumeration each error enumeration of the headers is mapped from, and the source declaring it.
     "ERRORS": {
-        "NTK_DIALOG_ERROR_": ("### 11.1", "DialogError", "ios/IosLibrary/IosLibrary/Dialog/Domain/Model/DialogError.swift"),
-        "NTK_NOTIFICATION_ERROR_": ("### 11.2", "NotificationError",
-                                    "ios/IosLibrary/IosLibrary/Notification/Domain/Model/NotificationError.swift"),
-        "NTK_CLIPBOARD_ERROR_": ("### 11.3", "ClipboardError", "ios/IosLibrary/IosLibrary/Clipboard/Domain/Model/ClipboardError.swift"),
-        "NTK_SHARE_ERROR_": ("### 11.4", "ShareError", "ios/IosLibrary/IosLibrary/Share/Domain/Model/ShareError.swift"),
+        "NTK_DIALOG_ERROR_": ("DialogError", "ios/IosLibrary/IosLibrary/Dialog/Domain/Model/DialogError.swift"),
+        "NTK_NOTIFICATION_ERROR_": ("NotificationError", "ios/IosLibrary/IosLibrary/Notification/Domain/Model/NotificationError.swift"),
+        "NTK_CLIPBOARD_ERROR_": ("ClipboardError", "ios/IosLibrary/IosLibrary/Clipboard/Domain/Model/ClipboardError.swift"),
+        "NTK_SHARE_ERROR_": ("ShareError", "ios/IosLibrary/IosLibrary/Share/Domain/Model/ShareError.swift"),
     },
-    # What the third column cites like a case and is not one of the enumeration:
-    # the other half of Result, and the PresenterSelection the entry never takes.
-    "NOT_ERROR_CASES": {"success", "firstActiveScene"},
     # The rules of names that need the types (no function named as a type, X_free takes one X*).
     "HANDLE_NAMES": False,
     # A copy of another OS's sources the capi keeps (macOS D-1), or None.
@@ -334,8 +262,7 @@ def configure(profile):
     if set(profile) != set(IOS):
         raise ValueError(f"the table differs from the iOS one in {', '.join(sorted(set(profile) ^ set(IOS)))}")
     globals().update(profile)
-    globals()["ERROR_TABLES"] = {prefix: heading for prefix, (heading, _, _) in profile["ERRORS"].items()}
-    globals()["USAGE"] = (f"usage: {profile['SCRIPT']} [--root <tree>] [--design-only] "
+    globals()["USAGE"] = (f"usage: {profile['SCRIPT']} [--root <tree>] "
                           "[--require-compile] [--require-complete] [--clang <clang>] "
                           "[--library <binary> [--nm <nm>] [--architectures <a,b>] [--debug-library]]")
 
@@ -364,16 +291,14 @@ def read(fragment, rep, check_name):
 
 
 # ---------------------------------------------------------------------------
-# Reading the swiftinterface
+# Reading Swift
 # ---------------------------------------------------------------------------
 
 def swift_code(text):
     """The text with comments and string literals gone: a brace in a default
     value would throw the counting off, and a declaration in a comment is not
     one."""
-    text = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', text)
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    return common.code_only(text)
 
 
 def body_at(code, start):
@@ -423,485 +348,52 @@ def enum_cases(code, name):
     return [case.strip() for case in cases]
 
 
-def top_level_split(text):
-    """text split at its commas outside any bracket; -> is not a bracket."""
-    depth, current, items = 0, [], []
-    for char in text.replace("->", "→"):
-        if char in "([<":
-            depth += 1
-        elif char in ")]>":
-            depth -= 1
-        elif char == "," and depth == 0:
-            items.append("".join(current))
-            current = []
-            continue
-        current.append(char)
-    if "".join(current).strip():
-        items.append("".join(current))
-    return items
-
-
-def swift_functions(body):
-    """Every function of a type's top level: (selector, modifiers, what follows its parameters)."""
-    found = []
-    for match in re.finditer(r"^([^\n]*?)\bfunc\s+(\w+)\s*(?:<[^(\n]*>)?\(", body, re.M):
-        index, depth = match.end(), 1
-        while index < len(body) and depth:
-            depth += {"(": 1, ")": -1}.get(body[index], 0)
-            index += 1
-        labels = [item.split(":")[0].split()[0] for item in top_level_split(body[match.end():index - 1])]
-        rest = body[index:body.find("\n", index) if "\n" in body[index:] else len(body)]
-        found.append((f"{match.group(2)}({''.join(label + ':' for label in labels)})", match.group(1), rest))
-    return found
-
-
-def swift_property_type(body, name):
-    """The type a property is declared with, without its module and arguments, or None."""
-    match = re.search(r"\b(?:var|let)\s+" + re.escape(name) + r"\s*:\s*(?:\w+\.)*(\w+)", body)
-    return match.group(1) if match else None
-
-
-# ---------------------------------------------------------------------------
-# Reading the design
-# ---------------------------------------------------------------------------
-
-def call_selector(written, previous):
-    """The selector of an entry 8.1 writes as a call (macOS part 2), or None.
-
-    `show(.alert(...), presenter: .foreground, requestBox:completion:)` is
-    show(_:presenter:requestBox:completion:): a value with no label is _, a
-    label is kept with or without its value, and ... stands for the labels of
-    the same function on the row above from there on."""
-    match = re.fullmatch(r"((?:\w+\.){0,2})(\w+)\((.*)\)", written)
-    if match is None:
-        return None
-    labels = []
-    for item in top_level_split(match.group(3)):
-        item = item.strip()
-        named = re.fullmatch(r"((?:\w+:)+)(?:\s+\S.*)?", item)
-        if item == "...":
-            before = re.fullmatch(r"(\w+)\(((?:\w+:)*)\)", previous[2]) if previous else None
-            if before is None or before.group(1) != match.group(2):
-                return None
-            labels += before.group(2).split(":")[len(labels):-1]
-        elif named:
-            labels += named.group(1).split(":")[:-1]
-        elif item:
-            labels.append("_")
-    return f"{match.group(1)}{match.group(2)}({''.join(label + ':' for label in labels)})"
-
-
-def swift_entries(design, problems):
-    """OP -> (type, property or None, selector, the traits its cell asks for),
-    or None for a row the receiver answers by itself. A row without a type
-    belongs to the one last named; 同上 is the row above."""
-    entries, owner, previous = {}, None, None
-    for cells in table_rows(design, "### 8.1"):
-        if len(cells) <= max(OPS_SWIFT_COLUMN, OPS_C_COLUMN) or not cells[0].startswith("OP-"):
-            continue
-        op, cell = cells[0], cells[OPS_SWIFT_COLUMN]
-        written = backticked(cell)
-        function = (backticked(cells[OPS_C_COLUMN]) or [""])[0]
-        if OWNER_BY_FEATURE is not None:
-            feature = re.match(r"ntk_([a-z]+)_", function)
-            owner = OWNER_BY_FEATURE.format(feature.group(1).capitalize()) if feature else None
-        if cell == "同上" and previous is not None:
-            entries[op] = previous
-            continue
-        if not written:
-            if LEDGER not in cell:
-                problems.append(f"{op}: '{cell}' names no Swift entry")
-            entries[op] = previous = None
-            continue
-        selector = re.compile(rf"(?:({MANAGER})\.)?(?:(\w+)\.)?(\w+\((?:\w+:)*\))((?: \w+)*)")
-        match = selector.fullmatch(written[0])
-        if match is None and SWIFT_CALLS:
-            as_call = call_selector(written[0], previous)
-            match = selector.fullmatch(as_call) if as_call else None
-        if not match:
-            problems.append(f"{op}: '{written[0]}' is not [Manager.][property.]name(labels:)")
-            continue
-        if OWNER_BY_FEATURE is not None and match.group(1) and match.group(1) != owner:
-            problems.append(f"{op}: '{written[0]}' names {match.group(1)}, and {function} is of {owner}")
-            continue
-        owner = match.group(1) or owner
-        if owner is None:
-            problems.append(f"{op}: no row above names a Manager for {written[0]}")
-            continue
-        traits = set(match.group(4).split())
-        if "static" in written[1:]:
-            traits.add("static")
-        previous = entries[op] = (owner, match.group(2), match.group(3), traits)
-    return entries
-
-
 # ---------------------------------------------------------------------------
 # The checks
 # ---------------------------------------------------------------------------
 
-def check_operations(design, expected, rep):
-    name = "operations: 8.1 runs without gaps and names what Appendix A declares"
-    ops = common.c_functions_of_ops(design, OPS_C_COLUMN)
-    problems = []
-    numbers = sorted(int(op[3:]) for op in ops)
-    if numbers != list(range(1, len(numbers) + 1)):
-        problems.append("the operations of 8.1 are not OP-01 to OP-N without gaps")
-    claimed = re.search(OPS_CLAIM, design)
-    if claimed is None:
-        problems.append("the design does not say how many operations 8.1 has")
-    elif int(claimed.group(1)) != len(ops):
-        problems.append(f"the design says '{claimed.group(0)}', 8.1 has {len(ops)}")
-    named = list(ops.values())
-    for function in sorted({f for f in named if named.count(f) > 1}):
-        problems.append(f"8.1 names {function} twice")
-    for op, function in sorted(ops.items()):
-        if function not in expected["function"]:
-            problems.append(f"{op} names {function}, which Appendix A does not declare")
-    if STRICT_TABLES:
-        problems += common.strict_table_rows(design, "### 8.1")[1]
-    rep.check(not problems and ops, f"{name} ({len(ops)} operations)", "; ".join(problems) or "8.1 is empty")
+def functions_and_tables(code):
+    """The body of every function in Swift code that is swift_code already, and every table (let name = [...], its type
+    with it) that the code names again. Which of two things of one name the code means, it does not know."""
+    starts = [(match.start(), code.find("{", match.end()), "{}") for match in re.finditer(r"\bfunc\s+\w+", code)]
+    starts += [(match.start(), match.end() - 1, "[]") for match in re.finditer(r"\blet\s+(\w+)[^=\n]*=\s*\[", code)
+               if len(re.findall(rf"\b{match.group(1)}\b", code)) > 1]
+    for begin, start, (opening, closing) in starts:
+        depth = 0
+        for index in range(start, len(code) if start >= 0 else start):
+            depth += {opening: 1, closing: -1}.get(code[index], 0)
+            if depth == 0:
+                yield code[begin:index]
+                break
 
 
-def check_swift(design, functions, rep):
-    name = "swift: every Swift entry of 8.1 exists in the swiftinterface"
-    text = read(SWIFT_INTERFACE, rep, name)
-    if text is None:
-        return
-    code = swift_code(text)
-    problems = []
-    entries = swift_entries(design, problems)
-    # The rows with no entry: 8.1 lists them, and each adds or removes a
-    # listener. Anything else could leave the check by writing that it has none.
-    ops = common.c_functions_of_ops(design, OPS_C_COLUMN)
-    own = {op for op, entry in entries.items() if entry is None}
-    listed = re.search(rf"「（{LEDGER}）」の行は ((?:、?OP-\d+)+)", design)
-    if not LEDGER_LISTED:
-        pass
-    elif listed is None:
-        problems.append(f"8.1 does not list its rows of {LEDGER}")
-    elif own != set(op_range(listed.group(1))):
-        problems.append(f"8.1 lists {listed.group(1)} as rows of {LEDGER}, its table has {', '.join(sorted(own))}")
-    compared = 0
-    for op, entry in sorted(entries.items()):
-        if entry is None:
-            if function_shape(ops.get(op, ""), functions.get(ops.get(op, ""), "")) != REGISTRATION:
-                problems.append(f"{op} says {LEDGER} but its function neither adds nor removes a listener")
-            continue
-        owner, member, selector, traits = entry
-        body = swift_bodies(code, owner)
-        if not body:
-            problems.append(f"{op}: the swiftinterface declares no {owner}")
-            continue
-        where = owner
-        if member:
-            where = swift_property_type(body, member)
-            if where is None:
-                problems.append(f"{op}: {owner} has no property {member}")
-                continue
-            body = swift_bodies(code, where)
-        overloads = [f for f in swift_functions(body) if f[0] == selector]
-        if not overloads:
-            problems.append(f"{op}: {where} has no {selector}")
-            continue
-        wanted = [f for f in overloads
-                  if ("static" not in traits or re.search(r"\bstatic\b", f[1]))
-                  and all(re.search(rf"\b{t}\b", f[2]) for t in traits - {"static"})]
-        if not wanted:
-            problems.append(f"{op}: {where}.{selector} is not {' '.join(sorted(traits))}")
-            continue
-        compared += 1
-    rep.check(not problems and compared > 0, f"{name} ({compared} entries)", "; ".join(problems) or "nothing was compared")
-
-
-def function_shape(function, signature):
-    """The kind a function's declaration says it has; a removal is a registration's other half."""
-    if common.is_listener(function, signature) or function.endswith("_listener_remove"):
-        return REGISTRATION
-    return COMPLETION if common.takes_callback(signature) else SYNC
-
-
-def check_behaviours(design, readme, expected, rep):
-    name = "behaviours: chapter 10 maps every behaviour to operations of 8.1"
-    ops = common.c_functions_of_ops(design, OPS_C_COLUMN)
-    functions = expected["function"]
-    rows = [cells for cells in table_rows(design, "## 10.") if cells and re.match(r"^[A-Z]+-\d+$", cells[0])]
-    problems, by_prefix = [], {}
-    for prefix in KINDS_OF:
-        numbers = [int(cells[0].split("-")[1]) for cells in rows if cells[0].startswith(prefix + "-")]
-        by_prefix[prefix] = len(numbers)
-        if not numbers or numbers != list(range(1, len(numbers) + 1)):
-            problems.append(f"the {prefix} rows are not {prefix}-01 to {prefix}-N without gaps")
-
-    # What chapter 6 of the plan counts: the operations of its total row, and the
-    # events its row lists.
-    total = re.search(r"^\| 計 \| (\d+) \| (\d+) \|", readme or "", re.M)
-    if total is None:
-        problems.append("chapter 6 of the plan has no total row")
-    elif by_prefix.get("BH") != int(total.group(2)):
-        problems.append(f"chapter 10 has {by_prefix.get('BH')} operations, chapter 6 of the plan counts {total.group(2)}")
-    # The bridge: README's number of functions, the rows of 8.3, and that every
-    # one of them has a behaviour.
-    bridge = {cells[0] for cells in table_rows(design, "### 8.3") if re.fullmatch(r"[A-Z]{2}-\d+", cells[0])}
-    if total is not None and len(bridge) != int(total.group(1)):
-        problems.append(f"8.3 has {len(bridge)} functions of the bridge, chapter 6 of the plan counts {total.group(1)}")
-    behaved = {b for cells in rows if len(cells) > 4 for b in re.split(r"、", cells[4]) if b != "-"}
-    if behaved != bridge:
-        problems.append(f"column B of chapter 10 and 8.3 differ in {', '.join(sorted(behaved ^ bridge))}")
-    events = re.search(r"^\| 自発のイベント \| ([^|]+) \|", readme or "", re.M)
-    if events is None:
-        problems.append("chapter 6 of the plan does not list the events")
-    elif by_prefix.get("EV") != len(events.group(1).split("、")):
-        problems.append(f"chapter 10 has {by_prefix.get('EV')} events, chapter 6 of the plan lists {events.group(1).strip()}")
-
-    named = {SYNC: set(), COMPLETION: set(), REGISTRATION: set()}
-    for cells in rows:
-        prefix = cells[0].split("-")[0]
-        if prefix not in KINDS_OF:
-            problems.append(f"{cells[0]} is not one of {', '.join(KINDS_OF)}")
-            continue
-        if len(cells) < 6:
-            problems.append(f"{cells[0]} has {len(cells)} columns, not 6")
-            continue
-        kind = cells[3]
-        if kind not in KINDS_OF[prefix]:
-            problems.append(f"{cells[0]}: '{kind}' is not a kind a {prefix} row can have")
-            continue
-        operations = op_range(cells[5])
-        if not operations:
-            problems.append(f"{cells[0]} names no operation")
-            continue
-        missing = [op for op in operations if op not in ops]
-        if missing:
-            problems.append(f"{cells[0]} names {', '.join(missing)}, which 8.1 lacks")
-            continue
-        # An event names its listener and at most its removal, as a
-        # registration does; a row of either must add a listener. A function of
-        # another shape is caught below, when the kinds are counted.
-        wanted = REGISTRATION if kind == EVENT else kind
-        if wanted == REGISTRATION and not any(
-                common.is_listener(ops[op], functions.get(ops[op], "")) for op in operations):
-            problems.append(f"{cells[0]} is '{kind}' but adds no listener")
-        named[wanted] |= set(operations)
-
-    # The counts of the kinds, from both sides: the operations each kind names
-    # are the operations whose functions have that shape, every one of 8.1
-    # included.
-    for kind, operations in named.items():
-        shaped = {op for op, f in ops.items() if function_shape(f, functions.get(f, "")) == kind}
-        if operations != shaped:
-            problems.append(f"chapter 10 names {len(operations)} operations as '{kind}', 8.1 has {len(shaped)} of "
-                            f"that shape; they differ in {', '.join(sorted(operations ^ shaped))}")
-
-    kinds = {kind: sum(1 for cells in rows if len(cells) > 3 and cells[3] == kind)
-             for kind in (SYNC, COMPLETION, EVENT, REGISTRATION)}
-    summary = ", ".join(f"{prefix} {count}" for prefix, count in by_prefix.items())
-    derived = ", ".join(f"{kind} {count}" for kind, count in kinds.items())
-    rep.check(not problems and rows, f"{name} ({summary}; {derived})", "; ".join(problems) or "chapter 10 is empty")
-
-
-def check_behaviour_kinds(design, expected, listed, rep):
-    """Chapter 10 of a design that counts its kinds itself (macOS part 2):
-    | ID | 種類 | 振る舞い | OP | 読み取り・完了の値 |.
-
-    Every row has an ID of KINDS_OF, a kind its prefix allows and operations
-    of 8.1 written as OP-a, OP-a〜OP-b and 、; every operation of 8.1 is in a
-    row; the IDs of a prefix run from 01 without a gap; the sentence
-    区分の数: gives each kind as many rows as it has; the CM rows name exactly
-    the operations whose functions take a completion; and an ntk_ name the
-    last column reads is a function of 8.2 (X_* is the functions that start
-    with X_) or a type of Appendix A. A row of another shape is a problem."""
-    name = "behaviours: chapter 10 maps every behaviour to operations of 8.1"
-    ops = common.c_functions_of_ops(design, OPS_C_COLUMN)
-    functions = expected["function"]
-    types = set(expected["typedef"]) | set(expected["struct"]) | set(expected["callback"])
-    named, kinds, by_prefix = {}, {}, {prefix: [] for prefix in KINDS_OF}
-    rows, problems = common.strict_table_rows(design, "## 10.")
-    for cells in rows:
-        where = cells[0] if cells else "an empty row"
-        if len(cells) != 5:
-            problems.append(f"{where} has {len(cells)} columns, not 5")
-            continue
-        identifier, kind, _, operations, readouts = cells
-        match = re.fullmatch(r"([A-Z]+)-(\d+)", identifier)
-        if match is None or match.group(1) not in KINDS_OF:
-            problems.append(f"'{identifier}' is not an ID of {', '.join(KINDS_OF)}")
-            continue
-        by_prefix[match.group(1)].append(int(match.group(2)))
-        if kind not in KINDS_OF[match.group(1)]:
-            problems.append(f"{identifier}: '{kind}' is not a kind a {match.group(1)} row can have")
-        kinds[kind] = kinds.get(kind, 0) + 1
-        if not re.fullmatch(r"OP-\d+(?:\s*[〜～~、,]\s*OP-\d+)*", operations):
-            problems.append(f"{identifier}: '{operations}' is not OP-a, OP-a〜OP-b and 、")
-            continue
-        missing = [op for op in op_range(operations) if op not in ops]
-        if missing:
-            problems.append(f"{identifier} names {', '.join(missing)}, which 8.1 lacks")
-        named[identifier] = set(op_range(operations))
-        for token in backticked(readouts):
-            if not token.startswith("ntk_"):
-                continue
-            if token.endswith("_*"):
-                if not any(f.startswith(token[:-1]) for f in listed):
-                    problems.append(f"{identifier} reads {token}, and no function of 8.2 starts so")
-            elif token not in listed and token not in types:
-                problems.append(f"{identifier} reads {token}, which is neither a function of 8.2 nor a type of Appendix A")
-    for prefix, numbers in by_prefix.items():
-        if not numbers or numbers != list(range(1, len(numbers) + 1)):
-            problems.append(f"the {prefix} rows are not {prefix}-01 to {prefix}-N without gaps")
-    unnamed = sorted(set(ops) - set().union(*named.values()))
-    if unnamed:
-        problems.append(f"no behaviour names {', '.join(unnamed)}")
-    sentence = re.search(r"区分の数: ([^。\n]+)。", design)
-    parts = [re.fullmatch(r"(.+) (\d+)", part) for part in sentence.group(1).split("、")] if sentence else None
-    if parts is None:
-        problems.append("chapter 10 does not say 区分の数:")
-    elif None in parts:
-        problems.append(f"区分の数: '{sentence.group(1)}' is not 'kind N' joined by 、")
-    elif {part.group(1): int(part.group(2)) for part in parts} != kinds:
-        problems.append(f"区分の数 says {sentence.group(1)}, chapter 10 has {kinds}")
-    completing = set().union(*(o for i, o in named.items() if i.startswith("CM-")))
-    shaped = {op for op, f in ops.items() if function_shape(f, functions.get(f, "")) == COMPLETION}
-    if completing != shaped:
-        problems.append(f"the CM rows and the operations that take a completion differ in {', '.join(sorted(completing ^ shaped))}")
-    summary = ", ".join(f"{prefix} {len(numbers)}" for prefix, numbers in by_prefix.items())
-    derived = ", ".join(f"{kind} {count}" for kind, count in kinds.items())
-    rep.check(not problems and rows, f"{name} ({summary}; {derived})", "; ".join(problems) or "chapter 10 is empty")
-
-
-def mapping_problems(design, values):
-    """Where a chapter 11 written Swift case first and the error enumerations
-    differ: every C name of a row is declared with the number the row gives
-    it, and a name has one number in its table."""
-    problems = []
-    for prefix, heading in sorted(ERROR_TABLES.items()):
-        rows, unread = common.error_mapping_rows(design, heading)
-        problems += unread
-        numbers = {}
-        for _, _, written, number in rows:
-            if numbers.setdefault(written, number) != number:
-                problems.append(f"{heading} gives {written} both {numbers[written]} and {number}")
-            constant = prefix + written
-            if constant not in values:
-                problems.append(f"{heading} names {written}, which no {prefix}* is")
-            elif values[constant] != number:
-                problems.append(f"{heading} gives {written} {number}, the enumeration {values[constant]}")
-    return problems
-
-
-def shared_error_names(design):
-    """Name -> 0 to 5, from the table of chapter 11 that starts with a value,
-    or (a design written Swift case first) from its sentence
-    共通の 0〜5（`NONE`・...）, which names them in order."""
-    shared = {}
-    if ERROR_TABLE == "case":
-        sentence = re.search(r"共通の 0〜5（([^）]+)）", design)
-        names = backticked(sentence.group(1)) if sentence else []
-        return {suffix: number for number, suffix in enumerate(names)} if len(names) == len(set(names)) else {}
-    for cells in table_rows(design, "## 11."):
-        if len(cells) >= 2 and cells[0].isdigit():
-            for suffix in backticked(cells[1]):
-                shared[suffix] = int(cells[0])
-    return shared
-
-
-def check_values(design, values, rep):
-    if ERROR_TABLE == "case":
-        problems = mapping_problems(design, values)
-    else:
-        problems = common.error_table_problems(design, values, ERROR_TABLES)
-    rep.check(not problems, "values: the errors match the tables of chapter 11", "; ".join(problems))
-
-    name = "values: 0 to 5 mean the same in every feature (AP-12)"
-    problems = []
-    shared = shared_error_names(design)
-    if sorted(shared.values()) != list(range(6)):
-        problems.append(f"the table of chapter 11 does not give 0 to 5 once each: {shared}")
-    for prefix in ERROR_TABLES:
-        mine = {k[len(prefix):]: v for k, v in values.items() if k.startswith(prefix) and v < 6}
-        if mine != shared:
-            problems.append(f"{prefix}0..5 are {mine}, chapter 11 says {shared}")
-    rep.check(not problems, name, "; ".join(problems))
-
-
-def check_cases(design, rep):
-    """Every case of the Swift errors against the table of its own enumeration.
-    IosLibrary's enumerations are not @frozen from another module, so the
-    compiler does not stop a case the receiver has not mapped (P2-13)."""
-    name = "cases: every case of the Swift errors is in chapter 11 (P2-13)"
-    text = read(SWIFT_INTERFACE, rep, name)
-    if text is None:
-        return
-    code = swift_code(text)
+def check_cases(values, rep):
+    """The Swift enumerations are not @frozen from another module, so the compiler does not stop a case the receiver has
+    not mapped. A test of the C ABI holds each case to its number; this holds that test to the cases."""
+    name = "cases: one test of the C ABI names every case of each Swift error"
     problems, compared = [], 0
-    for heading, enumeration, path in sorted(ERRORS.values()):
-        cases = enum_cases(code, enumeration)
-        if not cases:
-            problems.append(f"the swiftinterface declares no cases of {enumeration}")
-            continue
-        # The swiftinterface is a baseline somebody retakes: a case added to
-        # the source must not wait for that.
+    for prefix in sorted({constant[:constant.index("_ERROR_")] + "_ERROR_" for constant in values if "_ERROR_" in constant}):
+        if prefix not in ERRORS:
+            problems.append(f"ERRORS of {SCRIPT} does not say which Swift enumeration {prefix}* is mapped from")
+    tests = [body for path in sorted(at(TESTS).rglob("*.swift")) for body in functions_and_tables(swift_code(path.read_text(encoding="utf-8")))]
+    for enumeration, path in ERRORS.values():
         source = read(path, rep, name)
-        if source is not None:
-            declared = set(enum_cases(swift_code(source), enumeration))
-            if declared != set(cases):
-                problems.append(f"the source and the swiftinterface differ in {enumeration}: "
-                                f"{', '.join(sorted(declared ^ set(cases)))}; retake the baseline")
-        if ERROR_TABLE == "case":
-            # The first column is the case and nothing else; what cannot be read is values' to report.
-            cited = {case for case, _, _, _ in common.error_mapping_rows(design, heading)[0] if case}
-        else:
-            # `.case`, `case` or `Enumeration.case`; another type's case is not one.
-            cited = {token.removeprefix(f"{enumeration}.").lstrip(".") for cells in table_rows(design, heading)
-                     if len(cells) >= 3 and cells[0].isdigit() for token in backticked(cells[2])}
-        missing = [case for case in cases if case not in cited]
+        if source is None:
+            continue
+        cases = enum_cases(swift_code(source), enumeration)
+        if not cases:
+            problems.append(f"{path} declares no cases of {enumeration}")
+            continue
+        named = [{case for case in cases if re.search(rf"\.{case}\b", body)} for body in tests if re.search(rf"\b{enumeration}\b", body)]
+        missing = set(cases) - max(named, key=len, default=set())
         if missing:
-            problems.append(f"{heading} does not name {enumeration}.{', .'.join(missing)}")
-        # The other way: a name written as a case is one. Names with _ or digits
-        # (struct_size, CLIPBOARD_..., a commit) and other types are not written so.
-        if ERROR_TABLE == "case":
-            # The column holds cases alone: every name there that is not one is stale, however it is spelt.
-            stale = sorted(cited - set(cases))
-        else:
-            stale = sorted(token for token in cited - set(cases) - NOT_ERROR_CASES if re.fullmatch(r"[a-z][A-Za-z]*", token))
-        if stale:
-            problems.append(f"{heading} names .{', .'.join(stale)}, which {enumeration} does not have")
+            problems.append(f"no test under {TESTS} names every case of {enumeration}; the nearest lacks .{', .'.join(sorted(missing))}")
         compared += len(cases)
     rep.check(not problems and compared > 0, f"{name} ({compared} cases)", "; ".join(problems) or "nothing was compared")
 
 
-def other_os_values(os_name, rep):
-    """The constants of another OS's headers. A header that is missing leaves
-    its feature without an error, which fails the check on the table. What
-    cannot be read fails here: this run has no Appendix A to compare them with,
-    and a value it cannot read would be absent from the table's comparison.
-    An OS with a design and no header yet is read from that design's Appendix
-    A, and fails when the design cannot be read."""
-    include, design = NUMBER_OSES[os_name]
-    folder = at(include)
-    paths = sorted(folder.glob("*.h")) if folder.is_dir() else []
-    values, unread = {}, []
-    if design is not None and not paths:
-        name = f"numbers: the {os_name} Appendix A reads whole (no {os_name} header yet)"
-        text = read(design, rep, name)
-        if text is None:
-            return values
-        texts = appendix_headers(text) or {}
-        if not texts:
-            rep.check(False, name, "no '### A.N `NativeToolkitC/X.h`' code blocks")
-            return values
-    else:
-        name = f"numbers: the {os_name} headers read whole"
-        texts = {path.name: path.read_text(encoding="utf-8") for path in paths}
-    for label, text in texts.items():
-        found = declarations(text)
-        values.update(found["value"])
-        unread += [f"{label}: '{item}'" for item in found["unread"]]
-    rep.check(not unread, name, "; ".join(unread))
-    return values
-
-
 def check_shared_names(own, rep):
-    """own: this OS's headers, {name: text}, from the headers or Appendix A. Every other OS of
+    """own: this OS's headers, {name: text}. Every other OS of
     CROSS_OS is read from its public headers: each header it must have, and any other there. One
     that is missing or cannot be read fails, so that a comparison cannot go quiet with a header."""
     others, unread = [], []
@@ -927,7 +419,7 @@ def check_async_names(functions, rep):
     name = "names: a function ends in _async exactly when it takes a completion (P2-3)"
     problems = []
     for function, signature in sorted(functions.items()):
-        completes = function_shape(function, signature) == COMPLETION
+        completes = common.takes_callback(signature) and not common.is_listener(function, signature)
         if function.endswith("_async") != completes:
             problems.append(f"{function} {'takes' if completes else 'does not take'} a completion")
     rep.check(not problems and functions, name, "; ".join(problems) or "nothing was read")
@@ -938,54 +430,29 @@ def preprocessor_lines(text):
 
 
 def include_problems(label, text):
-    """The feature header includes Common.h the way of part 1, 5.2, once."""
+    """The feature header includes Common.h the way of part 1, 5.2, once, and nothing else."""
     lines = preprocessor_lines(text)
     size = len(COMMON_INCLUDE)
     found = sum(1 for index in range(len(lines) - size + 1) if tuple(lines[index:index + size]) == COMMON_INCLUDE)
+    problems = []
     if found != 1 or lines.count(COMMON_INCLUDE[3]) != 1:
-        return [f"{label} does not include Common.h in the form of part 1, 5.2"]
-    return []
+        problems.append(f"{label} does not include Common.h in the form of part 1, 5.2")
+    # What a header needs of the system comes with Common.h: another include would be the caller's to have.
+    others = [line for line in lines if re.match(r"#\s*(?:include|import)\b", line) and line not in COMMON_INCLUDE]
+    if others or found == 1 and lines.count(COMMON_INCLUDE[1]) != 1:
+        problems.append(f"{label} includes {', '.join(others) or COMMON_INCLUDE[1] + ' twice'} besides Common.h in that form")
+    return problems
 
 
 def shape_problems(label, text):
-    """What a public header and its text in Appendix A must both hold to."""
-    blocks = (COMMON_INCLUDE,) if label in FEATURE_OF else ()
+    """What is wrong with the preprocessor lines of a public header."""
+    blocks = (COMMON_INCLUDE,) if label != "Common.h" else ()
     problems = common.directive_problems(label, text, blocks)
-    return problems + (include_problems(label, text) if label in FEATURE_OF else [])
-
-
-# The value of a version line. Appendix A sits in a closed design and keeps the
-# version it was written for; the header is where the version is declared, and
-# `common` checks that its three parts make NTK_VERSION.
-VERSION_LINE = re.compile(r"#define\s+(NTK_VERSION(?:_MAJOR|_MINOR|_PATCH)?)\s+\S+")
-
-
-def without_version_values(lines):
-    return [f"#define {m.group(1)}" if (m := VERSION_LINE.fullmatch(line)) else line for line in lines]
-
-
-def against_appendix_problems(label, text, appendix):
-    """The preprocessor of a header against Appendix A: a #include or a #define
-    with its value the declarations do not show. The version lines are compared
-    by name only."""
-    wanted = appendix.get(label)
-    if wanted is None:
-        return []
-    if without_version_values(preprocessor_lines(text)) != without_version_values(preprocessor_lines(wanted)):
-        return [f"{label} and Appendix A differ in their preprocessor lines"]
-    return []
-
-
-def check_appendix_shape(appendix, rep):
-    name = "shape: the headers of Appendix A have the form of part 1, 5.2"
-    problems = [p for label, text in appendix.items() for p in shape_problems(label, text)]
-    for label, text in appendix.items():
-        problems += [f"{label}: cannot read '{item}'" for item in declarations(text)["unread"]]
-    rep.check(not problems, name, "; ".join(problems))
+    return problems + (include_problems(label, text) if label != "Common.h" else [])
 
 
 def check_common(own, rep):
-    """own: this OS's Common.h, from its header or Appendix A."""
+    """own: this OS's Common.h."""
     oses = [OS] + [os_name for os_name, _ in reversed(COMMON_OTHERS)]
     name = (f"common: the Common.h of {', '.join(oses[:-1])} and {oses[-1]} share their declarations "
             "(part 1, 5.2)")
@@ -1577,7 +1044,7 @@ def thin_architecture(library):
 
 
 def check_symbols(library, nm, architectures, implemented, rep, debug=False):
-    name = "symbols: the library exports the _ntk_* of 8.2 less what is not implemented yet, and nothing else (AP-15)"
+    name = "symbols: the library exports the functions of the headers less what is not implemented yet, and nothing else"
     if debug:
         name += ", but for the Swift names of a Debug build"
     if library is None:
@@ -1614,7 +1081,7 @@ def check_symbols(library, nm, architectures, implemented, rep, debug=False):
         if debug:
             exported = {symbol for symbol in exported if not symbol.startswith("_$s")}
         if exported - wanted:
-            problems.append(f"{where}exported but not an implemented function of 8.2: {', '.join(sorted(exported - wanted))}")
+            problems.append(f"{where}exported but not an implemented function of the headers: {', '.join(sorted(exported - wanted))}")
         if wanted - exported:
             problems.append(f"{where}implemented but not exported: {', '.join(sorted(wanted - exported))}")
     rep.check(not problems, f"{name} ({len(wanted)} symbols, {len(sections)} architectures)", "; ".join(problems))
@@ -1754,7 +1221,7 @@ def marked_blocks(label, text, problems):
     return "\n".join(kept), ids
 
 
-def check_copy(require, rep):
+def check_copy(rep):
     """The capi's copy of another OS's sources (macOS D-1): the same files,
     each the same code (comments aside) once the names are replaced, but for
     the blocks the table allows a file, marked and with their reason."""
@@ -1765,10 +1232,7 @@ def check_copy(require, rep):
         rep.check(False, name, f"cannot read {source}")
         return
     if not at(copy).is_dir():
-        if require:
-            rep.check(False, name, f"no {copy} and --require-complete was given")
-        else:
-            rep.skip(name, f"no {copy} yet (TB-2 writes it); --require-complete makes that a failure")
+        rep.check(False, name, f"cannot read {copy}")
         return
     copies = {path.name: path for path in sorted(at(copy).glob("*.swift"))}
     problems, marked = [], 0
@@ -1802,7 +1266,7 @@ def check_copy(require, rep):
 def parse_arguments(argv):
     """{option: value} for the options with a value, and the flags; None on a usage error."""
     with_value = {"--root", "--library", "--nm", "--architectures", "--clang"}
-    flags = {"--design-only", "--require-compile", "--require-complete", "--debug-library"}
+    flags = {"--require-compile", "--require-complete", "--debug-library"}
     parsed, rest = {}, list(argv)
     while rest:
         argument = rest.pop(0)
@@ -1840,105 +1304,45 @@ def main(argv, profile=None):
         ROOT = Path(parsed["--root"]).resolve()
     library = parsed.get("--library")
     nm = parsed.get("--nm")
-    design_only = parsed.get("--design-only", False)
 
     rep = Report(f"C ABI contract ({OS})")
-    design = read(DESIGN, rep, "the C ABI design")
-    readme = read(README, rep, "the plan") if README else None
-    if design is None:
-        return 0 if rep.dump() else 1
-    appendix = appendix_headers(design)
-    if not appendix:
-        rep.check(False, "Appendix A", "no '### A.N `NativeToolkitC/X.h`' code blocks")
-        return 0 if rep.dump() else 1
-    expected = merged({h: declarations(code) for h, code in appendix.items()})
-
-    texts = None
-    if design_only:
-        # Anywhere under the module, not only where 5.1 puts them: a header
-        # written elsewhere must not leave this mode reading the appendix.
-        present = sorted(str(p.relative_to(ROOT)) for p in at(CAPI).rglob("*.h"))
-        rep.check(not present, "design only: no public header exists yet",
-                  f"{', '.join(present)} exist; drop --design-only so they are checked")
-    else:
-        texts = {}
-        for label in appendix:
-            text = read(f"{INCLUDE}/{label}", rep, f"the public header {label}")
-            if text is not None:
-                texts[label] = text
-        for path in sorted(at(INCLUDE).glob("*.h")):
-            rep.check(path.name in appendix, f"the public header {path.name}", "Appendix A does not have it")
-    headers = {h: declarations(t) for h, t in texts.items()} if texts is not None else None
-
-    ops = common.c_functions_of_ops(design, OPS_C_COLUMN)
-    reader = None
-    if FUNCTIONS_TABLE == "header":
-        declared_in = {h: set(declarations(code)["function"]) for h, code in appendix.items()}
-        handles = set(expected["typedef"])
-        def reader(text, found):
-            return common.section_8_2_by_header(text, found, handles, declared_in)
-    listed = common.check_functions(design, ops, expected, headers, rep, reader)
-    if headers is None:
-        rep.skip("signatures: the headers declare what Appendix A does", "--design-only")
-    else:
-        problems = [p for label, text in texts.items() for p in shape_problems(label, text)]
-        problems += [p for label, text in texts.items() for p in against_appendix_problems(label, text, appendix)]
-        common.check_signatures(expected, merged(headers), rep, problems)
-    check_appendix_shape(appendix, rep)
-    check_operations(design, expected, rep)
-    check_swift(design, expected["function"], rep)
-    if BEHAVIOURS == "kinds":
-        check_behaviour_kinds(design, expected, listed, rep)
-    else:
-        check_behaviours(design, readme, expected, rep)
-    values = merged(headers)["value"] if headers is not None else expected["value"]
-    check_values(design, values, rep)
-    check_cases(design, rep)
-    values_by_os = {OS: values}
-    for other in NUMBER_OSES:
-        if other != OS:
-            values_by_os[other] = other_os_values(other, rep)
-    common.check_error_numbers(ROOT, values_by_os, rep, other_features=("android",), every_os=True)
-    named = headers if headers is not None else {h: declarations(c) for h, c in appendix.items()}
-    common.check_names(named, FEATURE_OF, COMMON_FUNCTIONS, rep,
+    texts = common.public_headers(ROOT, INCLUDE, rep)
+    headers = {label: declarations(text) for label, text in texts.items()}
+    declared = merged(headers)
+    common.check_declarations(texts, rep, shape_problems)
+    common.check_tested(ROOT, declared["function"], TESTS, rep)
+    check_cases(declared["value"], rep)
+    others = {other: {path.name: path.read_text(encoding="utf-8") for path in sorted(at(folder).glob("*.h"))}
+              for other, folder in NUMBER_OSES.items() if other != OS}
+    common.check_error_numbers(ROOT, {OS: texts, **others}, rep, other_features=("android",), every_os=True)
+    common.check_names(headers, common.features(texts), COMMON_FUNCTIONS, rep,
                        "names: every function, type and constant follows the naming rules", HANDLE_NAMES)
-    check_async_names(merged(named)["function"], rep)
+    check_async_names(declared["function"], rep)
     if CROSS_OS is not None:
-        check_shared_names(texts if texts is not None else appendix, rep)
-    if texts is not None:
-        common.check_ascii(texts, rep, "the public headers")
-        common.check_design_numbers(texts, rep, "the public headers")
-    else:
-        common.check_ascii(appendix, rep, "the headers of Appendix A")
-    check_common(texts.get("Common.h") if texts is not None else appendix.get("Common.h"), rep)
+        check_shared_names(texts, rep)
+    common.check_ascii(texts, rep, "the public headers")
+    common.check_design_numbers(texts, rep, "the public headers")
+    check_common(texts.get("Common.h"), rep)
     if COPY_OF is not None:
-        check_copy(parsed.get("--require-complete", False), rep)
-    if headers is None:
-        for check in ("entries", "public", "csources", "modulemap", "compile", "layout", "settings", "install"):
-            rep.skip(f"{check}: needs the headers and the capi's sources", "--design-only")
-        for check, wanted in (("logs", LOG_AUDIT), ("objc", OBJC_NAMES)):
-            if wanted is not None:
-                rep.skip(f"{check}: needs the capi's sources", "--design-only")
-    else:
-        sources = capi_swift_code(rep, "entries and public: the capi's Swift sources")
-        if sources is not None:
-            check_entries(sources, merged(headers)["function"], rep)
-            check_public(sources, rep)
-        check_c_sources(texts, rep)
-        present = sorted(path.name for path in at(INCLUDE).glob("*.h"))
-        module_map = read(MODULE_MAP, rep, "modulemap: the module map")
-        if module_map is not None:
-            check_module_map(module_map, present, rep)
-        check_compile(present, parsed.get("--clang"), parsed.get("--require-compile", False), rep)
-        check_layout(merged(headers)["struct"], rep)
-        check_settings(rep)
-        check_install_result(rep)
-        if LOG_AUDIT is not None:
-            check_logs(rep)
-        if OBJC_NAMES is not None:
-            check_objc_names(rep)
+        check_copy(rep)
+    sources = capi_swift_code(rep, "entries and public: the capi's Swift sources")
+    if sources is not None:
+        check_entries(sources, declared["function"], rep)
+        check_public(sources, rep)
+    check_c_sources(texts, rep)
+    module_map = read(MODULE_MAP, rep, "modulemap: the module map")
+    if module_map is not None:
+        check_module_map(module_map, sorted(texts), rep)
+    check_compile(sorted(texts), parsed.get("--clang"), parsed.get("--require-compile", False), rep)
+    check_layout(declared["struct"], rep)
+    check_settings(rep)
+    check_install_result(rep)
+    if LOG_AUDIT is not None:
+        check_logs(rep)
+    if OBJC_NAMES is not None:
+        check_objc_names(rep)
     check_complete(parsed.get("--require-complete", False), rep)
-    check_symbols(library, nm, parsed.get("--architectures"), listed - set(NOT_IMPLEMENTED_YET), rep,
+    check_symbols(library, nm, parsed.get("--architectures"), set(declared["function"]) - set(NOT_IMPLEMENTED_YET), rep,
                   parsed.get("--debug-library", False))
     return 0 if rep.dump() else 1
 

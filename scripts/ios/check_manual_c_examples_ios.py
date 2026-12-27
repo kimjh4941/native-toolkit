@@ -50,12 +50,11 @@ INCLUDE = "ios/IosLibraryCApi/include"
 # each, so a header that is missing has to fail rather than shrink what is asked for.
 HEADERS = ("Common.h", "Clipboard.h", "Dialog.h", "Notification.h", "Share.h")
 OS_NAME = "iOS"
-# The lowest iOS the library supports (README D-15).
+# The lowest iOS the library supports (its deployment target).
 TARGET = "arm64-apple-ios18.0"
 
 # What the examples take as given: the handles and buffers a reader already
 # has. Declared for the compile check so the fragments stand on their own.
-# Stage 4 adds what its examples assume.
 PRELUDE = """/* Generated from the manual's C examples by check_manual_c_examples_ios.py. */
 #include <stddef.h>
 #include <stdint.h>
@@ -79,7 +78,7 @@ def at(fragment):
 
 def exported(rep):
     """The functions the public headers declare, or None. The export list is
-    _ntk_* (part 1, 5.4), so the headers are the list. The library's real
+    _ntk_*, so the headers are the list. The library's real
     exports are check_c_abi_contract_ios.py --library's to compare with them."""
     missing = [h for h in HEADERS if not at(f"{INCLUDE}/NativeToolkitC/{h}").exists()]
     if missing:

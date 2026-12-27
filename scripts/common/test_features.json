@@ -80,7 +80,7 @@
       "windows/WindowsLibraryExample/readme.txt": "made by the project template",
       "api/**": "the public API of released versions as text, read by check_api.py only",
       "android/api_dump/**": "writes the Kotlin part of api/ for check_api.py; its self-test uses it, no app and no test of the product does",
-      "artifact/**": "design documents and records; the ones a check reads are under contract",
+      "artifact/**": "design documents and records; no check reads one (tests/test_no_artifact.py)",
       "manual/**": "manuals of released versions",
       "docs/**": "API references of released versions",
       "agent-rules/**": "rules for agents",
@@ -103,15 +103,21 @@
       ".github/workflows/site-*.yml": "builds the site; the change itself runs only on GitHub"
     },
     "contract": {
-      "artifact/topics/android-c-abi/**": ["android"],
-      "artifact/topics/ios-c-abi/**": ["ios", "mac"],
-      "artifact/topics/macos-c-abi/**": ["mac"],
-      "artifact/topics/windows-architecture/**": ["windows"],
-      "artifact/windows/**": ["windows"],
       "android/android_library_capi/src/main/cpp/include/**": ["android", "ios", "mac", "windows"],
       "ios/IosLibraryCApi/include/**": ["android", "ios", "mac", "windows"],
       "mac/MacLibraryCApi/include/**": ["android", "ios", "mac", "windows"],
-      "windows/WindowsLibraryCApi/include/**": ["android", "ios", "mac", "windows"]
+      "windows/WindowsLibraryCApi/include/**": ["android", "ios", "mac", "windows"],
+      "windows/WindowsLibrary/include/**": ["windows"]
+    },
+    "also_read_by": {
+      "ios/IosLibraryCApi/IosLibraryCApi/Common/**": "mac"
+    },
+    "api_headers": {
+      "android/android_library_capi/src/main/cpp/include/**": "android",
+      "ios/IosLibraryCApi/include/**": "ios",
+      "mac/MacLibraryCApi/include/**": "mac",
+      "windows/WindowsLibraryCApi/include/**": "windows",
+      "windows/WindowsLibrary/include/**": "windows"
     },
     "dist_layer": {
       "android": [

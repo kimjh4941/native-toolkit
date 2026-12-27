@@ -92,6 +92,7 @@ class RealTree(unittest.TestCase):
         no_input = {"test_feature.py", "test_record.py", "test_scripts.sh",  # it calls the runners, it reads the results, it is named
                     "dist_source.py",  # it writes and compares which sources a distributable is from
                     "docs_source.py",  # check_android_dist.py reads the manual with it, not the libraries
+                    "check_api.py", "check_c_names.py",  # they read the headers, after a change or at a release
                     "check_design_consistency.py", "verify_manual.sh"}  # named in comments
         common = {path.name for path in (ROOT / "scripts/common").iterdir() if path.is_file()}
         files = [path for folder in ("android", "ios", "mac", "windows") for path in (ROOT / "scripts" / folder).iterdir() if path.is_file()]

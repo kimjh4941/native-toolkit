@@ -25,21 +25,12 @@ CHECKER = ROOT / "scripts" / "windows" / "check_cpp_api_contract.py"
 # What the checker reads. Copying only these keeps a case fast; anything it
 # cannot find it reports as a failure, which the clean case below would catch.
 COPIED = [
-    "artifact/topics/windows-architecture/designs/2026-09-20-windows-architecture-cpp-api-design.md",
-    "artifact/windows/clipboard/designs/2026-07-28-windows-clipboard-design-v2.md",
-    "artifact/windows/notification/designs/2026-05-30-windows-notification-design-v3.md",
-    "windows/WindowsLibrary/include/NativeToolkit/Dialog.h",
-    "windows/WindowsLibrary/include/NativeToolkit/Notification.h",
-    "windows/WindowsLibrary/include/NativeToolkit/Clipboard.h",
-    "windows/WindowsLibrary/include/NativeToolkit/Error.h",
-    "windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h",
-    "windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h",
-    "windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h",
+    "windows/WindowsLibrary/include",
+    "windows/WindowsLibraryCApi/include",
     "windows/WindowsLibrary/src/Clipboard/ClipboardCodes.h",
     "windows/WindowsLibrary/src/Notification/NotificationCodes.h",
 ]
 
-DESIGN = COPIED[0]
 CLIPBOARD_H = "windows/WindowsLibrary/include/NativeToolkit/Clipboard.h"
 ERROR_H = "windows/WindowsLibrary/include/NativeToolkit/Error.h"
 
@@ -56,16 +47,21 @@ def failures(output):
 
 class ContractChecker(unittest.TestCase):
 
-    def check_with(self, edits=(), removed=()):
+    def check_with(self, edits=(), removed=(), written=()):
         """Runs the checker over a copy of the tree, with those edits applied."""
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             for fragment in COPIED:
-                if fragment in removed:
-                    continue
                 destination = root / fragment
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(ROOT / fragment, destination)
+                if (ROOT / fragment).is_dir():
+                    shutil.copytree(ROOT / fragment, destination)
+                else:
+                    shutil.copy(ROOT / fragment, destination)
+            for fragment in removed:
+                (root / fragment).unlink()
+            for fragment, text in written:
+                (root / fragment).write_text(text, encoding="utf-8")
             for fragment, old, new in edits:
                 path = root / fragment
                 text = path.read_text(encoding="utf-8")
@@ -73,8 +69,8 @@ class ContractChecker(unittest.TestCase):
                 path.write_text(text.replace(old, new, 1), encoding="utf-8")
             return run(root)
 
-    def assert_catches(self, name, *edits):
-        reported = failures(self.check_with(edits))
+    def assert_catches(self, name, *edits, written=()):
+        reported = failures(self.check_with(edits, written=written))
         self.assertTrue(any(name in line for line in reported),
                         f"breaking {name!r} was not reported; failures were {reported}")
 
@@ -85,25 +81,13 @@ class ContractChecker(unittest.TestCase):
         self.assertEqual(failures(output), [], output)
         self.assertNotIn("SKIP", output, output)
 
-    # --- section 8.1 against the code ---------------------------------------
-
     def test_a_file_it_cannot_read_fails(self):
         output = self.check_with(removed=(ERROR_H,))
         self.assertTrue(any("cannot check" in line for line in failures(output)), output)
 
-    def test_a_cpp_name_the_headers_do_not_declare(self):
-        self.assert_catches("every C++ name in 8.1 is declared",
-                            (CLIPBOARD_H, "Result<std::wstring> PasteText();",
-                             "Result<std::wstring> PasteTextRenamed();"))
-
     def test_a_design_number_in_a_header(self):
         self.assert_catches("design numbers", (CLIPBOARD_H, "Result<std::wstring> PasteText();",
                                                "Result<std::wstring> PasteText();  // CLP-141"))
-
-    def test_a_public_operation_the_design_never_mentions(self):
-        self.assert_catches("the headers declare nothing 8.1 does not",
-                            (CLIPBOARD_H, "    Result<void> Clear();",
-                             "    Result<void> Clear();\n    Result<void> Undesigned();"))
 
     # --- the enumerations against their #define -----------------------------
 
@@ -129,23 +113,53 @@ class ContractChecker(unittest.TestCase):
                             (ERROR_H, "    Disabled         = 2,",
                              "    DisabledRenamed  = 2,"))
 
-    # --- section 11.4 -------------------------------------------------------
+    def test_an_error_enumeration_nobody_registered(self):
+        self.assert_catches("every error enumeration is compared",
+                            (ERROR_H, "enum class ClipboardError", "enum class CameraError\n{\n    None = 0,\n};\n\nenum class ClipboardError"))
 
-    def test_a_retval_the_table_does_not_list(self):
-        self.assert_catches(
-            "@retval agrees with 11.4",
-            (CLIPBOARD_H, "@retval WrongThread           Called from a thread other than the owner.",
-             "@retval NotForeground         Called from a thread other than the owner."))
+    def test_one_with_an_attribute(self):
+        self.assert_catches("every error enumeration is compared",
+                            (ERROR_H, "enum class ClipboardError", "enum class [[nodiscard]] CameraError { None = 0 };\n\nenum class ClipboardError"))
 
-    def test_an_error_the_code_does_not_have(self):
-        self.assert_catches("11.4 names errors that exist",
-                            (DESIGN, "| OP-07 | `HResultFailure` |",
-                             "| OP-07 | `HResultFailure`、`NoSuchError` |"))
+    def test_one_in_a_comment_is_none(self):
+        output = self.check_with([(ERROR_H, "#pragma once", "#pragma once\n/* As in:\n    enum class CameraError { None = 0 };\n*/")])
+        self.assertEqual(failures(output), [])
 
-    # --- T-16 ---------------------------------------------------------------
+    def test_one_that_is_indented(self):
+        self.assert_catches("every error enumeration is compared",
+                            (ERROR_H, "enum class ClipboardError", "    enum class CameraError { None = 0 };\n\nenum class ClipboardError"))
+
+    # --- the documentation of the operations --------------------------------
+
+    def test_a_retval_that_is_no_error_of_the_feature(self):
+        self.assert_catches("every @retval names an error of its feature",
+                            (CLIPBOARD_H, "@retval WrongThread ", "@retval NoSuchError "))
+
+    def test_a_new_header_is_read_without_an_entry_anywhere(self):
+        camera = ("windows/WindowsLibrary/include/NativeToolkit/Camera.h", "#pragma once\n\nvoid OpenCamera();\n")
+        self.assert_catches("every operation is documented", written=(camera,))
+
+    def test_an_attribute_hides_nothing(self):
+        plain, marked = "    Result<void> Clear();", "    [[nodiscard]] Result<void> Clear();"
+        self.assertEqual(failures(self.check_with([(CLIPBOARD_H, plain, marked)])), [])
+        self.assert_catches("every operation is documented", (CLIPBOARD_H, "    /**\n     * @brief Empties the clipboard.\n", "    /*\n"),
+                            (CLIPBOARD_H, plain, marked))
+
+    def test_a_function_object_is_no_operation(self):
+        plain = "    Result<void> Clear();"
+        self.assertEqual(failures(self.check_with([(CLIPBOARD_H, plain, plain + "\n    std::function<void()> onActivated = nullptr;")])), [])
+
+    def test_a_declaration_this_cannot_read(self):
+        self.assert_catches("every declaration of a function can be read",
+                            (CLIPBOARD_H, "    Result<void> Clear();", "    auto Clear() -> Result<void>;"))
+
+    def test_an_operation_that_returns_result_void_and_does_not_say_how_it_fails(self):
+        # Close is a member of two classes: the documentation of each is its own.
+        self.assert_catches("every operation that returns a Result documents how it fails",
+                            (CLIPBOARD_H, "    Result<void> Close();", "    /// Closes the session.\n    Result<void> Close();"))
 
     def test_an_operation_that_can_fail_but_says_nothing_about_it(self):
-        self.assert_catches("every operation that can fail documents how",
+        self.assert_catches("every operation that returns a Result documents how it fails",
                             (CLIPBOARD_H, "     * @retval Busy           Another process kept the clipboard open.\n"
                                           "     * @retval Unknown        The clipboard refused.\n",
                              ""),
@@ -156,16 +170,6 @@ class ContractChecker(unittest.TestCase):
     def test_an_operation_with_no_comment_at_all(self):
         self.assert_catches("every operation is documented",
                             (CLIPBOARD_H, "    /**\n     * @brief Empties the clipboard.\n", "    /*\n"))
-
-    # --- section 10 ---------------------------------------------------------
-
-    def test_a_citation_that_points_somewhere_else(self):
-        self.assert_catches("section 10 cites its sources correctly",
-                            (DESIGN, "| CLP-02 | 281 |", "| CLP-02 | 481 |"))
-
-    def test_a_citation_past_the_end_of_what_it_cites(self):
-        self.assert_catches("section 10 cites its sources correctly",
-                            (DESIGN, "| CLP-02 | 281 |", "| CLP-02 | 99999 |"))
 
 
 if __name__ == "__main__":

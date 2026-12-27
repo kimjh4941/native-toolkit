@@ -18,8 +18,6 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CHECKER = ROOT / "scripts" / "windows" / "check_c_abi_contract_windows.py"
 
-DESIGN = "artifact/topics/windows-architecture/designs/2026-09-21-windows-architecture-c-abi-design.md"
-CPP_DESIGN = "artifact/topics/windows-architecture/designs/2026-09-20-windows-architecture-cpp-api-design.md"
 DEF = "windows/WindowsLibraryCApi/WindowsLibraryCApi.def"
 C_DIALOG = "windows/WindowsLibraryCApi/include/NativeToolkitC/Dialog.h"
 C_NOTIFICATION = "windows/WindowsLibraryCApi/include/NativeToolkitC/Notification.h"
@@ -27,11 +25,8 @@ C_CLIPBOARD = "windows/WindowsLibraryCApi/include/NativeToolkitC/Clipboard.h"
 CPP_ERROR = "windows/WindowsLibrary/include/NativeToolkit/Error.h"
 CPP_NOTIFICATION = "windows/WindowsLibrary/include/NativeToolkit/Notification.h"
 
-COPIED = [
-    DESIGN, CPP_DESIGN, DEF,
-    "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h", C_DIALOG, C_NOTIFICATION, C_CLIPBOARD,
-    CPP_ERROR, "windows/WindowsLibrary/include/NativeToolkit/Dialog.h", CPP_NOTIFICATION,
-]
+TESTS = "windows/WindowsLibraryCApiTest"
+COPIED = [DEF, "windows/WindowsLibraryCApi/include", "windows/WindowsLibrary/include", TESTS]
 
 
 def failures(output):
@@ -40,7 +35,7 @@ def failures(output):
 
 class CAbiContractChecker(unittest.TestCase):
 
-    def check_with(self, edits=(), removed=()):
+    def check_with(self, edits=(), removed=(), written=()):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             for fragment in COPIED:
@@ -48,18 +43,23 @@ class CAbiContractChecker(unittest.TestCase):
                     continue
                 destination = root / fragment
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(ROOT / fragment, destination)
+                if (ROOT / fragment).is_dir():
+                    shutil.copytree(ROOT / fragment, destination)
+                else:
+                    shutil.copy(ROOT / fragment, destination)
             for fragment, old, new in edits:
                 path = root / fragment
                 text = path.read_text(encoding="utf-8")
                 self.assertIn(old, text, f"the test's own anchor is missing from {fragment}")
                 path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            for fragment, text in written:
+                (root / fragment).write_text(text, encoding="utf-8")
             finished = subprocess.run([sys.executable, str(CHECKER), "--root", str(root)],
                                       capture_output=True, text=True, encoding="utf-8")
             return finished.stdout, finished.returncode
 
-    def assert_catches(self, name, *edits, removed=()):
-        output, code = self.check_with(edits, removed)
+    def assert_catches(self, name, *edits, removed=(), written=()):
+        output, code = self.check_with(edits, removed, written)
         reported = failures(output)
         self.assertTrue(any(name in line for line in reported),
                         f"breaking {name!r} was not reported; failures were {reported}")
@@ -83,48 +83,37 @@ class CAbiContractChecker(unittest.TestCase):
     def test_a_function_missing_from_the_def(self):
         self.assert_catches("functions", (DEF, "\tntk_notification_set_badge\n", ""))
 
-    def test_a_total_that_no_longer_adds_up(self):
-        self.assert_catches("functions", (DESIGN, "| 合計 | | | **105** |", "| 合計 | | | **106** |"))
+    def test_a_function_the_def_names_twice(self):
+        self.assert_catches("functions", (DEF, "\tntk_clipboard_clear\n", "\tntk_clipboard_clear\n\tntk_clipboard_clear\n"))
 
-    def test_a_row_of_8_2_that_miscounts(self):
-        self.assert_catches("functions", (DESIGN, "`ntk_clipboard_items_free` | 5 |", "`ntk_clipboard_items_free` | 6 |"))
+    # --- headers and tests --------------------------------------------------
 
-    # --- signatures ---------------------------------------------------------
+    def test_a_folder_without_headers(self):
+        self.assert_catches("headers", removed=("windows/WindowsLibraryCApi/include",))
 
-    def test_a_parameter_type_that_changed(self):
-        self.assert_catches("signatures", (C_NOTIFICATION, "ntk_notification_manager* manager, int32_t value);",
-                                           "ntk_notification_manager* manager, int64_t value);"))
+    def test_a_new_header_is_read_without_an_entry_anywhere(self):
+        header = "#pragma once\n#include \"Common.h\"\nNTK_API void NTK_CALL ntk_camera_open(void);\n"
+        camera = ("windows/WindowsLibraryCApi/include/NativeToolkitC/Camera.h", header)
+        self.assert_catches("functions", written=(camera,))
+        self.assert_catches("tests", written=(camera,))
 
-    def test_struct_fields_that_swapped(self):
-        self.assert_catches("signatures", (C_DIALOG,
-                                           "    const char* name;       /**< What the user sees",
-                                           "    const char* renamed;    /**< What the user sees"))
+    def test_a_function_no_test_uses(self):
+        self.assert_catches("tests", (C_CLIPBOARD, "ntk_clipboard_clear(", "ntk_clipboard_clear_all("))
 
-    def test_a_callback_whose_arguments_changed(self):
-        self.assert_catches("signatures", (C_CLIPBOARD,
-                                           "typedef void (NTK_CALL *ntk_clipboard_changed_fn)(void* user_data);",
-                                           "typedef void (NTK_CALL *ntk_clipboard_changed_fn)(void* user_data, int32_t x);"))
+    def test_a_folder_without_tests(self):
+        self.assert_catches("tests", removed=(TESTS,))
 
-    def test_an_enum_value_that_moved(self):
-        self.assert_catches("signatures", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 3,", "NTK_CLIPBOARD_ERROR_BUSY = 33,"))
+    # --- declarations -------------------------------------------------------
 
     def test_an_initializer_outside_the_grammar(self):
-        self.assert_catches("signatures", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 3,", "NTK_CLIPBOARD_ERROR_BUSY = 1u << 1 | 1,"))
+        self.assert_catches("declarations", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 3,", "NTK_CLIPBOARD_ERROR_BUSY = 1u << 1 | 1,"))
 
     def test_a_declaration_of_no_kind(self):
-        self.assert_catches("signatures", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 3,", "NTK_CLIPBOARD_ERROR_BUSY = 3,\n    OTHER_THING = 4,"))
+        self.assert_catches("declarations", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 3,", "NTK_CLIPBOARD_ERROR_BUSY = 3,\n    OTHER_THING = 4,"))
 
     def test_a_declaration_inside_an_if(self):
-        self.assert_catches("signatures", (C_NOTIFICATION, "ntk_notification_manager* manager, int32_t value);",
+        self.assert_catches("declarations", (C_NOTIFICATION, "ntk_notification_manager* manager, int32_t value);",
                                            "ntk_notification_manager* manager, int32_t value);\n#if defined(NTK_EXPERIMENTAL)\n#endif"))
-
-    # --- operations ---------------------------------------------------------
-
-    def test_chapter_9_naming_another_function(self):
-        self.assert_catches("operations", (DESIGN, "| OP-39 | `ntk_clipboard_clear` |", "| OP-39 | `ntk_clipboard_clear_all` |"))
-
-    def test_8_1_wrapping_another_cpp_function(self):
-        self.assert_catches("operations", (DESIGN, "| OP-14 | `Manager::SetBadge` |", "| OP-14 | `Manager::SetBadges` |"))
 
     # --- values -------------------------------------------------------------
 
@@ -136,15 +125,16 @@ class CAbiContractChecker(unittest.TestCase):
         self.assert_catches("every C enumeration matches",
                             (CPP_NOTIFICATION, "    Circle,  ///< \"circle\"", "    Circle,  ///< \"circle\"\n    Square,"))
 
-    def test_a_chapter_11_table_that_disagrees(self):
-        self.assert_catches("tables of chapter 11", (DESIGN, "| 17 | `NOT_FOREGROUND` | - |", "| 17 | `NOT_IN_FRONT` | - |"))
+    def test_an_enumeration_nobody_registered(self):
+        self.assert_catches("every C enumeration matches",
+                            (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_NONE = 0,", "NTK_CLIPBOARD_MODE_PLAIN = 0,\n    NTK_CLIPBOARD_ERROR_NONE = 0,"))
 
     def test_copy_flags_that_are_not_the_two_bits(self):
         self.assert_catches("copy flags", (C_CLIPBOARD, "NTK_CLIPBOARD_WRITE_SENSITIVE = 3", "NTK_CLIPBOARD_WRITE_SENSITIVE = 4"))
 
     # --- names and ASCII ----------------------------------------------------
 
-    def test_a_function_named_against_1_1(self):
+    def test_a_function_named_against_the_rules(self):
         self.assert_catches("names", (C_DIALOG, "ntk_dialog_show_pick_folders(", "ntk_dialog_showPickFolders("))
 
     def test_a_constant_in_the_wrong_header(self):

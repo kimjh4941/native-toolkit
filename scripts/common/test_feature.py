@@ -20,8 +20,8 @@ Usage:
               fails the run: not running something never looks like passing. macOS and Windows have no script for
               the checks of the distributable: when they are needed the run fails until they were done by hand
               and --skip mac-dist or --skip windows-dist says so. Windows does not start the shell scripts among the
-              checks (the self-tests, the manual): they fail the run there until they were run on a Mac or in CI
-              and --skip sh-checks says so
+              checks (the self-tests, the manual), and only a Mac has the clang that compares the public headers:
+              they fail the run there until they were run on a Mac or in CI and --skip sh-checks says so
   --with-dist also the checks of the distributable (smoke). What changed adds them by itself when it can matter
 
 A feature run is not a full run. The end of `run` lists what did not run.
@@ -43,6 +43,7 @@ import feature_names as names  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCT_OSES = names.OSES
 XCODE_C_ABI = "/Applications/Xcode26.6.app/Contents/Developer"
+API_CHECK = "scripts/common/check_api.py"
 REPRESENTATIVE = "Dialog"  # the shortest feature that goes through every layer: what a changed runner is tried with
 # "the rest" of a table that names no feature: every feature of that OS.
 ALL = "all"
@@ -122,9 +123,13 @@ def add_path(plan, path, table):
         for os_name in rules["contract"][pattern]:
             for command in contract_checks(os_name):
                 plan.check(command, path)
-        if top in PRODUCT_OSES:  # a public C header
-            plan.check(("python3", "scripts/common/check_c_names.py"), path)
+        plan.check(("python3", "scripts/common/check_c_names.py"), path)
         plan.check(self_tests(*rules["contract"][pattern]), path)
+    for pattern in names.matching(path, rules["api_headers"]):
+        plan.check(("python3", API_CHECK, "--headers", rules["api_headers"][pattern]), path)
+    for pattern in names.matching(path, rules["also_read_by"]):  # the contract of another OS compares its copy with it
+        for command in contract_checks(rules["also_read_by"][pattern]):
+            plan.check(command, path)
     if names.matching(path, rules["site"]):
         plan.check(("scripts/common/verify_manual.sh",), path)
         plan.check(self_tests("website"), path)
@@ -154,6 +159,9 @@ def add_path(plan, path, table):
             plan.check(command, path)
         return
     if top in PRODUCT_OSES and "/" in path:
+        # The contract reads the headers against the sources behind them and the tests of the C ABI, and takes seconds.
+        for command in contract_checks(top):
+            plan.check(command, path)
         plan.feature(top, names.feature_of_path(path, table), path)
         if names.matching(path, rules["dist_layer"][top]):
             plan.dist.setdefault(top, []).append(path)
@@ -267,8 +275,8 @@ def print_plan(plan, targets, skipped):
             print(f"  {label}\n    $ {shown(env, command)}")
     for command, reasons in plan.checks.items():
         print(f"[check] $ {shown({}, command)}\n    {why(reasons)}")
-        if launched(command) is None:
-            print(f"    {NO_SHELL}, then --skip sh-checks")
+        if why_not(command):
+            print(f"    {why_not(command)}, then --skip sh-checks")
     if plan.nothing:
         print(f"[nothing] {len(plan.nothing)} changed file(s) no test reads: {why(plan.nothing)}")
     if not plan.features and not plan.checks:
@@ -326,15 +334,21 @@ def target_problems(targets, call=subprocess.run):
 # The plan writes its commands as macOS and Linux start them. Windows has no python3 (or only the alias that opens
 # the Microsoft Store), and does not start a shell script.
 NO_SHELL = "not run: Windows does not start a shell script; run it on a Mac or in CI"
+NO_XCODE = "not run: it reads the headers with the clang of Xcode; run it on a Mac"
+
+
+def why_not(command, platform=sys.platform):
+    """Why this OS cannot start the command, or None."""
+    if platform != "darwin" and API_CHECK in command:
+        return NO_XCODE
+    return NO_SHELL if platform == "win32" and command[0].endswith(".sh") else None
 
 
 def launched(command, platform=sys.platform):
     """The command as this OS starts it, or None when this OS cannot start it."""
-    if command[0] == "python3":
-        return [sys.executable, *command[1:]]
-    if platform == "win32" and command[0].endswith(".sh"):
+    if why_not(command, platform):
         return None
-    return list(command)
+    return [sys.executable, *command[1:]] if command[0] == "python3" else list(command)
 
 
 def run_logged(env, command, log):
@@ -386,17 +400,17 @@ def execute(plan, targets, skipped, out, run=run_logged, platform=sys.platform):
     out.mkdir(parents=True, exist_ok=True)
     for number, (os_name, label, env, command) in enumerate(steps, 1):
         log = out / f"{number:02d}-{os_name}.log"
-        command = launched(command, platform)
+        reason, command = why_not(command, platform), launched(command, platform)
         if command is None:
             # Not running it never looks like passing: it fails the run until --skip sh-checks says it was run
             # elsewhere, as the distributable of macOS and Windows does.
-            print(f"\n=== {number}/{len(steps)} {os_name}: {label}\n    {NO_SHELL}", flush=True)
+            print(f"\n=== {number}/{len(steps)} {os_name}: {label}\n    {reason}", flush=True)
             # --skip sh-checks excuses the checks only: an OS's own tests left out are --skip <os>, which says so.
             excused = os_name == "check" and "sh-checks" in skipped
             rows.append((os_name, label, "left out (--skip sh-checks)" if excused
-                         else f"NOT RUN: {NO_SHELL[len('not run: '):]}, then --skip "
+                         else f"NOT RUN: {reason[len('not run: '):]}, then --skip "
                               + ("sh-checks" if os_name == "check" else os_name)))
-            missing.append(f"{os_name}: {label} ({NO_SHELL[len('not run: '):]})")
+            missing.append(f"{os_name}: {label} ({reason[len('not run: '):]})")
             continue
         print(f"\n=== {number}/{len(steps)} {os_name}: {label}\n    $ {shown(env, command)}", flush=True)
         started = time.monotonic()

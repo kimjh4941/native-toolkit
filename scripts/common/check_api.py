@@ -5,6 +5,8 @@ Usage:
     python3 scripts/common/check_api.py [os ...]                  what is in the tree, against the last release
     python3 scripts/common/check_api.py [os ...] --dist <version> dist/<version>/, against the release before it;
                                                                   also that api/<version>/ is what it gives
+    python3 scripts/common/check_api.py [os ...] --headers        the C and C++ headers alone, without building: after
+                                                                  each change of one
     python3 scripts/common/check_api.py --write <version>         writes api/<version>/ from dist/<version>/
 
 <os>: android, ios, macos (or mac), windows; all of them when none is named.
@@ -21,8 +23,12 @@ would then count as no change.
 It finds changes of declarations, never of what a function does: the version it asks for is the least one
 (agent-rules/coding-rules/common.md, 版と非推奨). What it cannot read is a failure, never "no change".
 
-Needs a Mac with Xcode (clang, swift-api-digester) and, for Android, JDK 21. Without --dist it builds the libraries
-of Android, iOS and macOS first.
+--headers is for the day a header changes, long before the version goes up: it shows every change, and fails when a
+header cannot be read or something went away without a deprecation or a reason. That the version is not enough yet,
+or a deprecation not old enough, it only says. The comparison without it is what a release has to pass.
+
+Needs a Mac with Xcode (clang, swift-api-digester) and, for Android, JDK 21. Without --dist or --headers it builds the
+libraries of Android, iOS and macOS first.
 
 Exit status is 1 when anything fails.
 """
@@ -67,6 +73,11 @@ class Part:
 
     def __init__(self, title, reader, kept, collect):
         self.title, self.reader, self.kept, self.collect = title, reader, kept, collect
+
+    @property
+    def built(self):
+        """Whether the tree has to be built to read it. Headers are read as they are."""
+        return self.reader not in (api_c, api_cpp)
 
 
 def command(arguments, folder, what, environment=None):
@@ -256,10 +267,15 @@ def months_before(day, months):
     return datetime.date(year, month + 1, min(day.day, last))
 
 
-def removal_problem(name, marks, tags, target, today):
-    """Why name may not be removed yet, or None. A mark on a class covers its members."""
+def marked_since(name, marks):
+    """The release that marked name as deprecated, or None. A mark on a class covers its members."""
     owners = [name] + [name[:match.start()] for match in re.finditer(r"::|\.", name)]
-    since = next((marks[owner] for owner in owners if owner in marks), None)
+    return next((marks[owner] for owner in owners if owner in marks), None)
+
+
+def removal_problem(name, marks, tags, target, today):
+    """Why name may not be removed yet, or None."""
+    since = marked_since(name, marks)
     if since is None:
         return f"removed without a deprecation; if no mark could announce it, write why in {REASONS}"
     if since not in tags:
@@ -277,8 +293,8 @@ def required(level, base):
 
 
 class Run:
-    def __init__(self, root, today=None):
-        self.root, self.today = Path(root), today or datetime.date.today()
+    def __init__(self, root, today=None, headers_only=False):
+        self.root, self.today, self.headers_only = Path(root), today or datetime.date.today(), headers_only
         self.failed = False
 
     def fail(self, text):
@@ -297,7 +313,8 @@ class Run:
         marks = load(old_folder / "deprecated.json", {}).get(os_name, {})
         reasons = load(self.root / "api" / target / REASONS, {}).get(os_name, {}) if target else {}
         changes, new_marks, surfaces = [], [], {}
-        for part in PARTS[os_name]:
+        parts = [part for part in PARTS[os_name] if not (self.headers_only and part.built)]
+        for part in parts:
             old, new = part.reader.read(old_folder / os_name / part.kept), part.reader.read(folder / os_name / part.kept)
             # More is a reader that learned to read more since; fewer is a part of the release that went unread.
             if old.count < recorded["declarations"].get(part.title, 0) or part.title not in recorded["declarations"]:
@@ -320,7 +337,7 @@ class Run:
             unseen = getattr(part.reader, "UNSEEN", None)
             if unseen:
                 print(f"    not seen: {unseen}")
-        if len(surfaces) < len(PARTS[os_name]):
+        if len(surfaces) < len(parts):
             return None
         for level, title in ((BREAKING, "breaking"), (ADDED, "added"), (None, "note")):
             for change in changes:
@@ -334,14 +351,18 @@ class Run:
                 print(f"    reason for {name}: {reasons[name]}")
                 continue
             problem = removal_problem(name, marks, tags, target, self.today)
-            if problem:
+            if problem and self.headers_only and marked_since(name, marks):
+                print(f"    not yet: {name}: {problem}")
+            elif problem:
                 self.fail(f"{name}: {problem}")
-        for name in sorted(set(reasons) - removed):
+        for name in sorted(set(reasons) - removed if not self.headers_only else ()):  # it may be of a part not read
             self.fail(f"{REASONS} names {name}, which is not removed")
         levels = {change.level for change in changes}
         level = BREAKING if BREAKING in levels else ADDED if ADDED in levels or new_marks else None
         least = required(level, before)
-        if number(after) < number(least):
+        if number(after) < number(least) and self.headers_only:
+            print(f"  At the release the version has to be {least} or more; it is {after}")
+        elif number(after) < number(least):
             self.fail(f"the version has to be {least} or more, and is {after}")
         else:
             print(f"  OK   the version is enough ({level or 'no change of a declaration'}: {least} or more)")
@@ -354,13 +375,13 @@ def target_of(root, tags):
     return next((version for version in reversed(kept_versions(root)) if number(version) > number(last)), None)
 
 
-def snapshot(root, version, oses, into):
+def snapshot(root, version, oses, into, headers_only=False):
     """Fills into/<os>/ with the text of every surface: of dist/<version>/, or of the tree when version is None."""
     if version and not (root / "dist" / version).is_dir():
         raise Failure(f"dist/{version}/ is not there")
 
     def one(os_name):
-        for part in PARTS[os_name]:
+        for part in (part for part in PARTS[os_name] if not (headers_only and part.built)):
             part.collect(root, root / "dist" / version / SHIPPED.get(os_name, os_name) if version else None, into / os_name / part.kept)
     with ThreadPoolExecutor(len(OSES)) as pool:
         list(pool.map(one, oses))
@@ -412,16 +433,16 @@ def write_command(root, version):
         print(f"only the 2 newest releases are needed; these can go: {', '.join('api/' + name + '/' for name in kept[:-2])}")
 
 
-def compare_command(root, oses, version, today=None):
+def compare_command(root, oses, version, today=None, headers_only=False):
     tags = released(root)
     base = base_version(root, tags, version)
-    run = Run(root, today)
+    run = Run(root, today, headers_only)
     for problem in same_as_tag(root, base):
         run.fail(problem)
     target = version or target_of(root, tags)
     with tempfile.TemporaryDirectory() as temporary:
         now = Path(temporary) / "now"
-        snapshot(root, version, oses, now)
+        snapshot(root, version, oses, now, headers_only)
         surfaces = {os_name: run.library(os_name, base, now, target, tags) for os_name in oses}
         if version:
             check_written(root, run, version, oses, now, surfaces)
@@ -453,6 +474,7 @@ def main(argv=None, root=ROOT, today=None):
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--dist", metavar="VERSION")
     action.add_argument("--write", metavar="VERSION")
+    action.add_argument("--headers", action="store_true")
     arguments = parser.parse_args(argv)
     oses = ["macos" if name == "mac" else name for name in arguments.os] or list(OSES)
     for name in oses:
@@ -467,7 +489,7 @@ def main(argv=None, root=ROOT, today=None):
         if arguments.write:
             write_command(root, arguments.write)
             return 0
-        passed = compare_command(root, oses, arguments.dist, today)
+        passed = compare_command(root, oses, arguments.dist, today, arguments.headers)
     except Failure as failure:
         print(f"FAIL {failure}")
         return 1
