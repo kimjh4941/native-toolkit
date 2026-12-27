@@ -412,6 +412,10 @@ a checker cannot quietly stop checking. The real tree is never touched.
 python3 -m unittest discover -s scripts/mac/tests -p test_ntk_vm_lock.py    # one file
 ```
 
+`test_scripts.sh` runs the files side by side, half as many as the Mac has processors (2 to 6;
+`NTK_TEST_JOBS=<n>` sets another number), and prints each file's result when it ends. All of them take
+about 6 minutes; the longest file alone takes about 4.
+
 Run them one file per process, as `test_scripts.sh` does, not with one `unittest discover` over all of them:
 `mac/tests/test_mac_ui_runner.py` replaces `subprocess.Popen` when it is imported (so that no self-test
 reaches a VM or this Mac), and in a shared process that guard stops every other self-test that runs a
