@@ -2,12 +2,10 @@
  * @file Clipboard.h
  * @brief Pasteboards: writing, reading, detection, named and unique pasteboards, and change events.
  *
- * Rules for the whole C ABI (C ABI design part 1, chapter 1): every function may be called from any
- * thread, except ntk_notification_install (main thread only), and none waits for the main thread;
- * completions, events and accepted releases arrive on the main thread; strings are NUL-terminated
- * UTF-8; this header is C99, includes only <stddef.h> and <stdint.h> (through Common.h), and is ASCII only. The
- * declarations are those of Appendix A of the C ABI design part 2 (macOS), which
- * scripts/check_c_abi_contract_mac.py compares with this file.
+ * Rules for the whole C ABI: every function may be called from any thread, except
+ * ntk_notification_install (main thread only), and none waits for the main thread; completions,
+ * events and accepted releases arrive on the main thread; strings are NUL-terminated UTF-8; this
+ * header is C99, includes only <stddef.h> and <stdint.h> (through Common.h), and is ASCII only.
  */
 #ifndef NATIVETOOLKITC_CLIPBOARD_H
 #define NATIVETOOLKITC_CLIPBOARD_H
@@ -23,7 +21,7 @@ extern "C" {
 #endif
 
 /** @file
-   The rules of this header (C ABI design part 1, chapter 1):
+   The rules of this header:
    - Every function except ntk_notification_install can be called from any thread, and none waits
      for the main thread. Completions, events and an accepted call's release run on the main thread,
      and never inside the function when you call it on the main thread; called elsewhere, a
@@ -222,9 +220,9 @@ typedef void (NTK_CALL *ntk_clipboard_scope_fn)(void* user_data, ntk_clipboard_e
 /** Completes ntk_clipboard_detect_patterns_async: the patterns found. request_id is the one written to
     out_request_id. CANCELED after ntk_clipboard_cancel_detection. */
 typedef void (NTK_CALL *ntk_clipboard_patterns_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_clipboard_patterns patterns);
-/** Completes ntk_clipboard_detect_values_async: the values found, as JSON (the keys of C ABI design part 2,
-    6.1; sorted). values_json is NULL unless error is NONE; free it with ntk_string_free. READ_NOT_ALLOWED
-    when the system did not let this app read the content. */
+/** Completes ntk_clipboard_detect_values_async: the values found, as a JSON object with
+    sorted keys, which the manual lists (macOS, Clipboard). values_json is NULL unless error is NONE; free it
+    with ntk_string_free. READ_NOT_ALLOWED when the system did not let this app read the content. */
 typedef void (NTK_CALL *ntk_clipboard_values_fn)(void* user_data, uint64_t request_id, ntk_clipboard_error error, uint32_t system_code, ntk_string* values_json);
 /** Completes ntk_clipboard_detect_metadata_async: the metadata found and, with CONTENT_TYPE, the type (NULL
     otherwise; free it with ntk_string_free). */

@@ -3,12 +3,10 @@
  * @brief Sharing through the Android Sharesheet, Chooser Actions, Direct Share targets and the
  *        selection events.
  *
- * Rules for the whole C ABI (C ABI design part 1, chapter 1): every function may be called from any
- * thread and never waits for the main thread; completions, events and accepted releases arrive on
- * the main thread, and an exception must not leave one of those callbacks (the process ends); strings
- * are NUL-terminated UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII
- * only. The declarations are those of Appendix A of the C ABI design
- * part 2, which scripts/check_c_abi_contract_android.py compares with this file.
+ * Rules for the whole C ABI: every function may be called from any thread and never waits for the
+ * main thread; completions, events and accepted releases arrive on the main thread, and an
+ * exception must not leave one of those callbacks (the process ends); strings are NUL-terminated
+ * UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII only.
  *
  * Opening the Sharesheet is asynchronous and needs the app in the foreground. The return value says
  * whether the request was accepted; the completion then runs once with NONE when the Sharesheet opened,

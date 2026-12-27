@@ -2,14 +2,12 @@
  * @file Common.h
  * @brief What every part of the NativeToolkit C ABI shares: the version, the last system code
  *        (always 0 on Android), and the three output handles. The declarations are the same
- *        as the Windows Common.h (scripts/check_c_abi_contract_android.py compares them).
+ *        as the Windows Common.h.
  *
- * Rules for the whole C ABI (C ABI design part 1, chapter 1): every function may be called from any
- * thread and never waits for the main thread; completions, events and accepted releases arrive on
- * the main thread, and an exception must not leave one of those callbacks (the process ends); strings
- * are NUL-terminated UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII
- * only. The declarations are those of Appendix A of the C ABI design
- * part 2, which scripts/check_c_abi_contract_android.py compares with this file.
+ * Rules for the whole C ABI: every function may be called from any thread and never waits for the
+ * main thread; completions, events and accepted releases arrive on the main thread, and an
+ * exception must not leave one of those callbacks (the process ends); strings are NUL-terminated
+ * UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII only.
  *
  * The readers of the three handles return NULL or 0 for a NULL handle or an index out of range, and
  * then *out_size receives 0.

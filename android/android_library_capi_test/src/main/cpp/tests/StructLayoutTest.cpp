@@ -2,7 +2,7 @@
 // the offset of every field, as consumers that redeclare the structs (C#, Dart, Rust bindings)
 // rely on them. The library is 64-bit only (arm64-v8a and x86_64, both LP64), and this file is
 // compiled for both, so a change of layout on either fails the build. The values were counted
-// from the headers by the LP64 rules; a deliberate change updates them here and in Appendix A.
+// from the headers by the LP64 rules; a deliberate change updates them here.
 #include <gtest/gtest.h>
 
 #include <cstddef>

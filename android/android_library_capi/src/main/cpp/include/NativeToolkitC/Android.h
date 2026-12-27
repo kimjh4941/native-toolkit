@@ -3,12 +3,10 @@
  * @brief Initializing the C ABI on Android: ntk_android_init for apps that disable androidx.startup
  *        or load libntk.so with dlopen only, and ntk_android_is_initialized.
  *
- * Rules for the whole C ABI (C ABI design part 1, chapter 1): every function may be called from any
- * thread and never waits for the main thread; completions, events and accepted releases arrive on
- * the main thread, and an exception must not leave one of those callbacks (the process ends); strings
- * are NUL-terminated UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII
- * only. The declarations are those of Appendix A of the C ABI design
- * part 2, which scripts/check_c_abi_contract_android.py compares with this file.
+ * Rules for the whole C ABI: every function may be called from any thread and never waits for the
+ * main thread; completions, events and accepted releases arrive on the main thread, and an
+ * exception must not leave one of those callbacks (the process ends); strings are NUL-terminated
+ * UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII only.
  */
 #ifndef NATIVETOOLKITC_ANDROID_H
 #define NATIVETOOLKITC_ANDROID_H

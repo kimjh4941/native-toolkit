@@ -2,14 +2,12 @@
  * @file Common.h
  * @brief What every part of the NativeToolkit C ABI shares: the version, the last system code
  *        (always 0 on macOS), and the three output handles. The declarations are the same as the
- *        iOS, Android and Windows Common.h (scripts/check_c_abi_contract_mac.py compares them).
+ *        iOS, Android and Windows Common.h.
  *
- * Rules for the whole C ABI (C ABI design part 1, chapter 1): every function may be called from any
- * thread, except ntk_notification_install (main thread only), and none waits for the main thread;
- * completions, events and accepted releases arrive on the main thread; strings are NUL-terminated
- * UTF-8; this header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII only. The
- * declarations are those of Appendix A of the C ABI design part 2 (macOS), which
- * scripts/check_c_abi_contract_mac.py compares with this file.
+ * Rules for the whole C ABI: every function may be called from any thread, except
+ * ntk_notification_install (main thread only), and none waits for the main thread; completions,
+ * events and accepted releases arrive on the main thread; strings are NUL-terminated UTF-8; this
+ * header is C99, includes only <stddef.h> and <stdint.h>, and is ASCII only.
  */
 #ifndef NATIVETOOLKITC_COMMON_H
 #define NATIVETOOLKITC_COMMON_H

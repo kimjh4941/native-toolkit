@@ -2,12 +2,10 @@
  * @file Notification.h
  * @brief Local notifications: the delegate, the permission, showing and scheduling, categories and events.
  *
- * Rules for the whole C ABI (C ABI design part 1, chapter 1): every function may be called from any
- * thread, except ntk_notification_install (main thread only), and none waits for the main thread;
- * completions, events and accepted releases arrive on the main thread; strings are NUL-terminated
- * UTF-8; this header is C99, includes only <stddef.h> and <stdint.h> (through Common.h), and is ASCII only. The
- * declarations are those of Appendix A of the C ABI design part 2 (macOS), which
- * scripts/check_c_abi_contract_mac.py compares with this file.
+ * Rules for the whole C ABI: every function may be called from any thread, except
+ * ntk_notification_install (main thread only), and none waits for the main thread; completions,
+ * events and accepted releases arrive on the main thread; strings are NUL-terminated UTF-8; this
+ * header is C99, includes only <stddef.h> and <stdint.h> (through Common.h), and is ASCII only.
  */
 #ifndef NATIVETOOLKITC_NOTIFICATION_H
 #define NATIVETOOLKITC_NOTIFICATION_H
@@ -23,7 +21,7 @@ extern "C" {
 #endif
 
 /** @file
-   The rules of this header (C ABI design part 1, chapter 1):
+   The rules of this header:
    - Every function except ntk_notification_install can be called from any thread, and none waits
      for the main thread. Completions, events and an accepted call's release run on the main thread,
      and never inside the function when you call it on the main thread; called elsewhere, a
