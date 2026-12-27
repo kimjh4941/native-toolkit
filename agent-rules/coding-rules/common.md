@@ -354,11 +354,14 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
   - Windows: `.def` に足す（`windows.md` の「C ABI の配置」）
   - Android: `capi.jni` の受け口、C の関数（`android_library_capi/src/main/cpp/src/<機能>/`）、`Common/Classes.cpp` の `ClassSpec` への登録、`CMakeLists.txt` の sources。Gradle のプロジェクト名は `:ntk`（`android/settings.gradle.kts`）
   - iOS・macOS: `@c @implementation` の入口、`module.modulemap` の `header`、Xcode のプロジェクトで公開ヘッダー（Public）にする。`.exp` は `_ntk_*` のワイルドカードなので足すものは無い
-- 照合器: `scripts/<os>/check_c_abi_contract_<os>.py` を通す（ここの `<os>` は `android`・`ios`・`mac`・`windows`。artifact の `macos` とは違う）。新しい機能（新しいヘッダー）は、照合器に登録しないと照らされない
-  - 照合器が持つ一覧に足す: Android はヘッダーの一覧（`check_c_abi_contract_android.py` の `HEADERS`）、iOS・macOS は機能の一覧（`check_c_abi_contract_ios.py` の `FEATURE_OF`。macOS も同じ表を使う）、Windows は `check_c_abi_contract_windows.py` の同じ役の表
-  - 照合器は、宣言の正本として閉じた課題の C ABI の設計書を名指しし、付録の宣言のほかに設計書の章（操作表・振る舞い・エラーの表）、README の数、凍結した swiftinterface（iOS・macOS）、module map、構造体の並びのテストなども照らす。各照合器の先頭の説明に挙がっているものをすべて更新する（正本をヘッダーへ移すことは `artifact/topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の K で行う）
-  - エラー番号の表に機能を足すと、照合器（`scripts/common/c_abi_contract_common.py`）は表を照らす 3 つの OS すべてにその機能のエラーの宣言を求め、どの OS も宣言していない名前は古いものとして落とす。1 つの OS にだけ機能を足すときの扱いはまだ決まっていない（未対応の OS をどう表すかは K で決める）。設計の段階で利用者に確かめる
+- 照合器: `scripts/<os>/check_c_abi_contract_<os>.py` を通す（ここの `<os>` は `android`・`ios`・`mac`・`windows`。artifact の `macos` とは違う）。新しいヘッダーは、置けば読まれる（一覧への登録は要らない）
+  - 照らすのは、ヘッダーと、それを実装・写すコード、C ABI のテスト。公開の関数は、C ABI のテストのどこかで必ず使う（名前が出てこない関数があると落ちる。十分に確かめているかは人が見る）
+  - エラーの enum を足したら、写す元の enum との対応を足す（書き忘れると落ちる）: iOS は `check_c_abi_contract_ios.py`、macOS は `check_c_abi_contract_mac.py` の `ERRORS`、Windows は `check_c_abi_contract_windows.py` の `MIRRORS` と `check_cpp_api_contract.py` の `ERROR_SOURCES`・`INTERNAL_SOURCES`。Android は `capi.jni` の `<機能>Bridge.kt` の定数を名前で照らすので、対応は要らない
+  - iOS・macOS では、写す元の Swift の enum の全部の case を、C ABI のテストの 1 つの関数か、そこで使う 1 つの表で名指しする（番号はそのテストが確かめる）
+  - 1 つの OS にだけ機能を足すときは、その OS にだけヘッダーを置く。エラー番号の表は、ヘッダーのある OS にだけ、その機能のエラーを求める。どの OS も宣言していない名前は古いものとして落ちる
+  - 照合器は設計書を読まない（`artifact/` の文書はその日の決定の記録で、今の正本ではない）。`scripts/` と `website/` のコードに `artifact/` の文書のパスを書かない（渡された設計書を読む `check_design_consistency.py` はこれに当たらない。`scripts/common/tests/test_no_artifact.py` が見張る）
   - 照合器を変えたら、その自己テスト（`scripts/<os>/tests/`）も直して通す（`scripts/common/test_scripts.sh <os>`）
+- 公開のヘッダーを変えたら `python3 scripts/common/check_api.py --headers [os]` を流し、出た違いが意図どおりかを見る（前のリリースと比べる。組み立てはしないので数秒。Mac だけ）
 - C ABI のテスト: Android は `android_library_capi_test`（GoogleTest）と `android_library_capi/src/test` を `scripts/android/test_android.sh` が流す。iOS は `scripts/ios/test_ios.sh --capi`（`IosLibraryCApiTests`）、macOS は `scripts/mac/test_mac.sh --where vm|vm26 --capi`、Windows は `WindowsLibraryCApiTest` を `scripts/windows/test_windows.ps1` が流す
 - smoke（組んだ成果物を利用者と同じ形で使う確かめ）: Android・iOS・macOS は `scripts/<os>/run_<os>_capi_smoke.sh`（引数は各スクリプトの Usage。Android は adb の端末、macOS は VM が要るので `agent-rules/device-testing.md` に従う）。Windows は `WindowsLibraryCApiSmoke` を `scripts/windows/test_windows.ps1` が単体テストの後に流す
 - 版: その OS のライブラリの版をどう上げるか（足すだけか、変える・消すか）を設計書に書き、版を反映する箇所（ビルドの `-v`、ヘッダーの版のマクロ、配布物の名前）を実装タスクに挙げる。OS ごとのライブラリの版（例: 2.0.0）と製品の版（例: 1.15.0、`dist/<製品の版>/`）は別の番号なので、どちらの話かを必ず書く。上げ方は下の「版と非推奨」に従う
