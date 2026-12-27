@@ -193,6 +193,21 @@ adb_s shell pm clear "${PKG}" >/dev/null
 restore_device
 adb_s shell appops get "${PKG}" USE_FULL_SCREEN_INTENT > "${OUT_DIR}/appops-full-screen-intent.txt" || true
 
+# Closes a system "not responding" dialog (seen on the emulator after a start under load and after a reboot): it takes
+# the back key and the touches from the sample. It fails when the dialog stays.
+close_anr_dialogs() {
+  local focus
+  for _ in 1 2 3 4 5; do
+    focus="$(adb_s shell dumpsys window | tr -d '\r' | grep 'mCurrentFocus=.*Not Responding' || true)"
+    [[ -n "${focus}" ]] || return 0
+    echo "  closing:${focus#*u0}"
+    adb_s shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
+    adb_s shell input keyevent KEYCODE_BACK
+    sleep 2
+  done
+  return 1
+}
+
 run_target() {  # <runner> <fully qualified target> [notAnnotation | notclass:<class>...]; prefix the target with "package:" for a package
   local runner="$1" target="$2"; shift 2
   local args=()
@@ -204,6 +219,11 @@ run_target() {  # <runner> <fully qualified target> [notAnnotation | notclass:<c
   python3 "${ROOT_DIR}/scripts/android/android_instrument.py" --adb "${ADB}" --serial "${SERIAL}" --runner "${runner}" \
     --target "${target}" --raw "${OUT_DIR}/$(echo "${target}" | tr '#' '_').txt" ${args[@]+"${args[@]}"} >> "${RESULTS}"
 }
+
+if ! close_anr_dialogs; then
+  echo "Error: a \"not responding\" dialog stays in front. Restart the device, wait until it is idle, and run again." >&2
+  exit 1
+fi
 
 # --- 4. Ordinary classes -------------------------------------------------------------------
 for class in "${UI_CLASSES[@]}"; do
@@ -277,16 +297,6 @@ wait_for_id() {
     sleep 5
   done
   echo "${ids}"
-}
-
-# Closes a system "not responding" dialog (seen on the emulator right after a reboot).
-close_anr_dialogs() {
-  for _ in 1 2 3 4 5; do
-    adb_s shell dumpsys window | grep -q 'mCurrentFocus=.*Not Responding' || return 0
-    adb_s shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
-    adb_s shell input keyevent KEYCODE_BACK
-    sleep 2
-  done
 }
 
 # Runs a HostPhaseTest method and prints the trigger time (epoch ms) it scheduled for.
@@ -381,7 +391,7 @@ if [[ "${INCLUDE_HOST}" -eq 1 && "${RUN_HOST}" -eq 1 && -z "${FILTER}" ]]; then
   echo "[host] H-04 a share received while the sample is not running"
   if [[ "${host_alive}" -eq 1 ]]; then
     host_cleanup
-    close_anr_dialogs
+    close_anr_dialogs || true
     adb_s shell am force-stop "${PKG}"
     adb_s shell am start -W -a android.intent.action.SEND -t text/plain \
       --es android.intent.extra.TEXT HostShareH04 -n "${PKG}/.MainActivity" >/dev/null
