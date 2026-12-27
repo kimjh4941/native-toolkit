@@ -320,6 +320,27 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
 - 置き方は OS ごとのルールに従う: `android.md` のモジュール配置（`capi.jni`）、`ios.md`・`mac.md` の「C ABI の置き方」（`@c @implementation`）、`windows.md` の「C ABI の配置」（`.def`）
 - C ABI は OS ごとに持ち、版も OS ごとに上げる（OS をまたぐ共通の C ABI は作らない。上の「機能の公開の入口」）
 
+### 名前の付け方
+
+新しい宣言に当てる。今ある名前は、下の形と違っていても変えない（名前を変えると破壊的変更になり、利用者が得るものが無い）。
+
+- 形は `ntk_<機能>_<動詞>[_<対象>][_async]`（例: `ntk_clipboard_copy_text`）。機能の名前はヘッダーの名前と同じ。機能に属さないものは `ntk_` の後にそのまま続ける（`ntk_string_free`）
+- その OS だけの考え方に関わるもの（Activity、ウィンドウなど）で、どの機能にも属さないものは `ntk_<os>_`（`ntk_android_init`）。機能の関数の名前に OS の名前は入れない
+- 完了を callback で 1 回知らせる関数は `_async` で終える。完了を取らない関数には付けない。受け手の登録は `ntk_<機能>_add_<出来事>_listener`（登録の成否も callback で知らせるなら `_async` を付ける）、解除は `ntk_<機能>_listener_remove`
+- ハンドルそのものを操作する・読む関数は `ntk_<機能>_<ハンドル>_<すること>`（`ntk_notification_content_set_body`）。機能の操作がハンドルを入口として受けるだけなら、名前に入れない（Windows の `ntk_clipboard_copy_text` の `session`）。どちらもハンドルを最初の引数にする。作るのは `_create`、放すのは `_free`。使い終わりを知らせる必要があるものだけ、別に `_close` を持つ
+- OS に聞くものは `get_`・`has_`・`is_` を付ける（`ntk_clipboard_get_snapshot_async`）。手元のハンドルから読むだけのものは `get_` を付けず、欄の名前にする（`ntk_dialog_result_text`）。並びは `_count` と `_at` の組にする
+- 引数の順は、ハンドル、入力、`callback`、`user_data`、`release`、出力。出力は `out_` で始め、最後に置く
+- 型は、コールバックが `_fn`、エラーが `ntk_<機能>_error`、定数が `NTK_<機能>_`
+
+**OS をまたぐとき:** 関数を足す前に、同じ名前がほかの OS のヘッダーに無いかを見る。
+
+| ほかの OS に | 付ける名前 |
+|---|---|
+| 同じ意味の関数がある | 同じ名前にする。戻り値の型、定数の値、引数もそろえる（Windows のエラー番号だけは別。上の「エラー処理」）。その OS に要るもの（Windows の `session` など）が違うときだけ、引数を変えてよい。違いと理由を設計書に書く |
+| 同じ名前で、意味の違う関数がある | 別の名前にする（例: macOS の検出の取り消しは、iOS の `ntk_clipboard_cancel_load` と意味が違うので `ntk_clipboard_cancel_detection`） |
+
+引数が違ってよいのは、C ABI を OS ごとに持ち、ヘッダーも OS ごとに読むため。同じ名前で引数が違う関数は既にある（例: `ntk_notification_content_create`）。C# などの binding は、関数の宣言を OS ごとに持つ。
+
 ### 機能を足すときに C ABI で要るもの
 
 機能は C ABI まで含めて 1 つとして設計・実装する。ネイティブ API だけを足して C ABI を後回しにしない（C ABI の利用者に届かない機能になる）。
