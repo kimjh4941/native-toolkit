@@ -122,6 +122,8 @@ def add_path(plan, path, table):
         for os_name in rules["contract"][pattern]:
             for command in contract_checks(os_name):
                 plan.check(command, path)
+        if top in PRODUCT_OSES:  # a public C header
+            plan.check(("python3", "scripts/common/check_c_names.py"), path)
         plan.check(self_tests(*rules["contract"][pattern]), path)
     if names.matching(path, rules["site"]):
         plan.check(("scripts/common/verify_manual.sh",), path)

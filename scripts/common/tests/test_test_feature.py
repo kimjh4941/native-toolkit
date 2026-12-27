@@ -68,7 +68,8 @@ class Paths(unittest.TestCase):
     def test_a_public_header_adds_the_distributable_and_every_contract(self):
         result = plan("ios/IosLibraryCApi/include/NativeToolkitC/Share.h")
         self.assertEqual((wanted(result), set(result.dist)), ({"ios": ["Share"]}, {"ios"}))
-        self.assertEqual({c[1].split("/")[1] for c in result.checks if c[0] == "python3"}, set(names.OSES))
+        self.assertEqual({c[1].split("/")[1] for c in result.checks if c[0] == "python3"}, {*names.OSES, "common"})
+        self.assertIn(("python3", "scripts/common/check_c_names.py"), result.checks)
         self.assertIn((SELF_TESTS, *names.OSES), result.checks)
 
     def test_an_export_list_needs_the_distributable_and_one_feature(self):

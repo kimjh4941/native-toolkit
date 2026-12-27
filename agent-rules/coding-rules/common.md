@@ -339,6 +339,8 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
 | 同じ意味の関数がある | 同じ名前にする。戻り値の型、定数の値、引数もそろえる（Windows のエラー番号だけは別。上の「エラー処理」）。その OS に要るもの（Windows の `session` など）が違うときだけ、引数を変えてよい。違いと理由を設計書に書く |
 | 同じ名前で、意味の違う関数がある | 別の名前にする（例: macOS の検出の取り消しは、iOS の `ntk_clipboard_cancel_load` と意味が違うので `ntk_clipboard_cancel_detection`） |
 
+**機械の検査:** `python3 scripts/common/check_c_names.py` が、名前の頭、`_async`、引数の順、`_fn` と `_error`、ほかの OS にある同じ名前の戻り値・引数・定数の値を見る。公開の C ヘッダーを変えたら流す。引数を OS で変えたときは、理由をこのスクリプトの `OTHER_PARAMETERS` にも書く。callback が完了の知らせでない関数（1 件ごとに呼ぶなど）は `NOT_ASYNC` に書く。ほかの表は、決まりより前の名前だけで、足さない。同じ名前が同じ意味か、`get_`・`has_`・`is_` の付け方は見えないので、人が見る。
+
 引数が違ってよいのは、C ABI を OS ごとに持ち、ヘッダーも OS ごとに読むため。同じ名前で引数が違う関数は既にある（例: `ntk_notification_content_create`）。C# などの binding は、関数の宣言を OS ごとに持つ。
 
 ### 機能を足すときに C ABI で要るもの

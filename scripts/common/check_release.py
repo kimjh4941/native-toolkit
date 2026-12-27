@@ -145,6 +145,7 @@ CHECKS = {
     **{f"c-{name}": (f"the C ABI of {name}", script(f"scripts/{name}/check_c_abi_contract_{name}.py", "--require-compile", "--require-complete",
                                                     xcode=XCODE_C_ABI)) for name in ("ios", "mac")},
     "c-windows": ("the C ABI of windows", script("scripts/windows/check_c_abi_contract_windows.py")),
+    "c-names": ("the names of the C ABI on the four OSes", script("scripts/common/check_c_names.py")),
     "cpp-windows": ("the C++ API of windows", script("scripts/windows/check_cpp_api_contract.py")),
     "api": ("the versions fit what changed in the public API", script("scripts/common/check_api.py", "--dist", "{version}")),
     **{f"examples-{name}": (f"the C examples of the manual, {name}",

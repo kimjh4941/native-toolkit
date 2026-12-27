@@ -14,8 +14,9 @@ scripts/
               the design and sample checks, the manual tools (verify_manual.sh, translation_status.py,
               convert_manual_images.py), the tests of one feature (test_feature.py, with feature_names.py and
               test_features.json), the comparison of the public API with the last release (check_api.py, with
-              api_*.py), the one check of a release (check_release.py), the records of the full test runs
-              (test_record.py) and test_scripts.sh
+              api_*.py), the names of the C ABI (check_c_names.py), the one check of a release (check_release.py),
+              the records of the full test runs (test_record.py) and of the sources of a distributable
+              (dist_source.py), and test_scripts.sh
 ```
 
 The file names did not change in the move (they still name their OS), except the macOS build script,
@@ -72,6 +73,11 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
 python3 scripts/mac/check_mac_dist.py --dist /tmp/ntk-mac
 ```
 
+A release build of both modules (Android: with `--m2`) writes `SOURCE-HASH.txt` next to them: the files it read, as git
+would store them (`scripts/common/dist_source.py`; Windows has its own). The checkers compare it with the tree, so a
+source, a project or a build script that changed after the build fails `source` until all of it is built again. A build of
+one module, a debug build and a build that did not end leave none.
+
 The Windows script is the one that differs most, because Windows ships two
 artifacts from one source tree:
 
@@ -118,6 +124,7 @@ another rule and is not in it; neither is `Android.h`, which no other OS has.
 | `check_c_abi_contract_ios.py [--design-only] [--require-compile] [--require-complete] [--clang <clang>] [--library <binary> [--nm <nm>] [--architectures <a,b>]]` | The iOS C ABI: the public headers (their preprocessor lines too), the design's tables and Appendix A, the Swift entries it calls (in the swiftinterface of TB-0), the behaviours of chapter 10, every case of the Swift errors in the sources and the baseline against chapter 11, the numbers table against the iOS and Android headers, and the `Common.h` of the three OSes. It also compares the capi's Swift sources with the headers (every function has its `@c @implementation` entry or is in `NOT_IMPLEMENTED_YET`; nothing else is `public`), the module map with the header folder, the layout test with the structs, the framework target's settings with part 1, 5.4, and compiles each header alone as C99, C11, C++ and Objective-C and the layout test for the three slices. `--design-only` reads Appendix A in place of the headers, and fails now that they exist; `--library` takes one binary and also compares what `nm -arch all -gU` lists with the implemented `_ntk_*` of 8.2 in every architecture it has, and `--architectures` says which it must have; `--require-compile` makes a missing Xcode a failure rather than a SKIP; `--require-complete` makes a non-empty `NOT_IMPLEMENTED_YET` a failure, which TB-10, TB-11 and TB-12 ask for: only that stops a function hiding in the list. The capi's C sources, if it has any, may define no `ntk_` function and name no `ntk_` the headers lack (`csources`). What the distributable ships is `check_ios_dist.py`'s |
 | `check_c_abi_contract_mac.py [--design-only] [--require-compile] [--require-complete] [--library <binary> [--architectures <a,b>]]` | The macOS C ABI, as the iOS checker does for iOS (the head of the file lists the checks): the headers against the design (part 1 and part 2 of `artifact/topics/macos-c-abi/designs/`), the Swift entries, the numbers table, the `Common.h` of the four OSes, the copy of the iOS `Common` sources, the capi's logs, and with `--library` the symbols the binary exports in each architecture it has (`--architectures arm64,x86_64` also requires both) |
 | `check_api.py [<os> ...] [--dist <release> \| --write <release>]` | The public API with the last release (`api/<release>/`, see its README): what is breaking and what was added, whether the version of each library went up enough, whether what was removed had been deprecated for 6 months. C and C++ from the headers (clang), Swift from the `swiftinterface` (`swift-api-digester` and the text), Kotlin from the AAR (`android/api_dump`, with `abi-tools` and the Kotlin metadata). It names what it cannot see. Needs a Mac; without `--dist` it builds the libraries first |
+| `check_c_names.py` | The names in the public C headers of the four OSes against the rules of `agent-rules/coding-rules/common.md`: the feature in front, `_async`, the order of the parameters, `_fn` and `_error`, and that a name two OSes share returns and takes the same. The names older than the rules are in its tables, and an entry nothing needs any more fails |
 | `check_release.py <release> [--only <name,...>]` | Everything a machine can decide about a release, in one table: the checkers of this folder, the site, the self-tests, and whether each full test run has a record that still counts. About 10 minutes |
 | `check_sample_app_inputs.py` | That no sample app screen declares a text input field (`agent-rules/coding-rules/common.md`) |
 | `check_manual_c_examples_windows.py [--require-compile]` | The Windows C examples of the site's source against the C ABI: the ```` ```c ```` blocks of the section whose id is `c-abi` (with the sections under it) of each feature page of `website/src/content/docs/guide/windows/`. Every exported function is shown, every name exists (in the code a stale translation shows too), a translation that matches its English hash carries the same code (a stale one that differs is a warning, a language without the page or section is skipped), and the examples compile as C (MSBuild). Every feature page must have the section (`EXEMPT` in `manual_c_examples_common.py` lists exceptions; none now) |
