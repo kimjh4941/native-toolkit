@@ -133,12 +133,9 @@ def _guard_libproc(*args, **kwargs):
 
 
 # The process table is read through libproc (review v6): on this Mac the self-tests never read it. Only
-# RealProcessesInTheVM, in the VM, takes the real one explicitly.
+# RealProcessTableInTheVM, in the VM, takes the real one explicitly.
 _REAL_LIBPROC = r.LibProc
 r.LibProc = _guard_libproc
-
-# Every plan of this Mac needs the VM checks recorded; the tests that approve set them here.
-READY = {k: "recorded in a test" for k in r.MAC_RUN_PREREQUISITES}
 
 HERE = pathlib.Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures" / "mac_ui_runner"
@@ -299,46 +296,11 @@ class Selection(unittest.TestCase):
     def tearDown(self):
         r.MAC_VERIFIED_TARGETS = self._verified
 
-    def mac(self, allowed=r.MAC_CATEGORIES, feature=None, verified=None, qualification=None):
-        return r.select_tests(enumeration(), declarations(), "mac", "26", allowed, feature, verified, qualification)
+    def vm26(self, feature=None, verified=None, qualification=None):
+        return r.select_tests(enumeration(), declarations(), "vm26", "26", feature, verified, qualification)
 
-    def test_this_mac_never_selects_vm_only_or_deferred_tests(self):
-        selected, excluded = self.mac()
-        keys = set(keys_of(selected))
-        table = declarations()
-        self.assertFalse([k for k in keys if set(table[k]) & set(r.VM_ONLY_CATEGORIES)])
-        self.assertFalse(keys & set(r.MAC_DEFERRED_TESTS))
-        self.assertEqual(len(selected), 115)  # + the upgrade test's 4 SupportRuleTests (2026-12-05)
-        reasons = {r.key_from_enumeration_id(i): reason for i, _, reason in excluded}
-        self.assertEqual(reasons["NotificationPermissionUITests/testNP1_requestPermissionAllow"], "vmOnly")
-        self.assertEqual(reasons["ShareUITests/testS2_shareTextCopy"], "ownerUnverified")
-        self.assertEqual(reasons["NotificationEventUITests/testN24_replyAction"], "macDeferred")
-        self.assertTrue(all(reason in r.EXCLUSION_REASONS for reason in reasons.values()))
-
-    def test_every_declared_category_must_be_allowed(self):
-        # N18 declares badge and notification: badge alone is not enough ("all", not "any").
-        selected, excluded = self.mac(allowed=("badge",))
-        self.assertNotIn(ident("NotificationUITests/testN18_setBadgeCount"), selected)
-        selected, _ = self.mac(allowed=("badge", "notification"))
-        self.assertIn(ident("NotificationUITests/testN18_setBadgeCount"), selected)
-
-    def test_nothing_allowed_runs_only_undeclared_tests(self):
-        selected, _ = self.mac(allowed=())
-        table = declarations()
-        self.assertTrue(selected)
-        self.assertFalse([i for i in selected if table[r.key_from_enumeration_id(i)]])
-
-    def test_vm_only_categories_cannot_be_allowed_here(self):
-        for category in r.VM_ONLY_CATEGORIES:
-            with self.assertRaises(r.RunnerError):
-                self.mac(allowed=("panels", category))
-        with self.assertRaises(r.RunnerError):
-            self.mac(allowed=("camera",))
-
-    def test_the_vm_takes_no_allow_and_runs_everything_of_its_os(self):
-        with self.assertRaises(r.RunnerError):
-            r.select_tests(enumeration(), declarations(), "vm", "15", ["panels"])
-        selected, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), "vm", "15", [])
+    def test_the_vm_runs_everything_of_its_os(self):
+        selected, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), "vm", "15")
         self.assertEqual(len(selected), 129)  # + the upgrade test's 4 SupportRuleTests (2026-12-05)
         probes = set().union(*r.QUALIFICATION_ONLY_TESTS.values())
         # The upgrade test is scriptOnly before it is osOnly (UG-12): all seven, UC2 and UC2b too.
@@ -349,28 +311,30 @@ class Selection(unittest.TestCase):
                             for i, _, reason in excluded))
         self.assertEqual(sorted(k for k in keys_of(i for i, _, _ in excluded) if k in UPGRADE_KEYS), sorted(UPGRADE_KEYS))
 
-    def test_where_is_vm_or_mac_only(self):
-        with self.assertRaises(r.RunnerError):
-            r.select_tests(enumeration(), declarations(), "simulator", "15", [])
+    def test_where_is_a_vm_only(self):
+        # No test runs on this Mac (2026-12-27, sdk-maintenance N38 K2).
+        for where in ("mac", "simulator"):
+            with self.subTest(where), self.assertRaises(r.RunnerError):
+                r.select_tests(enumeration(), declarations(), where, "26")
 
     def test_an_unchecked_target_keeps_a_test_deferred(self):
-        selected, _ = self.mac(verified={"pickerCopy"})
+        selected, _ = self.vm26(verified={"pickerCopy"})
         self.assertIn(ident("ShareUITests/testS2_shareTextCopy"), selected)
         self.assertNotIn(ident("NotificationEventUITests/testN24_replyAction"), selected)
-        selected, _ = self.mac(verified={"notificationMenuItem"})
+        selected, _ = self.vm26(verified={"notificationMenuItem"})
         self.assertIn(ident("NotificationEventUITests/testN23_openAction"), selected)
         self.assertNotIn(ident("NotificationEventUITests/testN24_replyAction"), selected)
-        selected, _ = self.mac(verified={"notificationMenuItem", "replyInBanner"})
+        selected, _ = self.vm26(verified={"notificationMenuItem", "replyInBanner"})
         self.assertIn(ident("NotificationEventUITests/testN24_replyAction"), selected)
 
     def test_feature_keeps_the_common_classes(self):
-        selected, _ = self.mac(feature="Dialog")
+        selected, _ = self.vm26(feature="Dialog")
         classes = {r.class_of(k) for k in keys_of(selected) if k not in r.ALSO_FEATURES}
         self.assertEqual(classes, {"DialogUITests", "SupportRuleTests", "NavigationUITests", "IdentifierInventoryUITests"})
 
     def test_several_features_are_their_union_and_a_test_of_two_features_runs_with_either(self):
         def keys(feature):
-            return set(keys_of(r.select_tests(enumeration(), declarations(), "vm", "15", [], feature)[0]))
+            return set(keys_of(r.select_tests(enumeration(), declarations(), "vm", "15", feature)[0]))
         self.assertEqual(r.parse_features("Share,Dialog,Share"), "Dialog,Share")
         self.assertIsNone(r.parse_features(""))
         self.assertEqual(keys("Dialog,Share"), keys("Dialog") | keys("Share"))
@@ -394,33 +358,36 @@ class Selection(unittest.TestCase):
                     self.assertEqual(feature_names.feature_of(name, table["features"]) or r.COMMON_FEATURE, feature)
         self.assertEqual({k: tuple(v) for k, v in table["also"]["mac"].items()}, r.ALSO_FEATURES)
 
-    def test_the_watch_comes_first_and_only_with_notification(self):
-        selected, _ = self.mac()
-        invocations = r.build_invocations(enumeration(), selected, "mac")
-        self.assertEqual(invocations[0]["stage"], "watch")
-        self.assertEqual(invocations[0]["expected"], [r.WATCH_TEST])
-        self.assertTrue(all(len(inv["expected"]) == 1 for inv in invocations))
-        selected, _ = self.mac(allowed=(), feature="Dialog")
-        invocations = r.build_invocations(enumeration(), selected, "mac")
+    def test_the_watch_comes_first_of_the_notification_tests_and_only_with_them(self):
+        selected, _ = self.vm26()
+        invocations = r.build_invocations(enumeration(), selected)
+        notification = [inv for inv in invocations if inv["class"] in r.NOTIFICATION_CLASSES]
+        self.assertEqual(notification[0]["stage"], "watch")
+        self.assertEqual(notification[0]["expected"], [r.WATCH_TEST])
+        selected, _ = self.vm26(feature="Dialog")
+        invocations = r.build_invocations(enumeration(), selected)
         self.assertFalse([inv for inv in invocations if inv["stage"] == "watch"])
         self.assertNotIn(r.WATCH_TEST, [k for inv in invocations for k in inv["expected"]])
 
     def test_a_plan_with_notification_tests_needs_the_watch(self):
         without_watch = [i for i in enumeration() if i != ident(r.WATCH_TEST)]
         with self.assertRaises(r.RunnerError):
-            r.make_plan("mac", without_watch, declarations(), r.MAC_CATEGORIES, None, "26", "h", "t", [], False, None, ui_on_this_mac=True)
-        # Without notification allowed, N1 and N17 (declaring nothing) run without the watch.
-        plan = r.make_plan("mac", without_watch, declarations(), (), None, "26", "h", "t", [], False, None, ui_on_this_mac=True)
-        self.assertIn(ident("NotificationUITests/testN1_permissionIsAuthorized"), plan["selected"])
+            r.make_plan("vm26", without_watch, declarations(), None, "26", "h", "t", [], False)
+        # Without a test that declares notification the watch is not needed.
+        plan = r.make_plan("vm26", without_watch, declarations(), "Dialog", "26", "h", "t", [], False)
+        self.assertNotIn(ident(r.WATCH_TEST), plan["selected"])
 
-    def test_make_plan_refuses_an_empty_selection_on_this_mac(self):
-        table = {k: (["notification"] if not v else v) for k, v in declarations().items()}
-        with self.assertRaises(r.RunnerError):
-            r.make_plan("mac", enumeration(), table, (), None, "26", "h", "t", [], False, None, ui_on_this_mac=True)
+    def test_a_unit_call_names_whole_unit_targets_only(self):
+        plan = r.make_plan("vm", enumeration(), declarations(), None, "15", "a", "b", [], True, unit_keys=unit_keys())
+        self.assertEqual(r.unit_only_testing_arguments(plan, 0), ["-only-testing:MacLibraryTests"])
+        for names in (["MacLibraryTests/PasteboardResolverTests"], ["MacLibraryExampleUITests"], []):
+            plan["unitInvocations"][0]["onlyTesting"] = names
+            with self.assertRaises(r.RunnerError, msg=names):
+                r.unit_only_testing_arguments(plan, 0)
 
     def test_vm_invocations_follow_6_3(self):
-        selected, _ = r.select_tests(enumeration(), declarations(), "vm", "15", [])
-        invocations = r.build_invocations(enumeration(), selected, "vm")
+        selected, _ = r.select_tests(enumeration(), declarations(), "vm", "15")
+        invocations = r.build_invocations(enumeration(), selected)
         stages = [inv["stage"] for inv in invocations]
         self.assertEqual(stages[:3], ["permission"] * 3)
         self.assertEqual([inv["name"].split("/")[1] for inv in invocations[:3]], list(r.PERMISSION_ORDER))
@@ -436,8 +403,8 @@ class Selection(unittest.TestCase):
         self.assertEqual(named, sorted(keys_of(selected)))
 
     def test_name_each_test_in_the_vm(self):
-        selected, _ = r.select_tests(enumeration(), declarations(), "vm", "15", [])
-        invocations = r.build_invocations(enumeration(), selected, "vm", name_each_test=True)
+        selected, _ = r.select_tests(enumeration(), declarations(), "vm", "15")
+        invocations = r.build_invocations(enumeration(), selected, name_each_test=True)
         self.assertTrue(all(len(inv["expected"]) == 1 for inv in invocations if inv["stage"] != "privacy"))
 
     def test_only_testing_is_never_empty_or_a_class(self):
@@ -448,21 +415,17 @@ class Selection(unittest.TestCase):
         self.assertEqual(r.only_testing_arguments({"name": "x", "onlyTesting": [ident("DialogUITests/testD1_showDialogOK")]}),
                          ["-only-testing:" + ident("DialogUITests/testD1_showDialogOK")])
 
-    def test_the_second_check_before_xcodebuild(self):
-        self.assertTrue(r.mac_selection_leaks([ident("ShareUITests/testS2_shareTextCopy")], ["clipboard", "sharepicker"]))
-        self.assertFalse(r.mac_selection_leaks([ident("ShareUITests/testS1_shareTextPickerEscape")], ["sharepicker"]))
-
     def test_qualification_tests_are_only_in_their_stage(self):
         old = r.QUALIFICATION_ONLY_TESTS
         try:
             r.QUALIFICATION_ONLY_TESTS = {"mac26": frozenset({"DialogUITests/testD1_showDialogOK"}), "mac26-reply": frozenset(),
                                           "vm-ja": frozenset()}
-            selected, excluded = self.mac()
+            selected, excluded = self.vm26()
             self.assertNotIn(ident("DialogUITests/testD1_showDialogOK"), selected)
-            selected, _ = r.select_tests(enumeration(), declarations(), "vm26", "26", [], qualification="mac26")
+            selected, _ = r.select_tests(enumeration(), declarations(), "vm26", "26", qualification="mac26")
             self.assertEqual(selected, [ident("DialogUITests/testD1_showDialogOK")])
             with self.assertRaises(r.RunnerError):        # mac26 runs in the 26 VM (D-21 revised 2026-11-28)
-                self.mac(qualification="mac26")
+                r.select_tests(enumeration(), declarations(), "vm", "15", qualification="mac26")
         finally:
             r.QUALIFICATION_ONLY_TESTS = old
 
@@ -473,11 +436,11 @@ class Selection(unittest.TestCase):
         self.assertTrue(all(p.startswith("MacQualificationProbeTests/") for p in probes))
         self.assertEqual(r.QUALIFICATION_CLASSES, ("MacQualificationProbeTests",))
         for where, major in (("vm", "15"), ("vm26", "26")):
-            selected, excluded = r.select_tests(enumeration(), declarations(), where, major, [])
+            selected, excluded = r.select_tests(enumeration(), declarations(), where, major)
             self.assertFalse(set(keys_of(selected)) & set(probes))
             self.assertTrue({p for p in probes} <= {r.key_from_enumeration_id(i) for i, _, reason in excluded
                                                    if reason == "qualificationOnly"})
-        plan = r.make_plan("vm26", enumeration(), declarations(), (), None, "26", "a", "b", [], True, None,
+        plan = r.make_plan("vm26", enumeration(), declarations(), None, "26", "a", "b", [], True,
                            qualification="mac26")
         self.assertEqual(sorted(keys_of(plan["selected"])), probes)
         self.assertEqual([i["stage"] for i in plan["invocations"]], ["qualification"] * 4)
@@ -491,117 +454,13 @@ def unit_keys():
         r.parse_unit_enumeration(fixture("unit-enumeration.json"), (r.LIBRARY_UNIT_TARGET,))
 
 
-def mac_plan(allowed=r.MAC_CATEGORIES, audit=None, ready=True):
-    old = dict(r.MAC_RUN_PREREQUISITES)
-    try:
-        if ready:
-            r.MAC_RUN_PREREQUISITES.update(READY)
-        return r.make_plan("mac", enumeration(), declarations(), allowed, None, "26", "a" * 40, "b" * 64, [], True,
-                           audit or {"suites": ["DetectionUseCaseTests"], "expired": False, "hash": "c" * 64},
-                           runner_files={"scripts/mac/mac_ui_runner.py": "d" * 64}, declarations_hash="e" * 64,
-                           unit_keys=unit_keys(), environment={"osBuild": "25G342", "xcode": "26.6"}, ui_on_this_mac=True)
-    finally:
-        r.MAC_RUN_PREREQUISITES.clear()
-        r.MAC_RUN_PREREQUISITES.update(old)
-
-
-def unit_only_mac_plan(**extra):
-    """A plan of this Mac as the runner's commands make it (no ui_on_this_mac)."""
-    args = dict(feature=None, qualification=None, unit=True,
-                audit={"suites": ["DetectionUseCaseTests"], "expired": False, "hash": "c" * 64})
-    args.update(extra)
-    return r.make_plan("mac", enumeration(), declarations(), args.get("allowed", ()), args["feature"], "26", "a" * 40,
-                       "b" * 64, [], args["unit"], args["audit"], qualification=args["qualification"],
-                       unit_keys=unit_keys())
-
-
-class NoUIOnThisMac(unittest.TestCase):
-    """D-21 revised 2026-11-28: no UI test runs on this Mac; where each way to one stops."""
-
-    def test_a_plan_of_this_mac_selects_no_ui_test(self):
-        plan = unit_only_mac_plan()
-        self.assertEqual(plan["selected"], [])
-        self.assertEqual(plan["invocations"], [])
-        self.assertEqual(len(plan["excluded"]), len(enumeration()))
-        self.assertEqual({e["reason"] for e in plan["excluded"]}, {"noUIOnThisMac"})
-        self.assertIn("noUIOnThisMac", r.EXCLUSION_REASONS)
-        self.assertTrue(plan["unitInvocations"])          # the audited unit suites stay as they were (U-29)
-
-    def test_allow_feature_and_qualification_stop_the_plan(self):
-        for extra in ({"allowed": ("panels",)}, {"allowed": r.MAC_CATEGORIES}, {"feature": "Dialog"},
-                      {"qualification": "mac26"}, {"qualification": "mac26-reply"}):
-            with self.assertRaises(r.RunnerError, msg=extra) as raised:
-                unit_only_mac_plan(**extra)
-            self.assertIn("do not run on this Mac", str(raised.exception))
-
-    def test_a_plan_with_nothing_to_run_stops(self):
-        for extra in ({"unit": False}, {"audit": {"suites": [], "expired": True, "hash": None}}):
-            with self.assertRaises(r.RunnerError, msg=extra):
-                unit_only_mac_plan(**extra)
-
-    def test_no_baseline_and_no_approval_of_ui_tests_here(self):
-        plan = unit_only_mac_plan()
-        self.assertIsNotNone(r.baseline_refusal({"os": "26.7.3"}, plan, False, False, [], []))
-        self.assertEqual(r.make_approval(plan)["tests"], [])
-        # The approval path itself stays, and stays closed while a precondition is unchecked.
-        self.assertTrue(any("not checked yet" in p for p in r.approval_problems(r.make_approval(plan), plan)))
-
-    def test_the_dry_run_of_this_mac_tells_only_what_happens(self):
-        # A plan without a UI test shows no UI line (runner review v7: Claude C-2).
-        text = "\n".join(r.dry_run_text(unit_only_mac_plan(), {}, "2026-11-28T00:00+00:00"))
-        for line in r.UNIT_ONLY_HAPPENINGS + r.UNIT_ONLY_PREPARATIONS:
-            self.assertIn(line, text)
-        for lines in list(r.HAPPENINGS.values()) + list(r.PREPARATIONS.values()):
-            for line in lines:
-                if line not in r.UNIT_ONLY_HAPPENINGS:      # the lines about the runner's own folders are shared
-                    self.assertNotIn(line, text)
-        old = dict(r.MAC_RUN_PREREQUISITES)
-        try:
-            r.MAC_RUN_PREREQUISITES.update(READY)
-            ui = "\n".join(r.dry_run_text(mac_plan(), {}, "2026-11-28T00:00+00:00"))
-        finally:
-            r.MAC_RUN_PREREQUISITES.clear()
-            r.MAC_RUN_PREREQUISITES.update(old)
-        self.assertIn(r.HAPPENINGS[None][0], ui)
-        self.assertNotIn(r.UNIT_ONLY_HAPPENINGS[0], ui)
-
-    def test_no_command_of_the_runner_keeps_ui_on_this_mac(self):
-        text = (ROOT / "scripts" / "mac" / "mac_ui_runner.py").read_text()
-        uses = [l for l in text.splitlines() if "ui_on_this_mac" in l and not l.lstrip().startswith("#")]
-        self.assertTrue(uses)
-        self.assertFalse([l for l in uses if "ui_on_this_mac=True" in l or "ui_on_this_mac = True" in l])
-        self.assertNotIn("ui_on_this_mac", function_body_py(text, "cmd_preflight"))
-        self.assertIn("ui_on_this_mac=False", function_signature_py(text, "make_plan"))
-
-    def test_the_shell_refuses_every_way_to_a_ui_test_here(self):
-        text = SCRIPT.read_text()
-        main = function_body(text, "main")
-        self.assertIn('[[ -z "${ALLOW}" && -z "${FEATURE}" && -z "${QUALIFICATION}" && "${BASELINE}" == 0 ]] || \\\n'
-                      '      fail "UI tests do not run on this Mac', main)
-        self.assertIn('fail "--skip-unit leaves nothing to run on this Mac', main)
-        preflight = [l for l in function_body(text, "run_mac").splitlines() if "preflight --where" in l]
-        self.assertEqual(len(preflight), 1)
-        self.assertIn("--where mac", preflight[0])
-
-
-def function_body_py(text, name):
-    start = text.index(f"\ndef {name}(")
-    end = text.find("\ndef ", start + 1)
-    return text[start:end]
-
-
-def function_signature_py(text, name):
-    body = function_body_py(text, name)
-    return body[:body.index('"""')]
-
-
 class TwoVMs(unittest.TestCase):
     """D-21 revised 2026-11-28: the macOS 15 VM (--where vm) and the macOS 26 VM (--where vm26)."""
 
     def test_the_26_vm_runs_the_tests_whose_targets_u30_verified(self):
         # 2026-11-28, mac26 in the 26 VM: the menu item, Copy and the PasteButton passed; Reply (mac26-reply) not yet.
         self.assertEqual(r.MAC_VERIFIED_TARGETS, {"notificationMenuItem", "pickerCopy", "pasteButton"})
-        selected, excluded = r.select_tests(enumeration(), declarations(), "vm26", "26", [])
+        selected, excluded = r.select_tests(enumeration(), declarations(), "vm26", "26")
         keys = set(keys_of(selected))
         reasons = {r.key_from_enumeration_id(i): reason for i, _, reason in excluded}
         for key, (reason, targets) in r.MAC_DEFERRED_TESTS.items():
@@ -613,7 +472,7 @@ class TwoVMs(unittest.TestCase):
                          ["NotificationColdStartUITests/testNC3_replyLaunches", "NotificationEventUITests/testN24_replyAction"])
 
     def test_the_26_vm_runs_the_26_tests_and_keeps_the_deferred_ones(self):
-        selected, excluded = r.select_tests(enumeration(), declarations(), "vm26", "26", [], verified_targets=frozenset())
+        selected, excluded = r.select_tests(enumeration(), declarations(), "vm26", "26", verified_targets=frozenset())
         keys = set(keys_of(selected))
         reasons = {r.key_from_enumeration_id(i): reason for i, _, reason in excluded}
         self.assertIn("NavigationUITests/testM1b_backReturnsToTheMenu", keys)
@@ -621,23 +480,21 @@ class TwoVMs(unittest.TestCase):
         for key, (reason, _) in r.MAC_DEFERRED_TESTS.items():
             self.assertEqual(reasons.get(key), reason, key)
         self.assertFalse(keys & set(r.MAC_DEFERRED_TESTS))
-        with self.assertRaises(r.RunnerError):
-            r.select_tests(enumeration(), declarations(), "vm26", "26", ["panels"])
-        selected, _ = r.select_tests(enumeration(), declarations(), "vm26", "26", [],
+        selected, _ = r.select_tests(enumeration(), declarations(), "vm26", "26",
                                      verified_targets=set(r.PRESS_TARGETS))
         self.assertTrue(set(keys_of(selected)) >= set(r.MAC_DEFERRED_TESTS))
 
     def test_the_15_vm_never_runs_a_test_of_26(self):
-        selected, _ = r.select_tests(enumeration(), declarations(), "vm", "15", [])
+        selected, _ = r.select_tests(enumeration(), declarations(), "vm", "15")
         self.assertFalse(set(keys_of(selected)) & {k for k, v in r.OS_ONLY_TESTS.items() if v == "26"})
 
     def test_qualification_stages_run_in_their_vm(self):
         for stage, where in r.QUALIFICATION_WHERE.items():
             self.assertIn(where, ("vm", "vm26"))
-            for other in ("vm", "vm26", "mac"):
+            for other in ("vm", "vm26"):
                 if other != where:
                     with self.assertRaises(r.RunnerError, msg=(stage, other)):
-                        r.select_tests(enumeration(), declarations(), other, "26", [], qualification=stage)
+                        r.select_tests(enumeration(), declarations(), other, "26", qualification=stage)
         self.assertEqual(r.QUALIFICATION_WHERE["mac26"], "vm26")
         self.assertEqual(r.QUALIFICATION_WHERE["mac26-reply"], "vm26")
 
@@ -654,7 +511,7 @@ class TwoVMs(unittest.TestCase):
             vm26 = dict(facts, osVersion="26.6.2", osBuild="25G83", xcodeVersion="26.6", xcodeBuild="17F113")
             self.assertEqual(sorted(n for n, ok in r.vm_qualification(vm26, "vm26") if not ok),
                              ["osVersion", "pinnedUUID", "xcode"])
-            plan = r.make_plan("vm26", enumeration(), declarations(), (), None, "26", "a", "b", [], True, None)
+            plan = r.make_plan("vm26", enumeration(), declarations(), None, "26", "a", "b", [], True)
             self.assertIn("--where vm26", r.baseline_refusal({"os": "26.6.2", "osBuild": "25G83", "language": "en-US"},
                                                              plan, False, False, keys_of(plan["selected"]), []))
         finally:
@@ -695,7 +552,7 @@ class TwoVMs(unittest.TestCase):
 
     def test_baselines_are_per_vm(self):
         self.assertEqual(r.baseline_name("vm26", "26.7.3"), "test_mac.baseline.vm26-26.7.3.json")
-        plan = r.make_plan("vm26", enumeration(), declarations(), (), None, "26", "a", "b", [], True, None)
+        plan = r.make_plan("vm26", enumeration(), declarations(), None, "26", "a", "b", [], True)
         every = keys_of(plan["selected"])
         refusal = r.baseline_refusal({"os": "26.7.3", "osBuild": "25H1", "language": "en-US"}, plan, False, False,
                                      every, [])
@@ -745,7 +602,7 @@ class TwoVMs(unittest.TestCase):
         self.assertIn('p = os.path.expanduser("~/Library/Preferences/com.apple.ncprefs.plist")', prepare)
 
     def test_a_qualification_stage_needs_no_watch(self):
-        plan = r.make_plan("vm26", enumeration(), declarations(), (), None, "26", "a", "b", [], True, None,
+        plan = r.make_plan("vm26", enumeration(), declarations(), None, "26", "a", "b", [], True,
                            qualification="mac26")
         self.assertNotIn(ident(r.WATCH_TEST), plan["selected"])
         self.assertIn("notification", plan["declarations"]["MacQualificationProbeTests/testQ2_notificationMenuItemPassesTheCheck"])
@@ -753,103 +610,9 @@ class TwoVMs(unittest.TestCase):
     def test_the_shell_takes_the_vm_by_where(self):
         text = SCRIPT.read_text()
         main = function_body(text, "main")
-        self.assertIn('VM_WHERE=vm; [[ "${WHERE}" == vm26 ]] && VM_WHERE=vm26', main)
-        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${VM_WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"', main)
-        self.assertIn('--where "${VM_WHERE}"', function_body(text, "vm_qualify"))
+        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"', main)
+        self.assertIn('--where "${WHERE}"', function_body(text, "vm_qualify"))
         self.assertIn('runner preflight --where "${WHERE}"', function_body(text, "run_vm"))
-
-
-class Approval(unittest.TestCase):
-    def test_the_same_plan_is_approved(self):
-        plan = mac_plan()
-        approval = r.make_approval(plan)
-        self.assertEqual(r.approval_problems(approval, plan), [])
-        self.assertEqual(approval["unitTests"], ["MacLibraryTests/DetectionUseCaseTests"])
-        self.assertTrue(plan["unitInvocations"][0]["expected"])
-        self.assertTrue(all(k.startswith("MacLibraryTests/DetectionUseCaseTests/")
-                            for k in plan["unitInvocations"][0]["expected"]))
-
-    def test_a_precondition_counts_only_as_an_existing_record(self):
-        with tempfile.TemporaryDirectory() as repo:
-            pathlib.Path(repo, "artifact").mkdir()
-            pathlib.Path(repo, "artifact", "record.md").write_text("checked")
-            table = {"a": "artifact/record.md", "b": "artifact/missing.md", "c": "yes", "d": None,
-                     "e": "artifact/../outside.md"}
-            self.assertEqual(r.prerequisite_status(repo, table),
-                             {"a": "artifact/record.md", "b": None, "c": None, "d": None, "e": None})
-        self.assertIn("decoyNotificationRoot", r.MAC_RUN_PREREQUISITES)
-
-    def test_an_old_approval_or_unchecked_preconditions_are_refused(self):
-        import datetime
-        plan = mac_plan()
-        approval = r.make_approval(plan)
-        later = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=r.APPROVAL_HOURS, minutes=1)
-        self.assertTrue(any("older than" in p for p in r.approval_problems(approval, plan, now=later)))
-        not_ready = mac_plan(ready=False)
-        self.assertTrue(any("not checked yet" in p for p in r.approval_problems(r.make_approval(not_ready), not_ready)))
-        # Each value set is a record that exists; this Mac's window owners on 26 stay unchecked, so an
-        # approval is still refused (the --approved path stays closed).
-        status = r.prerequisite_status(ROOT)
-        if (ROOT / "artifact").is_dir():  # the mutation harness's copy holds no records
-            self.assertEqual({k: v for k, v in status.items() if v},
-                             {k: v for k, v in r.MAC_RUN_PREREQUISITES.items() if v})
-        self.assertIsNone(r.MAC_RUN_PREREQUISITES["windowOwnersReadableOn26"])
-        self.assertTrue(any(v is None for v in status.values()))
-
-    def test_any_change_is_refused(self):
-        plan = mac_plan()
-        approval = r.make_approval(plan)
-        for change in (lambda a: a["tests"].pop(),
-                       lambda a: a.__setitem__("allow", ["panels"]),
-                       lambda a: a.__setitem__("head", "f" * 40),
-                       lambda a: a.__setitem__("extra", 1),
-                       lambda a: a.pop("unitTests"),
-                       lambda a: a.__setitem__("approvalId", "nothex"),
-                       lambda a: a["tests"].reverse(),
-                       lambda a: a.__setitem__("baseline", True),
-                       lambda a: a["environment"].__setitem__("xcode", "26.3")):
-            changed = json.loads(json.dumps(approval))
-            change(changed)
-            self.assertTrue(r.approval_problems(changed, plan), change)
-
-    def test_another_plan_is_refused(self):
-        approval = r.make_approval(mac_plan())
-        self.assertTrue(r.approval_problems(approval, mac_plan(allowed=("panels",))))
-
-    def test_a_changed_trusted_part_is_refused(self):
-        plan = r.make_plan("mac", enumeration(), declarations(), r.MAC_CATEGORIES, None, "26", "a", "b",
-                           [("Support/SampleApp.swift", "x", "y")], False, None, ui_on_this_mac=True)
-        self.assertTrue(any("trusted part" in p for p in r.approval_problems(r.make_approval(plan), plan)))
-
-    def test_the_vm_has_no_approval(self):
-        plan = r.make_plan("vm", enumeration(), declarations(), (), None, "15", "a", "b", [], True, None)
-        with self.assertRaises(r.RunnerError):
-            r.make_approval(plan)
-
-    def test_the_digest_covers_the_invocations(self):
-        plan = mac_plan()
-        digest = r.plan_digest(plan)
-        plan["invocations"][0]["onlyTesting"].append(ident("ShareUITests/testS2_shareTextCopy"))
-        self.assertNotEqual(r.plan_digest(plan), digest)
-
-
-class Ledger(unittest.TestCase):
-    def test_an_id_runs_once(self):
-        with tempfile.TemporaryDirectory() as d:
-            ledger = pathlib.Path(d) / "ledger.log"
-            r.consume_approval(ledger, "a" * 32)
-            with self.assertRaises(r.RunnerError):
-                r.consume_approval(ledger, "a" * 32)
-            r.consume_approval(ledger, "b" * 32)
-            self.assertEqual(r.ledger_ids(ledger.read_text()), ["a" * 32, "b" * 32])
-
-    def test_a_broken_ledger_refuses(self):
-        for text in ("aaaa\n", "a" * 32 + "\t2026-11-23T00:00:00+00:00\tmac", "a" * 32 + "\tyesterday\tmac\n"):
-            with self.assertRaises(r.RunnerError):
-                r.ledger_ids(text)
-
-    def test_the_ledger_lives_under_the_account_home(self):
-        self.assertTrue(str(r.DEFAULT_LEDGER).endswith("Library/Application Support/native-toolkit/test_mac-approvals.log"))
 
 
 # A made-up IOPlatformUUID: the 15 VM's own value stays out of the repository (only its SHA-256 is pinned;
@@ -1157,141 +920,12 @@ class Results(unittest.TestCase):
         self.assertTrue(all(x["result"] == "failed" and x["codes"] == ["NTK-STOP:notificationUI"] for x in records))
 
 
-class Stale(unittest.TestCase):
-    """What of a run still runs (run_processes). Nothing here signals: on this Mac the runner signals only its
-    own unreaped children (review v5)."""
-    ROOT_DIR = "/private/var/folders/x/T/ntk-test-mac.abc"
-    XCODE = "/Applications/Xcode26.6.app/Contents"
-    XB = XCODE + "/Developer/usr/bin/xcodebuild"
-    SAMPLE = ROOT_DIR + "/dd-ui/Build/Products/Debug/MacLibraryExample.app/Contents/MacOS/MacLibraryExample"
+class Processes(unittest.TestCase):
+    """What the runner reads of the process table; it signals nothing."""
 
-    def marker(self, **change):
-        marker = {"boottime": 1000, "created": 5000.0, "root": self.ROOT_DIR, "pgid": 300, "groups": [300],
-                  "runId": "20261123T000000Z-abcdef",
-                  "writers": [{"pid": 300, "start": 5001, "exe": self.XB, "pgid": 300}]}
-        marker.update(change)
-        return marker
-
-    def proc(self, pid, start, exe, pgid=None, uid=501, zombie=False):
-        return {"pid": pid, "pgid": pgid if pgid is not None else pid, "start": start, "exe": exe, "uid": uid,
-                "zombie": zombie}
-
-    def running(self, processes, marker=None, boot=1000, launched=None):
-        state = r.run_processes(marker or self.marker(), boot, processes, [self.XCODE], self.ROOT_DIR, 501, launched)
-        self.assertIsNone(state["refuse"])
-        return state["running"]
-
-    def test_a_recorded_writer_and_its_group(self):
-        self.assertEqual(self.running([self.proc(300, 5001, self.XB),
-                                       self.proc(301, 5002, self.XCODE + "/Developer/usr/bin/xctest", 300)]),
-                         {"xcodebuild": 1, "tool": 1})
-
-    def test_a_writer_whose_executable_cannot_be_read_still_runs(self):
-        # Codex v5 A-1: PID and start time are the writer's; an unreadable executable is not "gone".
-        self.assertEqual(self.running([self.proc(300, 5001, None)]), {"xcodebuild": 1})
-        self.assertEqual(self.running([self.proc(301, 5002, None, 300)]), {"group": 1})
-
-    def test_every_group_the_run_made_is_followed(self):
-        # Codex v5 A-2: the first call's group 300 keeps a helper after the second call (group 400) was recorded.
-        marker = self.marker(pgid=400, groups=[300, 400],
-                             writers=[{"pid": 300, "start": 5001, "exe": self.XB, "pgid": 300},
-                                      {"pid": 400, "start": 6001, "exe": self.XB, "pgid": 400}])
-        helper = self.proc(302, 5003, self.XCODE + "/Developer/usr/bin/xctest", 300)
-        self.assertEqual(self.running([helper], marker), {"tool": 1})
-        older = self.marker(pgid=400, groups=[300, 400], writers=[{"pid": 400, "start": 6001, "exe": self.XB}])
-        self.assertEqual(self.running([helper], older), {"tool": 1})  # the list of groups alone
-        recorded = r.record_writer(r.record_writer({"writers": [], "launching": True},
-                                                   {"pid": 300, "pgid": 300, "start": 5001, "exe": self.XB}, "xcodebuild"),
-                                   {"pid": 400, "pgid": 400, "start": 6001, "exe": self.XB}, "xcodebuild")
-        self.assertEqual(recorded["groups"], [300, 400])
-        self.assertEqual([w["pgid"] for w in recorded["writers"]], [300, 400])
-        self.assertNotIn("launching", recorded)  # recorded: no longer starting (review v4: Codex A-2)
-
-    def test_a_reused_pid_with_another_start_is_not_the_writer(self):
-        self.assertEqual(self.running([self.proc(300, 9000, "/System/Applications/Mail.app/Contents/MacOS/Mail", 900)]), {})
-
-    def test_a_marker_of_an_earlier_boot_runs_nothing(self):
-        self.assertEqual(self.running([self.proc(300, 5001, self.XB)], boot=2000), {})
-
-    def test_a_sample_and_an_unreadable_process_of_this_user(self):
-        self.assertEqual(self.running([self.proc(310, 5005, self.SAMPLE, 310)]), {"sample": 1})
-        self.assertEqual(self.running([self.proc(320, 5006, None, 320)]), {"unknown": 1})
-        self.assertEqual(self.running([self.proc(321, 5006, None, 321, uid=0)]), {})       # another user's
-        self.assertEqual(self.running([self.proc(322, 4000, None, 322)]), {})              # older than the run
-        self.assertEqual(self.running([self.proc(323, 5006, None, 323, zombie=True)]), {})  # a zombie writes nothing
-        self.assertEqual(self.running([self.proc(311, 4000, self.SAMPLE, 311)]), {})        # before the marker
-
-    def test_a_launching_marker_follows_the_started_number(self):
-        launching = self.marker(launching=True)
-        state = r.run_processes(launching, 1000, [], [self.XCODE], self.ROOT_DIR, 501, None)
-        self.assertIn("never recorded", state["refuse"])              # the number is not known: refused
-        self.assertEqual(self.running([], launching, launched=700), {})  # Claude v5 C-3: it ended, nothing runs
-        self.assertEqual(self.running([self.proc(700, 5009, self.XB)], launching, launched=700), {"xcodebuild": 1})
-        self.assertEqual(self.running([self.proc(701, 5009, self.XB, 700)], launching, launched=700), {"tool": 1})
-        self.assertIsNone(r.run_processes(launching, 2000, [], [self.XCODE], self.ROOT_DIR, 501, None)["refuse"])
-
-    def test_a_malformed_or_foreign_marker_is_refused(self):
-        self.assertEqual(r.run_processes({"root": self.ROOT_DIR}, 1000, [], [self.XCODE])["refuse"], "malformed marker")
-        self.assertIsNotNone(r.run_processes(self.marker(root="/"), 1000, [], [self.XCODE], self.ROOT_DIR)["refuse"])
-        self.assertIsNotNone(r.run_processes(self.marker(), 900, [], [self.XCODE], self.ROOT_DIR)["refuse"])
-
-    def test_the_description_holds_counts_only(self):
-        text = r.describe_running({"tool": 1, "xcodebuild": 2})
-        self.assertEqual(text, "NTK-STALE:alive 3 process(es) (2 xcodebuild, 1 tool)")
-
-
-class FakePort:
-    """The operating system for clean_run_folder: a process table and a log of what would have been done.
-    It has no way to signal, as the real port has none (review v5)."""
-
-    def __init__(self, processes, boot=1000, fail=False):
-        self.table = [dict(p) for p in processes]
-        self.boot = boot
-        self.fail = fail
-        self.log = []
-
-    def processes(self):
-        if self.fail:
-            raise r.RunnerError("the process list could not be read")
-        return [dict(p) for p in self.table]
-
-    def boottime(self):
-        return self.boot
-
-    def uid(self):
-        return 501
-
-    def remove(self, folder):
-        self.log.append(("remove", folder))
-
-    def remove_fixture(self, path):
-        self.log.append(("fixture", path))
-
-    def unregister(self, app):
-        self.log.append(("unregister", app))
-
-
-class Stopping(unittest.TestCase):
-    """The run folders of this Mac are removed only when nothing of their run runs; nothing is signalled."""
-    ROOT_DIR = Stale.ROOT_DIR
-    XCODE = Stale.XCODE
-    XB = Stale.XB
-    SAMPLE = Stale.SAMPLE
-
-    def marker(self, **change):
-        return Stale.marker(Stale(), **change)
-
-    def test_the_port_cannot_signal(self):
-        for name in ("signal", "signal_group", "kill"):
-            self.assertFalse(hasattr(r.OsPort, name), name)
+    def test_the_runner_cannot_signal(self):
         self.assertNotIn("os.kill", SOURCE_TEXT)
         self.assertNotIn("os.killpg", SOURCE_TEXT)
-
-    def test_a_running_writer_keeps_the_folder(self):
-        port = FakePort([{"pid": 300, "pgid": 300, "start": 5001, "exe": self.XB, "uid": 501}])
-        problem = r.clean_run_folder(self.ROOT_DIR, port, [self.XCODE], lambda folder: self.marker())
-        self.assertEqual(problem, "NTK-STALE:alive 1 process(es) (1 xcodebuild)")
-        self.assertEqual(port.log, [])
 
     def test_a_process_list_that_cannot_be_read_is_an_error(self):
         class Lib:
@@ -1329,145 +963,10 @@ class Stopping(unittest.TestCase):
         self.assertEqual(r._processes(Lib([20], lambda pid, n: other, {20: "/usr/sbin/x"})),
                          [dict(other, start=None, exe="/usr/sbin/x")])  # another user's: no start time
 
-    def test_an_unreadable_process_list_keeps_the_folder(self):
-        port = FakePort([], fail=True)  # Codex v5 A-1: a list that cannot be read is not an empty one
-        self.assertIn("could not be read", r.clean_run_folder(self.ROOT_DIR, port, [self.XCODE], lambda f: self.marker()))
-        self.assertEqual(port.log, [])
-        self.assertIn("could not be read", r.stale_state(self.ROOT_DIR, port, [self.XCODE], lambda f: self.marker()))
-
-    def test_a_helper_of_an_earlier_call_keeps_the_folder(self):
-        marker = self.marker(pgid=400, groups=[300, 400])
-        port = FakePort([{"pid": 302, "pgid": 300, "start": 5003, "exe": None, "uid": 501}])
-        self.assertIsNotNone(r.clean_run_folder(self.ROOT_DIR, port, [self.XCODE], lambda f: marker))
-        self.assertEqual(port.log, [])
-        self.assertIsNotNone(r.settle_problem(marker, port.processes(), [self.XCODE], 1000, self.ROOT_DIR))
-        self.assertIsNone(r.settle_problem(marker, [{"pid": 310, "pgid": 310, "start": 5005, "exe": self.SAMPLE}],
-                                           [self.XCODE], 1000, self.ROOT_DIR))  # settle looks at the groups
-
-    def test_a_folder_without_a_readable_marker_is_never_removed(self):
-        def broken(folder):
-            raise ValueError("not JSON")
-        port = FakePort([])
-        self.assertIsNotNone(r.clean_run_folder(self.ROOT_DIR, port, [self.XCODE], broken))
-        self.assertEqual(port.log, [])
-        self.assertTrue(r.stale_state(self.ROOT_DIR, port, [self.XCODE], broken).startswith("NTK-STALE:refused"))
-
-    def test_a_clean_folder_goes_with_its_fixture(self):
-        port = FakePort([])
-        self.assertIsNone(r.clean_run_folder(self.ROOT_DIR, port, [self.XCODE], lambda folder: self.marker()))
-        self.assertEqual(port.log, [("fixture", "/private/tmp/ntk-uitest-20261123T000000Z-abcdef"),
-                                    ("remove", self.ROOT_DIR)])
-
-    def test_a_launching_folder_with_its_pid_file(self):
-        with tempfile.TemporaryDirectory(prefix="ntk-test-mac.") as folder:
-            root = os.path.realpath(folder)
-            marker = self.marker(root=root, launching=True)
-            port = FakePort([])
-            self.assertIn("never recorded", r.clean_run_folder(root, port, [self.XCODE], lambda f: marker))
-            pathlib.Path(root, r.PIDFILE_NAME).write_text("700\n")
-            self.assertEqual(r.launched_pid(root), 700)
-            port = FakePort([{"pid": 701, "pgid": 700, "start": 5009, "exe": self.XB, "uid": 501}])
-            self.assertIsNotNone(r.clean_run_folder(root, port, [self.XCODE], lambda f: marker))
-            self.assertEqual(port.log, [])
-            port = FakePort([])
-            self.assertIsNone(r.clean_run_folder(root, port, [self.XCODE], lambda f: marker))
-            self.assertIn(("remove", root), port.log)
-
-    def settle_with(self, tables, seconds=15.0, marker=None):
-        """settle() over a list of process tables, one per look, with a clock that the sleeps move."""
-        clock = [0.0]
-        looks = iter(tables)
-
-        def processes():
-            table = next(looks)
-            if isinstance(table, Exception):
-                raise table
-            return table
-
-        def sleep(n):
-            clock[0] += n
-        return r.settle(lambda f: marker or self.marker(), processes, [self.XCODE], lambda: 1000, lambda: clock[0],
-                        sleep, seconds, self.ROOT_DIR), clock[0]
-
-    def test_settle_waits_for_the_group_and_stops_at_its_end(self):
-        helper = {"pid": 302, "pgid": 300, "start": 5003, "exe": self.XCODE + "/Developer/usr/bin/xctest", "uid": 501}
-        # Left, then gone: settled, and the group is closed (review v6: Claude B-1, C-1; Codex B-2).
-        (problem, empty), waited = self.settle_with([[helper], [helper], []])
-        self.assertIsNone(problem)
-        self.assertEqual((empty, waited), ([300], 1.0))
-        # Left until the end: the run stops.
-        (problem, empty), waited = self.settle_with([[helper]] * 40, seconds=2.0)
-        self.assertIn("NTK-STALE:alive 1 process(es) (1 tool)", problem)
-        self.assertIsNone(empty)
-        self.assertEqual(waited, 2.0)
-        # A table that cannot be read stops it at once.
-        (problem, empty), waited = self.settle_with([r.RunnerError("x")])
-        self.assertIn("could not be read", problem)
-        self.assertEqual(waited, 0.0)
-
-    def test_a_closed_group_is_not_counted(self):
-        # A number shown empty by settle may be taken by anything later (review v6: Claude C-1).
-        later = {"pid": 301, "pgid": 300, "start": 9000, "exe": "/usr/bin/ditto", "uid": 501}
-        self.assertEqual(r.run_processes(self.marker(closed=[300]), 1000, [later], [self.XCODE], self.ROOT_DIR, 501,
-                                         None)["running"], {})
-        self.assertEqual(r.run_processes(self.marker(), 1000, [later], [self.XCODE], self.ROOT_DIR, 501,
-                                         None)["running"], {"group": 1})
-        self.assertEqual(r.open_groups(self.marker(groups=[300, 400], closed=[300])), [400])
-
     def test_the_vm_writes_down_what_is_left(self):
         table = [{"pid": 5, "pgid": 7}, {"pid": 6, "pgid": 7, "zombie": True}, {"pid": 8, "pgid": 8}]
         self.assertEqual(r.group_left(7, table), 1)
         self.assertEqual(r.group_left(9, table), 0)
-
-    def test_a_stale_folder_that_stays_stops_the_run(self):
-        alive = FakePort([{"pid": 300, "pgid": 300, "start": 5001, "exe": self.XB, "uid": 501}])
-        lines, stop = r.clean_stale([self.ROOT_DIR], alive, [self.XCODE], lambda f: self.marker())
-        self.assertIsNotNone(stop)                                   # review v5: nothing is stopped; the run is
-        self.assertEqual(alive.log, [])
-        self.assertTrue(lines[0].startswith("NTK-STALE:alive 1 process(es)"))
-        idle = FakePort([])
-        lines, stop = r.clean_stale([self.ROOT_DIR], idle, [self.XCODE], lambda f: self.marker())
-        self.assertIsNone(stop)
-        self.assertIn(("remove", self.ROOT_DIR), idle.log)
-
-    def test_the_listing_shows_states_not_places(self):
-        port = FakePort([{"pid": 300, "pgid": 300, "start": 5001, "exe": self.XB, "uid": 501}])
-        listing = r.stale_listing([self.ROOT_DIR], port, [self.XCODE], lambda f: self.marker())
-        self.assertEqual([e["state"] for e in listing], ["NTK-STALE:alive 1 process(es) (1 xcodebuild)"])
-        self.assertNotIn("/", json.dumps(listing))
-        listing = r.stale_listing([self.ROOT_DIR], FakePort([]), [self.XCODE], lambda f: self.marker())
-        self.assertEqual([e["state"] for e in listing], ["removable"])
-
-    def test_the_current_folder_is_the_approved_run(self):
-        marker = dict(self.marker(), approvalId="a" * 32)
-        ledger = "a" * 32 + "\t2026-11-23T00:00:00+00:00\tmac\n"
-        self.assertIsNone(r.current_run_problem(marker, {"approvalId": "a" * 32}, ledger))
-        self.assertIsNotNone(r.current_run_problem(marker, {"approvalId": "b" * 32}, ledger))
-        self.assertIsNotNone(r.current_run_problem(dict(marker, approvalId=None), {"approvalId": "a" * 32}, ledger))
-        self.assertIsNotNone(r.current_run_problem(marker, {"approvalId": "a" * 32}, ""))
-
-    def test_the_run_folder_comes_with_its_marker(self):
-        with tempfile.TemporaryDirectory() as scan:
-            source = pathlib.Path(scan, "approval-source.json")
-            source.write_text("{}")
-            root = r.make_run_folder(scan, "20261123T000000Z-abcdef", "a" * 32, 1000, 5000.0,
-                                     {"approval.approved.json": str(source)})
-            self.assertFalse(list(pathlib.Path(scan).glob(r.STAGING_PREFIX + "*")))
-            self.assertTrue(pathlib.Path(root, "tmp").is_dir())
-            self.assertEqual(oct(os.stat(pathlib.Path(root, "approval.approved.json")).st_mode & 0o777), "0o444")
-            self.assertTrue(os.path.basename(root).startswith(r.RUN_FOLDER_PREFIX))
-            marker = json.loads(pathlib.Path(root, r.MARKER_NAME).read_text())
-            self.assertEqual((marker["approvalId"], marker["root"]), ("a" * 32, os.path.realpath(root)))
-            self.assertEqual(oct(os.stat(root).st_mode & 0o777), "0o700")
-            with self.assertRaises(r.RunnerError):
-                r.make_run_folder(scan, "bad", "a" * 32, 1000, 5000.0)
-            # A copy that fails leaves no run folder: the staging folder never got its public name.
-            names = sorted(os.listdir(scan))
-            with self.assertRaises(OSError):
-                r.make_run_folder(scan, "20261123T000001Z-abcdef", "b" * 32, 1000, 5000.0,
-                                  {"approval.approved.json": str(pathlib.Path(scan, "missing.json"))})
-            new = sorted(set(os.listdir(scan)) - set(names))
-            self.assertTrue(all(n.startswith(r.STAGING_PREFIX) for n in new), new)
 
     def test_private_folders_left_by_a_killed_run(self):
         folders = ["/t/ntk-test-mac-private.a", "/t/ntk-test-mac-private.b", "/t/ntk-test-mac-private.c",
@@ -1477,123 +976,6 @@ class Stopping(unittest.TestCase):
         processes = [{"pid": 10, "start": 100}, {"pid": 11, "start": 555}]
         self.assertEqual(r.orphaned_private_folders(folders, owners, processes, now=1000.0),
                          [folders[1], folders[3]])
-
-    def test_a_writer_is_recorded_only_as_the_expected_xcode(self):
-        processes = [{"pid": 300, "pgid": 300, "start": 5001, "exe": "/usr/bin/perl"}]
-        self.assertIsNone(r.writer_entry(300, processes, "/Applications/Xcode26.6.app/Contents/Developer"))
-        processes[0]["exe"] = self.XB
-        self.assertEqual(r.writer_entry(300, processes, "/Applications/Xcode26.6.app/Contents/Developer")["pgid"], 300)
-
-
-class Audit(unittest.TestCase):
-    MOCK = "struct MacClipboardManagerTests {}\nrepo.copy(scope: .general)\nrepo.read(scope: .general)\n"
-
-    def audit(self, review=True, **change):
-        audit = {"schema": 1, "treeHash": "t", "auditedBy": "Claude (stage 0d)", "auditedModel": "Claude",
-                 "suites": [{"suite": "MacClipboardManagerTests", "file": "M.swift",
-                             "allowed": [{"word": ".general", "count": 2, "reason": "passed to the mock"}]}],
-                 "helpers": [{"file": "Mock/MockRepo.swift", "allowed": []}]}
-        audit.update(change)
-        audit["review"] = self.review(audit) if review is True else review
-        return audit
-
-    def review(self, audit, **change):
-        review = {"by": "Codex", "model": "Codex", "file": "artifact/topics/macos-c-abi/reviews/unit-audit-v2.md",
-                  "date": "2026-11-24", "treeHash": audit["treeHash"], "tableDigest": r.audit_table_digest(audit)}
-        review.update(change)
-        return review
-
-    def state(self, audit=None, text=None, helpers=None, tree="t"):
-        return r.audit_state(audit or self.audit(), tree, {"M.swift": self.MOCK if text is None else text},
-                             {"Mock/MockRepo.swift": "struct MockRepo {}"} if helpers is None else helpers)
-
-    def test_word_counts(self):
-        counts = r.audit_word_counts("let p = NSPasteboard.general\nresolve(.general)\nx(scope: .general)\n"
-                                     "MacShareManager.shared\nNSSharingServicePicker\nNSGeneralPboard\nNSPasteboard(name: x)")
-        self.assertEqual(counts, {"NSPasteboard.general": 1, ".general": 2, "MacShareManager.shared": 1,
-                                  "NSSharingService": 1, "NSGeneralPboard": 1, "NSPasteboard(name:": 1})
-
-    def test_allowed_occurrences_must_match(self):
-        self.assertEqual(self.state()["suites"], ["MacClipboardManagerTests"])
-        for text in (self.MOCK + "PasteboardResolver.resolve(.general)\n", self.MOCK + "MacClipboardManager.shared.copy()\n",
-                     "struct MacClipboardManagerTests {}\nrepo.copy(scope: .general)\n",
-                     self.MOCK + "NSPasteboard.general.clearContents()\n"):
-            self.assertEqual(self.state(text=text)["suites"], [], text)
-
-    def test_the_file_must_declare_the_suite(self):
-        self.assertEqual(self.state(text=self.MOCK.replace("MacClipboardManagerTests", "PasteboardResolverTests"))["suites"], [])
-
-    def test_a_suite_twice_or_also_not_listed(self):
-        audit = self.audit()
-        audit["suites"].append(dict(audit["suites"][0]))
-        self.assertEqual(self.state(audit=audit)["suites"], [])
-        self.assertEqual(self.state(audit=self.audit(notListed=[{"suite": "MacClipboardManagerTests"}]))["suites"], [])
-
-    def test_helpers_are_counted(self):
-        self.assertEqual(self.state(helpers={"Mock/MockRepo.swift": "NSPasteboard.general"})["suites"], [])
-        self.assertEqual(self.state(helpers={"Mock/MockRepo.swift": "struct MockRepo {}",
-                                             "Mock/Other.swift": "UNUserNotificationCenter.current()"})["suites"], [])
-
-    def test_a_reason_is_required(self):
-        audit = self.audit()
-        audit["suites"][0]["allowed"][0]["reason"] = ""
-        self.assertEqual(self.state(audit=audit)["suites"], [])
-
-    def test_an_expired_or_unreviewed_table_selects_nothing(self):
-        state = self.state(tree="other")
-        self.assertEqual((state["suites"], state["expired"]), ([], True))
-        for review in (None, {"by": "x"}, {"by": "x", "date": "d", "treeHash": "older"}):
-            state = self.state(audit=self.audit(review=review))
-            self.assertEqual((state["suites"], state["expired"]), ([], True), review)
-        good = self.audit()
-        for change in ({"treeHash": "older"}, {"tableDigest": "0" * 64}, {"model": "claude "}, {"file": ""},
-                       {"file": "somewhere/else.md"}, {"by": ""}):
-            audit = dict(good, review=self.review(good, **change))
-            self.assertEqual(self.state(audit=audit)["suites"], [], change)  # unit audit review v1: Codex B-3
-        changed = dict(good, suites=good["suites"] + [{"suite": "Other", "file": "O.swift", "allowed": []}])
-        self.assertFalse(r.audit_reviewed(changed))   # the table changed after its review: stale
-        self.assertTrue(r.audit_reviewed(good))
-        # N30: new records are kept next to the runner; a folder that only starts alike is not one.
-        for place, taken in (("scripts/mac/reviews/unit-audit-v13.md", True), ("scripts/mac/reviewsX/a.md", False),
-                             ("artifact/topics/macos-c-abi/results/a.md", False)):
-            self.assertEqual(r.audit_reviewed(dict(good, review=self.review(good, file=place))), taken, place)
-        plan = mac_plan(audit=state)
-        self.assertEqual(plan["unitInvocations"], [])
-        self.assertEqual(plan["unitExcluded"], [{"target": "MacLibraryTests", "reason": "auditExpired"}])
-
-    def test_every_enumerated_suite_nested_too_is_in_the_table(self):
-        keys = ["MacLibraryTests/MacClipboardManagerTests/a", "MacLibraryTests/P/I/b", "MacLibraryTests/P/c",
-                "MacLibraryExampleTests/X/d"]
-        self.assertEqual(r.enumerated_suites(keys), ["MacClipboardManagerTests", "P", "P.I"])
-        listed = self.audit(notListed=[{"suite": "P"}, {"suite": "P.I"}])
-        self.assertEqual(r.audit_state(listed, "t", {"M.swift": self.MOCK}, {"Mock/MockRepo.swift": ""},
-                                       r.enumerated_suites(keys))["suites"], ["MacClipboardManagerTests"])
-        missing = self.audit(notListed=[{"suite": "P"}])  # Codex B-1: the nested one is missing
-        state = r.audit_state(missing, "t", {"M.swift": self.MOCK}, {"Mock/MockRepo.swift": ""}, r.enumerated_suites(keys))
-        self.assertEqual((state["suites"], state["expired"]), ([], True))
-        self.assertIn("P.I: enumerated but not in the table", state["problems"])
-        nested = ["MacLibraryTests/MacClipboardManagerTests/Inner/e"]
-        inner = self.audit(notListed=[{"suite": "MacClipboardManagerTests.Inner"}])
-        self.assertIn("MacClipboardManagerTests.Inner: nested in an allowed suite but not allowed itself",
-                      r.audit_inventory_problems(inner, r.enumerated_suites(nested)))
-
-    def test_the_repository_table_is_bound_to_the_tree(self):
-        audit = json.loads((ROOT / r.AUDIT_FILE).read_text(encoding="utf-8"))
-        self.assertEqual(audit["schema"], 1)
-        self.assertTrue(all(a["reason"] for s in audit["suites"] for a in s["allowed"]))
-        self.assertNotIn("SharePickerPresenterTests", [s["suite"] for s in audit["suites"]])
-        self.assertNotIn("PasteboardResolverTests", [s["suite"] for s in audit["suites"]])
-        self.assertIn("mac/MacLibrary/MacLibrary", r.AUDIT_TREE_PATHS)  # Codex B-2: the sources the suites read
-        self.assertFalse([p for p in r.AUDIT_TREE_PATHS if p.startswith("mac/UnityMacPlugin")])  # D-22 (stage 0e)
-        keys = r.parse_unit_enumeration(fixture("unit-enumeration.json"), ("MacLibraryTests",))
-        self.assertEqual(r.audit_inventory_problems(audit, r.enumerated_suites(keys)), [])  # Codex B-1
-        if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--git-dir"], capture_output=True).returncode != 0:
-            self.skipTest("not a git checkout (the mutation harness's copy)")
-        self.assertEqual(audit["treeHash"], r.tree_hash(ROOT, r.AUDIT_TREE_PATHS),
-                         "the audited tree changed: audit the change, then update treeHash and the review")
-        state = r._audit_for(ROOT, "mac")
-        self.assertFalse([p for p in state["problems"] if "review" not in p], state["problems"])
-
 
 class ReplyState(unittest.TestCase):
     ROOT_FRAME = (100, 100, 300, 80)
@@ -1643,7 +1025,7 @@ class Baseline(unittest.TestCase):
     def test_changed_added_removed_and_excluded(self):
         lines, lost = r.compare_with_baseline({"a": "passed", "b": "failed", "d": "passed"},
                                               {"a": "passed", "b": "passed", "c": "passed"}, {"c"},
-                                              {"x": "osOnly"}, {"x": "osOnly", "y": "vmOnly"})
+                                              {"x": "osOnly"}, {"x": "osOnly", "y": "macDeferred"})
         self.assertTrue(lines[0].startswith("changed=1, added=1, removed=1"))
         self.assertIn("excluded changed=1", lines[0])
         self.assertEqual(lost, ["c"])
@@ -1698,20 +1080,15 @@ class Baseline(unittest.TestCase):
         self.assertEqual(r.runs_to_compare(results, {"expandedRuns": {"MacLibraryTests": 4}}),
                          (runs, None, {"MacLibraryTests": 4}))
 
-    def test_the_names_a_run_left_in_tmpdir(self):
-        before = ["a", "b"]
-        after = ["a", "b", "c", r.RUN_FOLDER_PREFIX + "x", r.PRIVATE_PREFIX + "y", r.STAGING_PREFIX + "z"]
-        self.assertEqual(r.tmp_new_names(before, after), ["c"])
-
     def test_names(self):
         self.assertEqual(r.baseline_name("vm", "15.8.3"), "test_mac.baseline.vm-15.8.3.json")
-        for where, version in (("mac", "Mac Studio"), ("simulator", "26.2"), ("vm", "")):
+        for where, version in (("vm26", "Mac Studio"), ("simulator", "26.2"), ("mac", "26.7"), ("vm", "")):
             with self.assertRaises(r.RunnerError):
                 r.baseline_name(where, version)
 
     def test_refusals(self):
         vm_env = {"os": "15.8.3", "osBuild": "24H241", "language": "en-US"}
-        full = r.make_plan("vm", enumeration(), declarations(), (), None, "15", "a", "b", [], True, None)
+        full = r.make_plan("vm", enumeration(), declarations(), None, "15", "a", "b", [], True)
         every = keys_of(full["selected"])
         self.assertIsNone(r.baseline_refusal(vm_env, full, False, False, every, []))
         self.assertIsNotNone(r.baseline_refusal(vm_env, full, True, False, every, []))
@@ -1722,27 +1099,20 @@ class Baseline(unittest.TestCase):
         self.assertIsNotNone(r.baseline_refusal(vm_env, full, False, False, every + every[:1], []))
         self.assertIsNotNone(r.baseline_refusal(vm_env, full, False, False, None, []))
         self.assertIsNotNone(r.baseline_refusal(vm_env, full, False, False, every, ["x"]))
-        feature = r.make_plan("vm", enumeration(), declarations(), (), "Dialog", "15", "a", "b", [], False, None)
+        feature = r.make_plan("vm", enumeration(), declarations(), "Dialog", "15", "a", "b", [], False)
         self.assertIsNotNone(r.baseline_refusal(vm_env, feature, False, False, keys_of(feature["selected"]), []))
-        no_unit = r.make_plan("vm", enumeration(), declarations(), (), None, "15", "a", "b", [], False, None)
+        no_unit = r.make_plan("vm", enumeration(), declarations(), None, "15", "a", "b", [], False)
         self.assertIsNotNone(r.baseline_refusal(vm_env, no_unit, False, False, every, []))
-        mac_env = {"os": "26.7.3"}
-        plan = mac_plan()
-        self.assertIsNone(r.baseline_refusal(mac_env, plan, False, False, keys_of(plan["selected"]), []))
-        narrow = mac_plan(allowed=("panels",))
-        self.assertIsNotNone(r.baseline_refusal(mac_env, narrow, False, False, keys_of(narrow["selected"]), []))
-        expired = mac_plan(audit={"suites": [], "expired": True, "hash": None})
-        self.assertIsNotNone(r.baseline_refusal(mac_env, expired, False, False, keys_of(expired["selected"]), []))
 
     def test_completeness(self):
-        plan = r.make_plan("vm", enumeration(), declarations(), (), "Dialog", "15", "a", "b", [], False, None)
+        plan = r.make_plan("vm", enumeration(), declarations(), "Dialog", "15", "a", "b", [], False)
         records = [{"test": f"MacLibraryExampleUITests/{k}", "result": "passed"} for k in keys_of(plan["selected"])]
         records.append({"test": "MacLibraryExampleUITests#fixture", "result": "passed"})
         self.assertEqual(r.completeness_problems(plan, records), [])
         self.assertTrue(r.completeness_problems(plan, records[1:]))            # a call that gave nothing
         self.assertTrue(r.completeness_problems(plan, records + records[:1]))  # twice
         self.assertTrue(r.completeness_problems(plan, records[:-1]))            # the fixture result is missing
-        full = r.make_plan("vm", enumeration(), declarations(), (), None, "15", "a", "b", [], True, None,
+        full = r.make_plan("vm", enumeration(), declarations(), None, "15", "a", "b", [], True,
                            unit_keys=unit_keys())
         records = [{"test": f"MacLibraryExampleUITests/{k}", "result": "passed"} for k in keys_of(full["selected"])]
         records += [{"test": f"MacLibraryExampleUITests#{n}", "result": "passed"}
@@ -1754,20 +1124,16 @@ class Baseline(unittest.TestCase):
         self.assertEqual(r.completeness_problems(full, records + units[1:]),
                          ["the records of MacLibraryTests are not exactly its planned tests"])
 
-    def test_the_excluded_map_holds_the_unit_targets(self):
-        expired = mac_plan(audit={"suites": [], "expired": True, "hash": None})
-        self.assertEqual(r.excluded_map(expired)["MacLibraryTests"], "auditExpired")
-
     def test_the_latest_baseline_of_the_same_kind(self):
         with tempfile.TemporaryDirectory() as d:
-            for name in ("test_mac.baseline.mac-26.7.3.json", "test_mac.baseline.mac-26.10.json",
-                         "test_mac.baseline.mac-26.11.2026-11-23.json", "test_mac.baseline.vm-27.json"):
+            for name in ("test_mac.baseline.vm26-26.7.3.json", "test_mac.baseline.vm26-26.10.json",
+                         "test_mac.baseline.vm26-26.11.2026-11-23.json", "test_mac.baseline.vm-27.json"):
                 (pathlib.Path(d) / name).write_text("{}")
-            self.assertEqual(r.latest_baseline(d, "mac").name, "test_mac.baseline.mac-26.10.json")
-            self.assertIsNone(r.latest_baseline(d + "/none", "mac"))
+            self.assertEqual(r.latest_baseline(d, "vm26").name, "test_mac.baseline.vm26-26.10.json")
+            self.assertIsNone(r.latest_baseline(d + "/none", "vm26"))
 
     def test_the_baseline_keeps_eligible_executed_and_excluded(self):
-        plan = r.make_plan("vm", upgrade_enumeration(), upgrade_declarations(), (), None, "15", "a", "b", [], True, None)
+        plan = r.make_plan("vm", upgrade_enumeration(), upgrade_declarations(), None, "15", "a", "b", [], True)
         results = {"MacLibraryExampleUITests/" + D1: "passed"}
         baseline = r.make_baseline({"os": "15.8.3"}, plan, results, {D1: 3.0}, "2026-11-23T00:00:00+00:00")
         self.assertEqual(len(baseline["eligible"]), 129)
@@ -1782,19 +1148,6 @@ class Baseline(unittest.TestCase):
         self.assertEqual(baseline["excluded"], dict(sorted(
             [(k, "osOnly") for k in r.OS_ONLY_TESTS if k not in UPGRADE_KEYS] + [(k, "scriptOnly") for k in UPGRADE_KEYS])))
         self.assertEqual(baseline["source"]["head"], "a")
-
-    def test_the_estimate_reads_the_baseline_seconds(self):
-        with tempfile.TemporaryDirectory() as d:
-            (pathlib.Path(d) / "test_mac.baseline.vm-15.8.3.json").write_text(json.dumps({"seconds": {D1: 7.0}}))
-            durations = r._durations(d, "26.7.3", "mac")
-            plan = mac_plan()
-            keys = [k for inv in plan["invocations"] for k in inv["expected"]]
-            self.assertIn(D1, keys)
-            self.assertEqual(r.estimate_seconds([D1], durations, per_call=0), 7)
-
-    def test_the_estimate(self):
-        self.assertEqual(r.estimate_seconds(["a", "b"], {"a": 10}, default=60, per_call=5), 80)
-
 
 class RemovedTests(unittest.TestCase):
     """The table of tests removed on purpose (scripts/mac/baselines/test_mac.baseline.removed.json): only a baseline being saved
@@ -1903,13 +1256,13 @@ class RemovedTests(unittest.TestCase):
         ui_key = "DialogUITests/testD1_x" if profile == "sample" else "DialogCApiUITests/testCD1_x"
         folder = pathlib.Path(tempfile.mkdtemp(prefix="ntk-removed-summary."))
         self.addCleanup(shutil.rmtree, folder, True)
-        plan = {"schema": 1, "where": "vm26", "feature": None, "qualification": None, "allow": [], "excluded": [],
-                "unitExcluded": [], "enumeration": [f"{r.UI_TARGET}/{ui_key}()"], "selected": [],
+        plan = {"schema": 1, "where": "vm26", "feature": None, "qualification": None, "excluded": [],
+                "enumeration": [f"{r.UI_TARGET}/{ui_key}()"], "selected": [],
                 "invocations": [{"stage": "ui", "expected": [ui_key]}],
                 "unitInvocations": [{"target": "MacLibraryTests", "onlyTesting": ["MacLibraryTests"],
                                      "expected": sorted(current)}],
                 "head": self.head, "macTree": "b" * 64, "declarationsHash": None, "tablesHash": None,
-                "auditHash": None, "runnerFiles": {}}
+                "runnerFiles": {}}
         if profile != "sample":
             plan["profile"] = profile
         records = [{"test": f"{r.UI_TARGET}/{ui_key}", "result": "passed"},
@@ -1961,7 +1314,7 @@ class RemovedTests(unittest.TestCase):
                 self.assertTrue(saved["results"])
 
     def test_what_a_run_leaves_out_is_said(self):
-        plan = r.make_plan("vm", enumeration(), declarations(), [], "Dialog", "15", "h", "t", [], False, None)
+        plan = r.make_plan("vm", enumeration(), declarations(), "Dialog", "15", "h", "t", [], False)
         lines = "\n".join(r.not_run(plan, [{"test": "MacLibraryTests/A/b", "result": "skipped"}]))
         for part in ("UI tests of the other features: Clipboard ", "Notification ", "Share ", "--upgrade", "--skip-unit",
                      "every button", "testM1b_backReturnsToTheMenu: it does not run here (osOnly)", "A/b: it skips here"):
@@ -2260,89 +1613,17 @@ def function_body(text, name):
     return m.group(1)
 
 
-class Calls(unittest.TestCase):
-    """The checks right before every xcodebuild on this Mac (Claude A-1, Codex A-2, B-2, Claude B-10)."""
-    ROOT_DIR = "/private/var/folders/x/T/ntk-test-mac.abc"
-    NAMES = ["MacLibraryExampleUITests/DialogUITests/testD1_showDialogOK()"]
-
-    def test_call(self, *extra, drop=None, names=None):
-        args = ["test-without-building", "-xctestrun", self.ROOT_DIR + "/dd-ui/Build/Products/x.xctestrun",
-                "-destination", "platform=macOS,arch=arm64"] + ["-only-testing:" + n for n in (names or self.NAMES)] + \
-            ["-derivedDataPath", self.ROOT_DIR + "/dd-test", "-resultBundlePath", self.ROOT_DIR + "/ui-0.xcresult"]
-        if drop:
-            i = args.index(drop)
-            del args[i:i + 2]
-        return args + list(extra)
-
-    def test_the_planned_call_passes(self):
-        self.assertEqual(r.call_problems(self.ROOT_DIR, self.test_call(), "test", self.NAMES), [])
-        build = ["build-for-testing", "-workspace", self.ROOT_DIR + "/src/mac/MacWorkspace.xcworkspace", "-scheme",
-                 "MacLibraryExample", "-derivedDataPath", self.ROOT_DIR + "/dd-ui"]
-        self.assertEqual(r.call_problems(self.ROOT_DIR, build, "build"), [])
-
-    def test_paths_outside_twice_or_missing(self):
-        for args in (self.test_call(drop="-derivedDataPath"), self.test_call(drop="-resultBundlePath"),
-                     self.test_call("-derivedDataPath", self.ROOT_DIR + "/again"),
-                     self.test_call("-derivedDataPath=" + self.ROOT_DIR + "/x"),
-                     [a.replace(self.ROOT_DIR + "/dd-test", "/Users/x/Library/Developer/Xcode/DerivedData") for a in self.test_call()],
-                     [a.replace(self.ROOT_DIR + "/dd-test", self.ROOT_DIR + "/../escape") for a in self.test_call()],
-                     [a.replace(self.ROOT_DIR + "/dd-test", self.ROOT_DIR) for a in self.test_call()],
-                     self.test_call("build-for-testing"), self.test_call("test")):
-            self.assertTrue(r.call_problems(self.ROOT_DIR, args, "test", self.NAMES), args)
-
-    def test_names_must_be_the_plans(self):
-        self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call(names=[]), "test", self.NAMES)
-                        if False else r.call_problems(self.ROOT_DIR, [a for a in self.test_call() if not a.startswith("-only")],
-                                                      "test", self.NAMES))
-        self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call(names=["MacLibraryExampleUITests/ShareUITests/testS2_shareTextCopy()"]),
-                                        "test", self.NAMES))
-        self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call("-skip-testing:X"), "test", self.NAMES))
-        self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call("-only-testing", "X"), "test", self.NAMES))
-        self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call(), "test", []))
-        # No names on either side is still refused: a test call without -only-testing runs everything.
-        self.assertTrue(r.call_problems(self.ROOT_DIR, [a for a in self.test_call() if not a.startswith("-only")], "test", []))
-
-    def test_only_the_runners_options_and_values(self):
-        for extra in (("-xcconfig", "/tmp/x.xcconfig"), ("-test-iterations", "3"), ("OTHER_SWIFT_FLAGS=-DX",),
-                      ("-parallel-testing-enabled", "YES"), ("-collect-test-diagnostics", "on-failure")):
-            self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call(*extra), "test", self.NAMES), extra)
-        wrong = [a.replace("platform=macOS,arch=arm64", "platform=macOS,arch=x86_64") for a in self.test_call()]
-        self.assertTrue(r.call_problems(self.ROOT_DIR, wrong, "test", self.NAMES))
-        self.assertTrue(r.call_problems(self.ROOT_DIR, self.test_call(drop="-destination"), "test", self.NAMES))
-        build = ["build-for-testing", "-workspace", self.ROOT_DIR + "/src/mac/MacWorkspace.xcworkspace", "-scheme",
-                 "SomeOtherScheme", "-derivedDataPath", self.ROOT_DIR + "/dd-ui"]
-        self.assertTrue(r.call_problems(self.ROOT_DIR, build, "build"))
-
-    def test_symlinks_in_the_paths(self):
-        with tempfile.TemporaryDirectory() as d:
-            root = os.path.realpath(d)
-            os.mkdir(root + "/real")
-            os.symlink(root + "/real", root + "/dd-test")
-            args = ["-derivedDataPath", root + "/dd-test/x"]
-            self.assertTrue(r.path_symlink_problems(root, args))
-            self.assertEqual(r.path_symlink_problems(root, ["-derivedDataPath", root + "/real/x"]), [])
-
-    def test_unit_names_on_this_mac_are_the_audited_suites(self):
-        plan = mac_plan()
-        self.assertEqual(r.unit_only_testing_arguments(plan, 0), ["-only-testing:MacLibraryTests/DetectionUseCaseTests"])
-        for names in (["MacLibraryTests"], ["MacLibraryTests/PasteboardResolverTests"], ["MacLibraryExampleTests"], []):
-            plan["unitInvocations"][0]["onlyTesting"] = names
-            with self.assertRaises(r.RunnerError, msg=names):
-                r.unit_only_testing_arguments(plan, 0)
-
-
 def git(repo, *args):
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True,
                    env={"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t",
                         "GIT_COMMITTER_EMAIL": "t@example.invalid", "HOME": str(repo), "PATH": os.environ.get("PATH", "")})
 
 
-class Gate(unittest.TestCase):
-    """R-19 before every xcodebuild on this Mac, and the approval's wiring (Claude B-8), in a temporary git
-    repository with a temporary ledger."""
+class PlannedSnapshot(unittest.TestCase):
+    """The tree and the runner a baseline may be saved from, in a temporary git repository."""
 
     def setUp(self):
-        plan = mac_plan()
+        plan = r.make_plan("vm", enumeration(), declarations(), None, "15", "a" * 40, "b" * 64, [], True)
         self.repo = pathlib.Path(tempfile.mkdtemp(prefix="ntk-gate."))
         self.addCleanup(shutil.rmtree, self.repo, True)
         for relative in r.RUNNER_FILES:
@@ -2360,66 +1641,6 @@ class Gate(unittest.TestCase):
         plan["macTree"] = r.tree_hash(self.repo, ["mac"])
         plan["runnerFiles"] = r.runner_file_hashes(self.repo)
         self.plan = plan
-        self.approval = r.make_approval(plan)
-        self.ledger = self.repo.parent / (self.repo.name + ".ledger")
-        r.consume_approval(self.ledger, self.approval["approvalId"])
-
-    def tearDown(self):
-        shutil.rmtree(self.repo, ignore_errors=True)
-        for path in (self.ledger, self.ledger.with_name(self.ledger.name + ".lock")):
-            if path.exists():
-                path.unlink()
-
-    def problems(self, plan=None, approval=None, ledger=None):
-        return r.gate_problems(plan or self.plan, approval or self.approval, self.repo, self.head, ledger or self.ledger)
-
-    def test_the_approved_plan_passes(self):
-        self.assertEqual(self.problems(), [])
-
-    def test_each_change_stops(self):
-        changed = json.loads(json.dumps(self.plan))
-        changed["invocations"][0]["onlyTesting"].append("x")
-        self.assertTrue(self.problems(plan=changed))
-        other = self.repo.parent / (self.repo.name + ".other-ledger")
-        self.assertTrue(self.problems(ledger=other))
-        (self.repo / "scripts" / "mac" / "mac_ui_runner.py").write_text("changed")
-        self.assertTrue(self.problems())
-        git(self.repo, "checkout", "--", "scripts/mac/mac_ui_runner.py")
-        self.assertEqual(self.problems(), [])
-        (self.repo / "mac" / "a.txt").write_text("changed")
-        self.assertTrue(self.problems())
-
-    def test_the_approve_command_consumes_only_a_matching_approval(self):
-        plan_path = self.repo.parent / (self.repo.name + ".plan.json")
-        good = self.repo.parent / (self.repo.name + ".good.json")
-        bad = self.repo.parent / (self.repo.name + ".bad.json")
-        ledger = self.repo.parent / (self.repo.name + ".approve-ledger")
-        for path in (plan_path, good, bad, ledger, ledger.with_name(ledger.name + ".lock")):
-            self.addCleanup(lambda p=path: p.exists() and p.unlink())
-        plan_path.write_text(json.dumps(self.plan))
-        approval = r.make_approval(self.plan)
-        good.write_text(json.dumps(approval))
-        bad.write_text(json.dumps(dict(approval, allow=["panels"])))
-        err = io.StringIO()
-        with redirect_stderr(err), redirect_stdout(io.StringIO()):
-            base = ["approve", "--plan", str(plan_path), "--repo", str(self.repo), "--ledger-for-self-test", str(ledger)]
-            self.assertNotEqual(r.main(base + ["--approved", str(bad)]), 0)
-            self.assertFalse(ledger.exists())  # refused: nothing consumed
-            self.assertEqual(r.main(base + ["--approved", str(good)]), 0)
-            self.assertEqual(r.ledger_ids(ledger.read_text()), [approval["approvalId"]])
-            self.assertNotEqual(r.main(base + ["--approved", str(good)]), 0)  # once only
-            self.assertEqual(r.ledger_ids(ledger.read_text()), [approval["approvalId"]])
-
-    def test_a_plan_of_other_runner_files_or_another_tree(self):
-        # git is clean here; only the hashes tell the plan was made from something else.
-        other = json.loads(json.dumps(self.plan))
-        other["runnerFiles"] = dict(other["runnerFiles"], **{"scripts/mac/test_mac.sh": "0" * 64})
-        self.assertTrue(r.runner_problems(other, self.repo))
-        other = json.loads(json.dumps(self.plan))
-        other["macTree"] = "0" * 64
-        self.assertTrue(r.tree_problems(other, self.repo, self.head))
-        self.assertEqual(r.tree_problems(self.plan, self.repo, self.head), [])
-
 
     def test_a_baseline_is_saved_only_from_the_planned_tree(self):
         self.assertFalse(r.snapshot_changed(self.repo, self.plan))
@@ -2442,7 +1663,7 @@ class Gate(unittest.TestCase):
             shutil.copyfile(self.repo / relative, snapshot / os.path.basename(relative))
         hashes = r.runner_snapshot_hashes(snapshot)
         self.assertEqual(hashes, self.plan["runnerFiles"])
-        vm = {k: v for k, v in hashes.items() if k != "scripts/mac/mac_unit_audit.json"}
+        vm = dict(hashes)
         self.assertTrue(r.runner_copy_matches(vm, hashes))
         self.assertFalse(r.runner_copy_matches(dict(vm, **{"scripts/mac/test_mac.sh": "0" * 64}), hashes))
         self.assertFalse(r.runner_copy_matches({"scripts/mac/test_mac.sh": vm["scripts/mac/test_mac.sh"]}, hashes))
@@ -2534,25 +1755,6 @@ class NotificationCenterPress(unittest.TestCase):
 
 
 class Commands(unittest.TestCase):
-    def test_the_approval_file_is_read_without_showing_its_place(self):
-        with tempfile.TemporaryDirectory(prefix="Example Person (private) ") as folder:
-            good = pathlib.Path(folder, "approval list.json")
-            good.write_text(json.dumps({"stale": [{"mark": "abc"}]}))
-            broken = pathlib.Path(folder, "broken.json")
-            broken.write_text("{not json")
-            out = pathlib.Path(folder, "stale.json")
-            for path in (pathlib.Path(folder, "missing.json"), broken, pathlib.Path(folder)):
-                err, std = io.StringIO(), io.StringIO()
-                with redirect_stderr(err), redirect_stdout(std):
-                    self.assertEqual(r.main(["approval-stale", "--approved", str(path), "--out", str(out)]), 1)
-                shown = err.getvalue() + std.getvalue()
-                self.assertIn("could not be read as an approval list", shown)  # review v4: Codex A-1
-                for fragment in ("Example", "Person", "private", "missing", "broken", "Traceback", "/"):
-                    self.assertNotIn(fragment, shown)
-            with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
-                self.assertEqual(r.main(["approval-stale", "--approved", str(good), "--out", str(out)]), 0)
-            self.assertEqual(json.loads(out.read_text()), [{"mark": "abc"}])
-
     def test_an_unexpected_error_shows_no_path(self):
         err = io.StringIO()
         with redirect_stderr(err):
@@ -2561,18 +1763,13 @@ class Commands(unittest.TestCase):
         self.assertNotIn("/nonexistent", err.getvalue())
         self.assertIn("NTK-RUNNER:internal", err.getvalue())
 
-    def test_stale_needs_exactly_one_mode(self):
-        err = io.StringIO()
-        with redirect_stderr(err):
-            self.assertNotEqual(r.main(["stale", "--scan-root", "/nonexistent"]), 0)
-
     def test_the_guards_are_in_place(self):
         with self.assertRaises(OsOperationReached):
             os.kill(os.getpid(), 0)
         with self.assertRaises(OsOperationReached):
             subprocess.run(["/bin/ps", "-ax"], capture_output=True)
         with self.assertRaises(OsOperationReached):
-            r.OsPort().processes()
+            r._processes()
 
 
 def _real(args, timeout=90, env=None):
@@ -2620,35 +1817,27 @@ class RealProcessesInTheVM(unittest.TestCase):
         return False
 
     def test_a_pid_file_that_cannot_be_made_starts_nothing(self):
-        code, _, _ = self.bash('/usr/bin/perl -e "$P" 30 "$D/no/such/folder/pid" - /bin/sh -c \'touch "$D/started"; sleep 30\'')
+        code, _, _ = self.bash('/usr/bin/perl -e "$P" 30 "$D/no/such/folder/pid" /bin/sh -c \'touch "$D/started"; sleep 30\'')
         self.assertNotEqual(code, 0)
         time.sleep(1)
         self.assertFalse((self.dir / "started").exists())
 
     def test_term_stops_the_group_while_the_leader_is_its_own(self):
-        code, out, err = self.bash('/usr/bin/perl -e "$P" 60 "$D/pid" - /bin/sh -c "sleep 60 & sleep 60" & w=$!\n'
+        code, out, err = self.bash('/usr/bin/perl -e "$P" 60 "$D/pid" /bin/sh -c "sleep 60 & sleep 60" & w=$!\n'
                                    'for i in $(seq 1 50); do [ -s "$D/pid" ] && break; sleep 0.1; done; sleep 0.5\n'
                                    'kill -TERM "$w"; wait "$w"; echo "rc=$?"')
         self.assertIn("rc=143", out, err)
         self.assertEqual(self.group(int((self.dir / "pid").read_text())), [])
 
-    def test_the_stop_file_stops_the_group(self):
-        # How the shell asks on this Mac: it never signals a number (review v5: Codex A-3).
-        code, out, err = self.bash('/usr/bin/perl -e "$P" 60 "$D/pid" "$D/stop" /bin/sh -c "sleep 60 & sleep 60" & w=$!\n'
-                                   'for i in $(seq 1 50); do [ -s "$D/pid" ] && break; sleep 0.1; done; sleep 0.5\n'
-                                   ': > "$D/stop"; wait "$w"; echo "rc=$?"')
-        self.assertIn("rc=143", out, err)
-        self.assertEqual(self.group(int((self.dir / "pid").read_text())), [])
-
     def test_a_shell_that_is_gone_leaves_nothing_running(self):
         # perl's parent is a bash that ends after a second, as a runner shell killed without its trap.
-        code, out, err = self.bash('/bin/bash -c \'/usr/bin/perl -e "$P" 60 "$D/pid" - /bin/sh -c "sleep 60 & sleep 60" '
+        code, out, err = self.bash('/bin/bash -c \'/usr/bin/perl -e "$P" 60 "$D/pid" /bin/sh -c "sleep 60 & sleep 60" '
                                    '> /dev/null 2>&1 & sleep 1\'')
         pgid = int((self.dir / "pid").read_text())
         self.assertTrue(self.wait_for(lambda: self.group(pgid) == []), "the group of a supervisor whose shell ended")
 
     def test_nothing_is_sent_after_the_leader_was_reaped(self):
-        code, out, err = self.bash('/usr/bin/perl -e "$P" 60 "$D/pid" - /bin/sh -c "/bin/sleep 60 > /dev/null 2>&1 & exit 0"; '
+        code, out, err = self.bash('/usr/bin/perl -e "$P" 60 "$D/pid" /bin/sh -c "/bin/sleep 60 > /dev/null 2>&1 & exit 0"; '
                                    'echo "rc=$?"')
         self.assertIn("rc=0", out, err)
         pgid = int((self.dir / "pid").read_text())
@@ -2657,89 +1846,26 @@ class RealProcessesInTheVM(unittest.TestCase):
         _real(["/bin/kill", "-TERM", str(left[0])])
 
     def test_the_time_limit(self):
-        code, out, err = self.bash('/usr/bin/perl -e "$P" 1 "$D/pid" - /bin/sh -c "sleep 60"; echo "rc=$?"')
+        code, out, err = self.bash('/usr/bin/perl -e "$P" 1 "$D/pid" /bin/sh -c "sleep 60"; echo "rc=$?"')
         self.assertIn("rc=142", out, err)
         self.assertEqual(self.group(int((self.dir / "pid").read_text())), [])
 
 
 @unittest.skipUnless(_in_the_vm(), "the real process table is read only in the VM (review v6: Claude A-1, B-1)")
-class RealCleanupInTheVM(unittest.TestCase):
-    """The cleanup's judgement over the VM's real process table (libproc): what it removes is logged by a fake
-    port (nothing is removed or signalled through it); only the test's own sh and sleep are started, and the
-    one sleep left is ended by the test in the VM."""
+class RealProcessTableInTheVM(unittest.TestCase):
+    """The process table through the real libproc: `private` decides with it whose folder an earlier run left."""
 
-    def setUp(self):
-        self.scan = pathlib.Path(tempfile.mkdtemp(prefix="ntk-real-scan."))
-        self.addCleanup(shutil.rmtree, self.scan, True)
-        out = _real(["/usr/sbin/sysctl", "-n", "kern.boottime"])[1]
-        self.boot = int(re.search(r"sec = (\d+)", out).group(1))
-        self.root = r.make_run_folder(str(self.scan), "20261123T000000Z-abcdef", "a" * 32, self.boot, time.time())
-
-    def port(self):
-        test = self
-
-        class Port:
-            log = []
-
-            def processes(self):
-                return r._processes(_REAL_LIBPROC())
-
-            def boottime(self):
-                return test.boot
-
-            def uid(self):
-                return os.getuid()
-
-            def remove(self, folder):
-                self.log.append(("remove", folder))
-
-            def remove_fixture(self, path):
-                self.log.append(("fixture", path))
-
-            def unregister(self, app):
-                self.log.append(("unregister", app))
-        return Port()
-
-    def test_a_folder_with_only_its_marker_can_be_removed(self):
-        port = self.port()
-        self.assertIsNone(r.clean_run_folder(self.root, port, [], r._read_marker))  # Claude v6 A-1
-        self.assertIn(("remove", self.root), port.log)
-        table = r._processes(_REAL_LIBPROC())
-        self.assertTrue(any(p["pid"] == os.getpid() and p["exe"] for p in table))
-        self.assertFalse([p for p in table if p["uid"] == os.getuid() and p["exe"] is None and not p["zombie"]
-                          and p["start"] and p["start"] >= r._read_marker(self.root)["created"]])
-
-    def test_a_helper_left_by_its_leader_stops_the_next_call_and_keeps_the_folder(self):
-        env = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(self.scan), "ROOT": self.root,
-               "RUNNER": str(ROOT / "scripts" / "mac" / "mac_ui_runner.py"), "PY": sys.executable}
-        text = SCRIPT.read_text()
-        env["P"] = text[text.index("CAPPED_PERL='") + len("CAPPED_PERL='"):text.index("'", text.index("CAPPED_PERL='") + len("CAPPED_PERL='"))]
-        code, out, err = _real(["/bin/bash", "-c",
-                                '/usr/bin/perl -e "$P" 60 "$ROOT/xcodebuild.pid" - /bin/sh -c "/bin/sleep 60 > /dev/null 2>&1 & exit 0"'],
-                               env=env)
-        pgid = int(pathlib.Path(self.root, r.PIDFILE_NAME).read_text())
-        marker_path = pathlib.Path(self.root, r.MARKER_NAME)
-        marker = r.record_writer(json.loads(marker_path.read_text()), {"pid": pgid, "pgid": pgid, "start": 0.0, "exe": "/bin/sh"},
-                                 "xcodebuild")
-        marker_path.write_text(json.dumps(marker))
-        try:
-            code, out, err = _real(["/bin/bash", "-c", '"$PY" "$RUNNER" settle --root "$ROOT" --seconds 2 || exit 1\n'
-                                                        'touch "$ROOT/next"'], env=env)
-            self.assertEqual(code, 1, err)
-            self.assertIn("NTK-STALE:alive 1 process(es) (1 group)", err)
-            self.assertFalse(pathlib.Path(self.root, "next").exists())       # the next call never starts
-            port = self.port()
-            self.assertEqual(r.clean_run_folder(self.root, port, [], r._read_marker),
-                             "NTK-STALE:alive 1 process(es) (1 group)")
-            self.assertEqual(port.log, [])                                  # the folder stays
-        finally:
-            for p in r._processes(_REAL_LIBPROC()):
-                if p["pgid"] == pgid and p["pid"] != pgid:
-                    _real(["/bin/kill", "-TERM", str(p["pid"])])
-        time.sleep(0.5)
-        code, out, err = _real(["/bin/bash", "-c", '"$PY" "$RUNNER" settle --root "$ROOT" --seconds 5'], env=env)
-        self.assertEqual(code, 0, err)
-        self.assertIn(pgid, json.loads(marker_path.read_text())["closed"])  # shown empty: closed (Claude v6 C-1)
+    def test_this_process_its_start_and_its_executable_are_read(self):
+        before = time.time()
+        child = _REAL_POPEN(["/bin/sleep", "30"])
+        self.addCleanup(child.wait)
+        self.addCleanup(_real, ["/bin/kill", "-TERM", str(child.pid)])   # os.kill is the guard's, in the VM too
+        table = {p["pid"]: p for p in r._processes(_REAL_LIBPROC())}
+        self.assertTrue(table[os.getpid()]["exe"])
+        self.assertEqual(table[child.pid]["uid"], os.getuid())
+        self.assertEqual(table[child.pid]["exe"], "/bin/sleep")
+        self.assertFalse(table[child.pid]["zombie"])
+        self.assertLess(abs(table[child.pid]["start"] - before), 5)
 
 
 class PreludeLauncher(unittest.TestCase):
@@ -2906,14 +2032,7 @@ class ShellOrder(unittest.TestCase):
         self.assertLess(main.index('runner private --dir "${PRIVATE}" --own "$$"'),
                         main.index('runner private --scan-root "${SCAN_ROOT}" --dir "${PRIVATE}"'))
         body = function_body(self.text, "on_exit")
-        self.assertLess(body.index("mac_cleanup"), body.index('rm -rf "${PRIVATE}"'))
-        run_mac = function_body(self.text, "run_mac")
-        self.assertLess(run_mac.index("runner approve"), run_mac.index("runner make-run-folder"))
-        self.assertNotIn("mktemp", run_mac)
-        self.assertLess(run_mac.index("runner make-run-folder"), run_mac.index("mac_xcodebuild "))
-        at = run_mac.index("--current-root \"${MAC_TMP}\" --clean")
-        stop = run_mac[at:at + 200]
-        self.assertIn('--approved "${MAC_TMP}/approval.approved.json" --repo "${ROOT_DIR}"', stop)
+        self.assertLess(body.index("vm_op finish"), body.index('rm -rf "${PRIVATE}"'))
 
     def test_perl_signals_the_group_only_while_its_leader_is_its_own(self):
         perl = self.text[self.text.index("CAPPED_PERL='"):self.text.index("capped_group() {")]
@@ -2931,11 +2050,10 @@ class ShellOrder(unittest.TestCase):
         self.assertEqual(perl.count("kill "), 2)  # only these two, both to its own unreaped child's group
         self.assertNotIn("alarm", perl)
 
-    def test_perl_stops_on_time_on_the_stop_file_and_when_its_shell_is_gone(self):
+    def test_perl_stops_on_time_and_when_its_shell_is_gone(self):
         perl = self.text[self.text.index("CAPPED_PERL='"):self.text.index("capped_group() {")]
         loop = perl[perl.index("until ($gone->()) {"):]
         self.assertIn("if (time >= $deadline) { $stop->(); exit 142; }", loop)
-        self.assertIn('if ($stopfile ne "-" && -e $stopfile) { $stop->(); exit 143; }', loop)  # Codex v5 A-3
         self.assertIn("if (getppid() != $parent) { $stop->(); exit 129; }", loop)
 
     def test_perl_starts_nothing_it_cannot_record(self):
@@ -2997,35 +2115,6 @@ class ShellOrder(unittest.TestCase):
         self.assertIn('  if [[ -s "${pidfile}" ]]; then\n    vrunner settle-report', capped)
         self.assertIn('vrunner settle-summary --log "${RUN_DIR}/settle.log"', function_body(self.text, "vm_finish"))
 
-    def test_the_shell_never_signals_a_number_on_this_mac(self):
-        stop = function_body(self.text, "stop_waiter")
-        self.assertIn(': > "${MAC_STOPFILE}"\n  wait "${MAC_WAITER}"', stop)   # review v5: Codex A-3
-        host = self.text[self.text.index("mac_gate() {"):]
-        host = host[:host.index("\nmain() {")]
-        for line in host.splitlines():
-            if not line.strip().startswith("#"):
-                self.assertIsNone(re.search(r"\b(kill|pkill|killall)\b", line), line)
-        gate = function_body(self.text, "mac_xcodebuild")
-        self.assertIn('"${MAC_PIDFILE}" "${MAC_STOPFILE}" /usr/bin/env -i', gate)
-        self.assertLess(gate.index('\n  runner marker --root "${MAC_TMP}" --launching || fail'),
-                        gate.index('/usr/bin/perl -e "${CAPPED_PERL}"'))  # review v4: Codex A-2
-        wait = gate.index('wait "${MAC_WAITER}" || code=$?')
-        self.assertLess(wait, gate.index('runner settle --root "${MAC_TMP}" || exit 1'))  # Codex v5 A-2
-        self.assertLess(gate.index("runner settle"), gate.index('rm -f "${MAC_PIDFILE}"\n  return'))
-        self.assertLess(function_body(self.text, "mac_cleanup").index("stop_waiter"),
-                        function_body(self.text, "mac_cleanup").index("runner stop-current"))
-        self.assertNotIn("own-child", self.text)
-        self.assertNotIn("MAC_KEEP", self.text)
-
-    def test_the_approval_file_is_read_only_by_the_runner(self):
-        self.assertNotIn('open(sys.argv[1])).get("stale")', self.text)          # review v4: Codex A-1
-        self.assertIn('runner approval-stale --approved "${APPROVED}" --out "${stale}"', self.text)
-        for line in self.text.splitlines():
-            if "${APPROVED}" in line and "python3" in line:
-                self.fail(line)
-        self.assertIn('[[ -f "${APPROVED}" && -r "${APPROVED}" ]] || fail "the approval file does not exist or cannot be read"',
-                      self.text)
-
     def test_the_vm_runs_the_runner_snapshot_the_plan_names(self):
         push = function_body(self.text, "vm_push")
         self.assertLess(push.index('runner runner-hashes --dir "${PRIVATE}/runner-snapshot"'),
@@ -3041,58 +2130,22 @@ class ShellOrder(unittest.TestCase):
         self.assertNotIn("vrunner", vm_op)
         self.assertNotIn("python3", vm_op)
         self.assertNotIn("mac_ui_runner.py runner-hashes", vm_op)
-        # preflight, this Mac's preflight and the upgrade test's upgrade-plan (2026-12-05)
-        self.assertEqual(self.text.count('--runner-files "${PRIVATE}/runner-files.json"'), 3)
+        # preflight and the upgrade test's upgrade-plan (2026-12-05)
+        self.assertEqual(self.text.count('--runner-files "${PRIVATE}/runner-files.json"'), 2)
         self.assertIn('--runner-files "${PRIVATE}/runner-files.json"', function_body(self.text, "run_vm_upgrade"))
-
-    def test_the_cleanup_stops_writers_before_anything_goes(self):
-        self.assertIn('runner stop-current --root "${MAC_TMP}"', function_body(self.text, "mac_cleanup"))
-        self.assertNotIn("pkill", function_body(self.text, "mac_cleanup"))
-
-    def test_every_xcodebuild_of_this_mac_passes_the_gate_and_the_call_check(self):
-        body = function_body(self.text, "run_mac")
-        direct = [line for line in body.splitlines() if re.search(r"(^|\s)xcodebuild\s", line)
-                  and "mac_xcodebuild" not in line and "-version" not in line and not line.strip().startswith("#")]
-        self.assertEqual(direct, [])
-        gate = function_body(self.text, "mac_xcodebuild")
-        start = gate.index('/usr/bin/perl -e "${CAPPED_PERL}"')
-        self.assertLess(gate.index("mac_gate"), gate.index("runner check-call"))
-        self.assertLess(gate.index("runner check-call"), start)
-        self.assertIn("|| exit 97", gate[gate.index("runner check-call"):start])
-        self.assertIn('/usr/bin/env -i "${environment[@]}"', gate)   # Claude v2 C-2
-        self.assertIn('< /dev/null > "${log}" 2>&1 &\n  MAC_WAITER=$!', gate)  # $! is perl (Claude v2 B-1)
-        self.assertIn('TMPDIR="${MAC_TMP}/tmp/"', gate)  # Claude v3 B-1
-        self.assertNotIn("capped_group", gate)
-        self.assertIn('runner marker --root "${MAC_TMP}" --pid', gate)
-        self.assertIn('--expect-under "$(cd -P "${MAC_XCODE_DIR}" && pwd -P)"', gate)
-        self.assertNotIn("kill", gate)
-        self.assertIn('    stop_waiter\n    fail "the xcodebuild could not be recorded', gate)
-        cleanup = function_body(self.text, "mac_cleanup")
-        self.assertLess(cleanup.index("stop_waiter"), cleanup.index("runner stop-current"))
 
     def test_the_vm_builds_the_tree_the_plan_names(self):
         body = function_body(self.text, "vm_enumeration")
         self.assertLess(body.index("vm_push"), body.index('"$(vm_op tree-hash "${RUN_ID}")" == "${mac_tree}"'))
         self.assertLess(body.index('== "${mac_tree}"'), body.index("vm_op clean"))  # before the build (Codex v3 A-4)
         self.assertIn('git -C "${ROOT_DIR}" rev-parse HEAD)" == "${head}"', body)
-        self.assertEqual(self.text.count('vm_enumeration "${head}" "${mac_tree}"'), 2)
+        self.assertEqual(self.text.count('vm_enumeration "${head}" "${mac_tree}"'), 1)
         self.assertIn('tree-hash) vrunner tree-hash --dir "${RUN_DIR}/src" ;;', self.text)
 
-    def test_tmpdir_names_are_counted_around_the_run(self):
-        body = function_body(self.text, "run_mac")
-        before = body.index('runner tmp-names --dir "${SCAN_ROOT}" --out "${MAC_TMP}/tmp-before.json"')
-        self.assertLess(before, body.index("mac_xcodebuild"))  # Claude v3 B-1
-        self.assertLess(body.rindex("mac_xcodebuild"),
-                        body.index('runner tmp-names --dir "${SCAN_ROOT}" --compare "${MAC_TMP}/tmp-before.json"'))
-
     def test_names_are_read_on_their_own(self):
-        body = function_body(self.text, "read_only_testing")
-        self.assertIn('|| fail "the planned names could not be read"', body)
-        self.assertIn('[[ ${#ONLY_TESTING[@]} -gt 0 ]] || fail', body)
         for name in ("vm_unit", "vm_ui"):
             vm_body = function_body(self.text, name)
             self.assertIn('[[ -n "${args}" ]] || exit 1', vm_body)
-        self.assertNotIn("$(runner only-testing", function_body(self.text, "run_mac"))
 
     def test_every_ssh_command_checks_the_vm(self):
         body = function_body(self.text, "vm_ssh")
@@ -3114,20 +2167,6 @@ class ShellOrder(unittest.TestCase):
         body = function_body(self.text, "vm_qualify")
         self.assertIn("ps -axo args= | runner vm-qualify", body)
         self.assertNotIn("${OUT}/.", body)
-        self.assertNotIn("lsregister.txt", function_body(self.text, "run_mac"))
-
-    def test_this_mac_builds_only_the_library_and_registers_nothing(self):
-        # No UI test runs on this Mac (D-21 revised 2026-11-28; runner review v7: Claude B-1).
-        body = function_body(self.text, "run_mac")
-        code = "\n".join(l for l in body.splitlines() if not l.lstrip().startswith("#"))
-        self.assertEqual(re.findall(r"-scheme (\S+)", code), ["MacLibrary"])
-        for word in ("LSREGISTER", "lsregister --dump", "otool", "check-build", "fixture-create", "TEST_RUNNER_NTK",
-                     "runner invocations", "dd-ui", "copy-mark"):
-            self.assertNotIn(word, code, word)
-        approve = code.index("runner approve")
-        check = code.index('fail "the plan of this Mac names UI tests')
-        self.assertLess(approve, check)
-        self.assertLess(check, code.index("make-run-folder"))
 
     def test_a_call_without_results_stops_the_vm_run(self):
         body = function_body(self.text, "run_vm")
@@ -3153,17 +2192,12 @@ class ShellOrder(unittest.TestCase):
 
             finished = run()
             self.assertNotEqual(finished.returncode, 0)
-            self.assertIn("--where vm|vm26|mac is required", finished.stderr)
-            self.assertIn("--approved", run("--where", "mac").stderr)
-            for args in (("--allow", "panels"), ("--feature", "Dialog"), ("--qualification", "mac26"), ("--baseline",)):
-                self.assertIn("UI tests do not run on this Mac", run("--where", "mac", "--dry-run", *args).stderr, args)
-            self.assertIn("leaves nothing to run", run("--where", "mac", "--dry-run", "--skip-unit").stderr)
+            self.assertIn("--where vm|vm26 is required", finished.stderr)
+            self.assertIn("run in a VM only", run("--where", "mac").stderr)
+            for option in ("--dry-run", "--approved", "--allow", "--allow-lsregister"):   # the options of a run on this Mac
+                self.assertIn("unknown option", run("--where", "vm", option, "x").stderr, option)
             self.assertIn("runs with --where vm26", run("--where", "vm", "--qualification", "mac26").stderr)
             self.assertIn("runs with --where vm", run("--where", "vm26", "--qualification", "vm-ja").stderr)
-            self.assertIn("for --where mac", run("--where", "vm26", "--dry-run").stderr)
-            self.assertIn("for --where mac", run("--where", "vm", "--allow", "panels").stderr)
-            self.assertIn("separate runs", run("--where", "mac", "--dry-run", "--approved", "x").stderr)
-            self.assertIn("not implemented", run("--where", "mac", "--dry-run", "--allow-lsregister").stderr)
 
 if __name__ == "__main__":
     unittest.main()
@@ -3365,7 +2399,6 @@ class CApiRuns(unittest.TestCase):
     def test_the_shell_runs_the_capi_in_a_vm_only_and_alone(self):
         text = SCRIPT.read_text()
         main = function_body(text, "main")
-        self.assertIn('fail "--capi runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"', main)
         self.assertIn('fail "--capi takes no other option but --where, --vm, --baseline and --keep-vm-run"', main)
         self.assertLess(main.index('if [[ "${CAPI}" == 1 ]]; then\n    CAPI_RESULTS'), main.index("    run_vm\n"))
         body = function_body(text, "run_vm_capi")
@@ -3405,7 +2438,9 @@ class CApiUIProfile(unittest.TestCase):
     # Taken again on 2026-12-06 for the upgrade test's implementation review: LegacySampleApp and NotificationScreen
     # pinned again in TRUSTED_FILES, nothing else.
     # Taken again on 2026-12-13 for the new ALSO_FEATURES (feature-scoped-testing), nothing else.
-    SAMPLE_DIGEST = "6aa59ca94c78b29801bf654e47e850cbc866bbad825d10461f269ba67dcf5e38"
+    # Taken again on 2026-12-27: the empty VM_ONLY_TESTS, the empty "mac" of ENVIRONMENT_EXCLUSIONS and RUN_APPS
+    # (what the cleanup on this Mac unregistered) are gone with the runs on this Mac (N38 K2), nothing else.
+    SAMPLE_DIGEST = "f87ce807f2bd537f8f97a979bf4bef9eb2eddc38700a302732de8ef310fd9a98"
     CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
     CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
 
@@ -3553,7 +2588,7 @@ exit 2
         r.apply_profile("capi")
         self.assertEqual((r.UI_TARGET, r.BASE_CLASS, r.BASE_FILE), ("MacLibraryCApiUITests", "CApiUITestCase",
                                                                       "Support/CApiUITestCase.swift"))
-        for name in ("FROZEN_FILES", "FROZEN_METHODS", "MAC_DEFERRED_TESTS", "VM_ONLY_TESTS",
+        for name in ("FROZEN_FILES", "FROZEN_METHODS", "MAC_DEFERRED_TESTS",
                      "CLASS_ANY_OF", "TEST_FILE_DANGEROUS_ALLOWANCES", "QUALIFICATION_CLASSES"):
             self.assertFalse(getattr(r, name), name)
         # TB-6: the sample's notification stage with the C ABI's classes (the permission stage, the notification class
@@ -3665,7 +2700,7 @@ exit 2
         declarations = r.parse_declarations((self.CAPI_TESTS / r.DECLARATIONS_FILE).read_text())
         identifiers = [r.enumeration_id_from_key(k) for k in sorted(declarations)]
         self.assertEqual(r.check_enumeration(identifiers, declarations), [])
-        plan = r.make_plan("vm26", identifiers, declarations, [], None, "26", "h", "t", [], False, None)
+        plan = r.make_plan("vm26", identifiers, declarations, None, "26", "h", "t", [], False)
         self.assertEqual(plan["profile"], "capi")
         self.assertEqual(sorted(plan["selected"]), sorted(identifiers))
         # The permission stage first (one call each, after ncreset), then the classes; the notification class one test
@@ -3708,7 +2743,7 @@ exit 2
         for where in ("vm", "vm26"):
             profile = r.VM_PROFILES[where]
             env = {"os": profile["os"][0], "osBuild": profile["os"][1], "language": r.VM_LANGUAGE}
-            plan = r.make_plan(where, identifiers, declarations, [], None, profile["major"], "h", "t", [], False, None)
+            plan = r.make_plan(where, identifiers, declarations, None, profile["major"], "h", "t", [], False)
             # Every test the VM may run: on 15, the picker's Copy (26 only) is excluded (osOnly; TB-7).
             every = sorted(r.key_from_enumeration_id(i) for i in plan["selected"])
             self.assertEqual(sorted(declarations) == every, where == "vm26", where)
@@ -3762,7 +2797,6 @@ exit 2
         text = SCRIPT.read_text()
         main = function_body(text, "main")
         self.assertIn('--capi-ui) CAPI_UI=1; shift ;;', main)
-        self.assertIn('fail "--capi-ui runs in a VM only (C ABI design part 2, 12.5): use --where vm or vm26"', main)
         self.assertIn('runner() { python3 "${ROOT_DIR}/scripts/mac/mac_ui_runner.py" --profile "${PROFILE}" "$@"; }', main)
         self.assertLess(main.index("PROFILE=sample"), main.index("PROFILE=capi"))
         vm = function_body(text, "in_vm_main")
@@ -3797,7 +2831,8 @@ exit 2
             def run(*args):
                 return subprocess.run(["/bin/bash", str(SCRIPT), *args], capture_output=True, text=True, env=env, timeout=60)
 
-            self.assertIn("--capi-ui runs in a VM only", run("--where", "mac", "--capi-ui").stderr)
+            for way in ("--capi", "--capi-ui", "--upgrade"):
+                self.assertIn("run in a VM only", run("--where", "mac", way).stderr, way)
             for args in (("--capi",), ("--feature", "Dialog"), ("--skip-unit",), ("--qualification", "mac26")):
                 finished = run("--where", "vm26", "--capi-ui", *args)
                 self.assertNotEqual(finished.returncode, 0, args)
@@ -3890,16 +2925,16 @@ class UpgradeTables(unittest.TestCase):
 
     def test_a_normal_plan_excludes_all_seven_as_script_only(self):
         for where, major in (("vm", "15"), ("vm26", "26")):
-            selected, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), where, major, [])
+            selected, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), where, major)
             self.assertFalse(set(keys_of(selected)) & set(UPGRADE_KEYS), where)
             self.assertEqual(sorted(r.key_from_enumeration_id(i) for i, _, reason in excluded if reason == "scriptOnly"),
                              sorted(UPGRADE_KEYS), where)
-            plan = r.make_plan(where, upgrade_enumeration(), upgrade_declarations(), (), None, major, "a", "b", [],
-                               False, None)
+            plan = r.make_plan(where, upgrade_enumeration(), upgrade_declarations(), None, major, "a", "b", [],
+                               False)
             self.assertFalse({k for inv in plan["invocations"] for k in inv["expected"]} & set(UPGRADE_KEYS), where)
             self.assertEqual({e["reason"] for e in plan["excluded"] if r.key_from_enumeration_id(e["id"]) in UPGRADE_KEYS},
                              {"scriptOnly"}, where)
-        _, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), "mac", "26", list(r.MAC_CATEGORIES))
+        _, excluded = r.select_tests(upgrade_enumeration(), upgrade_declarations(), "vm26", "26")
         self.assertEqual({reason for i, _, reason in excluded if r.key_from_enumeration_id(i) in UPGRADE_KEYS},
                          {"scriptOnly"})
 
@@ -3907,10 +2942,8 @@ class UpgradeTables(unittest.TestCase):
         uc2 = "UpgradeUITests/testUC2_upgradedRepliesThroughTheLegacyCategory"
         uc2b = "UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory"
         for key, where, major in ((uc2, "vm26", "26"), (uc2b, "vm", "15"), (uc2, "vm", "15")):
-            self.assertEqual(r.exclusion_reason(key, ["notification", "ncsettings"], where, major, set(r.CATEGORIES),
-                                                r.MAC_VERIFIED_TARGETS, None), "scriptOnly", (key, where))
-        self.assertEqual(r.exclusion_reason(uc2, ["notification", "ncsettings"], "vm26", "26", set(r.CATEGORIES),
-                                            r.MAC_VERIFIED_TARGETS, "mac26"), "qualificationOnly")
+            self.assertEqual(r.exclusion_reason(key, where, major, r.MAC_VERIFIED_TARGETS, None), "scriptOnly", (key, where))
+        self.assertEqual(r.exclusion_reason(uc2, "vm26", "26", r.MAC_VERIFIED_TARGETS, "mac26"), "qualificationOnly")
         self.assertIn("scriptOnly", r.EXCLUSION_REASONS)
         self.assertEqual(r.OS_ONLY_TESTS[uc2], "15")
         self.assertEqual(r.OS_ONLY_TESTS[uc2b], "26")
@@ -5139,10 +4172,9 @@ exit 2
 
     def test_the_options_of_an_upgrade_run(self):
         main = function_body(self.text, "main")
-        self.assertIn('fail "--upgrade runs in a VM only', main)
         self.assertIn('fail "--group goes with --upgrade only"', main)
         self.assertLess(main.index('elif [[ "${UPGRADE}" == 1 ]]; then\n    run_vm_upgrade'),
-                        main.index('elif [[ "${WHERE}" != mac ]]; then\n    run_vm'))
+                        main.index('  else\n    run_vm\n  fi\n'))
 
 
 class StdinText:

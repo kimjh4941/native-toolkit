@@ -66,10 +66,9 @@ os.chdir(root)
 sys.path.insert(0, root)
 import unittest
 program = unittest.main(module=None, argv=["python -m unittest", "-q", "scripts/mac/tests/test_mac_ui_runner.py"], exit=False)
-runner = sys.modules.get("mac_ui_runner")
 with open(out, "w", encoding="utf-8") as f:
     json.dump({"ok": program.result.wasSuccessful(), "seen": sorted(seen), "unresolved": sorted(unresolved),
-               "removal": removal[0], "auditTree": list(getattr(runner, "AUDIT_TREE_PATHS", ()))}, f)
+               "removal": removal[0]}, f)
 '''
 
 
@@ -139,13 +138,8 @@ class CopiedFiles(unittest.TestCase):
         self.assertGreater(reads["removal"], 0, "the self-tests remove temporary folders; the count must see them")
         root = str(ROOT)
         relative = {p[len(root) + 1:] for p in reads["seen"] if p.startswith(root + "/")}
-        # Read by the self-tests only where the copy cannot have them, each behind its own check: the records under
-        # artifact/ only when that folder is there (prerequisite_status), and the audited tree only in a git checkout
-        # (test_the_repository_table_is_bound_to_the_tree skips first in the copy).
-        on_purpose = ("artifact",) + tuple(reads["auditTree"])
-        self.assertIn("mac/MacLibrary/MacLibrary", on_purpose)
         missing = sorted(p for p in relative if "__pycache__" not in p.split("/")
-                         and not within(p, harness.COPIED) and not within(p, on_purpose) and not holds(p, harness.COPIED))
+                         and not within(p, harness.COPIED) and not holds(p, harness.COPIED))
         self.assertEqual(missing, [], "the self-tests read these, but the mutation harness does not copy them (COPIED)")
         # The check sees what it must: the files and globs that were missing before stage 3.
         for path in ("mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj", "mac/MacLibraryCApiUITestApp",

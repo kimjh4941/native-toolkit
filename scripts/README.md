@@ -314,7 +314,7 @@ a simulator it found shut down.
 
 | Script | Runs |
 |---|---|
-| `test_mac.sh` | The macOS unit tests and the sample's UI tests in a qualified tart VM (`--where vm` for macOS 15, `--where vm26` for macOS 26), the C ABI's tests (`--capi`, `--capi-ui`) and the 1.x to 2.0.0 update test (`--upgrade`) there too. On this Mac (`--where mac`) it runs only the audited unit suites, after the user approved the list; no UI test ever runs on this Mac (D-21 revised 2026-11-28). What runs and every check of what ran is in `mac_ui_runner.py`; the unit test suites this Mac may run are in `mac_unit_audit.json` (U-29). Every run holds the lock of the shared VMs (`ntk_vm_lock.py`; [below](#the-lock-of-the-shared-vms)) and stops at once when another run holds it |
+| `test_mac.sh` | The macOS unit tests and the sample's UI tests in a qualified tart VM (`--where vm` for macOS 15, `--where vm26` for macOS 26), the C ABI's tests (`--capi`, `--capi-ui`) and the 1.x to 2.0.0 update test (`--upgrade`) there too. No macOS test runs on this Mac: there is no option for it. What runs and every check of what ran is in `mac_ui_runner.py`. Every run holds the lock of the shared VMs (`ntk_vm_lock.py`; [below](#the-lock-of-the-shared-vms)) and stops at once when another run holds it |
 | `baselines/test_mac.baseline.<vm\|vm26>-<os>.json` | The recorded outcome of the last full run in each environment, which `--baseline` writes (the one it replaces is copied, with its time, into that run's folder under `mac/MacLibraryExample/build/test_mac/`, which git ignores; git keeps the committed ones) |
 | `baselines/test_mac.capi.names.json` | The names of the C ABI's unit tests in the last `--capi --baseline`; a later `--capi` fails when one is gone |
 | `baselines/test_mac.baseline.removed.json` | The tests removed on purpose since the previous baseline (renamed, moved, or deleted with what they tested): each with its reason, its replacement and the commit that removed it. Only `--baseline` reads it, and only these tests may be missing from the new run; a listed test that is still in the tree, or any error of the file, refuses the save (`test_mac.capi-ui.baseline.removed.json` for `--capi-ui`) |
@@ -324,8 +324,6 @@ scripts/mac/test_mac.sh --where vm                               # everything in
 scripts/mac/test_mac.sh --where vm26 --baseline                  # everything in the macOS 26 VM, saved as its baseline
 scripts/mac/test_mac.sh --where vm --feature Dialog              # the unit tests and one feature's UI tests in the VM
 scripts/mac/test_mac.sh --where vm --capi                        # the C ABI's tests, always all of them (--capi-ui too)
-scripts/mac/test_mac.sh --where mac --dry-run                    # the unit suites to approve; nothing starts on this Mac
-scripts/mac/test_mac.sh --where mac --approved <approval.json>   # after the user approved the list
 ```
 
 The VM must pass the qualification of `artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md`
@@ -335,17 +333,11 @@ never falls back to this Mac, and every command it sends checks the VM's UUID, b
 again. The script's VM half (`--in-vm`) restarts itself in an empty environment and stops unless
 `kern.hv_vmm_present`, `hw.model` and the qualified VM's UUID say it is that VM; never call it on this Mac.
 On this Mac only the values of design 3.4 leave the run (test keys, results, the `NTK-` codes); the raw
-things (the VM's facts, LaunchServices dumps, DerivedData, result bundles) stay in private temporary
-folders that are removed on every exit (xcodebuild's `TMPDIR` too), and every xcodebuild is checked to
-name only paths inside them. Every run, `--dry-run` too, first removes the runner's own private folders an
-earlier run left when it was killed. A message that still names a place is replaced by a fixed code.
-On this Mac the runner signals only its own children it has not reaped (the perl that supervises each
-xcodebuild stops its group on the time limit, on the run's stop file, or when the runner's shell is gone);
-it never stops what an earlier run left: it says what still runs (`NTK-STALE:alive`, counts by kind) and
-removes a run's folder only when nothing of that run runs (quit it, or restart the Mac).
-A run on this Mac needs an approval that is used once and is good for 12 hours
-(`~/Library/Application Support/native-toolkit/test_mac-approvals.log`), and the checks in the VM that
-`MAC_RUN_PREREQUISITES` lists must be recorded first. The hashes of the trusted test files are pinned in
+things (the VM's facts, LaunchServices dumps) stay in a private temporary folder that is removed on every exit,
+and DerivedData and the result bundles stay in the run's folder in the VM, which the end of the run removes
+(`--keep-vm-run` leaves it). Every run first removes the runner's own private folders an earlier run left when
+it was killed. A message that still names a place is replaced by a fixed code.
+The hashes of the trusted test files are pinned in
 `mac_ui_runner.py`; change them only after another model has reviewed the change.
 The runner does not start the VM: start it first with `tart run <vm> --no-graphics --no-clipboard` (one
 VM at a time; a stopped VM can still answer `tart ip` with an old address, and the runner's ssh then times out).
@@ -379,7 +371,7 @@ presses `ScheduleCalendar(+1m)` in seconds 1 to 4 and prints the fire time; the 
 fails as `NTK-PRECONDITION:upgradeTiming` when it is too late. A failed half restarts the notification UI
 before the next group; there is no retry.
 
-It takes `--vm`, `--group` and `--keep-vm-run`, and refuses `--where mac`, `--capi`, `--capi-ui`,
+It takes `--vm`, `--group` and `--keep-vm-run`, and refuses `--capi`, `--capi-ui`,
 `--feature`, `--skip-unit`, `--baseline`, `--qualification` and `--name-each-test`. Its plan has
 `"mode": "upgrade"`; its summary reads no baseline and needs no button coverage, but needs every record
 of the design's 5.5 exactly once. The results folder also holds `upgrade.json` (the placed copy's mark,

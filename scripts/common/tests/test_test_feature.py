@@ -361,7 +361,7 @@ class Main(unittest.TestCase):
         xcode = __import__("re").search(r'^CAPI_UI_XCODE = "([\d.]+)"', runner, flags=8).group(1)
         self.assertEqual(tool.XCODE_C_ABI, f"/Applications/Xcode{xcode}.app/Contents/Developer")
         mac = (ROOT / "scripts/mac/test_mac.sh").read_text(encoding="utf-8")
-        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${VM_WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"', mac)
+        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"', mac)
 
     def test_wrong_calls(self):
         for arguments in (["run"], ["plan", "--feature", "Share", "--changed"], ["plan", "--feat", "Share"],

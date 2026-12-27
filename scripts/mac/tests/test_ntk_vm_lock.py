@@ -206,7 +206,7 @@ class TestMacHoldsTheLock(unittest.TestCase):
         main = function_body(text, "main")
         take = main.index("  vm_lock_take\n")
         self.assertLess(main.index("trap on_exit EXIT"), take, "the trap that lets go is set first")
-        for way in ("run_vm_capi", "    run_vm\n", "    run_mac\n"):
+        for way in ("    run_vm_capi\n", "    run_vm_upgrade\n", "    run_vm\n"):
             self.assertLess(take, main.index(way), way)
         exit_body = function_body(text, "on_exit")
         self.assertLess(exit_body.index('vm_op finish "${RUN_ID}"'), exit_body.index("vm_lock_release"))

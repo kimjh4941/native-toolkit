@@ -7,14 +7,10 @@ them directly (design 6.3 "判定は ... 純粋な関数に置く", chapter 7).
 
 Design: artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md
 
-Two ways to run (6.3):
-  vm   A tart VM that the runner qualifies by fact every time (6.3 step 0). No approval: the VM has
-       no personal account, no shared clipboard and no shared folder. The sources go in by tar over
-       ssh, the VM builds and runs, and only the values of 3.4 come back.
-  mac  The user's own Mac. The three pillars of the iOS runner (U-9): the runner selects the tests
-       by their declared categories, the declarations are checked (the enumeration comes from the
-       VM, the build of this Mac is checked against it), and the user approves every run
-       (--dry-run writes the list with a one-time ID, --approved consumes it in a ledger).
+The tests run in a tart VM that the runner qualifies by fact every time (6.3 step 0; vm is the macOS 15 VM, vm26 the
+macOS 26 VM). No approval: the VM has no personal account, no shared clipboard and no shared folder. The sources go
+in by tar over ssh, the VM builds and runs, and only the values of 3.4 come back. Nothing runs on the user's own Mac:
+its UI tests went on 2026-11-28 (D-21 revised), its unit tests on 2026-12-27 (sdk-maintenance N38 K2).
 
 The C ABI's tests (test_mac.sh --capi; C ABI design part 2, 12.1 and 12.5) run in a VM only, by the same
 qualification and hand-over: MacLibraryCApiTests and MacLibraryCApiHostlessTests in four variants (no sanitizer,
@@ -36,22 +32,18 @@ current values; record the review in artifact/topics/macos-c-abi/ next to the ch
 
 import argparse
 import datetime
-import fcntl
 import hashlib
 import io
 import json
 import os
 import pathlib
 import plistlib
-import pwd
 import re
-import secrets
 import shutil
 import stat
 import subprocess
 import sys
 import tarfile
-import tempfile
 import time
 
 # --- Fixed tables ---------------------------------------------------------------------------
@@ -64,11 +56,9 @@ SAMPLE_BUNDLE_ID = "com.jonghyunkim.mac.nativetoolkit.example"
 RUNNER_BUNDLE_ID = "mac.library.example.MacLibraryExampleUITests.xctrunner"
 BASE_CLASS = "SampleUITestCase"
 
-# The declared categories (3.3) and the ones that never run on this Mac (VM only).
+# The declared categories (3.3).
 CATEGORIES = ("notification", "ncsettings", "settings", "badge", "clipboard", "pasteprivacy", "sharepicker",
               "realservice", "panels", "coldstart")
-VM_ONLY_CATEGORIES = ("ncsettings", "pasteprivacy", "realservice")
-MAC_CATEGORIES = tuple(c for c in CATEGORIES if c not in VM_ONLY_CATEGORIES)
 
 FEATURES = ("Dialog", "Notification", "Share", "Clipboard")
 COMMON_FEATURE = "Common"
@@ -128,13 +118,10 @@ CLASS_MINIMUMS = {
 }
 CLASS_ANY_OF = {"ShareUITests": {"sharepicker", "realservice"}}
 
-# Exclusion reasons (3.4 ExclusionReason): the one vocabulary of --dry-run, the results and the baseline.
-EXCLUSION_REASONS = ("category", "vmOnly", "osOnly", "macDeferred", "qualificationOnly", "environmentExclusion",
-                     "auditExpired", "ownerUnverified", "noUIOnThisMac", "scriptOnly")
+# Exclusion reasons (3.4 ExclusionReason): the one vocabulary of the results and the baseline.
+EXCLUSION_REASONS = ("osOnly", "macDeferred", "qualificationOnly", "environmentExclusion", "ownerUnverified",
+                     "scriptOnly")
 
-# Tests that run only in the VM whatever their categories say. None today: every VM-only test is
-# VM only through its categories (ncsettings, pasteprivacy, realservice). Keys must be declared.
-VM_ONLY_TESTS = frozenset()
 # Tests that run only on one major version of macOS (U-16, U-33). The back button cannot be pressed on
 # 15.8.3 (9.0 (2)); 15 has no Copy in the share picker (M-3).
 OS_ONLY_TESTS = {
@@ -148,7 +135,7 @@ OS_ONLY_TESTS = {
     "UpgradeUITests/testUC2b_upgradedOpensThroughTheLegacyCategory": "26",
 }
 # What each deferred test presses that has not been checked on macOS 26 (5.0, U-5, U-30): on 26 (the 26 VM
-# since D-21 was revised on 2026-11-28; never this Mac) a test is selected only when every target of it is
+# since D-21 was revised on 2026-11-28; the 15 VM runs them all) a test is selected only when every target of it is
 # in MAC_VERIFIED_TARGETS. The reason is
 # macDeferred when the test also waits for the Reply check (U-5), ownerUnverified otherwise.
 MAC_DEFERRED_TESTS = {
@@ -177,7 +164,7 @@ QUALIFICATION_ONLY_TESTS = {
     "mac26-reply": frozenset({"MacQualificationProbeTests/testR1_replyStaysInTheBanner"}), "vm-ja": frozenset()}
 QUALIFICATION_WHERE = {"mac26": "vm26", "mac26-reply": "vm26", "vm-ja": "vm"}
 # Exclusions per environment (U-33: if the back button cannot be pressed on 26 either). Empty.
-ENVIRONMENT_EXCLUSIONS = {"vm": {}, "vm26": {}, "mac": {}}
+ENVIRONMENT_EXCLUSIONS = {"vm": {}, "vm26": {}}
 
 # The fixed Clipboard classes (U-26): their files are pinned whole and their methods listed (0c 3.1).
 FROZEN_FILES = {
@@ -279,7 +266,6 @@ VM_LANGUAGE = "en-US"
 # system account). Anything else, a Mail account above all, fails the qualification (fail closed).
 VM_ALLOWED_ACCOUNT_TYPES = {"com.apple.account.HolidayCalendar": True, "com.apple.account.OnMyDevice": False,
                             "com.apple.account.iTunesStore": False}
-MAC_MAJOR = "26"
 # The VMs (6.3 step 0, U-25). D-21 was revised on 2026-11-28: macOS 26 is tested in a tart VM too and no UI test
 # runs on this Mac (a notification of the user's that comes right before a click can take it: Codex presscenter
 # review v1 A-1). Per VM: the tart name used by default, the SHA-256 of the IOPlatformUUID it must have (the raw
@@ -295,74 +281,13 @@ VM_PROFILES = {
              "os": ("26.6.2", "25G83"), "xcode": ("26.6", "17F113"),
              "provenance": "cirrus-macos-tahoe-vanilla-26.6.2", "major": "26"},
 }
-WHERE_VALUES = ("vm", "vm26", "mac")
+WHERE_VALUES = ("vm", "vm26")
 
-
-def is_vm(where):
-    return where in VM_PROFILES
-# The Xcode this Mac builds with (U-23).
-MAC_XCODE = "26.6"
 
 COVERAGE_ATTACHMENT = re.compile(r"^ntk-button-coverage-v1(_\d+_[0-9A-Fa-f-]+)?\.json$")
-APPROVAL_ID = re.compile(r"^[0-9a-f]{32}$")
-APPROVAL_HOURS = 12
-# What must be shown in the VM before anything runs on this Mac (design 9.2 last line, U-8, 9.1 and
-# U-30): each value is where the check is recorded, or None while it is not done. An approval is
-# refused while any is None (Claude B-14, Codex B-5). Since D-21 was revised (2026-11-28) no UI test runs on
-# this Mac, but the table stays whole: an approval of this Mac, one of the audited unit suites only too, stays
-# refused until every item is recorded. Whether to drop the table is decided after the 26 VM runs (runner
-# review v7: Claude C-1).
-MAC_RUN_PREREQUISITES = {
-    # U-8: the monitor really stops a test, pressing nothing (an unexpected alert in the VM; 2026-11-28).
-    "u8MonitorStopsTheTest": "artifact/topics/macos-c-abi/results/2026-11-28-macos-c-abi-prereq-u8-monitor.md",
-    # 9.1: the parent KILLed during a real recording; the group stops, the sample left keeps the folder (2026-11-28).
-    "killDuringRecording": "artifact/topics/macos-c-abi/results/2026-11-28-macos-c-abi-prereq-kill-during-recording.md",
-    "windowOwnersReadableOn26": None,      # U-30 mac26 (now in the 26 VM): CGWindowListCopyWindowInfo on 26
-    "decoyNotificationRoot": None,         # 6c and 7 "根（動き）": nothing reaches a decoy with the same title
-}
-
-
-def prerequisite_status(repo, table=None):
-    """{name: record path or None}. A value counts only when it is a path inside artifact/ of the
-    repository that exists (Claude v2 C-5); anything else is None, as if not checked."""
-    status = {}
-    for name, value in (MAC_RUN_PREREQUISITES if table is None else table).items():
-        ok = isinstance(value, str) and value.startswith("artifact/") and ".." not in value.split("/") \
-            and (pathlib.Path(repo) / value).is_file()
-        status[name] = value if ok else None
-    return status
-DEFAULT_LEDGER = pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Application Support" / "native-toolkit" \
-    / "test_mac-approvals.log"
-LEDGER_LINE = re.compile(r"^[0-9a-f]{32}\t\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\+00:00|Z)\tmac$")
 # The runner's own output under mac/ (git-ignored by mac/.gitignore; 3.4).
 MAC_OUTPUT_PREFIX = "mac/MacLibraryExample/build/"
-RUNNER_FILES = ("scripts/mac/mac_ui_runner.py", "scripts/mac/test_mac.sh", "scripts/mac/mac_unit_audit.json")
-AUDIT_FILE = "scripts/mac/mac_unit_audit.json"
-# The audit is bound to these parts of the tree (U-29): MacLibrary, MacLibraryTests, the project, the scheme
-# and the workspace. The Unity plugin's Clipboard sources were in it while ClipboardDocumentationTests and
-# ClipboardLogAuditTests read them (unit audit review v1: Codex B-2); since stage 0e (D-22) the plugin is out
-# of the build and those two suites read MacLibrary's sources only.
-AUDIT_TREE_PATHS = ("mac/MacLibrary/MacLibrary", "mac/MacLibrary/MacLibraryTests",
-                    "mac/MacLibrary/MacLibrary.xcodeproj/project.pbxproj",
-                    "mac/MacLibrary/MacLibrary.xcodeproj/xcshareddata/xcschemes",
-                    "mac/MacWorkspace.xcworkspace/contents.xcworkspacedata")
-AUDIT_PATTERNS = {
-    "NSPasteboard.general": r"NSPasteboard\.general\b",
-    ".general": r"(?<!NSPasteboard)\.general\b",
-    "NSGeneralPboard": r"NSGeneralPboard",
-    "CFPasteboard general": r"Apple CFPasteboard general",
-    "NSPasteboard(name:": r"NSPasteboard\(\s*name\s*:",
-    "MacClipboardManager.shared": r"MacClipboardManager\.shared\b",
-    "UNUserNotificationCenter.current": r"UNUserNotificationCenter\.current\b",
-    "MacNotificationManager.shared": r"MacNotificationManager\.shared\b",
-    "NSSharingService": r"NSSharingService\w*",
-    "MacShareManager.shared": r"MacShareManager\.shared\b",
-    "NSWorkspace": r"NSWorkspace\w*",
-    "TEST_HOST": r"TEST_HOST",
-}
-AUDIT_WORDS = tuple(AUDIT_PATTERNS)
-# The suites share these helpers; their words are counted too (Claude B-11).
-AUDIT_HELPER_GLOB = "**/Mock*.swift"
+RUNNER_FILES = ("scripts/mac/mac_ui_runner.py", "scripts/mac/test_mac.sh")
 
 
 class RunnerError(Exception):
@@ -482,7 +407,7 @@ def script_only_class_names():
 def table_keys():
     """Every key the runner's tables name; each must be declared (a renamed test stops the runner
     instead of dropping out of a table)."""
-    keys = set(VM_ONLY_TESTS) | set(OS_ONLY_TESTS) | set(MAC_DEFERRED_TESTS) | ({WATCH_TEST} if WATCH_TEST else set())
+    keys = set(OS_ONLY_TESTS) | set(MAC_DEFERRED_TESTS) | ({WATCH_TEST} if WATCH_TEST else set())
     for tests in QUALIFICATION_ONLY_TESTS.values():
         keys |= set(tests)
     for table in ENVIRONMENT_EXCLUSIONS.values():
@@ -1108,7 +1033,7 @@ def in_feature(key, feature):
 
 
 def deferred_reason(key, verified_targets):
-    """The reason a test waits on this Mac, or None when every target it presses was checked on 26."""
+    """The reason a test waits on macOS 26, or None when every target it presses was checked on 26."""
     entry = MAC_DEFERRED_TESTS.get(key)
     if entry is None:
         return None
@@ -1118,7 +1043,7 @@ def deferred_reason(key, verified_targets):
     return reason
 
 
-def exclusion_reason(key, categories, where, os_major, allowed, verified_targets, qualification):
+def exclusion_reason(key, where, os_major, verified_targets, qualification):
     """The ExclusionReason of a test in this environment, or None when it runs. The order is the
     order of 6.3 step 2; the first that applies is the reason."""
     qualification_tests = set().union(*QUALIFICATION_ONLY_TESTS.values())
@@ -1137,36 +1062,17 @@ def exclusion_reason(key, categories, where, os_major, allowed, verified_targets
         deferred = deferred_reason(key, verified_targets)
         if deferred:
             return deferred
-    if where == "mac":
-        if key in VM_ONLY_TESTS or any(c in VM_ONLY_CATEGORIES for c in categories):
-            return "vmOnly"
-        deferred = deferred_reason(key, verified_targets)
-        if deferred:
-            return deferred
-        if any(c not in allowed for c in categories):
-            return "category"
     return None
 
 
-def select_tests(identifiers, declarations, where, os_major, allowed, feature=None, verified_targets=None,
-                 qualification=None):
+def select_tests(identifiers, declarations, where, os_major, feature=None, verified_targets=None, qualification=None):
     """(selected identifiers, excluded [(identifier, categories, reason)]).
 
-    In the VM every category is allowed; only the OS, the environment and the qualification
-    stages exclude. On this Mac a test runs only when every category it declares is in --allow, it
-    is not VM only, not of another OS, not deferred (its press targets unchecked) and not a
-    qualification probe outside --qualification. Tests outside --feature are neither."""
-    allowed = set(allowed)
+    Every category runs in the VM; only the OS, the environment, a deferral of macOS 26 (its press targets
+    unchecked), the script-only classes and the qualification stages exclude. Tests outside --feature are neither."""
     verified = MAC_VERIFIED_TARGETS if verified_targets is None else frozenset(verified_targets)
-    unknown = allowed - set(CATEGORIES)
-    if unknown:
-        raise RunnerError(f"unknown categories in --allow: {sorted(unknown)}")
-    if is_vm(where) and allowed:
-        raise RunnerError("--allow is for this Mac only (the VM allows every category)")
-    if where == "mac" and allowed & set(VM_ONLY_CATEGORIES):
-        raise RunnerError(f"VM-only categories cannot be allowed on this Mac: {sorted(allowed & set(VM_ONLY_CATEGORIES))}")
     if where not in WHERE_VALUES:
-        raise RunnerError(f"--where must be vm, vm26 or mac, not {where!r}")
+        raise RunnerError(f"--where must be vm or vm26, not {where!r}")
     if qualification is not None and qualification not in QUALIFICATION_ONLY_TESTS:
         raise RunnerError(f"unknown qualification stage {qualification}")
     if qualification is not None and QUALIFICATION_WHERE[qualification] != where:
@@ -1177,8 +1083,7 @@ def select_tests(identifiers, declarations, where, os_major, allowed, feature=No
         if not in_feature(key, feature):
             continue
         categories = declarations[key]
-        reason = exclusion_reason(key, categories, where, os_major, allowed if where == "mac" else set(CATEGORIES),
-                                  verified, qualification)
+        reason = exclusion_reason(key, where, os_major, verified, qualification)
         if reason is None:
             selected.append(identifier)
         else:
@@ -1186,11 +1091,10 @@ def select_tests(identifiers, declarations, where, os_major, allowed, feature=No
     return selected, excluded
 
 
-def build_invocations(identifiers, selected, where, name_each_test=False):
+def build_invocations(identifiers, selected, name_each_test=False):
     """The xcodebuild runs in the order of 6.3: the permission stage (one test each, a reset
     before each), the classes (the watch first of the notification tests, the notification tests one
-    each), the paste privacy stage. In the VM a class is one call naming its selected methods, unless
-    --name-each-test; on this Mac every test is its own call.
+    each), the paste privacy stage. A class is one call naming its selected methods, unless --name-each-test.
 
     `prepare` says what the runner does before the call: `ncreset` (VM: reset the sample's
     notification permission and check it), `ncui` (VM: restart the notification UI), `privacy`
@@ -1200,7 +1104,6 @@ def build_invocations(identifiers, selected, where, name_each_test=False):
     by_class = {}
     for identifier in identifiers:
         by_class.setdefault(class_of(key_from_enumeration_id(identifier)), []).append(identifier)
-    one_each = name_each_test or where == "mac"
     invocations = []
 
     def add(stage, name, cls, tests, prepare=(), after=()):
@@ -1220,11 +1123,8 @@ def build_invocations(identifiers, selected, where, name_each_test=False):
     if stray:
         raise RunnerError(f"tests of {PERMISSION_CLASS} outside the permission order: {stray}")
     watch = enumeration_id_from_key(WATCH_TEST) if WATCH_TEST else None
-    watch_first = where == "mac" and watch in chosen
-    if watch_first:
-        add("watch", WATCH_TEST, class_of(WATCH_TEST), [watch])
     for cls, _ in UI_CLASSES:
-        tests = [i for i in by_class.get(cls, []) if i in chosen and not (watch_first and i == watch)]
+        tests = [i for i in by_class.get(cls, []) if i in chosen]
         if not tests:
             continue
         if cls in NOTIFICATION_CLASSES:
@@ -1233,10 +1133,10 @@ def build_invocations(identifiers, selected, where, name_each_test=False):
             for n, test in enumerate(tests):
                 key = key_from_enumeration_id(test)
                 stage = "watch" if test == watch else "ui"
-                add(stage, key, cls, [test], prepare=("ncui",) if n == 0 and is_vm(where) else ())
+                add(stage, key, cls, [test], prepare=("ncui",) if n == 0 else ())
             continue
-        after = ("stopMail",) if cls == MAIL_CLASS and is_vm(where) else ()
-        if one_each:
+        after = ("stopMail",) if cls == MAIL_CLASS else ()
+        if name_each_test:
             for n, test in enumerate(tests):
                 add("ui", key_from_enumeration_id(test), cls, [test],
                     after=after if n == len(tests) - 1 else ())
@@ -1262,209 +1162,64 @@ def only_testing_arguments(invocation):
 
 
 def unit_only_testing_arguments(plan, index):
-    """`-only-testing:` of a unit call. In the VM a whole target; on this Mac only `MacLibraryTests/<suite>`
-    of the audited suites the plan recorded, never a whole target (Claude B-10). Never empty."""
+    """`-only-testing:` of a unit call: a whole unit target. Never empty."""
     names = plan["unitInvocations"][index]["onlyTesting"]
     if not names:
         raise RunnerError("refusing a unit call without -only-testing")
     for name in names:
-        if plan["where"] == "mac":
-            target, _, suite = name.partition("/")
-            if target != LIBRARY_UNIT_TARGET or not suite or suite not in plan.get("auditSuites", []):
-                raise RunnerError(f"{name}: this Mac runs only the audited suites of {LIBRARY_UNIT_TARGET}")
-        elif name not in UNIT_TARGETS:
+        if name not in UNIT_TARGETS:
             raise RunnerError(f"{name}: not a unit target")
     return [f"-only-testing:{name}" for name in names]
 
 
-XCODEBUILD_ACTIONS = ("build-for-testing", "test-without-building", "test", "build", "clean", "archive",
-                      "analyze", "installsrc", "install")
 
 
-def _inside(root, path):
-    """A strict, plain path under root: absolute, no empty, `.` or `..` part, no newline."""
-    if not root or not path or not path.startswith(root.rstrip("/") + "/") or "\n" in path:
-        return False
-    return not any(part in ("", ".", "..") for part in path[len(root.rstrip("/")) + 1:].split("/"))
 
 
-def call_problems(root, arguments, kind, expected_only_testing=()):
-    """The xcodebuild arguments of one call on this Mac (iOS `require_own_paths`, Claude A-1, Codex B-2):
-    exactly one action (`build-for-testing` for a build, `test-without-building` for a test), each of
-    `-derivedDataPath`, `-resultBundlePath` (tests), `-workspace` (builds) and `-xctestrun` (tests)
-    exactly once as two arguments with a plain path inside the run's private folder, and for a test the
-    `-only-testing:` names exactly the planned ones (Codex A-2: a failed lookup never becomes a full run)."""
-    problems = []
-    actions = [a for a in arguments if a in XCODEBUILD_ACTIONS]
-    want = "build-for-testing" if kind == "build" else "test-without-building"
-    if actions != [want]:
-        problems.append(f"the call must have exactly the action {want}, it has {actions}")
-    needs = {"-derivedDataPath": 1, "-resultBundlePath": 0 if kind == "build" else 1,
-             "-workspace": 1 if kind == "build" else 0, "-xctestrun": 0 if kind == "build" else 1}
-    for option, count in needs.items():
-        positions = [i for i, a in enumerate(arguments) if a == option]
-        spelled = [a for a in arguments if a.lower().startswith(option.lower()) and a != option]
-        if len(positions) != count or spelled:
-            problems.append(f"{option} must appear exactly {count} time(s) as its own argument")
-            continue
-        for i in positions:
-            if i + 1 >= len(arguments) or not _inside(root, arguments[i + 1]):
-                problems.append(f"{option} must name a path inside the run's private folder")
-    problems += _option_problems(arguments, kind)
-    named = [a[len("-only-testing:"):] for a in arguments if a.startswith("-only-testing:")]
-    # Any other spelling (-only-testing without the colon, -skip-testing) is refused by _option_problems.
-    if kind == "build":
-        if named:
-            problems.append("a build names no test")
-    elif not named or named != list(expected_only_testing):
-        problems.append("the -only-testing names differ from the plan's for this call")
-    return problems
-
-
-# The options a call may carry and the values they may take (Claude v2 C-3); None = any value (paths
-# are checked above).
-CALL_OPTIONS = {
-    "build": {"-workspace": None, "-scheme": ("MacLibraryExample", "MacLibrary"),
-              "-destination": ("platform=macOS,arch=arm64",), "-derivedDataPath": None},
-    "test": {"-xctestrun": None, "-destination": ("platform=macOS,arch=arm64",), "-derivedDataPath": None,
-             "-resultBundlePath": None, "-parallel-testing-enabled": ("NO",), "-test-timeouts-enabled": ("YES",),
-             "-default-test-execution-time-allowance": ("120",), "-maximum-test-execution-time-allowance": ("240",),
-             "-collect-test-diagnostics": ("never",)},
-}
-
-
-def _option_problems(arguments, kind):
-    problems = []
-    allowed = CALL_OPTIONS[kind]
-    i = 0
-    while i < len(arguments):
-        a = arguments[i]
-        if a in XCODEBUILD_ACTIONS or a.startswith("-only-testing:"):
-            i += 1
-            continue
-        if a not in allowed:
-            problems.append(f"an argument the runner does not pass: {a.split('=', 1)[0][:40]}")
-            i += 1
-            continue
-        if i + 1 >= len(arguments):
-            problems.append(f"{a} without a value")
-            break
-        if allowed[a] is not None and arguments[i + 1] not in allowed[a]:
-            problems.append(f"{a} with a value the runner does not pass")
-        i += 2
-    if kind == "test" and "-destination" not in arguments:
-        problems.append("-destination is missing")
-    return problems
-
-
-def path_symlink_problems(root, arguments):
-    """No part of a path the call names, from the private folder down, may be a symlink (iOS A-2)."""
-    problems = []
-    for i, a in enumerate(arguments[:-1]):
-        if a in ("-derivedDataPath", "-resultBundlePath", "-workspace", "-xctestrun"):
-            path = arguments[i + 1]
-            if not _inside(root, path):
-                continue
-            current = root.rstrip("/")
-            for part in path[len(current) + 1:].split("/"):
-                current = current + "/" + part
-                if os.path.islink(current):
-                    problems.append(f"{a} passes through a symlink")
-                    break
-    if os.path.islink(root) or os.path.realpath(root) != root:
-        problems.append("the private folder is not its own real path")
-    return problems
-
-
-def mac_selection_leaks(names, allowed):
-    """The -only-testing names of a run on this Mac that must never run here (a second check, right
-    before xcodebuild, of what select_tests excluded)."""
-    problems = []
-    for name in names:
-        key = key_from_enumeration_id(name)
-        if key in VM_ONLY_TESTS or key in MAC_DEFERRED_TESTS and deferred_reason(key, MAC_VERIFIED_TARGETS):
-            problems.append(f"{key} never runs on this Mac")
-    return problems
-
-
-def unit_invocations(where, audit_suites, unit_keys=None):
-    """VM: both unit targets whole (MacLibraryExampleTests and SharePickerPresenterTests are VM only,
-    U-29). This Mac: the audited suites of MacLibraryTests only, each named. `expected` is the set of
-    tests the enumeration gives for those names (Codex A-8); the results must be exactly that set."""
+def unit_invocations(unit_keys=None):
+    """Both unit targets whole. `expected` is the set of tests the enumeration gives for each (Codex A-8); the
+    results must be exactly that set."""
     keys = list(unit_keys or [])
-    if is_vm(where):
-        return [{"target": t, "onlyTesting": [t], "expected": [k for k in keys if k.split("/", 1)[0] == t]}
-                for t in (LIBRARY_UNIT_TARGET, EXAMPLE_UNIT_TARGET)]
-    if not audit_suites:
-        return []
-    names = [f"{LIBRARY_UNIT_TARGET}/{s}" for s in audit_suites]
-    return [{"target": LIBRARY_UNIT_TARGET, "onlyTesting": names,
-             "expected": [k for k in keys if any(k.startswith(n + "/") for n in names)]}]
+    return [{"target": t, "onlyTesting": [t], "expected": [k for k in keys if k.split("/", 1)[0] == t]}
+            for t in (LIBRARY_UNIT_TARGET, EXAMPLE_UNIT_TARGET)]
 
 
-def make_plan(where, identifiers, declarations, allowed, feature, os_major, head, mac_tree, trusted_changes,
-              unit, audit_state, name_each_test=False, runner_files=None, qualification=None, tables_hash=None,
-              declarations_hash=None, lsregister=None, stale=None, unit_keys=None, environment=None,
-              baseline=False, prerequisites=None, ui_on_this_mac=False):
-    """The plan of one run. On this Mac no UI test is ever selected (D-21 revised 2026-11-28): every UI test is
-    excluded as noUIOnThisMac and --allow, --feature and --qualification are refused, so the approval, its
-    ledger and the preconditions stay for the audited unit suites only. `ui_on_this_mac` keeps the old selection
-    reachable for the self-tests of that code; the runner's commands never pass it."""
-    if where == "mac" and not ui_on_this_mac and (allowed or feature is not None or qualification is not None):
-        raise RunnerError("UI tests do not run on this Mac (D-21 revised 2026-11-28): --allow, --feature and "
-                          "--qualification are refused; run them in a VM (--where vm or vm26)")
-    selected, excluded = select_tests(identifiers, declarations, where, os_major, allowed, feature,
-                                      qualification=qualification)
-    if where == "mac" and not ui_on_this_mac:
-        excluded = sorted([(i, c, "noUIOnThisMac") for i, c, _ in excluded] +
-                          [(i, declarations.get(key_from_enumeration_id(i), []), "noUIOnThisMac") for i in selected])
-        selected = []
-    if where == "mac" and ui_on_this_mac:
-        leaked = mac_selection_leaks(selected, allowed)
-        if leaked:
-            raise RunnerError("; ".join(leaked))
-        if not selected:
-            raise RunnerError("no test is selected for this Mac; nothing to approve or run")
+def make_plan(where, identifiers, declarations, feature, os_major, head, mac_tree, trusted_changes, unit,
+              name_each_test=False, runner_files=None, qualification=None, tables_hash=None, declarations_hash=None,
+              unit_keys=None, environment=None, baseline=False):
+    """The plan of one run in a VM."""
+    selected, excluded = select_tests(identifiers, declarations, where, os_major, feature, qualification=qualification)
     # A qualification stage (U-30) runs its probes only; a probe that needs banners fails by itself without them.
     if qualification is None and any("notification" in declarations[key_from_enumeration_id(i)] for i in selected) and \
             (not WATCH_TEST or enumeration_id_from_key(WATCH_TEST) not in selected):
         raise RunnerError("tests that declare notification are selected without the watch N4 (U-20)")
-    invocations = build_invocations(identifiers, selected, where, name_each_test)
+    invocations = build_invocations(identifiers, selected, name_each_test)
     named = [k for inv in invocations for k in inv["expected"]]
     if sorted(named) != sorted(key_from_enumeration_id(i) for i in selected) or duplicates(named):
         raise RunnerError("the invocations do not cover exactly the selected tests")
-    suites = audit_state.get("suites", []) if audit_state else []
-    units = unit_invocations(where, suites, unit_keys) if unit and qualification is None else []
+    units = unit_invocations(unit_keys) if unit and qualification is None else []
     for u in units:
         if unit_keys is not None and not u["expected"]:
             raise RunnerError(f"the enumeration has no tests for {u['onlyTesting']}")
-    unit_excluded = []
-    if where == "mac" and unit and qualification is None and audit_state and audit_state.get("expired"):
-        unit_excluded = [{"target": LIBRARY_UNIT_TARGET, "reason": "auditExpired"}]
-    if where == "mac" and not ui_on_this_mac and not units:
-        raise RunnerError("nothing runs on this Mac: no UI test ever does, and no audited unit suite is selected")
     return {
-        "schema": 1, "where": where, "feature": feature, "qualification": qualification, "allow": sorted(allowed),
+        "schema": 1, "where": where, "feature": feature, "qualification": qualification,
         "osMajor": os_major, "head": head, "macTree": mac_tree,
         "trustedPart": {"unchanged": not trusted_changes,
                         "changed": [{"file": f, "pinned": p, "actual": a} for f, p, a in trusted_changes]},
         "tablesHash": tables_hash or runner_tables_hash(), "declarationsHash": declarations_hash,
-        "auditHash": audit_state.get("hash") if audit_state else None,
         "enumeration": identifiers, "declarations": declarations, "selected": selected,
         "excluded": [{"id": i, "categories": c, "reason": r} for i, c, r in excluded],
-        "invocations": invocations, "unitInvocations": units, "unitExcluded": unit_excluded,
-        "nameEachTest": name_each_test or where == "mac", "runnerFiles": dict(runner_files or {}),
-        "lsregister": lsregister or [], "stale": stale or [], "auditSuites": list(suites),
+        "invocations": invocations, "unitInvocations": units,
+        "nameEachTest": name_each_test, "runnerFiles": dict(runner_files or {}),
         "environment": dict(environment or {}), "baseline": bool(baseline),
-        "prerequisites": dict(prerequisites if prerequisites is not None else MAC_RUN_PREREQUISITES) if where == "mac" else {},
         # The sample's plans have no profile key, as before the profiles; any other profile names itself.
         **({} if CURRENT_PROFILE == "sample" else {"profile": CURRENT_PROFILE}),
     }
 
 
 def runner_tables_hash():
-    """One hash over the runner's selection tables (the baseline's `source` and the approval)."""
-    tables = {"vmOnly": sorted(VM_ONLY_TESTS), "osOnly": OS_ONLY_TESTS,
+    """One hash over the runner's selection tables (the baseline's `source`)."""
+    tables = {"osOnly": OS_ONLY_TESTS,
               "scriptOnly": sorted(script_only_class_names()),
               "macDeferred": {k: [v[0], list(v[1])] for k, v in MAC_DEFERRED_TESTS.items()},
               "verified": sorted(MAC_VERIFIED_TARGETS),
@@ -1473,134 +1228,10 @@ def runner_tables_hash():
     return sha256_bytes(json.dumps(tables, sort_keys=True).encode())
 
 
-# --- Approval (U-9 pillar 3, 6.3 --dry-run / --approved) --------------------------------------
-
-def plan_digest(plan):
-    """SHA-256 of the whole plan in a canonical form (iOS 0d R-19): the approval names exactly
-    these invocations, names and expected results."""
-    return sha256_bytes(json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode())
-
-
 def runner_file_hashes(repo):
     return {relative: file_sha256(pathlib.Path(repo) / relative) for relative in RUNNER_FILES}
 
 
-def make_approval(plan, created_at=None, approval_id=None):
-    if plan["where"] != "mac":
-        raise RunnerError("approval lists are for runs on this Mac")
-    return {
-        "planDigest": plan_digest(plan),
-        "runnerFiles": plan.get("runnerFiles", {}),
-        "schema": 1,
-        "approvalId": approval_id or secrets.token_hex(16),
-        "createdAt": created_at or datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-        "feature": plan["feature"], "qualification": plan["qualification"], "allow": plan["allow"],
-        "head": plan["head"], "macTree": plan["macTree"], "trustedPart": plan["trustedPart"],
-        "tablesHash": plan["tablesHash"], "auditHash": plan["auditHash"],
-        "tests": [{"id": i, "categories": plan["declarations"][key_from_enumeration_id(i)]} for i in plan["selected"]],
-        "unitTests": [n for u in plan["unitInvocations"] for n in u["onlyTesting"]],
-        "excluded": plan["excluded"], "unitExcluded": plan["unitExcluded"],
-        "lsregister": plan["lsregister"], "stale": plan["stale"], "environment": plan["environment"],
-        "baseline": plan["baseline"], "prerequisites": plan["prerequisites"],
-    }
-
-
-_CREATED_AT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\+00:00|Z)$")
-
-
-def approval_problems(approval, plan, now=None):
-    """The approved list must be exactly the list the runner would write now: the same keys, and
-    the same value for each, apart from the ID and the time (iOS 0d R-8). It is good for
-    APPROVAL_HOURS after it was written (Claude B-9), and only once every precondition of a run on
-    this Mac is recorded as checked (MAC_RUN_PREREQUISITES; Claude B-14, Codex B-5)."""
-    if not isinstance(approval, dict) or approval.get("schema") != 1:
-        return ["the approval file is not a schema 1 approval list"]
-    if plan.get("where") != "mac":
-        return ["approvals are for runs on this Mac"]
-    problems = []
-    if not APPROVAL_ID.match(str(approval.get("approvalId", ""))):
-        problems.append("the approval ID is missing or malformed")
-    if not _CREATED_AT.match(str(approval.get("createdAt", ""))):
-        problems.append("the approval time is missing or malformed")
-    expected = make_approval(plan, created_at=approval.get("createdAt"), approval_id=approval.get("approvalId"))
-    unknown = sorted(set(approval) - set(expected))
-    missing = sorted(set(expected) - set(approval))
-    if unknown or missing:
-        problems.append(f"the approval's keys differ: unknown {unknown}, missing {missing}")
-    for field in sorted(set(expected) & set(approval)):
-        if field in ("approvalId", "createdAt"):
-            continue
-        if approval[field] != expected[field]:
-            if field == "tests":
-                approved = [t.get("id") if isinstance(t, dict) else t for t in approval[field]]
-                selected = [t["id"] for t in expected[field]]
-                problems.append(f"the approved tests differ from the selection: approved only "
-                                f"{[t for t in approved if t not in selected][:5]}, selected only "
-                                f"{[t for t in selected if t not in approved][:5]}"
-                                + (", order or categories differ" if sorted(map(str, approved)) == sorted(map(str, selected)) else ""))
-            else:
-                problems.append(f"{field} differs from the approved list")
-    if not plan["trustedPart"]["unchanged"]:
-        problems.append("the trusted part changed; this Mac cannot run until its hashes are pinned after a review")
-    if _CREATED_AT.match(str(approval.get("createdAt", ""))):
-        created = datetime.datetime.fromisoformat(str(approval["createdAt"]).replace("Z", "+00:00"))
-        current = now or datetime.datetime.now(datetime.timezone.utc)
-        if current - created > datetime.timedelta(hours=APPROVAL_HOURS) or created - current > datetime.timedelta(minutes=5):
-            problems.append(f"the approval is older than {APPROVAL_HOURS} hours (or from the future); plan and ask again")
-    unchecked = sorted(k for k, v in plan.get("prerequisites", {}).items() if not v)
-    if unchecked:
-        problems.append(f"preconditions of a run on this Mac are not checked yet: {unchecked}")
-    return problems
-
-
-def ledger_ids(text):
-    """The IDs of a ledger. Every line must be `<ID><TAB><time><TAB>mac`; a broken line refuses the
-    run (fail closed. iOS 0d R-7)."""
-    if text and not text.endswith("\n"):
-        raise RunnerError("the approval ledger's last line is incomplete; check it by hand before a run on this Mac")
-    ids = []
-    for number, line in enumerate(text.splitlines(), 1):
-        if not LEDGER_LINE.match(line):
-            raise RunnerError(f"the approval ledger has a malformed line {number}; check it by hand")
-        ids.append(line.split("\t", 1)[0])
-    return ids
-
-
-def consume_approval(path, approval_id, now=None):
-    """Records the ID as used before anything runs on this Mac; an ID already there is refused (an
-    approval runs once, and a run that stopped needs a new approval). Under a lock of its own, the
-    whole ledger is checked, then written to a temporary file, synced, renamed, and the folder synced."""
-    if not APPROVAL_ID.match(approval_id):
-        raise RunnerError("malformed approval ID")
-    path = pathlib.Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path.parent / (path.name + ".lock"), "a", encoding="utf-8") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if path.is_symlink() or (path.exists() and not path.is_file()):
-            raise RunnerError("the approval ledger is not a regular file")
-        text = path.read_text(encoding="utf-8") if path.exists() else ""
-        if approval_id in ledger_ids(text):
-            raise RunnerError(f"the approval {approval_id} was already used; run --dry-run and ask again")
-        stamp = now or datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-        line = f"{approval_id}\t{stamp}\tmac\n"
-        if not LEDGER_LINE.match(line[:-1]):
-            raise RunnerError("the new ledger line is malformed")
-        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as out:
-                out.write(text + line)
-                out.flush()
-                os.fsync(out.fileno())
-            os.replace(temporary, path)
-        except BaseException:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
-            raise
-        directory = os.open(path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
 
 
 def uncommitted_mac_changes(porcelain):
@@ -2370,315 +2001,8 @@ def copy_mark(app_path):
     return "copy=" + sha256_bytes(os.path.realpath(app_path).encode())[:12]
 
 
-# --- The stopped run's writers (6.3 the Mac step 4) --------------------------------------------
-
 def _under(path, root):
     return bool(path) and bool(root) and path.startswith(root.rstrip("/") + "/")
-
-
-# What of a run still runs, by kind (the closed vocabulary of NTK-STALE:alive; review v5).
-RUNNING_KINDS = ("xcodebuild", "tool", "group", "sample", "unknown")
-
-
-def run_processes(marker, boottime_now, processes, tool_roots, folder=None, uid=None, launched_pid=None):
-    """What of a run is still running on this Mac. The runner never signals any of it here (review v5:
-    it signals only its own unreaped children); a run folder is removed only when this shows that nothing
-    of the run runs, and stays otherwise.
-
-    marker: {"boottime", "created", "root", "writers": [{"pid", "start", "exe", "pgid"}], "groups", "launching"}
-    processes: [{"pid", "pgid", "start", "exe", "uid", "zombie"}] of this Mac now (exe: the real path, or None
-    when it cannot be read). launched_pid: the number in the run's pid file, for a marker still `launching`.
-
-    Returns {"refuse": reason or None, "running": {kind: count}}:
-      xcodebuild  a recorded writer, by PID and start time (whatever its executable reads now: Codex v5 A-1)
-      tool        a process of a recorded xcodebuild group under an Xcode (every group the run made: v5 A-2)
-      group       any other process of those groups, its executable read or not
-      sample      a process whose executable is under the folder and that started after the marker
-      unknown     a process of this user that started after the marker and whose executable cannot be read
-    A marker of an earlier boot runs nothing. A marker that names another folder, is later than this boot or
-    is malformed is refused; so is one still `launching` whose started number is not known."""
-    try:
-        boot = int(marker["boottime"])
-        created = float(marker["created"])
-        root = str(marker["root"])
-        writers = [w for w in marker.get("writers", []) if isinstance(w, dict)]
-        groups = {int(g) for g in marker.get("groups") or []}
-    except (KeyError, TypeError, ValueError, AttributeError):
-        return {"refuse": "malformed marker", "running": {}}
-    if folder is not None and (os.path.realpath(folder) != root or
-                               not os.path.basename(root).startswith(RUN_FOLDER_PREFIX)):
-        return {"refuse": "the marker names another folder", "running": {}}
-    if boot > boottime_now:
-        return {"refuse": "the marker's boot time is later than now", "running": {}}
-    if boot < boottime_now:
-        return {"refuse": None, "running": {}}
-    if marker.get("pgid") is not None:
-        groups.add(int(marker["pgid"]))
-    groups |= {int(w["pgid"]) for w in writers if isinstance(w.get("pgid"), int)}
-    # A group shown empty by settle is closed: its number may be taken later by anything (review v6: Claude C-1).
-    groups -= {int(g) for g in marker.get("closed") or []}
-    if marker.get("launching"):
-        if not isinstance(launched_pid, int):
-            return {"refuse": "an xcodebuild was started and never recorded, and its number is not known; the folder "
-                              "stays until the Mac restarts", "running": {}}
-        groups.add(launched_pid)  # the started child leads its own group
-    running = {}
-
-    def add(kind):
-        running[kind] = running.get(kind, 0) + 1
-
-    for p in processes:
-        if p.get("zombie"):
-            continue
-        start = p.get("start")
-        after = isinstance(start, (int, float)) and start >= created
-        if any(p.get("pid") == w.get("pid") and start == w.get("start") for w in writers) or \
-                (marker.get("launching") and p.get("pid") == launched_pid):
-            add("xcodebuild")
-        elif p.get("pgid") in groups:
-            add("tool" if any(_under(p.get("exe"), t) for t in tool_roots) else "group")
-        elif _under(p.get("exe"), root) and after:
-            add("sample")
-        elif p.get("exe") is None and after and (uid is None or p.get("uid") == uid):
-            add("unknown")
-    return {"refuse": None, "running": running}
-
-
-def describe_running(running):
-    """`NTK-STALE:alive` with the counts by kind: never a place, a name or a number of a process."""
-    parts = [f"{running[k]} {k}" for k in RUNNING_KINDS if running.get(k)]
-    return f"NTK-STALE:alive {sum(running.values())} process(es) ({', '.join(parts)})"
-
-
-MARKER_NAME = "ntk-run-marker.json"
-RUN_FOLDER_PREFIX = "ntk-test-mac."
-
-
-LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-# The copies a run builds and registers with LaunchServices; removed with its folder. The upgrade test's (its design
-# UG-18) as well: the app it places and replaces, and the 1.x app it builds.
-RUN_APPS = ("dd-ui/Build/Products/Debug/MacLibraryExample.app",
-            "dd-ui/Build/Products/Debug/MacLibraryExampleUITests-Runner.app",
-            "install/MacLibraryExample.app",
-            "dd-legacy/Build/Products/Debug/MacLibraryExample.app")
-
-
-class OsPort:
-    """The operating system as the stale-run and current-run cleanup see it: it reads the process list and
-    removes only a run's own folder, fixture and registrations; it has no way to signal (review v5). The
-    self-tests on this Mac pass a fake port, so that no real process list or removal is reached (review
-    v1: Codex A-5, Claude A-3); the runner passes this one."""
-
-    def processes(self):
-        return _processes()
-
-    def boottime(self):
-        return _boottime()
-
-    def uid(self):
-        return os.getuid()
-
-    def remove(self, folder):
-        _remove_run_folder(folder)
-
-    def remove_fixture(self, path):
-        _remove_fixture(path)
-
-    def unregister(self, app):
-        subprocess.run([LSREGISTER, "-u", app], capture_output=True)
-
-
-PIDFILE_NAME = "xcodebuild.pid"
-
-
-def launched_pid(folder):
-    """The number the supervisor wrote for the xcodebuild it started (the pid file in the run folder), or
-    None."""
-    try:
-        text = (pathlib.Path(folder) / PIDFILE_NAME).read_text().strip()
-    except OSError:
-        return None
-    return int(text) if re.fullmatch(r"[1-9][0-9]*", text) else None
-
-
-def clean_run_folder(folder, port, tool_roots, read_marker):
-    """A run folder of this Mac (a stopped one, or the current one at its end): its marker must be there
-    and name it, and nothing of the run may run (run_processes); then its registrations, its fixture and
-    the folder go. Nothing is ever signalled. Returns None, or the reason the folder stays (Codex A-6: a
-    folder without a readable marker is never removed; v5: one where something runs, or where that
-    cannot be shown, stays)."""
-    try:
-        marker = read_marker(folder)
-    except (OSError, ValueError):
-        return "NTK-STALE:refused the run folder has no readable marker"
-    if not isinstance(marker, dict):
-        return "NTK-STALE:refused the run folder has no readable marker"
-    try:
-        state = run_processes(marker, port.boottime(), port.processes(), tool_roots, folder, port.uid(),
-                              launched_pid(folder))
-    except RunnerError:
-        return "NTK-STALE:refused the process list could not be read"
-    if state["refuse"]:
-        return f"NTK-STALE:refused {state['refuse']}"
-    if state["running"]:
-        return describe_running(state["running"])
-    for app in RUN_APPS:
-        path = os.path.join(folder, app)
-        if os.path.isdir(path) and not os.path.islink(path):
-            port.unregister(path)
-    run_id = str(marker.get("runId", ""))
-    if re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}", run_id):
-        port.remove_fixture(f"/private/tmp/ntk-uitest-{run_id}")
-    port.remove(folder)
-    return None
-
-
-def settle_problem(marker, processes, tool_roots, boottime_now, folder=None):
-    """After an xcodebuild of this Mac ended (perl reaped it): whether anything of the run's xcodebuild groups
-    still runs. The next one starts only when nothing does (review v5: Codex A-2)."""
-    state = run_processes(marker, boottime_now, processes, tool_roots, folder)
-    if state["refuse"]:
-        return f"NTK-STALE:refused {state['refuse']}"
-    left = {k: n for k, n in state["running"].items() if k in ("xcodebuild", "tool", "group")}
-    return describe_running(left) if left else None
-
-
-def writer_entry(pid, processes, expect_under):
-    """The marker's entry of a writer once its real executable is under `expect_under` (the Xcode the
-    runner calls): a process caught between fork and exec is not recorded (Claude B-4)."""
-    found = [p for p in processes if p.get("pid") == pid]
-    expect_under = os.path.realpath(expect_under) if expect_under else expect_under
-    if len(found) != 1 or not _under(found[0].get("exe"), expect_under):
-        return None
-    return {"pid": pid, "start": found[0]["start"], "exe": found[0]["exe"], "pgid": found[0]["pgid"]}
-
-
-# --- U-29: the audit of this Mac's unit tests --------------------------------------------------
-
-def audit_word_counts(text):
-    """{word: count} of AUDIT_WORDS in one test file. `.general` counts the scope value only (not the
-    `.general` of `NSPasteboard.general`, which has its own word). A word counts as a prefix
-    (`NSSharingServicePicker` is an `NSSharingService`; Claude B-11)."""
-    counts = {}
-    for word, pattern in AUDIT_PATTERNS.items():
-        n = len(re.findall(pattern, text))
-        if n:
-            counts[word] = n
-    return counts
-
-
-def _declares(text, suite):
-    return re.search(r"\b(struct|class|enum|actor)\s+" + re.escape(suite) + r"\b", text) is not None
-
-
-def audit_table_digest(audit):
-    """The digest of the table without its `review`: what a review names, so a changed table has none."""
-    return sha256_bytes(json.dumps({k: v for k, v in audit.items() if k != "review"}, sort_keys=True).encode())
-
-
-# Where a review of the audit is recorded: next to the runner. The closed macos-c-abi topic has the ones up to
-# 2026-12-05, and the review in use is one of them (sdk-maintenance N30).
-AUDIT_REVIEW_FOLDERS = ("scripts/mac/reviews/", "artifact/topics/macos-c-abi/reviews/")
-
-
-def audit_reviewed(audit):
-    """Whether the table has a review by another model of this very table and tree (unit audit review v1:
-    Codex B-3): by, model, the record's file and date, the tree hash and the table digest; the reviewing model
-    is not the auditing one."""
-    review = audit.get("review")
-    if not isinstance(review, dict):
-        return False
-    if not all(isinstance(review.get(k), str) and review.get(k) for k in ("by", "model", "file", "date")):
-        return False
-    if not str(review["file"]).startswith(AUDIT_REVIEW_FOLDERS):
-        return False
-    if str(review["model"]).strip().lower() == str(audit.get("auditedModel", "")).strip().lower():
-        return False
-    return review.get("treeHash") == audit.get("treeHash") and review.get("tableDigest") == audit_table_digest(audit)
-
-
-def enumerated_suites(unit_keys, target="MacLibraryTests"):
-    """The suites of the target's enumeration, nested ones by their full name (`Outer.Inner`)."""
-    out = set()
-    for key in unit_keys:
-        parts = key.split("/")
-        if parts[0] == target and len(parts) >= 3:
-            out.add(".".join(parts[1:-1]))
-    return sorted(out)
-
-
-def audit_inventory_problems(audit, suites):
-    """Every enumerated suite, nested ones too, is in the table (allowed or notListed), and a suite nested in
-    an allowed one is allowed itself, since running the outer one runs it (unit audit review v1: Codex B-1)."""
-    allowed = {e.get("suite") for e in audit.get("suites", [])}
-    known = allowed | {e.get("suite") for e in audit.get("notListed", [])}
-    problems = [f"{name}: enumerated but not in the table" for name in suites if name not in known]
-    for name in suites:
-        outer = [a for a in allowed if a and name.startswith(a + ".")]
-        if outer and name not in allowed:
-            problems.append(f"{name}: nested in an allowed suite but not allowed itself")
-    return problems
-
-
-def audit_state(audit, current_tree_hash, file_texts, helper_texts=None, suites_enumerated=None):
-    """{"suites": [audited suites that may run on this Mac], "expired": bool, "hash", "problems"}.
-
-    The table is expired (no suite on this Mac) when its tree hash is not the current tree's, or its
-    review (by another model, naming the same tree hash) is missing. A suite runs only when its file
-    declares it, it is listed once and not also under notListed, and every word count of its file
-    equals the allowed occurrences the audit wrote. The helper files the suites share (the mocks) must
-    match their own allowed occurrences, or nothing runs (Codex B-3, Claude B-11). This is a helper
-    check, not the audit itself."""
-    problems = []
-    if not isinstance(audit, dict) or audit.get("schema") != 1:
-        return {"suites": [], "expired": True, "hash": None, "problems": ["the audit is not a schema 1 table"]}
-    digest = sha256_bytes(json.dumps(audit, sort_keys=True).encode())
-    reviewed = audit_reviewed(audit)
-    inventory = audit_inventory_problems(audit, suites_enumerated) if suites_enumerated is not None else []
-    problems += inventory
-    expired = audit.get("treeHash") != current_tree_hash or not reviewed or bool(inventory)
-    if audit.get("treeHash") != current_tree_hash:
-        problems.append("the audited tree differs from the current one (expired)")
-    if not reviewed:
-        problems.append("the audit has no review by another model of this table and tree yet")
-    names = [e.get("suite") for e in audit.get("suites", [])]
-    not_listed = {e.get("suite") for e in audit.get("notListed", [])}
-    for name in duplicates(names):
-        problems.append(f"{name}: listed twice")
-    helpers_ok = True
-    for entry in audit.get("helpers", []):
-        file = entry.get("file")
-        text = (helper_texts or {}).get(file)
-        allowed = {a["word"]: a["count"] for a in entry.get("allowed", []) if a.get("reason")}
-        if text is None or audit_word_counts(text) != allowed:
-            problems.append(f"helper {file}: missing, or its words differ from the allowed occurrences")
-            helpers_ok = False
-    for file in sorted(set(helper_texts or {}) - {e.get("file") for e in audit.get("helpers", [])}):
-        if audit_word_counts(helper_texts[file]):
-            problems.append(f"helper {file}: not in the table but has audit words")
-            helpers_ok = False
-    suites = []
-    for entry in audit.get("suites", []):
-        name, file = entry.get("suite"), entry.get("file")
-        if not name or name in not_listed or duplicates(names) and name in duplicates(names):
-            problems.append(f"{name}: also under notListed, repeated or unnamed")
-            continue
-        if file not in file_texts:
-            problems.append(f"{name}: its file {file} is missing")
-            continue
-        if not _declares(file_texts[file], name):
-            problems.append(f"{name}: its file {file} does not declare it")
-            continue
-        counts = audit_word_counts(file_texts[file])
-        allowed = {a["word"]: a["count"] for a in entry.get("allowed", []) if a.get("reason")}
-        if counts != allowed:
-            problems.append(f"{name}: the words of its file {counts} differ from the allowed occurrences {allowed}")
-            continue
-        suites.append(name)
-    if not helpers_ok:
-        suites = []
-    return {"suites": [] if expired else suites, "expired": expired or not helpers_ok, "hash": digest,
-            "problems": problems}
 
 
 # --- U-30: whether Reply opened the list ---------------------------------------------------------
@@ -2963,11 +2287,11 @@ def not_run(plan, results):
             others[feature] = others.get(feature, 0) + 1
     if others:
         lines.append("UI tests of the other features: " + ", ".join(f"{f} {n}" for f, n in sorted(others.items())))
-    if is_vm(plan["where"]) and CURRENT_PROFILE == "sample":
+    if CURRENT_PROFILE == "sample":
         lines.append("the upgrade tests (scripts/mac/test_mac.sh --upgrade)")
         if not plan["unitInvocations"]:
             lines.append("the unit tests (--skip-unit)")
-    if is_vm(plan["where"]) and plan["feature"] is not None:
+    if plan["feature"] is not None:
         lines.append("the check that every button is pressed (a run of every feature)")
     lines += [f"{UI_TARGET}/{key_from_enumeration_id(e['id'])}: it does not run here ({e['reason']})"
               for e in plan["excluded"] if e["reason"] not in ("scriptOnly", "qualificationOnly")]
@@ -2994,12 +2318,9 @@ def baseline_counts(results, runs=None):
 
 
 def excluded_map(plan):
-    """{test or unit target: reason} of what this run excluded; the same for saving and comparing a
-    baseline, unit targets included (Codex B-6)."""
+    """{test: reason} of what this run excluded; the same for saving and comparing a baseline (Codex B-6)."""
     excluded = {key_from_enumeration_id(e["id"]): e["reason"] for e in plan["excluded"]
                 if e["reason"] != "qualificationOnly"}
-    for u in plan.get("unitExcluded", []):
-        excluded[u["target"]] = u["reason"]
     return dict(sorted(excluded.items()))
 
 
@@ -3023,14 +2344,9 @@ def completeness_problems(plan, records):
         elif "expected" in u and (sorted(set(got)) != sorted(set(u["expected"])) or duplicates(got)):
             problems.append(f"the records of {u['target']} are not exactly its planned tests")
     names = {r["test"] for r in records}
-    required = []
-    if is_vm(plan["where"]):
-        required.append(f"{UI_TARGET}#fixture")
-        if plan["feature"] is None and plan.get("qualification") is None:
-            required.append(f"{UI_TARGET}#buttonCoverage")
-    elif "panels" in plan["allow"] and any("panels" in plan["declarations"][key_from_enumeration_id(i)]
-                                           for i in plan["selected"]):
-        required.append(f"{UI_TARGET}#fixture")
+    required = [f"{UI_TARGET}#fixture"]
+    if plan["feature"] is None and plan.get("qualification") is None:
+        required.append(f"{UI_TARGET}#buttonCoverage")
     if any(inv["stage"] == "privacy" for inv in plan["invocations"]):
         required.append(f"{UI_TARGET}#privacyRestore")
     stopped = any(r.get("kind") in ("watchStopped", "notificationStopped", "runStopped") for r in records)
@@ -3081,22 +2397,14 @@ def baseline_refusal(env, plan, failed, dirty_mac, executed=None, lost=None, rec
         return "--baseline needs every eligible test executed exactly once"
     if lost:
         return "tests that passed in the previous baseline did not pass now"
-    if is_vm(plan["where"]):
-        profile = VM_PROFILES[plan["where"]]
-        full = full_run_refusal(plan, records, env)
-        if full:
-            return full
-        if dirty_mac:
-            return "--baseline needs mac/ without uncommitted changes"
-        if profile["os"] is None or (env.get("os"), env.get("osBuild")) != profile["os"] or env.get("language") != VM_LANGUAGE:
-            return f"the VM is not the baseline environment of --where {plan['where']} ({profile['os']}, {VM_LANGUAGE})"
-        return None
-    if sorted(plan["allow"]) != sorted(MAC_CATEGORIES):
-        return "--baseline on this Mac needs all seven categories allowed (U-32)"
-    if plan["feature"] is not None or not plan["unitInvocations"] or plan["unitExcluded"]:
-        return "--baseline on this Mac needs every eligible test and the audited unit tests"
+    profile = VM_PROFILES[plan["where"]]
+    full = full_run_refusal(plan, records, env)
+    if full:
+        return full
     if dirty_mac:
         return "--baseline needs mac/ without uncommitted changes"
+    if profile["os"] is None or (env.get("os"), env.get("osBuild")) != profile["os"] or env.get("language") != VM_LANGUAGE:
+        return f"the VM is not the baseline environment of --where {plan['where']} ({profile['os']}, {VM_LANGUAGE})"
     return None
 
 
@@ -3110,9 +2418,9 @@ def make_baseline(env, plan, results, durations, created, runs=None):
         "schema": 1, "createdAt": created,
         "where": plan["where"], "os": env.get("os"), "osBuild": env.get("osBuild"), "arch": env.get("arch"),
         "language": env.get("language"), "xcode": env.get("xcode"), "signing": env.get("signing"),
-        "vm": env.get("vm"), "allowed": list(CATEGORIES) if is_vm(plan["where"]) else plan["allow"],
+        "vm": env.get("vm"), "allowed": list(CATEGORIES),
         "source": {"head": plan["head"], "macTree": plan["macTree"], "declarations": plan["declarationsHash"],
-                   "tables": plan["tablesHash"], "audit": plan["auditHash"],
+                   "tables": plan["tablesHash"],
                    "runnerFiles": dict(plan.get("runnerFiles") or {})},
         "eligible": eligible, "executed": executed, "excluded": excluded,
         "counts": baseline_counts(results, runs), "results": dict(sorted(results.items())),
@@ -3121,137 +2429,6 @@ def make_baseline(env, plan, results, durations, created, runs=None):
         "expandedRuns": {t: sum(n for k, n in (runs or {}).items() if k.split("/", 1)[0] == t) for t in UNIT_TARGETS
                          if any(k.split("/", 1)[0] == t for k in (runs or {}))},
     }
-
-
-def estimate_seconds(keys, durations, default=60.0, per_call=12.0, calls=None):
-    """A time estimate for --dry-run: the baseline's seconds of each test (the VM's when this Mac has
-    none), a default for a test without one, and a cost per xcodebuild call."""
-    total = sum(float(durations.get(k, default)) for k in keys)
-    return int(total + per_call * (calls if calls is not None else len(keys)))
-
-
-# --- What this Mac sees and needs (6.5) --------------------------------------------------------
-
-HAPPENINGS = {
-    None: ["The sample app (MacLibraryExample) comes to the front again and again; keep hands off the mouse "
-           "and keyboard for the whole run",
-           "XCUITest records the screen while the tests run. The runner keeps its DerivedData and result bundles "
-           "in a private temporary folder (xcodebuild's TMPDIR too) and deletes it at the end when nothing of the "
-           "run is shown running; otherwise it stays and the run says what still runs (NTK-STALE:alive). That "
-           "Xcode leaves nothing elsewhere is not confirmed yet: the run counts the new names in $TMPDIR before "
-           "and after",
-           "Every run of the runner, this --dry-run too, first removes the runner's own private temporary folders "
-           "that an earlier run killed without its cleanup left behind (their owner is no longer running)",
-           "The runner registers its own build of the sample with LaunchServices and removes that registration "
-           "with the folder (kept with it while something of the run runs)",
-           "The runner never stops a process of an earlier run on this Mac: an earlier run's folder goes only "
-           "when nothing of its run is shown running, and the approved run stops before it builds otherwise"],
-    "notification": ["Notifications of the sample appear and play their sound; the sample's notifications are "
-                     "removed and its schedule cancelled",
-                     "Finder comes to the front (your Finder windows and file names may show)",
-                     "If another app's notification arrives between the runner's last look at Notification Center "
-                     "and its click (a race of unbounded length), the click can reach that notification and open "
-                     "that app, and the runner may not notice. This is why no UI test runs on this Mac (D-21 "
-                     "revised 2026-11-28); the line stays for the record"],
-    "settings": ["System Settings opens at the Notifications pane and is closed if it was not open before"],
-    "badge": ["The Dock badge of the sample is set to 1 and back to 0"],
-    "clipboard": ["The general pasteboard is overwritten with test strings and is not restored (its old "
-                  "contents are never read)"],
-    "sharepicker": ["The share picker opens over the sample and shows the services; only Escape is pressed"],
-    "panels": ["Open and save panels open (first in the folder they used last, showing its file names), then "
-               "move to the test folder under /private/tmp"],
-    "coldstart": ["The sample is quit and launched again from its notification"],
-}
-# What a plan of this Mac without a UI test (every plan of this Mac since D-21 was revised on 2026-11-28) does
-# and needs: only the library's audited unit suites are built and run (runner review v7: Claude C-2).
-UNIT_ONLY_HAPPENINGS = [
-    "Only the audited unit suites of MacLibrary are built (Xcode 26.6, the project's automatic signing) and run; "
-    "no UI test runs, no app of the sample is built, launched or registered with LaunchServices (D-21 revised "
-    "2026-11-28)",
-    "The runner keeps its DerivedData and result bundles in a private temporary folder (xcodebuild's TMPDIR too) "
-    "and deletes it at the end when nothing of the run is shown running; the run counts the new names in $TMPDIR "
-    "before and after",
-    "Every run of the runner, this --dry-run too, first removes the runner's own private temporary folders that an "
-    "earlier run killed without its cleanup left behind (their owner is no longer running)",
-    "The runner never stops a process of an earlier run on this Mac: an earlier run's folder goes only when nothing "
-    "of its run is shown running, and the approved run stops before it builds otherwise",
-]
-UNIT_ONLY_PREPARATIONS = ["Keep the Mac awake and connected to power for the build and the unit tests"]
-PREPARATIONS = {
-    None: ["Unlock the Mac, keep it awake (no screen lock or screen saver) and connected to power",
-           "Close or move private windows to another Space",
-           "Grant the accessibility and automation access the UI test runner asks for (U-31)"],
-    "notification": ["Required: turn on a Focus that allows only MacLibraryExample (another app's notification "
-                     "arriving right before a click could take it; 2026-11-28), and \"Allow notifications when "
-                     "mirroring or sharing the display\" (U-20); turn it back afterwards",
-                     "The sample's notifications must already be allowed (the run stops otherwise; U-7)"],
-    "clipboard": ["Turn off Handoff and Universal Clipboard for the run (otherwise do not allow clipboard)"],
-    "coldstart": ["No extra registered copies of the sample (the list below shows them; remove them yourself, "
-                  "--allow-lsregister is not implemented)"],
-}
-
-
-def dry_run_text(plan, durations, now_text):
-    """The lines --dry-run prints for the user: what runs and why others do not, what happens on this
-    Mac, what to prepare and how long (6.5). Only values of 3.4."""
-    lines = []
-    allowed = plan["allow"]
-    lines.append(f"[dry-run] this Mac, allowed categories: {','.join(allowed) or '(none)'}"
-                 + (f", feature {plan['feature']}" if plan["feature"] else "")
-                 + (f", qualification {plan['qualification']}" if plan["qualification"] else ""))
-    lines.append(f"[dry-run] {len(plan['selected'])} UI tests to run, {len(plan['excluded'])} excluded")
-    for inv in plan["invocations"]:
-        for key in inv["expected"]:
-            categories = plan["declarations"][key]
-            label = " (watch)" if inv["stage"] == "watch" else ""
-            lines.append(f"  RUN     {key}  [{','.join(categories) or '-'}]{label}")
-    for entry in plan["excluded"]:
-        lines.append(f"  EXCLUDE {key_from_enumeration_id(entry['id'])}  [{','.join(entry['categories']) or '-'}] "
-                     f"{entry['reason']}")
-    units = [n for u in plan["unitInvocations"] for n in u["onlyTesting"]]
-    lines.append(f"[dry-run] unit tests (U-29): {len(units)} suites named" if units else
-                 "[dry-run] unit tests (U-29): none" + (" (the audit is expired or not reviewed)"
-                                                         if plan["unitExcluded"] else ""))
-    for name in units:
-        lines.append(f"  UNIT    {name}")
-    used = set(c for i in plan["selected"] for c in plan["declarations"][key_from_enumeration_id(i)])
-    ui = bool(plan["selected"])
-    lines.append("[dry-run] what happens on this Mac:")
-    happenings = [t for c in [None] + [c for c in CATEGORIES if c in used] for t in HAPPENINGS.get(c, [])] \
-        if ui else UNIT_ONLY_HAPPENINGS
-    for text in happenings:
-        lines.append(f"  - {text}")
-    if "panels" in used:
-        lines.append("  - The runner makes and deletes the test folder /private/tmp/ntk-uitest-<run id>")
-    lines.append("[dry-run] what to prepare:")
-    preparations = [t for c in [None] + [c for c in CATEGORIES if c in used] for t in PREPARATIONS.get(c, [])] \
-        if ui else UNIT_ONLY_PREPARATIONS
-    for text in preparations:
-        lines.append(f"  - {text}")
-    if plan["lsregister"]:
-        lines.append(f"[dry-run] extra registered copies of the sample or the runner: {len(plan['lsregister'])}")
-        for copy in plan["lsregister"]:
-            lines.append(f"  COPY    {copy['mark']} ({copy['place']})")
-        lines.append("  (to see them yourself: lsregister -dump | grep -B2 -A2 " + SAMPLE_BUNDLE_ID + ")")
-    if plan["stale"]:
-        stay = [e for e in plan["stale"] if isinstance(e, dict) and e.get("state") != "removable"]
-        lines.append(f"[dry-run] stopped runs left {len(plan['stale'])} folder(s); the approved run removes those "
-                     "where nothing of their run runs, with their registrations and fixtures. The runner never stops "
-                     "a process of an earlier run on this Mac")
-        for entry in stay:
-            lines.append(f"  STALE   {entry.get('state')}")
-        if stay:
-            lines.append("  (quit what still runs of them, or restart the Mac, before the approved run: "
-                         "it stops before it builds while any of them stays)")
-    unchecked = sorted(k for k, v in plan.get("prerequisites", {}).items() if not v)
-    if unchecked:
-        lines.append(f"[dry-run] NOT READY: checks in the VM that must come first are not recorded ({', '.join(unchecked)}); "
-                     "an approval of this list is refused until they are")
-    keys = [k for inv in plan["invocations"] for k in inv["expected"]]
-    seconds = estimate_seconds(keys, durations, calls=len(plan["invocations"])) + 300 + 120 * bool(units)
-    lines.append(f"[dry-run] time: about {max(1, round(seconds / 60))} minutes (a build of about 5 minutes "
-                 f"included; from the baseline's times), planned at {now_text}")
-    return lines
 
 
 # --- Command line -----------------------------------------------------------------------------
@@ -3347,34 +2524,6 @@ def cmd_vm_qualify(args):
     return 0
 
 
-def _audit_for(repo, where, unit_keys=None):
-    if where != "mac":
-        return None
-    audit_path = pathlib.Path(repo) / AUDIT_FILE
-    if not audit_path.is_file():
-        return {"suites": [], "expired": True, "hash": None, "problems": ["no audit table"]}
-    audit = json.loads(_read(audit_path))
-    tests_root = pathlib.Path(repo) / "mac/MacLibrary/MacLibraryTests"
-    texts = {}
-    for entry in audit.get("suites", []):
-        file = entry.get("file")
-        path = tests_root / str(file)
-        if file and path.is_file() and not path.is_symlink():
-            texts[file] = _read(path)
-    helpers = {p.relative_to(tests_root).as_posix(): _read(p) for p in sorted(tests_root.glob(AUDIT_HELPER_GLOB))}
-    return audit_state(audit, tree_hash(repo, AUDIT_TREE_PATHS), texts, helpers,
-                       enumerated_suites(unit_keys, LIBRARY_UNIT_TARGET) if unit_keys is not None else None)
-
-
-def _durations(baseline_dir, os_version, where):
-    for name in ([baseline_name(where, os_version)] if os_version else []) + [baseline_name("vm", VM_OS[0])]:
-        path = pathlib.Path(baseline_dir) / name
-        if path.is_file():
-            data = json.loads(_read(path))
-            return dict(data.get("seconds", {}))  # keyed `<Class>/<method>`, as the plan's `expected`
-    return {}
-
-
 def cmd_preflight(args):
     identifiers = parse_enumeration(_read(args.enumeration))
     declarations_path = pathlib.Path(args.tests_dir) / DECLARATIONS_FILE
@@ -3388,53 +2537,22 @@ def cmd_preflight(args):
     changes = trusted_part_changes(args.tests_dir)
     for relative, pinned, actual in changes:
         print(f"Warning: the trusted part changed: {relative}", file=sys.stderr)
-    if args.where == "mac" and args.runner_files and json.loads(_read(args.runner_files)) != runner_file_hashes(args.repo):
-        return _fail("the runner changed after its copy was handed to the VM; run again")
-    allowed = [c for c in (args.allow or "").split(",") if c]
     unit_text = _read(args.unit_enumeration) if args.unit_enumeration else None
     if unit_text is None and (CURRENT_PROFILE == "sample" or args.unit == "1"):
         return _fail("--unit-enumeration is required for the sample's run")
-    audit = _audit_for(args.repo, args.where,
-                       parse_unit_enumeration(unit_text, (LIBRARY_UNIT_TARGET,)) if unit_text else [])
-    if audit:
-        for problem in audit["problems"]:
-            print(f"[audit] {problem}")
-    plan = make_plan(args.where, identifiers, declarations, allowed, parse_features(args.feature), args.os_major, args.head,
-                     args.mac_tree, changes, args.unit == "1", audit, args.name_each_test,
-                     runner_file_hashes(args.repo) if args.where == "mac" else
-                     (json.loads(_read(args.runner_files)) if args.runner_files else None), args.qualification or None,
+    plan = make_plan(args.where, identifiers, declarations, parse_features(args.feature), args.os_major, args.head,
+                     args.mac_tree, changes, args.unit == "1", args.name_each_test,
+                     json.loads(_read(args.runner_files)) if args.runner_files else None, args.qualification or None,
                      declarations_hash=file_sha256(declarations_path),
-                     lsregister=json.loads(_read(args.lsregister)) if args.lsregister else None,
-                     stale=json.loads(_read(args.stale)) if args.stale else None,
                      unit_keys=parse_unit_enumeration(_read(args.enumeration), (EXAMPLE_UNIT_TARGET,)) +
                      (parse_unit_enumeration(unit_text, (LIBRARY_UNIT_TARGET,)) if unit_text else []),
                      environment={"osVersion": args.os_version, "osBuild": args.os_build, "xcode": args.xcode},
-                     baseline=args.baseline, prerequisites=prerequisite_status(args.repo))
+                     baseline=args.baseline)
     _write_json(args.plan, plan)
-    if is_vm(args.where):
-        print(f"[select] {args.where}: {len(plan['selected'])} UI tests to run, {len(plan['excluded'])} excluded, "
-              f"{len(plan['invocations'])} xcodebuild calls")
-        for entry in plan["excluded"]:
-            print(f"  EXCLUDE {key_from_enumeration_id(entry['id'])} {entry['reason']}")
-        return 0
-    durations = _durations(args.baseline_dir, args.os_version, "mac")
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes")
-    for line in dry_run_text(plan, durations, now):
-        print(line)
-    if changes and args.dry_run:
-        print("[dry-run] THE TRUSTED PART CHANGED: this list cannot run on this Mac until its hashes are pinned "
-              "after a review by another model")
-    if args.dry_run:
-        approval = make_approval(plan)
-        _write_json(args.approval_out, approval)
-        print(f"[dry-run] approval ID {approval['approvalId']}")
-        for problem in git_runner_file_changes(args.repo):
-            print(f"[dry-run] {problem.upper()}: the run will refuse until the runner is committed")
-        dirty = git_mac_changes(args.repo)
-        if dirty:
-            print(f"[dry-run] UNCOMMITTED CHANGES UNDER mac/ ({len(dirty)}): the run will refuse until they are "
-                  "committed")
-        print("[dry-run] show the list above to the user; after approval run again with --approved <that file>")
+    print(f"[select] {args.where}: {len(plan['selected'])} UI tests to run, {len(plan['excluded'])} excluded, "
+          f"{len(plan['invocations'])} xcodebuild calls")
+    for entry in plan["excluded"]:
+        print(f"  EXCLUDE {key_from_enumeration_id(entry['id'])} {entry['reason']}")
     return 0
 
 
@@ -3446,97 +2564,8 @@ def git_mac_changes(repo):
     return uncommitted_mac_changes(finished.stdout)
 
 
-def git_runner_file_changes(repo):
-    """The runner's files that are not committed as they are (iOS 0d R-18)."""
-    problems = []
-    for relative in RUNNER_FILES:
-        tracked = subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", "--", relative],
-                                 capture_output=True, text=True)
-        if tracked.returncode != 0:
-            problems.append(f"{relative} is not committed")
-            continue
-        status = subprocess.run(["git", "-C", str(repo), "status", "--porcelain=v1", "--", relative],
-                                capture_output=True, text=True)
-        if status.returncode != 0 or status.stdout.strip():
-            problems.append(f"{relative} differs from the commit")
-    return problems
-
-
-def runner_problems(plan, repo):
-    problems = git_runner_file_changes(repo)
-    if not plan.get("runnerFiles") or runner_file_hashes(repo) != plan["runnerFiles"]:
-        problems.append("the runner files differ from the ones the approved plan was made with")
-    return problems
-
-
-def tree_problems(plan, repo, head):
-    problems = []
-    if head != plan["head"]:
-        problems.append("HEAD differs from the enumeration's")
-    if tree_hash(repo, ["mac"]) != plan["macTree"]:
-        problems.append("mac/ changed after the enumeration")
-    dirty = git_mac_changes(repo)
-    if dirty:
-        problems.append(f"uncommitted changes under mac/ ({len(dirty)})")
-    return problems
-
-
-def gate_problems(plan, approval, repo, head, ledger):
-    """Before every xcodebuild on this Mac: the approved plan unchanged (digest), its ID consumed,
-    the runner committed and unchanged, the tree as enumerated (iOS 0d R-18, R-19)."""
-    problems = []
-    if plan.get("where") != "mac" or not isinstance(approval, dict):
-        return ["not an approved plan for this Mac"]
-    if plan_digest(plan) != approval.get("planDigest"):
-        problems.append("the plan differs from the approved one")
-    try:
-        consumed = approval.get("approvalId") in ledger_ids(pathlib.Path(ledger).read_text(encoding="utf-8"))
-    except (OSError, RunnerError):
-        consumed = False
-    if not consumed:
-        problems.append("the approval was not consumed in the ledger")
-    problems += runner_problems(plan, repo)
-    if approval.get("runnerFiles") != plan.get("runnerFiles"):
-        problems.append("the approval names other runner files")
-    return problems + tree_problems(plan, repo, head)
-
-
 def _head(repo):
     return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-
-
-def cmd_approve(args):
-    plan = _load_plan(args.plan)
-    try:
-        approval = json.loads(_read(args.approved))
-    except (OSError, ValueError):
-        return _fail("cannot read the approval file")
-    problems = approval_problems(approval, plan)
-    problems += tree_problems(plan, args.repo, _head(args.repo))
-    problems += runner_problems(plan, args.repo)
-    for problem in problems:
-        _say(f"  FAIL {problem}")
-    if problems:
-        return _fail("the approval does not match this run; run --dry-run and ask the user again")
-    ledger = pathlib.Path(args.ledger_for_self_test) if args.ledger_for_self_test else DEFAULT_LEDGER
-    try:
-        consume_approval(ledger, approval["approvalId"])
-    except RunnerError as e:
-        return _fail(str(e))
-    print(f"[approval] {approval['approvalId']} matches and is now consumed")
-    return 0
-
-
-def cmd_gate(args):
-    plan = _load_plan(args.plan)
-    approval = json.loads(_read(args.approved))
-    ledger = pathlib.Path(args.ledger_for_self_test) if args.ledger_for_self_test else DEFAULT_LEDGER
-    problems = gate_problems(plan, approval, args.repo, _head(args.repo), ledger)
-    for problem in problems:
-        print(public_message(f"  FAIL {problem}"), file=sys.stderr)
-    if problems:
-        return _fail("not running on this Mac: the approved plan, the runner or the tree changed", 97)
-    return 0
 
 
 def cmd_invocations(args):
@@ -3554,10 +2583,6 @@ def cmd_only_testing(args):
             print(argument)
         return 0
     invocation = plan["invocations"][args.index]
-    if plan["where"] == "mac":
-        problems = mac_selection_leaks(invocation["onlyTesting"], plan["allow"])
-        if problems:
-            return _fail("; ".join(problems), 97)
     for argument in only_testing_arguments(invocation):
         print(argument)
     return 0
@@ -3568,12 +2593,12 @@ def cmd_record(args):
     invocation = plan["invocations"][args.index]
     tests_text = _read(args.tests_json) if args.tests_json and pathlib.Path(args.tests_json).is_file() else None
     summary_text = _read(args.summary_json) if args.summary_json and pathlib.Path(args.summary_json).is_file() else None
-    records, stop = record_invocation(invocation, tests_text, summary_text, args.exit_code, args.timed_out == "1",
+    records, _ = record_invocation(invocation, tests_text, summary_text, args.exit_code, args.timed_out == "1",
                                       _vocabulary(args.tests_dir))
     for record in records:
         record["invocation"] = re.sub(r"[^A-Za-z0-9_/]", "_", invocation["name"])
         print(json.dumps(public_record(record), ensure_ascii=False))
-    return 3 if stop and plan["where"] == "mac" else 0
+    return 0
 
 
 def cmd_unit_record(args):
@@ -3587,24 +2612,6 @@ def cmd_unit_record(args):
                                invocation["expected"], summary_text):
         print(json.dumps(record, ensure_ascii=False))
     return 0
-
-
-def cmd_check_call(args):
-    """Right before an xcodebuild on this Mac: the call's own paths and names (call_problems)."""
-    plan = _load_plan(args.plan)
-    if args.kind == "ui":
-        expected = [a[len("-only-testing:"):] for a in only_testing_arguments(plan["invocations"][args.index])]
-    elif args.kind == "unit":
-        expected = [a[len("-only-testing:"):] for a in unit_only_testing_arguments(plan, args.index)]
-    else:
-        expected = []
-    problems = call_problems(args.root, args.arguments, "build" if args.kind == "build" else "test", expected)
-    problems += path_symlink_problems(args.root, args.arguments)
-    if args.kind == "ui":
-        problems += mac_selection_leaks(plan["invocations"][args.index]["onlyTesting"], plan["allow"])
-    for problem in problems:
-        print(public_message(f"  FAIL {problem}"), file=sys.stderr)
-    return _fail("the xcodebuild call is not the planned one in the private folder", 97) if problems else 0
 
 
 def cmd_not_run(args):
@@ -3625,7 +2632,7 @@ def cmd_not_run(args):
 
 
 def cmd_accept(args):
-    """Re-checks the records that came back from the VM (or a run on this Mac) against 3.4 before they
+    """Re-checks the records that came back from the VM against 3.4 before they
     are kept: a line that is not a public record stops the run."""
     count = 0
     with open(args.results, "a", encoding="utf-8") as out:
@@ -3837,280 +2844,6 @@ def _processes(lib=None):
     return processes
 
 
-def cmd_approval_stale(args):
-    """The stopped runs an approval lists, for the approved run's plan (review v3: Codex B-5). The approval
-    file is the user's, at a place of theirs: any failure to read it is a fixed message, never its place or
-    a traceback (review v4: Codex A-1)."""
-    try:
-        approval = json.loads(_read(args.approved))
-        stale = approval.get("stale") if isinstance(approval, dict) else None
-    except (OSError, ValueError, UnicodeDecodeError):
-        return _fail("the approval file could not be read as an approval list")
-    if stale is not None and not isinstance(stale, list):
-        return _fail("the approval file could not be read as an approval list")
-    _write_json(args.out, stale)
-    return 0
-
-
-def tmp_new_names(before, after):
-    """The names in $TMPDIR that a run added, its own folders aside (counted, never listed)."""
-    return sorted(n for n in set(after) - set(before)
-                  if not n.startswith((RUN_FOLDER_PREFIX, PRIVATE_PREFIX, STAGING_PREFIX)))
-
-
-def cmd_tmp_names(args):
-    """Names only, never contents. `--out`: the names before the run (written into the private folder).
-    `--compare`: how many new names the run left (review v3: Claude B-1)."""
-    names = sorted(os.listdir(args.dir))
-    if args.out:
-        _write_json(args.out, names)
-        return 0
-    added = tmp_new_names(json.loads(_read(args.compare)), names)
-    print(f"[tmp] {len(added)} new name(s) in $TMPDIR during the run" + (" (look at them before the next run)" if added else ""))
-    return 0
-
-
-def _boottime():
-    out = subprocess.run(["/usr/sbin/sysctl", "-n", "kern.boottime"], capture_output=True, text=True).stdout
-    m = re.search(r"sec = (\d+)", out)
-    if not m:
-        raise RunnerError("cannot read kern.boottime")
-    return int(m.group(1))
-
-
-def record_writer(marker, entry, role):
-    """The marker with this writer recorded: its identity and its group (kept with every group the run made
-    before), and no longer `launching` (review v4: Codex A-2)."""
-    marker = dict(marker)
-    marker["writers"] = list(marker.get("writers", [])) + [
-        {"role": role, "pid": entry["pid"], "start": entry["start"], "exe": entry["exe"], "pgid": entry["pgid"]}]
-    marker["groups"] = sorted(set(marker.get("groups") or []) | {entry["pgid"]})  # every group (review v5: Codex A-2)
-    marker["pgid"] = entry["pgid"]
-    marker.pop("launching", None)
-    return marker
-
-
-def cmd_marker(args):
-    """Writes or extends the run folder's marker: the run, this boot, and each writer's PID, start time,
-    real executable and group (the stopped run's cleanup, 6.3 the Mac step 4). A writer is recorded only
-    once its executable is the Xcode the runner calls (Claude B-4); otherwise this fails (exit 1) and the
-    caller stops the run."""
-    path = pathlib.Path(args.root) / MARKER_NAME
-    if args.launching:
-        # Written before an xcodebuild starts; only recording it clears this. A folder whose marker still
-        # says so is followed by the number in its pid file, and stays while that number or its group runs, or
-        # when the file holds no number (review v4: Codex A-2; v5: Claude C-3).
-        marker = json.loads(_read(path))
-        marker["launching"] = True
-    elif args.pid is None:
-        marker = {"schema": 1, "runId": args.run_id, "boottime": _boottime(), "created": time.time(),
-                  "root": os.path.realpath(args.root), "writers": [], "pgid": None}
-    else:
-        marker = json.loads(_read(path))
-        entry = None
-        for _ in range(100):
-            entry = writer_entry(args.pid, _processes(), args.expect_under)
-            if entry:
-                break
-            time.sleep(0.1)
-        if entry is None:
-            return _fail("the writer could not be recorded (not running, or not the expected Xcode)")
-        marker = record_writer(marker, entry, args.role)
-    tmp = path.with_suffix(".tmp")
-    _write_json(tmp, marker)
-    os.replace(tmp, path)
-    return 0
-
-
-def _tool_roots():
-    return [str(p) + "/Contents" for p in pathlib.Path("/Applications").glob("Xcode*.app")]
-
-
-def _run_folders(scan_root, current_root):
-    folders = []
-    for folder in sorted(pathlib.Path(scan_root).glob(RUN_FOLDER_PREFIX + "*")):
-        if folder.is_symlink() or not folder.is_dir() or folder.stat().st_uid != os.getuid():
-            continue
-        if current_root and os.path.realpath(folder) == os.path.realpath(current_root):
-            continue
-        folders.append(str(folder))
-    return folders
-
-
-def _read_marker(folder):
-    return json.loads(_read(pathlib.Path(folder) / MARKER_NAME))
-
-
-STALE_HINT = ("look for folders whose names start with `ntk-test-mac.` in your temporary folder ($TMPDIR); "
-              "each holds ntk-run-marker.json. The runner never stops a process of a run on this Mac after its own "
-              "supervisor ended: quit what still runs, or restart the Mac, and the next run removes the folder. "
-              "In Activity Monitor (review v6: Claude C-2): xcodebuild = a process named xcodebuild; tool = "
-              "xctest, XCTestAgent, testmanagerd or another process from Xcode; group = another process xcodebuild "
-              "started (Show Process Group); sample = MacLibraryExample or MacLibraryExampleUITests-Runner; "
-              "unknown = a process of yours that started during the run and whose program cannot be read")
-
-
-def _mark(text):
-    return sha256_bytes(str(text).encode())[:12]
-
-
-def stale_entry(folder, state):
-    """What --dry-run shows and the approval holds about one previous run folder: an opaque mark of its
-    real path and what of it still runs (counts by kind) or why it cannot be cleaned. Never its place."""
-    return {"folder": _mark(os.path.realpath(folder)), "state": state}
-
-
-def stale_state(folder, port, tool_roots, read_marker):
-    """removable, or NTK-STALE:alive / NTK-STALE:refused with the reason (review v5: a previous run is never
-    stopped on this Mac; what runs is shown and stopping it is the user's, a restart also ends it)."""
-    try:
-        marker = read_marker(folder)
-    except (OSError, ValueError):
-        return "NTK-STALE:refused the run folder has no readable marker"
-    if not isinstance(marker, dict):
-        return "NTK-STALE:refused the run folder has no readable marker"
-    try:
-        state = run_processes(marker, port.boottime(), port.processes(), tool_roots, folder, port.uid(),
-                              launched_pid(folder))
-    except RunnerError:
-        return "NTK-STALE:refused the process list could not be read"
-    if state["refuse"]:
-        return f"NTK-STALE:refused {state['refuse']}"
-    return describe_running(state["running"]) if state["running"] else "removable"
-
-
-def stale_listing(folders, port, tool_roots, read_marker):
-    return sorted((stale_entry(f, stale_state(f, port, tool_roots, read_marker)) for f in folders),
-                  key=lambda e: e["folder"])
-
-
-def cmd_stale(args):
-    """Previous run folders of this Mac. `--list` writes what --dry-run shows (and the approval holds);
-    `--clean` runs only with a consumed approval (the same gate as every xcodebuild) and removes each
-    folder where nothing of its run runs, with its registrations and fixture. Nothing is signalled: a
-    folder where something runs, or where that cannot be shown, stays, and the run stops before it builds
-    (review v5). Exactly one of the two."""
-    if args.list == args.clean:
-        return _fail("give exactly one of --list and --clean")
-    port = OsPort()
-    tools = _tool_roots()
-    folders = _run_folders(args.scan_root, args.current_root)
-    if args.list:
-        listing = stale_listing(folders, port, tools, _read_marker)
-        _write_json(args.out, listing)
-        for entry in listing:
-            if entry["state"] != "removable":
-                print(f"{entry['state']} (a stopped run)")
-        return 0
-    if not (args.plan and args.approved and args.repo):
-        return _fail("--clean needs --plan, --approved and --repo")
-    plan = _load_plan(args.plan)
-    approval = json.loads(_read(args.approved))
-    ledger = pathlib.Path(args.ledger_for_self_test) if args.ledger_for_self_test else DEFAULT_LEDGER
-    if gate_problems(plan, approval, args.repo, _head(args.repo), ledger):
-        return _fail("NTK-STALE:changed the approval or the plan differ; plan and ask again")
-    lines, problem = clean_stale(folders, port, tools, _read_marker)
-    for line in lines:
-        print(line)
-    return _fail(problem) if problem else 0
-
-
-def clean_stale(folders, port, tool_roots, read_marker):
-    """(lines to print, the reason the run stops or None): each earlier run folder where nothing of its run
-    runs goes; any other stays, and then the run stops before it builds (review v5)."""
-    lines, left = [], 0
-    for folder in folders:
-        problem = clean_run_folder(folder, port, tool_roots, read_marker)
-        if problem:
-            left += 1
-            lines.append(f"{problem} (a stopped run; its folder stays)")
-        else:
-            lines.append("[stale] a stopped run's folder was removed")
-    stop = (f"{left} stopped run folder(s) stay: quit what still runs of them or restart the Mac, then plan and ask "
-            "again; " + STALE_HINT)
-    return lines, stop if left else None
-
-
-def current_run_problem(marker, approval, ledger_text):
-    """The current run's folder is cleaned only as the run its approval made: the marker names that
-    approval, and the approval was consumed (review v2: Codex A-3)."""
-    if not isinstance(marker, dict) or not isinstance(approval, dict):
-        return "no marker or no approval"
-    if not APPROVAL_ID.match(str(marker.get("approvalId", ""))) or marker.get("approvalId") != approval.get("approvalId"):
-        return "the marker does not name this run's approval"
-    try:
-        if marker["approvalId"] not in ledger_ids(ledger_text):
-            return "the approval was not consumed"
-    except RunnerError:
-        return "the approval ledger cannot be read"
-    return None
-
-
-def cmd_stop_current(args):
-    """The end of a run on this Mac: the folder must be the one the approval made (its marker names the
-    consumed approval) and nothing of the run may run; then its registrations, fixture and folder are
-    removed. Nothing is signalled here: the run's xcodebuilds were stopped by their own supervisor (perl,
-    its unreaped child) before this; otherwise the folder stays and the run fails (Codex A-4, review v5)."""
-    root = os.path.realpath(args.root)
-    if not os.path.basename(root).startswith(RUN_FOLDER_PREFIX):
-        return _fail("not a run folder")
-    ledger = pathlib.Path(args.ledger_for_self_test) if args.ledger_for_self_test else DEFAULT_LEDGER
-    try:
-        marker = _read_marker(root)
-        approval = json.loads(_read(pathlib.Path(root) / "approval.approved.json"))
-        ledger_text = ledger.read_text(encoding="utf-8") if ledger.exists() else ""
-    except (OSError, ValueError):
-        return _fail("the run's private folder stays: no readable marker or approval; " + STALE_HINT)
-    problem = current_run_problem(marker, approval, ledger_text)
-    if problem:
-        return _fail(f"the run's private folder stays ({problem}); " + STALE_HINT)
-    problem = clean_run_folder(root, OsPort(), _tool_roots(), _read_marker)
-    if problem:
-        return _fail(f"the run's private folder stays: {problem}; " + STALE_HINT)
-    return 0
-
-
-def settle(read_marker, processes, tool_roots, boottime, clock, sleep, seconds, folder):
-    """Waits up to `seconds` until nothing of the run's open xcodebuild groups runs. Returns (None, the groups
-    now shown empty) or (the reason the run stops, None); a table that cannot be read stops it too (review
-    v6: Claude B-1, Codex B-2)."""
-    deadline = clock() + seconds
-    while True:
-        try:
-            marker = read_marker(folder)
-            problem = settle_problem(marker, processes(), tool_roots, boottime(), folder)
-        except (OSError, ValueError, RunnerError):
-            return "NTK-STALE:refused the marker or the process list could not be read", None
-        if problem is None:
-            return None, open_groups(marker)
-        if clock() >= deadline:
-            return f"{problem} of this run's xcodebuild after it ended; the run stops and its folder stays", None
-        sleep(0.5)
-
-
-def open_groups(marker):
-    """The run's groups not yet shown empty."""
-    closed = set(marker.get("closed") or [])
-    groups = set(marker.get("groups") or []) | ({marker["pgid"]} if marker.get("pgid") is not None else set())
-    groups |= {w["pgid"] for w in marker.get("writers", []) if isinstance(w, dict) and isinstance(w.get("pgid"), int)}
-    return sorted(g for g in groups if g not in closed)
-
-
-def cmd_settle(args):
-    """After an xcodebuild of this Mac ended: settle, then the groups shown empty are written to the marker as
-    closed, so a later process that takes such a number is never counted as this run's (review v6: Claude
-    C-1). Otherwise the run stops with its folder kept (review v5: Codex A-2)."""
-    root = os.path.realpath(args.root)
-    problem, empty = settle(_read_marker, _processes, _tool_roots(), _boottime, time.time, time.sleep, args.seconds, root)
-    if problem:
-        return _fail(problem)
-    path = pathlib.Path(root) / MARKER_NAME
-    marker = _read_marker(root)
-    marker["closed"] = sorted(set(marker.get("closed") or []) | set(empty))
-    tmp = path.with_suffix(".tmp")
-    _write_json(tmp, marker)
-    os.replace(tmp, path)
-    return 0
 
 
 def group_left(pgid, processes):
@@ -4152,41 +2885,6 @@ def cmd_settle_summary(args):
 
 
 STAGING_PREFIX = "ntk-test-mac-staging."
-
-
-def make_run_folder(scan_root, run_id, approval_id, boottime, now, copies=None):
-    """The private run folder, complete before it exists under its name (review v3: Codex B-3): a staging
-    folder (another prefix) gets the marker naming the consumed approval, the copies of the plan and the
-    approval (read only), and the folder for xcodebuild's TMPDIR; then one rename gives it the run-folder
-    name. A run killed before the rename leaves only a staging folder, which `private --clean` removes."""
-    if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}", run_id) or not APPROVAL_ID.match(approval_id):
-        raise RunnerError("malformed run ID or approval ID")
-    staging = os.path.realpath(tempfile.mkdtemp(prefix=STAGING_PREFIX, dir=scan_root))
-    root = os.path.join(os.path.dirname(staging), RUN_FOLDER_PREFIX + os.path.basename(staging)[len(STAGING_PREFIX):])
-    if os.path.lexists(root):
-        raise RunnerError("the run folder name is taken")
-    marker = {"schema": 1, "runId": run_id, "approvalId": approval_id, "boottime": boottime, "created": now,
-              "root": root, "writers": [], "pgid": None}
-    _write_json(pathlib.Path(staging) / MARKER_NAME, marker)
-    os.mkdir(os.path.join(staging, "tmp"), 0o700)
-    for name, source in (copies or {}).items():
-        target = os.path.join(staging, name)
-        shutil.copyfile(source, target)
-        os.chmod(target, 0o444)
-    os.rename(staging, root)
-    return root
-
-
-def cmd_make_run_folder(args):
-    approval = json.loads(_read(args.approved))
-    ledger = pathlib.Path(args.ledger_for_self_test) if args.ledger_for_self_test else DEFAULT_LEDGER
-    if approval.get("approvalId") not in ledger_ids(ledger.read_text(encoding="utf-8") if ledger.exists() else ""):
-        return _fail("the approval was not consumed; no run folder")
-    copies = {"approval.approved.json": args.approved}
-    if args.plan:
-        copies["plan.approved.json"] = args.plan
-    print(make_run_folder(args.scan_root, args.run_id, approval["approvalId"], _boottime(), time.time(), copies))
-    return 0
 
 
 PRIVATE_PREFIX = "ntk-test-mac-private."
@@ -4241,43 +2939,14 @@ def cmd_private(args):
     return 0
 
 
-def _remove_run_folder(folder):
-    folder = pathlib.Path(folder)
-    if folder.is_symlink() or not folder.is_dir() or folder.stat().st_uid != os.getuid() \
-            or not folder.name.startswith(RUN_FOLDER_PREFIX):
-        raise RunnerError("refusing to remove a folder that is not a run folder of this user")
-    subprocess.run(["/bin/rm", "-rf", "--", str(folder)], check=True)
-
-
-def _remove_fixture(path):
-    if not FIXTURE_NAME.match(path) or not os.path.lexists(path):
-        return
-    if _fixture_root_problem(path):
-        raise RunnerError("refusing to remove a fixture that is not a folder of this user")
-    subprocess.run(["/bin/rm", "-rf", "--", path], check=True)
-
-
 def cmd_fixture_create(args):
     fixture_create(args.dir)
     return 0
 
 
-def cmd_audit_check(args):
-    state = _audit_for(args.repo, "mac")
-    for problem in state["problems"]:
-        print(f"  {problem}")
-    print(f"[audit] {len(state['suites'])} suites may run on this Mac; expired={state['expired']}")
-    return 0
-
-
-def cmd_audit_hash(args):
-    print(tree_hash(args.repo, AUDIT_TREE_PATHS))
-    return 0
-
-
 def copy_tree_hash(root):
     """The tree hash of a copy of `mac/` (the files `git_file_list` gave, copied with tar): the same
-    form as tree_hash, so a copy can be compared with the approved tree (Claude B-12)."""
+    form as tree_hash, so a copy can be compared with the planned tree (Claude B-12)."""
     root = pathlib.Path(root)
     digest = hashlib.sha256()
     entries = []
@@ -4299,7 +2968,7 @@ def cmd_tree_hash(args):
 
 
 def cmd_file_list(args):
-    """The files of mac/ that go to the VM and into this Mac's copy, NUL separated."""
+    """The files of mac/ that go to the VM, NUL separated."""
     sys.stdout.write("".join(name + "\0" for name in git_file_list(args.repo, ["mac"])))
     return 0
 
@@ -4319,8 +2988,6 @@ def cmd_summary(args):
             print(f"  FAILED {r['test']} {' '.join(r.get('codes', []))}".rstrip())
     for entry in plan["excluded"]:
         print(f"  EXCLUDED {key_from_enumeration_id(entry['id'])}: {entry['reason']}")
-    for entry in plan.get("unitExcluded", []):
-        print(f"  EXCLUDED {entry['target']}: {entry['reason']}")
     failed = bool(counts.get("failed"))
     for problem in completeness_problems(plan, results):
         print(f"  FAILED (incomplete) {problem}")
@@ -4328,13 +2995,6 @@ def cmd_summary(args):
     current = {r["test"]: r["result"] for r in results if "#" not in r["test"]}
     durations = {r["test"].split("/", 1)[1]: r["seconds"] for r in results
                  if "#" not in r["test"] and r["test"].startswith(UI_TARGET + "/") and "seconds" in r}
-    if plan["where"] == "mac" and args.approved:
-        approval = json.loads(_read(args.approved))
-        ran = sorted(enumeration_id_from_key(t.split("/", 1)[1]) for t in current if t.startswith(UI_TARGET + "/"))
-        approved = sorted(t["id"] for t in approval.get("tests", []))
-        if ran != approved:
-            print("[approval] FAILED: the tests that ran differ from the approved list")
-            failed = True
     excluded_now = excluded_map(plan)
     baseline_path = pathlib.Path(args.baseline_dir) / baseline_name(plan["where"], env["os"])
     compare_path = baseline_path if baseline_path.is_file() else latest_baseline(args.baseline_dir, plan["where"])
@@ -4359,7 +3019,7 @@ def cmd_summary(args):
                   f"fewer arguments: {lost}")
     else:
         print(f"[baseline] none ({baseline_path.name})")
-        if is_vm(plan["where"]) and not args.save_baseline:
+        if not args.save_baseline:
             print("[baseline] FAILED: there is nothing to compare with, so a test that did not run would not be seen")
             failed = True
     failed = failed or bool(lost)
@@ -4411,7 +3071,7 @@ def runs_to_compare(results, baseline):
 
 def runner_changed(repo, plan):
     """Whether the runner files are not the ones the run used: the plan's `runnerFiles` (the snapshot handed
-    to the VM and checked there; on this Mac, the committed files the gate checked) must be there and be what
+    to the VM and checked there) must be there and be what
     the repository holds now, so a baseline names the runner that made it (review v4: Codex A-3)."""
     return not plan.get("runnerFiles") or runner_file_hashes(repo) != plan["runnerFiles"]
 
@@ -4429,8 +3089,7 @@ def runner_snapshot_hashes(folder):
 
 def runner_copy_matches(vm_hashes, snapshot):
     """The VM's copy holds exactly the two scripts of the snapshot, unchanged."""
-    scripts = {k: v for k, v in snapshot.items() if k != "scripts/mac/mac_unit_audit.json"}
-    return isinstance(vm_hashes, dict) and len(scripts) == 2 and vm_hashes == scripts
+    return isinstance(vm_hashes, dict) and len(snapshot) == 2 and vm_hashes == snapshot
 
 
 def cmd_runner_hashes(args):
@@ -4666,15 +3325,15 @@ def make_upgrade_plan(where, identifiers, declarations, group=None, head=None, m
             excluded.append({"id": enumeration_id_from_key(key), "categories": declarations[key], "reason": "osOnly"})
     return {
         "schema": 1, "mode": "upgrade", "where": where, "group": group, "groups": groups,
-        "feature": None, "qualification": None, "allow": [], "osMajor": major, "head": head, "macTree": mac_tree,
+        "feature": None, "qualification": None, "osMajor": major, "head": head, "macTree": mac_tree,
         "legacy": {"tag": LEGACY_TAG, "commit": LEGACY_COMMIT},
         "tablesHash": runner_tables_hash(), "declarationsHash": declarations_hash,
         "enumeration": identifiers, "declarations": declarations,
         "selected": [inv["onlyTesting"][0] for inv in invocations], "excluded": excluded,
-        "invocations": invocations, "unitInvocations": [], "unitExcluded": [],
+        "invocations": invocations, "unitInvocations": [],
         "required": upgrade_required_checks(groups) + [f"{UI_TARGET}#fixture"],
-        "nameEachTest": True, "runnerFiles": dict(runner_files or {}), "lsregister": [], "stale": [], "auditSuites": [],
-        "environment": dict(environment or {}), "baseline": False, "prerequisites": {},
+        "nameEachTest": True, "runnerFiles": dict(runner_files or {}),
+        "environment": dict(environment or {}), "baseline": False,
     }
 
 
@@ -5428,8 +4087,8 @@ def upgrade_summary(args, plan):
     """The summary of an upgrade run (UG-13 (4)): no #buttonCoverage, no baseline read or compared, only the planned
     halves in scope; every required record exactly once; PASS only when every record passed and upgrade.json holds the
     evidence. Halves not run (runStopped) and late halves (NTK-PRECONDITION:upgradeTiming) fail, and are named apart."""
-    if args.save_baseline or args.approved:
-        return _fail("an upgrade run keeps no baseline and needs no approval (UG-13)")
+    if args.save_baseline:
+        return _fail("an upgrade run keeps no baseline (UG-13)")
     results = [json.loads(line) for line in open(args.results, encoding="utf-8") if line.strip()]
     counts = {}
     for record in results:
@@ -5723,9 +4382,9 @@ def cmd_capi_summary(args):
 PROFILE_NAMES = ("UI_TARGET", "SAMPLE_BUNDLE_ID", "RUNNER_BUNDLE_ID", "BASE_CLASS", "FEATURES", "ALSO_FEATURES", "UI_CLASSES",
                  "NOTIFICATION_CLASSES", "PERMISSION_CLASS", "PERMISSION_ORDER", "PRIVACY_CLASS", "SEPARATE_CLASSES",
                  "QUALIFICATION_CLASSES", "SCRIPT_ONLY_CLASSES", "WATCH_TEST", "MAIL_CLASS", "NO_SAMPLE_CLASSES", "CLASS_MINIMUMS",
-                 "CLASS_ANY_OF", "VM_ONLY_TESTS", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "QUALIFICATION_ONLY_TESTS",
+                 "CLASS_ANY_OF", "OS_ONLY_TESTS", "MAC_DEFERRED_TESTS", "QUALIFICATION_ONLY_TESTS",
                  "ENVIRONMENT_EXCLUSIONS", "FROZEN_FILES", "FROZEN_METHODS", "BASE_FILE", "TRUSTED_FILES",
-                 "FROZEN_DANGEROUS_COUNTS", "TEST_FILE_DANGEROUS_ALLOWANCES", "FROZEN_IDENTIFIER_COUNTS", "RUN_APPS",
+                 "FROZEN_DANGEROUS_COUNTS", "TEST_FILE_DANGEROUS_ALLOWANCES", "FROZEN_IDENTIFIER_COUNTS",
                  "_PUBLIC_TEST", "UI_TEST_TARGET_NAME", "BASELINE_PREFIX", "COVERAGE_KIND")
 # The sample's button coverage reads the screens' `ButtonName` enums; the capi's the app's rows.
 COVERAGE_KIND = "sample"
@@ -5797,7 +4456,6 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
                        "NotificationPermissionCApiUITests": {"notification", "ncsettings"},
                        "ShareCApiUITests": {"sharepicker"}},
     "CLASS_ANY_OF": {},
-    "VM_ONLY_TESTS": frozenset(),
     # TB-7: the picker's Copy exists on macOS 26 only (the sample's S2, M-3).
     "OS_ONLY_TESTS": {"ShareCApiUITests/testCH1_pickerCopyCompletes": "26"},
     "MAC_DEFERRED_TESTS": {},
@@ -5810,8 +4468,6 @@ CAPI_PROFILE = dict(SAMPLE_PROFILE, **{
     "FROZEN_DANGEROUS_COUNTS": {},
     "TEST_FILE_DANGEROUS_ALLOWANCES": {},
     "FROZEN_IDENTIFIER_COUNTS": {},
-    "RUN_APPS": ("dd-ui/Build/Products/Debug/MacLibraryCApiUITestApp.app",
-                 "dd-ui/Build/Products/Debug/MacLibraryCApiUITests-Runner.app"),
     "_PUBLIC_TEST": re.compile(r"^(MacLibraryCApiUITests/[A-Za-z_][A-Za-z0-9_]*/test[A-Za-z0-9_]*"
                                r"|MacLibraryCApiUITests(/[A-Za-z0-9_/]+)?#[A-Za-z]+)$"),
     "UI_TEST_TARGET_NAME": "MacLibraryCApiUITestApp",
@@ -5874,7 +4530,6 @@ def main(argv=None):
     p.add_argument("--unit-enumeration")
     p.add_argument("--tests-dir", required=True)
     p.add_argument("--repo", required=True)
-    p.add_argument("--allow", default="")
     p.add_argument("--os-build", default="")
     p.add_argument("--xcode", default="")
     p.add_argument("--baseline", action="store_true")
@@ -5886,28 +4541,9 @@ def main(argv=None):
     p.add_argument("--mac-tree", required=True)
     p.add_argument("--unit", choices=("0", "1"), required=True)
     p.add_argument("--plan", required=True)
-    p.add_argument("--baseline-dir", required=True)
     p.add_argument("--runner-files", default="")
     p.add_argument("--name-each-test", action="store_true")
-    p.add_argument("--lsregister")
-    p.add_argument("--stale")
-    p.add_argument("--dry-run", action="store_true")
-    p.add_argument("--approval-out")
     p.set_defaults(func=cmd_preflight)
-
-    p = sub.add_parser("approve")
-    p.add_argument("--plan", required=True)
-    p.add_argument("--approved", required=True)
-    p.add_argument("--repo", required=True)
-    p.add_argument("--ledger-for-self-test", help=argparse.SUPPRESS)
-    p.set_defaults(func=cmd_approve)
-
-    p = sub.add_parser("gate")
-    p.add_argument("--plan", required=True)
-    p.add_argument("--approved", required=True)
-    p.add_argument("--repo", required=True)
-    p.add_argument("--ledger-for-self-test", help=argparse.SUPPRESS)
-    p.set_defaults(func=cmd_gate)
 
     p = sub.add_parser("invocations")
     p.add_argument("--plan", required=True)
@@ -5928,14 +4564,6 @@ def main(argv=None):
     p.add_argument("--timed-out", default="0")
     p.add_argument("--tests-dir", required=True)
     p.set_defaults(func=cmd_record)
-
-    p = sub.add_parser("check-call")
-    p.add_argument("--plan", required=True)
-    p.add_argument("--root", required=True)
-    p.add_argument("--kind", required=True, choices=("build", "unit", "ui"))
-    p.add_argument("--index", type=int, default=0)
-    p.add_argument("arguments", nargs=argparse.REMAINDER)
-    p.set_defaults(func=cmd_check_call)
 
     p = sub.add_parser("unit-record")
     p.add_argument("--plan", required=True)
@@ -6001,45 +4629,6 @@ def main(argv=None):
     p.add_argument("--out")
     p.set_defaults(func=cmd_lsregister)
 
-    p = sub.add_parser("marker")
-    p.add_argument("--root", required=True)
-    p.add_argument("--run-id", default="")
-    p.add_argument("--pid", type=int)
-    p.add_argument("--role", default="")
-    p.add_argument("--expect-under", default="")
-    p.add_argument("--launching", action="store_true")
-    p.set_defaults(func=cmd_marker)
-
-    p = sub.add_parser("stale")
-    p.add_argument("--scan-root", required=True)
-    p.add_argument("--current-root", default="")
-    p.add_argument("--list", action="store_true")
-    p.add_argument("--clean", action="store_true")
-    p.add_argument("--plan")
-    p.add_argument("--approved")
-    p.add_argument("--repo")
-    p.add_argument("--out")
-    p.add_argument("--ledger-for-self-test", help=argparse.SUPPRESS)
-    p.set_defaults(func=cmd_stale)
-
-    p = sub.add_parser("stop-current")
-    p.add_argument("--root", required=True)
-    p.add_argument("--ledger-for-self-test", help=argparse.SUPPRESS)
-    p.set_defaults(func=cmd_stop_current)
-
-    p = sub.add_parser("make-run-folder")
-    p.add_argument("--scan-root", required=True)
-    p.add_argument("--plan")
-    p.add_argument("--run-id", required=True)
-    p.add_argument("--approved", required=True)
-    p.add_argument("--ledger-for-self-test", help=argparse.SUPPRESS)
-    p.set_defaults(func=cmd_make_run_folder)
-
-    p = sub.add_parser("settle")
-    p.add_argument("--root", required=True)
-    p.add_argument("--seconds", type=float, default=15.0)
-    p.set_defaults(func=cmd_settle)
-
     p = sub.add_parser("settle-report")
     p.add_argument("--pgid", type=int, required=True)
     p.add_argument("--seconds", type=float, default=15.0)
@@ -6059,30 +4648,11 @@ def main(argv=None):
     p.add_argument("--snapshot", required=True)
     p.set_defaults(func=cmd_runner_hashes_match)
 
-    p = sub.add_parser("approval-stale")
-    p.add_argument("--approved", required=True)
-    p.add_argument("--out", required=True)
-    p.set_defaults(func=cmd_approval_stale)
-
-    p = sub.add_parser("tmp-names")
-    p.add_argument("--dir", required=True)
-    p.add_argument("--out")
-    p.add_argument("--compare")
-    p.set_defaults(func=cmd_tmp_names)
-
     p = sub.add_parser("private")
     p.add_argument("--scan-root", default="")
     p.add_argument("--dir", default="")
     p.add_argument("--own", type=int)
     p.set_defaults(func=cmd_private)
-
-    p = sub.add_parser("audit-check")
-    p.add_argument("--repo", required=True)
-    p.set_defaults(func=cmd_audit_check)
-
-    p = sub.add_parser("audit-hash")
-    p.add_argument("--repo", required=True)
-    p.set_defaults(func=cmd_audit_hash)
 
     p = sub.add_parser("tree-hash")
     p.add_argument("--repo")
@@ -6099,7 +4669,6 @@ def main(argv=None):
     p.add_argument("--results", required=True)
     p.add_argument("--baseline-dir", required=True)
     p.add_argument("--repo", required=True)
-    p.add_argument("--approved")
     p.add_argument("--save-baseline", action="store_true")
     p.add_argument("--upgrade-json")
     p.set_defaults(func=cmd_summary)
