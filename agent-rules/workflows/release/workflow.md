@@ -109,6 +109,8 @@ squash は使用しない。
 
 ## ステップ5: feature → develop PR を作成する
 
+（急ぐ直しと脆弱性の直しは、このステップを飛ばして `main` へ直接出す。`agent-rules/issue-triage.md` の「急ぐもの」に従う）
+
 1. `gh pr create --base develop --title "feature: <現在のブランチ名>" --body "<ステップ4のリリースノート>"` を実行する
 2. PR URL を表示する
 3. **文書の組み立てを待つ**（下の「PR の `site-build` を確かめる」）。合格するまでマージに進まない

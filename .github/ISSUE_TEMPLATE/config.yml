@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/kimjh4941/native-toolkit/security/advisories/new
+    about: Report it privately here. Do not open a public issue.
+  - name: Documentation
+    url: https://kimjh4941.github.io/native-toolkit/
+    about: The guides, the feature specifications and the API references.

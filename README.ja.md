@@ -44,6 +44,8 @@ OS ごとの機能の一覧は、[マニュアル](https://kimjh4941.github.io/n
 
 版の番号が約束することと、直しを出すリリース: [Versions and support](https://kimjh4941.github.io/native-toolkit/latest/spec/versions/)（英語）
 
+不具合を見つけたら [Issue を開く](https://github.com/kimjh4941/native-toolkit/issues/new/choose)。脆弱性は Issue に書かず、[SECURITY.md](SECURITY.md)（英語）の方法で知らせる。
+
 ## 配布物
 
 `dist/<version>/` の `android`・`ios`・`mac`・`windows` にある。ライブラリの版は OS ごとに持つ。

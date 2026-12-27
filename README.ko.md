@@ -44,6 +44,8 @@ OS별 기능 목록은 [매뉴얼](https://kimjh4941.github.io/native-toolkit/la
 
 버전 번호가 약속하는 것과 수정이 제공되는 릴리스: [Versions and support](https://kimjh4941.github.io/native-toolkit/latest/spec/versions/)(영어)
 
+버그를 찾으면 [이슈를 등록한다](https://github.com/kimjh4941/native-toolkit/issues/new/choose). 취약점은 이슈에 쓰지 말고 [SECURITY.md](SECURITY.md)(영어)의 방법으로 알린다.
+
 ## 배포 산출물
 
 `dist/<version>/` 의 `android`, `ios`, `mac`, `windows` 에 있습니다. 라이브러리 버전은 OS마다 따로 있습니다.

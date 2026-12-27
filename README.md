@@ -46,6 +46,8 @@ The documentation up to 1.15.0 is in [docs/](docs/README.md).
 
 What the version numbers promise and which releases get fixes: [Versions and support](https://kimjh4941.github.io/native-toolkit/latest/spec/versions/).
 
+Found a bug? [Open an issue](https://github.com/kimjh4941/native-toolkit/issues/new/choose). Found a vulnerability? Do not open an issue: see [SECURITY.md](SECURITY.md).
+
 ## Distributables
 
 In `dist/<version>/android`, `ios`, `mac` and `windows`. Each OS's library has a version of its own.

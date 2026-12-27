@@ -1,0 +1,71 @@
+name: Bug report
+description: Something does not work as the documentation says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English, Japanese or Korean. This page is public: leave out personal data, passwords and keys.
+        For a vulnerability, do not use this form: [report it privately](https://github.com/kimjh4941/native-toolkit/security/advisories/new).
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version and device
+      placeholder: "iOS 26.2, iPhone 16 (or Simulator)"
+    validations:
+      required: true
+  - type: input
+    id: library-version
+    attributes:
+      label: Library version
+      description: It is in the file name, for example ios-native-toolkit-2.0.1.xcframework.
+      placeholder: "2.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: api
+    attributes:
+      label: API
+      options:
+        - Native API (Kotlin, Swift or C++)
+        - C ABI (ntk_*), also from Unity or another language
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Feature
+      options:
+        - Dialog
+        - Notification
+        - Share
+        - Clipboard
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest code that shows it helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what you expected
+      description: Include the error or its number, and the log if you have one.
+    validations:
+      required: true
