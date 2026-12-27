@@ -177,6 +177,12 @@ class IosDistCheckTest(unittest.TestCase):
                 shutil.copy(source, target)
         self.dist = self.root / "dist-ios"
         shutil.copytree(DIST, self.dist, symlinks=True)
+        # The tree is ahead of the newest build while a version is being made. The cases ask what the checker says of
+        # one broken thing, so the copy of the tree starts from the headers of the build; that the build has today's
+        # headers is what the checker itself says at a release.
+        headers = self.root / check_ios_dist.HEADERS_IN_TREE
+        shutil.rmtree(headers)
+        shutil.copytree(self.dist / "include/NativeToolkitC", headers)
 
     def run_checker(self, *arguments):
         finished = subprocess.run([sys.executable, str(CHECKER), "--dist", str(self.dist), "--root", str(self.root),

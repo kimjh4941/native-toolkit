@@ -46,6 +46,7 @@ import plistlib
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1202,7 +1203,10 @@ class ShellGuards(unittest.TestCase):
             env = dict(os.environ, PATH=f"{directory / 'bin'}:{os.environ['PATH']}", FAKE_LOG=str(directory / "log"),
                        NTK_TEST_IOS_SOURCE_ONLY="1", TMPDIR=str(directory))
             script = f'source "{SCRIPT}"\n{body}\n'
-            finished = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env, timeout=60)
+            # A shell's background job ignores SIGINT, and bash cannot trap what it was started ignoring: without this,
+            # the self-tests fail when they run in the background.
+            finished = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env, timeout=60,
+                                      preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
             log = (directory / "log").read_text() if (directory / "log").exists() else ""
             leftovers = sorted(p.name for p in directory.glob("test_ios-device.*"))
             return finished, log, leftovers

@@ -41,7 +41,8 @@ COPIED = ("scripts/common/feature_names.py", "scripts/common/test_features.json"
           "mac/MacLibraryExample/MacLibraryExample.xcodeproj/project.pbxproj",
           "mac/MacLibraryCApiUITests", "mac/MacLibraryCApiUITestApp", "mac/MacLibraryCApiTestHost",
           "mac/MacLibraryCApiTests", "mac/MacLibraryCApiHostlessTests",
-          "mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj")
+          "mac/MacLibraryCApi/MacLibraryCApi.xcodeproj/project.pbxproj",
+          "mac/MacLibraryCApi/include/NativeToolkitC/Common.h")
 REAL_LEDGER_DIR = pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Application Support" / "native-toolkit"
 
 MUTATIONS = [
