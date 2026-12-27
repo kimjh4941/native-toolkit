@@ -24,6 +24,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ('ios', 'common')]
 import check_ios_dist  # noqa: E402
+import dist_source  # noqa: E402
 
 CHECKER = ROOT / "scripts" / "ios" / "check_ios_dist.py"
 TREE = (check_ios_dist.HEADERS_IN_TREE, check_ios_dist.MODULE_MAP_IN_TREE, check_ios_dist.PRIVACY_IN_TREE,
@@ -184,7 +185,16 @@ class IosDistCheckTest(unittest.TestCase):
         shutil.rmtree(headers)
         shutil.copytree(self.dist / "include/NativeToolkitC", headers)
 
-    def run_checker(self, *arguments):
+        self.tool("git", "init", "-q", str(self.root))
+
+    def built(self):
+        """The record a full build leaves. The cases break one thing of a build that is of this tree."""
+        dist_source.begin(self.root, "ios", self.dist, "1")
+        dist_source.end(self.root, "ios", self.dist, "1")
+
+    def run_checker(self, *arguments, built=True):
+        if built:
+            self.built()
         finished = subprocess.run([sys.executable, str(CHECKER), "--dist", str(self.dist), "--root", str(self.root),
                                    *arguments], capture_output=True, text=True)
         return finished.returncode, finished.stdout + finished.stderr
@@ -225,11 +235,26 @@ class IosDistCheckTest(unittest.TestCase):
         code, output = self.run_checker()
         self.assertEqual(0, code, output)
         self.assertEqual([], failures(output))
-        self.assertEqual(20, output.count("  OK   "), output)
+        self.assertEqual(21, output.count("  OK   "), output)
         self.assertIn("(134 symbols, 2 architectures)", output)
 
     def test_an_unknown_argument_is_a_usage_error(self):
         self.assertEqual(2, self.run_checker("--strict")[0])
+
+    # --- source ----------------------------------------------------------------
+
+    def test_a_source_changed_after_the_build(self):
+        self.built()
+        module_map = check_ios_dist.MODULE_MAP_IN_TREE
+        (self.root / module_map).with_name("Added.swift").write_text("// added\n")
+        code, output = self.run_checker(built=False)
+        self.assertEqual((1, 1), (code, len(failures(output))), output)
+        self.assertIn(f"changed after the build: {pathlib.PurePath(module_map).with_name('Added.swift')}", failures(output)[0])
+
+    def test_a_build_without_the_record(self):
+        code, output = self.run_checker(built=False)
+        self.assertEqual((1, 1), (code, len(failures(output))), output)
+        self.assertIn("FAIL source: ", failures(output)[0])
 
     # --- files -----------------------------------------------------------------
 

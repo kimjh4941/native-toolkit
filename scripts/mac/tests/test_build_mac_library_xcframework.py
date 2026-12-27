@@ -61,8 +61,9 @@ class ScriptTreeCase(unittest.TestCase):
 
     @staticmethod
     def make_tree(tree):
-        (tree / SCRIPT).parent.mkdir(parents=True)
-        shutil.copy(ROOT / SCRIPT, tree / SCRIPT)
+        for path in (SCRIPT, "scripts/common/dist_source.py", "scripts/common/test_record.py"):
+            (tree / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / path, tree / path)
         shutil.copytree(ROOT / HEADERS, tree / HEADERS)
         for path in PROJECTS.values():
             (tree / path).parent.mkdir(parents=True, exist_ok=True)

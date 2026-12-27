@@ -497,6 +497,15 @@ for _ord_m in IosLibrary IosLibraryCApi; do
   [[ "${_found_m}" == "true" ]] && BUILD_MODULES+=("${_ord_m}")
 done
 
+# Which sources the distributable is from: check_ios_dist.py compares them with the tree (scripts/common/dist_source.py).
+# Only a release build of both modules replaces all of it; any other build takes the record away.
+SOURCE_RECORD=drop
+if [[ "${CONFIGURATION}" == "release" && " ${MODULES[*]} " == *" IosLibrary "* && " ${MODULES[*]} " == *" IosLibraryCApi "* ]]; then
+  SOURCE_RECORD=begin
+fi
+SOURCE_FOLDER="$(dirname -- "$(module_output_path "${MODULES[0]}")")"
+python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" "${SOURCE_RECORD}" ios "${SOURCE_FOLDER}" "$$"
+
 # Track IosLibrary archive paths so IosLibraryCApi can use them as FRAMEWORK_SEARCH_PATHS.
 _IOSLIB_DEVICE_ARCHIVE=""
 _IOSLIB_SIM_ARCHIVE=""
@@ -672,3 +681,7 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     echo "[done] [${MODULE}] Copied the public headers to ${HEADERS_TARGET}"
   fi
 done
+
+if [[ "${SOURCE_RECORD}" == "begin" ]]; then
+  python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" end ios "${SOURCE_FOLDER}" "$$"
+fi

@@ -42,6 +42,9 @@ The rules come from the C ABI design (part 1 chapter 6 "配布物の名前", par
             website/release.json is another release, unless --skip-manual says
             that an older release's dist is being checked on purpose (its manual
             is the one in that release's tag)
+  source    the AARs were built from the sources in this tree: SOURCE-HASH.txt,
+            which the build script writes, against the tree
+            (scripts/common/dist_source.py)
 
 A file that cannot be read fails its check: a check that skips because its
 subject is missing reports agreement it never checked.
@@ -70,6 +73,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('android', 'common')]  # this folder and the shared ones (scripts/README.md)
 from c_abi_contract_common import Report  # noqa: E402
+import dist_source  # noqa: E402
 import docs_source  # noqa: E402
 from check_c_abi_contract_android import check_symbols, find_ndk_tool  # noqa: E402
 
@@ -498,6 +502,7 @@ def main(argv):
     rep = Report(f"Android distribution {release} (library {version})")
     rep.check(len(versions) == 1, f"files: one {CAPI_ARTIFACT}-<version>.aar tells the library version",
               f"found {versions}")
+    dist_source.check(root, "android", dist, rep)
     check_files(dist, version, rep)
     capi = zip_entries(dist / f"{CAPI_ARTIFACT}-{version}.aar")
     check_headers(root, dist, capi, rep)

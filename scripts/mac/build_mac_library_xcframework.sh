@@ -514,6 +514,15 @@ for _ord_m in MacLibrary MacLibraryCApi; do
   [[ "${_found_m}" == "true" ]] && BUILD_MODULES+=("${_ord_m}")
 done
 
+# Which sources the distributable is from: check_mac_dist.py compares them with the tree (scripts/common/dist_source.py).
+# Only a release build of both modules replaces all of it; any other build takes the record away.
+SOURCE_RECORD=drop
+if [[ "${CONFIGURATION}" == "release" && " ${MODULES[*]} " == *" MacLibrary "* && " ${MODULES[*]} " == *" MacLibraryCApi "* ]]; then
+  SOURCE_RECORD=begin
+fi
+SOURCE_FOLDER="$(dirname -- "$(module_output_path "${MODULES[0]}")")"
+python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" "${SOURCE_RECORD}" mac "${SOURCE_FOLDER}" "$$"
+
 # The MacLibrary archive, which MacLibraryCApi is compiled against.
 _LIBRARY_ARCHIVE=""
 
@@ -655,3 +664,7 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     echo "[done] [${MODULE}] Copied the public headers to ${HEADERS_TARGET}"
   fi
 done
+
+if [[ "${SOURCE_RECORD}" == "begin" ]]; then
+  python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" end mac "${SOURCE_FOLDER}" "$$"
+fi

@@ -38,7 +38,7 @@
    - 各機能のページの id `c-abi` の節（とその下の節）の C の例を、その OS の C ABI のヘッダーと照らす（網羅、宣言、3 言語の比べ、組み立て）。どの機能のページにも節が要る（外すものは `scripts/common/manual_c_examples_common.py` の `EXEMPT`、今は空）。検査 3 はサンプルアプリが Kotlin・Swift・C++ のため C の例を見ない
      - 3 言語の比べ: 合う訳がコメントを除いて英語と違えば失敗、古い訳なら警告（その訳が見せるコードも照らす）、訳の無い言語は飛ばす
      - compile は、Android は NDK の clang、iOS・macOS は Xcode の clang と SDK、Windows は Visual Studio がある所で走る。無い所では SKIP。`--require-compile` を付けると、無いことを失敗にする
-   - 成果物の版に触れる変更（`release.json`、Android の依存の一覧）があれば、`python3 scripts/android/check_android_dist.py` も実行する（版を省くと `release.json` の版の `dist/<release>/android/` を照らし、マニュアルの依存の一覧が Module Metadata と合うかを見る。ほかの版を渡すと manual の項目が失敗する。古い版の dist をわざと照らすときだけ `--skip-manual`）
+   - 成果物の版に触れる変更（`release.json`、Android の依存の一覧）があれば、`python3 scripts/android/check_android_dist.py` も実行する（版を省くと `release.json` の版の `dist/<release>/android/` を照らし、マニュアルの依存の一覧が Module Metadata と合うかを見る。ほかの版を渡すと manual の項目が失敗する。古い版の dist をわざと照らすときだけ `--skip-manual`。ここで見るのは `manual` の行で、配布物を組んだ後にソースが変わっていれば落ちる `source` と `headers` は、リリースの前に組み直して通す）
 
 4. 組んで照らす（Mac。Node 22.23.4 以上）
    - Node は `website/.nvmrc` の版を使う（`cd website && nvm use`。nvm が PATH に無ければ `export PATH="$HOME/.nvm/versions/node/v$(cat .nvmrc)/bin:$PATH"`）。既定のシェルの Node が古いと、Astro が「not supported」で止まる

@@ -53,6 +53,9 @@ and 5.5 of its C ABI design (C-5); part 2, TB-11 runs it:
               BE, the text with JSON's escapes undone, the strings of JSON and
               property lists (XML and binary), and zip entries to a set depth
               (deeper fails). No user name is in this file
+  source      both frameworks were built from the sources in this tree:
+              SOURCE-HASH.txt, which the build script writes, against the tree
+              (scripts/common/dist_source.py)
   report      a failure names files, never a path of the builder's machine: the
               folder checked and the tree are printed as <dist> and <root>, and
               any other such path as a placeholder (review v1, B-5)
@@ -82,6 +85,7 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('ios', 'common')]  # this folder and the shared ones (scripts/README.md)
+import dist_source  # noqa: E402
 from c_abi_contract_common import Report, builder_paths_in, link_problems, redacted, run_checks  # noqa: E402
 from check_c_abi_contract_ios import check_symbols  # noqa: E402
 
@@ -773,6 +777,7 @@ def checked(argv):
     # Each check runs on its own: one that raises fails under its role, with no path and no traceback (B-5).
     # The links are checked before anything reads through one (review v2, B-5).
     run_checks(rep, [
+        ("source", dist_source.check, (root, "ios", dist, rep,)),
         ("files", check_files, (dist, version, rep,)),
         ("links", check_links, (dist, rep,)),
         ("slices", check_slices, (dist, version, rep,)),

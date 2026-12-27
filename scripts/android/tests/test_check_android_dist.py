@@ -24,6 +24,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ('android', 'common')]
 from check_c_abi_contract_android import find_ndk_tool  # noqa: E402
+import dist_source  # noqa: E402
 
 CHECKER = ROOT / "scripts" / "android" / "check_android_dist.py"
 M2 = ROOT / "android" / "build" / "m2"
@@ -90,7 +91,16 @@ class AndroidDistCheckTest(unittest.TestCase):
         release["release"] = RELEASE
         (self.root / "website/release.json").write_text(json.dumps(release), encoding="utf-8")
 
-    def run_checker(self, *extra):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+
+    def built(self):
+        """The record a full build leaves. The cases break one thing of a build that is of this tree."""
+        dist_source.begin(self.root, "android", self.dist, "1")
+        dist_source.end(self.root, "android", self.dist, "1")
+
+    def run_checker(self, *extra, built=True):
+        if built:
+            self.built()
         finished = subprocess.run([sys.executable, str(CHECKER), RELEASE, "--root", str(self.root), *extra],
                                   capture_output=True, text=True)
         return finished.returncode, finished.stdout + finished.stderr
@@ -134,6 +144,18 @@ class AndroidDistCheckTest(unittest.TestCase):
         code, output = self.run_checker()
         self.assertEqual(0, code, output)
         self.assertEqual([], failures(output))
+
+    def test_a_source_changed_after_the_build_fails_source(self):
+        self.built()
+        (self.root / HEADERS).parents[1].joinpath("added.cpp").write_text("int added;\n")
+        code, output = self.run_checker(built=False)
+        self.assertEqual((1, 1), (code, len(failures(output))), output)
+        self.assertIn("changed after the build: android/android_library_capi/src/main/cpp/added.cpp", failures(output)[0])
+
+    def test_a_build_without_the_record_fails_source(self):
+        code, output = self.run_checker(built=False)
+        self.assertEqual((1, 1), (code, len(failures(output))), output)
+        self.assertIn("FAIL source: ", failures(output)[0])
 
     def test_a_missing_maven_repository_fails_files(self):
         shutil.rmtree(self.dist / "m2")
@@ -313,6 +335,7 @@ class AndroidDistCheckTest(unittest.TestCase):
         newer = self.root / "dist/9.9.9/android"
         newer.mkdir(parents=True)
         (newer / "android-native-toolkit-capi-9.9.9.aar").write_bytes(b"")
+        self.built()
         finished = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root)], capture_output=True, text=True)
         self.assertEqual(0, finished.returncode, finished.stdout + finished.stderr)
         self.assertIn(f"Android distribution {RELEASE}", finished.stdout)

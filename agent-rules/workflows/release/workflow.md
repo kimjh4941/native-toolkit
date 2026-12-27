@@ -54,8 +54,9 @@ python3 scripts/common/check_release.py <version>
 |---|---|
 | `branch`、`committed` | `feature/` か `release/` の枝で、未コミットの変更が無い |
 | `site-version` | `website/release.json` が `<version>` と `dist/<version>/` の版を指す |
-| `dist-<os>` | 配布物の照合器（`scripts/<os>/check_<os>_dist.py`）。今のソースから作られ、中身・版・公開する関数が合う。Windows の `source` が落ちたら `build_windows_library_dll.ps1` の全体ビルドで作り直す。NDK の道具が見つからないときの渡し方は照合器の説明にある |
+| `dist-<os>` | 配布物の照合器（`scripts/<os>/check_<os>_dist.py`）。今のソースから作られ、中身・版・公開する関数が合う。`source` が落ちたら、組んだ後にライブラリのソースかビルドの設定が変わっているので、`README.md` のコマンド（2 つのモジュールを一度に組む。Windows は `build_windows_library_dll.ps1` の全体ビルド）で組み直す。NDK の道具が見つからないときの渡し方は照合器の説明にある |
 | `c-<os>`、`cpp-windows` | 公開のヘッダーと実装の受け口の照合 |
+| `c-names` | 4 つの OS の公開の C ヘッダーの名前の決まり（`agent-rules/coding-rules/common.md` の「名前の付け方」） |
 | `api` | 前のリリースから変わった公開の API と、ライブラリの版の上げ方。`api/<version>/` が配布物と同じか |
 | `examples-<os>`、`manual`、`site` | マニュアルの C の例、原稿の整合（`agent-rules/workflows/verify-manual/workflow.md`）、サイトの組み上がり |
 | `test-<回>` | 製品のテストの記録。テストのランナーが `build/test-records/` に書いたものを読む。`MISSING` には、流すコマンドが出る。合格した後に、その OS のフォルダーかランナーが変わると、もう一度要る（版の番号だけの変更は除く）。Windows の分は、Windows の機械の `build/test-records/windows*.json` をこの Mac の同じ場所に写す。`test-windows-asan` は、前のリリースから Windows のライブラリのソースが変わったときだけ要る |
@@ -68,7 +69,6 @@ python3 scripts/common/check_release.py <version>
 |---|---|---|
 | 必須 | 動きの変更と版 | `check_api.py` は宣言だけを見て、「少なくともこれだけ上げる」を言う。名前が同じで動きだけが変わったもの（`agent-rules/coding-rules/common.md` の「版と非推奨」）があれば、その分も版に入っていること |
 | 必須 | 道具から見えない値 | Swift の enum の生の値と、公開の定数の値は、`check_api.py` から見えない。`git diff <前タグ> HEAD -- ios/IosLibrary/IosLibrary mac/MacLibrary/MacLibrary` で、変わっていないこと |
-| 必須 | 配布物と今のソース | Android・iOS・macOS の配布物を組んだ後に、ライブラリのソースを変えていないこと（照合器は宣言と版だけを見るので、動きの直しが入っていない古い配布物に気づかない。Windows は `dist-windows` が見る）。`git log -1 --format=%h -- dist/<version>/<os>` のコミットから HEAD までの `git diff --stat` が、`android/android_library/src/main android/android_library_capi/src/main`、`ios/IosLibrary/IosLibrary ios/IosLibraryCApi/IosLibraryCApi`、`mac/MacLibrary/MacLibrary mac/MacLibraryCApi/MacLibraryCApi` で空。空でなければ組み直す |
 | 必須 | 消した API の理由 | `api/<version>/removals.json` があれば、理由が正しく、移行の手引きに書いてあること |
 | 必須 | 対応の表と予告 | 最低の OS や道具の版を上げるなら、前のリリースノートで予告してあること。`website/src/content/docs/spec/versions.md` の対応の表が、今のビルドの設定と合うこと |
 | 条件付き | 実機の確かめ | 通知・Share・パネルなど、画面に出るものの動きが変わっていれば、変わった OS の実機で確かめた記録があること。実機とこの Mac の操作は、`agent-rules/device-testing.md` のとおり利用者の許可を得てから行う。許可が無いか実機が無いときは ❌ とし、確かめずに出すかを利用者に決めてもらって、「確かめていない」とリリースノートに書く |

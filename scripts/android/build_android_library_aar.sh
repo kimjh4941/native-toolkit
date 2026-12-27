@@ -356,6 +356,15 @@ if [[ "${PUBLISH_M2}" == "true" ]]; then
   rm -rf "${M2_BUILD_DIR}"
 fi
 
+# Which sources the distributable is from: check_android_dist.py compares them with the tree (scripts/common/dist_source.py).
+# Only a release build of everything in dist/<release>/android/ replaces all of it; any other build takes the record away.
+SOURCE_RECORD=drop
+if [[ "${PUBLISH_M2}" == "true" && "${OUTPUT_PATH_SET}" == "false" ]] && has_module android_library && has_module android_library_capi; then
+  SOURCE_RECORD=begin
+fi
+SOURCE_FOLDER="$(dirname -- "${MODULE_TARGETS[0]}")"
+python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" "${SOURCE_RECORD}" android "${SOURCE_FOLDER}" "$$"
+
 mkdir -p "$(dirname -- "${BUILD_LOG_TARGET}")"
 (cd "${ANDROID_GRADLE_ROOT}" && ./gradlew "${GRADLE_ARGS[@]}") 2>&1 | tee "${BUILD_LOG_TARGET}"
 
@@ -396,4 +405,8 @@ if [[ "${PUBLISH_M2}" == "true" ]]; then
   mkdir -p "$(dirname -- "${m2_target}")"
   cp -R "${M2_BUILD_DIR}" "${m2_target}"
   echo "[done] Created the Maven repository ${m2_target}"
+fi
+
+if [[ "${SOURCE_RECORD}" == "begin" ]]; then
+  python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" end android "${SOURCE_FOLDER}" "$$"
 fi

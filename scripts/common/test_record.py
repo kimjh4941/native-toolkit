@@ -133,10 +133,13 @@ def without_version(path, content):
     return text.encode("utf-8")
 
 
-def inputs(root, runner):
-    """{path: what git would store of it} for every file a run depends on, committed or not."""
+def stored(root, wanted, left_out):
+    """{path: what git would store of it} for the files of these paths, committed or not, that `left_out` does not match.
+    The numbers of the library's version are not part of it. scripts/common/dist_source.py uses this too."""
     root = Path(root)
-    wanted = [path for path in (*FOLDERS[runner], *(f"scripts/common/{name}" for name in COMMON)) if (root / path).exists()]
+    wanted = [path for path in wanted if (root / path).exists()]
+    if not wanted:  # git would take no path for every path
+        return {}
     with tempfile.TemporaryDirectory(prefix="ntk-record-") as scratch:
         # An index and an object folder of its own: what the user staged stays, and nothing is added to the repository.
         environment = {**os.environ, "GIT_INDEX_FILE": str(Path(scratch) / "index"), "GIT_OBJECT_DIRECTORY": scratch}
@@ -149,12 +152,17 @@ def inputs(root, runner):
     found = {}
     for line in filter(None, listed.split("\0")):
         about, path = line.split("\t", 1)
-        if not NOT_INPUTS.search(path):
+        if not left_out.search(path):
             found[path] = about.split()[1]
     for path in VERSIONED:
         if path in found:
             found[path] = hashlib.sha1(without_version(path, (root / path).read_bytes())).hexdigest()
     return found
+
+
+def inputs(root, runner):
+    """What the tests of a runner depend on, as stored() gives it."""
+    return stored(root, (*FOLDERS[runner], *(f"scripts/common/{name}" for name in COMMON)), NOT_INPUTS)
 
 
 def differences(before, now):

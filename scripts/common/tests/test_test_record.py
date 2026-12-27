@@ -90,6 +90,7 @@ class RealTree(unittest.TestCase):
     def test_what_the_runners_use_of_the_common_scripts(self):
         """A common script that a runner's scripts import or name is an input, or is known not to change a result."""
         no_input = {"test_feature.py", "test_record.py", "test_scripts.sh",  # it calls the runners, it reads the results, it is named
+                    "dist_source.py",  # it writes and compares which sources a distributable is from
                     "docs_source.py",  # check_android_dist.py reads the manual with it, not the libraries
                     "check_design_consistency.py", "verify_manual.sh"}  # named in comments
         common = {path.name for path in (ROOT / "scripts/common").iterdir() if path.is_file()}
