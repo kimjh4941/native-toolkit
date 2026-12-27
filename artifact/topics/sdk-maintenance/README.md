@@ -37,6 +37,7 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | [plans/2026-12-14-windows-agent-tasks.md](plans/2026-12-14-windows-agent-tasks.md) | 依頼: Windows 端末の agent が行うこと（G の Windows の分などの確かめと、H）。手順・合格の条件・尋ねること |
 | [plans/2026-12-19-windows-agent-tasks-e.md](plans/2026-12-19-windows-agent-tasks-e.md) | 依頼: Windows 端末の agent が段階 7（E）を H に取り込んで確かめること（作業 3）と、1.16.0 の Windows の配布物（作業 4。保留） |
 | [plans/2026-12-27-remaining-maintenance-plan.md](plans/2026-12-27-remaining-maintenance-plan.md) | 計画: 残りの項目の順番、完了の線引き、決めること。Windows は最後、リリースは全部終えてから |
+| [designs/2026-12-27-one-person-steps-design-v1.md](designs/2026-12-27-one-person-steps-design-v1.md) | 設計: AI なしでも一人で回せる最小の手順（N38）。リリースの検査の 3 つの区分と、作るもの・消すもの |
 | [results/2026-12-06-sdk-maintenance-log.md](results/2026-12-06-sdk-maintenance-log.md) | 記録: 決定・作業・見つけたことを日付の順に |
 | [results/2026-12-12-stage4-triage.md](results/2026-12-12-stage4-triage.md) | 段階 4: 終わりの記録に残した 51 件の仕分けと利用者の決定 |
 | [results/2026-12-19-stage7-e-result.md](results/2026-12-19-stage7-e-result.md) | 段階 7 の E: 公開面の文書の直しと版 2.0.1。確かめと気づいたこと（設計は [v2](designs/2026-12-19-stage7-e-design-v2.md)、レビューは `reviews/` の 2026-12-19） |
