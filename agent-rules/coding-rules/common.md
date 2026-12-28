@@ -287,6 +287,15 @@ mutant を作れない」は、変異検査を省く理由にならない。
 形の穴は見つからない。**契約は保ったまま実装の形だけを変える**変異（間接参照を 1 つ挟む、
 名前を変える、順序を入れ替える）を作る。
 
+### コンパイラと lint の警告
+
+- Android・iOS・macOS のライブラリ（本体と C ABI）は、警告が 1 つでもあると組めない（Xcode のターゲットの `SWIFT_TREAT_WARNINGS_AS_ERRORS`・`GCC_TREAT_WARNINGS_AS_ERRORS`、Gradle の `allWarningsAsErrors`、CMake の `-Werror`）。Android の lint は `scripts/android/test_android.sh` が流し、指摘があれば止まる。設定が消えていないことは `scripts/common/tests/test_warning_settings.py` が見る。モジュールを足したら、同じ設定とこのテストの表に足す
+- 警告は直す。直せないときは、その場所だけを、理由のコメントと一緒に許す（Kotlin は `@Suppress`・`@SuppressLint`）。ファイル全体や設定で種類ごと許さない
+  - 例外は、lint の「新しい版がある」の 3 種類（`AndroidGradlePluginVersion`・`GradleDependency`・`NewerVersionAvailable`）。コードを変えなくても日がたつと出るため、設定で外している。版の更新は年に 1 回まとめて見る
+- 新しい Xcode・Kotlin・AGP に上げて警告が増えたら、上げる作業の中で直す
+- Windows は、まだ警告があっても組める（`sdk-maintenance` の N11 の Windows の分で `/W4` と `/WX` にする）
+- detekt・SwiftLint・clang-tidy などは入れない（2026-12-28 に決めた。道具と規則の更新が OS ごとに増え、主な誤りはコンパイラと lint で見つかるため）
+
 ### テストの確認タイミング
 
 - コードを修正・追加した後は、**必ず既存のテストコードを確認する**
