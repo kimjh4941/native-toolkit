@@ -18,6 +18,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendi
 import com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction
 import com.jonghyunkim.nativetoolkit.notification.data.repository.JsonNotificationScheduleStore
 import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationJsonCodec
+import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduleIdentity
 import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduledAlarmExtras
 import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduledNotificationEntry
@@ -172,8 +173,18 @@ class NotificationJsonCodecTest {
     }
 
     // The Alarm form, marshalled through a Parcel as the Alarm delivers it.
-    private fun throughAlarm(command: AndroidNotificationCommand): AndroidNotificationCommand {
-        val extras = ScheduledAlarmExtras.intent(context, command, 1L).extras!!
+    private fun throughAlarm(command: AndroidNotificationCommand): AndroidNotificationCommand =
+        ScheduledAlarmExtras.commandOf(marshalled(ScheduledAlarmExtras.intent(context, command, 1L)))
+
+    // The form of the Intent that starts the progress service, with the class loader the system gives such an Intent.
+    private fun throughService(command: AndroidNotificationCommand): AndroidNotificationCommand {
+        val intent = NotificationUseCasesFactory.putCommand(Intent(), "command", command)
+        return NotificationUseCasesFactory.commandOf(marshalled(intent, AndroidNotificationCommand::class.java.classLoader), "command")!!
+    }
+
+    // The extras of [intent] after a trip through a Parcel, as another process gets them.
+    private fun marshalled(intent: Intent, loader: ClassLoader? = null): Intent {
+        val extras = intent.extras!!
         val parcel = Parcel.obtain()
         try {
             extras.writeToParcel(parcel, 0)
@@ -182,7 +193,7 @@ class NotificationJsonCodecTest {
             try {
                 back.unmarshall(bytes, 0, bytes.size)
                 back.setDataPosition(0)
-                return ScheduledAlarmExtras.commandOf(Intent().putExtras(Bundle.CREATOR.createFromParcel(back)))
+                return Intent().putExtras(Bundle.CREATOR.createFromParcel(back).also { if (loader != null) it.classLoader = loader })
             } finally {
                 back.recycle()
             }
@@ -202,6 +213,11 @@ class NotificationJsonCodecTest {
     @Test
     fun everyFieldAndStyle_roundTripsInTheAlarmForm() {
         styles.forEach { style -> fullCommand(style).let { assertCommandEquals(it, throughAlarm(it)) } }
+    }
+
+    @Test
+    fun everyFieldAndStyle_roundTripsInTheFormOfTheProgressService() {
+        styles.forEach { style -> fullCommand(style).let { assertCommandEquals(it, throughService(it)) } }
     }
 
     @Test
