@@ -18,7 +18,7 @@ The macOS library ships as two XCFrameworks:
 
 Requirements:
 
-- The app's minimum deployment target is macOS 15.0 or later. The library was tested on macOS 15.8.3 and macOS 26.6.2. Other versions it supports (15.0 to 15.8.2, and 26 versions other than 26.6.2) were not tested. macOS 27 was not tested; support for it is planned for a later release
+- The app's minimum deployment target is macOS 15.0 or later. The library was tested on macOS 15.8.3 and macOS 26.7.5. Other versions it supports (15.0 to 15.8.2, and 26 versions other than 26.7.5) were not tested. macOS 27 was not tested; support for it is planned for a later release
 - Xcode 26.3 or later when the app uses the Swift API (Xcode reads the library's Swift interface). An app that uses only the C ABI can be built with any Xcode 26. The XCFrameworks in `dist/{{release}}/mac/` were built with Xcode 26.6
 - The library runs inside an app (an `.app` bundle with `NSApplication` running the main run loop). In a process without an app bundle, such as a command-line tool, the notification operations fail instead of touching the notification center
 - Both frameworks are dynamic, universal (arm64 and x86_64) and versioned bundles with symbolic links (see step 1). They carry only the linker's ad-hoc signature and no Team ID. With **Embed & Sign**, Xcode signs them again with your app's certificate
