@@ -11,7 +11,7 @@ import com.jonghyunkim.nativetoolkit.common.event.EventHub
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationEventIntents
@@ -37,7 +37,7 @@ class NotificationEventsTest {
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
     private val shade = NotificationShade(instrumentation, device)
-    private val useCases = NotificationUseCases(context)
+    private val useCases = NotificationUseCasesFactory.operations(context)
     private val channel = NotificationChannel(id = "ntk_it_events", name = "IT events", importance = 4)
     private val events = LinkedBlockingQueue<NotificationInteraction>()
     private var registration: EventHub.Registration? = null

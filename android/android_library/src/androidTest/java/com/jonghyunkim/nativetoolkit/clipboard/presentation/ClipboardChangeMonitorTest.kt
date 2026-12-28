@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // It tests the deprecated 1.x entry, which the library keeps using.
+
 package com.jonghyunkim.nativetoolkit.clipboard.presentation
 
 import android.content.ClipData

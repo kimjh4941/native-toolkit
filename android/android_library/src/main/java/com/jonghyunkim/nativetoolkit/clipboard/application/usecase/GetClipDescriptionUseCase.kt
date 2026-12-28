@@ -9,16 +9,16 @@ import android.util.Log
  *
  * @param repository Clipboard repository.
  */
-class GetClipDescriptionUseCase(private val repository: ClipboardRepository) {
+public class GetClipDescriptionUseCase internal constructor(private val repository: ClipboardRepository) {
     /**
      * Reads clipboard metadata.
      *
      * @return Metadata, or null if the clipboard is empty.
      */
-    operator fun invoke(): ClipDescriptionInfo? {
+    public operator fun invoke(): ClipDescriptionInfo? {
         Log.d(TAG, "[invoke]")
         return repository.getDescription()
     }
 
-    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.GetClipDescriptionUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.GetClipDescriptionUseCase" }
 }

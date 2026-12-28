@@ -10,7 +10,7 @@ package com.jonghyunkim.nativetoolkit.notification.domain.model
  * @property groupId Channel group ID, or null if not grouped.
  * @property groupName Channel group name, or null if not grouped.
  */
-data class NotificationChannel(
+public data class NotificationChannel(
     val id: String = "default_channel",
     val name: String = "Default Channel",
     val importance: Int = 3,

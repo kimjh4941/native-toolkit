@@ -10,13 +10,13 @@ import android.util.Log
  *
  * @param repository Clipboard repository.
  */
-class CopyHtmlTextUseCase(private val repository: ClipboardRepository) {
+public class CopyHtmlTextUseCase internal constructor(private val repository: ClipboardRepository) {
     /**
      * Validates and copies [content] to the clipboard.
      *
      * @param content HTML text content to copy.
      */
-    operator fun invoke(content: ClipContent.HtmlText) {
+    public operator fun invoke(content: ClipContent.HtmlText) {
         Log.d(
             TAG,
             "[invoke] plainTextLength: ${content.plainText.length}, htmlTextLength: ${content.htmlText.length}, " +
@@ -26,5 +26,5 @@ class CopyHtmlTextUseCase(private val repository: ClipboardRepository) {
         repository.copy(content)
     }
 
-    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyHtmlTextUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyHtmlTextUseCase" }
 }

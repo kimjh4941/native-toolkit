@@ -10,7 +10,7 @@ import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUs
  *
  * Provides action constants and intent creation methods.
  */
-object ProgressForegroundServiceIntents {
+internal object ProgressForegroundServiceIntents {
 
     /** Action to start the service. */
     const val ACTION_START = "native.toolkit.progress.fgs.START"

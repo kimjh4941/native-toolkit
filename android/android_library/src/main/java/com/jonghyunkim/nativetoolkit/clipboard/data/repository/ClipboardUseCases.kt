@@ -1,14 +1,18 @@
+@file:Suppress("DEPRECATION") // It makes the deprecated suite.
+
 package com.jonghyunkim.nativetoolkit.clipboard.data.repository
 
 import android.content.Context
+import com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardOperations
 import com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardUseCases
 
 /**
- * Factory function for [ClipboardUseCases].
+ * Returns the clipboard operations of 1.x.
  *
- * Builds [ClipboardUseCases] with [ClipboardRepositoryImpl].
+ * Deprecated since 3.0.0: use `AndroidClipboardManager`.
  *
- * @param context Context converted internally to [Context.getApplicationContext].
+ * @param context Any Context; only its Application Context is kept.
  */
-fun ClipboardUseCases(context: Context): ClipboardUseCases =
-    ClipboardUseCases(ClipboardRepositoryImpl(context.applicationContext))
+@Deprecated("Use AndroidClipboardManager.getInstance(context)")
+public fun ClipboardUseCases(context: Context): ClipboardUseCases =
+    ClipboardUseCases(ClipboardOperations(ClipboardRepositoryImpl(context.applicationContext)))

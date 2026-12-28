@@ -7,22 +7,23 @@ import android.util.Log
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.ForegroundServiceUseCases
-import com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationOperations
 
 private const val TAG = "com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactoryKt"
 
 /**
- * Factory function for [NotificationUseCases].
+ * Returns the notification operations of 1.x. The first call in a process also starts discarding the schedules saved
+ * by 1.x in the background.
  *
- * Builds [NotificationUseCases] with [NotificationRepositoryImpl]. The first call in a process also
- * starts discarding the schedules saved by 1.x in the background.
+ * Deprecated since 3.0.0: use `AndroidNotificationManager`.
  *
- * @param context Context converted internally to [Context.getApplicationContext].
+ * @param context Any Context; only its Application Context is kept.
  */
-fun NotificationUseCases(context: Context): NotificationUseCases {
+@Deprecated("Use AndroidNotificationManager.getInstance(context)")
+@Suppress("DEPRECATION") // It makes the deprecated suite.
+public fun NotificationUseCases(context: Context): com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases {
     Log.d(TAG, "[NotificationUseCases] context: $context")
-    LegacyScheduleCleaner.runOnceInBackground(context)
-    return NotificationUseCases(NotificationRepositoryImpl(context.applicationContext))
+    return com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases(NotificationUseCasesFactory.operations(context))
 }
 
 /**
@@ -33,6 +34,18 @@ fun NotificationUseCases(context: Context): NotificationUseCases {
 internal object NotificationUseCasesFactory {
 
     private const val TAG = "com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory"
+
+    /**
+     * Builds the operations of the notification manager. The first call in a process also starts discarding the
+     * schedules saved by 1.x in the background.
+     *
+     * @param context Any Context; only its Application Context is kept.
+     */
+    fun operations(context: Context): NotificationOperations {
+        Log.d(TAG, "[operations] context: $context")
+        LegacyScheduleCleaner.runOnceInBackground(context)
+        return NotificationOperations(NotificationRepositoryImpl(context.applicationContext))
+    }
 
     /**
      * Builds the use cases of the foreground services.

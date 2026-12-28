@@ -10,7 +10,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.domain.model
  *   then the string form of [uri]). Not a call to `ClipData.Item.coerceToText(Context)` — no
  *   `Context` is threaded through the mapper, so content-provider/URI resolution is not performed.
  */
-data class ClipItemData(
+public data class ClipItemData(
     val text: String? = null,
     val htmlText: String? = null,
     val uri: String? = null,

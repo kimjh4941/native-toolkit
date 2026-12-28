@@ -5,7 +5,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
-import com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardUseCases
+import com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardOperations
 import com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError
 import com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent
@@ -19,7 +19,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationC
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationPermissionPort
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationPermissionRequestUseCase
-import com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationOperations
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.RequestNotificationPermissionUseCase
 import com.jonghyunkim.nativetoolkit.notification.domain.error.PermissionRequestDomainError
 import com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification
@@ -35,7 +35,7 @@ import com.jonghyunkim.nativetoolkit.share.application.port.RichPreviewShareRepo
 import com.jonghyunkim.nativetoolkit.share.application.usecase.CancelShareSelectionUseCase
 import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareForSelectionUseCase
 import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextWithActionsUseCase
-import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareUseCases
+import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareOperations
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
 import com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction
@@ -105,6 +105,10 @@ class ManagersTest {
         override fun cancelScheduled(id: Int, tag: String?) = call("cancelScheduled:$id:$tag")
         override fun cancelAllScheduled() = call("cancelAllScheduled")
         override fun restoreScheduled() = call("restoreScheduled")
+        override fun isScheduled(id: Int, tag: String?): Boolean {
+            call("isScheduled:$id:$tag")
+            return id == 2799
+        }
         override fun getActive(): List<ActiveNotification> {
             call("getActive")
             return active
@@ -144,7 +148,7 @@ class ManagersTest {
 
     private fun notificationManager() = AndroidNotificationManager(
         appContext = context.applicationContext,
-        useCases = NotificationUseCases(notificationRepository),
+        operations = NotificationOperations(notificationRepository),
         requestPermissionUseCase = RequestNotificationPermissionUseCase(permissionPort),
         cancelPermissionRequestUseCase = CancelNotificationPermissionRequestUseCase(permissionPort),
         settingsPort = settingsPort
@@ -182,7 +186,7 @@ class ManagersTest {
     fun notification_failuresComeBackAsTheUseCasesReturnThem() {
         notificationFails = true
         val manager = notificationManager()
-        val expected = NotificationUseCases(notificationRepository).show(command).exceptionOrNull()
+        val expected = NotificationOperations(notificationRepository).show(command).exceptionOrNull()
         val actual = manager.show(command).exceptionOrNull()
         assertEquals(expected?.javaClass, actual?.javaClass)
         assertEquals(expected?.message, actual?.message)
@@ -190,10 +194,11 @@ class ManagersTest {
     }
 
     @Test
-    fun notification_isScheduled_readsTheLibraryStore_whateverTheRepository() {
+    fun notification_isScheduled_asksTheRepository() {
         val manager = notificationManager()
-        assertEquals(NotificationUseCases(notificationRepository).isScheduled(context, 2799, null), manager.isScheduled(2799))
-        assertTrue(calls.isEmpty())
+        assertTrue(manager.isScheduled(2799, "it27"))
+        assertFalse(manager.isScheduled(2798))
+        assertEquals(listOf("isScheduled:2799:it27", "isScheduled:2798:null"), calls)
     }
 
     @Test
@@ -230,7 +235,7 @@ class ManagersTest {
             }
         }
         val manager = AndroidNotificationManager(
-            context.applicationContext, NotificationUseCases(notificationRepository),
+            context.applicationContext, NotificationOperations(notificationRepository),
             RequestNotificationPermissionUseCase(hanging), CancelNotificationPermissionRequestUseCase(hanging), settingsPort
         )
         runBlocking {
@@ -310,7 +315,7 @@ class ManagersTest {
     }
 
     private fun shareManager() = AndroidShareManager(
-        ShareUseCases(shareRepository),
+        ShareOperations(shareRepository),
         ShareForSelectionUseCase(shareRepository),
         CancelShareSelectionUseCase(shareRepository),
         ShareTextWithActionsUseCase(shareRepository)
@@ -322,7 +327,7 @@ class ManagersTest {
         val content = ShareContent(text = "t")
         val preview = SharePreviewOptions(title = "P")
         manager.shareText(content, preview)
-        ShareUseCases(shareRepository).shareText(content, preview)
+        ShareOperations(shareRepository).shareText(content, preview)
         assertEquals(calls[0], calls[1])
         calls.clear()
 
@@ -396,7 +401,7 @@ class ManagersTest {
 
     @Test
     fun clipboard_operationsDelegate_withTheSameResultsAndExceptions() {
-        val manager = AndroidClipboardManager(context.applicationContext, ClipboardUseCases(clipboardRepository))
+        val manager = AndroidClipboardManager(context.applicationContext, ClipboardOperations(clipboardRepository))
         manager.copyPlainText(ClipContent.PlainText("p"))
         manager.copyHtmlText(ClipContent.HtmlText("p", "<b>p</b>"))
         manager.copyUri(ClipContent.UriContent("content://x/1"))

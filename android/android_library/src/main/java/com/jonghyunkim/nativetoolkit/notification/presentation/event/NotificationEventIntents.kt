@@ -17,7 +17,7 @@ import org.json.JSONObject
  * URI, so the request code is always 0 and two notifications never share a PendingIntent. The
  * receiver class names are compatibility identifiers: scheduled notifications store them.
  */
-object NotificationEventIntents {
+public object NotificationEventIntents {
 
     private const val TAG = "com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationEventIntents"
 
@@ -42,7 +42,7 @@ object NotificationEventIntents {
      * @param data Strings delivered with the event.
      * @param launchApp Whether the tap also opens the app.
      */
-    fun bodyTap(
+    public fun bodyTap(
         context: Context,
         notificationId: Int,
         tag: String?,
@@ -63,7 +63,7 @@ object NotificationEventIntents {
      * @param data Strings delivered with the event.
      * @param launchApp Whether the tap also opens the app.
      */
-    fun action(
+    public fun action(
         context: Context,
         notificationId: Int,
         tag: String?,
@@ -83,7 +83,7 @@ object NotificationEventIntents {
      * @param tag The notification tag, or `null`.
      * @param data Strings delivered with the event.
      */
-    fun dismiss(
+    public fun dismiss(
         context: Context,
         notificationId: Int,
         tag: String?,
@@ -103,7 +103,7 @@ object NotificationEventIntents {
      * @param notificationId The notification ID.
      * @param tag The notification tag, or `null`.
      */
-    fun fullScreenLaunch(context: Context, notificationId: Int, tag: String?): AndroidPendingIntentRequest? {
+    public fun fullScreenLaunch(context: Context, notificationId: Int, tag: String?): AndroidPendingIntentRequest? {
         Log.d(TAG, "[fullScreenLaunch] notificationId: $notificationId, tag: $tag")
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)

@@ -9,6 +9,7 @@ import androidx.annotation.RestrictTo
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 import java.util.WeakHashMap
 
@@ -20,8 +21,9 @@ import java.util.WeakHashMap
  * [com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime] registers this object.
  * Everything here runs on the main thread.
  */
+@InternalNativeToolkitApi
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks {
+public object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks {
 
     private const val TAG = "com.jonghyunkim.nativetoolkit.common.presentation.ForegroundActivityTracker"
 
@@ -39,7 +41,7 @@ object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks {
      * Returns the foreground Activity, or `null` when no Activity of the app is in the foreground.
      */
     @MainThread
-    fun current(): Activity? {
+    public fun current(): Activity? {
         Log.d(TAG, "[current]")
         MainPoster.checkMainThread("ForegroundActivityTracker.current")
         return records.entries
@@ -55,7 +57,7 @@ object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks {
      * still commit, otherwise `null`.
      */
     @MainThread
-    fun currentFragmentActivity(): FragmentActivity? {
+    public fun currentFragmentActivity(): FragmentActivity? {
         Log.d(TAG, "[currentFragmentActivity]")
         val activity = current() as? FragmentActivity ?: return null
         return activity.takeUnless { it.supportFragmentManager.isStateSaved }

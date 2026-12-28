@@ -8,7 +8,7 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequest
  * Requests the notification permission. Both functions may be called from any thread; [onResult]
  * runs once on the main thread.
  */
-interface NotificationPermissionPort {
+internal interface NotificationPermissionPort {
     /**
      * Requests the permission and reports the result once.
      *
@@ -28,7 +28,7 @@ interface NotificationPermissionPort {
 /**
  * Exact alarm queries and settings screens.
  */
-interface NotificationSettingsPort {
+internal interface NotificationSettingsPort {
     /** Returns whether the app may schedule exact alarms. */
     fun canScheduleExactAlarms(): Boolean
 

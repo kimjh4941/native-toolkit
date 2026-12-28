@@ -2,7 +2,7 @@ package com.jonghyunkim.android.nativetoolkit.example
 
 import android.Manifest
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.AndroidNotificationManager
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule
@@ -46,17 +46,17 @@ class HostPhaseTest {
     private fun schedule(persisted: Int, transient: Int?, delayMs: Long) {
         instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
         instrumentation.uiAutomation.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow").close()
-        val useCases = NotificationUseCases(context)
+        val manager = AndroidNotificationManager.getInstance(context)
         val triggerAt = System.currentTimeMillis() + delayMs
-        val persistedResult = useCases.schedule(command(persisted, "Host persisted $persisted"), NotificationSchedule(triggerAtMillis = triggerAt, persistAcrossBoot = true))
+        val persistedResult = manager.schedule(command(persisted, "Host persisted $persisted"), NotificationSchedule(triggerAtMillis = triggerAt, persistAcrossBoot = true))
         assertTrue("persisted schedule failed: $persistedResult", persistedResult.isSuccess)
         if (transient != null) {
-            val transientResult = useCases.schedule(command(transient, "Host transient $transient"), NotificationSchedule(triggerAtMillis = triggerAt, persistAcrossBoot = false))
+            val transientResult = manager.schedule(command(transient, "Host transient $transient"), NotificationSchedule(triggerAtMillis = triggerAt, persistAcrossBoot = false))
             assertTrue("transient schedule failed: $transientResult", transientResult.isSuccess)
         }
         // The library finishes writing the schedule before schedule() returns, so it is on disk
         // before the host updates or reboots the device (3.7).
-        assertTrue("schedule $persisted was not saved", useCases.isScheduled(context, persisted))
+        assertTrue("schedule $persisted was not saved", manager.isScheduled(persisted))
         // Read by the host script from logcat to know when to check.
         Log.i(TAG, "HOST_TRIGGER_AT=$triggerAt")
     }

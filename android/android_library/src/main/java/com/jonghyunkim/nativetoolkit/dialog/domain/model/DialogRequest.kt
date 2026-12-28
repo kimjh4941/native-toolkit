@@ -6,7 +6,7 @@ package com.jonghyunkim.nativetoolkit.dialog.domain.model
  * @property cancelable Whether the back key closes the dialog.
  * @property cancelableOnTouchOutside Whether a tap outside closes the dialog.
  */
-data class DialogOptions(
+public data class DialogOptions(
     val cancelable: Boolean = true,
     val cancelableOnTouchOutside: Boolean = true
 )
@@ -14,17 +14,17 @@ data class DialogOptions(
 /**
  * The button the user pressed.
  */
-enum class DialogButton { POSITIVE, NEGATIVE }
+public enum class DialogButton { POSITIVE, NEGATIVE }
 
 /**
  * A dialog to show. The defaults match the Unity bridge's defaults.
  */
-sealed interface DialogRequest {
+public sealed interface DialogRequest {
     /** The dialog title. */
-    val title: String
+    public val title: String
 
     /** Options shared by every dialog. */
-    val options: DialogOptions
+    public val options: DialogOptions
 
     /**
      * A message with one button.
@@ -32,7 +32,7 @@ sealed interface DialogRequest {
      * @property message The message.
      * @property buttonText The button label.
      */
-    data class Alert(
+    public data class Alert(
         override val title: String,
         val message: String,
         val buttonText: String = "OK",
@@ -46,7 +46,7 @@ sealed interface DialogRequest {
      * @property negativeText The negative button label.
      * @property positiveText The positive button label.
      */
-    data class Confirm(
+    public data class Confirm(
         override val title: String,
         val message: String,
         val negativeText: String = "No",
@@ -62,7 +62,7 @@ sealed interface DialogRequest {
      * @property negativeText The negative button label.
      * @property positiveText The positive button label.
      */
-    data class SingleChoice(
+    public data class SingleChoice(
         override val title: String,
         val items: List<String>,
         val checkedIndex: Int? = 0,
@@ -79,7 +79,7 @@ sealed interface DialogRequest {
      * @property negativeText The negative button label.
      * @property positiveText The positive button label.
      */
-    data class MultiChoice(
+    public data class MultiChoice(
         override val title: String,
         val items: List<String>,
         val checked: List<Boolean>,
@@ -97,7 +97,7 @@ sealed interface DialogRequest {
      * @property positiveText The positive button label.
      * @property enablePositiveWhenEmpty Whether the positive button works while the field is empty.
      */
-    data class TextInput(
+    public data class TextInput(
         override val title: String,
         val message: String,
         val hint: String = "",
@@ -117,7 +117,7 @@ sealed interface DialogRequest {
      * @property positiveText The positive button label.
      * @property enablePositiveWhenEmpty Whether the positive button works while a field is empty.
      */
-    data class Login(
+    public data class Login(
         override val title: String,
         val message: String,
         val usernameHint: String = "Username",

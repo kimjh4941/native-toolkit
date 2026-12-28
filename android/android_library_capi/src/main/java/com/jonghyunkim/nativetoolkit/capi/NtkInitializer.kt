@@ -10,7 +10,7 @@ import com.jonghyunkim.nativetoolkit.common.runtime.LibraryInitializer
  * after [LibraryInitializer], which registers the foreground Activity tracker. An app installed as
  * 32-bit has no libntk.so; this logs that and does not crash the app (design 5.3).
  */
-class NtkInitializer : Initializer<Unit> {
+public class NtkInitializer : Initializer<Unit> {
 
     override fun create(context: Context) {
         Log.d(TAG, "[create] context: $context")

@@ -10,16 +10,16 @@ import java.io.File
  *
  * @param repository Share repository.
  */
-class ShareFileUseCase(private val repository: ShareRepository) {
+public class ShareFileUseCase internal constructor(private val repository: ShareRepository) {
     /**
      * Validates and executes the share file operation.
      *
      * @param filePath Absolute path to the file. The file must exist.
      */
-    operator fun invoke(filePath: String) {
+    public operator fun invoke(filePath: String) {
         Log.d(TAG, "[invoke] filePath: $filePath")
         if (!File(filePath).exists()) throw ShareDomainError.FileNotFound(filePath)
         repository.shareFile(filePath)
     }
-    companion object { private const val TAG = "ShareFileUseCase" }
+    public companion object { private const val TAG = "ShareFileUseCase" }
 }

@@ -31,13 +31,13 @@ extern "C" {
 #endif
 
 /** The major part of the version of these headers. */
-#define NTK_VERSION_MAJOR 2
+#define NTK_VERSION_MAJOR 3
 /** The minor part of the version of these headers. */
 #define NTK_VERSION_MINOR 0
 /** The patch part of the version of these headers. */
-#define NTK_VERSION_PATCH 1
+#define NTK_VERSION_PATCH 0
 /** (MAJOR << 16) | (MINOR << 8) | PATCH, written as a literal so that every binding generator can read it. */
-#define NTK_VERSION 0x020001
+#define NTK_VERSION 0x030000
 
 /**
  * @brief Tells the caller that the library is done with a user_data pointer.

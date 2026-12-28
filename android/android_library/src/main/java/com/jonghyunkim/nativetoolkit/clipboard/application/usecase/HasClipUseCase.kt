@@ -8,14 +8,14 @@ import android.util.Log
  *
  * @param repository Clipboard repository.
  */
-class HasClipUseCase(private val repository: ClipboardRepository) {
+public class HasClipUseCase internal constructor(private val repository: ClipboardRepository) {
     /**
      * Returns whether the clipboard currently holds data.
      */
-    operator fun invoke(): Boolean {
+    public operator fun invoke(): Boolean {
         Log.d(TAG, "[invoke]")
         return repository.hasClip()
     }
 
-    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.HasClipUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.HasClipUseCase" }
 }

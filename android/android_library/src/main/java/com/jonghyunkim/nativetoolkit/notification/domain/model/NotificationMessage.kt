@@ -7,7 +7,7 @@ package com.jonghyunkim.nativetoolkit.notification.domain.model
  * @property timestampMillis Message timestamp in epoch milliseconds.
  * @property senderName Sender name, or null for local user messages.
  */
-data class NotificationMessage(
+public data class NotificationMessage(
     val text: String,
     val timestampMillis: Long,
     val senderName: String? = null

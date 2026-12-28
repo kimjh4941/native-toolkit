@@ -9,7 +9,7 @@ import kotlinx.parcelize.Parcelize
 /**
  * Target component type used to create a PendingIntent.
  */
-enum class AndroidPendingIntentType {
+public enum class AndroidPendingIntentType {
     ACTIVITY,
     BROADCAST,
     SERVICE,
@@ -26,7 +26,7 @@ enum class AndroidPendingIntentType {
  * @property mutable Whether the PendingIntent is mutable.
  */
 @Parcelize
-data class AndroidPendingIntentRequest(
+public data class AndroidPendingIntentRequest(
     val intent: Intent,
     val requestCode: Int,
     val type: AndroidPendingIntentType = AndroidPendingIntentType.ACTIVITY,
@@ -43,7 +43,7 @@ data class AndroidPendingIntentRequest(
  * @property semanticAction Semantic action constant from [androidx.core.app.NotificationCompat.Action].
  */
 @Parcelize
-data class AndroidNotificationAction(
+public data class AndroidNotificationAction(
     val title: String,
     val pendingIntent: AndroidPendingIntentRequest,
     val iconResId: Int = 0,
@@ -61,7 +61,7 @@ data class AndroidNotificationAction(
  * @property hangUpIntent PendingIntent fired when ending a call.
  */
 @Parcelize
-data class AndroidNotificationCallPlatformOptions(
+public data class AndroidNotificationCallPlatformOptions(
     val answerIntent: AndroidPendingIntentRequest? = null,
     val declineIntent: AndroidPendingIntentRequest? = null,
     val hangUpIntent: AndroidPendingIntentRequest? = null
@@ -71,15 +71,15 @@ data class AndroidNotificationCallPlatformOptions(
  * RemoteViews actions for custom-view notifications.
  */
 @Parcelize
-sealed class RemoteViewAction : Parcelable {
+public sealed class RemoteViewAction : Parcelable {
     @Parcelize
-    data class SetText(val viewId: Int, val text: String) : RemoteViewAction()
+    public data class SetText(val viewId: Int, val text: String) : RemoteViewAction()
 
     @Parcelize
-    data class SetImage(val viewId: Int, val resId: Int) : RemoteViewAction()
+    public data class SetImage(val viewId: Int, val resId: Int) : RemoteViewAction()
 
     @Parcelize
-    data class SetClickIntent(
+    public data class SetClickIntent(
         val viewId: Int,
         val pendingIntent: AndroidPendingIntentRequest
     ) : RemoteViewAction()
@@ -91,7 +91,7 @@ sealed class RemoteViewAction : Parcelable {
  * @property viewActions List of RemoteViews actions to apply.
  */
 @Parcelize
-data class AndroidNotificationCustomViewPlatformOptions(
+public data class AndroidNotificationCustomViewPlatformOptions(
     val viewActions: List<RemoteViewAction> = emptyList()
 ) : Parcelable
 
@@ -107,7 +107,7 @@ data class AndroidNotificationCustomViewPlatformOptions(
  * @property customViewOptions RemoteViews options used with custom views.
  */
 @Parcelize
-data class AndroidNotificationPlatformOptions(
+public data class AndroidNotificationPlatformOptions(
     val largeIconBitmap: Bitmap? = null,
     val contentIntent: AndroidPendingIntentRequest? = null,
     val deleteIntent: AndroidPendingIntentRequest? = null,
@@ -123,7 +123,7 @@ data class AndroidNotificationPlatformOptions(
  * @property content Notification content definition.
  * @property platformOptions Android-specific platform options.
  */
-data class AndroidNotificationCommand(
+public data class AndroidNotificationCommand(
     val content: NotificationContent,
     val platformOptions: AndroidNotificationPlatformOptions = AndroidNotificationPlatformOptions()
 )

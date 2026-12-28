@@ -7,7 +7,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotif
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.CanScheduleExactAlarmsUseCase
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationPermissionRequestUseCase
-import com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationOperations
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.OpenNotificationSettingsUseCase
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.RequestNotificationPermissionUseCase
 import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
@@ -22,46 +22,45 @@ import com.jonghyunkim.nativetoolkit.notification.presentation.event.Notificatio
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationShown
 import com.jonghyunkim.nativetoolkit.notification.presentation.permission.FragmentPermissionRequester
-import com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundNotifications
+import com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundStarter
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases as createNotificationUseCases
 
 /**
  * The entry point for notifications (Kotlin API design 6.3).
  *
  * The existing operations take the same arguments and give the same results and exceptions as
- * [NotificationUseCases]. This class only delegates; it keeps the Application Context only.
+ * the use cases of 1.x. This class only delegates; it keeps the Application Context only.
  *
  * @param appContext The Application Context.
- * @param useCases The existing notification use cases.
+ * @param operations The notification operations.
  * @param requestPermissionUseCase Requests the notification permission.
  * @param cancelPermissionRequestUseCase Cancels a permission request.
  * @param settingsPort Builds the settings port that opens screens from a Context.
  */
-class AndroidNotificationManager internal constructor(
+public class AndroidNotificationManager internal constructor(
     private val appContext: Context,
-    private val useCases: NotificationUseCases,
+    private val operations: NotificationOperations,
     private val requestPermissionUseCase: RequestNotificationPermissionUseCase,
     private val cancelPermissionRequestUseCase: CancelNotificationPermissionRequestUseCase,
     private val settingsPort: (Context) -> NotificationSettingsPort
 ) {
 
     /** Taps, actions and dismissals of notifications built with `NotificationEventIntents`. Main thread. */
-    val interactions: EventHub<NotificationInteraction> get() = NotificationEvents.interactions
+    public val interactions: EventHub<NotificationInteraction> get() = NotificationEvents.interactions
 
     /** Scheduled notifications that were shown. Main thread. */
-    val shown: EventHub<NotificationShown> get() = NotificationEvents.shown
+    public val shown: EventHub<NotificationShown> get() = NotificationEvents.shown
 
     /**
      * Shows a notification.
      *
      * @param command The notification.
      */
-    fun show(command: AndroidNotificationCommand): Result<Unit> {
+    public fun show(command: AndroidNotificationCommand): Result<Unit> {
         Log.d(TAG, "[show] command: $command")
-        return useCases.show(command)
+        return operations.show(command)
     }
 
     /**
@@ -69,9 +68,9 @@ class AndroidNotificationManager internal constructor(
      *
      * @param command The notification.
      */
-    fun update(command: AndroidNotificationCommand): Result<Unit> {
+    public fun update(command: AndroidNotificationCommand): Result<Unit> {
         Log.d(TAG, "[update] command: $command")
-        return useCases.update(command)
+        return operations.update(command)
     }
 
     /**
@@ -80,15 +79,15 @@ class AndroidNotificationManager internal constructor(
      * @param id The notification ID.
      * @param tag The notification tag.
      */
-    fun cancel(id: Int, tag: String? = null): Result<Unit> {
+    public fun cancel(id: Int, tag: String? = null): Result<Unit> {
         Log.d(TAG, "[cancel] id: $id, tag: $tag")
-        return useCases.cancel(id, tag)
+        return operations.cancel(id, tag)
     }
 
     /** Removes every notification of the app. */
-    fun cancelAll(): Result<Unit> {
+    public fun cancelAll(): Result<Unit> {
         Log.d(TAG, "[cancelAll]")
-        return useCases.cancelAll()
+        return operations.cancelAll()
     }
 
     /**
@@ -96,9 +95,9 @@ class AndroidNotificationManager internal constructor(
      *
      * @param channel The channel.
      */
-    fun createChannel(channel: NotificationChannel): Result<Unit> {
+    public fun createChannel(channel: NotificationChannel): Result<Unit> {
         Log.d(TAG, "[createChannel] channel: $channel")
-        return useCases.createChannel(channel)
+        return operations.createChannel(channel)
     }
 
     /**
@@ -106,9 +105,9 @@ class AndroidNotificationManager internal constructor(
      *
      * @param channels The channels.
      */
-    fun createChannels(channels: List<NotificationChannel>): Result<Unit> {
+    public fun createChannels(channels: List<NotificationChannel>): Result<Unit> {
         Log.d(TAG, "[createChannels] channels: $channels")
-        return useCases.createChannels(channels)
+        return operations.createChannels(channels)
     }
 
     /**
@@ -116,9 +115,9 @@ class AndroidNotificationManager internal constructor(
      *
      * @param channelId The channel ID.
      */
-    fun deleteChannel(channelId: String): Result<Unit> {
+    public fun deleteChannel(channelId: String): Result<Unit> {
         Log.d(TAG, "[deleteChannel] channelId: $channelId")
-        return useCases.deleteChannel(channelId)
+        return operations.deleteChannel(channelId)
     }
 
     /**
@@ -128,9 +127,9 @@ class AndroidNotificationManager internal constructor(
      * @param command The notification.
      * @param schedule When and how.
      */
-    fun schedule(command: AndroidNotificationCommand, schedule: NotificationSchedule): Result<Unit> {
+    public fun schedule(command: AndroidNotificationCommand, schedule: NotificationSchedule): Result<Unit> {
         Log.d(TAG, "[schedule] command: $command, schedule: $schedule")
-        return useCases.schedule(command, schedule)
+        return operations.schedule(command, schedule)
     }
 
     /**
@@ -139,21 +138,21 @@ class AndroidNotificationManager internal constructor(
      * @param id The notification ID.
      * @param tag The notification tag.
      */
-    fun cancelScheduled(id: Int, tag: String? = null): Result<Unit> {
+    public fun cancelScheduled(id: Int, tag: String? = null): Result<Unit> {
         Log.d(TAG, "[cancelScheduled] id: $id, tag: $tag")
-        return useCases.cancelScheduled(id, tag)
+        return operations.cancelScheduled(id, tag)
     }
 
     /** Cancels every saved schedule. */
-    fun cancelAllScheduled(): Result<Unit> {
+    public fun cancelAllScheduled(): Result<Unit> {
         Log.d(TAG, "[cancelAllScheduled]")
-        return useCases.cancelAllScheduled()
+        return operations.cancelAllScheduled()
     }
 
     /** Restores the saved schedules, as the library does after a reboot or an update. */
-    fun restoreScheduled(): Result<Unit> {
+    public fun restoreScheduled(): Result<Unit> {
         Log.d(TAG, "[restoreScheduled]")
-        return useCases.restoreScheduled()
+        return operations.restoreScheduled()
     }
 
     /**
@@ -162,27 +161,27 @@ class AndroidNotificationManager internal constructor(
      * @param id The notification ID.
      * @param tag The notification tag.
      */
-    fun isScheduled(id: Int, tag: String? = null): Boolean {
+    public fun isScheduled(id: Int, tag: String? = null): Boolean {
         Log.d(TAG, "[isScheduled] id: $id, tag: $tag")
-        return useCases.isScheduled(appContext, id, tag)
+        return operations.isScheduled(id, tag)
     }
 
     /** Returns the notifications the app shows now. */
-    fun getActive(): List<ActiveNotification> {
+    public fun getActive(): List<ActiveNotification> {
         Log.d(TAG, "[getActive]")
-        return useCases.getActive()
+        return operations.getActive()
     }
 
     /** Returns whether the app holds the notification permission (always true on API 32 and lower). */
-    fun hasPermission(): Boolean {
+    public fun hasPermission(): Boolean {
         Log.d(TAG, "[hasPermission]")
-        return useCases.hasPermission()
+        return operations.hasPermission()
     }
 
     /** Returns whether notifications of the app are enabled. */
-    fun areNotificationsEnabled(): Boolean {
+    public fun areNotificationsEnabled(): Boolean {
         Log.d(TAG, "[areNotificationsEnabled]")
-        return useCases.areNotificationsEnabled()
+        return operations.areNotificationsEnabled()
     }
 
     /**
@@ -190,9 +189,9 @@ class AndroidNotificationManager internal constructor(
      *
      * @param command The notification.
      */
-    fun startProgress(command: AndroidNotificationCommand) {
+    public fun startProgress(command: AndroidNotificationCommand) {
         Log.d(TAG, "[startProgress] id: ${command.content.id}")
-        ProgressForegroundNotifications.start(appContext, command)
+        ProgressForegroundStarter.start(appContext, command)
     }
 
     /**
@@ -200,9 +199,9 @@ class AndroidNotificationManager internal constructor(
      *
      * @param command The notification.
      */
-    fun updateProgress(command: AndroidNotificationCommand) {
+    public fun updateProgress(command: AndroidNotificationCommand) {
         Log.d(TAG, "[updateProgress] id: ${command.content.id}")
-        ProgressForegroundNotifications.update(appContext, command)
+        ProgressForegroundStarter.update(appContext, command)
     }
 
     /**
@@ -210,15 +209,15 @@ class AndroidNotificationManager internal constructor(
      *
      * @param command The notification.
      */
-    fun completeProgress(command: AndroidNotificationCommand) {
+    public fun completeProgress(command: AndroidNotificationCommand) {
         Log.d(TAG, "[completeProgress] id: ${command.content.id}")
-        ProgressForegroundNotifications.complete(appContext, command)
+        ProgressForegroundStarter.complete(appContext, command)
     }
 
     /** Ends the foreground service and removes its notification. */
-    fun stopProgress() {
+    public fun stopProgress() {
         Log.d(TAG, "[stopProgress]")
-        ProgressForegroundNotifications.stop(appContext)
+        ProgressForegroundStarter.stop(appContext)
     }
 
     /**
@@ -228,7 +227,7 @@ class AndroidNotificationManager internal constructor(
      * @param onResult Receives the result.
      * @return The request ID, used with [cancelPermissionRequest].
      */
-    fun requestPermission(onResult: (PermissionRequestResult) -> Unit): Long {
+    public fun requestPermission(onResult: (PermissionRequestResult) -> Unit): Long {
         Log.d(TAG, "[requestPermission] onResult: $onResult")
         return requestPermissionUseCase(onResult)
     }
@@ -241,7 +240,7 @@ class AndroidNotificationManager internal constructor(
      * @throws PermissionRequestDomainError.Canceled When the request ended without an answer.
      * @throws PermissionRequestDomainError.Unavailable When the system dialog could not be shown.
      */
-    suspend fun requestPermission(): Boolean {
+    public suspend fun requestPermission(): Boolean {
         Log.d(TAG, "[requestPermission]")
         return suspendCancellableCoroutine { continuation ->
             val requestId = requestPermissionUseCase { result ->
@@ -264,13 +263,13 @@ class AndroidNotificationManager internal constructor(
      *
      * @param requestId The ID returned by [requestPermission].
      */
-    fun cancelPermissionRequest(requestId: Long) {
+    public fun cancelPermissionRequest(requestId: Long) {
         Log.d(TAG, "[cancelPermissionRequest] requestId: $requestId")
         cancelPermissionRequestUseCase(requestId)
     }
 
     /** Returns whether the app may schedule exact alarms. */
-    fun canScheduleExactAlarms(): Boolean {
+    public fun canScheduleExactAlarms(): Boolean {
         Log.d(TAG, "[canScheduleExactAlarms]")
         return CanScheduleExactAlarmsUseCase(settingsPort(appContext))()
     }
@@ -283,12 +282,12 @@ class AndroidNotificationManager internal constructor(
      * @param from The Activity to open it from; `null` opens it from the Application Context in a
      *   new task.
      */
-    fun openSettings(target: NotificationSettingsTarget, from: Context? = null): NotificationSettingsOpenResult {
+    public fun openSettings(target: NotificationSettingsTarget, from: Context? = null): NotificationSettingsOpenResult {
         Log.d(TAG, "[openSettings] target: $target, from: $from")
         return OpenNotificationSettingsUseCase(settingsPort(from ?: appContext))(target)
     }
 
-    companion object {
+    public companion object {
         private const val TAG = "com.jonghyunkim.nativetoolkit.notification.AndroidNotificationManager"
 
         @Volatile
@@ -300,7 +299,7 @@ class AndroidNotificationManager internal constructor(
          * @param context Any Context; only its Application Context is kept.
          */
         @JvmStatic
-        fun getInstance(context: Context): AndroidNotificationManager {
+        public fun getInstance(context: Context): AndroidNotificationManager {
             Log.d(TAG, "[getInstance] context: $context")
             return instance ?: synchronized(this) {
                 instance ?: create(context.applicationContext).also { instance = it }
@@ -312,7 +311,7 @@ class AndroidNotificationManager internal constructor(
             val permissionPort = FragmentPermissionRequester.get(appContext)
             return AndroidNotificationManager(
                 appContext = appContext,
-                useCases = createNotificationUseCases(appContext),
+                operations = NotificationUseCasesFactory.operations(appContext),
                 requestPermissionUseCase = RequestNotificationPermissionUseCase(permissionPort),
                 cancelPermissionRequestUseCase = CancelNotificationPermissionRequestUseCase(permissionPort),
                 settingsPort = NotificationUseCasesFactory::settingsPort

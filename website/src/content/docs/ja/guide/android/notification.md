@@ -16,7 +16,7 @@ Android 12（API 31）以降のローカル通知です。Android ライブラ�
 
 C ABI は、この節の最後の [C ABI](#c-abi) で説明します。1.x から移行する場合は、[1.x からの変更点](#changes-from-1x) と [Android ライブラリを 2.0.0 へ移行する](migrate-2-0.md) を読んでください。
 
-<!-- id: androidnotificationmanager src: 6cd62bca -->
+<!-- id: androidnotificationmanager src: 17a03804 -->
 ## AndroidNotificationManager
 
 - `AndroidNotificationManager.getInstance(context)` はプロセスに 1 つのマネージャーを返します。保持するのは Application Context だけなので、どの Context を渡しても構いません。
@@ -24,7 +24,7 @@ C ABI は、この節の最後の [C ABI](#c-abi) で説明します。1.x か�
 - `schedule`、`cancelScheduled`、`cancelAllScheduled` は、保存済みのスケジュールを呼び出し元のスレッドでファイルに書き込みます。メインスレッドで呼ぶと、そこでディスクにアクセスし、別のスレッドの書き込みを待つことがあります。
 - `requestPermission` は非同期です。結果はメインスレッドで届き、呼び出しの中で届くことはありません。
 - `interactions` と `shown` はイベントハブ（`EventHub`）です。リスナーの追加と削除はメインスレッドでのみ行います（それ以外では `IllegalStateException`）。リスナーはメインスレッドで呼ばれ、リスナーが投げた例外は捕捉されてログに記録されます。
-- `NotificationUseCases`、`NotificationPermissionHelper`、`ProgressForegroundNotifications` は 1.x の動作のまま公開されています。このページではマネージャーを使います。
+- `NotificationUseCases`、`ProgressForegroundNotifications` と、`NotificationPermissionHelper` の大部分は、3.0.0 で非推奨になりました。引き続き動作しますが、今後のメジャーバージョンで削除されます。[Android ライブラリを 3.0.0 へ移行する](migrate-3-0.md) を参照してください。このページではマネージャーを使います。
 
 <!-- id: changes-from-1x src: 96336bf8 -->
 ## 1.x からの変更点

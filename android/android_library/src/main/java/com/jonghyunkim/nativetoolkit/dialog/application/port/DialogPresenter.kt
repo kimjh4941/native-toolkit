@@ -7,7 +7,7 @@ import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult
  * Shows dialogs. The implementation posts to the main thread, so both functions may be called from
  * any thread. [onResult] runs once on the main thread.
  */
-interface DialogPresenter {
+internal interface DialogPresenter {
     /**
      * Shows [request] and reports its result once.
      *

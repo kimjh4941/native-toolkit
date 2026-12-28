@@ -4,9 +4,7 @@ import android.Manifest
 import android.app.Instrumentation
 import android.content.Intent
 import com.jonghyunkim.nativetoolkit.notification.AndroidNotificationManager
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
 import com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleForegroundService
-import com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundNotifications
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.test.uiautomator.By
@@ -37,10 +35,10 @@ class DeviceState(private val instrumentation: Instrumentation, private val devi
      */
     fun cleanup() {
         closeSystemWindows()
-        runCatching { ProgressForegroundNotifications.stop(context) }
+        val manager = AndroidNotificationManager.getInstance(context)
+        runCatching { manager.stopProgress() }
         runCatching { context.startService(CallStyleForegroundService.createStopIntent(context)) }
-        val useCases = NotificationUseCases(context)
-        for (id in SCHEDULED_IDS) runCatching { useCases.cancelScheduled(id, null) }
+        for (id in SCHEDULED_IDS) runCatching { manager.cancelScheduled(id, null) }
         runCatching { ShortcutManagerCompat.removeLongLivedShortcuts(context, listOf(DIRECT_SHARE_ID)) }
         NotificationManagerCompat.from(context).cancelAll()
         dropKeptNotificationEvents()

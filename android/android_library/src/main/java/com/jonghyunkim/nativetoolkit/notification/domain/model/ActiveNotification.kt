@@ -11,7 +11,7 @@ package com.jonghyunkim.nativetoolkit.notification.domain.model
  * @property isOngoing Whether the notification is ongoing.
  * @property groupKey Notification group key.
  */
-data class ActiveNotification(
+public data class ActiveNotification(
     val id: Int,
     val tag: String?,
     val channelId: String?,

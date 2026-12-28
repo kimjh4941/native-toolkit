@@ -149,6 +149,8 @@ class ApplicationNotificationUseCasesTest {
 
         override fun restoreScheduled() = Unit
 
+        override fun isScheduled(id: Int, tag: String?): Boolean = false
+
         override fun getActive(): List<ActiveNotification> = emptyList()
 
         override fun hasPermission(): Boolean = true

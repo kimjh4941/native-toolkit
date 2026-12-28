@@ -8,7 +8,7 @@ import com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions
 /**
  * Port for share operations.
  */
-interface ShareRepository {
+internal interface ShareRepository {
     /**
      * Shares text or URL content via the Android Sharesheet.
      *

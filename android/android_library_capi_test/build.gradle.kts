@@ -67,7 +67,13 @@ android {
 // Compile with JDK 21, the JDK that runs Gradle; the output stays Java 17 (compileOptions).
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
-kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+        // The UI driver asks the library which activity is in front.
+        optIn.add("com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi")
+    }
+}
 
 // The HWASan build puts wrap.sh (LD_HWASAN=1) in the test APK.
 if (hwasan) {

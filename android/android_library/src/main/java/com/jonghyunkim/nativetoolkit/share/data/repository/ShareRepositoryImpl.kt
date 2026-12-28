@@ -24,7 +24,7 @@ import java.io.File
 
 internal const val SHARE_FILE_PROVIDER_AUTHORITY_SUFFIX = ".native_toolkit.share.fileprovider"
 
-class ShareRepositoryImpl(private val context: Context) : RichPreviewShareRepository {
+internal class ShareRepositoryImpl(private val context: Context) : RichPreviewShareRepository {
 
     internal var shortcutPublisher: DirectShareShortcutPublisher = AndroidDirectShareShortcutPublisher
 

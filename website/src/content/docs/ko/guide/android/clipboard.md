@@ -20,7 +20,7 @@ Android 12 (API 31) 이상의 시스템 클립보드(`ClipboardManager`)입니�
 
 Android 라이브러리 2.0.0에서는 Kotlin 패키지가 `android.library.*`에서 `com.jonghyunkim.nativetoolkit.*`로 바뀌었습니다. 1.x 기준으로 작성한 코드는 그대로는 컴파일되지 않습니다. [Android 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 참고하세요.
 
-<!-- id: androidclipboardmanager src: 0bf98f4e -->
+<!-- id: androidclipboardmanager src: 6365c89c -->
 ## AndroidClipboardManager
 
 `AndroidClipboardManager`는 클립보드의 진입점입니다. `getInstance(context)`는 프로세스에 하나뿐인 인스턴스를 반환합니다. Application Context만 보관하므로 어떤 `Context`를 전달해도 됩니다.
@@ -35,7 +35,7 @@ val context = LocalContext.current
 val clipboardManager = remember(context) { AndroidClipboardManager.getInstance(context) }
 ```
 
-복사, 읽기, 확인, 지우기 작업은 동기입니다. 결과를 반환하거나 `ClipboardDomainError`를 발생시킵니다([에러 처리](#error-handling) 참고). 1.x의 진입점인 `ClipboardUseCases(context)`와 `ClipboardChangeMonitor`도 계속 공개되어 있지만, 권장하는 진입점은 `AndroidClipboardManager`이며 C ABI가 호출하는 것도 이쪽입니다.
+복사, 읽기, 확인, 지우기 작업은 동기입니다. 결과를 반환하거나 `ClipboardDomainError`를 발생시킵니다([에러 처리](#error-handling) 참고). 1.x의 진입점인 `ClipboardUseCases(context)`와 `ClipboardChangeMonitor`는 3.0.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다. [Android 라이브러리를 3.0.0으로 마이그레이션](migrate-3-0.md)을 참고하세요. C ABI도 `AndroidClipboardManager`를 호출합니다.
 
 <!-- id: threads-and-callbacks src: 13ef6c57 -->
 ### 스레드와 콜백

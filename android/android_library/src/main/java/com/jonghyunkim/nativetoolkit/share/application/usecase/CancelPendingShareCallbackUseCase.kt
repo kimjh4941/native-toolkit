@@ -9,13 +9,13 @@ import android.util.Log
  *
  * @param repository Share repository.
  */
-class CancelPendingShareCallbackUseCase(private val repository: ShareRepository) {
+public class CancelPendingShareCallbackUseCase internal constructor(private val repository: ShareRepository) {
     /**
      * Cancels any registered share-callback receiver, preventing further notifications.
      */
-    operator fun invoke() {
+    public operator fun invoke() {
         Log.d(TAG, "[invoke]")
         (repository as? RichPreviewShareRepository)?.cancelPendingCallback()
     }
-    companion object { private const val TAG = "CancelPendingShareCallbackUseCase" }
+    public companion object { private const val TAG = "CancelPendingShareCallbackUseCase" }
 }

@@ -12,7 +12,7 @@ package com.jonghyunkim.nativetoolkit.notification.domain.model
  * @property style Notification style.
  * @property progress Progress bar settings, or null to hide progress.
  */
-data class NotificationContent(
+public data class NotificationContent(
     val id: Int,
     val title: String,
     val message: String,

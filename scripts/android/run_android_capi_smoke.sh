@@ -22,6 +22,7 @@ set -euo pipefail
 #   kotlin <version>     android/android_library_kotlin_consumer (AGP 8.10, Gradle 8.13) compiles
 #                        against both AARs with the Kotlin Gradle plugin 2.2.21 and 2.1.21 (README
 #                        8.3): their POMs and metadata ask for Kotlin core libraries those read
+#   kotlin refused       code that uses the library's internals does not compile (RefusedUses.kt)
 # The summary lists PASS / FAIL / SKIP per item; the exit status is 1 when anything failed.
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
@@ -36,7 +37,7 @@ VERSION=""
 REPO="${ANDROID_ROOT}/build/m2"
 
 usage() {
-  sed -n '4,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '4,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -156,8 +157,8 @@ fi
 adb uninstall "${PACKAGE}" >/dev/null 2>&1 || true
 
 # Kotlin consumers on older compilers (no device needed).
+consumer="${ANDROID_ROOT}/android_library_kotlin_consumer"
 for kgp in 2.2.21 2.1.21; do
-  consumer="${ANDROID_ROOT}/android_library_kotlin_consumer"
   rm -rf "${consumer}/app/build"
   if (cd "${consumer}" && ./gradlew --no-daemon -q --refresh-dependencies -Pkgp="${kgp}" -PntkVersion="${VERSION}" \
         -PntkRepo="${REPO}" :app:assembleDebug >/dev/null 2>&1) && [[ -f "${consumer}/app/build/outputs/apk/debug/app-debug.apk" ]]; then
@@ -166,6 +167,20 @@ for kgp in 2.2.21 2.1.21; do
     record FAIL "kotlin ${kgp}" "does not compile; run its gradlew for the errors"
   fi
 done
+
+# What the library keeps for itself is refused: one error for every line marked "refused", and no other error.
+refused_file="${consumer}/app/src/refused/java/com/jonghyunkim/nativetoolkit/kotlinconsumer/RefusedUses.kt"
+refused_want="$(grep -n '// refused$' "${refused_file}" | cut -d: -f1 | sort -u)"
+refused_status=0
+refused_out="$(cd "${consumer}" && ./gradlew --no-daemon -q -Pkgp=2.2.21 -PntkVersion="${VERSION}" -PntkRepo="${REPO}" \
+  -PrefusedUses=true :app:compileDebugKotlin 2>&1)" || refused_status=$?
+refused_got="$(sed -n 's/^e: .*RefusedUses\.kt:\([0-9]*\):.*$/\1/p' <<<"${refused_out}" | sort -u)"
+refused_other="$(sed -n '/^e: /{/RefusedUses\.kt:/!p;}' <<<"${refused_out}")"
+if [[ "${refused_status}" -ne 0 && -n "${refused_want}" && "${refused_got}" == "${refused_want}" && -z "${refused_other}" ]]; then
+  record PASS "kotlin refused"
+else
+  record FAIL "kotlin refused" "errors at lines [${refused_got//$'\n'/ }] of RefusedUses.kt, expected [${refused_want//$'\n'/ }]"
+fi
 
 echo "== Android C ABI smoke ${VERSION} on ${SERIAL}"
 for line in "${SUMMARY[@]}"; do

@@ -2,49 +2,43 @@ package com.jonghyunkim.nativetoolkit.notification.application.usecase
 
 import android.content.Context
 import android.util.Log
-import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
-import com.jonghyunkim.nativetoolkit.notification.data.repository.JsonNotificationScheduleStore
 
 /**
- * Use-case suite for notification features.
+ * The notification operations of 1.x, one use case each.
  *
- * Exposes all notification use cases such as show, update, cancel,
- * scheduling, and channel management.
- *
- * @param repository [NotificationCommandRepository] used to execute notification operations.
+ * Deprecated since 3.0.0: use `AndroidNotificationManager`, which has the same operations. It still works, and a later
+ * major version removes it.
  */
-class NotificationUseCases(repository: NotificationCommandRepository) {
+@Deprecated("Use AndroidNotificationManager.getInstance(context)")
+public class NotificationUseCases internal constructor(private val operations: NotificationOperations) {
+    public val show: ShowNotificationUseCase = operations.show
+    public val update: UpdateNotificationUseCase = operations.update
+    public val cancel: CancelNotificationUseCase = operations.cancel
+    public val cancelAll: CancelAllNotificationsUseCase = operations.cancelAll
 
-    val show = ShowNotificationUseCase(repository)
-    val update = UpdateNotificationUseCase(repository)
-    val cancel = CancelNotificationUseCase(repository)
-    val cancelAll = CancelAllNotificationsUseCase(repository)
+    public val schedule: ScheduleNotificationUseCase = operations.schedule
+    public val cancelScheduled: CancelScheduledNotificationUseCase = operations.cancelScheduled
+    public val cancelAllScheduled: CancelAllScheduledNotificationsUseCase = operations.cancelAllScheduled
+    public val restoreScheduled: RestoreScheduledNotificationsUseCase = operations.restoreScheduled
 
-    val schedule = ScheduleNotificationUseCase(repository)
-    val cancelScheduled = CancelScheduledNotificationUseCase(repository)
-    val cancelAllScheduled = CancelAllScheduledNotificationsUseCase(repository)
-    val restoreScheduled = RestoreScheduledNotificationsUseCase(repository)
+    public val createChannel: CreateNotificationChannelUseCase = operations.createChannel
+    public val createChannels: CreateNotificationChannelsUseCase = operations.createChannels
+    public val deleteChannel: DeleteNotificationChannelUseCase = operations.deleteChannel
 
-    val createChannel = CreateNotificationChannelUseCase(repository)
-    val createChannels = CreateNotificationChannelsUseCase(repository)
-    val deleteChannel = DeleteNotificationChannelUseCase(repository)
-
-    val hasPermission = HasNotificationPermissionUseCase(repository)
-    val areNotificationsEnabled = AreNotificationsEnabledUseCase(repository)
-    val getActive = GetActiveNotificationsUseCase(repository)
+    public val hasPermission: HasNotificationPermissionUseCase = operations.hasPermission
+    public val areNotificationsEnabled: AreNotificationsEnabledUseCase = operations.areNotificationsEnabled
+    public val getActive: GetActiveNotificationsUseCase = operations.getActive
 
     /**
-     * Checks whether the specified notification ID is scheduled.
+     * Returns whether a schedule with `persistAcrossBoot` is saved for [id] and [tag].
      *
-     * Reads the saved schedules directly, so only schedules with `persistAcrossBoot` are found.
-     *
-     * @return True if scheduled.
+     * @param context Not used: the schedules are those of the app.
+     * @param id The notification ID.
+     * @param tag The notification tag.
      */
-    fun isScheduled(context: Context, id: Int, tag: String? = null): Boolean {
+    public fun isScheduled(context: Context, id: Int, tag: String? = null): Boolean {
         Log.d(TAG, "[isScheduled] context: $context, id: $id, tag: $tag")
-        return JsonNotificationScheduleStore(context).loadAll().any { entry ->
-            entry.command.content.id == id && entry.command.content.tag == tag
-        }
+        return operations.isScheduled(id, tag)
     }
 
     private companion object {

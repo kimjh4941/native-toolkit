@@ -22,7 +22,7 @@ The C ABI is described in [C ABI](#c-abi) at the end of this section. Coming fro
 - `schedule`, `cancelScheduled` and `cancelAllScheduled` write the saved schedules to a file on the calling thread. Called on the main thread, they touch the disk there and may wait for another thread's write.
 - `requestPermission` is asynchronous: its result arrives on the main thread, never inside the call.
 - `interactions` and `shown` are event hubs (`EventHub`). Add and remove their listeners on the main thread only (`IllegalStateException` otherwise). Listeners are called on the main thread, and an exception a listener throws is caught and logged.
-- `NotificationUseCases`, `NotificationPermissionHelper` and `ProgressForegroundNotifications` remain public with their 1.x behavior. This page uses the manager.
+- `NotificationUseCases`, `ProgressForegroundNotifications` and most of `NotificationPermissionHelper` are deprecated since 3.0.0. They still work, and a later major version removes them: see [Migrating the Android library to 3.0.0](migrate-3-0.md). This page uses the manager.
 
 <!-- id: changes-from-1x -->
 ## Changes from 1.x

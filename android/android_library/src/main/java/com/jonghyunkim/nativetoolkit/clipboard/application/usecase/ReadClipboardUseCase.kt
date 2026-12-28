@@ -10,7 +10,7 @@ import android.util.Log
  *
  * @param repository Clipboard repository.
  */
-class ReadClipboardUseCase(private val repository: ClipboardRepository) {
+public class ReadClipboardUseCase internal constructor(private val repository: ClipboardRepository) {
     /**
      * Reads the clipboard content.
      *
@@ -20,10 +20,10 @@ class ReadClipboardUseCase(private val repository: ClipboardRepository) {
      *
      * @return The clip content, or null if the clipboard is empty.
      */
-    operator fun invoke(): ClipReadResult? {
+    public operator fun invoke(): ClipReadResult? {
         Log.d(TAG, "[invoke]")
         return repository.read()
     }
 
-    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ReadClipboardUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ReadClipboardUseCase" }
 }

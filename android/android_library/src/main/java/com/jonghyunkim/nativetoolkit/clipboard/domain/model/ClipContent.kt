@@ -3,18 +3,18 @@ package com.jonghyunkim.nativetoolkit.clipboard.domain.model
 /**
  * Content to write to the clipboard.
  */
-sealed class ClipContent {
+public sealed class ClipContent {
     /** Display label for the clip. */
-    abstract val label: String
+    public abstract val label: String
     /** Sensitive-content display hint (Android 13+ preview suppression). */
-    abstract val isSensitive: Boolean
+    public abstract val isSensitive: Boolean
 
     /**
      * Plain text content.
      *
      * @property text Text to copy. Blank text is allowed.
      */
-    data class PlainText(
+    public data class PlainText(
         val text: String,
         override val label: String = "",
         override val isSensitive: Boolean = false
@@ -26,7 +26,7 @@ sealed class ClipContent {
      * @property plainText Plain-text representation.
      * @property htmlText HTML representation. Must not be blank.
      */
-    data class HtmlText(
+    public data class HtmlText(
         val plainText: String,
         val htmlText: String,
         override val label: String = "",
@@ -38,7 +38,7 @@ sealed class ClipContent {
      *
      * @property uri URI string. Must not be blank and must be parseable.
      */
-    data class UriContent(
+    public data class UriContent(
         val uri: String,
         override val label: String = "",
         override val isSensitive: Boolean = false
@@ -49,7 +49,7 @@ sealed class ClipContent {
      *
      * @property texts Text items. Must not be empty.
      */
-    data class MultipleText(
+    public data class MultipleText(
         val texts: List<String>,
         override val label: String = "",
         override val isSensitive: Boolean = false

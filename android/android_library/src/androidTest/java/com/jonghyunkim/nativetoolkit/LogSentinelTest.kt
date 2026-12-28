@@ -23,7 +23,7 @@ import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult
 import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule
@@ -117,7 +117,7 @@ class LogSentinelTest {
 
         // Notification: data in a posted notification's tap, delivered as an event.
         instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
-        val useCases = NotificationUseCases(context)
+        val useCases = NotificationUseCasesFactory.operations(context)
         val channel = NotificationChannel(id = "ntk_it21", name = "IT-21", importance = 3)
         useCases.createChannel(channel)
         val data = mapOf("secret" to "data-$sentinel")
@@ -142,7 +142,7 @@ class LogSentinelTest {
             AndroidNotificationPlatformOptions(contentIntent = NotificationEventIntents.bodyTap(context, 2102, "it21-schedule", data, launchApp = false))
         )
         assertTrue(useCases.schedule(scheduled, NotificationSchedule(System.currentTimeMillis() + 600_000, persistAcrossBoot = true)).isSuccess)
-        assertTrue(useCases.isScheduled(context, 2102, "it21-schedule"))
+        assertTrue(useCases.isScheduled(2102, "it21-schedule"))
         useCases.cancelScheduled(2102, "it21-schedule")
 
         Thread.sleep(1_000)

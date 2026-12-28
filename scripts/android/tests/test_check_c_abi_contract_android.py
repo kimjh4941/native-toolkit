@@ -57,6 +57,7 @@ def version_line(fragment, name, value):
 
 WINDOWS_VERSION = version_line(WINDOWS_COMMON, "NTK_VERSION", "0x[0-9A-Fa-f]{6}")
 VERSION = version_line(COMMON, "NTK_VERSION", "0x[0-9A-Fa-f]{6}")
+MAJOR = version_line(COMMON, "NTK_VERSION_MAJOR", r"\d+")
 PATCH = version_line(COMMON, "NTK_VERSION_PATCH", r"\d+")
 
 
@@ -226,8 +227,8 @@ class AndroidCAbiContractChecker(unittest.TestCase):
         self.assert_catches("the bridges write the numbers", removed=(f"{BRIDGES}/DialogBridge.kt",))
 
     def test_a_kotlin_error_the_bridge_does_not_map(self):
-        self.assert_catches("ShareBridge maps every", (SHARE_ERROR, "    data object EmptyIdList : ShareDomainError()\n",
-                                                       "    data object EmptyIdList : ShareDomainError()\n    data object NewOne : ShareDomainError()\n"))
+        self.assert_catches("ShareBridge maps every", (SHARE_ERROR, "    public data object EmptyIdList : ShareDomainError()\n",
+                                                       "    public data object EmptyIdList : ShareDomainError()\n    public data object NewOne : ShareDomainError()\n"))
 
     def test_a_kotlin_error_only_a_comment_maps(self):
         self.assert_catches("ShareBridge maps every", (f"{BRIDGES}/ShareBridge.kt", "is ShareDomainError.EmptyIdList", "// is ShareDomainError.EmptyIdList"))
@@ -304,7 +305,7 @@ class AndroidCAbiContractChecker(unittest.TestCase):
                                        f"#if BAD_ABI\n{PATCH}\n#else\n#define NTK_VERSION_PATCH 99\n#endif\n"))
 
     def test_a_calling_convention_redefined_after_the_block(self):
-        self.assert_catches("common", (COMMON, "#define NTK_VERSION_MAJOR 2", "#undef NTK_CALL\n#define NTK_CALL __attribute__((stdcall))\n#define NTK_VERSION_MAJOR 2"))
+        self.assert_catches("common", (COMMON, MAJOR + "\n", f"#undef NTK_CALL\n#define NTK_CALL __attribute__((stdcall))\n{MAJOR}\n"))
 
     def test_a_shared_declaration_that_differs(self):
         self.assert_catches("common", (WINDOWS_COMMON, "size_t      NTK_CALL ntk_string_size(const ntk_string* s);",

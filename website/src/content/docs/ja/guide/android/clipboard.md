@@ -20,7 +20,7 @@ Android 12 (API 31) 以降のシステムクリップボード（`ClipboardManag
 
 Android ライブラリの 2.0.0 では、Kotlin のパッケージが `android.library.*` から `com.jonghyunkim.nativetoolkit.*` に変わりました。1.x 向けに書いたコードはそのままではコンパイルできません。[Android ライブラリを 2.0.0 へ移行する](migrate-2-0.md)を参照してください。
 
-<!-- id: androidclipboardmanager src: 0bf98f4e -->
+<!-- id: androidclipboardmanager src: 6365c89c -->
 ## AndroidClipboardManager
 
 `AndroidClipboardManager` はクリップボードの入口です。`getInstance(context)` はプロセスで 1 つのインスタンスを返します。保持するのは Application Context だけなので、どの `Context` を渡しても構いません。
@@ -35,7 +35,7 @@ val context = LocalContext.current
 val clipboardManager = remember(context) { AndroidClipboardManager.getInstance(context) }
 ```
 
-コピー・読み取り・確認・クリアの操作は同期です。結果を返すか、`ClipboardDomainError` を送出します（[エラー処理](#error-handling)を参照）。1.x の入口である `ClipboardUseCases(context)` と `ClipboardChangeMonitor` も引き続き公開されていますが、推奨する入口は `AndroidClipboardManager` です。C ABI が呼び出すのもこちらです。
+コピー・読み取り・確認・クリアの操作は同期です。結果を返すか、`ClipboardDomainError` を送出します（[エラー処理](#error-handling)を参照）。1.x の入口である `ClipboardUseCases(context)` と `ClipboardChangeMonitor` は、3.0.0 で非推奨になりました。引き続き動作しますが、今後のメジャーバージョンで削除されます。[Android ライブラリを 3.0.0 へ移行する](migrate-3-0.md) を参照してください。C ABI も `AndroidClipboardManager` を呼び出します。
 
 <!-- id: threads-and-callbacks src: 13ef6c57 -->
 ### スレッドとコールバック

@@ -11,7 +11,7 @@ import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult
  * this Port. The system listener is owned by the Manager layer (ClipboardChangeMonitor); this Port
  * only covers synchronous read/write/metadata/clear operations.
  */
-interface ClipboardRepository {
+internal interface ClipboardRepository {
     /**
      * Writes [content] to the clipboard.
      *

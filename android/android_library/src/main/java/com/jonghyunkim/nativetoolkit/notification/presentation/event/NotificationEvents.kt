@@ -11,15 +11,15 @@ import com.jonghyunkim.nativetoolkit.common.event.EventHub
  * @property actionId The action ID for [Kind.ACTION], otherwise `null`.
  * @property data The data given to `NotificationEventIntents`. [toString] hides the values.
  */
-class NotificationInteraction(
-    val kind: Kind,
-    val notificationId: Int,
-    val tag: String?,
-    val actionId: String?,
-    val data: Map<String, String>
+public class NotificationInteraction(
+    public val kind: Kind,
+    public val notificationId: Int,
+    public val tag: String?,
+    public val actionId: String?,
+    public val data: Map<String, String>
 ) {
     /** What happened. */
-    enum class Kind {
+    public enum class Kind {
         /** The notification body was tapped. */
         BODY_TAP,
 
@@ -48,7 +48,7 @@ class NotificationInteraction(
  * @property tag The notification tag, or `null`.
  * @property channelId The channel ID.
  */
-data class NotificationShown(val notificationId: Int, val tag: String?, val channelId: String)
+public data class NotificationShown(val notificationId: Int, val tag: String?, val channelId: String)
 
 /**
  * The notification event hubs (Kotlin API design 8.4). `AndroidNotificationManager` exposes them.

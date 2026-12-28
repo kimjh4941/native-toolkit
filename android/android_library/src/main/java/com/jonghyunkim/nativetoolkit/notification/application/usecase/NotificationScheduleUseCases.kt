@@ -10,12 +10,12 @@ import android.util.Log
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class ScheduleNotificationUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(command: AndroidNotificationCommand, schedule: NotificationSchedule): Result<Unit> {
+public class ScheduleNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(command: AndroidNotificationCommand, schedule: NotificationSchedule): Result<Unit> {
         Log.d(TAG, "[invoke] command: $command, schedule: $schedule")
         return runCatching { repository.schedule(command, schedule) }
     }
-    companion object { private const val TAG = "ScheduleNotificationUseCase" }
+    public companion object { private const val TAG = "ScheduleNotificationUseCase" }
 }
 
 /**
@@ -23,12 +23,12 @@ class ScheduleNotificationUseCase(private val repository: NotificationCommandRep
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class CancelScheduledNotificationUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(id: Int, tag: String? = null): Result<Unit> {
+public class CancelScheduledNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(id: Int, tag: String? = null): Result<Unit> {
         Log.d(TAG, "[invoke] id: $id, tag: $tag")
         return runCatching { repository.cancelScheduled(id, tag) }
     }
-    companion object { private const val TAG = "CancelScheduledNotificationUseCase" }
+    public companion object { private const val TAG = "CancelScheduledNotificationUseCase" }
 }
 
 /**
@@ -36,12 +36,12 @@ class CancelScheduledNotificationUseCase(private val repository: NotificationCom
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class CancelAllScheduledNotificationsUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(): Result<Unit> {
+public class CancelAllScheduledNotificationsUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(): Result<Unit> {
         Log.d(TAG, "[invoke]")
         return runCatching { repository.cancelAllScheduled() }
     }
-    companion object { private const val TAG = "CancelAllScheduledNotificationsUseCase" }
+    public companion object { private const val TAG = "CancelAllScheduledNotificationsUseCase" }
 }
 
 /**
@@ -49,10 +49,21 @@ class CancelAllScheduledNotificationsUseCase(private val repository: Notificatio
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class RestoreScheduledNotificationsUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(): Result<Unit> {
+public class RestoreScheduledNotificationsUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(): Result<Unit> {
         Log.d(TAG, "[invoke]")
         return runCatching { repository.restoreScheduled() }
     }
-    companion object { private const val TAG = "RestoreScheduledNotificationsUseCase" }
+    public companion object { private const val TAG = "RestoreScheduledNotificationsUseCase" }
+}
+
+/**
+ * Use case for checking whether a schedule with `persistAcrossBoot` is saved.
+ */
+internal class IsNotificationScheduledUseCase(private val repository: NotificationCommandRepository) {
+    operator fun invoke(id: Int, tag: String? = null): Boolean {
+        Log.d(TAG, "[invoke] id: $id, tag: $tag")
+        return repository.isScheduled(id, tag)
+    }
+    companion object { private const val TAG = "IsNotificationScheduledUseCase" }
 }

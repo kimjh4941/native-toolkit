@@ -8,7 +8,7 @@ import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
  *
  * @param repository Share repository.
  */
-class CancelShareSelectionUseCase(private val repository: ShareRepository) {
+internal class CancelShareSelectionUseCase(private val repository: ShareRepository) {
     /**
      * Stops waiting when [token] is the current wait; otherwise does nothing.
      *

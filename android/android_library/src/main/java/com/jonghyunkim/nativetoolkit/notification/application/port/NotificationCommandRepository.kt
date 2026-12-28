@@ -8,7 +8,7 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSched
 /**
  * Repository responsible for notification posting and management operations.
  */
-interface NotificationCommandRepository {
+internal interface NotificationCommandRepository {
     /** Shows a notification. */
     fun send(command: AndroidNotificationCommand)
 
@@ -80,6 +80,14 @@ interface NotificationCommandRepository {
      * @throws java.io.IOException After every schedule was handled, when a write failed.
      */
     fun restoreScheduled()
+
+    /**
+     * Returns whether a schedule with `persistAcrossBoot` is saved for [id] and [tag].
+     *
+     * @param id Notification ID.
+     * @param tag Notification tag.
+     */
+    fun isScheduled(id: Int, tag: String? = null): Boolean
 
     /**
      * Returns currently active notifications.

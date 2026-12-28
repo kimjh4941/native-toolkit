@@ -33,7 +33,7 @@ val context = LocalContext.current
 val clipboardManager = remember(context) { AndroidClipboardManager.getInstance(context) }
 ```
 
-The copy, read, inspect and clear operations are synchronous: they return their result, or throw a `ClipboardDomainError` (see [Error Handling](#error-handling)). The 1.x entry points `ClipboardUseCases(context)` and `ClipboardChangeMonitor` are still public, but `AndroidClipboardManager` is the recommended entry point, and it is what the C ABI calls.
+The copy, read, inspect and clear operations are synchronous: they return their result, or throw a `ClipboardDomainError` (see [Error Handling](#error-handling)). The 1.x entry points `ClipboardUseCases(context)` and `ClipboardChangeMonitor` are deprecated since 3.0.0. They still work, and a later major version removes them: see [Migrating the Android library to 3.0.0](migrate-3-0.md). The C ABI calls `AndroidClipboardManager` too.
 
 <!-- id: threads-and-callbacks -->
 ### Threads and callbacks

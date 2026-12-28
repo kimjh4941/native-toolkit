@@ -13,7 +13,7 @@ The Android library offers the same dialogs through two public APIs. Both come f
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `android-native-toolkit-capi-{{lib.android}}.aar` (`io.github.kimjh4941:android-native-toolkit-capi:{{lib.android}}`) |
 
 - The library needs minSdk 31 and compileSdk 36. Kotlin apps need Kotlin 2.1 or later.
-- Code written for the 1.x library has to be updated, because the package name and the API changed: see [Migrating the Android library to 2.0.0](migrate-2-0.md). `AndroidDialogFragment` and its listeners are still public in `com.jonghyunkim.nativetoolkit.dialog`, but new code should use `AndroidDialogManager`.
+- Code written for the 1.x library has to be updated, because the package name and the API changed: see [Migrating the Android library to 2.0.0](migrate-2-0.md). `AndroidDialogFragment` and its listeners are deprecated since 3.0.0. They still work, and a later major version removes them: use `AndroidDialogManager` (see [Migrating the Android library to 3.0.0](migrate-3-0.md)).
 
 <!-- id: androiddialogmanager -->
 ## AndroidDialogManager

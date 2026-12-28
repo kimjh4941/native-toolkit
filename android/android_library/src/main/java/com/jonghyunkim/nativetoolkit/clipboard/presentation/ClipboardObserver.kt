@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // ClipboardChangeMonitor is deprecated for apps; the library keeps using it.
+
 package com.jonghyunkim.nativetoolkit.clipboard.presentation
 
 import android.content.Context

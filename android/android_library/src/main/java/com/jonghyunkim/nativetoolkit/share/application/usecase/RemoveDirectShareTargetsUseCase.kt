@@ -9,16 +9,16 @@ import android.util.Log
  *
  * @param repository Share repository.
  */
-class RemoveDirectShareTargetsUseCase(private val repository: ShareRepository) {
+public class RemoveDirectShareTargetsUseCase internal constructor(private val repository: ShareRepository) {
     /**
      * Removes Direct Share targets for the given shortcut IDs.
      *
      * @param ids List of shortcut IDs to remove. Must not be empty.
      */
-    operator fun invoke(ids: List<String>) {
+    public operator fun invoke(ids: List<String>) {
         Log.d(TAG, "[invoke] ids: $ids")
         if (ids.isEmpty()) throw ShareDomainError.EmptyIdList
         repository.removeDirectShareTargets(ids)
     }
-    companion object { private const val TAG = "RemoveDirectShareTargetsUseCase" }
+    public companion object { private const val TAG = "RemoveDirectShareTargetsUseCase" }
 }

@@ -21,7 +21,7 @@ import androidx.core.content.ContextCompat
  *
  * @param activity [ComponentActivity] used for permission requests and settings navigation.
  */
-class NotificationPermissionHelper(private val activity: ComponentActivity) {
+public class NotificationPermissionHelper(private val activity: ComponentActivity) {
 
     private var onPermissionResult: ((Boolean) -> Unit)? = null
 
@@ -36,16 +36,10 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @return True if granted. Always true on Android 12 and below.
      */
-    fun hasPermission(): Boolean {
+    @Deprecated("Use AndroidNotificationManager.getInstance(context).hasPermission()")
+    public fun hasPermission(): Boolean {
         Log.d(TAG, "[hasPermission]")
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                activity,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
+        return isPermissionGranted()
     }
 
     /**
@@ -53,7 +47,8 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @return True if enabled.
      */
-    fun areNotificationsEnabled(): Boolean {
+    @Deprecated("Use AndroidNotificationManager.getInstance(context).areNotificationsEnabled()")
+    public fun areNotificationsEnabled(): Boolean {
         Log.d(TAG, "[areNotificationsEnabled]")
         return NotificationManagerCompat.from(activity).areNotificationsEnabled()
     }
@@ -63,7 +58,8 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @return True if exact alarm scheduling is allowed.
      */
-    fun canScheduleExactAlarms(): Boolean {
+    @Deprecated("Use AndroidNotificationManager.getInstance(context).canScheduleExactAlarms()")
+    public fun canScheduleExactAlarms(): Boolean {
         Log.d(TAG, "[canScheduleExactAlarms]")
         return activity.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
     }
@@ -74,7 +70,7 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      * @return True on Android 13 and above.
      */
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
-    fun canRequestPermission(): Boolean {
+    public fun canRequestPermission(): Boolean {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     }
 
@@ -83,7 +79,7 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @return True if rationale should be shown.
      */
-    fun shouldShowPermissionRationale(): Boolean {
+    public fun shouldShowPermissionRationale(): Boolean {
         Log.d(TAG, "[shouldShowPermissionRationale]")
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
@@ -96,9 +92,10 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @param callback Callback receiving the permission result.
      */
-    fun requestPermission(callback: (Boolean) -> Unit) {
+    @Deprecated("Use AndroidNotificationManager.getInstance(context).requestPermission(onResult), or its suspend version")
+    public fun requestPermission(callback: (Boolean) -> Unit) {
         Log.d(TAG, "[requestPermission]")
-        if (!canRequestPermission() || hasPermission()) {
+        if (!canRequestPermission() || isPermissionGranted()) {
             callback(true)
             return
         }
@@ -114,7 +111,8 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @return True when navigation succeeds.
      */
-    fun openNotificationSettings(): Boolean {
+    @Deprecated("Use AndroidNotificationManager.getInstance(context).openSettings(NotificationSettingsTarget.NOTIFICATIONS, activity)")
+    public fun openNotificationSettings(): Boolean {
         Log.d(TAG, "[openNotificationSettings]")
         val openedNotificationSettings = startSafely(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -123,7 +121,7 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
             }
         )
 
-        return openedNotificationSettings || openAppDetailsSettings()
+        return openedNotificationSettings || openAppDetails()
     }
 
     /**
@@ -131,13 +129,10 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @return True when navigation succeeds.
      */
-    fun openAppDetailsSettings(): Boolean {
+    @Deprecated("Use AndroidNotificationManager.getInstance(context).openSettings(NotificationSettingsTarget.APP_DETAILS, activity)")
+    public fun openAppDetailsSettings(): Boolean {
         Log.d(TAG, "[openAppDetailsSettings]")
-        return startSafely(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = packageUri()
-            }
-        )
+        return openAppDetails()
     }
 
     /**
@@ -147,7 +142,8 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
      *
      * @return True when navigation succeeds.
      */
-    fun openExactAlarmSettings(): Boolean {
+    @Deprecated("Use AndroidNotificationManager.getInstance(context).openSettings(NotificationSettingsTarget.EXACT_ALARM, activity)")
+    public fun openExactAlarmSettings(): Boolean {
         Log.d(TAG, "[openExactAlarmSettings]")
         val openedExactAlarmSettings = startSafely(
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -155,11 +151,30 @@ class NotificationPermissionHelper(private val activity: ComponentActivity) {
             }
         )
 
-        return openedExactAlarmSettings || openAppDetailsSettings()
+        return openedExactAlarmSettings || openAppDetails()
     }
 
-    companion object {
+    public companion object {
         private const val TAG = "NotificationPermissionHelper"
+    }
+
+    private fun isPermissionGranted(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    private fun openAppDetails(): Boolean {
+        return startSafely(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = packageUri()
+            }
+        )
     }
 
     private fun startSafely(intent: Intent): Boolean {

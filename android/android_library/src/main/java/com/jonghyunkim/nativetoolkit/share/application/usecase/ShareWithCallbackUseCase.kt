@@ -13,7 +13,7 @@ import android.util.Log
  *
  * @param repository Share repository.
  */
-class ShareWithCallbackUseCase(private val repository: ShareRepository) {
+public class ShareWithCallbackUseCase internal constructor(private val repository: ShareRepository) {
     /**
      * Validates and executes the share with callback operation.
      *
@@ -22,7 +22,7 @@ class ShareWithCallbackUseCase(private val repository: ShareRepository) {
      * @param content Text content to share. text must not be blank.
      * @param onResult Called with the selected package name, or null if unavailable.
      */
-    operator fun invoke(content: ShareContent, onResult: (String?) -> Unit) {
+    public operator fun invoke(content: ShareContent, onResult: (String?) -> Unit) {
         Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}, onResult: $onResult")
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         repository.shareWithCallback(content, onResult)
@@ -36,7 +36,7 @@ class ShareWithCallbackUseCase(private val repository: ShareRepository) {
      * @param onResult Called with the selected package name, or null if unavailable.
      * @param onFinished Called after any chooser callback is handled.
      */
-    operator fun invoke(
+    public operator fun invoke(
         content: ShareContent,
         preview: SharePreviewOptions,
         onResult: (String?) -> Unit,
@@ -57,5 +57,5 @@ class ShareWithCallbackUseCase(private val repository: ShareRepository) {
             }
         }
     }
-    companion object { private const val TAG = "ShareWithCallbackUseCase" }
+    public companion object { private const val TAG = "ShareWithCallbackUseCase" }
 }

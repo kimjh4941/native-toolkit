@@ -13,7 +13,7 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequest
  *
  * @param port Requests the permission.
  */
-class RequestNotificationPermissionUseCase(private val port: NotificationPermissionPort) {
+internal class RequestNotificationPermissionUseCase(private val port: NotificationPermissionPort) {
     /**
      * Requests the permission. [onResult] runs once on the main thread, never inside this call.
      *
@@ -37,7 +37,7 @@ class RequestNotificationPermissionUseCase(private val port: NotificationPermiss
  *
  * @param port Requests the permission.
  */
-class CancelNotificationPermissionRequestUseCase(private val port: NotificationPermissionPort) {
+internal class CancelNotificationPermissionRequestUseCase(private val port: NotificationPermissionPort) {
     /**
      * Cancels [requestId]: its result becomes `Canceled(REQUESTED)` unless it already has one.
      * The system dialog cannot be closed and stays on screen.
@@ -59,7 +59,7 @@ class CancelNotificationPermissionRequestUseCase(private val port: NotificationP
  *
  * @param port Exact alarm queries and settings screens.
  */
-class CanScheduleExactAlarmsUseCase(private val port: NotificationSettingsPort) {
+internal class CanScheduleExactAlarmsUseCase(private val port: NotificationSettingsPort) {
     /** Returns whether the app may schedule exact alarms. */
     operator fun invoke(): Boolean {
         Log.d(TAG, "[invoke]")
@@ -76,7 +76,7 @@ class CanScheduleExactAlarmsUseCase(private val port: NotificationSettingsPort) 
  *
  * @param port Exact alarm queries and settings screens.
  */
-class OpenNotificationSettingsUseCase(private val port: NotificationSettingsPort) {
+internal class OpenNotificationSettingsUseCase(private val port: NotificationSettingsPort) {
     /**
      * Opens [target], falling back to the app details screen.
      *

@@ -12,14 +12,14 @@ import com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime
  * start. Apps that disable Startup, or run the C ABI in a process other than the default one, call
  * [init] (or `ntk_android_init` from C) before the first `ntk_*` operation.
  */
-object NativeToolkitCApi {
+public object NativeToolkitCApi {
 
     private const val TAG = "com.jonghyunkim.nativetoolkit.capi.NativeToolkitCApi"
     private const val LIBRARY = "ntk"
     private const val RUNTIME_CLASS = "com.jonghyunkim.nativetoolkit.capi.jni.NtkRuntime"
 
     /** The result of [init] (design 5.3). */
-    enum class InitResult {
+    public enum class InitResult {
         /** The C ABI is ready. */
         INITIALIZED,
 
@@ -55,7 +55,7 @@ object NativeToolkitCApi {
      *   the foreground Activity.
      * @return What happened; see [InitResult].
      */
-    fun init(context: Context): InitResult {
+    public fun init(context: Context): InitResult {
         Log.d(TAG, "[init] context: $context")
         if (!runtimeClassPresent()) return InitResult.CLASS_NOT_FOUND
         if (!loadLibrary()) return InitResult.UNAVAILABLE
@@ -67,14 +67,14 @@ object NativeToolkitCApi {
     }
 
     /** Whether libntk.so could be loaded. False in an app installed as 32-bit. */
-    val isAvailable: Boolean
+    public val isAvailable: Boolean
         get() {
             Log.d(TAG, "[isAvailable]")
             return loadLibrary()
         }
 
     /** Whether the C ABI is ready; the same as `ntk_android_is_initialized`. */
-    val isInitialized: Boolean
+    public val isInitialized: Boolean
         get() {
             Log.d(TAG, "[isInitialized]")
             return NtkRuntime.stateOrMissing() == NtkRuntime.STATE_READY

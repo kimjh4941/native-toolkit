@@ -10,7 +10,7 @@ package com.jonghyunkim.nativetoolkit.share.domain.model
  * @property label The text shown under the icon.
  * @property iconBytes The icon in a format `BitmapFactory` can decode (PNG, JPEG, WebP).
  */
-class ShareChooserAction(val id: String, val label: String, val iconBytes: ByteArray) {
+public class ShareChooserAction(public val id: String, public val label: String, public val iconBytes: ByteArray) {
 
     override fun equals(other: Any?): Boolean =
         other is ShareChooserAction && id == other.id && label == other.label && iconBytes.contentEquals(other.iconBytes)

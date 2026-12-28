@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.RestrictTo
+import com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi
 
 /**
  * Posts work to the main thread through one [Handler] with synchronous messages only.
@@ -12,8 +13,9 @@ import androidx.annotation.RestrictTo
  * earlier (Kotlin API design 6.2; the C ABI design 5.7 relies on this order). Work is posted even
  * when the caller is already on main.
  */
+@InternalNativeToolkitApi
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-object MainPoster {
+public object MainPoster {
 
     private const val TAG = "com.jonghyunkim.nativetoolkit.common.runtime.MainPoster"
 
@@ -25,7 +27,7 @@ object MainPoster {
      * @param block The work to run on main.
      * @return `true` when the work was queued; `false` when the main looper is exiting.
      */
-    fun post(block: () -> Unit): Boolean {
+    public fun post(block: () -> Unit): Boolean {
         Log.d(TAG, "[post] block: $block")
         return handler.post(block)
     }
@@ -55,7 +57,7 @@ object MainPoster {
     /**
      * Returns whether the caller runs on the main thread.
      */
-    fun isMainThread(): Boolean {
+    public fun isMainThread(): Boolean {
         Log.d(TAG, "[isMainThread]")
         return Looper.myLooper() == Looper.getMainLooper()
     }

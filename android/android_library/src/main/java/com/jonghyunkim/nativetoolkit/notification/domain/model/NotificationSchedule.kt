@@ -9,7 +9,7 @@ package com.jonghyunkim.nativetoolkit.notification.domain.model
  * @property persistAcrossBoot Whether to restore this schedule after device reboot.
  * @property alarmType Alarm type constant from [android.app.AlarmManager].
  */
-data class NotificationSchedule(
+public data class NotificationSchedule(
     val triggerAtMillis: Long,
     val exact: Boolean = true,
     val allowWhileIdle: Boolean = true,

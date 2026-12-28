@@ -3,7 +3,8 @@ package com.jonghyunkim.nativetoolkit.clipboard
 import android.content.Context
 import android.util.Log
 import androidx.annotation.MainThread
-import com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardUseCases
+import com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardOperations
+import com.jonghyunkim.nativetoolkit.clipboard.data.repository.ClipboardRepositoryImpl
 import com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo
@@ -12,34 +13,33 @@ import com.jonghyunkim.nativetoolkit.clipboard.presentation.ClipboardEvents
 import com.jonghyunkim.nativetoolkit.clipboard.presentation.ClipboardObserver
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
 import com.jonghyunkim.nativetoolkit.common.logging.LogRedaction
-import com.jonghyunkim.nativetoolkit.clipboard.data.repository.ClipboardUseCases as createClipboardUseCases
 
 /**
  * The entry point for the clipboard (Kotlin API design 6.3, 8.10).
  *
  * The existing operations take the same arguments and give the same results and exceptions as
- * [ClipboardUseCases]. Observation is one per process and shared by every listener of [changes].
+ * the use cases of 1.x. Observation is one per process and shared by every listener of [changes].
  * This class only delegates; it keeps the Application Context only.
  *
  * @param appContext The Application Context.
- * @param useCases The existing clipboard use cases.
+ * @param operations The clipboard operations.
  */
-class AndroidClipboardManager internal constructor(
+public class AndroidClipboardManager internal constructor(
     private val appContext: Context,
-    private val useCases: ClipboardUseCases
+    private val operations: ClipboardOperations
 ) {
 
     /** Clipboard changes while observing. Main thread. */
-    val changes: EventHub<Unit> get() = ClipboardEvents.changes
+    public val changes: EventHub<Unit> get() = ClipboardEvents.changes
 
     /**
      * Copies plain text.
      *
      * @param content The text.
      */
-    fun copyPlainText(content: ClipContent.PlainText) {
+    public fun copyPlainText(content: ClipContent.PlainText) {
         Log.d(TAG, "[copyPlainText] textLength: ${content.text.length}, label: ${content.label}")
-        useCases.copyPlainText(content)
+        operations.copyPlainText(content)
     }
 
     /**
@@ -47,9 +47,9 @@ class AndroidClipboardManager internal constructor(
      *
      * @param content The HTML and its plain text.
      */
-    fun copyHtmlText(content: ClipContent.HtmlText) {
+    public fun copyHtmlText(content: ClipContent.HtmlText) {
         Log.d(TAG, "[copyHtmlText] htmlLength: ${content.htmlText.length}, plainTextLength: ${content.plainText.length}, label: ${content.label}")
-        useCases.copyHtmlText(content)
+        operations.copyHtmlText(content)
     }
 
     /**
@@ -57,9 +57,9 @@ class AndroidClipboardManager internal constructor(
      *
      * @param content The URI.
      */
-    fun copyUri(content: ClipContent.UriContent) {
+    public fun copyUri(content: ClipContent.UriContent) {
         Log.d(TAG, "[copyUri] content: ${LogRedaction.redact(content.uri)}, label: ${content.label}")
-        useCases.copyUri(content)
+        operations.copyUri(content)
     }
 
     /**
@@ -67,33 +67,33 @@ class AndroidClipboardManager internal constructor(
      *
      * @param content The texts.
      */
-    fun copyMultipleText(content: ClipContent.MultipleText) {
+    public fun copyMultipleText(content: ClipContent.MultipleText) {
         Log.d(TAG, "[copyMultipleText] itemCount: ${content.texts.size}, label: ${content.label}")
-        useCases.copyMultipleText(content)
+        operations.copyMultipleText(content)
     }
 
     /** Clears the clipboard. */
-    fun clear() {
+    public fun clear() {
         Log.d(TAG, "[clear]")
-        useCases.clear()
+        operations.clear()
     }
 
     /** Reads the clipboard, or `null` when it is empty or not readable without an error. */
-    fun read(): ClipReadResult? {
+    public fun read(): ClipReadResult? {
         Log.d(TAG, "[read]")
-        return useCases.read()
+        return operations.read()
     }
 
     /** Returns whether the clipboard has a clip. */
-    fun hasClip(): Boolean {
+    public fun hasClip(): Boolean {
         Log.d(TAG, "[hasClip]")
-        return useCases.hasClip()
+        return operations.hasClip()
     }
 
     /** Returns the description of the clip, or `null`. */
-    fun getDescription(): ClipDescriptionInfo? {
+    public fun getDescription(): ClipDescriptionInfo? {
         Log.d(TAG, "[getDescription]")
-        return useCases.getDescription()
+        return operations.getDescription()
     }
 
     /**
@@ -102,7 +102,7 @@ class AndroidClipboardManager internal constructor(
      * @throws IllegalStateException When not called on the main thread.
      */
     @MainThread
-    fun startObserving() {
+    public fun startObserving() {
         Log.d(TAG, "[startObserving]")
         ClipboardObserver.start(appContext)
     }
@@ -113,7 +113,7 @@ class AndroidClipboardManager internal constructor(
      * @throws IllegalStateException When not called on the main thread.
      */
     @MainThread
-    fun stopObserving() {
+    public fun stopObserving() {
         Log.d(TAG, "[stopObserving]")
         ClipboardObserver.stop()
     }
@@ -124,7 +124,7 @@ class AndroidClipboardManager internal constructor(
      * @throws IllegalStateException When not called on the main thread.
      */
     @MainThread
-    fun isObserving(): Boolean {
+    public fun isObserving(): Boolean {
         Log.d(TAG, "[isObserving]")
         return ClipboardObserver.isObserving()
     }
@@ -134,12 +134,12 @@ class AndroidClipboardManager internal constructor(
      *
      * @param error The failure.
      */
-    fun errorCodeOf(error: Throwable): ClipboardErrorCode {
+    public fun errorCodeOf(error: Throwable): ClipboardErrorCode {
         Log.d(TAG, "[errorCodeOf] error: ${error.javaClass.name}")
         return ClipboardErrorCode.of(error)
     }
 
-    companion object {
+    public companion object {
         private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.AndroidClipboardManager"
 
         @Volatile
@@ -151,7 +151,7 @@ class AndroidClipboardManager internal constructor(
          * @param context Any Context; only its Application Context is kept.
          */
         @JvmStatic
-        fun getInstance(context: Context): AndroidClipboardManager {
+        public fun getInstance(context: Context): AndroidClipboardManager {
             Log.d(TAG, "[getInstance] context: $context")
             return instance ?: synchronized(this) {
                 instance ?: create(context.applicationContext).also { instance = it }
@@ -160,7 +160,7 @@ class AndroidClipboardManager internal constructor(
 
         private fun create(appContext: Context): AndroidClipboardManager {
             Log.d(TAG, "[create] appContext: $appContext")
-            return AndroidClipboardManager(appContext, createClipboardUseCases(appContext))
+            return AndroidClipboardManager(appContext, ClipboardOperations(ClipboardRepositoryImpl(appContext)))
         }
     }
 }

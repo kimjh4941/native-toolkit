@@ -20,8 +20,12 @@ import androidx.core.content.ContextCompat
  *
  * Note: Android 10+ (API 29+) restricts clipboard reads to the foreground app or the default IME,
  * so observation is only reliable while the app is in the foreground.
+ *
+ * Deprecated since 3.0.0 for apps: use `AndroidClipboardManager.startObserving` and `changes`. It still works, and a
+ * later major version hides it; the library keeps using it.
  */
-class ClipboardChangeMonitor {
+@Deprecated("Use AndroidClipboardManager.startObserving(), changes and stopObserving()")
+public class ClipboardChangeMonitor {
 
     private var clipboardManager: ClipboardManager? = null
     private var systemListener: ClipboardManager.OnPrimaryClipChangedListener? = null
@@ -34,7 +38,7 @@ class ClipboardChangeMonitor {
      * @param onChange Called on the system listener's callback thread when the clipboard changes.
      *   Callers that update UI state must marshal to the main thread themselves.
      */
-    fun start(context: Context, onChange: () -> Unit) {
+    public fun start(context: Context, onChange: () -> Unit) {
         Log.d(TAG, "[start] context: $context")
         if (systemListener != null) {
             Log.d(TAG, "[start] already observing, ignoring duplicate start")
@@ -54,7 +58,7 @@ class ClipboardChangeMonitor {
     /**
      * Stops observing clipboard changes. A no-op if not currently observing.
      */
-    fun stop() {
+    public fun stop() {
         Log.d(TAG, "[stop]")
         val manager = clipboardManager
         val listener = systemListener
@@ -68,7 +72,7 @@ class ClipboardChangeMonitor {
     /**
      * Returns whether observation is currently active.
      */
-    fun isObserving(): Boolean = systemListener != null
+    public fun isObserving(): Boolean = systemListener != null
 
     private companion object {
         private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.presentation.ClipboardChangeMonitor"

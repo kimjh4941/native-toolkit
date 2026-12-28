@@ -10,7 +10,7 @@ import androidx.startup.Initializer
  * Registered in the library manifest. Apps that disable Startup call
  * [LibraryRuntime.ensureInitialized] themselves.
  */
-class LibraryInitializer : Initializer<Unit> {
+public class LibraryInitializer : Initializer<Unit> {
 
     override fun create(context: Context) {
         Log.d(TAG, "[create] context: $context")

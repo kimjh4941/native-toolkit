@@ -13,7 +13,7 @@ import com.jonghyunkim.nativetoolkit.share.domain.model.logSafeDescription
  *
  * @param repository Share repository.
  */
-class ShareTextWithActionsUseCase(private val repository: ShareRepository) {
+internal class ShareTextWithActionsUseCase(private val repository: ShareRepository) {
     /**
      * Validates and opens the Sharesheet with [actions].
      *

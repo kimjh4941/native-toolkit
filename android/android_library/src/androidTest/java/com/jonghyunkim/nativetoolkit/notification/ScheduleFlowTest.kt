@@ -9,7 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.data.repository.JsonNotificationScheduleStore
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduleIdentity
 import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduleTestHooks
 import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduledNotificationEntry
@@ -43,7 +43,7 @@ class ScheduleFlowTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val support = ScheduleTestSupport(instrumentation)
-    private val useCases = NotificationUseCases(context)
+    private val useCases = NotificationUseCasesFactory.operations(context)
     private val store = JsonNotificationScheduleStore(context)
     private val channel = NotificationChannel(id = "ntk_it_schedule", name = "IT schedule", importance = 4)
     private val usedKeys: MutableSet<Pair<Int, String?>> = Collections.synchronizedSet(mutableSetOf())
@@ -101,7 +101,7 @@ class ScheduleFlowTest {
         val probe = NotificationShownProbe()
         instrumentation.runOnMainSync {
             registration = NotificationEvents.shown.addListener { event, _ ->
-                probe.events.add(event.notificationId to useCases.isScheduled(context, event.notificationId, event.tag))
+                probe.events.add(event.notificationId to useCases.isScheduled(event.notificationId, event.tag))
             }
         }
         block(probe)
@@ -119,10 +119,10 @@ class ScheduleFlowTest {
     fun pastTime_sendsAtOnce_andRemovesTheSavedSchedule() {
         val old = future()
         assertTrue(useCases.schedule(command(1201), old).isSuccess)
-        assertTrue(useCases.isScheduled(context, 1201))
+        assertTrue(useCases.isScheduled(1201))
         assertTrue(useCases.schedule(command(1201), past()).isSuccess)
         assertTrue(support.waitPosted(1201, null))
-        assertFalse(useCases.isScheduled(context, 1201))
+        assertFalse(useCases.isScheduled(1201))
     }
 
     @Test
@@ -130,7 +130,7 @@ class ScheduleFlowTest {
         val schedule = future()
         assertTrue(useCases.schedule(command(1202), schedule).isSuccess)
         assertTrue(support.isAlarmSet(schedule.triggerAtMillis))
-        assertTrue(useCases.isScheduled(context, 1202))
+        assertTrue(useCases.isScheduled(1202))
     }
 
     @Test
@@ -139,7 +139,7 @@ class ScheduleFlowTest {
         val schedule = future(persist = false)
         assertTrue(useCases.schedule(command(1203), schedule).isSuccess)
         assertTrue(support.isAlarmSet(schedule.triggerAtMillis))
-        assertFalse(useCases.isScheduled(context, 1203))
+        assertFalse(useCases.isScheduled(1203))
     }
 
     @Test
@@ -148,7 +148,7 @@ class ScheduleFlowTest {
         useCases.schedule(command(1204, "t"), schedule)
         assertTrue(useCases.cancelScheduled(1204, "t").isSuccess)
         assertFalse(support.isAlarmSet(schedule.triggerAtMillis))
-        assertFalse(useCases.isScheduled(context, 1204, "t"))
+        assertFalse(useCases.isScheduled(1204, "t"))
     }
 
     @Test
@@ -183,7 +183,7 @@ class ScheduleFlowTest {
         val schedule = future(offsetMs = 3_000)
         useCases.schedule(command(1209), schedule)
         assertTrue(support.waitPosted(1209, null, timeoutMs = 30_000))
-        assertFalse(useCases.isScheduled(context, 1209))
+        assertFalse(useCases.isScheduled(1209))
     }
 
     @Test
@@ -199,9 +199,9 @@ class ScheduleFlowTest {
     @Test
     fun isScheduled_comparesTheTagAsBefore() {
         useCases.schedule(command(1211, "a"), future())
-        assertTrue(useCases.isScheduled(context, 1211, "a"))
-        assertFalse(useCases.isScheduled(context, 1211, null))
-        assertFalse(useCases.isScheduled(context, 1211, "b"))
+        assertTrue(useCases.isScheduled(1211, "a"))
+        assertFalse(useCases.isScheduled(1211, null))
+        assertFalse(useCases.isScheduled(1211, "b"))
     }
 
     // --- generations and the lock ---
@@ -324,7 +324,7 @@ class ScheduleFlowTest {
         dropAlarm(1217)
         assertTrue(useCases.restoreScheduled().isSuccess)
         assertFalse(support.isAlarmSet(schedule.triggerAtMillis))
-        assertTrue(useCases.isScheduled(context, 1217))
+        assertTrue(useCases.isScheduled(1217))
     }
 
     @Test
@@ -373,7 +373,7 @@ class ScheduleFlowTest {
         val result = useCases.schedule(command(1301), schedule)
         assertTrue(result.exceptionOrNull() is IOException)
         assertTrue(support.isAlarmSet(schedule.triggerAtMillis))
-        assertFalse(useCases.isScheduled(context, 1301))
+        assertFalse(useCases.isScheduled(1301))
     }
 
     @Test
@@ -385,7 +385,7 @@ class ScheduleFlowTest {
         assertTrue(result.exceptionOrNull() is IOException)
         assertFalse(support.isAlarmSet(schedule.triggerAtMillis))
         ScheduleTestHooks.reset()
-        assertTrue(useCases.isScheduled(context, 1302))
+        assertTrue(useCases.isScheduled(1302))
     }
 
     @Test
@@ -396,7 +396,7 @@ class ScheduleFlowTest {
         assertTrue(useCases.cancelAllScheduled().exceptionOrNull() is IOException)
         assertFalse(support.isAlarmSet(schedule.triggerAtMillis))
         ScheduleTestHooks.reset()
-        assertTrue(useCases.isScheduled(context, 1303))
+        assertTrue(useCases.isScheduled(1303))
     }
 
     @Test

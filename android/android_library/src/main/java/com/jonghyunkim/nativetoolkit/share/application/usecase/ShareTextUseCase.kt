@@ -13,13 +13,13 @@ import android.util.Log
  *
  * @param repository Share repository.
  */
-class ShareTextUseCase(private val repository: ShareRepository) {
+public class ShareTextUseCase internal constructor(private val repository: ShareRepository) {
     /**
      * Validates and executes the share text operation.
      *
      * @param content Text content to share.
      */
-    operator fun invoke(content: ShareContent) {
+    public operator fun invoke(content: ShareContent) {
         Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}")
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         if (content.mimeType.isBlank()) throw ShareDomainError.InvalidMimeType(content.mimeType)
@@ -36,7 +36,7 @@ class ShareTextUseCase(private val repository: ShareRepository) {
      * @param content Text content to share.
      * @param preview Rich-preview options.
      */
-    operator fun invoke(content: ShareContent, preview: SharePreviewOptions) {
+    public operator fun invoke(content: ShareContent, preview: SharePreviewOptions) {
         Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}, preview: $preview")
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         if (content.mimeType.isBlank()) throw ShareDomainError.InvalidMimeType(content.mimeType)
@@ -47,5 +47,5 @@ class ShareTextUseCase(private val repository: ShareRepository) {
             repository.shareText(content)
         }
     }
-    companion object { private const val TAG = "ShareTextUseCase" }
+    public companion object { private const val TAG = "ShareTextUseCase" }
 }

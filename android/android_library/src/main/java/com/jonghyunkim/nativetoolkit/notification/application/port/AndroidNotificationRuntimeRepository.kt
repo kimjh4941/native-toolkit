@@ -7,7 +7,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotif
 /**
  * Repository that builds and controls notifications inside foreground services.
  */
-interface AndroidNotificationRuntimeRepository {
+internal interface AndroidNotificationRuntimeRepository {
     /**
      * Builds a notification object.
      *

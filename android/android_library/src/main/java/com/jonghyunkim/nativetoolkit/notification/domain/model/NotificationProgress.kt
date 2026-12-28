@@ -7,7 +7,7 @@ package com.jonghyunkim.nativetoolkit.notification.domain.model
  * @property current Current value.
  * @property indeterminate Whether progress is indeterminate. If true, max and current are ignored.
  */
-data class NotificationProgress(
+public data class NotificationProgress(
     val max: Int,
     val current: Int,
     val indeterminate: Boolean = false

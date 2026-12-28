@@ -10,7 +10,7 @@ import com.jonghyunkim.nativetoolkit.common.runtime.LibraryExecutors
 import com.jonghyunkim.nativetoolkit.notification.data.repository.AndroidLegacyScheduleEnvironment
 import com.jonghyunkim.nativetoolkit.notification.data.repository.LegacyScheduleCleaner
 import com.jonghyunkim.nativetoolkit.notification.data.repository.LegacyScheduleEnvironment
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduledNotificationBootReceiver
 import com.jonghyunkim.nativetoolkit.testing.ScheduleTestSupport
 import org.json.JSONObject
@@ -128,7 +128,7 @@ class LegacyScheduleCleanerTest {
     @Test
     fun firstUseOfTheUseCases_discardsThe1xSchedules() {
         install1x()
-        NotificationUseCases(context)
+        NotificationUseCasesFactory.operations(context)
         drainBackground()
         assertDiscarded()
     }

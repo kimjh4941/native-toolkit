@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * @param context Any Context. Its application context is kept.
  */
-class NotificationResourceResolver(context: Context) {
+public class NotificationResourceResolver(context: Context) {
 
     private val appContext = context.applicationContext
     private val cache = ConcurrentHashMap<String, Int>()
@@ -25,7 +25,7 @@ class NotificationResourceResolver(context: Context) {
      * @param name The resource name, for example `ic_notification`.
      * @param type `drawable`, `mipmap`, `layout` or `id`. `null` or blank tries `drawable`, then `mipmap`.
      */
-    fun resolve(name: String, type: String? = null): Int? {
+    public fun resolve(name: String, type: String? = null): Int? {
         Log.d(TAG, "[resolve] name: $name, type: $type")
         val explicitType = type?.trim()?.takeIf { it.isNotEmpty() }
         if (explicitType != null) return lookUp(name, explicitType)
@@ -35,7 +35,7 @@ class NotificationResourceResolver(context: Context) {
     /**
      * Returns the app icon, or `android.R.drawable.ic_dialog_info` when the app has none.
      */
-    fun defaultSmallIcon(): Int {
+    public fun defaultSmallIcon(): Int {
         Log.d(TAG, "[defaultSmallIcon]")
         return appContext.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
     }

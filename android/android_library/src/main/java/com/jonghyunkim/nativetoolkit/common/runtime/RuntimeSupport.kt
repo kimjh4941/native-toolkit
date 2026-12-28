@@ -2,6 +2,7 @@ package com.jonghyunkim.nativetoolkit.common.runtime
 
 import android.util.Log
 import androidx.annotation.RestrictTo
+import com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi
 import java.security.SecureRandom
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -10,8 +11,9 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * Request IDs that are never reused within a process (Kotlin API design 6.1).
  */
+@InternalNativeToolkitApi
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-object RequestIds {
+public object RequestIds {
 
     private const val TAG = "com.jonghyunkim.nativetoolkit.common.runtime.RequestIds"
 
@@ -20,7 +22,7 @@ object RequestIds {
     /**
      * Returns the next ID. The first ID is 1.
      */
-    fun next(): Long {
+    public fun next(): Long {
         val id = last.incrementAndGet()
         Log.d(TAG, "[next] id: $id")
         return id

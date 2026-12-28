@@ -6,4 +6,4 @@ package com.jonghyunkim.nativetoolkit.share.domain.model
  * @property token The value `shareForSelection` returned for that Sharesheet.
  * @property packageName The package of the picked app, or `null` when Android did not report it.
  */
-data class ShareSelection(val token: Long, val packageName: String?)
+public data class ShareSelection(val token: Long, val packageName: String?)

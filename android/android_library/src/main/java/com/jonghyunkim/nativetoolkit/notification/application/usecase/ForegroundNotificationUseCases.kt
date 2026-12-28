@@ -10,7 +10,7 @@ import android.util.Log
 /**
  * Use case for building a notification object.
  */
-class BuildNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
+internal class BuildNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
     operator fun invoke(command: AndroidNotificationCommand): Notification {
         Log.d(TAG, "[invoke] command: $command")
         return repository.build(command)
@@ -21,7 +21,7 @@ class BuildNotificationUseCase(private val repository: AndroidNotificationRuntim
 /**
  * Use case for starting foreground mode and showing a notification.
  */
-class StartForegroundNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
+internal class StartForegroundNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
     operator fun invoke(
         service: Service,
         command: AndroidNotificationCommand,
@@ -36,7 +36,7 @@ class StartForegroundNotificationUseCase(private val repository: AndroidNotifica
 /**
  * Use case for updating a foreground notification.
  */
-class UpdateForegroundNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
+internal class UpdateForegroundNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
     operator fun invoke(
         service: Service,
         command: AndroidNotificationCommand,
@@ -51,7 +51,7 @@ class UpdateForegroundNotificationUseCase(private val repository: AndroidNotific
 /**
  * Use case for stopping foreground mode.
  */
-class StopForegroundNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
+internal class StopForegroundNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
     operator fun invoke(service: Service, removeNotification: Boolean = true) {
         Log.d(TAG, "[invoke] removeNotification: $removeNotification")
         repository.stopForeground(service, removeNotification)

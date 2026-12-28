@@ -6,7 +6,7 @@ package com.jonghyunkim.nativetoolkit.share.domain.model
  * @property title Title shown in the Sharesheet rich preview.
  * @property thumbnailPath Absolute file path for the preview thumbnail.
  */
-data class SharePreviewOptions(
+public data class SharePreviewOptions(
     val title: String? = null,
     val thumbnailPath: String? = null
 )

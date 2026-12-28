@@ -1,51 +1,60 @@
 package com.jonghyunkim.nativetoolkit.notification.presentation.progress
 
 import android.content.Context
-import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import android.util.Log
-import androidx.core.content.ContextCompat
+import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 
 /**
- * Entry point for progress foreground notification operations.
+ * The progress notifications of 1.x in a foreground service.
  *
- * Works as a facade that sends intents to [ProgressForegroundService].
+ * Deprecated since 3.0.0: use `startProgress`, `updateProgress`, `completeProgress` and `stopProgress` of
+ * `AndroidNotificationManager`. It still works, and a later major version removes it.
  */
-object ProgressForegroundNotifications {
+@Deprecated("Use startProgress, updateProgress, completeProgress and stopProgress of AndroidNotificationManager")
+public object ProgressForegroundNotifications {
 
     private const val TAG = "ProgressForegroundNotifications"
 
     /**
-     * Starts progress foreground notification flow.
+     * Starts the service with a progress notification.
+     *
+     * @param context Any Context.
+     * @param command The notification.
      */
-    fun start(context: Context, command: AndroidNotificationCommand) {
+    public fun start(context: Context, command: AndroidNotificationCommand) {
         Log.d(TAG, "[start] id: ${command.content.id}")
-        ContextCompat.startForegroundService(
-            context,
-            ProgressForegroundServiceIntents.createStartIntent(context, command)
-        )
+        ProgressForegroundStarter.start(context, command)
     }
 
     /**
-     * Updates a progress notification.
+     * Updates the progress notification.
+     *
+     * @param context Any Context.
+     * @param command The notification.
      */
-    fun update(context: Context, command: AndroidNotificationCommand) {
+    public fun update(context: Context, command: AndroidNotificationCommand) {
         Log.d(TAG, "[update] id: ${command.content.id}")
-        context.startService(ProgressForegroundServiceIntents.createUpdateIntent(context, command))
+        ProgressForegroundStarter.update(context, command)
     }
 
     /**
-     * Marks progress as complete, stops foreground mode, and shows the completion notification.
+     * Ends the service and shows the completed notification.
+     *
+     * @param context Any Context.
+     * @param command The notification.
      */
-    fun complete(context: Context, command: AndroidNotificationCommand) {
+    public fun complete(context: Context, command: AndroidNotificationCommand) {
         Log.d(TAG, "[complete] id: ${command.content.id}")
-        context.startService(ProgressForegroundServiceIntents.createCompleteIntent(context, command))
+        ProgressForegroundStarter.complete(context, command)
     }
 
     /**
-     * Stops progress foreground notification flow.
+     * Ends the service and removes its notification.
+     *
+     * @param context Any Context.
      */
-    fun stop(context: Context) {
+    public fun stop(context: Context) {
         Log.d(TAG, "[stop]")
-        context.startService(ProgressForegroundServiceIntents.createStopIntent(context))
+        ProgressForegroundStarter.stop(context)
     }
 }

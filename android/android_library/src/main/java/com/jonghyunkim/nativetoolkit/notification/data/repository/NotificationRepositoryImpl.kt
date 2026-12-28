@@ -43,7 +43,7 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle
 import android.util.Log
 import java.io.IOException
 
-class NotificationRepositoryImpl(context: Context) :
+internal class NotificationRepositoryImpl(context: Context) :
     NotificationCommandRepository,
     AndroidNotificationRuntimeRepository {
 
@@ -175,6 +175,11 @@ class NotificationRepositoryImpl(context: Context) :
             }
             scheduleStore.clear()
         }
+    }
+
+    override fun isScheduled(id: Int, tag: String?): Boolean {
+        Log.d(TAG, "[isScheduled] id: $id, tag: $tag")
+        return scheduleStore.get(id, tag) != null
     }
 
     override fun restoreScheduled() {

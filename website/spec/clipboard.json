@@ -717,7 +717,7 @@
   "reviewed": {
     "android": {
       "threads-and-callbacks": "13ef6c57",
-      "androidclipboardmanager": "0bf98f4e",
+      "androidclipboardmanager": "6365c89c",
       "copy": "8c6bef2c",
       "error-handling": "b28c528a",
       "copy-plain-text-empty": "8a5d7180",

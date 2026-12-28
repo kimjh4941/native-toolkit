@@ -4,7 +4,7 @@ sidebar:
   label: "다이얼로그 기능"
   order: 11
 translation:
-  intro: "6b1ac1ff"
+  intro: "b34dc4df"
 ---
 
 Android 라이브러리는 같은 다이얼로그를 두 가지 공개 API로 제공합니다. 구현은 하나이며, 샘플 앱은 Kotlin API를 사용합니다.
@@ -15,7 +15,7 @@ Android 라이브러리는 같은 다이얼로그를 두 가지 공개 API로 �
 | C ABI | `ntk_dialog_*` | `<NativeToolkitC/Dialog.h>` | `android-native-toolkit-capi-{{lib.android}}.aar`(`io.github.kimjh4941:android-native-toolkit-capi:{{lib.android}}`) |
 
 - 라이브러리에는 minSdk 31과 compileSdk 36이 필요합니다. Kotlin 앱에는 Kotlin 2.1 이상이 필요합니다.
-- 1.x 라이브러리용으로 작성한 코드는 패키지 이름과 API가 바뀌었으므로 수정해야 합니다. [Android 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 참고해 주세요. `AndroidDialogFragment`와 그 리스너는 `com.jonghyunkim.nativetoolkit.dialog`에서 계속 공개되지만, 새 코드에서는 `AndroidDialogManager`를 사용해 주세요.
+- 1.x 라이브러리용으로 작성한 코드는 패키지 이름과 API가 바뀌었으므로 수정해야 합니다. [Android 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 참고해 주세요. `AndroidDialogFragment`와 그 리스너는 3.0.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다. `AndroidDialogManager`를 사용해 주세요([Android 라이브러리를 3.0.0으로 마이그레이션](migrate-3-0.md) 참고).
 
 <!-- id: androiddialogmanager src: 3178b436 -->
 ## AndroidDialogManager

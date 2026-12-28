@@ -6,7 +6,7 @@ import com.jonghyunkim.nativetoolkit.common.event.EventHub
 import com.jonghyunkim.nativetoolkit.share.application.usecase.CancelShareSelectionUseCase
 import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareForSelectionUseCase
 import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextWithActionsUseCase
-import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareUseCases
+import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareOperations
 import com.jonghyunkim.nativetoolkit.share.data.repository.ShareRepositoryImpl
 import com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction
@@ -20,26 +20,26 @@ import com.jonghyunkim.nativetoolkit.share.presentation.ShareEvents
  * The entry point for sharing (Kotlin API design 6.3, 8.9).
  *
  * The existing operations take the same arguments and give the same results and exceptions as
- * [ShareUseCases]; custom chooser actions are typed, through [shareTextWithActions]. This class only
+ * the use cases of 1.x; custom chooser actions are typed, through [shareTextWithActions]. This class only
  * delegates; it keeps no Activity.
  *
- * @param useCases The existing share use cases.
+ * @param operations The share operations.
  * @param shareForSelectionUseCase Opens the Sharesheet and reports the pick as an event.
  * @param cancelShareSelectionUseCase Stops waiting for a pick.
  * @param shareTextWithActionsUseCase Shares text with typed chooser actions.
  */
-class AndroidShareManager internal constructor(
-    private val useCases: ShareUseCases,
+public class AndroidShareManager internal constructor(
+    private val operations: ShareOperations,
     private val shareForSelectionUseCase: ShareForSelectionUseCase,
     private val cancelShareSelectionUseCase: CancelShareSelectionUseCase,
     private val shareTextWithActionsUseCase: ShareTextWithActionsUseCase
 ) {
 
     /** Taps on the actions of [shareTextWithActions], as the action ID. Main thread. */
-    val chooserActions: EventHub<String> get() = ShareEvents.chooserActions
+    public val chooserActions: EventHub<String> get() = ShareEvents.chooserActions
 
     /** Apps picked in Sharesheets opened by [shareForSelection]. Main thread. */
-    val selections: EventHub<ShareSelection> get() = ShareEvents.selections
+    public val selections: EventHub<ShareSelection> get() = ShareEvents.selections
 
     /**
      * Shares text or a URL.
@@ -47,11 +47,11 @@ class AndroidShareManager internal constructor(
      * @param content The content.
      * @param preview Rich-preview options.
      */
-    fun shareText(content: ShareContent, preview: SharePreviewOptions = SharePreviewOptions()) {
+    public fun shareText(content: ShareContent, preview: SharePreviewOptions = SharePreviewOptions()) {
         Log.d(TAG, "[shareText] content: ${content.logSafeDescription()}, preview: $preview")
         // The deprecated JSON form with no actions is the existing share (Kotlin API design 8.13, IT-27).
         @Suppress("DEPRECATION")
-        useCases.shareText(content, preview)
+        operations.shareText(content, preview)
     }
 
     /**
@@ -60,9 +60,9 @@ class AndroidShareManager internal constructor(
      * @param filePath The image file.
      * @param mimeType Its MIME type.
      */
-    fun shareImage(filePath: String, mimeType: String) {
+    public fun shareImage(filePath: String, mimeType: String) {
         Log.d(TAG, "[shareImage] filePath: $filePath, mimeType: $mimeType")
-        useCases.shareImage(filePath, mimeType)
+        operations.shareImage(filePath, mimeType)
     }
 
     /**
@@ -70,9 +70,9 @@ class AndroidShareManager internal constructor(
      *
      * @param filePaths The image files.
      */
-    fun shareImages(filePaths: List<String>) {
+    public fun shareImages(filePaths: List<String>) {
         Log.d(TAG, "[shareImages] filePaths: $filePaths")
-        useCases.shareImages(filePaths)
+        operations.shareImages(filePaths)
     }
 
     /**
@@ -80,9 +80,9 @@ class AndroidShareManager internal constructor(
      *
      * @param filePath The file.
      */
-    fun shareFile(filePath: String) {
+    public fun shareFile(filePath: String) {
         Log.d(TAG, "[shareFile] filePath: $filePath")
-        useCases.shareFile(filePath)
+        operations.shareFile(filePath)
     }
 
     /**
@@ -90,9 +90,9 @@ class AndroidShareManager internal constructor(
      *
      * @param filePaths The files.
      */
-    fun shareFiles(filePaths: List<String>) {
+    public fun shareFiles(filePaths: List<String>) {
         Log.d(TAG, "[shareFiles] filePaths: $filePaths")
-        useCases.shareFiles(filePaths)
+        operations.shareFiles(filePaths)
     }
 
     /**
@@ -101,9 +101,9 @@ class AndroidShareManager internal constructor(
      * @param target The target.
      * @param iconBytes Its icon image.
      */
-    fun registerDirectShareTarget(target: DirectShareTarget, iconBytes: ByteArray) {
+    public fun registerDirectShareTarget(target: DirectShareTarget, iconBytes: ByteArray) {
         Log.d(TAG, "[registerDirectShareTarget] target: $target, iconBytes.size: ${iconBytes.size}")
-        useCases.registerDirectShareTarget(target, iconBytes)
+        operations.registerDirectShareTarget(target, iconBytes)
     }
 
     /**
@@ -111,9 +111,9 @@ class AndroidShareManager internal constructor(
      *
      * @param ids The target IDs.
      */
-    fun removeDirectShareTargets(ids: List<String>) {
+    public fun removeDirectShareTargets(ids: List<String>) {
         Log.d(TAG, "[removeDirectShareTargets] ids: $ids")
-        useCases.removeDirectShareTargets(ids)
+        operations.removeDirectShareTargets(ids)
     }
 
     /**
@@ -125,20 +125,20 @@ class AndroidShareManager internal constructor(
      * @param onResult Receives the picked package, or `null` when Android did not report it.
      * @param onFinished Runs after the result is handled.
      */
-    fun shareWithCallback(
+    public fun shareWithCallback(
         content: ShareContent,
         preview: SharePreviewOptions = SharePreviewOptions(),
         onResult: (String?) -> Unit,
         onFinished: () -> Unit = {}
     ) {
         Log.d(TAG, "[shareWithCallback] content: ${content.logSafeDescription()}, preview: $preview, onResult: $onResult, onFinished: $onFinished")
-        useCases.shareWithCallback(content, preview, onResult, onFinished)
+        operations.shareWithCallback(content, preview, onResult, onFinished)
     }
 
     /** Stops waiting for the result of [shareWithCallback]. */
-    fun cancelPendingCallback() {
+    public fun cancelPendingCallback() {
         Log.d(TAG, "[cancelPendingCallback]")
-        useCases.cancelPendingCallback()
+        operations.cancelPendingCallback()
     }
 
     /**
@@ -149,7 +149,7 @@ class AndroidShareManager internal constructor(
      * @param actions The actions; IDs must be non-empty and unique.
      * @param preview Rich-preview options.
      */
-    fun shareTextWithActions(
+    public fun shareTextWithActions(
         content: ShareContent,
         actions: List<ShareChooserAction>,
         preview: SharePreviewOptions = SharePreviewOptions()
@@ -166,7 +166,7 @@ class AndroidShareManager internal constructor(
      * @param preview Rich-preview options.
      * @return The token.
      */
-    fun shareForSelection(content: ShareContent, preview: SharePreviewOptions = SharePreviewOptions()): Long {
+    public fun shareForSelection(content: ShareContent, preview: SharePreviewOptions = SharePreviewOptions()): Long {
         Log.d(TAG, "[shareForSelection] content: ${content.logSafeDescription()}, preview: $preview")
         return shareForSelectionUseCase(content, preview)
     }
@@ -176,12 +176,12 @@ class AndroidShareManager internal constructor(
      *
      * @param token A value returned by [shareForSelection].
      */
-    fun cancelShareSelection(token: Long) {
+    public fun cancelShareSelection(token: Long) {
         Log.d(TAG, "[cancelShareSelection] token: $token")
         cancelShareSelectionUseCase(token)
     }
 
-    companion object {
+    public companion object {
         private const val TAG = "com.jonghyunkim.nativetoolkit.share.AndroidShareManager"
 
         @Volatile
@@ -193,7 +193,7 @@ class AndroidShareManager internal constructor(
          * @param context Any Context; only its Application Context is kept.
          */
         @JvmStatic
-        fun getInstance(context: Context): AndroidShareManager {
+        public fun getInstance(context: Context): AndroidShareManager {
             Log.d(TAG, "[getInstance] context: $context")
             return instance ?: synchronized(this) {
                 instance ?: create(context.applicationContext).also { instance = it }
@@ -204,7 +204,7 @@ class AndroidShareManager internal constructor(
             Log.d(TAG, "[create] appContext: $appContext")
             val repository = ShareRepositoryImpl(appContext)
             return AndroidShareManager(
-                useCases = ShareUseCases(repository),
+                operations = ShareOperations(repository),
                 shareForSelectionUseCase = ShareForSelectionUseCase(repository),
                 cancelShareSelectionUseCase = CancelShareSelectionUseCase(repository),
                 shareTextWithActionsUseCase = ShareTextWithActionsUseCase(repository)

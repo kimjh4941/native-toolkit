@@ -12,7 +12,7 @@ import com.jonghyunkim.nativetoolkit.share.domain.model.logSafeDescription
  *
  * @param repository Share repository.
  */
-class ShareForSelectionUseCase(private val repository: ShareRepository) {
+internal class ShareForSelectionUseCase(private val repository: ShareRepository) {
     /**
      * Validates and opens the Sharesheet.
      *

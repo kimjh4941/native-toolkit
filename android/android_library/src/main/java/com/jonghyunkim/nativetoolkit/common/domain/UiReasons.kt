@@ -3,7 +3,7 @@ package com.jonghyunkim.nativetoolkit.common.domain
 /**
  * Why a request that needs the screen could not be shown.
  */
-enum class UiUnavailableReason {
+public enum class UiUnavailableReason {
     /** The library is not initialized (`LibraryRuntime.ensureInitialized` has not succeeded). */
     NOT_INITIALIZED,
 
@@ -17,7 +17,7 @@ enum class UiUnavailableReason {
 /**
  * Why a request ended without an answer from the user.
  */
-enum class CancelReason {
+public enum class CancelReason {
     /** The caller canceled the request. */
     REQUESTED,
 

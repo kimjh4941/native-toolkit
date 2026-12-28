@@ -7,7 +7,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.domain.model
  * @property mimeTypes MIME types available on the clip.
  * @property items Clip items, in clipboard order.
  */
-data class ClipReadResult(
+public data class ClipReadResult(
     val label: String?,
     val mimeTypes: List<String>,
     val items: List<ClipItemData>

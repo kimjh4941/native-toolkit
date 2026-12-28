@@ -15,7 +15,7 @@ import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
  * @param retention Whether events that arrive with no listener are kept.
  * @param checkMain Throws when the caller is not on the main thread. Tests replace it.
  */
-class EventHub<T> internal constructor(
+public class EventHub<T> internal constructor(
     private val retention: Retention,
     private val checkMain: (String) -> Unit = MainPoster::checkMainThread
 ) {
@@ -23,7 +23,7 @@ class EventHub<T> internal constructor(
     /**
      * Receives events.
      */
-    fun interface Listener<T> {
+    public fun interface Listener<T> {
         /**
          * Called on the main thread for each event.
          *
@@ -31,13 +31,13 @@ class EventHub<T> internal constructor(
          * @param registration This listener's registration. Removing it here stops later events,
          *   even before [addListener] has returned it.
          */
-        fun onEvent(event: T, registration: Registration)
+        public fun onEvent(event: T, registration: Registration)
     }
 
     /**
      * A listener's registration.
      */
-    class Registration internal constructor(
+    public class Registration internal constructor(
         private val checkMain: (String) -> Unit,
         private val onRemove: (Registration) -> Unit
     ) {
@@ -51,7 +51,7 @@ class EventHub<T> internal constructor(
          * @throws IllegalStateException When called off the main thread; the listener stays registered.
          */
         @MainThread
-        fun remove() {
+        public fun remove() {
             Log.d(TAG, "[remove]")
             checkMain("EventHub.Registration.remove")
             if (removed) return
@@ -83,7 +83,7 @@ class EventHub<T> internal constructor(
      * @return The registration used to remove the listener.
      */
     @MainThread
-    fun addListener(listener: Listener<T>): Registration {
+    public fun addListener(listener: Listener<T>): Registration {
         Log.d(TAG, "[addListener] listener: $listener")
         checkMain("EventHub.addListener")
         val registration = Registration(checkMain) { removed -> entries.removeAll { it.registration === removed } }

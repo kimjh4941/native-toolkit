@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
  *
  * @param context Context used to access the system clipboard service.
  */
-class ClipboardRepositoryImpl(private val context: Context) : ClipboardRepository {
+internal class ClipboardRepositoryImpl(private val context: Context) : ClipboardRepository {
 
     private val clipboardManager: ClipboardManager
         get() = ContextCompat.getSystemService(context, ClipboardManager::class.java)

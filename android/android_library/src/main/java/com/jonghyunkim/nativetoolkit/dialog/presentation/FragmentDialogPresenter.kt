@@ -1,3 +1,6 @@
+// AndroidDialogFragment is deprecated as an entry point of apps. The library shows its dialogs with it.
+@file:Suppress("DEPRECATION")
+
 package com.jonghyunkim.nativetoolkit.dialog.presentation
 
 import android.util.Log

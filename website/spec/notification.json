@@ -733,7 +733,7 @@
   },
   "reviewed": {
     "android": {
-      "androidnotificationmanager": "6cd62bca",
+      "androidnotificationmanager": "17a03804",
       "initialization": "a227eeb8",
       "permissions-and-components": "56d4bad3",
       "channel-management": "4e0c1042",

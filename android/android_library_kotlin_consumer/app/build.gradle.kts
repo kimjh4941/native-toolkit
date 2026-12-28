@@ -16,6 +16,10 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // -PrefusedUses=true adds code that must not compile (RefusedUses.kt).
+    if (providers.gradleProperty("refusedUses").orNull == "true") {
+        sourceSets.getByName("main").java.srcDir("src/refused/java")
+    }
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {

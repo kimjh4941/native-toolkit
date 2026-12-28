@@ -15,7 +15,7 @@ import android.util.Log
  *
  * Handles intents for incoming, answer, decline, and end-call transitions.
  */
-class CallStyleForegroundService : Service() {
+public class CallStyleForegroundService : Service() {
 
     private val useCases by lazy { NotificationUseCasesFactory.foregroundServiceUseCases(this) }
 
@@ -96,36 +96,36 @@ class CallStyleForegroundService : Service() {
         stopSelf()
     }
 
-    companion object {
+    public companion object {
         private const val TAG = "CallStyleForegroundService"
 
-        const val ACTION_START_INCOMING_CALL = "native.toolkit.call.START_INCOMING"
-        const val ACTION_START_ONGOING_CALL = "native.toolkit.call.START_ONGOING"
-        const val ACTION_START_SCREENING_CALL = "native.toolkit.call.START_SCREENING"
-        const val ACTION_ANSWER_CALL = "native.toolkit.call.ANSWER"
-        const val ACTION_DECLINE_CALL = "native.toolkit.call.DECLINE"
-        const val ACTION_HANG_UP_CALL = "native.toolkit.call.HANG_UP"
-        const val ACTION_STOP_CALL = "native.toolkit.call.STOP"
+        public const val ACTION_START_INCOMING_CALL: String = "native.toolkit.call.START_INCOMING"
+        public const val ACTION_START_ONGOING_CALL: String = "native.toolkit.call.START_ONGOING"
+        public const val ACTION_START_SCREENING_CALL: String = "native.toolkit.call.START_SCREENING"
+        public const val ACTION_ANSWER_CALL: String = "native.toolkit.call.ANSWER"
+        public const val ACTION_DECLINE_CALL: String = "native.toolkit.call.DECLINE"
+        public const val ACTION_HANG_UP_CALL: String = "native.toolkit.call.HANG_UP"
+        public const val ACTION_STOP_CALL: String = "native.toolkit.call.STOP"
 
-        fun createIncomingStartIntent(context: Context): Intent {
+        public fun createIncomingStartIntent(context: Context): Intent {
             return Intent(context, CallStyleForegroundService::class.java).apply {
                 action = ACTION_START_INCOMING_CALL
             }
         }
 
-        fun createOngoingStartIntent(context: Context): Intent {
+        public fun createOngoingStartIntent(context: Context): Intent {
             return Intent(context, CallStyleForegroundService::class.java).apply {
                 action = ACTION_START_ONGOING_CALL
             }
         }
 
-        fun createScreeningStartIntent(context: Context): Intent {
+        public fun createScreeningStartIntent(context: Context): Intent {
             return Intent(context, CallStyleForegroundService::class.java).apply {
                 action = ACTION_START_SCREENING_CALL
             }
         }
 
-        fun createStopIntent(context: Context): Intent {
+        public fun createStopIntent(context: Context): Intent {
             return Intent(context, CallStyleForegroundService::class.java).apply {
                 action = ACTION_STOP_CALL
             }

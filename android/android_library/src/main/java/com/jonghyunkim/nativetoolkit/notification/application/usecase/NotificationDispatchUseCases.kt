@@ -9,12 +9,12 @@ import android.util.Log
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class ShowNotificationUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
+public class ShowNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
         Log.d(TAG, "[invoke] command: $command")
         return runCatching { repository.send(command) }
     }
-    companion object { private const val TAG = "ShowNotificationUseCase" }
+    public companion object { private const val TAG = "ShowNotificationUseCase" }
 }
 
 /**
@@ -22,12 +22,12 @@ class ShowNotificationUseCase(private val repository: NotificationCommandReposit
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class UpdateNotificationUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
+public class UpdateNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
         Log.d(TAG, "[invoke] command: $command")
         return runCatching { repository.update(command) }
     }
-    companion object { private const val TAG = "UpdateNotificationUseCase" }
+    public companion object { private const val TAG = "UpdateNotificationUseCase" }
 }
 
 /**
@@ -35,12 +35,12 @@ class UpdateNotificationUseCase(private val repository: NotificationCommandRepos
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class CancelNotificationUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(id: Int, tag: String? = null): Result<Unit> {
+public class CancelNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(id: Int, tag: String? = null): Result<Unit> {
         Log.d(TAG, "[invoke] id: $id, tag: $tag")
         return runCatching { repository.cancel(id, tag) }
     }
-    companion object { private const val TAG = "CancelNotificationUseCase" }
+    public companion object { private const val TAG = "CancelNotificationUseCase" }
 }
 
 /**
@@ -48,10 +48,10 @@ class CancelNotificationUseCase(private val repository: NotificationCommandRepos
  *
  * @return Result of the operation. Failures are returned via [Result.failure].
  */
-class CancelAllNotificationsUseCase(private val repository: NotificationCommandRepository) {
-    operator fun invoke(): Result<Unit> {
+public class CancelAllNotificationsUseCase internal constructor(private val repository: NotificationCommandRepository) {
+    public operator fun invoke(): Result<Unit> {
         Log.d(TAG, "[invoke]")
         return runCatching { repository.cancelAll() }
     }
-    companion object { private const val TAG = "CancelAllNotificationsUseCase" }
+    public companion object { private const val TAG = "CancelAllNotificationsUseCase" }
 }

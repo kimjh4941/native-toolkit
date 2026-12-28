@@ -9,16 +9,16 @@ import android.util.Log
  *
  * @param repository Share repository.
  */
-class ShareMultipleFilesUseCase(private val repository: ShareRepository) {
+public class ShareMultipleFilesUseCase internal constructor(private val repository: ShareRepository) {
     /**
      * Validates and executes the share multiple files operation.
      *
      * @param filePaths List of absolute paths to files. Must not be empty.
      */
-    operator fun invoke(filePaths: List<String>) {
+    public operator fun invoke(filePaths: List<String>) {
         Log.d(TAG, "[invoke] filePaths: $filePaths")
         if (filePaths.isEmpty()) throw ShareDomainError.EmptyFileList
         repository.shareFiles(filePaths)
     }
-    companion object { private const val TAG = "ShareMultipleFilesUseCase" }
+    public companion object { private const val TAG = "ShareMultipleFilesUseCase" }
 }

@@ -7,7 +7,7 @@ package com.jonghyunkim.nativetoolkit.share.domain.model
  * @property label Display label shown in the Sharesheet.
  * @property category Shortcut category. Defaults to "android.shortcut.conversation".
  */
-data class DirectShareTarget(
+public data class DirectShareTarget(
     val id: String,
     val label: String,
     val category: String = "android.shortcut.conversation"

@@ -11,7 +11,7 @@ import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogResult
  *
  * @param presenter Shows dialogs.
  */
-class ShowDialogUseCase(private val presenter: DialogPresenter) {
+internal class ShowDialogUseCase(private val presenter: DialogPresenter) {
     /**
      * Checks [request], assigns a request ID and shows the dialog. [onResult] runs once on the main
      * thread, never inside this call.
@@ -59,7 +59,7 @@ class ShowDialogUseCase(private val presenter: DialogPresenter) {
  *
  * @param presenter Shows dialogs.
  */
-class CancelDialogUseCase(private val presenter: DialogPresenter) {
+internal class CancelDialogUseCase(private val presenter: DialogPresenter) {
     /**
      * Cancels [requestId]. The dialog's result becomes `Canceled(REQUESTED)` unless it already has
      * a result. Unknown IDs are ignored.

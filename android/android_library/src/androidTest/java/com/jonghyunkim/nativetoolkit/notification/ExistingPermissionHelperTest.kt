@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // The 1.x API stays until a later major version.
+
 package com.jonghyunkim.nativetoolkit.notification
 
 import android.Manifest

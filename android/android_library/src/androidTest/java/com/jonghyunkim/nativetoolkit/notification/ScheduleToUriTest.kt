@@ -22,7 +22,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotif
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType
 import com.jonghyunkim.nativetoolkit.notification.data.repository.JsonNotificationScheduleStore
-import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
+import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import com.jonghyunkim.nativetoolkit.notification.data.repository.StoredBinarySlots
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
@@ -50,7 +50,7 @@ class ScheduleToUriTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val support = ScheduleTestSupport(instrumentation)
-    private val useCases = NotificationUseCases(context)
+    private val useCases = NotificationUseCasesFactory.operations(context)
     private val channel = NotificationChannel(id = "ntk_it_touri", name = "IT toUri", importance = 4)
     private val received = LinkedBlockingQueue<Intent>()
     private val receiver = object : BroadcastReceiver() {

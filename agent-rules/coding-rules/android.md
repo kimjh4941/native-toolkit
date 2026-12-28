@@ -27,7 +27,20 @@ Unity 向けの Android の Bridge（`unity_android_plugin`）は 2.0.0 で無�
 - `class Android*Manager internal constructor(依存)` と `companion object { @JvmStatic fun getInstance(context: Context) }`。持つのは Application の Context だけ（Activity を持ち続けない）
 - テストは internal の constructor で UseCase と port を差し替える
 - C ABI の受け口は、機能ごとにこの Manager を呼ぶ。C 特有の処理（文字列の変換、ハンドル、`release`）は受け口に残す
-- 既存の `*UseCases`（`ClipboardUseCases(context)` など）は既存の入口として残す。data の組み立ての根（`*UseCases(context)`、`NotificationUseCasesFactory`）は、presentation から使ってよい
+- 1.x の入口（`ClipboardUseCases(context)`、`ShareUseCases(context)`、`NotificationUseCases(context)`、`AndroidDialogFragment`、`ProgressForegroundNotifications`、`ClipboardChangeMonitor`）は 3.0.0 で非推奨にした。新しく使わない。Manager と presentation は、内部の組（`ClipboardOperations`・`ShareOperations`・`NotificationOperations`）と、data の組み立ての根（`NotificationUseCasesFactory`）を使う
+
+### 公開の範囲
+
+`android_library` と `android_library_capi` は `explicitApi()` で組む。`public` と書いたものだけが公開の API になり、書き忘れは組めない。
+
+| 付けるもの | 対象 |
+|---|---|
+| `public` | Manager と、その引数・戻り値・エラー・イベントの型。アプリが直接使うものだけ |
+| `internal` | port、`*RepositoryImpl`、UseCase の constructor、内部の組、サービスと受け手。迷ったらこちら（後から公開にはできるが、公開をやめるには major の版が要る） |
+| `public` と `@InternalNativeToolkitApi` | `android_library_capi` も使う内部の部品。外のコードが使うと組めない（`scripts/android/run_android_capi_smoke.sh` の `kotlin refused` が確かめる） |
+
+- マニフェストに書くサービスと受け手は、`internal` にしてもクラスの名前を変えない。予約済みの通知と、入っているアプリのマニフェストが名前を持っている
+- application 層に新しく Android の型を持ち込まない。残っている例外は通知の 3 つだけ: `AndroidNotificationCommand` の `Intent`・`Bitmap`（公開の引数なので変えない）、前面のサービスの port と UseCase の `Service`・`Notification`、非推奨の `NotificationUseCases.isScheduled` の `Context`
 
 **UseCase を置かない口の条件:** `common.md` の「Manager は必ず UseCase 経由で Data 層にアクセスする」は、Data 層に届く操作の規則である。次の口は Data 層に届かないので UseCase を置かない。
 
@@ -36,8 +49,6 @@ Unity 向けの Android の Bridge（`unity_android_plugin`）は 2.0.0 で無�
 3. Context の資源の即時の問い合わせ（リソース名の解決など）
 4. 状態を持たない純粋な関数（エラーの分類など）
 5. ライブラリの初期化
-
-**既存の例外:** `NotificationUseCases.isScheduled(context, id, tag)` は、application から data の保存を直接読む（2.0.0 で既存の口の動作を変えないため。`artifact/topics/android-c-abi/README.md` 4 章）。新しく足す口でこの形をまねしない。
 
 ---
 

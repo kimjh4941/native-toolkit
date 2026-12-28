@@ -10,7 +10,7 @@ import android.util.Log
  *
  * @param repository Clipboard repository.
  */
-class CopyUriUseCase(private val repository: ClipboardRepository) {
+public class CopyUriUseCase internal constructor(private val repository: ClipboardRepository) {
     /**
      * Validates and copies [content] to the clipboard.
      *
@@ -20,7 +20,7 @@ class CopyUriUseCase(private val repository: ClipboardRepository) {
      *
      * @param content URI content to copy.
      */
-    operator fun invoke(content: ClipContent.UriContent) {
+    public operator fun invoke(content: ClipContent.UriContent) {
         Log.d(TAG, "[invoke] uriScheme: ${schemeOf(content.uri)}, label: ${content.label}, isSensitive: ${content.isSensitive}")
         if (content.uri.isBlank()) throw ClipboardDomainError.InvalidUri(content.uri)
         if (schemeOf(content.uri) !in ALLOWED_URI_SCHEMES) throw ClipboardDomainError.InvalidUri(content.uri)
@@ -30,7 +30,7 @@ class CopyUriUseCase(private val repository: ClipboardRepository) {
     private fun schemeOf(uri: String): String =
         uri.substringBefore("://", missingDelimiterValue = "")
 
-    companion object {
+    public companion object {
         private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.CopyUriUseCase"
         private val ALLOWED_URI_SCHEMES = setOf("content", "file")
     }

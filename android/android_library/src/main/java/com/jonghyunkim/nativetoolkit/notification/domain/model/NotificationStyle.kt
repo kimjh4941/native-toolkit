@@ -3,11 +3,11 @@ package com.jonghyunkim.nativetoolkit.notification.domain.model
 /**
  * Types of notification styles.
  */
-sealed class NotificationStyle {
+public sealed class NotificationStyle {
     /**
      * Default style.
      */
-    data object Default : NotificationStyle()
+    public data object Default : NotificationStyle()
 
     /**
      * BigText style for expanded long text.
@@ -16,7 +16,7 @@ sealed class NotificationStyle {
      * @property summaryText Optional summary text.
      * @property bigContentTitle Optional expanded title.
      */
-    data class BigText(
+    public data class BigText(
         val bigText: String,
         val summaryText: String? = null,
         val bigContentTitle: String? = null
@@ -29,7 +29,7 @@ sealed class NotificationStyle {
      * @property summaryText Optional summary text.
      * @property bigContentTitle Optional expanded title.
      */
-    data class Inbox(
+    public data class Inbox(
         val lines: List<String>,
         val summaryText: String? = null,
         val bigContentTitle: String? = null
@@ -42,7 +42,7 @@ sealed class NotificationStyle {
      * @property pictureUriString Picture URI string. Use either this or pictureResId.
      * @property hideExpandedLargeIcon Whether to hide the large icon in expanded view.
      */
-    data class BigPicture(
+    public data class BigPicture(
         val pictureResId: Int? = null,
         val pictureUriString: String? = null,
         val summaryText: String? = null,
@@ -59,7 +59,7 @@ sealed class NotificationStyle {
      * @property conversationTitle Optional conversation title.
      * @property isGroupConversation Whether this is a group conversation.
      */
-    data class Messaging(
+    public data class Messaging(
         val userDisplayName: String,
         val messages: List<NotificationMessage>,
         val conversationTitle: String? = null,
@@ -71,21 +71,21 @@ sealed class NotificationStyle {
      *
      * @property compactActionIndices Action indices shown in compact mode.
      */
-    data class Media(
+    public data class Media(
         val compactActionIndices: List<Int> = emptyList()
     ) : NotificationStyle()
 
     /**
      * DecoratedCustomView style that renders a custom view inside a notification template.
      */
-    data class DecoratedCustomView(
+    public data class DecoratedCustomView(
         val customView: NotificationCustomViewStyleData
     ) : NotificationStyle()
 
     /**
      * DecoratedMediaCustomView style combining a custom view and media controls.
      */
-    data class DecoratedMediaCustomView(
+    public data class DecoratedMediaCustomView(
         val customView: NotificationCustomViewStyleData,
         val compactActionIndices: List<Int> = emptyList()
     ) : NotificationStyle()
@@ -98,7 +98,7 @@ sealed class NotificationStyle {
      * @property isVideo Whether the call is video.
      * @property verificationText Optional verification label.
      */
-    data class Call(
+    public data class Call(
         val callType: NotificationCallType,
         val person: NotificationCallPerson,
         val isVideo: Boolean = false,
@@ -112,7 +112,7 @@ sealed class NotificationStyle {
  * @property layoutResId Layout resource ID for compact view.
  * @property bigLayoutResId Optional layout resource ID for expanded view.
  */
-data class NotificationCustomViewStyleData(
+public data class NotificationCustomViewStyleData(
     val layoutResId: Int,
     val bigLayoutResId: Int? = null
 )
@@ -120,7 +120,7 @@ data class NotificationCustomViewStyleData(
 /**
  * Call type for CallStyle notifications.
  */
-enum class NotificationCallType {
+public enum class NotificationCallType {
     INCOMING,
     ONGOING,
     SCREENING
@@ -132,7 +132,7 @@ enum class NotificationCallType {
  * @property name Display name.
  * @property avatarResId Optional avatar resource ID.
  */
-data class NotificationCallPerson(
+public data class NotificationCallPerson(
     val name: String,
     val avatarResId: Int? = null
 )

@@ -1,0 +1,44 @@
+---
+title: "Android 라이브러리를 3.0.0으로 마이그레이션"
+sidebar:
+  order: 3
+translation:
+  intro: "03537a01"
+---
+
+3.0.0에서는 앱을 위한 것이 아니었던 클래스를 숨기고, 1.x API의 나머지를 사용 중단했습니다. 매니저(`AndroidDialogManager`, `AndroidNotificationManager`, `AndroidShareManager`, `AndroidClipboardManager`)와 그 매개변수, 결과의 타입만 사용하는 앱은 이 점 때문에 변경할 필요가 없습니다. C ABI의 함수는 바뀌지 않습니다. `ntk_version()`은 메이저 버전 3을 반환합니다.
+
+<!-- id: no-longer-public src: 6bf00cb5 -->
+## 더 이상 공개되지 않는 항목
+
+다음은 라이브러리의 내부 부품으로, Kotlin 코드에서 보이던 것입니다. 3.0.0에서는 `internal`입니다.
+
+| 공개되어 있던 항목 | 대신 사용할 것 |
+|---|---|
+| 리포지토리와 포트: `ClipboardRepository`, `ShareRepository`, `NotificationCommandRepository`, 그 `...RepositoryImpl` 클래스, `application.port` 패키지의 다른 타입 | 매니저 |
+| 리포지토리를 받는 유스케이스의 생성자(예: `ShowNotificationUseCase(repository)`, `NotificationUseCases(repository)`) | 매니저의 같은 이름의 메서드(예: `AndroidNotificationManager.show`). 직접 만든 리포지토리는 더 이상 전달할 수 없습니다 |
+| `ShowDialogUseCase`, `CancelDialogUseCase` | `AndroidDialogManager.show` / `cancel` |
+| `ShareForSelectionUseCase`, `CancelShareSelectionUseCase`, `ShareTextWithActionsUseCase` | `AndroidShareManager.shareForSelection` / `cancelShareSelection` / `shareTextWithActions` |
+| `RequestNotificationPermissionUseCase`, `CancelNotificationPermissionRequestUseCase`, `CanScheduleExactAlarmsUseCase`, `OpenNotificationSettingsUseCase` | `AndroidNotificationManager.requestPermission` / `cancelPermissionRequest` / `canScheduleExactAlarms` / `openSettings` |
+| `BuildNotificationUseCase`, `StartForegroundNotificationUseCase`, `UpdateForegroundNotificationUseCase`, `StopForegroundNotificationUseCase` | 진행률 알림에는 `AndroidNotificationManager.startProgress` / `updateProgress` / `completeProgress` / `stopProgress`. 직접 만든 포어그라운드 서비스의 알림은 AndroidX의 `NotificationCompat`으로 만들어 주세요 |
+| `ProgressForegroundService`, `ProgressForegroundServiceIntents` | `AndroidNotificationManager`의 진행률 메서드. 매니페스트에서 서비스의 이름은 바뀌지 않습니다 |
+
+`MainPoster`, `ForegroundActivityTracker`, `RequestIds`, `LogRedaction`은 라이브러리의 모듈이 공유하는 것입니다. 이것들을 사용하는 Kotlin 코드는 더 이상 컴파일되지 않습니다.
+
+<!-- id: deprecated-in-3-0-0 src: 8097b6ba -->
+## 사용 중단된 항목
+
+다음은 계속 동작하며, 사용하는 곳에서 컴파일러가 경고를 표시합니다. 이후의 메이저 버전에서 제거됩니다.
+
+| 사용 중단 | 대신 사용할 것 |
+|---|---|
+| `ClipboardUseCases(context)` | `AndroidClipboardManager.getInstance(context)`. 작업의 이름은 같습니다 |
+| `ShareUseCases(context)` | `AndroidShareManager.getInstance(context)`. 작업의 이름은 같습니다 |
+| `NotificationUseCases(context)` | `AndroidNotificationManager.getInstance(context)`. 작업의 이름은 같습니다 |
+| `ClipboardChangeMonitor` | `AndroidClipboardManager.startObserving` / `stopObserving`과 `changes` |
+| `AndroidDialogFragment`와 그 리스너 | `DialogRequest`를 전달하는 `AndroidDialogManager.getInstance(context).show(request)`. Activity나 `FragmentManager`는 전달하지 않습니다. 요청이 어떻게 끝났는지가 하나의 결과로 전달됩니다 |
+| `ProgressForegroundNotifications` | `AndroidNotificationManager.startProgress` / `updateProgress` / `completeProgress` / `stopProgress` |
+| `NotificationPermissionHelper`의 `hasPermission`, `areNotificationsEnabled`, `canScheduleExactAlarms`, `requestPermission` | `AndroidNotificationManager`의 같은 이름의 메서드. `requestPermission`의 결과는 `PermissionRequestResult`이며 Activity가 필요하지 않습니다 |
+| `NotificationPermissionHelper`의 `openNotificationSettings`, `openAppDetailsSettings`, `openExactAlarmSettings` | `NotificationSettingsTarget.NOTIFICATIONS`, `APP_DETAILS`, `EXACT_ALARM`을 전달하는 `AndroidNotificationManager.openSettings` |
+
+`NotificationPermissionHelper`의 `shouldShowPermissionRationale`과 `canRequestPermission`은 사용 중단되지 않았습니다.

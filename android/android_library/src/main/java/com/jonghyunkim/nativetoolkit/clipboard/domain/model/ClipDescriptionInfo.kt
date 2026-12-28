@@ -8,7 +8,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.domain.model
  * @property isStyledText Whether the clip is styled text (API 31+).
  * @property classificationStatus Raw ClipDescription.CLASSIFICATION_* value (API 31+). Null if unavailable.
  */
-data class ClipDescriptionInfo(
+public data class ClipDescriptionInfo(
     val label: String?,
     val mimeTypes: List<String>,
     val isStyledText: Boolean,

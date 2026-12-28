@@ -19,7 +19,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * foreground Activity is not a FragmentActivity. The result is delivered once on the main thread.
  * This class only delegates to the use cases.
  */
-class AndroidDialogManager internal constructor(
+public class AndroidDialogManager internal constructor(
     private val showDialog: ShowDialogUseCase,
     private val cancelDialog: CancelDialogUseCase
 ) {
@@ -33,7 +33,7 @@ class AndroidDialogManager internal constructor(
      * @return The request ID, used with [cancel].
      * @throws IllegalArgumentException When [request] is invalid.
      */
-    fun show(request: DialogRequest, onResult: (DialogResult) -> Unit): Long {
+    public fun show(request: DialogRequest, onResult: (DialogResult) -> Unit): Long {
         Log.d(TAG, "[show] request: $request, onResult: $onResult")
         return showDialog(request, onResult)
     }
@@ -47,7 +47,7 @@ class AndroidDialogManager internal constructor(
      * @throws DialogDomainError.Unavailable When the dialog could not be shown.
      * @throws IllegalArgumentException When [request] is invalid.
      */
-    suspend fun show(request: DialogRequest): DialogResult.Answer {
+    public suspend fun show(request: DialogRequest): DialogResult.Answer {
         Log.d(TAG, "[show] request: $request")
         return suspendCancellableCoroutine { continuation ->
             val requestId = showDialog(request) { result ->
@@ -69,12 +69,12 @@ class AndroidDialogManager internal constructor(
      *
      * @param requestId The ID returned by [show].
      */
-    fun cancel(requestId: Long) {
+    public fun cancel(requestId: Long) {
         Log.d(TAG, "[cancel] requestId: $requestId")
         cancelDialog(requestId)
     }
 
-    companion object {
+    public companion object {
         private const val TAG = "com.jonghyunkim.nativetoolkit.dialog.AndroidDialogManager"
 
         private val instance: AndroidDialogManager by lazy {
@@ -90,7 +90,7 @@ class AndroidDialogManager internal constructor(
          * @param context Any Context. Dialogs use the library runtime, so the Context is not kept.
          */
         @JvmStatic
-        fun getInstance(context: Context): AndroidDialogManager {
+        public fun getInstance(context: Context): AndroidDialogManager {
             Log.d(TAG, "[getInstance] context: $context")
             return instance
         }

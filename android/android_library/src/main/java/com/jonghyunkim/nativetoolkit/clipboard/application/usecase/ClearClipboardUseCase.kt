@@ -8,14 +8,14 @@ import android.util.Log
  *
  * @param repository Clipboard repository.
  */
-class ClearClipboardUseCase(private val repository: ClipboardRepository) {
+public class ClearClipboardUseCase internal constructor(private val repository: ClipboardRepository) {
     /**
      * Clears the clipboard.
      */
-    operator fun invoke() {
+    public operator fun invoke() {
         Log.d(TAG, "[invoke]")
         repository.clear()
     }
 
-    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClearClipboardUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClearClipboardUseCase" }
 }

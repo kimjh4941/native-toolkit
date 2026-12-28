@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // The deprecated class names itself.
+
 package com.jonghyunkim.nativetoolkit.dialog
 
 import android.app.AlertDialog
@@ -101,8 +103,12 @@ private enum class DialogType(val value: Int) {
  *     })
  * }.show(supportFragmentManager, "AndroidDialogFragment")
  * ```
+ *
+ * Deprecated since 3.0.0: use `AndroidDialogManager.show(request)`, which needs no Activity and reports how each
+ * request ended. It still works, and a later major version removes it.
  */
-class AndroidDialogFragment : DialogFragment() {
+@Deprecated("Use AndroidDialogManager.getInstance(context).show(request)")
+public class AndroidDialogFragment : DialogFragment() {
     private var title: String? = null
     private var message: String? = null
     private var buttonText: String? = null
@@ -143,34 +149,34 @@ class AndroidDialogFragment : DialogFragment() {
     private var requestId: Long = NO_REQUEST_ID
     private val isRequest: Boolean get() = requestId != NO_REQUEST_ID
 
-    interface DialogListener {
+    public interface DialogListener {
         /** Callback for Simple dialog positive button tap (or cancel event). */
-        fun onDialog(dialog: AndroidDialogFragment, buttonText: String?, isSuccessful: Boolean, errorMessage: String?)
+        public fun onDialog(dialog: AndroidDialogFragment, buttonText: String?, isSuccessful: Boolean, errorMessage: String?)
     }
 
-    interface ConfirmDialogListener {
+    public interface ConfirmDialogListener {
         /** Callback for Confirm dialog button taps (positive or negative). */
-        fun onConfirmDialog(dialog: AndroidDialogFragment, buttonText: String?, isSuccessful: Boolean, errorMessage: String?)
+        public fun onConfirmDialog(dialog: AndroidDialogFragment, buttonText: String?, isSuccessful: Boolean, errorMessage: String?)
     }
 
-    interface SingleChoiceItemDialogListener {
+    public interface SingleChoiceItemDialogListener {
         /** Callback for Single choice dialog. [checkedItem] is provided only when OK pressed. */
-        fun onSingleChoiceItemDialog(dialog: AndroidDialogFragment, buttonText: String?, checkedItem: Int?, isSuccessful: Boolean, errorMessage: String?)
+        public fun onSingleChoiceItemDialog(dialog: AndroidDialogFragment, buttonText: String?, checkedItem: Int?, isSuccessful: Boolean, errorMessage: String?)
     }
 
-    interface MultiChoiceItemDialogListener {
+    public interface MultiChoiceItemDialogListener {
         /** Callback for Multi choice dialog. [checkedItems] is provided only when OK pressed. */
-        fun onMultiChoiceItemDialog(dialog: AndroidDialogFragment, buttonText: String?, checkedItems: BooleanArray?, isSuccessful: Boolean, errorMessage: String?)
+        public fun onMultiChoiceItemDialog(dialog: AndroidDialogFragment, buttonText: String?, checkedItems: BooleanArray?, isSuccessful: Boolean, errorMessage: String?)
     }
 
-    interface TextInputDialogListener {
+    public interface TextInputDialogListener {
         /** Callback for Text input dialog. [inputText] is supplied when OK pressed. */
-        fun onTextInputDialog(dialog: AndroidDialogFragment, buttonText: String?, inputText: String?, isSuccessful: Boolean, errorMessage: String?)
+        public fun onTextInputDialog(dialog: AndroidDialogFragment, buttonText: String?, inputText: String?, isSuccessful: Boolean, errorMessage: String?)
     }
 
-    interface LoginDialogListener {
+    public interface LoginDialogListener {
         /** Callback for Login dialog. [username] & [password] supplied when OK pressed. */
-        fun onLoginDialog(dialog: AndroidDialogFragment, buttonText: String?, username: String?, password: String?, isSuccessful: Boolean, errorMessage: String?)
+        public fun onLoginDialog(dialog: AndroidDialogFragment, buttonText: String?, username: String?, password: String?, isSuccessful: Boolean, errorMessage: String?)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -456,42 +462,42 @@ class AndroidDialogFragment : DialogFragment() {
     }
 
     /** Assign listener for Simple dialog variant. */
-    fun setDialogListener(listener: DialogListener) {
+    public fun setDialogListener(listener: DialogListener) {
         Log.d(TAG, "setDialogListener")
         this.dialogListener = listener
     }
 
     /** Assign listener for Confirm dialog variant. */
-    fun setConfirmDialogListener(listener: ConfirmDialogListener) {
+    public fun setConfirmDialogListener(listener: ConfirmDialogListener) {
         Log.d(TAG, "setConfirmDialogListener")
         this.confirmListener = listener
     }
 
     /** Assign listener for Single choice dialog variant. */
-    fun setSingleChoiceItemDialogListener(listener: SingleChoiceItemDialogListener) {
+    public fun setSingleChoiceItemDialogListener(listener: SingleChoiceItemDialogListener) {
         Log.d(TAG, "setSingleChoiceItemDialogListener")
         this.singleChoiceItemListener = listener
     }
 
     /** Assign listener for Multi choice dialog variant. */
-    fun setMultiChoiceItemDialogListener(listener: MultiChoiceItemDialogListener) {
+    public fun setMultiChoiceItemDialogListener(listener: MultiChoiceItemDialogListener) {
         Log.d(TAG, "setMultiChoiceItemDialogListener")
         this.multiChoiceItemListener = listener
     }
 
     /** Assign listener for Text input dialog variant. */
-    fun setTextInputDialogListener(listener: TextInputDialogListener) {
+    public fun setTextInputDialogListener(listener: TextInputDialogListener) {
         Log.d(TAG, "setTextInputDialogListener")
         this.textInputListener = listener
     }
 
     /** Assign listener for Login dialog variant. */
-    fun setLoginDialogListener(listener: LoginDialogListener) {
+    public fun setLoginDialogListener(listener: LoginDialogListener) {
         Log.d(TAG, "setLoginDialogListener")
         this.loginListener = listener
     }
 
-    companion object {
+    public companion object {
         private const val TAG = "AndroidDialogFragment"
 
         private const val ARG_TITLE = "title"
@@ -566,11 +572,11 @@ class AndroidDialogFragment : DialogFragment() {
          * @param cancelable If true back press / outside allowed.
          */
         /** Create a Simple dialog (single positive button). */
-        fun newInstance(title: String,
+        public fun newInstance(title: String,
                         message: String,
                         buttonText: String? = "OK",
                         cancelableOnTouchOutside: Boolean = true,
-                        cancelable: Boolean = true) =
+                        cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
                 Log.d(TAG, "newInstance")
                 arguments = Bundle().apply {
@@ -592,12 +598,12 @@ class AndroidDialogFragment : DialogFragment() {
          * ```
          */
         /** Create a Confirm dialog (negative & positive buttons). */
-        fun newInstance(title: String,
+        public fun newInstance(title: String,
                         message: String,
                         negativeButtonText: String? = "No",
                         positiveButtonText: String? = "Yes",
                         cancelableOnTouchOutside: Boolean = true,
-                        cancelable: Boolean = true) =
+                        cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
                 Log.d(TAG, "newInstance")
                 arguments = Bundle().apply {
@@ -617,13 +623,13 @@ class AndroidDialogFragment : DialogFragment() {
          * @param checkedItem Initially selected index.
          */
         /** Create a Single choice (radio list) dialog. */
-        fun newInstance(title: String,
+        public fun newInstance(title: String,
                         singleChoiceItems: Array<String>,
                         checkedItem: Int = 0,
                         negativeButtonText: String? = "Cancel",
                         positiveButtonText: String? = "OK",
                         cancelableOnTouchOutside: Boolean = true,
-                        cancelable: Boolean = true) =
+                        cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
                 Log.d(TAG, "newInstance")
                 arguments = Bundle().apply {
@@ -644,13 +650,13 @@ class AndroidDialogFragment : DialogFragment() {
          * @param checkedItems Boolean array initial states (length must match items).
          */
         /** Create a Multi choice (checkbox list) dialog. */
-        fun newInstance(title: String,
+        public fun newInstance(title: String,
                         multiChoiceItems: Array<String>,
                         checkedItems: BooleanArray,
                         negativeButtonText: String? = "Cancel",
                         positiveButtonText: String? = "OK",
                         cancelableOnTouchOutside: Boolean = true,
-                        cancelable: Boolean = true) =
+                        cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
                 Log.d(TAG, "newInstance")
                 arguments = Bundle().apply {
@@ -671,14 +677,14 @@ class AndroidDialogFragment : DialogFragment() {
          * @param enablePositiveButtonWhenEmpty If false OK disabled until non-empty.
          */
         /** Create a Text input dialog. */
-        fun newInstance(title: String,
+        public fun newInstance(title: String,
                         message: String,
                         hint: String? = "",
                         negativeButtonText: String? = "Cancel",
                         positiveButtonText: String? = "OK",
                         enablePositiveButtonWhenEmpty: Boolean = false,
                         cancelableOnTouchOutside: Boolean = true,
-                        cancelable: Boolean = true) =
+                        cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
                 Log.d(TAG, "newInstance")
                 arguments = Bundle().apply {
@@ -701,7 +707,7 @@ class AndroidDialogFragment : DialogFragment() {
          * @param enablePositiveButtonWhenEmpty If false OK disabled until both fields non-empty.
          */
         /** Create a Login dialog (username & password). */
-        fun newInstance(title: String,
+        public fun newInstance(title: String,
                         message: String,
                         usernameHint: String? = "Username",
                         passwordHint: String? = "Password",
@@ -709,7 +715,7 @@ class AndroidDialogFragment : DialogFragment() {
                         positiveButtonText: String? = "Login",
                         enablePositiveButtonWhenEmpty: Boolean = false,
                         cancelableOnTouchOutside: Boolean = true,
-                        cancelable: Boolean = true) =
+                        cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
                 Log.d(TAG, "newInstance")
                 arguments = Bundle().apply {

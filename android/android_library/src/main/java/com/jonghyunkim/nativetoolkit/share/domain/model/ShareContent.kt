@@ -8,7 +8,7 @@ package com.jonghyunkim.nativetoolkit.share.domain.model
  * @property subject Optional email subject line.
  * @property mimeType MIME type of the content. Defaults to "text/plain".
  */
-data class ShareContent(
+public data class ShareContent(
     val text: String,
     val title: String? = null,
     val subject: String? = null,

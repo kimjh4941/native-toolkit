@@ -10,9 +10,9 @@ import android.util.Log
 /**
  * Service that displays and updates progress notifications in foreground mode.
  *
- * Handles start, update, complete, and stop phases from intents sent by [ProgressForegroundNotifications].
+ * Handles start, update, complete, and stop phases from intents sent by [ProgressForegroundStarter].
  */
-class ProgressForegroundService : Service() {
+internal class ProgressForegroundService : Service() {
 
     private val useCases by lazy { NotificationUseCasesFactory.foregroundServiceUseCases(this) }
 

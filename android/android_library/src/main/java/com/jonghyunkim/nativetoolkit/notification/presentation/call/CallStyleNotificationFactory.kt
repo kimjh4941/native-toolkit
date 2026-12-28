@@ -20,7 +20,7 @@ import androidx.core.app.NotificationCompat
 /**
  * Factory that builds CallStyle notification commands and channels.
  */
-object CallStyleNotificationFactory {
+public object CallStyleNotificationFactory {
 
     private const val TAG = "CallStyleNotificationFactory"
     private const val CALL_NOTIFICATION_ID = 1200
@@ -34,7 +34,7 @@ object CallStyleNotificationFactory {
      * @param type Call type.
      * @return Created [AndroidNotificationCommand].
      */
-    fun createCommand(context: Context, type: CallStyleType): AndroidNotificationCommand {
+    public fun createCommand(context: Context, type: CallStyleType): AndroidNotificationCommand {
         Log.d(TAG, "[createCommand] type: $type")
         return when (type) {
             CallStyleType.INCOMING -> createIncomingCommand(context)
@@ -48,7 +48,7 @@ object CallStyleNotificationFactory {
      *
      * @return [NotificationChannel].
      */
-    fun createChannel(): NotificationChannel {
+    public fun createChannel(): NotificationChannel {
         Log.d(TAG, "[createChannel]")
         return NotificationChannel(
             id = CALL_CHANNEL_ID,

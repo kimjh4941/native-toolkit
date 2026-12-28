@@ -73,7 +73,11 @@ android {
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
 kotlin {
+    // A declaration without a visibility does not compile, so nothing becomes public by oversight.
+    explicitApi()
     compilerOptions {
+        // What the modules of the library share with each other (InternalNativeToolkitApi).
+        optIn.add("com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi")
         jvmTarget = JvmTarget.JVM_17
         // The same consumers as android_library: Kotlin 2.1 or later (README 8.3).
         languageVersion = KotlinVersion.KOTLIN_2_2

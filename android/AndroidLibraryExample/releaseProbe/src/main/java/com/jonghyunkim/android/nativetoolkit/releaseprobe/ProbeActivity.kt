@@ -22,7 +22,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotif
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType
-import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
+import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCases
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule
@@ -30,9 +30,7 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequest
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationEventIntents
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationShown
-import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
-import com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases as UseCasesWithRepository
 
 /**
  * Runs one release check of android_library and logs `RESULT <case> PASS|FAIL <detail>` with the
@@ -234,16 +232,13 @@ class ProbeActivity : Activity() {
     // --- IT-01, IT-23: Startup disabled -----------------------------------------------------------
 
     // The noStartup flavor removes the initializer and the package-replaced receiver. isScheduled
-    // with an app's own repository reads the store without initializing anything (IT-23); manual
+    // of the 1.x suite reads the store without initializing anything (IT-23); manual
     // initialization after this Activity started seeds it as the foreground (IT-01, IT-02).
     private fun checkWithoutStartup() {
         Log.d(TAG, "[checkWithoutStartup]")
         if (LibraryRuntime.isInitialized()) return fail(CASE_WITHOUT_STARTUP, "initialized before the check")
-        val ownRepository = Proxy.newProxyInstance(
-            NotificationCommandRepository::class.java.classLoader,
-            arrayOf(NotificationCommandRepository::class.java)
-        ) { _, method, _ -> throw IllegalStateException("the app's repository was called: ${method.name}") } as NotificationCommandRepository
-        if (!UseCasesWithRepository(ownRepository).isScheduled(this, KEEP_ID, null)) return fail(CASE_WITHOUT_STARTUP, "isScheduled is false")
+        @Suppress("DEPRECATION") // The 1.x suite has to work without the initialization too.
+        if (!NotificationUseCases(this).isScheduled(this, KEEP_ID, null)) return fail(CASE_WITHOUT_STARTUP, "isScheduled is false")
         if (LibraryRuntime.isInitialized()) return fail(CASE_WITHOUT_STARTUP, "isScheduled initialized the library")
         // After the lifecycle callbacks of this Activity have passed, so only the seed reports it.
         main.postDelayed({

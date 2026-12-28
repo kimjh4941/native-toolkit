@@ -6,7 +6,7 @@ import com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
 /**
  * Why a dialog could not be shown.
  */
-enum class DialogError {
+public enum class DialogError {
     /** The library is not initialized. */
     NOT_INITIALIZED,
 
@@ -19,13 +19,13 @@ enum class DialogError {
     /** Showing the dialog failed for another reason. */
     SHOW_FAILED;
 
-    companion object {
+    public companion object {
         /**
          * Returns the value with the same name as [reason].
          *
          * @param reason Why UI could not be shown.
          */
-        fun from(reason: UiUnavailableReason): DialogError =
+        public fun from(reason: UiUnavailableReason): DialogError =
             when (reason) {
                 UiUnavailableReason.NOT_INITIALIZED -> NOT_INITIALIZED
                 UiUnavailableReason.NOT_FOREGROUND -> NOT_FOREGROUND
@@ -37,18 +37,18 @@ enum class DialogError {
 /**
  * Thrown by the suspend version of `AndroidDialogManager.show` when there is no answer.
  */
-sealed class DialogDomainError : Exception() {
+public sealed class DialogDomainError : Exception() {
     /**
      * The request ended without an answer.
      *
      * @property reason Why.
      */
-    data class Canceled(val reason: CancelReason) : DialogDomainError()
+    public data class Canceled(val reason: CancelReason) : DialogDomainError()
 
     /**
      * The dialog could not be shown.
      *
      * @property error Why.
      */
-    data class Unavailable(val error: DialogError) : DialogDomainError()
+    public data class Unavailable(val error: DialogError) : DialogDomainError()
 }

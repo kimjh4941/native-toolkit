@@ -16,12 +16,12 @@ import com.jonghyunkim.nativetoolkit.notification.data.repository.LegacySchedule
  * permission request) complete with `NOT_INITIALIZED` until this has succeeded; the other APIs
  * work without it, as before.
  */
-object LibraryRuntime {
+public object LibraryRuntime {
 
     private const val TAG = "com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime"
 
     /** The result of [ensureInitialized]. */
-    enum class InitState {
+    public enum class InitState {
         /** The library is initialized. */
         DONE,
 
@@ -47,7 +47,7 @@ object LibraryRuntime {
      * @return [InitState.DONE] when initialized, [InitState.IN_PROGRESS] when another thread is
      *   initializing, or [InitState.ERROR] when this call failed.
      */
-    fun ensureInitialized(context: Context): InitState {
+    public fun ensureInitialized(context: Context): InitState {
         Log.d(TAG, "[ensureInitialized] context: $context")
         if (context is Activity) {
             // Every caller seeds, winner or not, so that the Activity passed in is never lost.
@@ -80,7 +80,7 @@ object LibraryRuntime {
     /**
      * Returns whether [ensureInitialized] has succeeded in this process.
      */
-    fun isInitialized(): Boolean {
+    public fun isInitialized(): Boolean {
         Log.d(TAG, "[isInitialized]")
         return state.isDone()
     }
@@ -92,7 +92,7 @@ object LibraryRuntime {
      *
      * @param listener The function to run.
      */
-    fun addOnInitializedListener(listener: () -> Unit) {
+    public fun addOnInitializedListener(listener: () -> Unit) {
         Log.d(TAG, "[addOnInitializedListener] listener: $listener")
         state.addListener(listener)
     }

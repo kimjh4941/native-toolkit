@@ -16,7 +16,7 @@ Android 12(API 31) 이상의 로컬 알림입니다. Android 라이브러리 2.0
 
 C ABI는 이 섹션 끝의 [C ABI](#c-abi)에서 설명합니다. 1.x에서 옮겨 오는 경우 [1.x에서 바뀐 점](#changes-from-1x)과 [Android 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 읽어 주십시오.
 
-<!-- id: androidnotificationmanager src: 6cd62bca -->
+<!-- id: androidnotificationmanager src: 17a03804 -->
 ## AndroidNotificationManager
 
 - `AndroidNotificationManager.getInstance(context)`는 프로세스에 하나뿐인 매니저를 반환합니다. Application Context만 보관하므로 어떤 Context를 전달해도 됩니다.
@@ -24,7 +24,7 @@ C ABI는 이 섹션 끝의 [C ABI](#c-abi)에서 설명합니다. 1.x에서 옮�
 - `schedule`, `cancelScheduled`, `cancelAllScheduled`는 저장된 예약을 호출한 스레드에서 파일에 씁니다. 메인 스레드에서 호출하면 그곳에서 디스크에 접근하며, 다른 스레드의 쓰기를 기다릴 수 있습니다.
 - `requestPermission`은 비동기입니다. 결과는 메인 스레드로 전달되며, 호출 안에서 전달되는 일은 없습니다.
 - `interactions`와 `shown`은 이벤트 허브(`EventHub`)입니다. 리스너의 추가와 제거는 메인 스레드에서만 합니다(그 밖에서는 `IllegalStateException`). 리스너는 메인 스레드에서 호출되며, 리스너가 던진 예외는 잡혀서 로그에 기록됩니다.
-- `NotificationUseCases`, `NotificationPermissionHelper`, `ProgressForegroundNotifications`는 1.x의 동작 그대로 공개되어 있습니다. 이 페이지에서는 매니저를 사용합니다.
+- `NotificationUseCases`, `ProgressForegroundNotifications`와 `NotificationPermissionHelper`의 대부분은 3.0.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다. [Android 라이브러리를 3.0.0으로 마이그레이션](migrate-3-0.md)을 참조해 주십시오. 이 페이지에서는 매니저를 사용합니다.
 
 <!-- id: changes-from-1x src: 96336bf8 -->
 ## 1.x에서 바뀐 점

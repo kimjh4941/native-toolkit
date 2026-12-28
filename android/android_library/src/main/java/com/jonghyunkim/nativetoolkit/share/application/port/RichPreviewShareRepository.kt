@@ -9,7 +9,7 @@ import com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions
  * Kept separate from [ShareRepository] so existing repository implementations remain binary
  * compatible when the capability is added.
  */
-interface RichPreviewShareRepository : ShareRepository {
+internal interface RichPreviewShareRepository : ShareRepository {
     /**
      * Shares text or URL content with rich-preview options.
      *
