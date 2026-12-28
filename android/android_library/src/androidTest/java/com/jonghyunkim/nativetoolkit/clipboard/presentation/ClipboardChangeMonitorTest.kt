@@ -93,14 +93,22 @@ class ClipboardChangeMonitorTest {
 
     @Test
     fun stop_afterStart_stopsFiring() {
-        var callbackCount = 0
-        monitor.start(appContext) { callbackCount++ }
+        val callbackCount = AtomicInteger(0)
+        monitor.start(appContext) { callbackCount.incrementAndGet() }
         monitor.stop()
+        // Registered after the monitor was: when the system tells this one, it has told all of them.
+        val told = CountDownLatch(1)
+        val reference = ClipboardManager.OnPrimaryClipChangedListener { told.countDown() }
+        val clipboardManager = ContextCompat.getSystemService(appContext, ClipboardManager::class.java)!!
+        clipboardManager.addPrimaryClipChangedListener(reference)
+        try {
+            setPrimaryClip("trigger-3")
+            assertTrue("the system did not report the change", told.await(5, TimeUnit.SECONDS))
+        } finally {
+            clipboardManager.removePrimaryClipChangedListener(reference)
+        }
 
-        setPrimaryClip("trigger-3")
-        Thread.sleep(200)
-
-        assertEquals(0, callbackCount)
+        assertEquals(0, callbackCount.get())
     }
 
     @Test

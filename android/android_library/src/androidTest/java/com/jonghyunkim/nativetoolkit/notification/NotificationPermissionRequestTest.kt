@@ -17,6 +17,7 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.PermissionRequest
 import com.jonghyunkim.nativetoolkit.notification.presentation.permission.FragmentPermissionRequester
 import com.jonghyunkim.nativetoolkit.testing.PlainActivity
 import com.jonghyunkim.nativetoolkit.testing.TestFragmentActivity
+import com.jonghyunkim.nativetoolkit.testing.goToTheBackground
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -62,6 +63,7 @@ class NotificationPermissionRequestTest {
 
         fun await(): PermissionRequestResult {
             assertTrue("no result within 15 s", latch.await(15, TimeUnit.SECONDS))
+            // Give a second completion the chance to arrive, so exactly-once is checked.
             Thread.sleep(300)
             assertEquals("completed more than once", 1, calls.get())
             assertTrue("completed off the main thread", onMain)
@@ -126,9 +128,7 @@ class NotificationPermissionRequestTest {
     fun a2_inTheBackground_isNotForeground() {
         assumeFalse("the permission is already granted", granted())
         launch(PlainActivity::class.java)
-        device.pressHome()
-        device.waitForIdle()
-        Thread.sleep(500)
+        goToTheBackground(instrumentation, device)
         val capture = Capture()
         request(capture.callback)
         assertEquals(PermissionRequestResult.Failed(UiUnavailableReason.NOT_FOREGROUND), capture.await())

@@ -20,6 +20,7 @@ import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue
 import com.jonghyunkim.nativetoolkit.dialog.AndroidDialogManager
 import com.jonghyunkim.nativetoolkit.testing.PlainActivity
 import com.jonghyunkim.nativetoolkit.testing.TestFragmentActivity
+import com.jonghyunkim.nativetoolkit.testing.goToTheBackground
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -223,6 +224,8 @@ class AndroidDialogManagerTest {
         // Both dialogs are on the host; the first ends right after the second arrived.
         manager.cancel(firstId)
         assertEquals(DialogResult.Canceled(CancelReason.REQUESTED), first.await())
+        assertTrue("the first dialog stayed", device.wait(Until.gone(By.text("it04-early")), 5_000))
+        // Nothing reports that a dialog stays, so give a wrong close the time to show.
         Thread.sleep(1_000)
         assertNotNull("the second dialog closed with the first", device.findObject(By.text("Late")))
         device.findObject(By.text("Late")).click()
@@ -262,9 +265,7 @@ class AndroidDialogManagerTest {
     @Test
     fun background_isNotForeground() {
         launch(PlainActivity::class.java)
-        device.pressHome()
-        device.waitForIdle()
-        Thread.sleep(500)
+        goToTheBackground(instrumentation, device)
         val capture = Capture()
         manager.show(DialogRequest.Alert(title = "it05-background", message = "m"), capture.callback)
         assertEquals(DialogResult.Failed(DialogError.NOT_FOREGROUND), capture.await())
@@ -311,9 +312,7 @@ class AndroidDialogManagerTest {
         assertTrue(runCatching { runBlocking { canceled.await() } }.exceptionOrNull() is CancellationException)
 
         // With no foreground Activity the suspend version throws the domain error.
-        device.pressHome()
-        device.waitForIdle()
-        Thread.sleep(500)
+        goToTheBackground(instrumentation, device)
         val error = runCatching { runBlocking { withTimeout(10_000) { manager.show(DialogRequest.Alert(title = "it03-suspend-bg", message = "m")) } } }.exceptionOrNull()
         assertEquals(DialogDomainError.Unavailable(DialogError.NOT_FOREGROUND), error)
     }

@@ -26,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -140,9 +141,14 @@ class NotificationEventsTest {
     fun eventsWithoutAListener_areRetained_andGoToTheFirstListenerInOrder() {
         val first = NotificationEventIntents.dismiss(context, 9201, null, mapOf("i" to "1"))
         val second = NotificationEventIntents.dismiss(context, 9202, null, mapOf("i" to "2"))
-        PendingIntent.getBroadcast(context, 0, first.intent, first.flags or PendingIntent.FLAG_IMMUTABLE).send()
-        PendingIntent.getBroadcast(context, 0, second.intent, second.flags or PendingIntent.FLAG_IMMUTABLE).send()
-        Thread.sleep(2_000)
+        // The system calls back when the receiver is done, so both events are retained before a listener comes.
+        for (event in listOf(first, second)) {
+            val received = CountDownLatch(1)
+            PendingIntent.getBroadcast(context, 0, event.intent, event.flags or PendingIntent.FLAG_IMMUTABLE)
+                .send(0, { _, _, _, _, _ -> received.countDown() }, null)
+            assertTrue("the broadcast did not finish within 10 s", received.await(10, TimeUnit.SECONDS))
+        }
+        instrumentation.waitForIdleSync()
         listen()
         assertEquals(9201, next().notificationId)
         assertEquals(9202, next().notificationId)

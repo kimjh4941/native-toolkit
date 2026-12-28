@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Process
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -150,8 +151,7 @@ class LogSentinelTest {
         assertTrue(useCases.isScheduled(2102, "it21-schedule"))
         useCases.cancelScheduled(2102, "it21-schedule")
 
-        Thread.sleep(1_000)
-        val log = ownLog()
+        val log = logUpToNow()
         // The log was read: the library's own lines of this test are in it.
         assertTrue("the library's log lines are missing", log.contains("[onReceive]") && log.contains("[shareTextWithActions]") && log.contains("[schedule] command: id: 2102"))
         assertFalse("a sentinel value is in the log", log.contains(sentinel))
@@ -180,8 +180,7 @@ class LogSentinelTest {
         PendingIntent.getBroadcast(context, tap.requestCode, tap.intent, tap.flags or PendingIntent.FLAG_IMMUTABLE).send()
         assertEquals(true, called.poll(10, TimeUnit.SECONDS))
 
-        Thread.sleep(1_000)
-        val log = ownLog()
+        val log = logUpToNow()
         assertTrue("the callback's error line is missing", log.contains("the callback threw java.lang.IllegalStateException"))
         assertTrue("the cause is missing", log.contains("Caused by: java.lang.IllegalArgumentException"))
         assertTrue("the listener's error line is missing", Regex("""\[call] the listener \S+ threw java\.lang\.IllegalStateException""").containsMatchIn(log))
@@ -193,12 +192,10 @@ class LogSentinelTest {
         setDebugLog("INFO")
         val before = libraryDebugLines()
         AndroidClipboardManager.getInstance(context).hasClip()
-        Thread.sleep(500)
         assertEquals(before, libraryDebugLines())
 
         setDebugLog("DEBUG")
         AndroidClipboardManager.getInstance(context).hasClip()
-        Thread.sleep(500)
         assertTrue("no debug line with the log on", libraryDebugLines() > before)
     }
 
@@ -206,7 +203,20 @@ class LogSentinelTest {
         ScheduleTestSupport(instrumentation).shell("setprop log.tag.NativeToolkit $level")
     }
 
-    private fun libraryDebugLines() = ownLog().lines().count { " D com.jonghyunkim.nativetoolkit" in it }
+    private fun libraryDebugLines() = logUpToNow().lines().count { " D com.jonghyunkim.nativetoolkit" in it }
+
+    // logd takes the lines in on its own time and in their order, so this waits for a line written now: every line
+    // that was written before it is then in what it returns.
+    private fun logUpToNow(): String {
+        val mark = "upToNow-" + UUID.randomUUID()
+        Log.i("LogSentinelTest", mark)
+        val end = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < end) {
+            ownLog().let { if (mark in it) return it }
+            Thread.sleep(50)
+        }
+        throw AssertionError("the log does not take in the lines of this process")
+    }
 
     // This process's log lines, without UiAutomator's own lines (it logs the text it types into
     // the dialog). An app can read its own lines without READ_LOGS.

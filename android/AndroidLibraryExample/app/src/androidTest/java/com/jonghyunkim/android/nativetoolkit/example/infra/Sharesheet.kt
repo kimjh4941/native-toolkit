@@ -16,7 +16,7 @@ import androidx.test.uiautomator.Until
 class Sharesheet(private val device: UiDevice) {
 
     fun waitOpen() {
-        if (!device.wait(Until.hasObject(By.pkg(RESOLVER)), TIMEOUT_MS)) {
+        if (!device.wait(Until.hasObject(By.pkg(RESOLVER)), OPEN_MS)) {
             throw AssertionError("the Sharesheet did not open")
         }
     }
@@ -65,6 +65,8 @@ class Sharesheet(private val device: UiDevice) {
         const val RESOLVER = "com.android.intentresolver"
         const val SAMPLE_LABEL = "Native Toolkit Example"
         const val SHARE_TARGET_LABEL = "NTK Share Target"
+        // An emulator that has just started took more than 10 s once.
+        private const val OPEN_MS = 30_000L
         private const val TIMEOUT_MS = 10_000L
         private const val LOAD_MS = 5_000L
         private const val SHORT_MS = 1_500L

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -63,9 +64,20 @@ class LogSwitchTest {
 
     private fun debugLines() = ownLog().filter { DEBUG_LINE.containsMatchIn(it) }
 
-    // Every line of this process, also those the test itself does not cause.
+    // Every line of this process until now, also those the test itself does not cause. logd takes the lines in on its own
+    // time and in their order, so this waits for a line written now.
     private fun ownLog(): List<String> {
-        Thread.sleep(500) // logd takes the lines in on its own time
+        val mark = "upToNow-" + UUID.randomUUID()
+        Log.i("LogSwitchTest", mark)
+        val end = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < end) {
+            readLog().let { lines -> if (lines.any { mark in it }) return lines }
+            Thread.sleep(50)
+        }
+        throw AssertionError("the log does not take in the lines of this process")
+    }
+
+    private fun readLog(): List<String> {
         val process = ProcessBuilder("logcat", "-d", "-v", "brief", "--pid", Process.myPid().toString())
             .redirectErrorStream(true).start()
         return process.inputStream.bufferedReader().readLines().also { process.waitFor() }

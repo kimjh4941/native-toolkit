@@ -124,6 +124,7 @@ class ShareSelectionTest {
         }
     }
 
+    // For what must not arrive: the system carries the broadcast and says nothing when it is dropped.
     private fun waitMain() {
         Thread.sleep(500)
         instrumentation.waitForIdleSync()
@@ -196,6 +197,8 @@ class ShareSelectionTest {
 
         repository.shareWithCallback(content, SharePreviewOptions(), { results.add(it) }, { finished.incrementAndGet() })
         sendResult(latestToken(), copyResult())
+        val end = System.currentTimeMillis() + 5_000
+        while (finished.get() < 2 && System.currentTimeMillis() < end) Thread.sleep(20)
         waitMain()
         assertNull(results.poll())
         assertEquals(2, finished.get())

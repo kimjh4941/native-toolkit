@@ -92,9 +92,17 @@ class ClipboardObserverTest {
             ClipboardObserver.stop()
             assertFalse(ClipboardObserver.isObserving())
         }
-        copy("after stop")
-        Thread.sleep(1_000)
-        instrumentation.waitForIdleSync()
+        // Registered after the observer was: when the system tells this one, it has told all of them.
+        val told = CountDownLatch(1)
+        val reference = ClipboardManager.OnPrimaryClipChangedListener { told.countDown() }
+        main { clipboard.addPrimaryClipChangedListener(reference) }
+        try {
+            copy("after stop")
+            assertTrue("the system did not report the change", told.await(5, TimeUnit.SECONDS))
+            instrumentation.waitForIdleSync()
+        } finally {
+            main { clipboard.removePrimaryClipChangedListener(reference) }
+        }
         assertEquals(0, count.get())
     }
 
