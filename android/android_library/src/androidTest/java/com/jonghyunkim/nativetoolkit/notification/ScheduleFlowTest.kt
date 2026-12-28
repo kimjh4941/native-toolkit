@@ -16,7 +16,9 @@ import com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduledNotif
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule
+import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationEvents
+import com.jonghyunkim.nativetoolkit.testing.PictureProvider
 import com.jonghyunkim.nativetoolkit.testing.ScheduleTestSupport
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -128,6 +130,33 @@ class ScheduleFlowTest {
             assertFalse("the Alarm is still set; persist: $persist", support.isAlarmSet(old.triggerAtMillis))
             context.getSystemService(NotificationManager::class.java).cancelAll()
         }
+    }
+
+    // The picture is read before the schedules are locked, so its provider may use the schedule API itself.
+    @Test
+    fun aPictureProviderThatCallsTheScheduleApi_doesNotBlockAPastSchedule() {
+        val answered = CountDownLatch(1)
+        val inTime = LinkedBlockingQueue<Boolean>()
+        PictureProvider.beforeOpen = {
+            Thread {
+                useCases.isScheduled(1240)
+                answered.countDown()
+            }.start()
+            inTime.add(answered.await(10, TimeUnit.SECONDS))
+        }
+        try {
+            val plain = command(1240)
+            val withPicture = plain.copy(
+                content = plain.content.copy(
+                    style = NotificationStyle.BigPicture(pictureUriString = "content://${PictureProvider.AUTHORITY}/1")
+                )
+            )
+            assertTrue(useCases.schedule(withPicture, past()).isSuccess)
+        } finally {
+            PictureProvider.beforeOpen = null
+        }
+        assertEquals("the provider waited for the lock", true, inTime.poll())
+        assertTrue(support.waitPosted(1240, null))
     }
 
     @Test

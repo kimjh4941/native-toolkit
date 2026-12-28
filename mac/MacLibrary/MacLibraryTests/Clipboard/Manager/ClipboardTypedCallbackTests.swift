@@ -18,9 +18,9 @@ private final class Received<Value> {
         onMain = onMain && Thread.isMainThread
     }
 
-    /// The one value; nil when nothing, a failure, or more than one result arrived.
-    var value: Value? { results.count == 1 ? try? results[0].get() : nil }
-    /// The one error; nil when nothing, a value, or more than one result arrived.
+    /// The one value; nil when nothing, a failure, more than one result, or one off the main thread arrived.
+    var value: Value? { results.count == 1 && onMain ? try? results[0].get() : nil }
+    /// The one error; nil when nothing, a value, more than one result, or one off the main thread arrived.
     var error: ClipboardError? {
         guard results.count == 1, onMain, case .failure(let error) = results[0] else { return nil }
         return error
@@ -51,6 +51,8 @@ struct ClipboardTypedCallbackTests {
         while !condition(), Date() < deadline {
             try? await Task.sleep(for: .milliseconds(5))
         }
+        // A second result would come on one of the next turns.
+        try? await Task.sleep(for: .milliseconds(50))
     }
 
     @Test("the synchronous forms report their value once, before the call returns")
@@ -140,12 +142,18 @@ struct ClipboardTypedCallbackTests {
     @Test("a cancelled detection and a used box report their errors")
     func cancelledAndUsed() async {
         let manager = makeManager()
+        let gate = ClipboardCancellableDetectionTests.Gate()
+        repository.detectionGate = { await gate.wait() }
         let box = RequestBox()
         let cancelled = Received<ClipboardDetectedValues>(), refused = Received<ClipboardDetectedValues>()
         manager.detectValues([.number], requestBox: box, onResult: { cancelled.add($0) })
         manager.detectValues([.number], requestBox: box, onResult: { refused.add($0) })
+        await waitUntil { gate.waiting == 1 }
         manager.cancelLoad(box)
         await waitUntil { !cancelled.results.isEmpty && !refused.results.isEmpty }
+        // The system's late answer is not a second result.
+        gate.open()
+        await waitUntil { true }
         #expect(cancelled.error == .cancelled)
         #expect(refused.error?.errorCode == ClipboardError.invalidConfiguration("").errorCode)
     }

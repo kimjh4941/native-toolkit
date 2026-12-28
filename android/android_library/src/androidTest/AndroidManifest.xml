@@ -22,6 +22,11 @@
             android:name="com.jonghyunkim.nativetoolkit.testing.HelperActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.Light" />
+        <!-- A picture whose reading calls the schedule API from another thread (ScheduleFlowTest). -->
+        <provider
+            android:name="com.jonghyunkim.nativetoolkit.testing.PictureProvider"
+            android:authorities="com.jonghyunkim.nativetoolkit.testing.picture"
+            android:exported="false" />
     </application>
 
 </manifest>

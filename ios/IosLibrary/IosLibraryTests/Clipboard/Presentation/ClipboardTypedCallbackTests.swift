@@ -18,9 +18,9 @@ private final class Received<Value> {
         onMain = onMain && Thread.isMainThread
     }
 
-    /// The one value; nil when nothing, a failure, or more than one result arrived.
-    var value: Value? { results.count == 1 ? try? results[0].get() : nil }
-    /// The one error; nil when nothing, a value, or more than one result arrived.
+    /// The one value; nil when nothing, a failure, more than one result, or one off the main thread arrived.
+    var value: Value? { results.count == 1 && onMain ? try? results[0].get() : nil }
+    /// The one error; nil when nothing, a value, more than one result, or one off the main thread arrived.
     var error: ClipboardError? {
         guard results.count == 1, onMain, case .failure(let error) = results[0] else { return nil }
         return error
@@ -45,6 +45,8 @@ struct ClipboardTypedCallbackTests {
         while !condition(), Date() < deadline {
             try? await Task.sleep(for: .milliseconds(5))
         }
+        // A second result would come on one of the next turns.
+        try? await Task.sleep(for: .milliseconds(50))
     }
 
     @Test func everyFormReportsItsValueOnce() async {

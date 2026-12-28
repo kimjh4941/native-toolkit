@@ -76,12 +76,12 @@ internal class NotificationRepositoryImpl(context: Context) :
     override fun send(command: AndroidNotificationCommand) {
         NtkLog.d(TAG) { "[send] command: ${command.logSafeDescription()}" }
         ScheduleTestHooks.beforeSend?.invoke(command)
-        notify(command)
+        post(command, buildAllowed(command))
     }
 
     override fun update(command: AndroidNotificationCommand) {
         NtkLog.d(TAG) { "[update] command: ${command.logSafeDescription()}" }
-        notify(command)
+        post(command, buildAllowed(command))
     }
 
     override fun cancel(id: Int, tag: String?) {
@@ -141,8 +141,11 @@ internal class NotificationRepositoryImpl(context: Context) :
         val tag = command.content.tag
         if (schedule.triggerAtMillis <= System.currentTimeMillis()) {
             // Shown now, in place of an earlier schedule. Without the permission this throws and leaves that schedule.
+            // Built before the lock: an image is read from the app's ContentProvider, which may call this API itself.
+            ScheduleTestHooks.beforeSend?.invoke(command)
+            val notification = buildAllowed(command)
             ScheduleLock.withLock {
-                send(command)
+                post(command, notification)
                 alarmManager.cancel(createSchedulePendingIntent(id, tag))
                 scheduleStore.remove(id, tag)
             }
@@ -336,11 +339,14 @@ internal class NotificationRepositoryImpl(context: Context) :
         )
     }
 
-    private fun notify(command: AndroidNotificationCommand) {
-        NtkLog.d(TAG) { "[notify] id: ${command.content.id}" }
+    private fun buildAllowed(command: AndroidNotificationCommand): Notification {
+        NtkLog.d(TAG) { "[buildAllowed] id: ${command.content.id}" }
         if (!areNotificationsEnabled() || !hasPermission()) throw NotificationDomainError.PermissionDenied
+        return build(command)
+    }
 
-        val notification = build(command)
+    private fun post(command: AndroidNotificationCommand, notification: Notification) {
+        NtkLog.d(TAG) { "[post] id: ${command.content.id}" }
         val content = command.content
         if (content.tag.isNullOrBlank()) {
             notificationManager.notify(content.id, notification)

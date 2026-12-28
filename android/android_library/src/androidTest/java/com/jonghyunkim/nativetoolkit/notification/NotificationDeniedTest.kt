@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Process
 import androidx.core.content.ContextCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,6 +17,7 @@ import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomai
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule
+import com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundStarter
 import com.jonghyunkim.nativetoolkit.testing.ScheduleTestSupport
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -111,8 +113,11 @@ class NotificationDeniedTest {
     fun c_whenTheTimeComes_nothingIsShown_andNothingIsReported() {
         assertTrue(manager.schedule(command(1303), at(600_000)).isSuccess)
         support.fire(1303, null)
-        assertNothingShown(1303)
+        // The system delivers it on its own time, late when it is busy: the schedule is removed when it has come.
+        val end = System.currentTimeMillis() + 30_000
+        while (manager.isScheduled(1303) && System.currentTimeMillis() < end) Thread.sleep(100)
         assertFalse("the saved schedule stays", manager.isScheduled(1303))
+        assertNothingShown(1303)
     }
 
     @Test
@@ -132,6 +137,19 @@ class NotificationDeniedTest {
         assertTrue(manager.isScheduled(1305))
         assertTrue(support.isAlarmSet(later.triggerAtMillis))
     }
+
+    @Test
+    fun d_theEndOfAProgress_isNotShown_andSaysWhy() {
+        ProgressForegroundStarter.complete(context, command(1307))
+        val end = System.currentTimeMillis() + 15_000
+        while ("[completeProgress] not shown" !in ownLog() && System.currentTimeMillis() < end) Thread.sleep(200)
+        assertTrue("the warning is missing", "[completeProgress] not shown: notifications are not allowed; id: 1307" in ownLog())
+        assertNothingShown(1307)
+    }
+
+    private fun ownLog(): String =
+        ProcessBuilder("logcat", "-d", "--pid", Process.myPid().toString()).redirectErrorStream(true).start()
+            .inputStream.bufferedReader().readText()
 
     @Test
     fun e_allowedBeforeTheTime_isShown() {

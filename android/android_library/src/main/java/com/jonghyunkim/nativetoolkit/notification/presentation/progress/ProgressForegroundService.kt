@@ -86,7 +86,7 @@ internal class ProgressForegroundService : Service() {
                 useCases.stopForeground(this, removeNotification = false)
             }
             isForegroundStarted = false
-            useCases.show(command)
+            useCases.show(command).getOrThrow()
         }.onFailure { throwable ->
             if (throwable is NotificationDomainError.PermissionDenied) {
                 Log.w(TAG, "[completeProgress] not shown: notifications are not allowed; id: ${command.content.id}")
