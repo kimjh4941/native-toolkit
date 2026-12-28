@@ -34,7 +34,8 @@
     "Probe#IT-19_manifest": ["Notification", "Dialog"],
     "Probe#IT-19_permissions": ["Notification", "Dialog"],
     "Probe#IT-22_r8": ["Notification", "Dialog"],
-    "Probe#IT-26_update": ["Notification", "Dialog"]
+    "Probe#IT-26_update": ["Notification", "Dialog"],
+    "Probe#IT-27_updateFromReleased": ["Notification", "Dialog"]
   },
   "touches": {
     "ios/IosLibraryExample/IosLibraryExample/ShareSampleView.swift": {

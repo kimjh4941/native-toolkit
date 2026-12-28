@@ -37,7 +37,8 @@ HOST_STATE_CLASS = SAMPLE + "NotificationHostStateUiTest"
 HOST_PHASE_CLASS = SAMPLE + "HostPhaseTest"  # parts of the host cases, whose results are the Host# ones
 GOOGLE_TEST = "capi-startup:com.jonghyunkim.nativetoolkit.capitest.NtkGoogleTest#run[{}]"
 PERMISSION_CLASSES = (LIBRARY + "notification.NotificationPermissionRequestTest",
-                      LIBRARY + "notification.ExistingPermissionHelperTest")
+                      LIBRARY + "notification.ExistingPermissionHelperTest",
+                      LIBRARY + "notification.NotificationDeniedTest")
 BASELINE_NAME = "test_android.baseline.{}-{}.json"
 
 

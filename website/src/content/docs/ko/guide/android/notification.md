@@ -244,7 +244,7 @@ manager.deleteChannel("native_toolkit_sample")
 <!-- id: basic-notification-operations src: ed19d92f -->
 ## 기본 알림 조작
 
-<!-- id: show src: 748f4e29 -->
+<!-- id: show src: e06f5730 -->
 ### 표시
 
 알림은 `AndroidNotificationCommand`로 나타냅니다. 내용(`NotificationContent`)과 Android 전용 옵션(`AndroidNotificationPlatformOptions`, [플랫폼 옵션](#platform-options) 참조)으로 이루어집니다.
@@ -280,7 +280,7 @@ val command = AndroidNotificationCommand(
     )
 )
 
-// 권한이 없거나 알림이 꺼져 있으면 show는 아무것도 게시하지 않고 성공합니다.
+// 권한이 없거나 알림이 꺼져 있으면 show는 NotificationDomainError.PermissionDenied로 실패합니다.
 if (!manager.hasPermission() || !manager.areNotificationsEnabled()) {
     statusText = "Unable to show notifications. Check permissions or notification settings."
     return
@@ -993,7 +993,7 @@ activity.startService(CallStyleForegroundService.createStopIntent(activity))
 
 자체 통화 알림을 게시하려면 `style = NotificationStyle.Call(callType, person, isVideo, verificationText)`를 설정하고 버튼을 `callStyleOptions`에 지정합니다. `INCOMING`에는 `answerIntent`와 `declineIntent`, `ONGOING`에는 `hangUpIntent`, `SCREENING`에는 `hangUpIntent`와 `answerIntent`입니다.
 
-<!-- id: scheduled-notifications src: c03aa21b -->
+<!-- id: scheduled-notifications src: 4f3ba9e3 -->
 ## 예약 알림
 
 지정한 시각에 알림을 표시합니다.
@@ -1033,8 +1033,8 @@ if (!manager.hasPermission() || !manager.areNotificationsEnabled()) {
 | `persistAcrossBoot` | `true` | 저장되며, 재부팅이나 앱 업데이트 후 복원됩니다 |
 | `alarmType` | `0`(`AlarmManager.RTC_WAKEUP`) | `AlarmManager`의 알람 유형 |
 
-- 이미 지난 시각을 지정하면 알람 없이 바로 알림을 표시합니다. 이 경우 `manager.shown`은 알려지지 않습니다.
-- `manager.shown`은 알람이 실행될 때 알려집니다. 권한은 그 시점에 확인합니다. 권한이 없으면 아무것도 표시되지 않지만 `manager.shown`은 알려집니다.
+- 이미 지난 시각을 지정하면 알람 없이 바로 알림을 표시하고, 같은 ID와 태그의 이전 예약을 대체합니다. 이 경우 `manager.shown`은 알려지지 않습니다. 권한이 없거나 알림이 꺼져 있으면 `NotificationDomainError.PermissionDenied`로 실패하고 이전 예약은 남습니다.
+- `manager.shown`은 알람이 실행될 때 알려집니다. 권한은 그 시점에 확인합니다. 권한이 없거나 알림이 꺼져 있으면 아무것도 표시되지 않고 `manager.shown`도 알려지지 않으며, 그 예약은 삭제됩니다.
 - 저장된 예약은 커맨드를 JSON으로 앱의 파일(`files/ntk/notification_schedules.json`. 자동 백업에 포함됩니다)에 보관합니다. 그 안의 `Intent`(예: `contentIntent` 안의 것)는 URI로 저장됩니다. 따라서 재부팅, 앱 재설치, 기기 이전 후 예약이 복원되면 문자열이나 기본형 값이 아닌 extras(`Parcelable`, 배열, `Bundle`, `Uri` 등)와 `ClipData`는 사라져 있습니다.
 
 <!-- id: cancel-scheduled-notifications src: 7cb5902a -->
@@ -1076,7 +1076,7 @@ manager.restoreScheduled()
 
 1.x가 표시했고 업데이트 후에도 화면에 남아 있는 알림은 탭에도 액션 버튼에도 반응하지 않습니다. 가리키는 리시버의 클래스 이름이 바뀌었기 때문입니다. 아직 필요하다면 2.0.0으로 다시 표시해 주십시오.
 
-<!-- id: c-abi src: d379d820 -->
+<!-- id: c-abi src: 5dc21603 -->
 ## C ABI
 
 - C에서, 그리고 C 라이브러리를 호출할 수 있는 언어(C#, Rust, Dart, Go 등)에서 같은 알림을 사용하기 위한 API입니다. 함수는 `android-native-toolkit-capi-{{lib.android}}.aar`의 `libntk.so`에 있으며, 앱에는 `android-native-toolkit-{{lib.android}}.aar`도 필요합니다. 요건을 포함한 설정은 매뉴얼 상단의 [C ABI](index.md#c-abi)에 있습니다.
@@ -1108,7 +1108,7 @@ target_link_libraries(your_library PRIVATE ntk::ntk)
 - **포어그라운드.** `ntk_notification_request_permission`(권한이 아직 허용되지 않은 경우)과 `ntk_notification_open_settings_async`는 앱이 포어그라운드에 있어야 합니다. 백그라운드에서 호출하면 받아들여진 뒤 `NTK_NOTIFICATION_ERROR_NOT_FOREGROUND`로 완료됩니다. 반환값이 알려 주는 것은 요청이 받아들여졌는지뿐입니다.
 - **콜백은 예외를 던지면 안 됩니다.** 콜백 밖으로 나가는 C++ 예외, C# 예외, Rust의 panic은 프로세스를 종료시킵니다.
 - **조용한 보정은 없습니다.** Kotlin API가 값을 조정하는 곳에서 C ABI는 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`를 반환합니다. 채널 중요도는 0~4, 잠금 화면 표시와 `visibility`는 -1~1, `priority`는 -2~2, `group_alert_behavior`는 0~2, 타임스탬프와 타임아웃은 0 이상, 확정 진행률 표시줄은 `0 <= current <= max`, `alarm_type`은 0(`RTC_WAKEUP`) 또는 1(`RTC`)입니다. 문자열은 NUL로 끝나는 UTF-8이며, 세터에 `NULL`을 전달하면 생략할 수 있는 항목은 기본값으로 돌아갑니다. 필수 인수(스타일이나 메시지의 본문, 줄, data의 키와 값, 버튼의 제목과 ID 등)에 `NULL`을 전달하면 `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`입니다.
-- **권한 확인.** Kotlin API가 아무것도 하지 않고 성공하는 곳에서 C ABI는 호출 시점에 먼저 확인합니다. `show`, `update`, 시각이 지난 예약은 권한이 없거나 알림이 꺼져 있으면 `PERMISSION_DENIED`를 반환하고, 미래 시각에 대한 정확한 예약은 정확한 알람 권한이 없으면 `EXACT_ALARM_NOT_ALLOWED`를 반환합니다. 확인 이후의 변화는 잡지 못합니다. 확인과 호출 사이에 알림이 꺼진 경우나, 몇 밀리초 뒤로 잡은 예약이 만들어질 때 이미 지나 있는 경우에는 `NONE`을 반환하고 아무것도 표시하지 않을 수 있습니다.
+- **권한 확인.** `show`, `update`, 시각이 지난 예약은 Kotlin API와 마찬가지로 권한이 없거나 알림이 꺼져 있으면 `PERMISSION_DENIED`를 반환합니다. 미래 시각에 대한 정확한 예약은 정확한 알람 권한이 없으면 `EXACT_ALARM_NOT_ALLOWED`를 반환합니다. Kotlin API는 이 경우 부정확한 알람을 대신 사용합니다.
 - **리소스 이름.** 아이콘, BigPicture 이미지, 레이아웃, 뷰 ID는 이름으로 지정하며, 내용이 `ntk_notification_show`, `_update`, `_schedule`, 진행 상황 함수에 전달될 때 찾습니다(아이콘과 이미지는 `drawable`, 다음으로 `mipmap`, 레이아웃은 `layout`, 뷰 ID는 `id`로). 찾지 못한 이름이 있으면 그 함수는 `RESOURCE_NOT_FOUND`를 반환합니다. 세터는 이름을 찾지 않습니다. 리소스 축소는 이름으로만 참조되는 리소스를 제거하므로, 예를 들어 `res/raw/keep.xml`에서 유지해 주십시오.
 
 ```xml

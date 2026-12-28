@@ -155,10 +155,10 @@ typedef struct ntk_notification_action {
 #pragma pack(pop)
 
 /** Shows the notification now, looking up its resource names. PERMISSION_DENIED when notifications are not
-    allowed (checked before showing). */
+    allowed. */
 ntk_notification_error NTK_CALL ntk_notification_show(const ntk_notification_content* content);
-/** Replaces the notification with the same ID and tag. PERMISSION_DENIED when notifications are not allowed
-    (checked before updating). */
+/** Replaces the notification with the same ID and tag. PERMISSION_DENIED when notifications are not
+    allowed. */
 ntk_notification_error NTK_CALL ntk_notification_update(const ntk_notification_content* content);
 /** Removes the notification with this ID and tag (NULL: no tag). */
 ntk_notification_error NTK_CALL ntk_notification_remove(int32_t id, const char* tag);

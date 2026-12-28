@@ -34,6 +34,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendi
 import com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction
 import com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
+import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomainError
 import com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallType
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData
@@ -137,8 +138,12 @@ internal class NotificationRepositoryImpl(context: Context) :
         val id = command.content.id
         val tag = command.content.tag
         if (schedule.triggerAtMillis <= System.currentTimeMillis()) {
-            send(command)
-            scheduleStore.remove(id, tag)
+            // Shown now, in place of an earlier schedule. Without the permission this throws and leaves that schedule.
+            ScheduleLock.withLock {
+                send(command)
+                alarmManager.cancel(createSchedulePendingIntent(id, tag))
+                scheduleStore.remove(id, tag)
+            }
             return true
         }
 
@@ -193,7 +198,11 @@ internal class NotificationRepositoryImpl(context: Context) :
                 if (entry.schedule.triggerAtMillis <= now) {
                     // Skip the entry when it was canceled or scheduled again meanwhile.
                     if (!isStillSaved(entry)) return@forEach
-                    send(entry.command)
+                    try {
+                        send(entry.command)
+                    } catch (_: NotificationDomainError.PermissionDenied) {
+                        Log.w(TAG, "[restoreScheduled] not shown: notifications are not allowed; id: $id, tag: $tag")
+                    }
                     scheduleStore.removeIfGeneration(id, tag, entry.generation)
                 } else {
                     ScheduleLock.withLock {
@@ -327,9 +336,7 @@ internal class NotificationRepositoryImpl(context: Context) :
 
     private fun notify(command: AndroidNotificationCommand) {
         Log.d(TAG, "[notify] id: ${command.content.id}")
-        if (!areNotificationsEnabled() || !hasPermission()) {
-            return
-        }
+        if (!areNotificationsEnabled() || !hasPermission()) throw NotificationDomainError.PermissionDenied
 
         val notification = build(command)
         val content = command.content

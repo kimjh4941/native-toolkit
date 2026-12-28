@@ -278,7 +278,7 @@ val command = AndroidNotificationCommand(
     )
 )
 
-// show succeeds without posting anything when the permission is missing or notifications are off.
+// When the permission is missing or notifications are off, show fails with NotificationDomainError.PermissionDenied.
 if (!manager.hasPermission() || !manager.areNotificationsEnabled()) {
     statusText = "Unable to show notifications. Check permissions or notification settings."
     return
@@ -1031,8 +1031,8 @@ if (!manager.hasPermission() || !manager.areNotificationsEnabled()) {
 | `persistAcrossBoot` | `true` | Saved, and restored after a reboot or an app update |
 | `alarmType` | `0` (`AlarmManager.RTC_WAKEUP`) | The `AlarmManager` alarm type |
 
-- A time that has already passed shows the notification at once, without an alarm. `manager.shown` is not reported for it.
-- `manager.shown` is reported when an alarm fires. The permission is checked at that time: without it, nothing is shown, but `manager.shown` is still reported.
+- A time that has already passed shows the notification at once, without an alarm, and replaces an earlier schedule with the same ID and tag. `manager.shown` is not reported for it. When the permission is missing or notifications are off, the call fails with `NotificationDomainError.PermissionDenied` and the earlier schedule stays.
+- `manager.shown` is reported when an alarm fires. The permission is checked at that time: when it is missing or notifications are off, nothing is shown, `manager.shown` is not reported, and the schedule is removed.
 - A saved schedule keeps the command as JSON in the app's files (`files/ntk/notification_schedules.json`, included in Auto Backup). An `Intent` in it (for example in `contentIntent`) is saved as a URI: when the schedule is restored after a reboot, an app reinstall or a device transfer, its extras that are not strings or primitive values (`Parcelable`, arrays, `Bundle`, `Uri` and so on) and its `ClipData` are gone.
 
 <!-- id: cancel-scheduled-notifications -->
@@ -1106,7 +1106,7 @@ target_link_libraries(your_library PRIVATE ntk::ntk)
 - **Foreground.** `ntk_notification_request_permission` (when the permission is not granted yet) and `ntk_notification_open_settings_async` need the app in the foreground. Called from the background, they are accepted and complete with `NTK_NOTIFICATION_ERROR_NOT_FOREGROUND`: their return value only says that the request was accepted.
 - **Callbacks must not throw.** A C++ exception, a C# exception or a Rust panic that leaves a callback ends the process.
 - **No silent corrections.** Where the Kotlin API adjusts a value, the C ABI returns `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER`: channel importance 0 to 4, lock-screen visibility and `visibility` -1 to 1, `priority` -2 to 2, `group_alert_behavior` 0 to 2, timestamps and timeouts 0 or more, `0 <= current <= max` for a determinate progress bar, `alarm_type` 0 (`RTC_WAKEUP`) or 1 (`RTC`). Strings are NUL-terminated UTF-8, and `NULL` in a setter resets an optional item to its default. A required argument (such as the text of a style or a message, a line, a data key or value, a button's title or ID) is `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` when `NULL`.
-- **Permission checks.** Where the Kotlin API succeeds without doing anything, the C ABI checks first, at the time of the call: `show`, `update` and a schedule whose time has passed return `PERMISSION_DENIED` when the permission is missing or notifications are off, and an exact schedule for a future time returns `EXACT_ALARM_NOT_ALLOWED` without the exact alarm permission. A change after the check is not caught: notifications turned off between the check and the call, or a schedule a few milliseconds ahead that has passed when it is made, can still return `NONE` and show nothing.
+- **Permission checks.** `show`, `update` and a schedule whose time has passed return `PERMISSION_DENIED` when the permission is missing or notifications are off, as the Kotlin API does. An exact schedule for a future time returns `EXACT_ALARM_NOT_ALLOWED` without the exact alarm permission, where the Kotlin API uses an inexact alarm instead.
 - **Resource names.** Icons, BigPicture images, layouts and view IDs are given by name and looked up when the content is passed to `ntk_notification_show`, `_update`, `_schedule` or a progress function (icons and images as `drawable`, then `mipmap`, layouts as `layout`, view IDs as `id`): a name that is not found makes that function return `RESOURCE_NOT_FOUND`. The setters do not look names up. Resource shrinking removes resources that only a name refers to, so keep them, for example in `res/raw/keep.xml`:
 
 ```xml

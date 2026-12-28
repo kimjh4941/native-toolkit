@@ -35,7 +35,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * Runs one release check of android_library and logs `RESULT <case> PASS|FAIL <detail>` with the
  * tag [TAG] (Kotlin API design 12: IT-01, IT-03, IT-07, IT-10, IT-11, IT-19, IT-22, IT-23,
- * IT-26). scripts/android/test_android.sh starts it with `--es case <case>` and reads the log; for the
+ * IT-26, IT-27). scripts/android/test_android.sh starts it with `--es case <case>` and reads the log; for the
  * checks across a process death it kills the process in between. It is a plain Activity, so
  * library UI needs the library's transparent host.
  */
@@ -84,6 +84,7 @@ class ProbeActivity : Activity() {
             CASE_R8 -> checkStartup()
             CASE_PERMISSIONS -> checkPermissions()
             CASE_SCHEDULE -> scheduleForUpdate()
+            CASE_CANCEL -> cancelAfterUpdate()
             CASE_VERIFY -> verifyAfterUpdate()
             CASE_WITHOUT_STARTUP -> checkWithoutStartup()
             CASE_POST_COLD_TAP -> postForColdStart(launchApp = false)
@@ -186,7 +187,7 @@ class ProbeActivity : Activity() {
         main.postDelayed({ if (!answered) fail(CASE_PERMISSIONS, "request: no answer within 15 s") }, 15_000)
     }
 
-    // --- IT-26 ---------------------------------------------------------------------------------
+    // --- IT-26, IT-27 ---------------------------------------------------------------------------------
 
     private fun scheduleForUpdate() {
         Log.d(TAG, "[scheduleForUpdate]")
@@ -203,16 +204,37 @@ class ProbeActivity : Activity() {
         // A second schedule far ahead stays saved for the check without Startup (IT-23).
         manager.schedule(command(KEEP_ID, "Probe kept", "Read without Startup"), NotificationSchedule(triggerAt + 3_600_000, persistAcrossBoot = true))
             .onFailure { return fail(CASE_SCHEDULE, "schedule $KEEP_ID: $it") }
+        // One that is only in its Alarm, and one of each kind for the updated app to cancel.
+        for ((id, saved) in listOf(UNSAVED_ID to false, CANCEL_SAVED_ID to true, CANCEL_UNSAVED_ID to false)) {
+            manager.schedule(command(id, "Probe $id", UPDATE_TEXT), NotificationSchedule(triggerAt, persistAcrossBoot = saved))
+                .onFailure { return fail(CASE_SCHEDULE, "schedule $id: $it") }
+        }
         manager.schedule(command, NotificationSchedule(triggerAt, persistAcrossBoot = true))
             .onSuccess { pass(CASE_SCHEDULE, "triggerAt=$triggerAt") }
             .onFailure { fail(CASE_SCHEDULE, "schedule: $it") }
+    }
+
+    private fun cancelAfterUpdate() {
+        Log.d(TAG, "[cancelAfterUpdate]")
+        val shown = getSystemService(NotificationManager::class.java).activeNotifications.map { it.id }
+        if (shown.isNotEmpty()) return fail(CASE_CANCEL, "too late: $shown are shown")
+        if (!manager.isScheduled(CANCEL_SAVED_ID)) return fail(CASE_CANCEL, "$CANCEL_SAVED_ID is not saved after the update")
+        for (id in listOf(CANCEL_SAVED_ID, CANCEL_UNSAVED_ID)) {
+            manager.cancelScheduled(id).onFailure { return fail(CASE_CANCEL, "cancel $id: $it") }
+        }
+        if (manager.isScheduled(CANCEL_SAVED_ID)) fail(CASE_CANCEL, "$CANCEL_SAVED_ID is still saved")
+        else pass(CASE_CANCEL, "canceled a saved schedule and one that is only in its Alarm")
     }
 
     private fun verifyAfterUpdate() {
         Log.d(TAG, "[verifyAfterUpdate]")
         val version = packageManager.getPackageInfo(packageName, 0).longVersionCode
         if (version != 2L) return fail(CASE_VERIFY, "version code $version")
-        val posted = getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == UPDATE_ID }
+        val active = getSystemService(NotificationManager::class.java).activeNotifications
+        val canceled = active.map { it.id }.filter { it == CANCEL_SAVED_ID || it == CANCEL_UNSAVED_ID }
+        if (canceled.isNotEmpty()) return fail(CASE_VERIFY, "canceled, but shown: $canceled")
+        if (active.none { it.id == UNSAVED_ID }) return fail(CASE_VERIFY, "notification $UNSAVED_ID, only in its Alarm, is not shown")
+        val posted = active.firstOrNull { it.id == UPDATE_ID }
             ?: return fail(CASE_VERIFY, "notification $UPDATE_ID is not shown")
         val extras = posted.notification.extras
         when {
@@ -390,6 +412,7 @@ class ProbeActivity : Activity() {
         const val CASE_R8 = "r8"
         const val CASE_PERMISSIONS = "permissions"
         const val CASE_SCHEDULE = "scheduleForUpdate"
+        const val CASE_CANCEL = "cancelAfterUpdate"
         const val CASE_VERIFY = "verifyAfterUpdate"
         const val CASE_WITHOUT_STARTUP = "withoutStartup"
         const val CASE_POST_COLD_TAP = "postColdTap"
@@ -409,6 +432,9 @@ class ProbeActivity : Activity() {
         private const val SCHEDULE_ID = 2202
         private const val UPDATE_ID = 2601
         private const val KEEP_ID = 2602
+        private const val UNSAVED_ID = 2603
+        private const val CANCEL_SAVED_ID = 2604
+        private const val CANCEL_UNSAVED_ID = 2605
         private const val COLD_TAP_ID = 2701
         private const val COLD_LAUNCH_ID = 2702
         const val COLD_TAP_TITLE = "Probe cold tap"

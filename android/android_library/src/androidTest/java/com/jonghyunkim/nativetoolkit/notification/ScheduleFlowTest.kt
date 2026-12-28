@@ -116,13 +116,18 @@ class ScheduleFlowTest {
     // --- 8.6 table rows ---
 
     @Test
-    fun pastTime_sendsAtOnce_andRemovesTheSavedSchedule() {
-        val old = future()
-        assertTrue(useCases.schedule(command(1201), old).isSuccess)
-        assertTrue(useCases.isScheduled(1201))
-        assertTrue(useCases.schedule(command(1201), past()).isSuccess)
-        assertTrue(support.waitPosted(1201, null))
-        assertFalse(useCases.isScheduled(1201))
+    fun pastTime_sendsAtOnce_andRemovesTheEarlierSchedule() {
+        for (persist in listOf(true, false)) {
+            val old = future(persist = persist)
+            assertTrue(useCases.schedule(command(1201), old).isSuccess)
+            assertEquals(persist, useCases.isScheduled(1201))
+            assertTrue(useCases.schedule(command(1201), past()).isSuccess)
+            assertTrue(support.waitPosted(1201, null))
+            assertFalse(useCases.isScheduled(1201))
+            // An Alarm left behind would show the notification once more.
+            assertFalse("the Alarm is still set; persist: $persist", support.isAlarmSet(old.triggerAtMillis))
+            context.getSystemService(NotificationManager::class.java).cancelAll()
+        }
     }
 
     @Test

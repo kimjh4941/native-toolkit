@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-3.0.0 hides classes that were never meant for apps, and deprecates what remains of the 1.x API. An app that uses only the managers (`AndroidDialogManager`, `AndroidNotificationManager`, `AndroidShareManager`, `AndroidClipboardManager`) and the types of their parameters and results does not have to change for this. The functions of the C ABI do not change; `ntk_version()` reports major version 3.
+3.0.0 hides classes that were never meant for apps, and deprecates what remains of the 1.x API. An app that uses only the managers (`AndroidDialogManager`, `AndroidNotificationManager`, `AndroidShareManager`, `AndroidClipboardManager`) and the types of their parameters and results does not have to change for this, but notifications now report a missing permission (see [Changed behavior](#changed-behavior)). The functions of the C ABI do not change; `ntk_version()` reports major version 3.
 
 <!-- id: no-longer-public -->
 ## No longer public
@@ -40,3 +40,18 @@ These still work, the compiler warns where they are used, and a later major vers
 | `NotificationPermissionHelper`: `openNotificationSettings`, `openAppDetailsSettings`, `openExactAlarmSettings` | `AndroidNotificationManager.openSettings` with `NotificationSettingsTarget.NOTIFICATIONS`, `APP_DETAILS` or `EXACT_ALARM` |
 
 `shouldShowPermissionRationale` and `canRequestPermission` of `NotificationPermissionHelper` are not deprecated.
+
+<!-- id: changed-behavior -->
+## Changed behavior
+
+When the notification permission is missing or the app's notifications are off, `AndroidNotificationManager` now says so. Before, these calls succeeded and nothing appeared:
+
+| | Before 3.0.0 | 3.0.0 |
+|---|---|---|
+| `show`, `update` | Succeed | Fail with `NotificationDomainError.PermissionDenied` |
+| `schedule` with a time that has already passed | Succeeds | Fails with `NotificationDomainError.PermissionDenied`. An earlier schedule with the same ID and tag stays |
+| `manager.shown` when a scheduled notification fires | Reported | Not reported |
+
+Handle the failure where you call `getOrThrow()`, or check `hasPermission()` and `areNotificationsEnabled()` first. A schedule for a future time still succeeds without the permission, which is checked when the notification fires. The C ABI already returned `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` for `show`, `update` and a past time; its shown event changes in the same way.
+
+`schedule` with a time that has already passed now also cancels an earlier schedule with the same ID and tag. Before, the earlier notification could still appear later.

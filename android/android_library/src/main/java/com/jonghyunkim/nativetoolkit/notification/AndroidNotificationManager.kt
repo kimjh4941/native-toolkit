@@ -57,6 +57,7 @@ public class AndroidNotificationManager internal constructor(
      * Shows a notification.
      *
      * @param command The notification.
+     * @return The failure is `NotificationDomainError.PermissionDenied` when the app may not show notifications.
      */
     public fun show(command: AndroidNotificationCommand): Result<Unit> {
         Log.d(TAG, "[show] command: $command")
@@ -67,6 +68,7 @@ public class AndroidNotificationManager internal constructor(
      * Updates a notification.
      *
      * @param command The notification.
+     * @return The failure is `NotificationDomainError.PermissionDenied` when the app may not show notifications.
      */
     public fun update(command: AndroidNotificationCommand): Result<Unit> {
         Log.d(TAG, "[update] command: $command")
@@ -124,8 +126,14 @@ public class AndroidNotificationManager internal constructor(
      * Schedules a notification. Saving a schedule with `persistAcrossBoot` finishes before this
      * returns, so calling it on the main thread may wait for another thread's write.
      *
+     * A time that has passed shows the notification now, in place of an earlier schedule of the same id and tag. A
+     * later time needs no notification permission yet: when the time comes and the app may not show notifications,
+     * nothing is shown and [shown] reports nothing.
+     *
      * @param command The notification.
      * @param schedule When and how.
+     * @return For a time that has passed, the failure is `NotificationDomainError.PermissionDenied` when the app may not
+     *   show notifications; an earlier schedule stays then.
      */
     public fun schedule(command: AndroidNotificationCommand, schedule: NotificationSchedule): Result<Unit> {
         Log.d(TAG, "[schedule] command: $command, schedule: $schedule")
@@ -205,7 +213,8 @@ public class AndroidNotificationManager internal constructor(
     }
 
     /**
-     * Ends the foreground service and shows [command] as the completed notification.
+     * Ends the foreground service and shows [command] as the completed notification, when the app may show
+     * notifications.
      *
      * @param command The notification.
      */

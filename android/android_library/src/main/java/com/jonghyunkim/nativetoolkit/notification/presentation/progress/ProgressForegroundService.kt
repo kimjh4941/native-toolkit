@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.pm.ServiceInfo
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
+import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomainError
 import android.os.IBinder
 import android.util.Log
 
@@ -86,6 +87,11 @@ internal class ProgressForegroundService : Service() {
             isForegroundStarted = false
             useCases.show(command)
         }.onFailure { throwable ->
+            if (throwable is NotificationDomainError.PermissionDenied) {
+                Log.w(TAG, "[completeProgress] not shown: notifications are not allowed; id: ${command.content.id}")
+                stopSelf()
+                return
+            }
             Log.e(TAG, "[completeProgress] failed for id=${command.content.id}", throwable)
             stopProgress()
             return

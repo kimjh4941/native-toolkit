@@ -108,8 +108,8 @@ class ManualInitTest {
 
     @Test
     fun withoutThePermissionNotificationsAreRefusedNotDroppedSilently() {
-        // A fresh install of this flavor never grants the notification permission. Part 2, AP-16:
-        // Kotlin would succeed and show nothing; the C ABI says PERMISSION_DENIED first.
+        // A fresh install of this flavor never grants the notification permission. The failure of
+        // the Kotlin API arrives as PERMISSION_DENIED (part 2, AP-16).
         NtkTestNative.load()
         assertEquals(AndroidError.NONE, NtkTestNative.init(appContext))
         val (has, enabled, show, past, futureInexact, exact, futureExact) =

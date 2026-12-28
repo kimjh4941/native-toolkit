@@ -7,7 +7,8 @@ import android.util.Log
 /**
  * Use case for showing a notification.
  *
- * @return Result of the operation. Failures are returned via [Result.failure].
+ * @return Result of the operation. Failures are returned via [Result.failure]:
+ *   `NotificationDomainError.PermissionDenied` when the app may not show notifications.
  */
 public class ShowNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
@@ -20,7 +21,8 @@ public class ShowNotificationUseCase internal constructor(private val repository
 /**
  * Use case for updating a notification.
  *
- * @return Result of the operation. Failures are returned via [Result.failure].
+ * @return Result of the operation. Failures are returned via [Result.failure]:
+ *   `NotificationDomainError.PermissionDenied` when the app may not show notifications.
  */
 public class UpdateNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {

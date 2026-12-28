@@ -244,7 +244,7 @@ manager.deleteChannel("native_toolkit_sample")
 <!-- id: basic-notification-operations src: ed19d92f -->
 ## 基本的な通知操作
 
-<!-- id: show src: 748f4e29 -->
+<!-- id: show src: e06f5730 -->
 ### 表示
 
 通知は `AndroidNotificationCommand` で表します。内容（`NotificationContent`）と、Android 固有のオプション（`AndroidNotificationPlatformOptions`。[プラットフォームオプション](#platform-options) を参照）からなります。
@@ -280,7 +280,7 @@ val command = AndroidNotificationCommand(
     )
 )
 
-// 権限がないか通知がオフのとき、show は何も投稿せずに成功します。
+// 権限がないか通知がオフのとき、show は NotificationDomainError.PermissionDenied で失敗します。
 if (!manager.hasPermission() || !manager.areNotificationsEnabled()) {
     statusText = "Unable to show notifications. Check permissions or notification settings."
     return
@@ -993,7 +993,7 @@ activity.startService(CallStyleForegroundService.createStopIntent(activity))
 
 独自の通話通知を投稿するには、`style = NotificationStyle.Call(callType, person, isVideo, verificationText)` を設定し、ボタンを `callStyleOptions` に指定します。`INCOMING` では `answerIntent` と `declineIntent`、`ONGOING` では `hangUpIntent`、`SCREENING` では `hangUpIntent` と `answerIntent` です。
 
-<!-- id: scheduled-notifications src: c03aa21b -->
+<!-- id: scheduled-notifications src: 4f3ba9e3 -->
 ## スケジュール通知
 
 指定した時刻に通知を表示します。
@@ -1033,8 +1033,8 @@ if (!manager.hasPermission() || !manager.areNotificationsEnabled()) {
 | `persistAcrossBoot` | `true` | 保存され、再起動やアプリの更新の後に復元されます |
 | `alarmType` | `0`（`AlarmManager.RTC_WAKEUP`） | `AlarmManager` のアラームの種類 |
 
-- すでに過ぎた時刻を指定すると、アラームを使わずにすぐ通知を表示します。この場合 `manager.shown` は伝えられません。
-- `manager.shown` はアラームが発火したときに伝えられます。権限はその時点で確認されます。権限がない場合は何も表示されませんが、`manager.shown` は伝えられます。
+- すでに過ぎた時刻を指定すると、アラームを使わずにすぐ通知を表示し、同じ ID とタグの以前のスケジュールを置き換えます。この場合 `manager.shown` は伝えられません。権限がないか通知がオフのときは `NotificationDomainError.PermissionDenied` で失敗し、以前のスケジュールは残ります。
+- `manager.shown` はアラームが発火したときに伝えられます。権限はその時点で確認されます。権限がないか通知がオフのときは、何も表示されず、`manager.shown` も伝えられず、そのスケジュールは削除されます。
 - 保存されたスケジュールは、コマンドを JSON としてアプリのファイル（`files/ntk/notification_schedules.json`。自動バックアップの対象です）に保持します。その中の `Intent`（たとえば `contentIntent` の中のもの）は URI として保存されます。そのため、再起動、アプリの再インストール、端末の移行の後にスケジュールを復元すると、文字列やプリミティブ値以外の extras（`Parcelable`、配列、`Bundle`、`Uri` など）と `ClipData` は失われています。
 
 <!-- id: cancel-scheduled-notifications src: 7cb5902a -->
@@ -1076,7 +1076,7 @@ manager.restoreScheduled()
 
 1.x が表示し、更新の後も画面に残っている通知は、タップにもアクションボタンにも反応しません。指す先のレシーバーのクラス名が変わったためです。まだ必要であれば、2.0.0 で表示し直してください。
 
-<!-- id: c-abi src: d379d820 -->
+<!-- id: c-abi src: 5dc21603 -->
 ## C ABI
 
 - C から、そして C のライブラリを呼べる言語（C#、Rust、Dart、Go など）から同じ通知を使うための API です。関数は `android-native-toolkit-capi-{{lib.android}}.aar` の `libntk.so` にあり、アプリには `android-native-toolkit-{{lib.android}}.aar` も必要です。要件を含むセットアップは、マニュアルトップの [C ABI](index.md#c-abi) にあります。
@@ -1108,7 +1108,7 @@ target_link_libraries(your_library PRIVATE ntk::ntk)
 - **フォアグラウンド。** `ntk_notification_request_permission`（権限がまだ許可されていない場合）と `ntk_notification_open_settings_async` は、アプリがフォアグラウンドにある必要があります。バックグラウンドから呼ぶと受け付けられ、`NTK_NOTIFICATION_ERROR_NOT_FOREGROUND` で完了します。戻り値が示すのは、リクエストが受け付けられたかどうかだけです。
 - **コールバックは例外を投げてはいけません。** コールバックから抜ける C++ の例外、C# の例外、Rust の panic はプロセスを終了させます。
 - **黙った補正はしません。** Kotlin の API が値を調整する箇所では、C ABI は `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` を返します。チャンネルの重要度は 0〜4、ロック画面での表示と `visibility` は -1〜1、`priority` は -2〜2、`group_alert_behavior` は 0〜2、タイムスタンプとタイムアウトは 0 以上、確定のプログレスバーは `0 <= current <= max`、`alarm_type` は 0（`RTC_WAKEUP`）か 1（`RTC`）です。文字列は NUL 終端の UTF-8 で、セッターに `NULL` を渡すと、省略できる項目は既定値に戻ります。必須の引数（スタイルやメッセージの本文、行、data のキーと値、ボタンのタイトルと ID など）に `NULL` を渡すと `NTK_NOTIFICATION_ERROR_INVALID_PARAMETER` です。
-- **権限の確認。** Kotlin の API が何もせずに成功する箇所では、C ABI は呼び出しの時点で先に確認します。`show`、`update`、時刻が過ぎたスケジュールは、権限がないか通知がオフのときに `PERMISSION_DENIED` を返し、未来の時刻への正確なスケジュールは、正確なアラームの権限がないときに `EXACT_ALARM_NOT_ALLOWED` を返します。確認の後の変化は捉えません。確認と呼び出しの間に通知がオフになった場合や、数ミリ秒先のスケジュールが作成時にはすでに過ぎていた場合は、`NONE` を返して何も表示しないことがあります。
+- **権限の確認。** `show`、`update`、時刻が過ぎたスケジュールは、Kotlin の API と同じく、権限がないか通知がオフのときに `PERMISSION_DENIED` を返します。未来の時刻への正確なスケジュールは、正確なアラームの権限がないときに `EXACT_ALARM_NOT_ALLOWED` を返します。Kotlin の API は、この場合に不正確なアラームを代わりに使います。
 - **リソース名。** アイコン、BigPicture の画像、レイアウト、ビュー ID は名前で指定し、内容が `ntk_notification_show`、`_update`、`_schedule`、進捗の関数に渡されたときに探されます（アイコンと画像は `drawable`、次に `mipmap`、レイアウトは `layout`、ビュー ID は `id` として）。見つからない名前があると、その関数は `RESOURCE_NOT_FOUND` を返します。セッターは名前を探しません。リソースの縮小は名前からしか参照されないリソースを取り除くため、たとえば `res/raw/keep.xml` で残してください。
 
 ```xml

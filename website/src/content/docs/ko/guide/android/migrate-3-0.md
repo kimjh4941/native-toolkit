@@ -3,10 +3,10 @@ title: "Android 라이브러리를 3.0.0으로 마이그레이션"
 sidebar:
   order: 3
 translation:
-  intro: "03537a01"
+  intro: "b38b72bd"
 ---
 
-3.0.0에서는 앱을 위한 것이 아니었던 클래스를 숨기고, 1.x API의 나머지를 사용 중단했습니다. 매니저(`AndroidDialogManager`, `AndroidNotificationManager`, `AndroidShareManager`, `AndroidClipboardManager`)와 그 매개변수, 결과의 타입만 사용하는 앱은 이 점 때문에 변경할 필요가 없습니다. C ABI의 함수는 바뀌지 않습니다. `ntk_version()`은 메이저 버전 3을 반환합니다.
+3.0.0에서는 앱을 위한 것이 아니었던 클래스를 숨기고, 1.x API의 나머지를 사용 중단했습니다. 매니저(`AndroidDialogManager`, `AndroidNotificationManager`, `AndroidShareManager`, `AndroidClipboardManager`)와 그 매개변수, 결과의 타입만 사용하는 앱은 이 점 때문에 변경할 필요가 없습니다. 다만 알림은 이제 권한이 없다는 것을 알려 줍니다([동작이 바뀐 항목](#changed-behavior) 참고). C ABI의 함수는 바뀌지 않습니다. `ntk_version()`은 메이저 버전 3을 반환합니다.
 
 <!-- id: no-longer-public src: 6bf00cb5 -->
 ## 더 이상 공개되지 않는 항목
@@ -42,3 +42,18 @@ translation:
 | `NotificationPermissionHelper`의 `openNotificationSettings`, `openAppDetailsSettings`, `openExactAlarmSettings` | `NotificationSettingsTarget.NOTIFICATIONS`, `APP_DETAILS`, `EXACT_ALARM`을 전달하는 `AndroidNotificationManager.openSettings` |
 
 `NotificationPermissionHelper`의 `shouldShowPermissionRationale`과 `canRequestPermission`은 사용 중단되지 않았습니다.
+
+<!-- id: changed-behavior src: e0e4cc57 -->
+## 동작이 바뀐 항목
+
+알림 권한이 없거나 앱의 알림이 꺼져 있으면 `AndroidNotificationManager`가 이제 그 사실을 알려 줍니다. 이전에는 다음 호출이 성공하고 아무것도 표시되지 않았습니다.
+
+| | 3.0.0 이전 | 3.0.0 |
+|---|---|---|
+| `show`, `update` | 성공합니다 | `NotificationDomainError.PermissionDenied`로 실패합니다 |
+| 이미 지난 시각을 지정한 `schedule` | 성공합니다 | `NotificationDomainError.PermissionDenied`로 실패합니다. 같은 ID와 태그의 이전 예약은 남습니다 |
+| 예약 알림이 실행될 때의 `manager.shown` | 알려집니다 | 알려지지 않습니다 |
+
+`getOrThrow()`를 호출하는 곳에서 실패를 처리하거나, 먼저 `hasPermission()`과 `areNotificationsEnabled()`를 확인해 주세요. 미래 시각을 지정한 `schedule`은 권한이 없어도 지금까지처럼 성공하며, 권한은 알림이 실행될 때 확인합니다. C ABI는 `show`, `update`, 지난 시각에 대해 이전부터 `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED`를 반환했습니다. 표시 이벤트는 같은 방식으로 바뀝니다.
+
+이미 지난 시각을 지정한 `schedule`은 이제 같은 ID와 태그의 이전 예약도 취소합니다. 이전에는 앞의 알림이 나중에 표시될 수 있었습니다.

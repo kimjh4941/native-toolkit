@@ -108,10 +108,11 @@ RESULTS="${OUT_DIR}/results.jsonl"
 # The library's instrumented tests (android_library/src/androidTest).
 LIB_PKG="com.jonghyunkim.nativetoolkit.test"
 LIB_RUNNER="${LIB_PKG}/androidx.test.runner.AndroidJUnitRunner"
-# Classes that need POST_NOTIFICATIONS revoked first (IT-07, IT-23).
+# Classes that need POST_NOTIFICATIONS revoked first (IT-07, IT-23, and what happens without it).
 LIB_PERMISSION_CLASSES=(
   com.jonghyunkim.nativetoolkit.notification.NotificationPermissionRequestTest
   com.jonghyunkim.nativetoolkit.notification.ExistingPermissionHelperTest
+  com.jonghyunkim.nativetoolkit.notification.NotificationDeniedTest
 )
 # The release probe (Kotlin API design 0.8: IT-19, IT-22, IT-26).
 PROBE_PKG="com.jonghyunkim.android.nativetoolkit.releaseprobe"
@@ -265,7 +266,7 @@ fi
 
 # --- 5b. The library's permission request tests (Kotlin API design IT-07, IT-23) ------------
 # Revoking the permission kills the test process, so it is revoked before each class starts.
-# Each class denies the first request and allows a later one, so it ends with the permission granted.
+# Each class ends with the permission granted.
 if [[ -z "${FILTER}" || "${FILTER}" == "Library" ]]; then
   for class in "${LIB_PERMISSION_CLASSES[@]}"; do
     echo "[library] ${class} (permission revoked)"
@@ -423,7 +424,7 @@ print("|".join(value("receivedShare." + name) for name in ("action", "mimeType",
   host_cleanup
 fi
 
-# --- 6b. Release probe (Kotlin API design 0.8 and 12: IT-01, IT-03, IT-07, IT-10, IT-11, IT-19, IT-22, IT-23, IT-26)
+# --- 6b. Release probe (Kotlin API design 0.8 and 12: IT-01, IT-03, IT-07, IT-10, IT-11, IT-19, IT-22, IT-23, IT-26, IT-27)
 # A test-only app built with R8 checks itself and logs "RESULT <case> PASS|FAIL <detail>".
 probe_result() {  # <name> <passed|failed> [message]
   python3 -c 'import json,sys; print(json.dumps({"test": "Probe#" + sys.argv[1], "result": sys.argv[2], "message": sys.argv[3]}))' \
@@ -507,9 +508,29 @@ probe_resume_task() {
 if [[ "${RUN_PROBE}" -eq 1 && ( -z "${FILTER}" || "${FILTER}" == "Probe" ) ]]; then
   echo "[probe] building the release probe (R8)"
   (cd "${ANDROID_DIR}" && ./gradlew --no-daemon -q :releaseProbe:assembleFullRelease :releaseProbe:assembleFullNextRelease \
-    :releaseProbe:assembleNoPermissionsRelease :releaseProbe:assembleNoStartupRelease)
+    :releaseProbe:assembleReleasedRelease :releaseProbe:assembleNoPermissionsRelease :releaseProbe:assembleNoStartupRelease)
   PROBE_APK="${ANDROID_DIR}/AndroidLibraryExample/releaseProbe/build/outputs/apk"
   for package in "${PROBE_PKG}" "${PROBE_PKG}.nopermissions"; do adb_s uninstall "${package}" >/dev/null 2>&1 || true; done
+
+  # Schedules in the installed app, updates it, cancels in the updated app, and looks at what is shown at the time.
+  probe_update() {  # prints the outcome
+    local outcome trigger
+    outcome="$(probe_case "${PROBE_PKG}" scheduleForUpdate 30)"
+    [[ "${outcome}" == PASS* ]] || { echo "FAIL scheduleForUpdate: ${outcome}"; return; }
+    trigger="${outcome##*triggerAt=}"
+    adb_s install -r "${PROBE_APK}/fullNext/release/releaseProbe-fullNext-release.apk" >/dev/null
+    outcome="$(probe_case "${PROBE_PKG}" cancelAfterUpdate 30)"
+    [[ "${outcome}" == PASS* ]] || { echo "FAIL cancelAfterUpdate: ${outcome}"; return; }
+    wait_until_epoch_ms $(( trigger + 15000 )) >/dev/null
+    probe_case "${PROBE_PKG}" verifyAfterUpdate 40
+  }
+
+  echo "[probe] IT-27 the schedules of the released library after an update to this one"
+  adb_s install "${PROBE_APK}/released/release/releaseProbe-released-release.apk" >/dev/null
+  adb_s shell pm grant "${PROBE_PKG}" android.permission.POST_NOTIFICATIONS
+  adb_s shell appops set "${PROBE_PKG}" SCHEDULE_EXACT_ALARM allow
+  probe_record IT-27_updateFromReleased "$(probe_update)"
+  adb_s uninstall "${PROBE_PKG}" >/dev/null 2>&1 || true
 
   echo "[probe] IT-22 startup, host, launch activity, receiver and schedule under R8"
   adb_s install "${PROBE_APK}/full/release/releaseProbe-full-release.apk" >/dev/null
@@ -518,18 +539,14 @@ if [[ "${RUN_PROBE}" -eq 1 && ( -z "${FILTER}" || "${FILTER}" == "Probe" ) ]]; t
   probe_record IT-22_r8 "$(probe_case "${PROBE_PKG}" r8 150)"
 
   echo "[probe] IT-26 a schedule of the earlier version fires after install -r of the later one"
-  outcome="$(probe_case "${PROBE_PKG}" scheduleForUpdate 30)"
+  outcome="$(probe_update)"
+  probe_record IT-26_update "${outcome}"
   if [[ "${outcome}" == PASS* ]]; then
-    trigger="${outcome##*triggerAt=}"
-    adb_s install -r "${PROBE_APK}/fullNext/release/releaseProbe-fullNext-release.apk" >/dev/null
-    wait_until_epoch_ms $(( trigger + 15000 ))
-    probe_record IT-26_update "$(probe_case "${PROBE_PKG}" verifyAfterUpdate 40)"
     echo "[probe] IT-01, IT-23 Startup disabled: isScheduled from the store, manual initialization"
     adb_s install -r "${PROBE_APK}/noStartup/release/releaseProbe-noStartup-release.apk" >/dev/null
     probe_record IT-01_withoutStartup "$(probe_case "${PROBE_PKG}" withoutStartup 30)"
   else
-    probe_record IT-26_update "scheduleForUpdate: ${outcome}"
-    probe_result IT-01_withoutStartup failed "not run: scheduleForUpdate failed"
+    probe_result IT-01_withoutStartup failed "not run: IT-26 failed"
   fi
   adb_s uninstall "${PROBE_PKG}" >/dev/null 2>&1 || true
 

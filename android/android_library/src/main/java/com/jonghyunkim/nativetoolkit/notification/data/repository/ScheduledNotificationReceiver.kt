@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
+import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomainError
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationEvents
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationShown
 import java.io.IOException
@@ -28,8 +29,15 @@ internal class ScheduledNotificationReceiver : BroadcastReceiver() {
         }
 
         val repository: NotificationCommandRepository = NotificationRepositoryImpl(appContext)
-        repository.send(command)
+        val shown = try {
+            repository.send(command)
+            true
+        } catch (_: NotificationDomainError.PermissionDenied) {
+            Log.w(TAG, "[onReceive] not shown: notifications are not allowed; id: ${command.content.id}, tag: ${command.content.tag}")
+            false
+        }
         removeSaved(appContext, command.content.id, command.content.tag, generation)
+        if (!shown) return
 
         NotificationEvents.shown.emit(
             NotificationShown(command.content.id, command.content.tag, command.content.channel.id)

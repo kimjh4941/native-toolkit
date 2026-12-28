@@ -14,6 +14,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotif
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCustomViewPlatformOptions
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
 import com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction
+import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomainError
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCustomViewStyleData
@@ -35,8 +36,8 @@ import java.nio.ByteOrder
 /**
  * The C ABI's entry to notifications (C ABI design part 2, 5.1, 6.3). The content and channel
  * builders arrive as the bytes of Encoder.h; this reads them back, resolves names (AP-8), adds
- * the event intents (AP-18), checks the permission first where Kotlin would succeed silently
- * (AP-16), applies the progress corrections (AP-9), and maps failures to `ntk_notification_error`
+ * the event intents (AP-18), rejects an exact schedule that is not allowed (AP-16), applies the
+ * progress corrections (AP-9), and maps failures to `ntk_notification_error`
  * (part 2, 11.2). The settings screen and the permission request complete on the main thread.
  */
 internal object NotificationBridge {
@@ -110,6 +111,9 @@ internal object NotificationBridge {
     fun errorOf(error: Throwable): Int {
         Log.d(TAG, "[errorOf] error: ${error.javaClass.name}")
         return when (error) {
+            is NotificationDomainError -> when (error) {
+                NotificationDomainError.PermissionDenied -> PERMISSION_DENIED
+            }
             is ResourceMissing -> RESOURCE_NOT_FOUND
             is IOException -> STORAGE_FAILED
             is ServiceStartNotAllowedException -> SERVICE_START_NOT_ALLOWED
@@ -128,21 +132,13 @@ internal object NotificationBridge {
 
     private fun Result<Unit>.toError(): Int = exceptionOrNull()?.let(::errorOf) ?: Errors.NONE
 
-    // AP-16: Kotlin shows nothing and succeeds without the permission, so it is checked first.
-    private fun allowed(): Boolean {
-        Log.d(TAG, "[allowed]")
-        val manager = manager()
-        return manager.hasPermission() && manager.areNotificationsEnabled()
-    }
-
     // --- show, update, remove (OP-20 to OP-23) ---
 
     @JvmStatic
     fun show(content: ByteArray): Int {
         Log.d(TAG, "[show] size: ${content.size}")
         return guarded("show") {
-            val command = command(content)
-            if (!allowed()) PERMISSION_DENIED else manager().show(command).toError()
+            manager().show(command(content)).toError()
         }
     }
 
@@ -150,8 +146,7 @@ internal object NotificationBridge {
     fun update(content: ByteArray): Int {
         Log.d(TAG, "[update] size: ${content.size}")
         return guarded("update") {
-            val command = command(content)
-            if (!allowed()) PERMISSION_DENIED else manager().update(command).toError()
+            manager().update(command(content)).toError()
         }
     }
 
@@ -191,16 +186,13 @@ internal object NotificationBridge {
         return guarded("schedule") {
             val command = command(content)
             val manager = manager()
-            // AP-16: a past time is shown at once (permission), a future exact one needs exact alarms.
-            val past = triggerAtMillis <= System.currentTimeMillis()
-            when {
-                past && !allowed() -> PERMISSION_DENIED
-                !past && exact && !manager.canScheduleExactAlarms() -> EXACT_ALARM_NOT_ALLOWED
-                else -> manager.schedule(
-                    command,
-                    NotificationSchedule(triggerAtMillis, exact, allowWhileIdle, persistAcrossBoot, alarmType)
-                ).toError()
-            }
+            // AP-16: Kotlin would set an inexact alarm. A past time is shown at once and needs no alarm.
+            val future = triggerAtMillis > System.currentTimeMillis()
+            if (future && exact && !manager.canScheduleExactAlarms()) return@guarded EXACT_ALARM_NOT_ALLOWED
+            manager.schedule(
+                command,
+                NotificationSchedule(triggerAtMillis, exact, allowWhileIdle, persistAcrossBoot, alarmType)
+            ).toError()
         }
     }
 

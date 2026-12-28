@@ -23,7 +23,11 @@ android {
         create("full") {
             dimension = "probe"
         }
-        // The later version of IT-26: same app, a new version code and other obfuscated names.
+        // The earlier version of IT-27: the same app with the library as it was last released (see the end of this file).
+        create("released") {
+            dimension = "probe"
+        }
+        // The later version of IT-26 and IT-27: same app, a new version code and other obfuscated names.
         create("fullNext") {
             dimension = "probe"
             versionCode = 2
@@ -62,6 +66,31 @@ android {
 // Compile with JDK 21, the JDK that runs Gradle; the output stays Java 17 (compileOptions).
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
+// The newest distributable whose library is older than this one, as a user's app has it before the update.
+val current = providers.gradleProperty("libraryVersion").get().split(".").map(String::toInt)
+val released = rootDir.resolve("../dist").listFiles().orEmpty()
+    .flatMap { it.resolve("android").listFiles().orEmpty().toList() }
+    .mapNotNull { file ->
+        Regex("""android-native-toolkit-(\d+)\.(\d+)\.(\d+)\.aar""").matchEntire(file.name)
+            ?.let { match -> match.groupValues.drop(1).map(String::toInt) to file }
+    }
+    .filter { (version, _) -> compareVersions(version, current) < 0 }
+    .maxWithOrNull { a, b -> compareVersions(a.first, b.first) }?.second
+    ?: error("no released android-native-toolkit AAR in dist/")
+
+fun compareVersions(a: List<Int>, b: List<Int>): Int =
+    a.zip(b).map { (x, y) -> x.compareTo(y) }.firstOrNull { it != 0 } ?: 0
+
 dependencies {
-    implementation(project(":android_library"))
+    for (flavor in listOf("full", "fullNext", "noPermissions", "noStartup")) {
+        "${flavor}Implementation"(project(":android_library"))
+    }
+    // An AAR as a file brings no dependencies with it: these are the ones of the library.
+    "releasedImplementation"(files(released))
+    "releasedImplementation"(libs.androidx.core.ktx)
+    "releasedImplementation"(libs.androidx.fragment)
+    "releasedImplementation"(libs.androidx.media)
+    "releasedImplementation"(libs.androidx.startup.runtime)
+    "releasedImplementation"(libs.kotlinx.coroutines.core)
+    "releasedImplementation"(libs.kotlin.parcelize.runtime)
 }
