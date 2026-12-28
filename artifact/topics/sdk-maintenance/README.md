@@ -40,6 +40,8 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | [designs/2026-12-27-api-compare-and-release-check-design-v1.md](designs/2026-12-27-api-compare-and-release-check-design-v1.md) | 設計: 前のリリースと公開の API を比べる仕組み（N3）、リリースの検査の 1 つの口とテストの記録（N38 の K3） |
 | [designs/2026-12-28-checkers-without-artifact-design-v1.md](designs/2026-12-28-checkers-without-artifact-design-v1.md) | 設計: C ABI と C++ の照合器が artifact の文書を読むのをやめる（N31）。検査ごとの行き先 |
 | [designs/2026-12-27-one-person-steps-design-v1.md](designs/2026-12-27-one-person-steps-design-v1.md) | 設計: AI なしでも一人で回せる最小の手順（N38）。リリースの検査の 3 つの区分と、作るもの・消すもの |
+| [designs/2026-12-28-stage3-product-code-design-v1.md](designs/2026-12-28-stage3-product-code-design-v1.md) | 設計: 段階 3 の製品のコードの直し（N2・N24・N9・N7・N8・N4・N20・N21）。済み（2026-12-28） |
+| [designs/2026-12-28-stage4-tests-and-environment-design-v1.md](designs/2026-12-28-stage4-tests-and-environment-design-v1.md) | 設計: 段階 4 のテストと環境（N17・N25・N26・N28） |
 | [results/2026-12-06-sdk-maintenance-log.md](results/2026-12-06-sdk-maintenance-log.md) | 記録: 決定・作業・見つけたことを日付の順に |
 | [results/2026-12-12-stage4-triage.md](results/2026-12-12-stage4-triage.md) | 段階 4: 終わりの記録に残した 51 件の仕分けと利用者の決定 |
 | [results/2026-12-19-stage7-e-result.md](results/2026-12-19-stage7-e-result.md) | 段階 7 の E: 公開面の文書の直しと版 2.0.1。確かめと気づいたこと（設計は [v2](designs/2026-12-19-stage7-e-design-v2.md)、レビューは `reviews/` の 2026-12-19） |
