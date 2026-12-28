@@ -271,6 +271,7 @@ public final class MacShareManager: NSObject, Sendable {
     ///     * `completed`: user finished a service (`false` means cancelled).
     ///     * `serviceName`: the chosen service's display name, or `nil`.
     ///     * `errorMessage`: set only when `isSuccess == false`.
+    @available(*, deprecated, message: "Use share(content:presenter:anchor:completion:) or its async form")
     public func share(
         content: ShareContent,
         completion: (@MainActor @Sendable (Bool, Bool, String?, String?) -> Void)? = nil

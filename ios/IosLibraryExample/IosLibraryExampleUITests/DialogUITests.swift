@@ -36,13 +36,12 @@ final class DialogUITests: SampleUITestCase {
         XCTAssertEqual(try alert.staticTextLabels(), ["Hello from iOS", "This is a native iOS dialog!"])
         XCTAssertEqual(try alert.buttonLabels(), ["OK"])
 
-        // While the alert is shown, the completion has been reported once (design 8.1).
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 0))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showAlert][completion] isSuccess: true, errorMessage: nil"))
+        // Nothing is reported while the alert is shown.
+        XCTAssertEqual(try sample.dialogCounts(), DialogCounts(completion: 0, callback: 0))
 
         try alert.tapButton("OK")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showAlert][onButton] buttonText: OK, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.alert] success button=primary title=OK input=nil"))
         try alert.waitGone()
     }
 
@@ -55,12 +54,10 @@ final class DialogUITests: SampleUITestCase {
         XCTAssertEqual(Set(try alert.buttonLabels()), ["Yes", "No"])
         XCTAssertEqual(try alert.buttonLabels().count, 2)
 
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 0))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showConfirmDialog][completion] isSuccess: true, errorMessage: nil"))
 
         try alert.tapButton("Yes")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showConfirmDialog][onConfirm] confirmButtonText: Yes, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.confirm] success button=primary title=Yes input=nil"))
         try alert.waitGone()
     }
 
@@ -70,8 +67,8 @@ final class DialogUITests: SampleUITestCase {
         let alert = sample.alert("Confirm Action")
         try alert.waitShown()
         try alert.tapButton("No")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showConfirmDialog][onCancel] cancelButtonText: No, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.confirm] success button=cancel title=No input=nil"))
         try alert.waitGone()
     }
 
@@ -85,8 +82,8 @@ final class DialogUITests: SampleUITestCase {
         XCTAssertEqual(try alert.buttonLabels().count, 2)
 
         try alert.tapButton("Delete")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showDestructiveDialog][onDestructive] destructiveButtonText: Delete, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.destructive] success button=destructive title=Delete input=nil"))
         try alert.waitGone()
     }
 
@@ -96,8 +93,8 @@ final class DialogUITests: SampleUITestCase {
         let alert = sample.alert("Delete File")
         try alert.waitShown()
         try alert.tapButton("Cancel")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showDestructiveDialog][onCancel] cancelButtonText: Cancel, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.destructive] success button=cancel title=Cancel input=nil"))
         try alert.waitGone()
     }
 
@@ -167,7 +164,7 @@ final class DialogUITests: SampleUITestCase {
         XCTAssertFalse(try alert.isButtonEnabled("OK"), "OK must be disabled again after deleting")
 
         try alert.tapButton("Cancel")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
         try alert.waitGone()
     }
 
@@ -178,8 +175,8 @@ final class DialogUITests: SampleUITestCase {
         try alert.waitShown()
         try alert.typeText("Taro 太郎", intoTextFieldAt: 0)
         try alert.tapButton("OK")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showTextInputDialog][onConfirm] confirmButtonText: OK, inputText: Taro 太郎, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.textInput] success button=primary title=OK input=text(length: 11)"))
         try alert.waitGone()
     }
 
@@ -190,8 +187,8 @@ final class DialogUITests: SampleUITestCase {
         try alert.waitShown()
         try alert.typeText("abc", intoTextFieldAt: 0)
         try alert.tapButton("Cancel")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showTextInputDialog][onCancel] cancelButtonText: Cancel, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.textInput] success button=cancel title=Cancel input=nil"))
         try alert.waitGone()
     }
 
@@ -215,7 +212,7 @@ final class DialogUITests: SampleUITestCase {
         XCTAssertTrue(try alert.isButtonEnabled("Login"), "Login must be enabled with both fields")
 
         try alert.tapButton("Cancel")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
         try alert.waitGone()
     }
 
@@ -229,8 +226,8 @@ final class DialogUITests: SampleUITestCase {
         try alert.typeText("taro", intoTextFieldAt: 0)
         try alert.typeText("secret1", intoSecureTextFieldAt: 0)
         try alert.tapButton("Login")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showLoginDialog][onLogin] loginButtonText: Login, username: taro, password: <length=7>, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.login] success button=primary title=Login input=login(username: length 4, password: length 7)"))
         try alert.waitGone()
     }
 
@@ -240,46 +237,46 @@ final class DialogUITests: SampleUITestCase {
         let alert = sample.alert("Login Required")
         try alert.waitShown()
         try alert.tapButton("Cancel")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showLoginDialog][onCancel] cancelButtonText: Cancel, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.login] success button=cancel title=Cancel input=nil"))
         try alert.waitGone()
     }
 
-    // MARK: - Exactly one completion and one callback
+    // MARK: - Exactly one result
 
-    /// For each dialog except login: the counts grow by exactly one completion and one callback,
-    /// and nothing more arrives in 2 seconds (fixed wait. U-14).
+    /// For each dialog except login: exactly one result arrives (and the action sheet, shown by
+    /// `showActionSheet`, reports its presentation once), and nothing more arrives in 2 seconds (fixed wait. U-14).
     @MainActor
     func testD14_eachDialogReportsCompletionAndCallbackOnce() throws {
-        try assertOneEach("ShowAlert") {
+        try assertOneEach("ShowAlert", completions: 0) {
             try sample.tap(.showAlert)
             let alert = sample.alert("Hello from iOS")
             try alert.waitShown()
             try alert.tapButton("OK")
             try alert.waitGone()
         }
-        try assertOneEach("ShowConfirmDialog") {
+        try assertOneEach("ShowConfirmDialog", completions: 0) {
             try sample.tap(.showConfirmDialog)
             let alert = sample.alert("Confirm Action")
             try alert.waitShown()
             try alert.tapButton("Yes")
             try alert.waitGone()
         }
-        try assertOneEach("ShowDestructiveDialog") {
+        try assertOneEach("ShowDestructiveDialog", completions: 0) {
             try sample.tap(.showDestructiveDialog)
             let alert = sample.alert("Delete File")
             try alert.waitShown()
             try alert.tapButton("Delete")
             try alert.waitGone()
         }
-        try assertOneEach("ShowActionSheet") {
+        try assertOneEach("ShowActionSheet", completions: 1) {
             try sample.tap(.showActionSheet)
             let sheet = sample.actionSheet()
             try sheet.waitShown(option: "Camera")
             try sheet.tapOption("Camera")
             try sheet.waitGone(option: "Camera")
         }
-        try assertOneEach("ShowTextInputDialog") {
+        try assertOneEach("ShowTextInputDialog", completions: 0) {
             try sample.tap(.showTextInputDialog)
             let alert = sample.alert("Enter Name")
             try alert.waitShown()
@@ -292,7 +289,7 @@ final class DialogUITests: SampleUITestCase {
     @MainActor
     func testD15_loginReportsCompletionAndCallbackOnce() throws {
         let token = try credentialsToken()
-        try assertOneEach("ShowLoginDialog") {
+        try assertOneEach("ShowLoginDialog", completions: 0) {
             try sample.tap(.showLoginDialog, token)
             let alert = sample.alert("Login Required")
             try alert.waitShown()
@@ -505,12 +502,13 @@ final class DialogUITests: SampleUITestCase {
         ResultLine.expected(success: false, body)
     }
 
-    /// Runs `operation` and checks that the counts grew by exactly (+1, +1), also after 2 seconds.
+    /// Runs `operation` and checks that the counts grew by exactly `completions` (1 for the sheet that reports its
+    /// presentation, 0 for a request) and one callback, also after 2 seconds.
     @MainActor
-    private func assertOneEach(_ name: String, _ operation: () throws -> Void) throws {
+    private func assertOneEach(_ name: String, completions: Int, _ operation: () throws -> Void) throws {
         let before = try sample.dialogCounts()
         try operation()
-        let expected = DialogCounts(completion: before.completion + 1, callback: before.callback + 1)
+        let expected = DialogCounts(completion: before.completion + completions, callback: before.callback + 1)
         try sample.waitForDialogCounts(expected)
         sample.observeQuietly(for: 2)
         XCTAssertEqual(try sample.dialogCounts(), expected, "\(name): counts after 2 seconds")

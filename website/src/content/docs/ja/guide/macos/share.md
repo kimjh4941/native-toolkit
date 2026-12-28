@@ -26,7 +26,7 @@ macOS には共有の方法が 2 つあります。ユーザーがサービス�
 
 以下の節は、サンプルアプリの Share 画面の順序に沿っています。最後の [C ABI](#c-abi) では、同じ操作を C から行う方法を説明します。
 
-<!-- id: macsharemanager src: 538d1cff -->
+<!-- id: macsharemanager src: c0fcc6cc -->
 ## MacShareManager
 
 `MacShareManager.shared` は共有の入口です。マネージャーは `Sendable` なので、どのスレッドからでも呼び出せます。
@@ -48,7 +48,7 @@ let shareManager = MacShareManager.shared
 | `shareViaService(content:serviceName:presenter:) async throws(ShareError) -> ShareResult` | 同じ処理の `async` 呼び出しです |
 | `canPerform(content:serviceName:) async throws -> Bool` | 名前を指定したサービスが存在し、そのコンテンツを共有できるかどうかを返します。何も表示しません |
 | `share(content:) async throws -> ShareResult` | 1.x の `async` 形式です。キーウィンドウまたはメインウィンドウのコンテンツビューにピッカーを表示します。ウィンドウがない場合は `ShareError.noAnchorView` です |
-| `share(content:completion:)` | 1.x のコールバック形式で、`(isSuccess, completed, serviceName, errorMessage)` を受け取ります。ピッカーは `share(content:)` と同じです |
+| `share(content:completion:)` | 1.x のコールバック形式で、`(isSuccess, completed, serviceName, errorMessage)` を受け取ります。ピッカーは `share(content:)` と同じです。2.1.0 で非推奨になり、今後のメジャーバージョンで削除されます |
 | `shareViaService(content:serviceName:) async throws`（非推奨） | 1.x の名前を指定したサービスです。すぐに実行され、キューで待たず、ウィンドウも確認しません。別の共有が表示中または実行中の間は `ShareError.alreadyInProgress` で失敗します（キューでまだ待っている共有は数えません） |
 | `share(content:serviceName:completion:)`（非推奨） | 同じ処理の 1.x のコールバック形式です |
 
@@ -334,7 +334,7 @@ Task {
 }
 ```
 
-<!-- id: error-handling src: ddf54ecf -->
+<!-- id: error-handling src: 9da3a7e0 -->
 ## エラー処理
 
 2.0.0 の形式は `ShareError` をスローし、`Result` を受け取るコールバック形式はそれを `.failure` として通知します。ユーザーがピッカーを閉じることはエラーではありません（`completed == false`）。どのケースにも安定した `errorCode` があり、任意のシステムの `Error` を持つケースはありません。
@@ -403,15 +403,7 @@ Task {
 }
 ```
 
-`share(content:completion:)` は、失敗を `isSuccess == false`、`completed == false`、`serviceName == nil` と、`errorMessage` の上記の文で通知します。
-
-```swift
-MacShareManager.shared.share(
-    content: ShareContent(items: [])
-) { isSuccess, completed, serviceName, errorMessage in
-    // isSuccess == false, errorMessage == "No shareable items were provided."
-}
-```
+2.1.0 で非推奨になった `share(content:completion:)` は、失敗を `isSuccess == false`、`completed == false`、`serviceName == nil` と、`errorMessage` の上記の文で通知します。
 
 <!-- id: presenter-and-anchor src: 233db828 -->
 ## 表示元とアンカー

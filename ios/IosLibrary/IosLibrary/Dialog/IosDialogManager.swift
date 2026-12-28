@@ -343,6 +343,7 @@ public final class IosDialogManager: NSObject, Sendable {
     ///   - onButton: Called when the button is tapped with `(buttonText, true, nil)`.
     ///   - completion: Called after presentation with `(isSuccess, errorMessage)`; a failure is
     ///     reported only here.
+    @available(*, deprecated, message: "Use show(_:presenter:requestBox:completion:) with DialogRequest.alert, or its async form")
     public func showAlert(
         title: String? = nil,
         message: String? = nil,
@@ -373,6 +374,7 @@ public final class IosDialogManager: NSObject, Sendable {
     ///   - onCancel: Called when cancel is tapped with `(cancelTitle, true, nil)`.
     ///   - completion: Called after presentation with `(isSuccess, errorMessage)`; a failure is
     ///     reported only here.
+    @available(*, deprecated, message: "Use show(_:presenter:requestBox:completion:) with DialogRequest.confirm, or its async form")
     public func showConfirmDialog(
         title: String? = nil,
         message: String? = nil,
@@ -411,6 +413,7 @@ public final class IosDialogManager: NSObject, Sendable {
     ///   - completion: Called after presentation with `(isSuccess, errorMessage)`; a failure is
     ///     reported only here.
     /// - Note: Destructive button uses `.destructive` style (red on iOS).
+    @available(*, deprecated, message: "Use show(_:presenter:requestBox:completion:) with DialogRequest.destructive, or its async form")
     public func showDestructiveDialog(
         title: String? = nil,
         message: String? = nil,
@@ -502,6 +505,7 @@ public final class IosDialogManager: NSObject, Sendable {
     ///   - completion: Called after presentation with `(isSuccess, errorMessage)`; a failure is
     ///     reported only here.
     /// - Note: Text change observation uses `UITextField.textDidChangeNotification`; it is only installed if validation is needed, and removed when the dialog closes.
+    @available(*, deprecated, message: "Use show(_:presenter:requestBox:completion:) with DialogRequest.textInput, or its async form")
     public func showTextInputDialog(
         title: String? = nil,
         message: String? = nil,
@@ -551,6 +555,7 @@ public final class IosDialogManager: NSObject, Sendable {
     ///   - completion: Called after presentation with `(isSuccess, errorMessage)`; a failure is
     ///     reported only here (not through `onLogin`).
     /// - Warning: Avoid logging raw passwords in production builds. The library never logs them.
+    @available(*, deprecated, message: "Use show(_:presenter:requestBox:completion:) with DialogRequest.login, or its async form")
     public func showLoginDialog(
         title: String? = nil,
         message: String? = nil,

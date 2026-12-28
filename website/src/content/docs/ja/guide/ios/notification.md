@@ -16,13 +16,14 @@ iOS 18.0 以降のローカル通知です。iOS ライブラリ 2.0.0 は、1 �
 
 C ABI は、この節の最後の [C ABI](#c-abi) で説明します。1.x から移行する場合は、[1.x からの変更点](#changes-from-1x) と [iOS ライブラリを 2.0.0 へ移行する](migrate-2-0.md) を読んでください。
 
-<!-- id: iosnotificationmanager src: 441dfdd0 -->
+<!-- id: iosnotificationmanager src: 3295ab35 -->
 ## IosNotificationManager
 
 - `IosNotificationManager.shared` はプロセスに 1 つのマネージャーです。`Sendable` で、特に記載がない限り、どのメソッドもどのスレッドから呼んでも構いません。
 - イベント（タップ、アクションボタン、返信）と、アプリがフォアグラウンドにある間の通知の表示は、システムの通知 delegate を通じて届きます。そのため、起動時に `IosNotificationManager.installDelegate()` が必要です（[セットアップ](#setup) を参照）。表示、スケジュール、一覧、削除、バッジ、カテゴリ、権限は、delegate がなくても動きます。
 - すべての `completion` はメインスレッドで、ちょうど 1 回呼ばれ、呼び出しの中で呼ばれることはありません。completion の型は `@MainActor @Sendable` なので、SwiftUI のビューに書いたクロージャからビューの状態をそのまま使えます。
-- 各操作は、`(isSuccess, errorMessage)` のような 1.x のコールバック形式を保っています。`errorMessage` は `NotificationError` の固定の英語の説明です。各操作には同じ名前の `async` 形式もあります。`show`、`update`、`schedule`、`setBadgeCount`、`requestPermission(options:presenter:)`、`openNotificationSettings(presenter:)` は `async throws` です。`getScheduled`、`getDelivered`、`hasPermission`、`authorizationStatus`、`registerCategory`、`removeCategory` は `async` で、エラーを投げません。
+- `show`、`update`、`schedule`、`setBadgeCount`、`requestPermission(options:presenter:)`、`openNotificationSettings(presenter:)` は `async throws` で、`NotificationError` を投げます。`getScheduled`、`getDelivered`、`hasPermission`、`authorizationStatus`、`registerCategory`、`removeCategory` は `async` で、エラーを投げません。それぞれに同じ名前のコールバック形式もあります。
+- `(isSuccess, errorMessage)` を報告する 1.x のコールバック形式（`show`、`update`、`schedule`、`setBadgeCount`、`requestPermission(options:completion:)`）は、2.1.0 で非推奨になりました。引き続き動作しますが、今後のメジャーバージョンで削除されます。エラーを型で区別できる `async` 形式か、`requestPermission(options:presenter:completion:)` を使ってください。
 - ライブラリは、自身が追加するすべての通知の userInfo にキー `com.jonghyunkim.nativetoolkit` を加え、自身の通知をほかの通知と区別します。このキーを使うアプリの userInfo は拒否され（`reservedUserInfoKey`）、ライブラリが返すすべての userInfo からこのキーは取り除かれます。
 - 通知の権限がないと、システムは `show`、`update`、`schedule` に成功を報告しますが、何も保持しません。保留中のリクエストは残らず、権限が許可される前にスケジュールした通知が後で発火することもありません。先に `authorizationStatus` か `hasPermission` を確認してください。サンプルアプリは、これらの呼び出しの前に毎回 `hasPermission` を確認しています。C ABI はこの確認を自身で行います（[C ABI](#c-abi) を参照）。
 - `setup()`、`onActionReceived`、`onTextInputActionReceived`、`NotificationPermissionHelper` は動作を変えずに残っていますが、非推奨です。このページでは、それぞれに代わる API を使います。
@@ -141,16 +142,17 @@ extension AppDelegate {
 <!-- id: permission src: d3136963 -->
 ## パーミッション
 
-<!-- id: request-notification-permission src: c08ab1e0 -->
+<!-- id: request-notification-permission src: e617609c -->
 ### 通知権限をリクエストする
 
 ```swift
-IosNotificationManager.shared.requestPermission { isSuccess, errorMessage in
-    if isSuccess {
-        // 許可された
-    } else {
-        // 拒否された。errorMessage は "Notification permission was denied." です。ダイアログは
-        // 再び表示されません。ユーザーが設定アプリで通知を有効にします。
+Task {
+    do {
+        let granted = try await IosNotificationManager.shared.requestPermission()
+        // true: 許可された。false: 拒否された。ダイアログは再び表示されません。ユーザーが
+        // 設定アプリで通知を有効にします。
+    } catch {
+        // リクエスト自体が失敗した。NotificationError です
     }
 }
 ```
@@ -188,27 +190,30 @@ IosNotificationManager.shared.openNotificationSettings()
 
 設定アプリにあるアプリの通知設定ページを開きます。開いたかどうかは報告しません。報告が必要な場合は `openNotificationSettings(presenter:completion:)` を使います。
 
-<!-- id: show-notification src: 4aab9b38 -->
+<!-- id: show-notification src: c47747d5 -->
 ## 通知の表示
 
-`NotificationContent` を作成して `show(content:trigger:completion:)` を呼び出します。トリガーがなければ、通知はすぐに配信されます。リクエストの識別子は `content.id` で、同じ識別子の新しいリクエストは古いものを置き換えます。
+`NotificationContent` を作成して `show(content:trigger:)` を呼び出します。トリガーがなければ、通知はすぐに配信されます。リクエストの識別子は `content.id` で、同じ識別子の新しいリクエストは古いものを置き換えます。
 
 文字、バッジ、添付のほかに、`sound`、`threadIdentifier`（同じ値の通知がまとめられます）、`interruptionLevel`（利用者をどのくらい割り込ませるか）、`relevanceScore`、`filterCriteria`、`targetContentIdentifier` を指定できます。値はそのままシステムに渡ります。
 
-<!-- id: immediate src: d2996652 -->
+<!-- id: immediate src: 0dab4acf -->
 ### 即時表示
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Immediate Notification",
-    body: "Displayed now",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-    // errorMessage は nil か、NotificationError の固定の英語のテキスト
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Immediate Notification",
+            body: "Displayed now",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(content: content, trigger: nil)
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 ```
 
@@ -218,7 +223,7 @@ IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage i
 
 `content` は `sending` パラメーターです。呼び出しの後に使わない値を渡してください。
 
-<!-- id: immediate-with-attachment src: b14752c9 -->
+<!-- id: immediate-with-attachment src: 98ad547f -->
 ### 添付ファイル付き即時表示
 
 アプリにバンドルした画像ファイルを添付します。通知を展開（長押し）すると表示されます。
@@ -227,17 +232,20 @@ IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage i
 guard let imageURL = Bundle.main.url(forResource: "app-icon-attachment", withExtension: "png") else { return }
 
 let attachment = NotificationAttachment(identifier: "app-icon", fileURL: imageURL)
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Immediate Notification with Attachment",
-    body: "Displayed with app icon attachment",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"],
-    attachments: [attachment]
-)
-
-IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-    // 存在しないファイルは attachmentLoadFailed で失敗し、何も追加されません。
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Immediate Notification with Attachment",
+            body: "Displayed with app icon attachment",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"],
+            attachments: [attachment]
+        )
+        try await IosNotificationManager.shared.show(content: content, trigger: nil)
+    } catch {
+        // 存在しないファイルは attachmentLoadFailed で失敗し、何も追加されません。
+    }
 }
 ```
 
@@ -247,99 +255,112 @@ IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage i
 
 画像、音声、動画を添付できます。ライブラリは、リクエストを追加する前に、ファイル URL のファイルが存在するかを確認します。
 
-<!-- id: time-interval-trigger src: 9089b1e1 -->
+<!-- id: time-interval-trigger src: 3a3d2c25 -->
 ### 時間間隔トリガー
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "5s Notification",
-    body: "Will be shown after 5 seconds",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .timeInterval(5.0, repeats: false)
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "5s Notification",
+            body: "Will be shown after 5 seconds",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .timeInterval(5.0, repeats: false)
+        )
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 ```
 
 間隔は 0 より大きく、繰り返す場合は 60 秒以上でなければなりません。それ以外の間隔は `invalidTrigger` で失敗し、何も追加されません（そのまま渡すと、システムがプロセスを終了させるためです）。`NotificationTrigger.isValid` で事前に確かめられます。
 
-<!-- id: calendar-trigger src: 3d07b2f7 -->
+<!-- id: calendar-trigger src: 73f8c643 -->
 ### カレンダートリガー
 
 サンプルアプリは、今から 1 分後に発火させます。
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Calendar Notification",
-    body: "Will be shown in one minute",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-let nextDate = Calendar.current.date(byAdding: .minute, value: 1, to: Date()) ?? Date()
-let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: nextDate)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .calendar(components, repeats: false)
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Calendar Notification",
+            body: "Will be shown in one minute",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        let nextDate = Calendar.current.date(byAdding: .minute, value: 1, to: Date()) ?? Date()
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: nextDate)
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .calendar(components, repeats: false)
+        )
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 ```
 
-<!-- id: location-trigger src: 533050a3 -->
+<!-- id: location-trigger src: ed744ddb -->
 ### 位置情報トリガー
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Location Notification",
-    body: "You arrived at Tokyo Station",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .location(
-        identifier: "tokyo-station",
-        latitude: 35.6812,
-        longitude: 139.7671,
-        radius: 100,
-        notifyOnEntry: true,
-        notifyOnExit: false
-    )
-) { isSuccess, errorMessage in
-    // 登録された。端末が領域に入ると通知が発火します。
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Location Notification",
+            body: "You arrived at Tokyo Station",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .location(
+                identifier: "tokyo-station",
+                latitude: 35.6812,
+                longitude: 139.7671,
+                radius: 100,
+                notifyOnEntry: true,
+                notifyOnExit: false
+            )
+        )
+        // 登録された。端末が領域に入ると通知が発火します。
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 ```
 
 位置情報トリガーには、位置情報の権限と、`Info.plist` の位置情報の利用説明文が必要です。ライブラリは位置情報の権限をリクエストしません。
 
-<!-- id: update-cancel-and-remove src: bac4543e -->
+<!-- id: update-cancel-and-remove src: 3ba08892 -->
 ## 更新・キャンセル・削除
 
 ```swift
-let updated = NotificationContent(
-    id: "sample-notification",
-    title: "Updated Notification",
-    body: "This content was updated",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.update(
-    identifier: "sample-notification",
-    content: updated,
-    trigger: nil
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let updated = NotificationContent(
+            id: "sample-notification",
+            title: "Updated Notification",
+            body: "This content was updated",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.update(
+            identifier: "sample-notification",
+            content: updated,
+            trigger: nil
+        )
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 
 // 保留中（スケジュール済み）の通知をキャンセル
@@ -360,24 +381,27 @@ IosNotificationManager.shared.removeAllDelivered()
 - `cancelAll`、`cancelAllScheduled`、`removeAllDelivered` は、アプリのほかの部分（ほかのコンポーネントやアプリ自身のコード）が追加したものも削除します。
 - 削除は非同期に行われます。`removeDelivered`、`removeAllDelivered`、`cancelScheduled`、`cancelAllScheduled` は省略可能な `completion` を受け取ります。削除の後に通知を追加するには、その `completion` から追加してください。
 
-<!-- id: scheduled-notifications src: 2af6dbbb -->
+<!-- id: scheduled-notifications src: 72c158a1 -->
 ## スケジュール通知
 
 ```swift
-let content = NotificationContent(
-    id: "scheduled-notification",
-    title: "Scheduled Notification",
-    body: "Scheduled in 10 seconds",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "scheduled-notification"]
-)
-
-IosNotificationManager.shared.schedule(
-    content: content,
-    trigger: .timeInterval(10.0, repeats: false),
-    identifier: "scheduled-notification"
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "scheduled-notification",
+            title: "Scheduled Notification",
+            body: "Scheduled in 10 seconds",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "scheduled-notification"]
+        )
+        try await IosNotificationManager.shared.schedule(
+            content: content,
+            trigger: .timeInterval(10.0, repeats: false),
+            identifier: "scheduled-notification"
+        )
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 ```
 
@@ -411,18 +435,26 @@ IosNotificationManager.shared.getDelivered { notifications in
 
 `ScheduledNotification` と `ActiveNotification` は、識別子、タイトル、サブタイトル、本文、カテゴリの識別子を持ちます（`ActiveNotification` は配信日時の `date` も持ちます）。ライブラリのキーを除いた userInfo はツリーとして `userInfoValues` にあり、`userInfo` はそこから、1.x と同じように読める Foundation の辞書を作ります。
 
-<!-- id: badge src: d7b54d74 -->
+<!-- id: badge src: 520c7b4d -->
 ## バッジ
 
 ```swift
 // バッジ数を設定
-IosNotificationManager.shared.setBadgeCount(1) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        try await IosNotificationManager.shared.setBadgeCount(1)
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 
 // 0 でバッジを消去
-IosNotificationManager.shared.setBadgeCount(0) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        try await IosNotificationManager.shared.setBadgeCount(0)
+    } catch {
+        // NotificationError です。errorDescription は固定の英語のテキストです
+    }
 }
 ```
 

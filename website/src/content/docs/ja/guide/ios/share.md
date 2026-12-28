@@ -21,7 +21,7 @@ translation:
 
 以下の節は、サンプルアプリの Share 画面の順序に沿っています。最後の [C ABI](#c-abi) では、同じ操作を C から行う方法を説明します。
 
-<!-- id: iossharemanager src: 8a134efb -->
+<!-- id: iossharemanager src: 438f1bd5 -->
 ## IosShareManager
 
 `IosShareManager.shared` は共有の入口です。マネージャーは `Sendable` なので、どのスレッドからでも呼び出せます。
@@ -36,7 +36,7 @@ let shareManager = IosShareManager.shared
 |---|---|
 | `share(content:presenter:) async throws -> ShareResult` | 共有シートを表示し、どのように終わったかを返します。`presenter` の既定値は `.firstActiveScene` です |
 | `share(content:presenter:completion:)` | 同じ操作で、`Result<ShareResult, ShareError>` を `completion` に通知します。`presenter` に既定値はありません |
-| `share(content:completion:)` | 1.x のコールバック形式で、`(isSuccess, completed, activityType, errorMessage)` を通知します。常に `.firstActiveScene` を使用します |
+| `share(content:completion:)` | 1.x のコールバック形式で、`(isSuccess, completed, activityType, errorMessage)` を通知します。常に `.firstActiveScene` を使用します。2.1.0 で非推奨になり、今後のメジャーバージョンで削除されます |
 
 モデルの型は `IosLibrary` モジュールにあります。
 
@@ -339,7 +339,7 @@ Task {
     <img src="/images/ios/share/Example_IosShareManager_ShareExcludingActivities.webp" alt="Example_IosShareManager_ShareExcludingActivities" width="400" />
 </p>
 
-<!-- id: error-handling src: f27ca150 -->
+<!-- id: error-handling src: a14f3031 -->
 ## エラー処理
 
 `async` 形式は `ShareError` をスローし、`share(content:presenter:completion:)` はそれを `.failure` として通知します。ユーザーがシートを閉じることはエラーではありません（`completed == false`）。どのケースも安定しており、任意のシステムの `Error` を持つケースはありません。
@@ -393,15 +393,7 @@ Task {
 }
 ```
 
-`share(content:completion:)` は、失敗を `isSuccess == false`、`completed == false`、`activityType == nil` と、`errorMessage` としての上記の説明で通知します。1.x と異なり、シートがライブラリの外から閉じられた場合も、その完了ハンドラーは 1 回呼ばれます（`"The share sheet was dismissed without a result."`）。
-
-```swift
-IosShareManager.shared.share(
-    content: ShareContent(items: [])
-) { isSuccess, completed, activityType, errorMessage in
-    // isSuccess == false, errorMessage == "No shareable items were provided."
-}
-```
+2.1.0 で非推奨になった `share(content:completion:)` は、失敗を `isSuccess == false`、`completed == false`、`activityType == nil` と、`errorMessage` としての上記の説明で通知します。1.x と異なり、シートがライブラリの外から閉じられた場合も、その完了ハンドラーは 1 回呼ばれます（`"The share sheet was dismissed without a result."`）。
 
 <!-- id: presenter-and-result src: 1f4abbb6 -->
 ## 表示元と結果

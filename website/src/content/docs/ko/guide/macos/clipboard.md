@@ -66,13 +66,15 @@ let manager = MacClipboardManager.shared
 
 macOS가 앱의 붙여넣기를 허용할지 사용자에게 묻는 동안에도 메인 스레드는 계속 동작합니다. 다른 완료는 도착하며, 묻게 만든 작업은 사용자가 응답한 뒤에 완료됩니다.
 
-<!-- id: two-calling-styles src: b3f19d05 -->
+<!-- id: two-calling-styles src: aa1836df -->
 ### 두 가지 호출 방식
 
 페이스트보드에 접근하는 모든 작업에는 두 가지 형태가 있습니다.
 
 - `async throws`(Swift에서 호출할 때 권장): 타입이 있는 값을 반환하며, 실패하면 `ClipboardError`를 throw합니다.
-- 콜백: `(isSuccess, value?, errorCode, errorMessage?)`이며, `removePasteboard`는 `(isSuccess, errorCode, errorMessage?)`입니다. 콜백은 이른 실패의 경우에도 메인 액터에서 정확히 한 번 실행됩니다. `nil`을 넘기면 결과를 보고하지 않고 작업만 수행합니다.
+- 콜백 `onResult`: 같은 값 또는 `ClipboardError`를 담은, 타입이 있는 `Result` 하나를 보고합니다. 이른 실패의 경우에도 메인 액터에서 정확히 한 번 실행됩니다. 실행되는 시점은 호출이 반환되기 전입니다. 단, 감지(`detectPatterns`, `detectValues`, `detectMetadata`)의 콜백 형태는 `RequestBox`를 받아 나중에 보고하며, 호출 안에서 보고하는 일은 없습니다.
+
+`(isSuccess, value?, errorCode, errorMessage?)`를 보고하는 1.x의 콜백 형태(`completion`)는 2.1.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다.
 
 ```swift
 // async throws(Swift에서 호출할 때 권장)
@@ -86,8 +88,13 @@ Task {
 }
 
 // 콜백(동등)
-MacClipboardManager.shared.copy(content, scope: scope) { isSuccess, ownership, errorCode, errorMessage in
-    logger.info("isSuccess=\(isSuccess), errorCode=\(errorCode)")
+MacClipboardManager.shared.copy(content, scope: scope) { result in
+    switch result {
+    case .success(let ownership):
+        logger.info("changeCount=\(ownership.changeCount)")
+    case .failure(let error):
+        logger.error("errorCode=\(error.errorCode)")
+    }
 }
 ```
 

@@ -44,13 +44,15 @@ let manager = IosClipboardManager.shared
 
 `read` と `readData` は、iOS がユーザーにペーストの許可を求めている間、メインスレッドを止めることがあります。[読み取り](#read)を参照してください。
 
-<!-- id: two-calling-styles src: 42d7e4fe -->
+<!-- id: two-calling-styles src: 84cea765 -->
 ### 2 つの呼び出し方式
 
-値を扱うすべての操作に、次の 2 つの形式があります。
+値を扱うすべての操作に、次の 2 つの形式があります（`loadItem` のコールバック形式は[リクエストボックス](#cancel-one-load-requestbox)を受け取ります）。
 
 - `async throws`（Swift 呼び出し元に推奨）: 型付きの値を返し、失敗時は `ClipboardError` を throw します。
-- コールバック: `(isSuccess, value?, errorCode?, errorMessage?)`。戻り値のない操作は `(isSuccess, errorCode?, errorMessage?)` です。
+- コールバック `onResult`: 同じ値または `ClipboardError` を持つ、型付きの `Result` を 1 つ、メインアクターで報告します。
+
+`(isSuccess, value?, errorCode?, errorMessage?)` を報告する 1.x のコールバック形式（`completion`）は、2.1.0 で非推奨になりました。引き続き動作しますが、今後のメジャーバージョンで削除されます。
 
 ```swift
 // async throws（Swift 呼び出し元に推奨）
@@ -63,8 +65,10 @@ Task {
 }
 
 // コールバック（同等）
-IosClipboardManager.shared.copy(.plainText("Hello from IosLibraryExample")) { isSuccess, errorCode, errorMessage in
-    print(isSuccess, errorCode ?? "nil", errorMessage ?? "nil")
+IosClipboardManager.shared.copy(.plainText("Hello from IosLibraryExample")) { result in
+    if case .failure(let error) = result {
+        print(error.errorCode, error.errorDescription ?? "nil")
+    }
 }
 ```
 
@@ -651,32 +655,23 @@ Task {
 
 `ClipboardLoadedItem` をはじめ、ライブラリの列挙型は frozen ではありません。サンプルアプリと同じく、列挙型に対する `switch` には `@unknown default` の分岐が必要です。
 
-<!-- id: cancel-all-loads src: 379fc5a5 -->
+<!-- id: cancel-all-loads src: 2597996c -->
 ### すべてのロードをキャンセル
 
-キャンセルされたロードは、`async throws` 形式では `ClipboardError.cancelled`（`CLIPBOARD_CANCELLED`）を throw し、コールバック形式では同じコードとともに `isSuccess == false` を報告します。呼び出し元は、これを無視してよい正常な結果として扱えます。キャンセルの方法は 4 つあります。
+キャンセルされたロードは、`async throws` 形式では `ClipboardError.cancelled`（`CLIPBOARD_CANCELLED`）を throw し、コールバック形式ではそれを `.failure` で報告します。呼び出し元は、これを無視してよい正常な結果として扱えます。キャンセルの方法は 4 つあります。
 
 | 方法 | キャンセルするもの | スレッド |
 |---|---|---|
-| `cancelAllLoads()` | このマネージャーの保留中のロードすべて（`loadItem` の 3 つの形式のすべて）。後から開始したロードはキャンセルされません | メインアクター |
-| コールバック形式が返す `ClipboardLoadToken` の `cancel()` | そのロード | メインアクター |
+| `cancelAllLoads()` | このマネージャーの保留中のロードすべて（`loadItem` のすべての形式）。後から開始したロードはキャンセルされません | メインアクター |
+| 非推奨の形式 `loadItem(_:scope:completion:)` が返す `ClipboardLoadToken` の `cancel()` | そのロード | メインアクター |
 | `async` 形式を待っているタスクのキャンセル | そのロード | 任意 |
-| `loadItem(_:scope:requestBox:completion:)` の `RequestBox` を渡した `cancelLoad(_:)` | そのロード。開始前でもキャンセルできます | 任意 |
+| `loadItem(_:scope:requestBox:onResult:)` の `RequestBox` を渡した `cancelLoad(_:)` | そのロード。開始前でもキャンセルできます | 任意 |
 
 ```swift
 IosClipboardManager.shared.cancelAllLoads()
 ```
 
-コールバック形式は `ClipboardLoadToken` を返すため、個別のロードだけをキャンセルすることもできます。
-
-```swift
-let token = IosClipboardManager.shared.loadItem(.image, scope: scope) { isSuccess, item, errorCode, errorMessage in
-    print(isSuccess, errorCode ?? "nil")
-}
-token.cancel()
-```
-
-ほかのスレッドから、またはロードの開始前にキャンセルするには、リクエストボックスを使います。[1 件のロードをキャンセル（RequestBox）](#cancel-one-load-requestbox)を参照してください。
+コールバック形式で開始したロードを 1 件だけキャンセルするには、リクエストボックスを使います。ほかのスレッドからでも、ロードの開始前でもキャンセルできます。[1 件のロードをキャンセル（RequestBox）](#cancel-one-load-requestbox)を参照してください。
 
 <!-- id: detect src: e148240a -->
 ## 検出
@@ -960,35 +955,39 @@ Task {
 
 サンプルアプリの Error Cases セクションは、`CLIPBOARD_EMPTY_ITEMS`、`CLIPBOARD_FILE_NOT_FOUND`、`CLIPBOARD_INVALID_TYPE`、`CLIPBOARD_INVALID_URL`、`CLIPBOARD_INVALID_COLOR`、`CLIPBOARD_CANNOT_REMOVE_GENERAL`、`CLIPBOARD_UNAVAILABLE`（存在しない名前付きペーストボードの監視）、`CLIPBOARD_EMPTY_PATTERNS`、`CLIPBOARD_INVALID_REQUEST`（受け付ける型のないペーストコントロール）を発生させます。
 
-<!-- id: cancel-one-load-requestbox src: 3a941d59 -->
+<!-- id: cancel-one-load-requestbox src: dbf84903 -->
 ## 1 件のロードをキャンセル（RequestBox）
 
-`loadItem(_:scope:requestBox:completion:)` は、コールバック形式と同じロードを、呼び出しの前に作成した `RequestBox` のリクエストとして行います。`cancelLoad(_:)` は、そのリクエストを任意のスレッドからキャンセルします。ロードの開始前でもキャンセルでき、メインスレッドを待つことはありません。完了ハンドラーはメインスレッドで必ず 1 回だけ呼ばれ、呼び出しの中で呼ばれることはありません。
+`loadItem(_:scope:requestBox:onResult:)` は、ロードのコールバック形式です。ロードを、呼び出しの前に作成した `RequestBox` のリクエストとして行います。`cancelLoad(_:)` は、そのリクエストを任意のスレッドからキャンセルします。ロードの開始前でもキャンセルでき、メインスレッドを待つことはありません。完了ハンドラーはメインスレッドで必ず 1 回だけ呼ばれ、呼び出しの中で呼ばれることはありません。
 
 | 完了ハンドラー | 条件 |
 |---|---|
-| `(true, item, nil, nil)` | アイテムをロードできた |
-| `(false, nil, "CLIPBOARD_CANCELLED", <固定の文字列>)` | 結果より先に `cancelLoad(_:)` がボックスを閉じた。ロード中の場合と、呼び出しの前の場合（このときは何も読み取りません）があります。`cancelAllLoads()` でも同じです |
-| `(false, nil, "CLIPBOARD_INVALID_REQUEST", <固定の文字列>)` | ほかのリクエストが既にそのボックスを使っている（ボックスは 1 回だけ使えます）。そのリクエストには影響せず、何も読み取りません |
-| `(false, nil, <errorCode>, <固定の文字列>)` | ほかの形式と同じく、ロードが失敗した |
+| `.success(item)` | アイテムをロードできた |
+| `.failure(.cancelled)` | 結果より先に `cancelLoad(_:)` がボックスを閉じた。ロード中の場合と、呼び出しの前の場合（このときは何も読み取りません）があります。`cancelAllLoads()` でも同じです |
+| `.failure(.invalidRequest)` | ほかのリクエストが既にそのボックスを使っている（ボックスは 1 回だけ使えます）。そのリクエストには影響せず、何も読み取りません |
+| `.failure(error)` | ほかの形式と同じく、ロードが失敗した |
 
 結果とキャンセルのうち先に来たほうがボックスを閉じ、そちらだけが報告されます。キャンセルの後に届いた結果は破棄され、そうして破棄された `.file` のアイテムは削除されます。結果の後のキャンセルは何も変えません。`box.isClosed` はリクエストが終わったかどうかを示します。これが `true` になった時点で、完了ハンドラーがまだメインスレッドへ向かっている途中のことがあります。
 
 `cancelLoad(_:)` は、渡されたボックスを何であれ閉じます。渡すのは Clipboard のロードのボックスだけにしてください（Dialog のリクエストが使っているボックスを渡すと、そのリクエストが終了します）。
 
-<!-- id: load-text-then-cancel-at-once src: 9611e313 -->
+<!-- id: load-text-then-cancel-at-once src: 2c41ac5f -->
 ### テキストをロードしてすぐにキャンセル
 
 ```swift
 let manager = IosClipboardManager.shared
 let box = RequestBox()
-manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorCode, errorMessage in
-    if isSuccess, case .text(let value)? = item {
+manager.loadItem(.text, scope: scope, requestBox: box) { result in
+    switch result {
+    case .success(.text(let value)):
         print(value.count)
-    } else if errorCode == "CLIPBOARD_CANCELLED" {
+    case .success:
+        break
+    case .failure(.cancelled):
         // キャンセル: 正常な結果です
-    } else {
-        print(errorCode ?? "nil", errorMessage ?? "nil")
+        break
+    case .failure(let error):
+        print(error.errorCode, error.errorDescription ?? "nil")
     }
 }
 manager.cancelLoad(box)
@@ -1005,7 +1004,7 @@ manager.cancelLoad(box)
 IosClipboardManager.cancelLoad(box)
 ```
 
-<!-- id: load-text-with-a-box-cancelled-before src: c76204eb -->
+<!-- id: load-text-with-a-box-cancelled-before src: 9b3cf66c -->
 ### キャンセル済みのボックスでテキストをロード
 
 呼び出しの前にキャンセルしたボックスは閉じたままです。ロードは何も読み取らず、`CLIPBOARD_CANCELLED` を報告します。
@@ -1013,8 +1012,8 @@ IosClipboardManager.cancelLoad(box)
 ```swift
 let box = RequestBox()
 manager.cancelLoad(box)
-manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorCode, errorMessage in
-    // isSuccess == false、errorCode == "CLIPBOARD_CANCELLED"
+manager.loadItem(.text, scope: scope, requestBox: box) { result in
+    // result は .failure(.cancelled) です
 }
 ```
 
@@ -1523,7 +1522,7 @@ listener = NULL;
 error = ntk_clipboard_stop_observing_async(&on_observing, NULL, NULL);
 ```
 
-<!-- id: error-values src: 0bf6905f -->
+<!-- id: error-values src: cdf1e0e1 -->
 ### エラー値
 
 `ntk_clipboard_error` は、上の関数のうち、読み取り用の関数、`_free` の関数、`ntk_clipboard_listener_remove` を除くすべての戻り値であり、すべてのコールバックの `error` です。値はどちらからも来ることがあります。戻り値は呼び出しが受け付けられたかどうかを示し、コールバックは受け付けられた操作がどう終わったかを示します。値は増えることがあるため、`default` の分岐を書いてください。
@@ -1572,7 +1571,7 @@ error = ntk_clipboard_stop_observing_async(&on_observing, NULL, NULL);
 | `read` と `ClipboardReadResult` | `ntk_clipboard_read_async` と `ntk_clipboard_read_result_item_count` / `_item_type_count` / `_item_type_at` / `_item_text_at` / `_item_url_at` / `_item_image_type_at` / `_free` |
 | `readData` | `ntk_clipboard_read_data_async` と `ntk_bytes_data` / `ntk_bytes_size` / `ntk_bytes_free` |
 | `snapshot` と `ClipboardSnapshot` | `ntk_clipboard_get_snapshot_async` と `ntk_clipboard_snapshot_*`（`typeIdentifiers`: `_type_count` / `_type_at`、`allTypeIdentifiers`: `_item_type_count` / `_item_type_at`、`matchingItemIndexes`: `_has_matching` / `_matching_count` / `_matching_at`） |
-| `loadItem(_:scope:requestBox:completion:)` / `cancelLoad(_:)` | `ntk_clipboard_load_item_async`（リクエスト ID） / `ntk_clipboard_cancel_load` |
+| `loadItem(_:scope:requestBox:onResult:)` / `cancelLoad(_:)` | `ntk_clipboard_load_item_async`（リクエスト ID） / `ntk_clipboard_cancel_load` |
 | `ClipboardLoadedItem` | `ntk_clipboard_loaded_item_kind` / `_text` / `_url` / `_image_data` / `_image_type` / `_file_path` / `_free` |
 | `cancelAllLoads` | なし（リクエストごとにキャンセルします） |
 | `detectPatterns` | `ntk_clipboard_detect_patterns_async` と `NTK_CLIPBOARD_PATTERN_*` のビット |

@@ -127,6 +127,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - options: The privacy options of the copy (``ClipboardCopyOptions/default`` by default).
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, errorCode, errorMessage)` on the main actor, once (see "Errors" above). Optional.
+    @available(*, deprecated, message: "Use copy(_:options:scope:onResult:) or the async form")
     public func copy(
         _ content: ClipboardContent,
         options: ClipboardCopyOptions = .default,
@@ -172,6 +173,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - content: The content to add.
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, errorCode, errorMessage)` on the main actor, once (see "Errors" above). Optional.
+    @available(*, deprecated, message: "Use append(_:scope:onResult:) or the async form")
     public func append(
         _ content: ClipboardContent,
         scope: PasteboardScope = .general,
@@ -212,6 +214,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     /// - Parameters:
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, result, errorCode, errorMessage)` on the main actor, once.
+    @available(*, deprecated, message: "Use read(scope:onResult:) or the async form")
     public func read(
         scope: PasteboardScope = .general,
         completion: @escaping (Bool, ClipboardReadResult?, String?, String?) -> Void
@@ -248,6 +251,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - utType: The uniform type identifier of the data to read.
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, data, errorCode, errorMessage)` on the main actor, once.
+    @available(*, deprecated, message: "Use readData(utType:scope:onResult:) or the async form")
     public func readData(
         utType: String,
         scope: PasteboardScope = .general,
@@ -294,6 +298,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///     matching is done (`matchingItemIndexes` is `nil`).
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, snapshot, errorCode, errorMessage)` on the main actor, once.
+    @available(*, deprecated, message: "Use snapshot(matchingTypes:scope:onResult:) or the async form")
     public func snapshot(
         matchingTypes: [String]? = nil,
         scope: PasteboardScope = .general,
@@ -331,6 +336,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     /// - Parameters:
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, errorCode, errorMessage)` on the main actor, once (see "Errors" above). Optional.
+    @available(*, deprecated, message: "Use clear(scope:onResult:) or the async form")
     public func clear(scope: PasteboardScope = .general, completion: ((Bool, String?, String?) -> Void)? = nil) {
         logger.log(level: .libraryDebug, "[clear] scope: \(scope.redactedDescription, privacy: .public)")
         run({ try self.useCases.clearClipboard.execute(scope: scope) }, onResult: Self.reporting(to: completion))
@@ -362,6 +368,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     /// - Parameters:
     ///   - request: The named pasteboard to create or open, or a request for a unique one.
     ///   - completion: `(isSuccess, scope, errorCode, errorMessage)` on the main actor, once.
+    @available(*, deprecated, message: "Use createPasteboard(_:onResult:) or the async form")
     public func createPasteboard(
         _ request: PasteboardCreationRequest,
         completion: @escaping (Bool, PasteboardScope?, String?, String?) -> Void
@@ -396,6 +403,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     /// - Parameters:
     ///   - scope: The named or unique pasteboard to remove.
     ///   - completion: `(isSuccess, errorCode, errorMessage)` on the main actor, once (see "Errors" above). Optional.
+    @available(*, deprecated, message: "Use removePasteboard(_:onResult:) or the async form")
     public func removePasteboard(_ scope: PasteboardScope, completion: ((Bool, String?, String?) -> Void)? = nil) {
         logger.log(level: .libraryDebug, "[removePasteboard] scope: \(scope.redactedDescription, privacy: .public)")
         run({ try self.useCases.removePasteboard.execute(scope) }, onResult: Self.reporting(to: completion))
@@ -428,6 +436,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - patterns: The patterns to look for.
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, patterns, errorCode, errorMessage)` on the main actor, once.
+    @available(*, deprecated, message: "Use detectPatterns(_:scope:onResult:) or the async form")
     public func detectPatterns(
         _ patterns: Set<ClipboardDetectionPattern>,
         scope: PasteboardScope = .general,
@@ -470,6 +479,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - patterns: The patterns whose values to detect.
     ///   - scope: The pasteboard to use (the general pasteboard by default).
     ///   - completion: `(isSuccess, values, errorCode, errorMessage)` on the main actor, once.
+    @available(*, deprecated, message: "Use detectValues(_:scope:onResult:) or the async form")
     public func detectValues(
         _ patterns: Set<ClipboardDetectionPattern>,
         scope: PasteboardScope = .general,
@@ -523,6 +533,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     /// - Returns: A token whose `cancel()` (main actor) cancels this load. To cancel from another
     ///   thread, or before the load starts, use ``loadItem(_:scope:requestBox:completion:)`` and
     ///   `cancelLoad(_:)` instead.
+    @available(*, deprecated, message: "Use loadItem(_:scope:requestBox:onResult:) and cancelLoad(_:), or the async form")
     @discardableResult
     public func loadItem(
         _ request: ClipboardLoadRequest,
@@ -586,6 +597,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - completion: `(isSuccess, item, errorCode, errorMessage)`, exactly once, on the main
     ///     thread, never inside this call. For a `.file` item, you own the file and its parent
     ///     directory: delete them when done.
+    @available(*, deprecated, message: "Use loadItem(_:scope:requestBox:onResult:) or the async form")
     public func loadItem(
         _ request: ClipboardLoadRequest,
         scope: PasteboardScope = .general,

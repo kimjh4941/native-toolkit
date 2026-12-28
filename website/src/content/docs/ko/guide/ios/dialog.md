@@ -22,13 +22,13 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
   - `getRootViewController()`는 `@MainActor`입니다. 동기 nonisolated 컨텍스트에서는 호출할 수 없습니다.
   - 2.0.0에서 추가된 것: 요청마다 하나의 결과를 보고하는 `show(_:presenter:requestBox:completion:)`와 그 `async` 버전, `cancel(_:)`, `foregroundViewController()`, 그리고 `DialogRequest`, `DialogAnswer`, `DialogInput`, `DialogError`, `PresenterSelection`, `RequestBox` 타입입니다.
 
-<!-- id: iosdialogmanager src: e5c8cc5e -->
+<!-- id: iosdialogmanager src: 3ead4894 -->
 ## IosDialogManager
 
 - `IosDialogManager.shared`는 프로세스 전체에서 하나인 인스턴스입니다. `getRootViewController()`와 `foregroundViewController()` 외의 메서드는 어느 스레드에서든 호출할 수 있습니다. 이 두 메서드는 UIKit 상태를 읽으므로 `@MainActor`입니다.
-- 다이얼로그를 표시하는 방법은 두 가지이며, 샘플 화면은 둘 다 이 순서로 보여 줍니다.
-  - 종류마다 하나인 `show...` 메서드(`showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showActionSheet`, `showTextInputDialog`, `showLoginDialog`). 1.x의 API입니다. 버튼 콜백이 눌린 버튼을 보고하고, `completion`이 다이얼로그를 표시했는지를 보고합니다. 직접 만든 `UIAlertAction`을 전달하는 `showDialog(...)`도 계속 사용할 수 있습니다.
-  - `show(_:presenter:requestBox:completion:)`는 `DialogRequest`를 받아 하나의 `Result<DialogAnswer, DialogError>`를 보고합니다. 눌린 버튼, 또는 버튼이 눌리지 않은 채 요청이 끝난 이유입니다. 취소할 수 있으며, 어느 뷰 컨트롤러에서 표시할지도 지정할 수 있습니다.
+- 다이얼로그는 `show(_:presenter:requestBox:completion:)` 또는 그 `async` 버전으로 표시합니다. `DialogRequest`를 받아 하나의 `Result<DialogAnswer, DialogError>`를 보고합니다. 눌린 버튼, 또는 버튼이 눌리지 않은 채 요청이 끝난 이유입니다. 취소할 수 있으며, 어느 뷰 컨트롤러에서 표시할지도 지정할 수 있습니다.
+- `showActionSheet(...)`는 iPad 팝오버가 가리키는 위치를 고를 수 있고, `showDialog(...)`는 직접 만든 `UIAlertAction`을 받습니다. 둘 다 1.x의 형태입니다. 버튼 콜백이 눌린 버튼을 보고하고, `completion`이 다이얼로그를 표시했는지를 보고합니다.
+- `showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showTextInputDialog`, `showLoginDialog`는 2.1.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다. 대신 `show`를 `.alert`, `.confirm`, `.destructive`, `.textInput`, `.login`으로 사용해 주세요. 보고하는 내용이 다릅니다. 이전 메서드의 `completion`은 다이얼로그를 표시했는지를 알려 주지만, `show`는 요청이 끝났을 때 한 번만 보고합니다. 눌린 버튼, 또는 표시하지 못했거나 눌리지 않은 채 닫힌 경우의 `DialogError`입니다.
 - 모든 콜백은 메인 스레드에서 최대 한 번 호출되며, 다이얼로그를 표시한 호출 안에서 호출되는 일은 없습니다. 그 호출을 메인 스레드에서 한 경우에도 마찬가지입니다. 콜백 타입은 `@MainActor @Sendable`이므로, SwiftUI 뷰 안에서 작성한 클로저에서 뷰의 상태를 직접 사용할 수 있습니다.
 - 다이얼로그를 표시하려면 포그라운드에 있는 윈도 씬이 필요합니다. 라이브러리는 표시된 다이얼로그를 약한 참조로 보관하며, 요청이 끝나면 콜백을 놓습니다. 큰 객체를 클로저에서 강하게 캡처하지 않도록 해 주세요.
 
@@ -44,7 +44,7 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
 - 버튼이 눌리지 않은 채 다이얼로그가 사라진 경우(다른 코드가 닫았거나, 씬의 연결이 끊긴 경우)에는 어느 것도 호출되지 않습니다. `show...` 메서드에는 이 경우의 결과가 없습니다. `show(_:presenter:requestBox:completion:)`는 이를 `DialogError.dismissedBySystem`으로 보고합니다.
 - `show...` 메서드는 첫 번째 `foregroundActive` 씬의 키 윈도에서 가장 위에 있는 뷰 컨트롤러로부터 표시하며, 기다리지 않습니다. 첫 번째 다이얼로그가 표시되는 도중에 두 번째를 요청하면 `"Failed to present the dialog"`로 실패할 가능성이 높습니다. 첫 번째 위에 표시하려면 `show(_:presenter:requestBox:completion:)`를 `presenter: .foreground`로 사용해 주세요([표시할 뷰 컨트롤러 선택](#choosing-the-view-controller) 참고).
 
-<!-- id: basic-dialog src: 48aa5c46 -->
+<!-- id: basic-dialog src: 39c7df44 -->
 ### 기본 다이얼로그
 
 - 메시지와 버튼 하나를 표시합니다.
@@ -52,31 +52,29 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showAlert(
-    // 제목을 설정합니다. 미설정 시 제목이 표시되지 않습니다.
-    title: "Hello from iOS",
-    // 메시지를 설정합니다. 미설정 시 메시지가 표시되지 않습니다.
-    message: "This is a native iOS dialog!",
-    // 버튼 텍스트를 설정합니다. 미설정 시 "OK"가 사용됩니다.
-    buttonText: "OK",
-    // 버튼을 누르면 메인 스레드에서 호출됩니다.
-    onButton: { buttonText, isSuccess, errorMessage in
-        // buttonText: 버튼 텍스트("OK")입니다. isSuccess는 true, errorMessage는 nil입니다.
-    },
-    // 다이얼로그를 표시했거나 표시하지 못했을 때 메인 스레드에서 한 번 호출됩니다.
-    completion: { isSuccess, errorMessage in
-        // isSuccess: 다이얼로그가 표시되면 true입니다.
-        // errorMessage: 성공 시 nil, 그 외에는 "Failed to get root view controller"
-        // 또는 "Failed to present the dialog"입니다.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.alert(
+            // 제목을 설정합니다. nil이면 제목이 표시되지 않습니다.
+            title: "Hello from iOS",
+            // 메시지를 설정합니다. nil이면 메시지가 표시되지 않습니다.
+            message: "This is a native iOS dialog!",
+            // 버튼 텍스트를 설정합니다. 미설정 시 "OK"가 사용됩니다.
+            buttonTitle: "OK"
+        ))
+        // answer.button은 .primary, answer.title은 버튼 텍스트("OK")입니다.
+    } catch {
+        // 다이얼로그를 표시하지 못했거나 버튼이 눌리지 않은 채 닫혔습니다. DialogError입니다
+        // ("하나의 요청에 하나의 결과" 참고).
     }
-)
+}
 ```
 
 <p align="center">
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowAlert.webp" alt="Example_IosDialogManager_ShowAlert" width="400" />
 </p>
 
-<!-- id: confirmation-dialog src: 206a5580 -->
+<!-- id: confirmation-dialog src: aea55388 -->
 ### 확인 다이얼로그
 
 - 메시지와 확인 버튼, 취소 버튼을 표시합니다.
@@ -84,35 +82,31 @@ IosDialogManager.shared.showAlert(
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showConfirmDialog(
-    // 제목을 설정합니다. 미설정 시 제목이 표시되지 않습니다.
-    title: "Confirm Action",
-    // 메시지를 설정합니다. 미설정 시 메시지가 표시되지 않습니다.
-    message: "Are you sure you want to proceed?",
-    // 확인 버튼 텍스트를 설정합니다. 미설정 시 "OK"가 사용됩니다.
-    confirmTitle: "Yes",
-    // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
-    cancelTitle: "No",
-    // 확인 버튼을 누르면 호출됩니다.
-    onConfirm: { confirmButtonText, isSuccess, errorMessage in
-        // confirmButtonText: "Yes"입니다.
-    },
-    // 취소 버튼을 누르면 호출됩니다.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "No"입니다.
-    },
-    // 다이얼로그를 표시했거나 표시하지 못했을 때 한 번 호출됩니다.
-    completion: { isSuccess, errorMessage in
-        // showAlert와 같습니다.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.confirm(
+            // 제목을 설정합니다. nil이면 제목이 표시되지 않습니다.
+            title: "Confirm Action",
+            // 메시지를 설정합니다. nil이면 메시지가 표시되지 않습니다.
+            message: "Are you sure you want to proceed?",
+            // 확인 버튼 텍스트를 설정합니다. 미설정 시 "OK"가 사용됩니다.
+            confirmTitle: "Yes",
+            // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
+            cancelTitle: "No"
+        ))
+        // answer.button은 .primary("Yes") 또는 .cancel("No")입니다.
+    } catch {
+        // 다이얼로그를 표시하지 못했거나 버튼이 눌리지 않은 채 닫혔습니다. DialogError입니다
+        // ("하나의 요청에 하나의 결과" 참고).
     }
-)
+}
 ```
 
 <p align="center">
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowConfirmDialog.webp" alt="Example_IosDialogManager_ShowConfirmDialog" width="400" />
 </p>
 
-<!-- id: destructive-dialog src: 2396a4c1 -->
+<!-- id: destructive-dialog src: f8079a94 -->
 ### 파괴적 다이얼로그
 
 - 메시지와 빨간색으로 표시되는 파괴적 버튼, 취소 버튼을 표시합니다. iOS 전용입니다.
@@ -120,35 +114,31 @@ IosDialogManager.shared.showConfirmDialog(
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showDestructiveDialog(
-    // 제목을 설정합니다. 미설정 시 제목이 표시되지 않습니다.
-    title: "Delete File",
-    // 메시지를 설정합니다. 미설정 시 메시지가 표시되지 않습니다.
-    message: "This action cannot be undone. Are you sure?",
-    // 파괴적 버튼 텍스트를 설정합니다. 미설정 시 "Delete"가 사용됩니다.
-    destructiveTitle: "Delete",
-    // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
-    cancelTitle: "Cancel",
-    // 파괴적 버튼을 누르면 호출됩니다.
-    onDestructive: { destructiveButtonText, isSuccess, errorMessage in
-        // destructiveButtonText: "Delete"입니다.
-    },
-    // 취소 버튼을 누르면 호출됩니다.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "Cancel"입니다.
-    },
-    // 다이얼로그를 표시했거나 표시하지 못했을 때 한 번 호출됩니다.
-    completion: { isSuccess, errorMessage in
-        // showAlert와 같습니다.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.destructive(
+            // 제목을 설정합니다. nil이면 제목이 표시되지 않습니다.
+            title: "Delete File",
+            // 메시지를 설정합니다. nil이면 메시지가 표시되지 않습니다.
+            message: "This action cannot be undone. Are you sure?",
+            // 파괴적 버튼 텍스트를 설정합니다. 미설정 시 "Delete"가 사용됩니다.
+            destructiveTitle: "Delete",
+            // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
+            cancelTitle: "Cancel"
+        ))
+        // answer.button은 .destructive("Delete") 또는 .cancel("Cancel")입니다.
+    } catch {
+        // 다이얼로그를 표시하지 못했거나 버튼이 눌리지 않은 채 닫혔습니다. DialogError입니다
+        // ("하나의 요청에 하나의 결과" 참고).
     }
-)
+}
 ```
 
 <p align="center">
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowDestructiveDialog.webp" alt="Example_IosDialogManager_ShowDestructiveDialog" width="400" />
 </p>
 
-<!-- id: action-sheet src: 6e0e7bda -->
+<!-- id: action-sheet src: 8ce66b78 -->
 ### 액션 시트
 
 - 선택지 목록과 취소 버튼을 표시합니다. iOS 전용입니다.
@@ -182,7 +172,9 @@ if let rootVC = IosDialogManager.shared.getRootViewController() {
         },
         // 액션 시트를 표시했거나 표시하지 못했을 때 한 번 호출됩니다.
         completion: { isSuccess, errorMessage in
-            // showAlert와 같습니다.
+            // isSuccess: 액션 시트가 표시되면 true입니다.
+            // errorMessage: 성공 시 nil, 그 외에는 "Failed to get root view controller"
+            // 또는 "Failed to present the dialog"입니다.
         }
     )
 }
@@ -192,7 +184,7 @@ if let rootVC = IosDialogManager.shared.getRootViewController() {
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowActionSheet.webp" alt="Example_IosDialogManager_ShowActionSheet" width="400" />
 </p>
 
-<!-- id: text-input-dialog src: 62b9468f -->
+<!-- id: text-input-dialog src: def1a9da -->
 ### 입력 다이얼로그
 
 - 메시지와 텍스트 필드 하나를 표시합니다.
@@ -200,39 +192,39 @@ if let rootVC = IosDialogManager.shared.getRootViewController() {
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showTextInputDialog(
-    // 제목을 설정합니다. 미설정 시 제목이 표시되지 않습니다.
-    title: "Enter Name",
-    // 메시지를 설정합니다. 미설정 시 메시지가 표시되지 않습니다.
-    message: "Please enter your name",
-    // 플레이스홀더를 설정합니다. 미설정 시 플레이스홀더가 표시되지 않습니다.
-    placeholder: "Your name here",
-    // 확인 버튼 텍스트를 설정합니다. 미설정 시 "OK"가 사용됩니다.
-    confirmTitle: "OK",
-    // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
-    cancelTitle: "Cancel",
-    // 필드가 비어 있어도 확인 버튼이 동작할지 설정합니다. 미설정 시 true가 사용됩니다.
-    enableConfirmWhenEmpty: false,
-    // 확인 버튼을 누르면 호출됩니다.
-    onConfirm: { confirmButtonText, inputText, isSuccess, errorMessage in
-        // inputText: 사용자가 입력한 내용입니다. 로그에는 텍스트가 아니라 길이를 남겨 주세요.
-    },
-    // 취소 버튼을 누르면 호출됩니다. 입력된 내용은 전달되지 않습니다.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "Cancel"입니다.
-    },
-    // 다이얼로그를 표시했거나 표시하지 못했을 때 한 번 호출됩니다.
-    completion: { isSuccess, errorMessage in
-        // showAlert와 같습니다.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.textInput(
+            // 제목을 설정합니다. nil이면 제목이 표시되지 않습니다.
+            title: "Enter Name",
+            // 메시지를 설정합니다. nil이면 메시지가 표시되지 않습니다.
+            message: "Please enter your name",
+            // 플레이스홀더를 설정합니다. 미설정 시 플레이스홀더가 표시되지 않습니다.
+            placeholder: "Your name here",
+            // 확인 버튼 텍스트를 설정합니다. 미설정 시 "OK"가 사용됩니다.
+            confirmTitle: "OK",
+            // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
+            cancelTitle: "Cancel",
+            // 필드가 비어 있어도 확인 버튼이 동작할지 설정합니다. 미설정 시 true가 사용됩니다.
+            enableConfirmWhenEmpty: false
+        ))
+        // answer.button은 .primary("OK") 또는 .cancel("Cancel")입니다. .cancel이면 입력은 nil입니다.
+        if case .text(let text)? = answer.input {
+            // 사용자가 입력한 내용입니다. 로그에는 텍스트가 아니라 길이를 남겨 주세요.
+            _ = text.utf8.count
+        }
+    } catch {
+        // 다이얼로그를 표시하지 못했거나 버튼이 눌리지 않은 채 닫혔습니다. DialogError입니다
+        // ("하나의 요청에 하나의 결과" 참고).
     }
-)
+}
 ```
 
 <p align="center">
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowTextInputDialog.webp" alt="Example_IosDialogManager_ShowTextInputDialog" width="400" />
 </p>
 
-<!-- id: login-dialog src: ab92d2aa -->
+<!-- id: login-dialog src: 35312201 -->
 ### 로그인 다이얼로그
 
 - 메시지와 사용자 이름 필드, 비밀번호 필드(보안 입력)를 표시합니다.
@@ -240,34 +232,34 @@ IosDialogManager.shared.showTextInputDialog(
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showLoginDialog(
-    // 제목을 설정합니다. 미설정 시 제목이 표시되지 않습니다.
-    title: "Login Required",
-    // 메시지를 설정합니다. 미설정 시 메시지가 표시되지 않습니다.
-    message: "Please enter your credentials",
-    // 사용자 이름 플레이스홀더를 설정합니다. 미설정 시 "Username"이 사용됩니다.
-    usernamePlaceholder: "Username",
-    // 비밀번호 플레이스홀더를 설정합니다. 미설정 시 "Password"가 사용됩니다.
-    passwordPlaceholder: "Password",
-    // 로그인 버튼 텍스트를 설정합니다. 미설정 시 "Login"이 사용됩니다.
-    loginTitle: "Login",
-    // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
-    cancelTitle: "Cancel",
-    // 필드가 비어 있어도 로그인 버튼이 동작할지 설정합니다. 미설정 시 true가 사용됩니다.
-    enableLoginWhenEmpty: false,
-    // 로그인 버튼을 눌렀을 때만 호출됩니다. 실패는 completion으로 전달됩니다.
-    onLogin: { loginButtonText, username, password, isSuccess, errorMessage in
-        // username과 password: 사용자가 입력한 내용입니다. 비밀번호는 절대 로그에 남기지 마세요.
-    },
-    // 취소 버튼을 누르면 호출됩니다.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "Cancel"입니다.
-    },
-    // 다이얼로그를 표시했거나 표시하지 못했을 때 한 번 호출됩니다.
-    completion: { isSuccess, errorMessage in
-        // showAlert와 같습니다.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.login(
+            // 제목을 설정합니다. nil이면 제목이 표시되지 않습니다.
+            title: "Login Required",
+            // 메시지를 설정합니다. nil이면 메시지가 표시되지 않습니다.
+            message: "Please enter your credentials",
+            // 사용자 이름 플레이스홀더를 설정합니다. 미설정 시 "Username"이 사용됩니다.
+            usernamePlaceholder: "Username",
+            // 비밀번호 플레이스홀더를 설정합니다. 미설정 시 "Password"가 사용됩니다.
+            passwordPlaceholder: "Password",
+            // 로그인 버튼 텍스트를 설정합니다. 미설정 시 "Login"이 사용됩니다.
+            loginTitle: "Login",
+            // 취소 버튼 텍스트를 설정합니다. 미설정 시 "Cancel"이 사용됩니다.
+            cancelTitle: "Cancel",
+            // 필드가 비어 있어도 로그인 버튼이 동작할지 설정합니다. 미설정 시 true가 사용됩니다.
+            enableLoginWhenEmpty: false
+        ))
+        // answer.button은 .primary("Login") 또는 .cancel("Cancel")입니다. .cancel이면 입력은 nil입니다.
+        if case .login(let username, let password)? = answer.input {
+            // 사용자가 입력한 내용입니다. 비밀번호는 절대 로그에 남기지 마세요.
+            _ = (username, password)
+        }
+    } catch {
+        // 다이얼로그를 표시하지 못했거나 버튼이 눌리지 않은 채 닫혔습니다. DialogError입니다
+        // ("하나의 요청에 하나의 결과" 참고).
     }
-)
+}
 ```
 
 <p align="center">

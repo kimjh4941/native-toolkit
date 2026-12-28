@@ -702,7 +702,7 @@ struct ClipboardSampleView: View {
         }
     }
 
-    /// Stage 1b SA-15: `loadItem(_:scope:requestBox:completion:)` and `cancelLoad(_:)`, the
+    /// Stage 1b SA-15: `loadItem(_:scope:requestBox:onResult:)` and `cancelLoad(_:)`, the
     /// callback form (the only one that takes a box). The result line counts the completions the
     /// request reported (`calls=<n>`) and says whether the box was closed when `cancelLoad`
     /// returned (`closedAtCancel=<bool>`), so a UI test reads the state instead of racing a timer.
@@ -790,20 +790,22 @@ struct ClipboardSampleView: View {
             manager.cancelLoad(box)
             record.closedAtCancel = box.isClosed
         }
-        manager.loadItem(.text, scope: activeScope, requestBox: box) { isSuccess, item, errorCode, errorMessage in
+        manager.loadItem(.text, scope: activeScope, requestBox: box) { result in
             record.calls += 1
             let state = "calls=\(record.calls), closedAtCancel=\(record.closedAtCancel.map(String.init) ?? "nil")"
-            logger.debug("[loadThroughBox] completion marker: \(marker, privacy: .public), isSuccess: \(isSuccess, privacy: .public), errorCode: \(errorCode ?? "nil", privacy: .public), \(state, privacy: .public)")
-            if isSuccess, case .text(let value)? = item {
+            switch result {
+            case .success(.text(let value)):
+                logger.debug("[loadThroughBox] marker: \(marker, privacy: .public), text, \(state, privacy: .public)")
                 updateResult(marker: marker, kind: .success, payload: "textLength=\(value.count), \(state)")
-            } else if errorCode == "CLIPBOARD_CANCELLED" {
+            case .success:
+                logger.error("[loadThroughBox] marker: \(marker, privacy: .public), not a text, \(state, privacy: .public)")
+                updateResult(marker: marker, kind: .failure, payload: "\(Self.localFailureText), \(state)")
+            case .failure(.cancelled):
+                logger.debug("[loadThroughBox] marker: \(marker, privacy: .public), cancelled, \(state, privacy: .public)")
                 updateResult(marker: marker, kind: .info, payload: "Cancellation completed (CLIPBOARD_CANCELLED), \(state)")
-            } else {
-                updateResult(
-                    marker: marker,
-                    kind: .failure,
-                    payload: "errorCode=\(errorCode ?? "nil"), errorMessage=\(errorMessage ?? "nil"), \(state)"
-                )
+            case .failure(let error):
+                logger.debug("[loadThroughBox] marker: \(marker, privacy: .public), errorCode: \(error.errorCode, privacy: .public), \(state, privacy: .public)")
+                updateResult(marker: marker, kind: .failure, payload: "\(Self.failureText(error)), \(state)")
             }
         }
         if !cancelBeforeLoad {

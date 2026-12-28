@@ -50,3 +50,13 @@ translation:
 - **앱의 번들 ID를 바꾸지 마세요.** 카테고리와 알림 권한은 앱의 번들 ID에 묶여 있습니다. 예약한 알림과 표시 중인 알림에는 위의 코드 서명 요구 사항도 필요합니다. 2.0.0에서 바뀌는 것은 `MacLibrary.framework`의 번들 ID뿐이며, macOS가 앱을 위해 보관한 것에는 영향을 주지 않습니다. 프레임워크를 번들 ID로 찾는 코드(`Bundle(identifier:)`)는 고치세요.
 - **앱은 같은 위치에서 교체하세요.** 이전 `.app`을 삭제하고 새 앱을 같은 위치에 둡니다. 이전 앱의 복사본이 다른 위치에 남아 있으면, 알림을 클릭했을 때 어느 복사본이 실행될지는 LaunchServices가 정하므로 이전 앱이 실행될 수 있습니다.
 - **직접 남기는 로그에서 비밀 값을 빼세요.** `Log`와 `ClipboardLog`는 더 이상 공개되지 않습니다. 이것들로 로그를 남기던 곳은 직접 만든 `os.Logger`로 남기세요. `ClipboardLog`는 클립보드 값 대신 그 형태와 길이를 로그에 남겼습니다. 비밀 값에는 직접 `privacy: .private`를 붙이세요.
+
+<!-- id: deprecated-in-2-1-0 src: 00b4ae6c -->
+## 2.1.0에서 사용 중단된 항목
+
+2.1.0은 2.0과 소스 호환됩니다. 아래의 1.x 콜백 형태가 사용 중단되었습니다. 계속 동작하며, 사용하는 곳에서 컴파일러가 경고를 표시합니다. 이후의 메이저 버전에서 제거됩니다.
+
+| 사용 중단 | 대신 사용할 것 |
+|---|---|
+| `MacClipboardManager`: `(isSuccess, ...)`를 보고하는 `completion`을 받는 모든 메서드 | `async` 형태 또는 `onResult`를 받는 콜백 형태. `ClipboardError`를 담은 `Result`를 보고합니다. `onResult`에는 `nil`을 넘길 수 없습니다. 결과를 무시하려면 `{ _ in }`을 넘깁니다. 감지의 콜백 형태는 `RequestBox`를 받습니다. 취소하지 않을 때는 새 `RequestBox()`를 넘깁니다 |
+| `MacShareManager.share(content:completion:)` | `share(content:presenter:anchor:completion:)` 또는 그 `async` 형태 |

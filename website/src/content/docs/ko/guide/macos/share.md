@@ -26,7 +26,7 @@ macOS에는 두 가지 공유 방법이 있습니다. 사용자가 서비스를 
 
 아래 섹션은 샘플 앱의 Share 화면 순서를 따릅니다. 마지막의 [C ABI](#c-abi)에서는 같은 작업을 C에서 수행하는 방법을 설명합니다.
 
-<!-- id: macsharemanager src: 538d1cff -->
+<!-- id: macsharemanager src: c0fcc6cc -->
 ## MacShareManager
 
 `MacShareManager.shared`는 공유의 진입점입니다. 매니저는 `Sendable`이므로 어느 스레드에서나 호출할 수 있습니다.
@@ -48,7 +48,7 @@ let shareManager = MacShareManager.shared
 | `shareViaService(content:serviceName:presenter:) async throws(ShareError) -> ShareResult` | 같은 작업을 `async` 호출로 합니다 |
 | `canPerform(content:serviceName:) async throws -> Bool` | 이름으로 지정한 서비스가 존재하고 그 콘텐츠를 공유할 수 있는지 반환합니다. 아무것도 표시하지 않습니다 |
 | `share(content:) async throws -> ShareResult` | 1.x의 `async` 형식입니다. 키 윈도우 또는 메인 윈도우의 콘텐츠 뷰에 피커를 표시합니다. 윈도우가 없으면 `ShareError.noAnchorView`입니다 |
-| `share(content:completion:)` | 1.x의 콜백 형식으로, `(isSuccess, completed, serviceName, errorMessage)`를 알립니다. 피커는 `share(content:)`와 같습니다 |
+| `share(content:completion:)` | 1.x의 콜백 형식으로, `(isSuccess, completed, serviceName, errorMessage)`를 알립니다. 피커는 `share(content:)`와 같습니다. 2.1.0부터 사용 중단되었으며 이후의 메이저 버전에서 제거됩니다 |
 | `shareViaService(content:serviceName:) async throws`(사용 중단) | 1.x의 이름으로 지정한 서비스입니다. 즉시 실행되며, 큐에서 기다리지 않고 윈도우도 검사하지 않습니다. 다른 공유가 표시되거나 실행되는 동안에는 `ShareError.alreadyInProgress`로 실패합니다(아직 큐에서 기다리는 공유는 해당하지 않습니다) |
 | `share(content:serviceName:completion:)`(사용 중단) | 같은 작업을 1.x의 콜백으로 합니다 |
 
@@ -334,7 +334,7 @@ Task {
 }
 ```
 
-<!-- id: error-handling src: ddf54ecf -->
+<!-- id: error-handling src: 9da3a7e0 -->
 ## 에러 처리
 
 2.0.0 형식은 `ShareError`를 던지며, `Result`를 받는 콜백 형식은 이를 `.failure`로 알립니다. 사용자가 피커를 닫는 것은 에러가 아닙니다(`completed == false`). 모든 케이스에는 안정적인 `errorCode`가 있으며, 임의의 시스템 `Error`를 담는 케이스는 없습니다.
@@ -403,15 +403,7 @@ Task {
 }
 ```
 
-`share(content:completion:)`은 실패를 `isSuccess == false`, `completed == false`, `serviceName == nil`과 함께 위의 메시지를 `errorMessage`로 알립니다.
-
-```swift
-MacShareManager.shared.share(
-    content: ShareContent(items: [])
-) { isSuccess, completed, serviceName, errorMessage in
-    // isSuccess == false, errorMessage == "No shareable items were provided."
-}
-```
+2.1.0부터 사용 중단된 `share(content:completion:)`은 실패를 `isSuccess == false`, `completed == false`, `serviceName == nil`과 함께 위의 메시지를 `errorMessage`로 알립니다.
 
 <!-- id: presenter-and-anchor src: 233db828 -->
 ## 프레젠터와 앵커

@@ -125,18 +125,15 @@ struct NotificationSampleView: View {
                 VStack(spacing: 16) {
                     sectionView(title: "Permission", identifier: ID.Section.permission) {
                         Button("RequestPermission") {
-                            IosNotificationManager.shared.requestPermission { isSuccess, errorMessage in
-                                if isSuccess {
-                                    self.updateResult(
-                                        isSuccess: true,
-                                        result: "[requestPermission] granted"
-                                    )
-                                } else {
-                                    self.updateResult(
-                                        isSuccess: false,
-                                        result: "[requestPermission] denied. Permission dialog will not appear again. Please enable notifications in Settings."
-                                    )
-                                }
+                            Task {
+                                // A denial is `false`; a failed request throws.
+                                let granted = (try? await IosNotificationManager.shared.requestPermission()) ?? false
+                                updateResult(
+                                    isSuccess: granted,
+                                    result: granted
+                                        ? "[requestPermission] granted"
+                                        : "[requestPermission] denied. Permission dialog will not appear again. Please enable notifications in Settings."
+                                )
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.requestPermission))
@@ -174,88 +171,75 @@ struct NotificationSampleView: View {
                     sectionView(title: "Show", identifier: ID.Section.show) {
                         Button("ShowImmediate") {
                             requirePermission {
-                                let content = makeContent(id: notificationId, title: "Immediate Notification", body: "Displayed now")
-                                IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[showImmediate] error: \(errorMessage ?? "nil")"
-                                    )
-                                }
+                                perform({ error in "[showImmediate] error: \(error ?? "nil")" }, {
+                                    let content = makeContent(id: notificationId, title: "Immediate Notification", body: "Displayed now")
+                                    try await IosNotificationManager.shared.show(content: content, trigger: nil)
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.showImmediate))
 
                         Button("ShowImmediateWithAttachment(AppIcon)") {
                             requirePermission {
-                                let content = makeContentWithAppIconAttachment(
-                                    id: notificationId,
-                                    title: "Immediate Notification with Attachment",
-                                    body: "Displayed with app icon attachment"
-                                )
-                                IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[showImmediateWithAttachment] error: \(errorMessage ?? "nil")"
+                                perform({ error in "[showImmediateWithAttachment] error: \(error ?? "nil")" }, {
+                                    let content = makeContentWithAppIconAttachment(
+                                        id: notificationId,
+                                        title: "Immediate Notification with Attachment",
+                                        body: "Displayed with app icon attachment"
                                     )
-                                }
+                                    try await IosNotificationManager.shared.show(content: content, trigger: nil)
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.showImmediateWithAttachment))
 
                         Button("ShowTimeInterval(5s)") {
                             requirePermission {
-                                let content = makeContent(id: notificationId, title: "5s Notification", body: "Will be shown after 5 seconds")
-                                IosNotificationManager.shared.show(
-                                    content: content,
-                                    trigger: .timeInterval(5.0, repeats: false)
-                                ) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[showTimeInterval] error: \(errorMessage ?? "nil")"
+                                perform({ error in "[showTimeInterval] error: \(error ?? "nil")" }, {
+                                    let content = makeContent(id: notificationId, title: "5s Notification", body: "Will be shown after 5 seconds")
+                                    try await IosNotificationManager.shared.show(
+                                        content: content,
+                                        trigger: .timeInterval(5.0, repeats: false)
                                     )
-                                }
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.showTimeInterval))
 
                         Button("ShowCalendar(+1m)") {
                             requirePermission {
-                                let content = makeContent(id: notificationId, title: "Calendar Notification", body: "Will be shown in one minute")
-                                let components = calendarComponents(afterMinutes: 1)
-                                IosNotificationManager.shared.show(
-                                    content: content,
-                                    trigger: .calendar(components, repeats: false)
-                                ) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[showCalendar] error: \(errorMessage ?? "nil")"
+                                perform({ error in "[showCalendar] error: \(error ?? "nil")" }, {
+                                    let content = makeContent(id: notificationId, title: "Calendar Notification", body: "Will be shown in one minute")
+                                    let components = calendarComponents(afterMinutes: 1)
+                                    try await IosNotificationManager.shared.show(
+                                        content: content,
+                                        trigger: .calendar(components, repeats: false)
                                     )
-                                }
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.showCalendar))
 
                         Button("ShowLocation(Tokyo Station, onEntry)") {
                             requirePermission {
-                                let content = makeContent(id: notificationId, title: "Location Notification", body: "You arrived at Tokyo Station")
-                                IosNotificationManager.shared.show(
-                                    content: content,
-                                    trigger: .location(
-                                        identifier: "tokyo-station",
-                                        latitude: 35.6812,
-                                        longitude: 139.7671,
-                                        radius: 100,
-                                        notifyOnEntry: true,
-                                        notifyOnExit: false
+                                perform({ error in
+                                    error == nil
+                                        ? "[showLocation] Registered. Notification will fire when entering Tokyo Station (radius: 100m)."
+                                        : "[showLocation] error: \(error ?? "nil")"
+                                }, {
+                                    let content = makeContent(id: notificationId, title: "Location Notification", body: "You arrived at Tokyo Station")
+                                    try await IosNotificationManager.shared.show(
+                                        content: content,
+                                        trigger: .location(
+                                            identifier: "tokyo-station",
+                                            latitude: 35.6812,
+                                            longitude: 139.7671,
+                                            radius: 100,
+                                            notifyOnEntry: true,
+                                            notifyOnExit: false
+                                        )
                                     )
-                                ) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: isSuccess
-                                            ? "[showLocation] Registered. Notification will fire when entering Tokyo Station (radius: 100m)."
-                                            : "[showLocation] error: \(errorMessage ?? "nil")"
-                                    )
-                                }
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.showLocation))
@@ -264,21 +248,18 @@ struct NotificationSampleView: View {
                     sectionView(title: "Update / Cancel / Remove", identifier: ID.Section.updateCancelRemove) {
                         Button("UpdateById") {
                             requirePermission {
-                                let content = makeContent(
-                                    id: notificationId,
-                                    title: "Updated Notification",
-                                    body: "This content was updated"
-                                )
-                                IosNotificationManager.shared.update(
-                                    identifier: notificationId,
-                                    content: content,
-                                    trigger: nil
-                                ) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[update] id: \(self.notificationId), error: \(errorMessage ?? "nil")"
+                                perform({ error in "[update] id: \(notificationId), error: \(error ?? "nil")" }, {
+                                    let content = makeContent(
+                                        id: notificationId,
+                                        title: "Updated Notification",
+                                        body: "This content was updated"
                                     )
-                                }
+                                    try await IosNotificationManager.shared.update(
+                                        identifier: notificationId,
+                                        content: content,
+                                        trigger: nil
+                                    )
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.updateById))
@@ -323,61 +304,54 @@ struct NotificationSampleView: View {
                     sectionView(title: "Schedule", identifier: ID.Section.schedule) {
                         Button("ScheduleTimeInterval(10s)") {
                             requirePermission {
-                                let content = makeContent(id: scheduledId, title: "Scheduled Notification", body: "Scheduled in 10 seconds")
-                                IosNotificationManager.shared.schedule(
-                                    content: content,
-                                    trigger: .timeInterval(10.0, repeats: false),
-                                    identifier: scheduledId
-                                ) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[scheduleTimeInterval] id: \(self.scheduledId), error: \(errorMessage ?? "nil")"
+                                perform({ error in "[scheduleTimeInterval] id: \(scheduledId), error: \(error ?? "nil")" }, {
+                                    let content = makeContent(id: scheduledId, title: "Scheduled Notification", body: "Scheduled in 10 seconds")
+                                    try await IosNotificationManager.shared.schedule(
+                                        content: content,
+                                        trigger: .timeInterval(10.0, repeats: false),
+                                        identifier: scheduledId
                                     )
-                                }
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.scheduleTimeInterval))
 
                         Button("ScheduleCalendar(+1m)") {
                             requirePermission {
-                                let content = makeContent(id: scheduledId, title: "Scheduled Calendar", body: "Scheduled by calendar")
-                                let components = calendarComponents(afterMinutes: 1)
-                                IosNotificationManager.shared.schedule(
-                                    content: content,
-                                    trigger: .calendar(components, repeats: false),
-                                    identifier: scheduledId
-                                ) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[scheduleCalendar] id: \(self.scheduledId), error: \(errorMessage ?? "nil")"
+                                perform({ error in "[scheduleCalendar] id: \(scheduledId), error: \(error ?? "nil")" }, {
+                                    let content = makeContent(id: scheduledId, title: "Scheduled Calendar", body: "Scheduled by calendar")
+                                    let components = calendarComponents(afterMinutes: 1)
+                                    try await IosNotificationManager.shared.schedule(
+                                        content: content,
+                                        trigger: .calendar(components, repeats: false),
+                                        identifier: scheduledId
                                     )
-                                }
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.scheduleCalendar))
 
                         Button("ScheduleLocation(Tokyo Station, onEntry)") {
                             requirePermission {
-                                let content = makeContent(id: scheduledId, title: "Scheduled Location", body: "You arrived at Tokyo Station")
-                                IosNotificationManager.shared.schedule(
-                                    content: content,
-                                    trigger: .location(
-                                        identifier: "tokyo-station",
-                                        latitude: 35.6812,
-                                        longitude: 139.7671,
-                                        radius: 100,
-                                        notifyOnEntry: true,
-                                        notifyOnExit: false
-                                    ),
-                                    identifier: scheduledId
-                                ) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: isSuccess
-                                            ? "[scheduleLocation] Registered. Notification will fire when entering Tokyo Station (radius: 100m)."
-                                            : "[scheduleLocation] error: \(errorMessage ?? "nil")"
+                                perform({ error in
+                                    error == nil
+                                        ? "[scheduleLocation] Registered. Notification will fire when entering Tokyo Station (radius: 100m)."
+                                        : "[scheduleLocation] error: \(error ?? "nil")"
+                                }, {
+                                    let content = makeContent(id: scheduledId, title: "Scheduled Location", body: "You arrived at Tokyo Station")
+                                    try await IosNotificationManager.shared.schedule(
+                                        content: content,
+                                        trigger: .location(
+                                            identifier: "tokyo-station",
+                                            latitude: 35.6812,
+                                            longitude: 139.7671,
+                                            radius: 100,
+                                            notifyOnEntry: true,
+                                            notifyOnExit: false
+                                        ),
+                                        identifier: scheduledId
                                     )
-                                }
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.scheduleLocation))
@@ -428,24 +402,18 @@ struct NotificationSampleView: View {
                     sectionView(title: "Badge", identifier: ID.Section.badge) {
                         Button("SetBadgeCount(1)") {
                             requirePermission {
-                                IosNotificationManager.shared.setBadgeCount(1) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[setBadgeCount] 1, error: \(errorMessage ?? "nil")"
-                                    )
-                                }
+                                perform({ error in "[setBadgeCount] 1, error: \(error ?? "nil")" }, {
+                                    try await IosNotificationManager.shared.setBadgeCount(1)
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.setBadgeCount1))
 
                         Button("SetBadgeCount(0)") {
                             requirePermission {
-                                IosNotificationManager.shared.setBadgeCount(0) { isSuccess, errorMessage in
-                                    self.updateResult(
-                                        isSuccess: isSuccess,
-                                        result: "[setBadgeCount] 0, error: \(errorMessage ?? "nil")"
-                                    )
-                                }
+                                perform({ error in "[setBadgeCount] 0, error: \(error ?? "nil")" }, {
+                                    try await IosNotificationManager.shared.setBadgeCount(0)
+                                })
                             }
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.setBadgeCount0))
@@ -789,6 +757,19 @@ struct NotificationSampleView: View {
     private func calendarComponents(afterMinutes minutes: Int) -> DateComponents {
         let nextDate = Calendar.current.date(byAdding: .minute, value: minutes, to: Date()) ?? Date()
         return Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: nextDate)
+    }
+
+    /// Runs `operation` and writes what `describe` makes of the error's text (`nil` on success).
+    private func perform(_ describe: @escaping @MainActor (String?) -> String, _ operation: @escaping @MainActor () async throws -> Void) {
+        Task { @MainActor in
+            do {
+                try await operation()
+                updateResult(isSuccess: true, result: describe(nil))
+            } catch {
+                logger.error("[perform] error: \((error as? NotificationError).map(Self.caseName(of:)) ?? "unknown", privacy: .public)")
+                updateResult(isSuccess: false, result: describe(error.localizedDescription))
+            }
+        }
     }
 
     private func requirePermission(_ action: @escaping () -> Void) {

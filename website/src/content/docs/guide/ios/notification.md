@@ -20,7 +20,8 @@ The C ABI is described in [C ABI](#c-abi) at the end of this section. Coming fro
 - `IosNotificationManager.shared` is the one manager of the process. It is `Sendable`, and every method may be called from any thread unless noted.
 - Events (taps, action buttons, replies) and the presentation of notifications while the app is in the foreground come through the system's notification delegate, so they need `IosNotificationManager.installDelegate()` at launch (see [Setup](#setup)). Showing, scheduling, listing, removing, the badge, categories and the permission work without it.
 - Every `completion` is called on the main thread, exactly once, and never inside the call. The completion types are `@MainActor @Sendable`, so a closure written in a SwiftUI view can use the view's state directly.
-- The operations keep their 1.x callback forms, such as `(isSuccess, errorMessage)`, where `errorMessage` is the fixed English description of a `NotificationError`. Each also has an `async` form of the same name: `show`, `update`, `schedule`, `setBadgeCount`, `requestPermission(options:presenter:)` and `openNotificationSettings(presenter:)` are `async throws`; `getScheduled`, `getDelivered`, `hasPermission`, `authorizationStatus`, `registerCategory` and `removeCategory` are `async` and do not throw.
+- `show`, `update`, `schedule`, `setBadgeCount`, `requestPermission(options:presenter:)` and `openNotificationSettings(presenter:)` are `async throws` and throw a `NotificationError`; `getScheduled`, `getDelivered`, `hasPermission`, `authorizationStatus`, `registerCategory` and `removeCategory` are `async` and do not throw. Each also has a callback form of the same name.
+- The 1.x callback forms that report `(isSuccess, errorMessage)` (`show`, `update`, `schedule`, `setBadgeCount` and `requestPermission(options:completion:)`) are deprecated since 2.1.0. They still work, and a later major version removes them. Use the `async` forms, or `requestPermission(options:presenter:completion:)`, which tell the errors apart by type.
 - The library adds the userInfo key `com.jonghyunkim.nativetoolkit` to every notification it adds, to tell its notifications from others. A userInfo of yours that uses the key is rejected (`reservedUserInfoKey`), and the key is removed from every userInfo the library hands back.
 - Without the notification permission, the system reports success for `show`, `update` and `schedule` and keeps nothing: no pending request remains, and a notification scheduled before the permission was granted does not fire later. Check `authorizationStatus` or `hasPermission` first; the sample app checks `hasPermission` before each of these calls. The C ABI does this check itself (see [C ABI](#c-abi)).
 - `setup()`, `onActionReceived`, `onTextInputActionReceived` and `NotificationPermissionHelper` remain with their behavior but are deprecated. This page uses their replacements.
@@ -143,12 +144,13 @@ extension AppDelegate {
 ### Request Notification Permission
 
 ```swift
-IosNotificationManager.shared.requestPermission { isSuccess, errorMessage in
-    if isSuccess {
-        // Granted
-    } else {
-        // Denied: errorMessage is "Notification permission was denied." The dialog will not
-        // appear again; the user enables notifications in Settings.
+Task {
+    do {
+        let granted = try await IosNotificationManager.shared.requestPermission()
+        // true: granted. false: denied. The dialog will not appear again; the user enables
+        // notifications in Settings.
+    } catch {
+        // The request itself failed: a NotificationError
     }
 }
 ```
@@ -189,7 +191,7 @@ This opens the app's notification settings page in the Settings app and does not
 <!-- id: show-notification -->
 ## Show Notification
 
-Create a `NotificationContent` and call `show(content:trigger:completion:)`. Without a trigger the notification is delivered now. The request's identifier is `content.id`, and a new request with the same identifier replaces the old one.
+Create a `NotificationContent` and call `show(content:trigger:)`. Without a trigger the notification is delivered now. The request's identifier is `content.id`, and a new request with the same identifier replaces the old one.
 
 Besides the text, the badge and the attachments, the content takes `sound`, `threadIdentifier` (the notifications that share it are grouped), `interruptionLevel` (how much the notification interrupts the user), `relevanceScore`, `filterCriteria` and `targetContentIdentifier`. They go to the system as they are.
 
@@ -197,16 +199,19 @@ Besides the text, the badge and the attachments, the content takes `sound`, `thr
 ### Immediate
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Immediate Notification",
-    body: "Displayed now",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-    // errorMessage is nil, or the fixed English text of a NotificationError
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Immediate Notification",
+            body: "Displayed now",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(content: content, trigger: nil)
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 ```
 
@@ -225,17 +230,20 @@ An image file bundled in the app is attached. Expand the notification (long-pres
 guard let imageURL = Bundle.main.url(forResource: "app-icon-attachment", withExtension: "png") else { return }
 
 let attachment = NotificationAttachment(identifier: "app-icon", fileURL: imageURL)
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Immediate Notification with Attachment",
-    body: "Displayed with app icon attachment",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"],
-    attachments: [attachment]
-)
-
-IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-    // A file that does not exist fails with attachmentLoadFailed, and nothing is added.
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Immediate Notification with Attachment",
+            body: "Displayed with app icon attachment",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"],
+            attachments: [attachment]
+        )
+        try await IosNotificationManager.shared.show(content: content, trigger: nil)
+    } catch {
+        // A file that does not exist fails with attachmentLoadFailed, and nothing is added.
+    }
 }
 ```
 
@@ -249,19 +257,22 @@ Images, audio and video can be attached. The library checks that the file of a f
 ### Time Interval Trigger
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "5s Notification",
-    body: "Will be shown after 5 seconds",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .timeInterval(5.0, repeats: false)
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "5s Notification",
+            body: "Will be shown after 5 seconds",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .timeInterval(5.0, repeats: false)
+        )
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 ```
 
@@ -273,21 +284,24 @@ The interval must be above 0, and 60 seconds or more when it repeats; any other 
 The sample app fires one minute from now:
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Calendar Notification",
-    body: "Will be shown in one minute",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-let nextDate = Calendar.current.date(byAdding: .minute, value: 1, to: Date()) ?? Date()
-let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: nextDate)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .calendar(components, repeats: false)
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Calendar Notification",
+            body: "Will be shown in one minute",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        let nextDate = Calendar.current.date(byAdding: .minute, value: 1, to: Date()) ?? Date()
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: nextDate)
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .calendar(components, repeats: false)
+        )
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 ```
 
@@ -295,26 +309,30 @@ IosNotificationManager.shared.show(
 ### Location Trigger
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Location Notification",
-    body: "You arrived at Tokyo Station",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .location(
-        identifier: "tokyo-station",
-        latitude: 35.6812,
-        longitude: 139.7671,
-        radius: 100,
-        notifyOnEntry: true,
-        notifyOnExit: false
-    )
-) { isSuccess, errorMessage in
-    // Registered: the notification fires when the device enters the region.
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Location Notification",
+            body: "You arrived at Tokyo Station",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .location(
+                identifier: "tokyo-station",
+                latitude: 35.6812,
+                longitude: 139.7671,
+                radius: 100,
+                notifyOnEntry: true,
+                notifyOnExit: false
+            )
+        )
+        // Registered: the notification fires when the device enters the region.
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 ```
 
@@ -324,20 +342,23 @@ A location trigger needs the location permission and a location usage descriptio
 ## Update, Cancel and Remove
 
 ```swift
-let updated = NotificationContent(
-    id: "sample-notification",
-    title: "Updated Notification",
-    body: "This content was updated",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.update(
-    identifier: "sample-notification",
-    content: updated,
-    trigger: nil
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let updated = NotificationContent(
+            id: "sample-notification",
+            title: "Updated Notification",
+            body: "This content was updated",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.update(
+            identifier: "sample-notification",
+            content: updated,
+            trigger: nil
+        )
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 
 // Cancel a pending (scheduled) notification
@@ -362,20 +383,23 @@ IosNotificationManager.shared.removeAllDelivered()
 ## Scheduled Notifications
 
 ```swift
-let content = NotificationContent(
-    id: "scheduled-notification",
-    title: "Scheduled Notification",
-    body: "Scheduled in 10 seconds",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "scheduled-notification"]
-)
-
-IosNotificationManager.shared.schedule(
-    content: content,
-    trigger: .timeInterval(10.0, repeats: false),
-    identifier: "scheduled-notification"
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "scheduled-notification",
+            title: "Scheduled Notification",
+            body: "Scheduled in 10 seconds",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "scheduled-notification"]
+        )
+        try await IosNotificationManager.shared.schedule(
+            content: content,
+            trigger: .timeInterval(10.0, repeats: false),
+            identifier: "scheduled-notification"
+        )
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 ```
 
@@ -414,13 +438,21 @@ IosNotificationManager.shared.getDelivered { notifications in
 
 ```swift
 // Set the badge count
-IosNotificationManager.shared.setBadgeCount(1) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        try await IosNotificationManager.shared.setBadgeCount(1)
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 
 // 0 clears the badge
-IosNotificationManager.shared.setBadgeCount(0) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        try await IosNotificationManager.shared.setBadgeCount(0)
+    } catch {
+        // A NotificationError; errorDescription is its fixed English text
+    }
 }
 ```
 

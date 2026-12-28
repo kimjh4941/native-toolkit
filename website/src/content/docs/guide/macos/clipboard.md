@@ -70,7 +70,9 @@ While macOS asks the user whether the app may paste, the main thread keeps runni
 Every operation that reaches the pasteboard has two forms:
 
 - `async throws` (preferred for Swift callers): returns a typed value and throws `ClipboardError` on failure.
-- Callback: `(isSuccess, value?, errorCode, errorMessage?)`, or `(isSuccess, errorCode, errorMessage?)` for `removePasteboard`. The callback runs exactly once on the main actor, also on an early failure; `nil` performs the operation without reporting.
+- Callback `onResult`: reports one typed `Result` with the same value or `ClipboardError`. It runs exactly once on the main actor, also on an early failure: before the call returns, except for the detections (`detectPatterns`, `detectValues`, `detectMetadata`), whose callback form takes a `RequestBox` and reports later, never inside the call.
+
+The 1.x callback forms, `completion` with `(isSuccess, value?, errorCode, errorMessage?)`, are deprecated since 2.1.0. They still work, and a later major version removes them.
 
 ```swift
 // async throws (recommended for Swift callers)
@@ -84,8 +86,13 @@ Task {
 }
 
 // callback (equivalent)
-MacClipboardManager.shared.copy(content, scope: scope) { isSuccess, ownership, errorCode, errorMessage in
-    logger.info("isSuccess=\(isSuccess), errorCode=\(errorCode)")
+MacClipboardManager.shared.copy(content, scope: scope) { result in
+    switch result {
+    case .success(let ownership):
+        logger.info("changeCount=\(ownership.changeCount)")
+    case .failure(let error):
+        logger.error("errorCode=\(error.errorCode)")
+    }
 }
 ```
 

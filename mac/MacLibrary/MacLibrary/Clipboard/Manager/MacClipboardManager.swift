@@ -211,6 +211,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use copy(_:options:scope:onResult:) or the async form")
     public func copy(_ content: ClipboardContent,
                      options: ClipboardCopyOptions = .default,
                      scope: PasteboardScope = .general,
@@ -252,6 +253,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use append(_:ownership:onResult:) or the async form")
     public func append(_ content: ClipboardContent,
                        ownership: PasteboardOwnership,
                        completion: ClipboardCallbackResult<PasteboardOwnership>?) {
@@ -290,6 +292,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use read(scope:onResult:) or the async form")
     public func read(scope: PasteboardScope = .general,
                      completion: ClipboardCallbackResult<ClipboardReadResult>?) {
         logger.debug("[read:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
@@ -326,6 +329,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use readData(utType:scope:onResult:) or the async form")
     public func readData(utType: String,
                          scope: PasteboardScope = .general,
                          completion: ClipboardCallbackResult<Data>?) {
@@ -368,6 +372,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use snapshot(matchingTypes:scope:onResult:) or the async form")
     public func snapshot(matchingTypes: [String]? = nil,
                          scope: PasteboardScope = .general,
                          completion: ClipboardCallbackResult<ClipboardSnapshot>?) {
@@ -406,6 +411,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use clear(scope:onResult:) or the async form")
     public func clear(scope: PasteboardScope = .general,
                       completion: ClipboardCallbackResult<Int>?) {
         logger.debug("[clear:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
@@ -442,6 +448,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use createPasteboard(_:onResult:) or the async form")
     public func createPasteboard(_ request: PasteboardCreationRequest,
                                  completion: ClipboardCallbackResult<PasteboardScope>?) {
         logger.debug("[createPasteboard:completion] request: \(ClipboardLog.request(request), privacy: .public)")
@@ -479,6 +486,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardVoidCallback``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use removePasteboard(_:onResult:) or the async form")
     public func removePasteboard(_ scope: PasteboardScope,
                                  completion: ClipboardVoidCallback?) {
         logger.debug("[removePasteboard:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
@@ -512,6 +520,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use detectPatterns(_:scope:requestBox:onResult:) or the async form")
     public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>,
                                scope: PasteboardScope = .general,
                                completion: ClipboardCallbackResult<Set<ClipboardDetectionPattern>>?) {
@@ -541,6 +550,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use detectValues(_:scope:requestBox:onResult:) or the async form")
     public func detectValues(_ patterns: Set<ClipboardDetectionPattern>,
                              scope: PasteboardScope = .general,
                              completion: ClipboardCallbackResult<ClipboardDetectedValues>?) {
@@ -566,6 +576,7 @@ public final class MacClipboardManager {
     /// error (see ``ClipboardCallbackResult``). `completion` runs
     /// **exactly once** on the main actor, including on an early failure. Passing
     /// `nil` performs the operation without reporting the result.
+    @available(*, deprecated, message: "Use detectMetadata(scope:requestBox:onResult:) or the async form")
     public func detectMetadata(scope: PasteboardScope = .general,
                                completion: ClipboardCallbackResult<ClipboardDetectedMetadata>?) {
         logger.debug("[detectMetadata:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
@@ -593,6 +604,7 @@ public final class MacClipboardManager {
 
     /// Callback form of ``detectPatterns(_:scope:requestBox:)``. `completion` runs exactly once on
     /// the main actor: the result, the failure, or ``ClipboardError/cancelled``.
+    @available(*, deprecated, message: "Use detectPatterns(_:scope:requestBox:onResult:) or the async form")
     public func detectPatterns(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
                                requestBox: RequestBox,
                                completion: ClipboardCallbackResult<Set<ClipboardDetectionPattern>>?) {
@@ -633,6 +645,7 @@ public final class MacClipboardManager {
 
     /// Callback form of ``detectValues(_:scope:requestBox:)``. `completion` runs exactly once on
     /// the main actor: the result, the failure, or ``ClipboardError/cancelled``.
+    @available(*, deprecated, message: "Use detectValues(_:scope:requestBox:onResult:) or the async form")
     public func detectValues(_ patterns: Set<ClipboardDetectionPattern>, scope: PasteboardScope = .general,
                              requestBox: RequestBox,
                              completion: ClipboardCallbackResult<ClipboardDetectedValues>?) {
@@ -668,6 +681,7 @@ public final class MacClipboardManager {
 
     /// Callback form of ``detectMetadata(scope:requestBox:)``. `completion` runs exactly once on
     /// the main actor: the result, the failure, or ``ClipboardError/cancelled``.
+    @available(*, deprecated, message: "Use detectMetadata(scope:requestBox:onResult:) or the async form")
     public func detectMetadata(scope: PasteboardScope = .general, requestBox: RequestBox,
                                completion: ClipboardCallbackResult<ClipboardDetectedMetadata>?) {
         logger.debug("[detectMetadata:box:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")

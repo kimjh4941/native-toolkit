@@ -46,7 +46,7 @@ let shareManager = MacShareManager.shared
 | `shareViaService(content:serviceName:presenter:) async throws(ShareError) -> ShareResult` | The same as an `async` call |
 | `canPerform(content:serviceName:) async throws -> Bool` | Whether the named service exists and can share the content. Shows nothing |
 | `share(content:) async throws -> ShareResult` | The 1.x `async` form: the picker on the content view of the key or main window. No window is `ShareError.noAnchorView` |
-| `share(content:completion:)` | The 1.x callback form, `(isSuccess, completed, serviceName, errorMessage)`. Same picker as `share(content:)` |
+| `share(content:completion:)` | The 1.x callback form, `(isSuccess, completed, serviceName, errorMessage)`. Same picker as `share(content:)`. Deprecated since 2.1.0: a later major version removes it |
 | `shareViaService(content:serviceName:) async throws` (deprecated) | The 1.x named service. It runs at once: it does not wait in the queue and does not check the window. While another share is being shown or performed, it fails with `ShareError.alreadyInProgress` (a share that still waits in the queue does not count) |
 | `share(content:serviceName:completion:)` (deprecated) | The same with the 1.x callback |
 
@@ -401,15 +401,7 @@ Task {
 }
 ```
 
-`share(content:completion:)` reports a failure as `isSuccess == false`, `completed == false`, `serviceName == nil`, and the message above as `errorMessage`:
-
-```swift
-MacShareManager.shared.share(
-    content: ShareContent(items: [])
-) { isSuccess, completed, serviceName, errorMessage in
-    // isSuccess == false, errorMessage == "No shareable items were provided."
-}
-```
+`share(content:completion:)`, deprecated since 2.1.0, reports a failure as `isSuccess == false`, `completed == false`, `serviceName == nil`, and the message above as `errorMessage`.
 
 <!-- id: presenter-and-anchor -->
 ## Presenter and Anchor

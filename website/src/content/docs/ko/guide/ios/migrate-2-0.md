@@ -32,3 +32,23 @@ translation:
 1.x가 예약하거나 표시한 알림과 1.x가 등록한 카테고리는 업데이트 후에도 남습니다. 목록에 포함되며 식별자로 취소하거나 제거할 수 있고, 그 탭과 액션은 이전 delegate가 처리하지 않으면 라이브러리의 리스너에 전달됩니다.
 
 2.0.0에서는 다이얼로그, Share, 알림 권한 요청, 알림 설정 화면에 presenter 인수가 추가되었습니다. 또한 다이얼로그나 비동기 클립보드 로드를 취소하기 위한 요청 박스와 `DialogRequest`를 받는 `IosDialogManager.show(_:)`가 추가되었습니다. 작업별 변경 사항은 각 기능 페이지의 iOS 절에 있습니다.
+
+<!-- id: deprecated-in-2-1-0 src: a4b9373b -->
+## 2.1.0에서 사용 중단된 항목
+
+2.1.0은 2.0과 소스 호환됩니다. 아래의 1.x 콜백 형식이 사용 중단되었습니다. 계속 동작하며, 사용하는 곳에서 컴파일러가 경고를 표시합니다. 이후의 메이저 버전에서 제거됩니다.
+
+| 사용 중단 | 대신 사용할 것 |
+|---|---|
+| `IosDialogManager`: `showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showTextInputDialog`, `showLoginDialog` | `show(_:presenter:requestBox:completion:)`의 `async` 형식 또는 콜백 형식. `DialogRequest`는 같은 순서로 `.alert`, `.confirm`, `.destructive`, `.textInput`, `.login`입니다 |
+| `IosClipboardManager`: `(isSuccess, ...)`를 보고하는 `completion`을 받는 모든 메서드 | `async` 형식 또는 `onResult`를 받는 콜백 형식. `ClipboardError`를 담은 `Result`를 보고합니다. `loadItem`의 콜백 형식은 `RequestBox`를 받으며, `ClipboardLoadToken` 대신 `cancelLoad(_:)`를 사용합니다 |
+| `IosNotificationManager`: `completion`을 받는 `show`, `update`, `schedule`, `setBadgeCount` | `async` 형식 |
+| `IosNotificationManager.requestPermission(options:completion:)` | `requestPermission(options:presenter:completion:)` 또는 `async` 형식 |
+| `IosShareManager.share(content:completion:)` | `share(content:presenter:completion:)` 또는 `async` 형식 |
+
+다음 두 가지는 보고하는 내용이 달라집니다.
+
+- **다이얼로그.** 사용 중단된 메서드에서는 다이얼로그가 표시되었을 때 `completion`이 호출되고, 버튼 클로저는 나중에 호출되었습니다. `show`는 요청이 끝났을 때 한 번만 보고합니다. 눌린 버튼은 `DialogAnswer`로, 표시하지 못했거나 눌리지 않은 채 닫힌 경우는 `DialogError`로 전달됩니다.
+- **알림 권한.** 사용 중단된 형식은 거부와 실패를 모두 `isSuccess == false`로 보고합니다. 대신 사용하는 형식은 거부를 `false`로, 실패를 `NotificationError`로 보고합니다.
+
+`IosDialogManager`의 `showActionSheet`와 `showDialog`는 사용 중단되지 않았습니다. iPad 팝오버가 가리키는 위치를 고르거나 직접 만든 `UIAlertAction`을 전달할 수 있는 것은 이 두 가지뿐입니다.

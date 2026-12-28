@@ -66,13 +66,15 @@ let manager = MacClipboardManager.shared
 
 アプリがペーストしてよいかを macOS がユーザーに確認している間も、メインスレッドは動き続けます。ほかの完了は届き、確認を求めた操作はユーザーが答えた時点で完了します。
 
-<!-- id: two-calling-styles src: b3f19d05 -->
+<!-- id: two-calling-styles src: aa1836df -->
 ### 2 つの呼び出し形式
 
 ペーストボードに到達する操作には、すべて 2 つの形式があります。
 
 - `async throws`（Swift の呼び出し側に推奨）: 型付きの値を返し、失敗すると `ClipboardError` を throw します。
-- コールバック: `(isSuccess, value?, errorCode, errorMessage?)`、`removePasteboard` では `(isSuccess, errorCode, errorMessage?)` を受け取ります。コールバックは、早い段階の失敗でも、メインアクター上でちょうど 1 回だけ実行されます。`nil` を渡すと、結果を報告せずに操作を実行します。
+- コールバック `onResult`: 同じ値または `ClipboardError` を持つ、型付きの `Result` を 1 つ報告します。早い段階の失敗でも、メインアクター上でちょうど 1 回だけ実行されます。実行されるのは呼び出しが戻る前です。ただし検出（`detectPatterns`、`detectValues`、`detectMetadata`）のコールバック形式は `RequestBox` を受け取り、後から報告します。呼び出しの中で報告することはありません。
+
+`(isSuccess, value?, errorCode, errorMessage?)` を報告する 1.x のコールバック形式（`completion`）は、2.1.0 で非推奨になりました。引き続き動作しますが、今後のメジャーバージョンで削除されます。
 
 ```swift
 // async throws（Swift の呼び出し側に推奨）
@@ -86,8 +88,13 @@ Task {
 }
 
 // コールバック（同等）
-MacClipboardManager.shared.copy(content, scope: scope) { isSuccess, ownership, errorCode, errorMessage in
-    logger.info("isSuccess=\(isSuccess), errorCode=\(errorCode)")
+MacClipboardManager.shared.copy(content, scope: scope) { result in
+    switch result {
+    case .success(let ownership):
+        logger.info("changeCount=\(ownership.changeCount)")
+    case .failure(let error):
+        logger.error("errorCode=\(error.errorCode)")
+    }
 }
 ```
 

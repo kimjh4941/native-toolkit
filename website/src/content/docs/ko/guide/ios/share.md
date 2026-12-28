@@ -21,7 +21,7 @@ translation:
 
 아래 섹션은 샘플 앱의 Share 화면 순서를 따릅니다. 마지막의 [C ABI](#c-abi)에서는 같은 작업을 C에서 수행하는 방법을 설명합니다.
 
-<!-- id: iossharemanager src: 8a134efb -->
+<!-- id: iossharemanager src: 438f1bd5 -->
 ## IosShareManager
 
 `IosShareManager.shared`는 공유의 진입점입니다. 매니저는 `Sendable`이므로 어느 스레드에서나 호출할 수 있습니다.
@@ -36,7 +36,7 @@ let shareManager = IosShareManager.shared
 |---|---|
 | `share(content:presenter:) async throws -> ShareResult` | 공유 시트를 표시하고 어떻게 끝났는지를 반환합니다. `presenter`의 기본값은 `.firstActiveScene`입니다 |
 | `share(content:presenter:completion:)` | 같은 작업이며, `Result<ShareResult, ShareError>`를 `completion`에 알립니다. `presenter`에는 기본값이 없습니다 |
-| `share(content:completion:)` | 1.x의 콜백 형식으로, `(isSuccess, completed, activityType, errorMessage)`를 알립니다. 항상 `.firstActiveScene`을 사용합니다 |
+| `share(content:completion:)` | 1.x의 콜백 형식으로, `(isSuccess, completed, activityType, errorMessage)`를 알립니다. 항상 `.firstActiveScene`을 사용합니다. 2.1.0부터 사용 중단되었으며 이후의 메이저 버전에서 제거됩니다 |
 
 모델 타입은 `IosLibrary` 모듈에 있습니다.
 
@@ -339,7 +339,7 @@ Task {
     <img src="/images/ios/share/Example_IosShareManager_ShareExcludingActivities.webp" alt="Example_IosShareManager_ShareExcludingActivities" width="400" />
 </p>
 
-<!-- id: error-handling src: f27ca150 -->
+<!-- id: error-handling src: a14f3031 -->
 ## 에러 처리
 
 `async` 형식은 `ShareError`를 던지고, `share(content:presenter:completion:)`는 이를 `.failure`로 알립니다. 사용자가 시트를 닫는 것은 에러가 아닙니다(`completed == false`). 모든 케이스는 안정적이며, 임의의 시스템 `Error`를 담는 케이스는 없습니다.
@@ -393,15 +393,7 @@ Task {
 }
 ```
 
-`share(content:completion:)`는 실패를 `isSuccess == false`, `completed == false`, `activityType == nil`과, `errorMessage`로서 위의 설명으로 알립니다. 1.x와 달리 시트가 라이브러리 밖에서 닫힌 경우에도 완료 핸들러가 한 번 호출됩니다(`"The share sheet was dismissed without a result."`).
-
-```swift
-IosShareManager.shared.share(
-    content: ShareContent(items: [])
-) { isSuccess, completed, activityType, errorMessage in
-    // isSuccess == false, errorMessage == "No shareable items were provided."
-}
-```
+2.1.0부터 사용 중단된 `share(content:completion:)`는 실패를 `isSuccess == false`, `completed == false`, `activityType == nil`과, `errorMessage`로서 위의 설명으로 알립니다. 1.x와 달리 시트가 라이브러리 밖에서 닫힌 경우에도 완료 핸들러가 한 번 호출됩니다(`"The share sheet was dismissed without a result."`).
 
 <!-- id: presenter-and-result src: 1f4abbb6 -->
 ## 프레젠터와 결과

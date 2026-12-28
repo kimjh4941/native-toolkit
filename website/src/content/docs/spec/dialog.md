@@ -31,11 +31,11 @@ What to call on each OS. — means that the library does not have the operation 
 
 | Operation | Android (Kotlin) | iOS (Swift) | macOS (Swift) | Windows (C++) |
 |---|---|---|---|---|
-| A message with one button | [`DialogRequest.Alert`](../guide/android/dialog.md#basic-dialog) | [`showAlert`](../guide/ios/dialog.md#basic-dialog)<br>[`show(.alert)`](../guide/ios/dialog.md#one-request-one-result) | [`showDialog`](../guide/macos/dialog.md#showdialog-basic-dialog)<br>[`show(.alert)`](../guide/macos/dialog.md#showqueueddialogs-one-request-one-result) | [`ShowAlert`](../guide/windows/dialog.md#showalert-basic-dialog) |
-| A question with two buttons | [`DialogRequest.Confirm`](../guide/android/dialog.md#confirmation-dialog) | [`showConfirmDialog`](../guide/ios/dialog.md#confirmation-dialog)<br>[`show(.confirm)`](../guide/ios/dialog.md#one-request-one-result) | [`showDialog`](../guide/macos/dialog.md#showdialog-basic-dialog)<br>[`show(.alert)`](../guide/macos/dialog.md#showqueueddialogs-one-request-one-result) | [`ShowAlert`](../guide/windows/dialog.md#showalert-basic-dialog) |
+| A message with one button | [`DialogRequest.Alert`](../guide/android/dialog.md#basic-dialog) | [`show(.alert)`](../guide/ios/dialog.md#basic-dialog) | [`showDialog`](../guide/macos/dialog.md#showdialog-basic-dialog)<br>[`show(.alert)`](../guide/macos/dialog.md#showqueueddialogs-one-request-one-result) | [`ShowAlert`](../guide/windows/dialog.md#showalert-basic-dialog) |
+| A question with two buttons | [`DialogRequest.Confirm`](../guide/android/dialog.md#confirmation-dialog) | [`show(.confirm)`](../guide/ios/dialog.md#confirmation-dialog) | [`showDialog`](../guide/macos/dialog.md#showdialog-basic-dialog)<br>[`show(.alert)`](../guide/macos/dialog.md#showqueueddialogs-one-request-one-result) | [`ShowAlert`](../guide/windows/dialog.md#showalert-basic-dialog) |
 | A question with three buttons | — | [`showDialog`](../guide/ios/dialog.md#iosdialogmanager) | [`showDialog`](../guide/macos/dialog.md#showdialog-basic-dialog)<br>[`show(.alert)`](../guide/macos/dialog.md#showqueueddialogs-one-request-one-result) | [`ShowAlert`](../guide/windows/dialog.md#showalert-basic-dialog) |
-| Enter text | [`DialogRequest.TextInput`](../guide/android/dialog.md#text-input-dialog) | [`showTextInputDialog`](../guide/ios/dialog.md#text-input-dialog)<br>[`show(.textInput)`](../guide/ios/dialog.md#one-request-one-result) | — | — |
-| Enter a username and a password | [`DialogRequest.Login`](../guide/android/dialog.md#login-dialog) | [`showLoginDialog`](../guide/ios/dialog.md#login-dialog)<br>[`show(.login)`](../guide/ios/dialog.md#one-request-one-result) | — | — |
+| Enter text | [`DialogRequest.TextInput`](../guide/android/dialog.md#text-input-dialog) | [`show(.textInput)`](../guide/ios/dialog.md#text-input-dialog) | — | — |
+| Enter a username and a password | [`DialogRequest.Login`](../guide/android/dialog.md#login-dialog) | [`show(.login)`](../guide/ios/dialog.md#login-dialog) | — | — |
 
 <!-- id: files-and-folders -->
 ### Files and folders
@@ -62,7 +62,7 @@ What to call on each OS. — means that the library does not have the operation 
 
 | Operation | OS | API | C function |
 |---|---|---|---|
-| A question about something destructive | iOS | [`showDestructiveDialog`](../guide/ios/dialog.md#destructive-dialog)<br>[`show(.destructive)`](../guide/ios/dialog.md#one-request-one-result) | [`ntk_dialog_show_destructive_async`](../guide/ios/dialog.md#alert-confirmation-and-destructive-dialogs) |
+| A question about something destructive | iOS | [`show(.destructive)`](../guide/ios/dialog.md#destructive-dialog) | [`ntk_dialog_show_destructive_async`](../guide/ios/dialog.md#alert-confirmation-and-destructive-dialogs) |
 | Choose one of several actions | iOS | [`showActionSheet`](../guide/ios/dialog.md#action-sheet)<br>[`show(.actionSheet)`](../guide/ios/dialog.md#one-request-one-result) | [`ntk_dialog_show_action_sheet_async`](../guide/ios/dialog.md#action-sheets) |
 | Choose one item of a list | Android | [`DialogRequest.SingleChoice`](../guide/android/dialog.md#single-choice-dialog) | [`ntk_dialog_show_single_choice_async`](../guide/android/dialog.md#choice-list-dialogs) |
 | Choose any items of a list | Android | [`DialogRequest.MultiChoice`](../guide/android/dialog.md#multi-choice-dialog) | [`ntk_dialog_show_multi_choice_async`](../guide/android/dialog.md#choice-list-dialogs) |

@@ -24,9 +24,9 @@ The iOS library offers the dialogs through two public APIs. Both come from one i
 ## IosDialogManager
 
 - `IosDialogManager.shared` is the process-wide instance. Every method except `getRootViewController()` and `foregroundViewController()` may be called from any thread; those two read UIKit state and are `@MainActor`.
-- There are two ways to show a dialog, and the sample screen shows both, in this order:
-  - One `show...` method per kind (`showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showActionSheet`, `showTextInputDialog`, `showLoginDialog`). This is the 1.x API. A button callback reports the pressed button, and `completion` reports whether the dialog was presented. `showDialog(...)` with your own `UIAlertAction`s is also still there.
-  - `show(_:presenter:requestBox:completion:)` takes a `DialogRequest` and reports one `Result<DialogAnswer, DialogError>`: the pressed button, or why the request ended without one. It can be canceled, and it can be told which view controller to present from.
+- Show a dialog with `show(_:presenter:requestBox:completion:)` or its `async` form. It takes a `DialogRequest` and reports one `Result<DialogAnswer, DialogError>`: the pressed button, or why the request ended without one. It can be canceled, and it can be told which view controller to present from.
+- `showActionSheet(...)` can choose where the iPad popover points, and `showDialog(...)` takes your own `UIAlertAction`s. They are the 1.x form: a button callback reports the pressed button, and `completion` reports whether the dialog was presented.
+- `showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showTextInputDialog` and `showLoginDialog` are deprecated since 2.1.0. They still work, and a later major version removes them. Use `show` with `.alert`, `.confirm`, `.destructive`, `.textInput` and `.login` instead. The report differs: `completion` of the old methods says whether the dialog was presented, and `show` reports once, when the request ends, with the pressed button or with a `DialogError` when the dialog could not be shown or was closed without a press.
 - Every callback is called on the main thread, at most once, and never inside the call that showed the dialog, also when that call was made on the main thread. The callback types are `@MainActor @Sendable`, so a closure written in a SwiftUI view can use the view's state directly.
 - A dialog needs a window scene in the foreground. The library keeps a presented dialog weakly and drops the callbacks when the request ends. Avoid capturing large objects strongly in the closures.
 
@@ -50,24 +50,22 @@ The `show...` methods report as follows.
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showAlert(
-    // Set the title. If not set, no title is shown.
-    title: "Hello from iOS",
-    // Set the message. If not set, no message is shown.
-    message: "This is a native iOS dialog!",
-    // Set the button text. If not set, "OK" is used.
-    buttonText: "OK",
-    // Called on the main thread when the button is pressed.
-    onButton: { buttonText, isSuccess, errorMessage in
-        // buttonText: the button's text ("OK"). isSuccess is true and errorMessage is nil.
-    },
-    // Called once, on the main thread, when the dialog was presented or could not be.
-    completion: { isSuccess, errorMessage in
-        // isSuccess: true once the dialog is presented.
-        // errorMessage: nil on success, otherwise "Failed to get root view controller"
-        // or "Failed to present the dialog".
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.alert(
+            // Set the title. If nil, no title is shown.
+            title: "Hello from iOS",
+            // Set the message. If nil, no message is shown.
+            message: "This is a native iOS dialog!",
+            // Set the button text. If not set, "OK" is used.
+            buttonTitle: "OK"
+        ))
+        // answer.button is .primary, and answer.title is the button's text ("OK").
+    } catch {
+        // The dialog could not be shown, or was closed without a press: a DialogError
+        // (see "One request, one result").
     }
-)
+}
 ```
 
 <p align="center">
@@ -82,28 +80,24 @@ IosDialogManager.shared.showAlert(
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showConfirmDialog(
-    // Set the title. If not set, no title is shown.
-    title: "Confirm Action",
-    // Set the message. If not set, no message is shown.
-    message: "Are you sure you want to proceed?",
-    // Set the confirm button text. If not set, "OK" is used.
-    confirmTitle: "Yes",
-    // Set the cancel button text. If not set, "Cancel" is used.
-    cancelTitle: "No",
-    // Called when the confirm button is pressed.
-    onConfirm: { confirmButtonText, isSuccess, errorMessage in
-        // confirmButtonText: "Yes".
-    },
-    // Called when the cancel button is pressed.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "No".
-    },
-    // Called once when the dialog was presented or could not be.
-    completion: { isSuccess, errorMessage in
-        // As for showAlert.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.confirm(
+            // Set the title. If nil, no title is shown.
+            title: "Confirm Action",
+            // Set the message. If nil, no message is shown.
+            message: "Are you sure you want to proceed?",
+            // Set the confirm button text. If not set, "OK" is used.
+            confirmTitle: "Yes",
+            // Set the cancel button text. If not set, "Cancel" is used.
+            cancelTitle: "No"
+        ))
+        // answer.button is .primary ("Yes") or .cancel ("No").
+    } catch {
+        // The dialog could not be shown, or was closed without a press: a DialogError
+        // (see "One request, one result").
     }
-)
+}
 ```
 
 <p align="center">
@@ -118,28 +112,24 @@ IosDialogManager.shared.showConfirmDialog(
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showDestructiveDialog(
-    // Set the title. If not set, no title is shown.
-    title: "Delete File",
-    // Set the message. If not set, no message is shown.
-    message: "This action cannot be undone. Are you sure?",
-    // Set the destructive button text. If not set, "Delete" is used.
-    destructiveTitle: "Delete",
-    // Set the cancel button text. If not set, "Cancel" is used.
-    cancelTitle: "Cancel",
-    // Called when the destructive button is pressed.
-    onDestructive: { destructiveButtonText, isSuccess, errorMessage in
-        // destructiveButtonText: "Delete".
-    },
-    // Called when the cancel button is pressed.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "Cancel".
-    },
-    // Called once when the dialog was presented or could not be.
-    completion: { isSuccess, errorMessage in
-        // As for showAlert.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.destructive(
+            // Set the title. If nil, no title is shown.
+            title: "Delete File",
+            // Set the message. If nil, no message is shown.
+            message: "This action cannot be undone. Are you sure?",
+            // Set the destructive button text. If not set, "Delete" is used.
+            destructiveTitle: "Delete",
+            // Set the cancel button text. If not set, "Cancel" is used.
+            cancelTitle: "Cancel"
+        ))
+        // answer.button is .destructive ("Delete") or .cancel ("Cancel").
+    } catch {
+        // The dialog could not be shown, or was closed without a press: a DialogError
+        // (see "One request, one result").
     }
-)
+}
 ```
 
 <p align="center">
@@ -180,7 +170,9 @@ if let rootVC = IosDialogManager.shared.getRootViewController() {
         },
         // Called once when the action sheet was presented or could not be.
         completion: { isSuccess, errorMessage in
-            // As for showAlert.
+            // isSuccess: true once the action sheet is presented.
+            // errorMessage: nil on success, otherwise "Failed to get root view controller"
+            // or "Failed to present the dialog".
         }
     )
 }
@@ -198,32 +190,32 @@ if let rootVC = IosDialogManager.shared.getRootViewController() {
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showTextInputDialog(
-    // Set the title. If not set, no title is shown.
-    title: "Enter Name",
-    // Set the message. If not set, no message is shown.
-    message: "Please enter your name",
-    // Set the placeholder. If not set, no placeholder is shown.
-    placeholder: "Your name here",
-    // Set the confirm button text. If not set, "OK" is used.
-    confirmTitle: "OK",
-    // Set the cancel button text. If not set, "Cancel" is used.
-    cancelTitle: "Cancel",
-    // Set whether the confirm button works while the field is empty. If not set, true is used.
-    enableConfirmWhenEmpty: false,
-    // Called when the confirm button is pressed.
-    onConfirm: { confirmButtonText, inputText, isSuccess, errorMessage in
-        // inputText: what the user entered. Log its length, not the text.
-    },
-    // Called when the cancel button is pressed. What was entered is not passed.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "Cancel".
-    },
-    // Called once when the dialog was presented or could not be.
-    completion: { isSuccess, errorMessage in
-        // As for showAlert.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.textInput(
+            // Set the title. If nil, no title is shown.
+            title: "Enter Name",
+            // Set the message. If nil, no message is shown.
+            message: "Please enter your name",
+            // Set the placeholder. If not set, no placeholder is shown.
+            placeholder: "Your name here",
+            // Set the confirm button text. If not set, "OK" is used.
+            confirmTitle: "OK",
+            // Set the cancel button text. If not set, "Cancel" is used.
+            cancelTitle: "Cancel",
+            // Set whether the confirm button works while the field is empty. If not set, true is used.
+            enableConfirmWhenEmpty: false
+        ))
+        // answer.button is .primary ("OK") or .cancel ("Cancel"). The input is nil for .cancel.
+        if case .text(let text)? = answer.input {
+            // What the user entered. Log its length, not the text.
+            _ = text.utf8.count
+        }
+    } catch {
+        // The dialog could not be shown, or was closed without a press: a DialogError
+        // (see "One request, one result").
     }
-)
+}
 ```
 
 <p align="center">
@@ -238,34 +230,34 @@ IosDialogManager.shared.showTextInputDialog(
 ```swift
 import IosLibrary
 
-IosDialogManager.shared.showLoginDialog(
-    // Set the title. If not set, no title is shown.
-    title: "Login Required",
-    // Set the message. If not set, no message is shown.
-    message: "Please enter your credentials",
-    // Set the username placeholder. If not set, "Username" is used.
-    usernamePlaceholder: "Username",
-    // Set the password placeholder. If not set, "Password" is used.
-    passwordPlaceholder: "Password",
-    // Set the login button text. If not set, "Login" is used.
-    loginTitle: "Login",
-    // Set the cancel button text. If not set, "Cancel" is used.
-    cancelTitle: "Cancel",
-    // Set whether the login button works while a field is empty. If not set, true is used.
-    enableLoginWhenEmpty: false,
-    // Called only when the login button is pressed. A failure goes to completion.
-    onLogin: { loginButtonText, username, password, isSuccess, errorMessage in
-        // username and password: what the user entered. Never log the password.
-    },
-    // Called when the cancel button is pressed.
-    onCancel: { cancelButtonText, isSuccess, errorMessage in
-        // cancelButtonText: "Cancel".
-    },
-    // Called once when the dialog was presented or could not be.
-    completion: { isSuccess, errorMessage in
-        // As for showAlert.
+Task {
+    do {
+        let answer = try await IosDialogManager.shared.show(.login(
+            // Set the title. If nil, no title is shown.
+            title: "Login Required",
+            // Set the message. If nil, no message is shown.
+            message: "Please enter your credentials",
+            // Set the username placeholder. If not set, "Username" is used.
+            usernamePlaceholder: "Username",
+            // Set the password placeholder. If not set, "Password" is used.
+            passwordPlaceholder: "Password",
+            // Set the login button text. If not set, "Login" is used.
+            loginTitle: "Login",
+            // Set the cancel button text. If not set, "Cancel" is used.
+            cancelTitle: "Cancel",
+            // Set whether the login button works while a field is empty. If not set, true is used.
+            enableLoginWhenEmpty: false
+        ))
+        // answer.button is .primary ("Login") or .cancel ("Cancel"). The input is nil for .cancel.
+        if case .login(let username, let password)? = answer.input {
+            // What the user entered. Never log the password.
+            _ = (username, password)
+        }
+    } catch {
+        // The dialog could not be shown, or was closed without a press: a DialogError
+        // (see "One request, one result").
     }
-)
+}
 ```
 
 <p align="center">

@@ -371,7 +371,7 @@
       "result-callback": "7786063c",
       "share-file": "60cc5c3a",
       "share-image": "fb7eb4a2",
-      "error-handling": "f27ca150",
+      "error-handling": "a14f3031",
       "presenter-and-result": "1f4abbb6",
       "share-from-the-foreground": "4217d637",
       "two-shares-in-one-turn": "bf677bdf",
@@ -388,13 +388,13 @@
       "share-url-with-preview": "b7e618a2",
       "share-with-subject": "a9cab1ac",
       "exclude-activity-types": "2f434700",
-      "iossharemanager": "8a134efb"
+      "iossharemanager": "438f1bd5"
     },
     "macos": {
       "threads-and-presenting": "cfa83571",
       "share-file": "aa5d89c4",
       "share-image": "4ec1f287",
-      "error-handling": "ddf54ecf",
+      "error-handling": "9da3a7e0",
       "presenter-and-anchor": "233db828",
       "choosing-the-window": "4d451017",
       "two-shares-at-once": "3a6767ab",
@@ -414,7 +414,7 @@
       "share-via-mail": "a4a9b9a9",
       "share-anchored-to-a-view": "40434c95",
       "check-if-a-service-can-perform": "c0d5823f",
-      "macsharemanager": "538d1cff"
+      "macsharemanager": "c0fcc6cc"
     }
   }
 }

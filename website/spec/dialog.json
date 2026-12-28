@@ -4,7 +4,7 @@
       "group": "Questions",
       "name": "A message with one button",
       "android": {"api": {"DialogRequest.Alert": "basic-dialog"}, "c": {"ntk_dialog_show_alert_async": "alert-and-confirmation-dialogs"}},
-      "ios": {"api": {"showAlert": "basic-dialog", "show(.alert)": "one-request-one-result"}, "c": {"ntk_dialog_show_alert_async": "alert-confirmation-and-destructive-dialogs"}},
+      "ios": {"api": {"show(.alert)": "basic-dialog"}, "c": {"ntk_dialog_show_alert_async": "alert-confirmation-and-destructive-dialogs"}},
       "macos": {"api": {"showDialog": "showdialog-basic-dialog", "show(.alert)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_alert_async": "alerts"}},
       "windows": {"api": {"ShowAlert": "showalert-basic-dialog"}, "c": {"ntk_dialog_show_alert": "message-box"}}
     },
@@ -12,7 +12,7 @@
       "group": "Questions",
       "name": "A question with two buttons",
       "android": {"api": {"DialogRequest.Confirm": "confirmation-dialog"}, "c": {"ntk_dialog_show_confirm_async": "alert-and-confirmation-dialogs"}},
-      "ios": {"api": {"showConfirmDialog": "confirmation-dialog", "show(.confirm)": "one-request-one-result"}, "c": {"ntk_dialog_show_confirm_async": "alert-confirmation-and-destructive-dialogs"}},
+      "ios": {"api": {"show(.confirm)": "confirmation-dialog"}, "c": {"ntk_dialog_show_confirm_async": "alert-confirmation-and-destructive-dialogs"}},
       "macos": {"api": {"showDialog": "showdialog-basic-dialog", "show(.alert)": "showqueueddialogs-one-request-one-result"}, "c": {"ntk_dialog_show_alert_async": "alerts"}},
       "windows": {"api": {"ShowAlert": "showalert-basic-dialog"}, "c": {"ntk_dialog_show_alert": "message-box"}}
     },
@@ -20,7 +20,7 @@
       "group": "Questions",
       "name": "A question about something destructive",
       "android": null,
-      "ios": {"api": {"showDestructiveDialog": "destructive-dialog", "show(.destructive)": "one-request-one-result"}, "c": {"ntk_dialog_show_destructive_async": "alert-confirmation-and-destructive-dialogs"}},
+      "ios": {"api": {"show(.destructive)": "destructive-dialog"}, "c": {"ntk_dialog_show_destructive_async": "alert-confirmation-and-destructive-dialogs"}},
       "macos": null,
       "windows": null
     },
@@ -60,7 +60,7 @@
       "group": "Questions",
       "name": "Enter text",
       "android": {"api": {"DialogRequest.TextInput": "text-input-dialog"}, "c": {"ntk_dialog_show_text_input_async": "text-input-and-login-dialogs"}},
-      "ios": {"api": {"showTextInputDialog": "text-input-dialog", "show(.textInput)": "one-request-one-result"}, "c": {"ntk_dialog_show_text_input_async": "text-input-and-login-dialogs"}},
+      "ios": {"api": {"show(.textInput)": "text-input-dialog"}, "c": {"ntk_dialog_show_text_input_async": "text-input-and-login-dialogs"}},
       "macos": null,
       "windows": null
     },
@@ -68,7 +68,7 @@
       "group": "Questions",
       "name": "Enter a username and a password",
       "android": {"api": {"DialogRequest.Login": "login-dialog"}, "c": {"ntk_dialog_show_login_async": "text-input-and-login-dialogs"}},
-      "ios": {"api": {"showLoginDialog": "login-dialog", "show(.login)": "one-request-one-result"}, "c": {"ntk_dialog_show_login_async": "text-input-and-login-dialogs"}},
+      "ios": {"api": {"show(.login)": "login-dialog"}, "c": {"ntk_dialog_show_login_async": "text-input-and-login-dialogs"}},
       "macos": null,
       "windows": null
     },
@@ -326,9 +326,9 @@
       "waiting-with-a-coroutine": "b4ab9a07"
     },
     "ios": {
-      "iosdialogmanager": "e5c8cc5e",
+      "iosdialogmanager": "3ead4894",
       "one-request-one-result": "39548b3e",
-      "action-sheet": "6e0e7bda",
+      "action-sheet": "8ce66b78",
       "action-sheets": "bfccaa5e",
       "choosing-the-view-controller": "20dec274",
       "canceling-a-dialog": "a2c71422",
@@ -336,11 +336,11 @@
       "alert-confirmation-and-destructive-dialogs": "7d3d0def",
       "text-input-and-login-dialogs": "6df3c774",
       "not-verified": "96e0a92d",
-      "basic-dialog": "48aa5c46",
-      "confirmation-dialog": "206a5580",
-      "destructive-dialog": "2396a4c1",
-      "text-input-dialog": "62b9468f",
-      "login-dialog": "ab92d2aa"
+      "basic-dialog": "39c7df44",
+      "confirmation-dialog": "aea55388",
+      "destructive-dialog": "f8079a94",
+      "text-input-dialog": "def1a9da",
+      "login-dialog": "35312201"
     },
     "macos": {
       "macdialogmanager": "6d205275",

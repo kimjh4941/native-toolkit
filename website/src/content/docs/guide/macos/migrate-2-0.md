@@ -48,3 +48,13 @@ New in 2.0.0: a presenter argument (`PresenterSelection`) for dialogs, Share and
 - **Keep the app's bundle identifier.** Categories and the notification permission belong to the app's bundle identifier; the scheduled and shown notifications also need the code signing requirement above. 2.0.0 changes only the bundle identifier of `MacLibrary.framework`, which does not touch what macOS kept for the app. Change code that looks the framework up by its bundle identifier (`Bundle(identifier:)`).
 - **Replace the app in place.** Delete the old `.app` and put the new one where it was. When a copy of the old app stays somewhere else, LaunchServices decides which copy a notification click starts, and it can start the old one.
 - **Keep secret values out of your own logs.** `Log` and `ClipboardLog` are no longer public. Where your code logged through them, log through your own `os.Logger`. `ClipboardLog` logged the shape and length of a clipboard value instead of the value, so mark secret values `privacy: .private` yourself.
+
+<!-- id: deprecated-in-2-1-0 -->
+## Deprecated in 2.1.0
+
+2.1.0 is source compatible with 2.0. It deprecates the 1.x callback forms below: they still work, the compiler warns where they are used, and a later major version removes them.
+
+| Deprecated | Use instead |
+|---|---|
+| `MacClipboardManager`: every method with `completion`, which reports `(isSuccess, ...)` | The `async` form, or the callback form with `onResult`, which reports a `Result` with a `ClipboardError`. `onResult` cannot be `nil`: pass `{ _ in }` to ignore the result. For the detections, the callback form takes a `RequestBox`; pass a new `RequestBox()` when you do not cancel |
+| `MacShareManager.share(content:completion:)` | `share(content:presenter:anchor:completion:)`, or its `async` form |

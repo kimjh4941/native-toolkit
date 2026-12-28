@@ -16,13 +16,14 @@ iOS 18.0 이상의 로컬 알림입니다. iOS 라이브러리 2.0.0은 하나�
 
 C ABI는 이 섹션 끝의 [C ABI](#c-abi)에서 설명합니다. 1.x에서 옮겨 오는 경우 [1.x에서 바뀐 점](#changes-from-1x)과 [iOS 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 읽어 주십시오.
 
-<!-- id: iosnotificationmanager src: 441dfdd0 -->
+<!-- id: iosnotificationmanager src: 3295ab35 -->
 ## IosNotificationManager
 
 - `IosNotificationManager.shared`는 프로세스에 하나뿐인 매니저입니다. `Sendable`이며, 따로 적혀 있지 않은 한 모든 메서드는 어느 스레드에서든 호출할 수 있습니다.
 - 이벤트(탭, 액션 버튼, 답장)와 앱이 포어그라운드에 있는 동안의 알림 표시는 시스템의 알림 delegate를 통해 전달됩니다. 따라서 앱 실행 시 `IosNotificationManager.installDelegate()`가 필요합니다([설정](#setup) 참조). 표시, 예약, 목록, 삭제, 배지, 카테고리, 권한은 delegate 없이도 동작합니다.
 - 모든 `completion`은 메인 스레드에서 정확히 한 번 호출되며, 호출 안에서 호출되는 일은 없습니다. completion 타입은 `@MainActor @Sendable`이므로 SwiftUI 뷰에 작성한 클로저에서 뷰의 상태를 그대로 사용할 수 있습니다.
-- 각 작업은 `(isSuccess, errorMessage)`와 같은 1.x의 콜백 형식을 유지합니다. `errorMessage`는 `NotificationError`의 고정된 영어 설명입니다. 각 작업에는 같은 이름의 `async` 형식도 있습니다. `show`, `update`, `schedule`, `setBadgeCount`, `requestPermission(options:presenter:)`, `openNotificationSettings(presenter:)`는 `async throws`입니다. `getScheduled`, `getDelivered`, `hasPermission`, `authorizationStatus`, `registerCategory`, `removeCategory`는 `async`이며 오류를 던지지 않습니다.
+- `show`, `update`, `schedule`, `setBadgeCount`, `requestPermission(options:presenter:)`, `openNotificationSettings(presenter:)`는 `async throws`이며 `NotificationError`를 던집니다. `getScheduled`, `getDelivered`, `hasPermission`, `authorizationStatus`, `registerCategory`, `removeCategory`는 `async`이며 오류를 던지지 않습니다. 각각 같은 이름의 콜백 형식도 있습니다.
+- `(isSuccess, errorMessage)`를 보고하는 1.x의 콜백 형식(`show`, `update`, `schedule`, `setBadgeCount`, `requestPermission(options:completion:)`)은 2.1.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다. 오류를 타입으로 구별할 수 있는 `async` 형식이나 `requestPermission(options:presenter:completion:)`을 사용해 주십시오.
 - 라이브러리는 자신이 추가하는 모든 알림의 userInfo에 키 `com.jonghyunkim.nativetoolkit`을 넣어 자신의 알림을 다른 알림과 구별합니다. 이 키를 사용하는 앱의 userInfo는 거부되며(`reservedUserInfoKey`), 라이브러리가 돌려주는 모든 userInfo에서 이 키는 제거됩니다.
 - 알림 권한이 없으면 시스템은 `show`, `update`, `schedule`에 성공을 보고하지만 아무것도 보관하지 않습니다. 대기 중인 요청은 남지 않으며, 권한이 허용되기 전에 예약한 알림이 나중에 발생하지도 않습니다. 먼저 `authorizationStatus` 또는 `hasPermission`을 확인해 주십시오. 샘플 앱은 이 호출들 전에 매번 `hasPermission`을 확인합니다. C ABI는 이 확인을 스스로 합니다([C ABI](#c-abi) 참조).
 - `setup()`, `onActionReceived`, `onTextInputActionReceived`, `NotificationPermissionHelper`는 동작이 그대로 남아 있지만 사용 중단(deprecated)되었습니다. 이 페이지에서는 각각을 대신하는 API를 사용합니다.
@@ -141,16 +142,17 @@ extension AppDelegate {
 <!-- id: permission src: d3136963 -->
 ## 권한
 
-<!-- id: request-notification-permission src: c08ab1e0 -->
+<!-- id: request-notification-permission src: e617609c -->
 ### 알림 권한 요청
 
 ```swift
-IosNotificationManager.shared.requestPermission { isSuccess, errorMessage in
-    if isSuccess {
-        // 허용됨
-    } else {
-        // 거부됨. errorMessage는 "Notification permission was denied."입니다. 대화상자는
-        // 다시 표시되지 않으며, 사용자가 설정 앱에서 알림을 켭니다.
+Task {
+    do {
+        let granted = try await IosNotificationManager.shared.requestPermission()
+        // true: 허용됨. false: 거부됨. 대화상자는 다시 표시되지 않으며, 사용자가 설정 앱에서
+        // 알림을 켭니다.
+    } catch {
+        // 요청 자체가 실패함. NotificationError입니다
     }
 }
 ```
@@ -188,27 +190,30 @@ IosNotificationManager.shared.openNotificationSettings()
 
 설정 앱에서 앱의 알림 설정 페이지를 열며, 열렸는지는 보고하지 않습니다. 보고가 필요하면 `openNotificationSettings(presenter:completion:)`를 사용합니다.
 
-<!-- id: show-notification src: 4aab9b38 -->
+<!-- id: show-notification src: c47747d5 -->
 ## 알림 표시
 
-`NotificationContent`를 만들고 `show(content:trigger:completion:)`를 호출합니다. 트리거가 없으면 알림은 바로 전달됩니다. 요청의 식별자는 `content.id`이며, 같은 식별자의 새 요청은 이전 요청을 대체합니다.
+`NotificationContent`를 만들고 `show(content:trigger:)`를 호출합니다. 트리거가 없으면 알림은 바로 전달됩니다. 요청의 식별자는 `content.id`이며, 같은 식별자의 새 요청은 이전 요청을 대체합니다.
 
 텍스트, 배지, 첨부 외에 `sound`, `threadIdentifier`(같은 값의 알림은 묶입니다), `interruptionLevel`(사용자를 얼마나 방해하는지), `relevanceScore`, `filterCriteria`, `targetContentIdentifier`를 지정할 수 있습니다. 값은 그대로 시스템에 전달됩니다.
 
-<!-- id: immediate src: d2996652 -->
+<!-- id: immediate src: 0dab4acf -->
 ### 즉시 표시
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Immediate Notification",
-    body: "Displayed now",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-    // errorMessage는 nil이거나 NotificationError의 고정된 영어 텍스트
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Immediate Notification",
+            body: "Displayed now",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(content: content, trigger: nil)
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 ```
 
@@ -218,7 +223,7 @@ IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage i
 
 `content`는 `sending` 매개변수입니다. 호출 후에 사용하지 않는 값을 전달해 주십시오.
 
-<!-- id: immediate-with-attachment src: b14752c9 -->
+<!-- id: immediate-with-attachment src: 98ad547f -->
 ### 첨부 파일 포함 즉시 표시
 
 앱에 번들로 포함한 이미지 파일을 첨부합니다. 알림을 펼치면(길게 누르면) 보입니다.
@@ -227,17 +232,20 @@ IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage i
 guard let imageURL = Bundle.main.url(forResource: "app-icon-attachment", withExtension: "png") else { return }
 
 let attachment = NotificationAttachment(identifier: "app-icon", fileURL: imageURL)
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Immediate Notification with Attachment",
-    body: "Displayed with app icon attachment",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"],
-    attachments: [attachment]
-)
-
-IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage in
-    // 존재하지 않는 파일은 attachmentLoadFailed로 실패하며, 아무것도 추가되지 않습니다.
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Immediate Notification with Attachment",
+            body: "Displayed with app icon attachment",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"],
+            attachments: [attachment]
+        )
+        try await IosNotificationManager.shared.show(content: content, trigger: nil)
+    } catch {
+        // 존재하지 않는 파일은 attachmentLoadFailed로 실패하며, 아무것도 추가되지 않습니다.
+    }
 }
 ```
 
@@ -247,99 +255,112 @@ IosNotificationManager.shared.show(content: content) { isSuccess, errorMessage i
 
 이미지, 오디오, 동영상을 첨부할 수 있습니다. 라이브러리는 요청을 추가하기 전에 파일 URL의 파일이 존재하는지 확인합니다.
 
-<!-- id: time-interval-trigger src: 9089b1e1 -->
+<!-- id: time-interval-trigger src: 3a3d2c25 -->
 ### 시간 간격 트리거
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "5s Notification",
-    body: "Will be shown after 5 seconds",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .timeInterval(5.0, repeats: false)
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "5s Notification",
+            body: "Will be shown after 5 seconds",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .timeInterval(5.0, repeats: false)
+        )
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 ```
 
 간격은 0보다 커야 하며, 반복할 때는 60초 이상이어야 합니다. 그 밖의 간격은 `invalidTrigger`로 실패하고 아무것도 추가되지 않습니다(그대로 전달하면 시스템이 프로세스를 종료시키기 때문입니다). `NotificationTrigger.isValid`로 미리 확인할 수 있습니다.
 
-<!-- id: calendar-trigger src: 3d07b2f7 -->
+<!-- id: calendar-trigger src: 73f8c643 -->
 ### 캘린더 트리거
 
 샘플 앱은 지금부터 1분 뒤에 알림을 발생시킵니다.
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Calendar Notification",
-    body: "Will be shown in one minute",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-let nextDate = Calendar.current.date(byAdding: .minute, value: 1, to: Date()) ?? Date()
-let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: nextDate)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .calendar(components, repeats: false)
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Calendar Notification",
+            body: "Will be shown in one minute",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        let nextDate = Calendar.current.date(byAdding: .minute, value: 1, to: Date()) ?? Date()
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: nextDate)
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .calendar(components, repeats: false)
+        )
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 ```
 
-<!-- id: location-trigger src: 533050a3 -->
+<!-- id: location-trigger src: ed744ddb -->
 ### 위치 정보 트리거
 
 ```swift
-let content = NotificationContent(
-    id: "sample-notification",
-    title: "Location Notification",
-    body: "You arrived at Tokyo Station",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.show(
-    content: content,
-    trigger: .location(
-        identifier: "tokyo-station",
-        latitude: 35.6812,
-        longitude: 139.7671,
-        radius: 100,
-        notifyOnEntry: true,
-        notifyOnExit: false
-    )
-) { isSuccess, errorMessage in
-    // 등록됨. 기기가 영역에 들어가면 알림이 발생합니다.
+Task {
+    do {
+        let content = NotificationContent(
+            id: "sample-notification",
+            title: "Location Notification",
+            body: "You arrived at Tokyo Station",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.show(
+            content: content,
+            trigger: .location(
+                identifier: "tokyo-station",
+                latitude: 35.6812,
+                longitude: 139.7671,
+                radius: 100,
+                notifyOnEntry: true,
+                notifyOnExit: false
+            )
+        )
+        // 등록됨. 기기가 영역에 들어가면 알림이 발생합니다.
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 ```
 
 위치 트리거에는 위치 권한과 `Info.plist`의 위치 사용 설명이 필요합니다. 라이브러리는 위치 권한을 요청하지 않습니다.
 
-<!-- id: update-cancel-and-remove src: bac4543e -->
+<!-- id: update-cancel-and-remove src: 3ba08892 -->
 ## 업데이트, 취소, 삭제
 
 ```swift
-let updated = NotificationContent(
-    id: "sample-notification",
-    title: "Updated Notification",
-    body: "This content was updated",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
-)
-
-IosNotificationManager.shared.update(
-    identifier: "sample-notification",
-    content: updated,
-    trigger: nil
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let updated = NotificationContent(
+            id: "sample-notification",
+            title: "Updated Notification",
+            body: "This content was updated",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "sample-notification"]
+        )
+        try await IosNotificationManager.shared.update(
+            identifier: "sample-notification",
+            content: updated,
+            trigger: nil
+        )
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 
 // 대기 중인(예약된) 알림 취소
@@ -360,24 +381,27 @@ IosNotificationManager.shared.removeAllDelivered()
 - `cancelAll`, `cancelAllScheduled`, `removeAllDelivered`는 앱의 다른 부분(다른 컴포넌트나 앱 자신의 코드)이 추가한 것도 삭제합니다.
 - 삭제는 비동기로 실행됩니다. `removeDelivered`, `removeAllDelivered`, `cancelScheduled`, `cancelAllScheduled`는 선택적인 `completion`을 받습니다. 삭제 후에 알림을 추가하려면 그 `completion`에서 추가해 주십시오.
 
-<!-- id: scheduled-notifications src: 2af6dbbb -->
+<!-- id: scheduled-notifications src: 72c158a1 -->
 ## 예약 알림
 
 ```swift
-let content = NotificationContent(
-    id: "scheduled-notification",
-    title: "Scheduled Notification",
-    body: "Scheduled in 10 seconds",
-    categoryIdentifier: "sample-category",
-    userInfo: ["source": "IosLibraryExample", "id": "scheduled-notification"]
-)
-
-IosNotificationManager.shared.schedule(
-    content: content,
-    trigger: .timeInterval(10.0, repeats: false),
-    identifier: "scheduled-notification"
-) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        let content = NotificationContent(
+            id: "scheduled-notification",
+            title: "Scheduled Notification",
+            body: "Scheduled in 10 seconds",
+            categoryIdentifier: "sample-category",
+            userInfo: ["source": "IosLibraryExample", "id": "scheduled-notification"]
+        )
+        try await IosNotificationManager.shared.schedule(
+            content: content,
+            trigger: .timeInterval(10.0, repeats: false),
+            identifier: "scheduled-notification"
+        )
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 ```
 
@@ -411,18 +435,26 @@ IosNotificationManager.shared.getDelivered { notifications in
 
 `ScheduledNotification`과 `ActiveNotification`은 식별자, 제목, 부제목, 본문, 카테고리 식별자를 가집니다(`ActiveNotification`은 전달 시각 `date`도 가집니다). 라이브러리의 키를 뺀 userInfo는 트리로 `userInfoValues`에 있으며, `userInfo`는 여기에서 1.x와 같이 읽을 수 있는 Foundation 딕셔너리를 만듭니다.
 
-<!-- id: badge src: d7b54d74 -->
+<!-- id: badge src: 520c7b4d -->
 ## 배지
 
 ```swift
 // 배지 수 설정
-IosNotificationManager.shared.setBadgeCount(1) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        try await IosNotificationManager.shared.setBadgeCount(1)
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 
 // 0이면 배지를 지움
-IosNotificationManager.shared.setBadgeCount(0) { isSuccess, errorMessage in
-    // ...
+Task {
+    do {
+        try await IosNotificationManager.shared.setBadgeCount(0)
+    } catch {
+        // NotificationError입니다. errorDescription은 고정된 영어 텍스트입니다
+    }
 }
 ```
 

@@ -32,3 +32,23 @@ translation:
 1.x がスケジュールまたは表示した通知と、1.x が登録したカテゴリは、更新後も残ります。一覧に含まれ、識別子で取り消しや削除ができます。それらのタップとアクションは、以前の delegate が処理しない場合、ライブラリのリスナーに届きます。
 
 2.0.0 では、ダイアログ、Share、通知権限のリクエスト、通知の設定画面に presenter 引数が加わりました。また、ダイアログや非同期のクリップボードのロードをキャンセルするためのリクエストボックスと、`DialogRequest` を受け取る `IosDialogManager.show(_:)` が加わりました。操作ごとの変更は、各機能ページの iOS の節に記載しています。
+
+<!-- id: deprecated-in-2-1-0 src: a4b9373b -->
+## 2.1.0 で非推奨になったもの
+
+2.1.0 は、2.0 とソース互換です。次の 1.x のコールバック形式が非推奨になりました。引き続き動作し、使っている箇所でコンパイラーが警告を出します。今後のメジャーバージョンで削除されます。
+
+| 非推奨 | 代わりに使うもの |
+|---|---|
+| `IosDialogManager`: `showAlert`、`showConfirmDialog`、`showDestructiveDialog`、`showTextInputDialog`、`showLoginDialog` | `show(_:presenter:requestBox:completion:)` の `async` 形式、またはコールバック形式。`DialogRequest` は同じ順に `.alert`、`.confirm`、`.destructive`、`.textInput`、`.login` です |
+| `IosClipboardManager`: `(isSuccess, ...)` を報告する `completion` を受け取るすべてのメソッド | `async` 形式、または `onResult` を受け取るコールバック形式。`ClipboardError` を持つ `Result` を報告します。`loadItem` のコールバック形式は `RequestBox` を受け取り、`ClipboardLoadToken` の代わりに `cancelLoad(_:)` を使います |
+| `IosNotificationManager`: `completion` を受け取る `show`、`update`、`schedule`、`setBadgeCount` | `async` 形式 |
+| `IosNotificationManager.requestPermission(options:completion:)` | `requestPermission(options:presenter:completion:)`、または `async` 形式 |
+| `IosShareManager.share(content:completion:)` | `share(content:presenter:completion:)`、または `async` 形式 |
+
+次の 2 つは、報告の内容が変わります。
+
+- **ダイアログ。** 非推奨のメソッドでは、ダイアログが表示されたときに `completion` が呼ばれ、ボタンのクロージャは後から呼ばれていました。`show` は、リクエストが終わったときに 1 回だけ報告します。押されたボタンは `DialogAnswer` で、表示できなかった場合や押されないまま閉じた場合は `DialogError` で届きます。
+- **通知の権限。** 非推奨の形式は、拒否も失敗も `isSuccess == false` で報告します。代わりの形式は、拒否を `false`、失敗を `NotificationError` で報告します。
+
+`IosDialogManager` の `showActionSheet` と `showDialog` は非推奨ではありません。iPad のポップオーバーが指す位置を選んだり、独自の `UIAlertAction` を渡したりできるのは、この 2 つだけです。

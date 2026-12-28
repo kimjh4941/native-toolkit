@@ -30,3 +30,23 @@ sidebar:
 Notifications scheduled or shown by 1.x, and the categories it registered, stay after the update: they are listed and can be canceled or removed by identifier, and their taps and actions reach the library's listener when no previous delegate handles them.
 
 New in 2.0.0: a presenter argument for dialogs, Share, the notification permission request and the notification settings screen; a request box to cancel a dialog or an asynchronous clipboard load; `IosDialogManager.show(_:)` with a `DialogRequest`. The per-operation changes are in each feature page's iOS section.
+
+<!-- id: deprecated-in-2-1-0 -->
+## Deprecated in 2.1.0
+
+2.1.0 is source compatible with 2.0. It deprecates the 1.x callback forms below: they still work, the compiler warns where they are used, and a later major version removes them.
+
+| Deprecated | Use instead |
+|---|---|
+| `IosDialogManager`: `showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showTextInputDialog`, `showLoginDialog` | The `async` form of `show(_:presenter:requestBox:completion:)`, or its callback form, with `DialogRequest` `.alert`, `.confirm`, `.destructive`, `.textInput`, `.login` in the same order |
+| `IosClipboardManager`: every method with `completion` that reports `(isSuccess, ...)` | The `async` form, or the callback form with `onResult`, which reports a `Result` with a `ClipboardError`. For `loadItem`, the callback form takes a `RequestBox`, and `cancelLoad(_:)` replaces `ClipboardLoadToken` |
+| `IosNotificationManager`: `show`, `update`, `schedule` and `setBadgeCount` with `completion` | The `async` form |
+| `IosNotificationManager.requestPermission(options:completion:)` | `requestPermission(options:presenter:completion:)`, or the `async` form |
+| `IosShareManager.share(content:completion:)` | `share(content:presenter:completion:)`, or the `async` form |
+
+Two of the replacements report differently:
+
+- **Dialogs.** `completion` of the deprecated methods came when the dialog was presented, and a button closure came later. `show` reports once, when the request ends: the pressed button in `DialogAnswer`, or a `DialogError` when the dialog could not be shown or was closed without a press.
+- **Notification permission.** The deprecated form reports a denial as `isSuccess == false`, as it does a failure. The replacements report a denial as `false`, and a failure as a `NotificationError`.
+
+`showActionSheet` and `showDialog` of `IosDialogManager` are not deprecated: only they can choose where the iPad popover points, or take your own `UIAlertAction`s.

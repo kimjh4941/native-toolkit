@@ -299,6 +299,7 @@ public final class IosNotificationManager: NSObject, Sendable {
     ///   section), with `errorMessage` the fixed English description of the ``NotificationError``.
     ///   `content` is `sending` because it is not `Sendable` (its `userInfo` is `[String: Any]`)
     ///   and is handed to a task; pass a value that is not used afterwards.
+    @available(*, deprecated, message: "Use the async form show(content:trigger:)")
     public func show(
         content: sending NotificationContent,
         trigger: NotificationTrigger? = nil,
@@ -346,6 +347,7 @@ public final class IosNotificationManager: NSObject, Sendable {
     ///   request; see ``show(content:trigger:completion:)``.
     /// - Note: `completion` is invoked on the main thread, exactly once. `content` is `sending`
     ///   for the reason given on ``show(content:trigger:completion:)``.
+    @available(*, deprecated, message: "Use the async form")
     public func update(
         identifier: String,
         content: sending NotificationContent,
@@ -426,6 +428,7 @@ public final class IosNotificationManager: NSObject, Sendable {
     ///   request; see ``show(content:trigger:completion:)``.
     /// - Note: `completion` is invoked on the main thread, exactly once. `content` is `sending`
     ///   for the reason given on ``show(content:trigger:completion:)``.
+    @available(*, deprecated, message: "Use the async form")
     public func schedule(
         content: sending NotificationContent,
         trigger: NotificationTrigger,
@@ -555,6 +558,7 @@ public final class IosNotificationManager: NSObject, Sendable {
     /// ``requestPermission(options:presenter:completion:)``.
     ///
     /// - Note: `completion` is invoked on the main thread, exactly once.
+    @available(*, deprecated, message: "Use requestPermission(options:presenter:completion:), which tells a denial from a failure, or the async form")
     public func requestPermission(
         options: UNAuthorizationOptions = [.alert, .sound, .badge],
         completion: (@MainActor @Sendable (Bool, String?) -> Void)? = nil
@@ -670,6 +674,7 @@ public final class IosNotificationManager: NSObject, Sendable {
     /// Sets the app icon badge count.
     ///
     /// - Note: `completion` is invoked on the main thread, exactly once.
+    @available(*, deprecated, message: "Use the async form")
     public func setBadgeCount(_ count: Int, completion: (@MainActor @Sendable (Bool, String?) -> Void)? = nil) {
         logger.log(level: .libraryDebug, "[setBadgeCount] count: \(count, privacy: .public), completion: \(completion == nil ? "nil" : "provided", privacy: .public)")
         Task {

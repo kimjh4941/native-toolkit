@@ -53,8 +53,8 @@ final class NavigationUITests: SampleUITestCase {
         let alert = sample.alert("Hello from iOS")
         try alert.waitShown()
         try alert.tapButton("OK")
-        try sample.waitForDialogCounts(DialogCounts(completion: 1, callback: 1))
-        XCTAssertEqual(try sample.resultText(.dialog), success("[showAlert][onButton] buttonText: OK, isSuccess: true, errorMessage: nil"))
+        try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
+        XCTAssertEqual(try sample.resultText(.dialog), success("[show.alert] success button=primary title=OK input=nil"))
         try alert.waitGone()
 
         try sample.goBackToMenu()

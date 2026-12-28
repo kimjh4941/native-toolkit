@@ -45,10 +45,12 @@ let manager = IosClipboardManager.shared
 <!-- id: two-calling-styles -->
 ### Two calling styles
 
-Every data-bearing operation offers both forms:
+Every data-bearing operation offers both forms (`loadItem` takes a [request box](#cancel-one-load-requestbox) in the callback form):
 
 - `async throws` (preferred for Swift callers): returns a typed value and throws `ClipboardError` on failure.
-- Callback: `(isSuccess, value?, errorCode?, errorMessage?)`, or `(isSuccess, errorCode?, errorMessage?)` for operations without a return value.
+- Callback `onResult`: reports one typed `Result` with the same value or `ClipboardError`, on the main actor.
+
+The 1.x callback forms, `completion` with `(isSuccess, value?, errorCode?, errorMessage?)`, are deprecated since 2.1.0. They still work, and a later major version removes them.
 
 ```swift
 // async throws (recommended for Swift callers)
@@ -61,8 +63,10 @@ Task {
 }
 
 // callback (equivalent)
-IosClipboardManager.shared.copy(.plainText("Hello from IosLibraryExample")) { isSuccess, errorCode, errorMessage in
-    print(isSuccess, errorCode ?? "nil", errorMessage ?? "nil")
+IosClipboardManager.shared.copy(.plainText("Hello from IosLibraryExample")) { result in
+    if case .failure(let error) = result {
+        print(error.errorCode, error.errorDescription ?? "nil")
+    }
 }
 ```
 
@@ -652,29 +656,20 @@ The library's enums, `ClipboardLoadedItem` among them, are not frozen: a `switch
 <!-- id: cancel-all-loads -->
 ### Cancel All Loads
 
-A cancelled load throws `ClipboardError.cancelled` (`CLIPBOARD_CANCELLED`) in the `async throws` form, or reports `isSuccess == false` with that code in the callback form; callers may treat it as a normal, ignorable outcome. There are four ways to cancel:
+A cancelled load throws `ClipboardError.cancelled` (`CLIPBOARD_CANCELLED`) in the `async throws` form, or reports it as `.failure` in the callback form; callers may treat it as a normal, ignorable outcome. There are four ways to cancel:
 
 | Way | Cancels | Thread |
 |---|---|---|
-| `cancelAllLoads()` | Every pending load of this manager, of all three `loadItem` forms. Loads started later are not cancelled | Main actor |
-| `cancel()` of the `ClipboardLoadToken` that the callback form returns | That load | Main actor |
+| `cancelAllLoads()` | Every pending load of this manager, of every `loadItem` form. Loads started later are not cancelled | Main actor |
+| `cancel()` of the `ClipboardLoadToken` that `loadItem(_:scope:completion:)`, a deprecated form, returns | That load | Main actor |
 | Cancelling the task that awaits the `async` form | That load | Any |
-| `cancelLoad(_:)` with the `RequestBox` of `loadItem(_:scope:requestBox:completion:)` | That load, also before it starts | Any |
+| `cancelLoad(_:)` with the `RequestBox` of `loadItem(_:scope:requestBox:onResult:)` | That load, also before it starts | Any |
 
 ```swift
 IosClipboardManager.shared.cancelAllLoads()
 ```
 
-The callback form returns a `ClipboardLoadToken`, so a single load can be cancelled on its own:
-
-```swift
-let token = IosClipboardManager.shared.loadItem(.image, scope: scope) { isSuccess, item, errorCode, errorMessage in
-    print(isSuccess, errorCode ?? "nil")
-}
-token.cancel()
-```
-
-To cancel from another thread, or before the load starts, use a request box: see [Cancel One Load (RequestBox)](#cancel-one-load-requestbox).
+To cancel a single load started with the callback form, also from another thread or before the load starts, use a request box: see [Cancel One Load (RequestBox)](#cancel-one-load-requestbox).
 
 <!-- id: detect -->
 ## Detect
@@ -961,14 +956,14 @@ The sample app's Error Cases section triggers `CLIPBOARD_EMPTY_ITEMS`, `CLIPBOAR
 <!-- id: cancel-one-load-requestbox -->
 ## Cancel One Load (RequestBox)
 
-`loadItem(_:scope:requestBox:completion:)` is the same load as the callback form, made in the request of a `RequestBox` that you create before the call. `cancelLoad(_:)` cancels that request from any thread, also before the load starts, and never waits for the main thread. The completion comes exactly once, on the main thread, never inside the call.
+`loadItem(_:scope:requestBox:onResult:)` is the callback form of the load, made in the request of a `RequestBox` that you create before the call. `cancelLoad(_:)` cancels that request from any thread, also before the load starts, and never waits for the main thread. The completion comes exactly once, on the main thread, never inside the call.
 
 | Completion | When |
 |---|---|
-| `(true, item, nil, nil)` | The item was loaded |
-| `(false, nil, "CLIPBOARD_CANCELLED", <fixed text>)` | `cancelLoad(_:)` closed the box before the result: during the load, or before the call (then nothing is read). Also `cancelAllLoads()` |
-| `(false, nil, "CLIPBOARD_INVALID_REQUEST", <fixed text>)` | Another request already uses the box (a box is used once). That request is not affected, and nothing is read |
-| `(false, nil, <errorCode>, <fixed text>)` | The load failed, as in the other forms |
+| `.success(item)` | The item was loaded |
+| `.failure(.cancelled)` | `cancelLoad(_:)` closed the box before the result: during the load, or before the call (then nothing is read). Also `cancelAllLoads()` |
+| `.failure(.invalidRequest)` | Another request already uses the box (a box is used once). That request is not affected, and nothing is read |
+| `.failure(error)` | The load failed, as in the other forms |
 
 The first of the result and the cancellation closes the box, and only it is reported. A result that arrives after the cancellation is dropped, and a `.file` item dropped so is deleted. A cancellation after the result changes nothing. `box.isClosed` tells whether the request has ended; the completion may still be on its way to the main thread when it becomes `true`.
 
@@ -980,13 +975,17 @@ The first of the result and the cancellation closes the box, and only it is repo
 ```swift
 let manager = IosClipboardManager.shared
 let box = RequestBox()
-manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorCode, errorMessage in
-    if isSuccess, case .text(let value)? = item {
+manager.loadItem(.text, scope: scope, requestBox: box) { result in
+    switch result {
+    case .success(.text(let value)):
         print(value.count)
-    } else if errorCode == "CLIPBOARD_CANCELLED" {
+    case .success:
+        break
+    case .failure(.cancelled):
         // cancelled: a normal outcome
-    } else {
-        print(errorCode ?? "nil", errorMessage ?? "nil")
+        break
+    case .failure(let error):
+        print(error.errorCode, error.errorDescription ?? "nil")
     }
 }
 manager.cancelLoad(box)
@@ -1011,8 +1010,8 @@ A box cancelled before the call stays closed: the load reads nothing and reports
 ```swift
 let box = RequestBox()
 manager.cancelLoad(box)
-manager.loadItem(.text, scope: scope, requestBox: box) { isSuccess, item, errorCode, errorMessage in
-    // isSuccess == false, errorCode == "CLIPBOARD_CANCELLED"
+manager.loadItem(.text, scope: scope, requestBox: box) { result in
+    // result is .failure(.cancelled)
 }
 ```
 
@@ -1570,7 +1569,7 @@ error = ntk_clipboard_stop_observing_async(&on_observing, NULL, NULL);
 | `read` and `ClipboardReadResult` | `ntk_clipboard_read_async` and `ntk_clipboard_read_result_item_count` / `_item_type_count` / `_item_type_at` / `_item_text_at` / `_item_url_at` / `_item_image_type_at` / `_free` |
 | `readData` | `ntk_clipboard_read_data_async` and `ntk_bytes_data` / `ntk_bytes_size` / `ntk_bytes_free` |
 | `snapshot` and `ClipboardSnapshot` | `ntk_clipboard_get_snapshot_async` and `ntk_clipboard_snapshot_*` (`typeIdentifiers`: `_type_count` / `_type_at`; `allTypeIdentifiers`: `_item_type_count` / `_item_type_at`; `matchingItemIndexes`: `_has_matching` / `_matching_count` / `_matching_at`) |
-| `loadItem(_:scope:requestBox:completion:)` / `cancelLoad(_:)` | `ntk_clipboard_load_item_async` (the request ID) / `ntk_clipboard_cancel_load` |
+| `loadItem(_:scope:requestBox:onResult:)` / `cancelLoad(_:)` | `ntk_clipboard_load_item_async` (the request ID) / `ntk_clipboard_cancel_load` |
 | `ClipboardLoadedItem` | `ntk_clipboard_loaded_item_kind` / `_text` / `_url` / `_image_data` / `_image_type` / `_file_path` / `_free` |
 | `cancelAllLoads` | None: cancel each request |
 | `detectPatterns` | `ntk_clipboard_detect_patterns_async` with the `NTK_CLIPBOARD_PATTERN_*` bits |

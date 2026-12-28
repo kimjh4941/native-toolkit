@@ -98,6 +98,7 @@ public final class IosShareManager: NSObject, Sendable {
     ///     * `errorMessage`: set only when `isSuccess == false`. When the sheet is dismissed from
     ///       outside the library (or freed with its scene) this is
     ///       `(false, false, nil, "The share sheet was dismissed without a result.")`.
+    @available(*, deprecated, message: "Use share(content:presenter:completion:) or the async form")
     public func share(
         content: ShareContent,
         completion: (@MainActor @Sendable (Bool, Bool, String?, String?) -> Void)? = nil

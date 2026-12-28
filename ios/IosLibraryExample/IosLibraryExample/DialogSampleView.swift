@@ -101,78 +101,20 @@ struct DialogSampleView: View {
 
             ScrollView {
                 VStack(spacing: 20) {
-                    // ShowAlert
-                    Button(action: {
-                        IosDialogManager.shared.showAlert(
-                            title: "Hello from iOS",
-                            message: "This is a native iOS dialog!",
-                            buttonText: "OK",
-                            onButton: { buttonText, isSuccess, errorMessage in
-                                logger.debug("[showAlert][onButton] buttonText: \(buttonText ?? "nil", privacy: .private), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showAlert][onButton] buttonText: " + (buttonText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            completion: { isSuccess, errorMessage in
-                                logger.debug("[showAlert][completion] isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .completion, isSuccess: isSuccess, result: "[showAlert][completion] isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            }
-                        )
-                    }) {
-                        Text("ShowAlert")
-                            .buttonStyle()
-                    }
-                    .accessibilityIdentifier(ID.button(ID.ButtonName.showAlert))
+                    // The requests in their shortest form: `show(_:)` with the default presenter.
+                    requestButton("ShowAlert", ID.ButtonName.showAlert,
+                                  .alert(title: "Hello from iOS", message: "This is a native iOS dialog!", buttonTitle: "OK"),
+                                  presenter: .firstActiveScene)
 
-                    // ShowConfirmDialog
-                    Button(action: {
-                        IosDialogManager.shared.showConfirmDialog(
-                            title: "Confirm Action",
-                            message: "Are you sure you want to proceed?",
-                            confirmTitle: "Yes",
-                            cancelTitle: "No",
-                            onConfirm: { confirmButtonText, isSuccess, errorMessage in
-                                logger.debug("[showConfirmDialog][onConfirm] confirmButtonText: \(confirmButtonText ?? "nil", privacy: .private), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showConfirmDialog][onConfirm] confirmButtonText: " + (confirmButtonText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            onCancel: { cancelButtonText, isSuccess, errorMessage in
-                                logger.debug("[showConfirmDialog][onCancel] cancelButtonText: \(cancelButtonText ?? "nil", privacy: .private), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showConfirmDialog][onCancel] cancelButtonText: " + (cancelButtonText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            completion: { isSuccess, errorMessage in
-                                logger.debug("[showConfirmDialog][completion] isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .completion, isSuccess: isSuccess, result: "[showConfirmDialog][completion] isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            }
-                        )
-                    }) {
-                        Text("ShowConfirmDialog")
-                            .buttonStyle()
-                    }
-                    .accessibilityIdentifier(ID.button(ID.ButtonName.showConfirmDialog))
+                    requestButton("ShowConfirmDialog", ID.ButtonName.showConfirmDialog,
+                                  .confirm(title: "Confirm Action", message: "Are you sure you want to proceed?",
+                                           confirmTitle: "Yes", cancelTitle: "No"),
+                                  presenter: .firstActiveScene)
 
-                    // ShowDestructiveDialog
-                    Button(action: {
-                        IosDialogManager.shared.showDestructiveDialog(
-                            title: "Delete File",
-                            message: "This action cannot be undone. Are you sure?",
-                            destructiveTitle: "Delete",
-                            cancelTitle: "Cancel",
-                            onDestructive: { destructiveButtonText, isSuccess, errorMessage in
-                                logger.debug("[showDestructiveDialog][onDestructive] destructiveButtonText: \(destructiveButtonText ?? "nil", privacy: .private), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showDestructiveDialog][onDestructive] destructiveButtonText: " + (destructiveButtonText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            onCancel: { cancelButtonText, isSuccess, errorMessage in
-                                logger.debug("[showDestructiveDialog][onCancel] cancelButtonText: \(cancelButtonText ?? "nil", privacy: .private), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showDestructiveDialog][onCancel] cancelButtonText: " + (cancelButtonText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            completion: { isSuccess, errorMessage in
-                                logger.debug("[showDestructiveDialog][completion] isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .completion, isSuccess: isSuccess, result: "[showDestructiveDialog][completion] isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            }
-                        )
-                    }) {
-                        Text("ShowDestructiveDialog")
-                            .buttonStyle(backgroundColor: .red)
-                    }
-                    .accessibilityIdentifier(ID.button(ID.ButtonName.showDestructiveDialog))
+                    requestButton("ShowDestructiveDialog", ID.ButtonName.showDestructiveDialog,
+                                  .destructive(title: "Delete File", message: "This action cannot be undone. Are you sure?",
+                                               destructiveTitle: "Delete", cancelTitle: "Cancel"),
+                                  presenter: .firstActiveScene, backgroundColor: .red)
 
                     // ShowActionSheet
                     Button(action: {
@@ -203,62 +145,16 @@ struct DialogSampleView: View {
                     }
                     .accessibilityIdentifier(ID.button(ID.ButtonName.showActionSheet))
 
-                    // ShowTextInputDialog
-                    Button(action: {
-                        IosDialogManager.shared.showTextInputDialog(
-                            title: "Enter Name",
-                            message: "Please enter your name",
-                            placeholder: "Your name here",
-                            confirmTitle: "OK",
-                            cancelTitle: "Cancel",
-                            enableConfirmWhenEmpty: false,
-                            onConfirm: { confirmButtonText, inputText, isSuccess, errorMessage in
-                                logger.debug("[showTextInputDialog][onConfirm] confirmButtonText: \(confirmButtonText ?? "nil", privacy: .private), inputTextLength: \(inputText?.utf8.count ?? 0, privacy: .public), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showTextInputDialog][onConfirm] confirmButtonText: " + (confirmButtonText ?? "nil") + ", inputText: " + (inputText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            onCancel: { cancelButtonText, isSuccess, errorMessage in
-                                logger.debug("[showTextInputDialog][onCancel] cancelButtonText: \(cancelButtonText ?? "nil", privacy: .private), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showTextInputDialog][onCancel] cancelButtonText: " + (cancelButtonText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            completion: { isSuccess, errorMessage in
-                                logger.debug("[showTextInputDialog][completion] isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .completion, isSuccess: isSuccess, result: "[showTextInputDialog][completion] isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            }
-                        )
-                    }) {
-                        Text("ShowTextInputDialog")
-                            .buttonStyle()
-                    }
-                    .accessibilityIdentifier(ID.button(ID.ButtonName.showTextInputDialog))
+                    requestButton("ShowTextInputDialog", ID.ButtonName.showTextInputDialog,
+                                  .textInput(title: "Enter Name", message: "Please enter your name", placeholder: "Your name here",
+                                             confirmTitle: "OK", cancelTitle: "Cancel", enableConfirmWhenEmpty: false),
+                                  presenter: .firstActiveScene)
 
-                    // ShowLoginDialog
-                    Button(action: {
-                        IosDialogManager.shared.showLoginDialog(
-                            title: "Login Required",
-                            message: "Please enter your credentials",
-                            usernamePlaceholder: "Username",
-                            passwordPlaceholder: "Password",
-                            loginTitle: "Login",
-                            cancelTitle: "Cancel",
-                            enableLoginWhenEmpty: false,
-                            onLogin: { loginButtonText, username, password, isSuccess, errorMessage in
-                                logger.debug("[showLoginDialog][onLogin] loginButtonText: \(loginButtonText ?? "nil", privacy: .private), usernameLength: \(username?.utf8.count ?? 0, privacy: .public), passwordLength: \(password?.utf8.count ?? 0, privacy: .public), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showLoginDialog][onLogin] loginButtonText: " + (loginButtonText ?? "nil") + ", username: " + (username ?? "nil") + ", password: " + (password.map { "<length=\($0.utf8.count)>" } ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            onCancel: { cancelButtonText, isSuccess, errorMessage in
-                                logger.debug("[showLoginDialog][onCancel] cancelButtonText: \(cancelButtonText ?? "nil", privacy: .private), isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .callback, isSuccess: isSuccess, result: "[showLoginDialog][onCancel] cancelButtonText: " + (cancelButtonText ?? "nil") + ", isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            },
-                            completion: { isSuccess, errorMessage in
-                                logger.debug("[showLoginDialog][completion] isSuccess: \(isSuccess, privacy: .public), errorMessage: \(errorMessage ?? "nil", privacy: .private)")
-                                updateResult(kind: .completion, isSuccess: isSuccess, result: "[showLoginDialog][completion] isSuccess: " + (isSuccess ? "true" : "false") + ", errorMessage: " + (errorMessage ?? "nil"))
-                            }
-                        )
-                    }) {
-                        Text("ShowLoginDialog")
-                            .buttonStyle()
-                    }
-                    .accessibilityIdentifier(ID.button(ID.ButtonName.showLoginDialog))
+                    requestButton("ShowLoginDialog", ID.ButtonName.showLoginDialog,
+                                  .login(title: "Login Required", message: "Please enter your credentials",
+                                         usernamePlaceholder: "Username", passwordPlaceholder: "Password",
+                                         loginTitle: "Login", cancelTitle: "Cancel", enableLoginWhenEmpty: false),
+                                  presenter: .firstActiveScene)
 
                     // MARK: Swift API (2.0.0)
 
@@ -389,14 +285,15 @@ struct DialogSampleView: View {
         }
     }
 
-    /// A button of the Swift API section that shows `request` with the `async` form.
-    private func requestButton(_ title: String, _ name: String, _ request: DialogRequest) -> some View {
+    /// A button that shows `request` with the `async` form.
+    private func requestButton(_ title: String, _ name: String, _ request: DialogRequest,
+                               presenter: PresenterSelection = .foreground, backgroundColor: Color = .blue) -> some View {
         Button(action: {
             logger.debug("[\(name, privacy: .public)]")
             let kind = Self.kind(of: request)
             Task {
                 do {
-                    let answer = try await IosDialogManager.shared.show(request, presenter: .foreground)
+                    let answer = try await IosDialogManager.shared.show(request, presenter: presenter)
                     report(kind, .success(answer))
                 } catch let error as DialogError {
                     report(kind, .failure(error))
@@ -405,7 +302,7 @@ struct DialogSampleView: View {
                 }
             }
         }) {
-            Text(title).buttonStyle()
+            Text(title).buttonStyle(backgroundColor: backgroundColor)
         }
         .accessibilityIdentifier(ID.button(name))
     }

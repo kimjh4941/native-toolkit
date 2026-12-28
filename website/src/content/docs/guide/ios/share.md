@@ -34,7 +34,7 @@ let shareManager = IosShareManager.shared
 |---|---|
 | `share(content:presenter:) async throws -> ShareResult` | Presents the share sheet and returns how it ended. `presenter` defaults to `.firstActiveScene` |
 | `share(content:presenter:completion:)` | The same, reporting a `Result<ShareResult, ShareError>` to `completion`. `presenter` has no default |
-| `share(content:completion:)` | The 1.x callback form, `(isSuccess, completed, activityType, errorMessage)`. It always uses `.firstActiveScene` |
+| `share(content:completion:)` | The 1.x callback form, `(isSuccess, completed, activityType, errorMessage)`. It always uses `.firstActiveScene`. Deprecated since 2.1.0: a later major version removes it |
 
 The model types are in the `IosLibrary` module:
 
@@ -391,15 +391,7 @@ Task {
 }
 ```
 
-`share(content:completion:)` reports a failure as `isSuccess == false`, `completed == false`, `activityType == nil`, and the description above as `errorMessage`. Unlike 1.x, its completion also comes once when the sheet is dismissed from outside the library (`"The share sheet was dismissed without a result."`).
-
-```swift
-IosShareManager.shared.share(
-    content: ShareContent(items: [])
-) { isSuccess, completed, activityType, errorMessage in
-    // isSuccess == false, errorMessage == "No shareable items were provided."
-}
-```
+`share(content:completion:)`, deprecated since 2.1.0, reports a failure as `isSuccess == false`, `completed == false`, `activityType == nil`, and the description above as `errorMessage`. Unlike 1.x, its completion also comes once when the sheet is dismissed from outside the library (`"The share sheet was dismissed without a result."`).
 
 <!-- id: presenter-and-result -->
 ## Presenter and Result
