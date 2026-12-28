@@ -1,6 +1,7 @@
 package com.jonghyunkim.nativetoolkit.notification.presentation.permission
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -129,6 +130,8 @@ internal class PermissionRequestFragment : Fragment() {
         }
     }
 
+    // Below API 33 no permission is needed (isGrantedOrNotNeeded), so this fragment is never added.
+    @SuppressLint("InlinedApi")
     override fun onStart() {
         Log.d(TAG, "[onStart]")
         super.onStart()

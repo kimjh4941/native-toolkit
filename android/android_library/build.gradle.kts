@@ -54,6 +54,12 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+    // scripts/android/test_android.sh runs it. A finding is fixed, or suppressed where it is with the reason.
+    lint {
+        warningsAsErrors = true
+        // These say that a newer version of a dependency or a tool is out: they come with time, not with a change.
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+    }
 }
 
 // Compile with JDK 21, the JDK that runs Gradle; the output stays Java 17 (compileOptions).
@@ -65,6 +71,8 @@ kotlin {
         // Consumers compiling with Kotlin 2.1 or later can use the library (README 8.3).
         languageVersion = KotlinVersion.KOTLIN_2_2
         apiVersion = KotlinVersion.KOTLIN_2_2
+        // A new warning is fixed, or suppressed where it is with the reason.
+        allWarningsAsErrors = true
     }
     // The POM then asks for the 2.2 core libraries, not the compiler's 2.4 (stage 1a 3.6).
     coreLibrariesVersion = libs.versions.kotlinConsumer.get()

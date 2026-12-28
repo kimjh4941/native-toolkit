@@ -1,5 +1,6 @@
 package com.jonghyunkim.nativetoolkit.notification.presentation.event
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -33,6 +34,7 @@ internal class NotificationEventReceiver : BroadcastReceiver() {
  * app's launch Activity like the launcher does, and finishes before it would resume. Its class name
  * is a compatibility identifier.
  */
+@SuppressLint("CustomSplashScreen") // Not a splash screen: it shows nothing. The rule goes by the name.
 internal class NotificationLaunchActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {

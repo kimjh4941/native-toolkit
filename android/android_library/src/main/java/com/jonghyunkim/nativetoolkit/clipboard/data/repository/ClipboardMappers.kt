@@ -1,5 +1,6 @@
 package com.jonghyunkim.nativetoolkit.clipboard.data.repository
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ContentResolver
@@ -7,8 +8,8 @@ import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipItemData
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult
-import android.net.Uri
 import android.os.PersistableBundle
+import androidx.core.net.toUri
 
 /**
  * Converts [content] into a platform [ClipData], applying the sensitive-content flag when set.
@@ -19,7 +20,7 @@ internal fun ClipContent.toClipData(resolver: ContentResolver): ClipData {
     val clipData = when (this) {
         is ClipContent.PlainText -> ClipData.newPlainText(label, text)
         is ClipContent.HtmlText -> ClipData.newHtmlText(label, plainText, htmlText)
-        is ClipContent.UriContent -> ClipData.newUri(resolver, label, Uri.parse(uri))
+        is ClipContent.UriContent -> ClipData.newUri(resolver, label, uri.toUri())
         is ClipContent.MultipleText -> {
             val data = ClipData.newPlainText(label, texts.first())
             texts.drop(1).forEach { data.addItem(ClipData.Item(it)) }
@@ -30,6 +31,8 @@ internal fun ClipContent.toClipData(resolver: ContentResolver): ClipData {
     return clipData
 }
 
+// The key is a text the compiler copies into the code, so it is there below API 33 too.
+@SuppressLint("InlinedApi")
 private fun ClipData.applySensitiveFlag() {
     val extras = description.extras ?: PersistableBundle()
     extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)

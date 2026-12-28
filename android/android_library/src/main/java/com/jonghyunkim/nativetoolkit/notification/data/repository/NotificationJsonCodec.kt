@@ -89,9 +89,9 @@ internal class StoredBinarySlots : NotificationBinarySlots {
         private const val TAG = "com.jonghyunkim.nativetoolkit.notification.data.repository.StoredBinarySlots"
 
         private val KEPT_EXTRA_TYPES = setOf(
-            String::class.java, java.lang.Boolean::class.java, java.lang.Byte::class.java,
-            java.lang.Character::class.java, java.lang.Short::class.java, java.lang.Integer::class.java,
-            java.lang.Long::class.java, java.lang.Float::class.java, java.lang.Double::class.java
+            String::class.java, Boolean::class.javaObjectType, Byte::class.javaObjectType,
+            Char::class.javaObjectType, Short::class.javaObjectType, Int::class.javaObjectType,
+            Long::class.javaObjectType, Float::class.javaObjectType, Double::class.javaObjectType
         )
 
         /** The extra keys (and `clipData`) that `Intent.toUri` does not keep. */

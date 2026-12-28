@@ -116,6 +116,8 @@ class ScheduleIdentifiersTest {
                 p.recycle()
             }
         }
+        // The extras are of many types, and only the deprecated get reads a value without naming its type.
+        @Suppress("DEPRECATION")
         restored.keySet().forEach { key -> assertNotNull(key, restored.get(key)) }
         val restoredIntents = if (Build.VERSION.SDK_INT >= 33) {
             restored.getParcelableArrayList(ScheduledAlarmExtras.INTENTS, Intent::class.java)

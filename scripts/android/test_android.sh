@@ -164,6 +164,8 @@ record begin android
 # --- 1. Unit tests -------------------------------------------------------------------------
 if [[ "${SKIP_UNIT}" -eq 0 && -z "${FILTER}" ]]; then
   echo "[unit] running"
+  # A finding of the lint stops the run, as a warning of the compiler does (lint and allWarningsAsErrors in build.gradle.kts).
+  (cd "${ANDROID_DIR}" && ./gradlew --no-daemon -q :android_library:lintRelease :ntk:lintRelease)
   (cd "${ANDROID_DIR}" && ./gradlew --no-daemon -q :android_library:testDebugUnitTest :app:testDebugUnitTest \
     :ntk:testDebugUnitTest)
   python3 - "${ANDROID_DIR}" >> "${RESULTS}" <<'PY'

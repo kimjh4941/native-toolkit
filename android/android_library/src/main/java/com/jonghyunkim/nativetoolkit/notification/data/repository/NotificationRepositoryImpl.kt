@@ -26,7 +26,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
-import androidx.media.app.NotificationCompat as MediaNotificationCompat
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
@@ -505,15 +504,15 @@ class NotificationRepositoryImpl(context: Context) :
                 setStyle(styleBuilder)
             }
             is NotificationStyle.Media -> {
-                setStyle(
-                    MediaNotificationCompat.MediaStyle().also { mediaStyle ->
-                        style.compactActionIndices
-                            .filter { it in 0 until platform.actions.size }
-                            .takeIf { it.isNotEmpty() }
-                            ?.toIntArray()
-                            ?.let { mediaStyle.setShowActionsInCompactView(*it) }
-                    }
-                )
+                // androidx.media is deprecated for androidx.media3, whose style needs a media session.
+                @Suppress("DEPRECATION")
+                val mediaStyle = androidx.media.app.NotificationCompat.MediaStyle()
+                style.compactActionIndices
+                    .filter { it in 0 until platform.actions.size }
+                    .takeIf { it.isNotEmpty() }
+                    ?.toIntArray()
+                    ?.let { mediaStyle.setShowActionsInCompactView(*it) }
+                setStyle(mediaStyle)
             }
             is NotificationStyle.DecoratedCustomView -> {
                 val actions = platform.customViewOptions?.viewActions.orEmpty()
@@ -529,15 +528,15 @@ class NotificationRepositoryImpl(context: Context) :
                 style.customView.bigLayoutResId?.let { layoutResId ->
                     setCustomBigContentView(buildRemoteViews(style.customView, layoutResId, actions))
                 }
-                setStyle(
-                    MediaNotificationCompat.DecoratedMediaCustomViewStyle().also { mediaStyle ->
-                        style.compactActionIndices
-                            .filter { it in 0 until platform.actions.size }
-                            .takeIf { it.isNotEmpty() }
-                            ?.toIntArray()
-                            ?.let { mediaStyle.setShowActionsInCompactView(*it) }
-                    }
-                )
+                // Deprecated as MediaStyle above.
+                @Suppress("DEPRECATION")
+                val mediaStyle = androidx.media.app.NotificationCompat.DecoratedMediaCustomViewStyle()
+                style.compactActionIndices
+                    .filter { it in 0 until platform.actions.size }
+                    .takeIf { it.isNotEmpty() }
+                    ?.toIntArray()
+                    ?.let { mediaStyle.setShowActionsInCompactView(*it) }
+                setStyle(mediaStyle)
             }
             is NotificationStyle.Call -> {
                 buildCallStyle(style, platform)?.let(::setStyle)
