@@ -13,18 +13,6 @@ import Foundation
 /// contents. These helpers describe shape and size instead of value.
 enum ClipboardLog {
 
-    /// Describes a string by length only.
-    static func text(_ value: String?) -> String {
-        guard let value else { return "text(nil)" }
-        return "text(len:\(value.count))"
-    }
-
-    /// Describes bytes by size only.
-    static func data(_ value: Data?) -> String {
-        guard let value else { return "data(nil)" }
-        return "data(bytes:\(value.count))"
-    }
-
     /// Describes a URL by scheme and host only. Path and query are never logged, and a file URL
     /// keeps nothing of its path (a file name can name a document; stage 1b review v1).
     static func url(_ value: URL?) -> String {
@@ -73,26 +61,6 @@ enum ClipboardLog {
     /// own (mac.md: UTIs are a user's values, `.private`; stage 1b review v1, Codex B-4).
     static func types(_ value: [String]) -> String {
         "types(count:\(value.count))"
-    }
-
-    /// Describes a JSON payload by length only.
-    ///
-    /// Bridge JSON carries the clipboard payload itself, base64 encoded, so logging it
-    /// verbatim would copy passwords, tokens and documents into whatever collects logs.
-    static func json(_ value: String?) -> String {
-        guard let value else { return "json(nil)" }
-        return "json(len:\(value.count))"
-    }
-
-    /// Describes a scope JSON string without revealing a named pasteboard.
-    ///
-    /// A pasteboard name is chosen by the caller and can identify a workflow or a document, so
-    /// only `general` is logged verbatim. Anything else becomes a short hash, which is still
-    /// enough to correlate log lines.
-    static func scopeJson(_ value: String?) -> String {
-        guard let value else { return "scope(nil)" }
-        if value.contains("\"general\"") { return "scope(general)" }
-        return "scope(\(shortHash(value)))"
     }
 
     /// Describes a creation request. A requested name is reduced to the same short hash a

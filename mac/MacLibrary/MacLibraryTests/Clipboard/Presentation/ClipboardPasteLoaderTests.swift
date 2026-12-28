@@ -50,8 +50,62 @@ struct ClipboardPasteLoaderTests {
                                  onPaste: { recorder.results.append($0) })
     }
 
-    private func wait() async throws {
-        try await Task.sleep(for: .milliseconds(150))
+    /// Waits for `count` results, and for one more that would come with them.
+    private func waitForResults(_ recorder: Recorder, count: Int = 1) async throws {
+        let deadline = Date().addingTimeInterval(10)
+        while recorder.callCount < count, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(recorder.callCount == count)
+        await drainMainQueue(times: 3)
+    }
+
+    /// Holds a provider's answer until the test lets it go, and says when it was asked.
+    @MainActor
+    private final class Gate {
+        private(set) var wasAsked = false
+        private var isOpen = false
+
+        func answer() { isOpen = true }
+
+        /// Ignores a cancellation, as the callback of a real provider does.
+        func pass() async {
+            wasAsked = true
+            while !isOpen { try? await Task.detached { try await Task.sleep(for: .milliseconds(2)) }.value }
+        }
+
+        func waitUntilAsked() async {
+            await waitUntil { wasAsked }
+            #expect(wasAsked)
+        }
+    }
+
+    /// Counts the answers the loader has dealt with, so that a test of a late answer waits until that
+    /// answer has had its effect, and not for a time.
+    @MainActor
+    private final class Answers {
+        private(set) var count = 0
+
+        init(of loader: ClipboardPasteLoader) {
+            loader.afterRecordForTesting = { [weak self] in self?.count += 1 }
+        }
+
+        func wait(for expected: Int) async {
+            await waitUntil { count == expected }
+            #expect(count == expected)
+        }
+    }
+
+    private struct GatedSource: ClipboardPasteLoader.Source {
+        let available: [String: Data]
+        let gate: Gate
+
+        func conforms(to identifier: String) async -> Bool { available[identifier] != nil }
+
+        func loadData(for identifier: String) async throws -> Data {
+            await gate.pass()
+            return available[identifier] ?? Data()
+        }
     }
 
     // MARK: - PT-01
@@ -66,7 +120,7 @@ struct ClipboardPasteLoaderTests {
             FakeSource(available: [text: Data("b".utf8)]),
             FakeSource(available: [png: Data("c".utf8)]),
         ])
-        try await wait()
+        try await waitForResults(recorder)
 
         let result = try #require(recorder.results.first)
         #expect(result.items.count == 3)
@@ -99,7 +153,7 @@ struct ClipboardPasteLoaderTests {
                        failure: ClipboardError.pasteLoadFailed("boom")),
             FakeSource(available: [text: Data("c".utf8)]),
         ])
-        try await wait()
+        try await waitForResults(recorder)
 
         let result = try #require(recorder.results.first)
         #expect(result.items.count == 2)
@@ -119,7 +173,7 @@ struct ClipboardPasteLoaderTests {
             FakeSource(available: [text: Data("b".utf8)],
                        failure: ClipboardError.pasteLoadFailed("boom")),
         ])
-        try await wait()
+        try await waitForResults(recorder)
 
         let result = try #require(recorder.results.first)
         #expect(result.isCompleteFailure)
@@ -133,7 +187,7 @@ struct ClipboardPasteLoaderTests {
         let loader = try makeLoader(acceptedTypes: [text], recorder: recorder)
 
         loader.load(from: [FakeSource(available: ["public.rtf": Data("a".utf8)])])
-        try await wait()
+        try await waitForResults(recorder)
 
         let result = try #require(recorder.results.first)
         #expect(result.failures.count == 1)
@@ -151,7 +205,7 @@ struct ClipboardPasteLoaderTests {
             FakeSource(available: [text: Data("fast".utf8)]),
             FakeSource(available: [text: Data("slow".utf8)], delay: .seconds(10)),
         ])
-        try await Task.sleep(for: .milliseconds(400))
+        try await waitForResults(recorder)
 
         #expect(recorder.callCount == 1)
         let result = try #require(recorder.results.first)
@@ -171,7 +225,7 @@ struct ClipboardPasteLoaderTests {
             FakeSource(available: [text: Data("c".utf8)],
                        failure: ClipboardError.pasteLoadFailed("boom")),
         ])
-        try await Task.sleep(for: .milliseconds(400))
+        try await waitForResults(recorder)
 
         let result = try #require(recorder.results.first)
         let indexes = result.items.map(\.providerIndex) + result.failures.map(\.providerIndex)
@@ -188,7 +242,7 @@ struct ClipboardPasteLoaderTests {
 
         // The provider can supply both; the caller's first choice must win.
         loader.load(from: [FakeSource(available: [text: Data("t".utf8), png: Data("p".utf8)])])
-        try await wait()
+        try await waitForResults(recorder)
 
         let item = try #require(recorder.results.first?.items.first)
         #expect(item.data.representations.keys.sorted() == [png])
@@ -201,7 +255,7 @@ struct ClipboardPasteLoaderTests {
         let loader = try makeLoader(acceptedTypes: [text, png], recorder: recorder)
 
         loader.load(from: [FakeSource(available: [text: Data("t".utf8), png: Data("p".utf8)])])
-        try await wait()
+        try await waitForResults(recorder)
 
         let item = try #require(recorder.results.first?.items.first)
         #expect(item.data.representations.keys.sorted() == [text])
@@ -220,7 +274,7 @@ struct ClipboardPasteLoaderTests {
             FakeSource(available: [text: Data("b".utf8)], delay: .milliseconds(40)),
             FakeSource(available: [text: Data("c".utf8)]),
         ])
-        try await Task.sleep(for: .milliseconds(400))
+        try await waitForResults(recorder)
 
         let result = try #require(recorder.results.first)
         #expect(result.items.map(\.providerIndex) == [0, 1, 2])
@@ -233,10 +287,13 @@ struct ClipboardPasteLoaderTests {
         let recorder = Recorder()
         let loader = try makeLoader(timeout: 5, recorder: recorder)
 
-        loader.load(from: [FakeSource(available: [text: Data("a".utf8)],
-                                      delay: .milliseconds(200))])
+        let gate = Gate()
+        let answers = Answers(of: loader)
+        loader.load(from: [GatedSource(available: [text: Data("a".utf8)], gate: gate)])
+        await gate.waitUntilAsked()
         loader.cancel()
-        try await Task.sleep(for: .milliseconds(400))
+        gate.answer()
+        await answers.wait(for: 1)
 
         // The view that asked for the paste is gone; there is nobody to hand a result to.
         #expect(recorder.callCount == 0)
@@ -257,7 +314,7 @@ struct ClipboardPasteLoaderTests {
         let loader = try makeLoader(recorder: recorder)
 
         loader.load(from: [FakeSource(available: [text: Data("a".utf8)])])
-        try await wait()
+        try await waitForResults(recorder)
         loader.cancel()
 
         #expect(recorder.callCount == 1)
@@ -271,9 +328,9 @@ struct ClipboardPasteLoaderTests {
         let loader = try makeLoader(recorder: recorder)
 
         loader.load(from: [FakeSource(available: [text: Data("first".utf8)])])
-        try await wait()
+        try await waitForResults(recorder)
         loader.load(from: [FakeSource(available: [text: Data("second".utf8)])])
-        try await wait()
+        try await waitForResults(recorder, count: 2)
 
         // The button stays on screen, so the loader outlives one press. Exactly-once is per
         // press, not per loader.
@@ -286,11 +343,14 @@ struct ClipboardPasteLoaderTests {
         let recorder = Recorder()
         let loader = try makeLoader(timeout: 5, recorder: recorder)
 
-        loader.load(from: [FakeSource(available: [text: Data("slow".utf8)],
-                                      delay: .milliseconds(300))])
-        try await Task.sleep(for: .milliseconds(50))
+        let gate = Gate()
+        let answers = Answers(of: loader)
+        loader.load(from: [GatedSource(available: [text: Data("slow".utf8)], gate: gate)])
+        await gate.waitUntilAsked()
         loader.load(from: [FakeSource(available: [text: Data("fast".utf8)])])
-        try await Task.sleep(for: .milliseconds(600))
+        try await waitForResults(recorder)
+        gate.answer()
+        await answers.wait(for: 2)
 
         // The superseded press must not deliver: its result is for a payload the user has
         // already replaced.
@@ -304,8 +364,12 @@ struct ClipboardPasteLoaderTests {
         let loader = try makeLoader(recorder: recorder)
 
         loader.cancel()
-        loader.load(from: [FakeSource(available: [text: Data("a".utf8)])])
-        try await wait()
+        let gate = Gate()
+        gate.answer()
+        loader.load(from: [GatedSource(available: [text: Data("a".utf8)], gate: gate)])
+        // The provider is not even asked. A load that began would ask it on the next turns.
+        await drainMainQueue(times: 10)
+        #expect(!gate.wasAsked)
 
         // cancel means the owning view is gone, so nothing may be delivered afterwards.
         #expect(recorder.callCount == 0)
@@ -338,7 +402,7 @@ struct ClipboardPasteLoaderTests {
             FakeSource(available: [text: Data("ok".utf8)]),
             HangingSource(available: [text: Data("never".utf8)]),
         ])
-        try await Task.sleep(for: .milliseconds(800))
+        try await waitForResults(recorder)
 
         // Waiting for the group to drain would hang here forever.
         #expect(recorder.callCount == 1)
@@ -356,7 +420,7 @@ struct ClipboardPasteLoaderTests {
             HangingSource(available: [text: Data("a".utf8)]),
             HangingSource(available: [text: Data("b".utf8)]),
         ])
-        try await Task.sleep(for: .milliseconds(800))
+        try await waitForResults(recorder)
 
         #expect(recorder.callCount == 1)
         #expect(recorder.results.first?.isCompleteFailure == true)

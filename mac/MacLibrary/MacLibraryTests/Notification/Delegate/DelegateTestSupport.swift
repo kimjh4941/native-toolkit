@@ -192,6 +192,17 @@ final class FakePrevious: Sendable {
         return { self.state.withLock { $0.calls += 1 } }
     }
 
+    /// The answers that are still to come, of every previous delegate of the running tests.
+    static let answersToCome = Mutex(0)
+
+    private static func answer(on queue: DispatchQueue, _ complete: @escaping @Sendable () -> Void) {
+        answersToCome.withLock { $0 += 1 }
+        queue.asyncAfter(deadline: .now() + 0.03) {
+            complete()
+            answersToCome.withLock { $0 -= 1 }
+        }
+    }
+
     private func act(_ complete: @escaping @Sendable () -> Void) {
         state.withLock { $0.calls += 1 }
         switch behavior {
@@ -200,8 +211,8 @@ final class FakePrevious: Sendable {
         case .twice:
             complete()
             complete()
-        case .asyncMain: DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { complete() }
-        case .asyncBackground: DispatchQueue.global().asyncAfter(deadline: .now() + 0.03) { complete() }
+        case .asyncMain: Self.answer(on: .main, complete)
+        case .asyncBackground: Self.answer(on: .global(), complete)
         case .never: break
         case .hold: state.withLock { $0.held.append(complete) }
         }
@@ -220,10 +231,14 @@ extension NotificationDelegateRouter {
 /// The options the library presents with in these tests.
 let libraryTestOptions: UNNotificationPresentationOptions = [.list, .sound]
 
-/// Waits for asynchronous previous delegates (30 ms) and the main queue.
+/// Waits until every asynchronous previous delegate has answered and the main queue has run what followed (the router
+/// and the tests post to it at most three times in a row).
 func settle() async {
-    try? await Task.sleep(nanoseconds: 150_000_000)
-    await drainMainQueue(times: 2)
+    let deadline = Date().addingTimeInterval(10)
+    while FakePrevious.answersToCome.withLock({ $0 }) > 0, Date() < deadline {
+        try? await Task.sleep(nanoseconds: 2_000_000)
+    }
+    await drainMainQueue(times: 4)
 }
 
 // MARK: - Center and delegates

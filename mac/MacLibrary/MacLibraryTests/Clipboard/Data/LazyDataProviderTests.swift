@@ -154,7 +154,7 @@ struct LazyDataProviderTests {
 
         // L-03 is the only signal that the provider will never be asked again.
         provider.pasteboardFinishedWithDataProvider(NSPasteboard.withUniqueName())
-        try await Task.sleep(for: .milliseconds(50))
+        await waitUntil { coordinator.registeredLazyProviderCount == 0 }
 
         #expect(coordinator.registeredLazyProviderCount == 0)
     }

@@ -19,7 +19,7 @@ struct SharePickerPresenterTests {
     @Test func presentPickerThrowsAlreadyInProgressWhenBusy() async throws {
         let presenter = SharePickerPresenter()
         let inFlight = Task { try? await presenter.beginInFlightForTesting() }
-        try await Task.sleep(nanoseconds: 50_000_000)
+        await waitUntil { presenter.isInFlightForTesting }
 
         do {
             // The busy-guard throws before the anchor is used (the view is never shown).
@@ -52,7 +52,7 @@ struct SharePickerPresenterTests {
     @Test func performServiceThrowsAlreadyInProgressWhenBusy() async throws {
         let presenter = SharePickerPresenter()
         let inFlight = Task { try? await presenter.beginInFlightForTesting() }
-        try await Task.sleep(nanoseconds: 50_000_000)
+        await waitUntil { presenter.isInFlightForTesting }
 
         do {
             _ = try await presenter.performService(items: ["x"],

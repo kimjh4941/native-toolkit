@@ -65,6 +65,10 @@ final class ClipboardPasteLoader {
     /// only: it lets a test release the view at that point deterministically. `nil` otherwise.
     var beforeFinalGateCheckForTesting: (@MainActor () -> Void)?
 
+    /// Called when the answer of a provider has been dealt with, delivered or ignored. Tests only: it
+    /// lets a test know that a late answer has had its effect. `nil` otherwise.
+    var afterRecordForTesting: (@MainActor () -> Void)?
+
     /// - Throws: ``ClipboardError/invalidTypeIdentifier(_:)`` for an empty or malformed accepted
     ///   type, and ``ClipboardError/invalidConfiguration(_:)`` for a timeout outside
     ///   `0 < timeout <= 300`.
@@ -148,6 +152,7 @@ final class ClipboardPasteLoader {
                         outcome: Result<ClipboardItemData, ClipboardError>,
                         generation current: UInt64) {
         logger.debug("[record] index: \(index, privacy: .public), generation: \(current, privacy: .public)")
+        defer { afterRecordForTesting?() }
         guard current == generation, deliveredGeneration != current else {
             // A superseded press, or one that has already reported.
             return

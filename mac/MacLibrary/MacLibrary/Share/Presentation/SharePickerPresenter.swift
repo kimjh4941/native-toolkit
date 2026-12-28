@@ -223,6 +223,9 @@ final class SharePickerPresenter: NSObject, SharePickerPresenting,
         }
     }
 
+    /// Whether an operation is in flight, so that a test can wait for the one it began.
+    var isInFlightForTesting: Bool { continuation != nil }
+
     /// Resolves whatever operation is currently in-flight (used to clean up after a test).
     func resumeInFlightForTesting(_ result: ShareResult) {
         resume(.success(result))

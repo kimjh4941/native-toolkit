@@ -17,6 +17,15 @@ func drainMainQueue(times: Int = 1) async {
     }
 }
 
+/// Waits up to 10 seconds until `condition` holds. The caller checks what it waited for.
+@MainActor
+func waitUntil(_ condition: @MainActor () -> Bool) async {
+    let deadline = Date().addingTimeInterval(10)
+    while !condition(), Date() < deadline {
+        try? await Task.sleep(nanoseconds: 5_000_000)
+    }
+}
+
 /// Records the outcomes a request box delivered, with the thread they arrived on.
 final class OutcomeRecorder: Sendable {
     struct Delivery: Sendable {

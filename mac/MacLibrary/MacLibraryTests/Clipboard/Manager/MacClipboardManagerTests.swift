@@ -157,8 +157,7 @@ struct MacClipboardManagerTests {
             wasMainActor = Thread.isMainThread
             delivered = isSuccess
         }
-        // The detection operations hop through a Task, so give it a turn.
-        try await Task.sleep(for: .milliseconds(50))
+        await waitUntil { delivered }
 
         #expect(delivered)
         #expect(wasMainActor)
@@ -171,7 +170,7 @@ struct MacClipboardManagerTests {
         var code: Int?
 
         manager.detectValues([.links], scope: .general) { _, _, errorCode, _ in code = errorCode }
-        try await Task.sleep(for: .milliseconds(50))
+        await waitUntil { code != nil }
 
         #expect(code == ClipboardError.detectionDenied.errorCode)
     }
