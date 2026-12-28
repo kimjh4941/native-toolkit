@@ -145,6 +145,18 @@ adb shell setprop log.tag.NativeToolkit DEBUG
 
 logcat에 태그가 `ntk`(C ABI)인 줄과 `com.jonghyunkim.nativetoolkit`으로 시작하는 태그(Kotlin 코드)의 줄이 나옵니다. 이 설정은 기기를 다시 시작할 때까지 유지됩니다. `DEBUG` 대신 `INFO`를 지정하면 꺼집니다. 클립보드 내용, 대화 상자 입력, 알림 문구와 `data` 값, 공유하는 문구와 파일 이름은 기록하지 않습니다. 나오는 것은 많아야 길이나 유무뿐입니다. 대화 상자의 제목, 메시지, 항목, 버튼 문구는 기록됩니다.
 
+<!-- id: crash-reports src: ed6d1e77 -->
+### 크래시 리포트
+
+앱이 네이티브 코드에서 크래시하면 logcat과 tombstone에는 `libntk.so`의 줄이 주소로 나옵니다. C ABI의 AAR에는 앱에 들어가는 작은 라이브러리 외에 Prefab용으로 디버그 심볼이 포함된 라이브러리가 들어 있습니다. Android NDK의 `ndk-stack`에 이것을 넘기면 주소를 함수 이름과 줄 번호로 바꿀 수 있습니다.
+
+```bash
+unzip android-native-toolkit-capi-{{lib.android}}.aar 'prefab/*' -d ntk
+ndk-stack -sym ntk/prefab/modules/ntk/libs/android.arm64-v8a -dump crash.txt
+```
+
+앱에 넣은 것과 같은 릴리스의 AAR을 사용해 주세요. x86_64 기기에서 난 크래시에는 `android.x86_64`를 사용합니다. Kotlin 클래스의 이름은 AAR 안에서도 그대로입니다. 앱을 R8으로 빌드하는 경우 앱의 `mapping.txt`에 라이브러리 클래스도 포함됩니다.
+
 <!-- id: c-abi src: 46386d2b -->
 ### C ABI
 

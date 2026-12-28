@@ -18,7 +18,7 @@ Other languages:
 
 ## Quick start
 
-1. Pick the artifacts of your OS from `dist/<version>/` ([Distributables](#distributables)).
+1. Download the zip of your OS from [the latest release](https://github.com/kimjh4941/native-toolkit/releases/latest) ([Distributables](#distributables)).
 2. For integration steps, read the guide of your OS in [the manual](https://kimjh4941.github.io/native-toolkit/latest/).
 3. For API references, open "API reference" in the sidebar of the manual.
 
@@ -50,7 +50,9 @@ Found a bug? [Open an issue](https://github.com/kimjh4941/native-toolkit/issues/
 
 ## Distributables
 
-In `dist/<version>/android`, `ios`, `mac` and `windows`. Each OS's library has a version of its own.
+From 1.16.0, each [release](https://github.com/kimjh4941/native-toolkit/releases) carries `native-toolkit-<version>-<os>.zip` for `android`, `ios`, `mac` and `windows`, the debug symbols of iOS and macOS, and `SHA256SUMS` to check them with. The same files are in this repository, in `dist/<version>/<os>/`; up to 1.15.0 they are only there.
+
+Each OS's library has a version of its own.
 
 - Android:
   - `android-native-toolkit-<library version>.aar` (Kotlin API)

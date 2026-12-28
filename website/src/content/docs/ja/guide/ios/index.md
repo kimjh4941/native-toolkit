@@ -63,3 +63,18 @@ C ABI は、C、C++、Objective-C、その他の言語からライブラリを�
 - 文字列は NUL 終端の UTF-8 です。iOS では `ntk_last_system_code()` は常に 0 です
 
 関数、スレッド、エラーは、各機能ページの iOS の節にある C ABI の項に記載しています。
+
+<!-- id: crash-reports src: 8b8e1e20 -->
+### クラッシュレポート
+
+アプリのクラッシュレポートでは、ライブラリの行に関数名ではなくアドレスが出ます。リリースには、アドレスを関数名と行番号に直すためのデバッグシンボル（dSYM）が付いています。
+
+1. [リリース](https://github.com/kimjh4941/native-toolkit/releases/tag/{{release}})から `native-toolkit-{{release}}-symbols-ios.zip` をダウンロードして展開します。アプリに入れた XCFramework と同じリリースのものを使ってください。`ios-arm64` が実機用、`ios-arm64_x86_64-simulator` がシミュレーター用です。
+2. dSYM のフォルダーに移り（`cd native-toolkit-{{release}}-symbols-ios/ios-arm64`）、UUID を比べます。レポートの「Binary Images」にある `IosLibrary` の UUID が、`dwarfdump --uuid IosLibrary.framework.dSYM` の出力のどれかと同じであることを確かめます。
+3. 同じフォルダーで、`IosLibrary` の読み込みアドレス（「Binary Images」の行の最初のアドレス）と、調べたい行のアドレスを渡します。
+
+   ```bash
+   xcrun atos -arch arm64 -o IosLibrary.framework.dSYM/Contents/Resources/DWARF/IosLibrary -l <load address> <address>...
+   ```
+
+`IosLibraryCApi` の行には `IosLibraryCApi.framework.dSYM` を使います。クラッシュレポートを集めるサービスにも、同じ dSYM を渡せます。dSYM の中のソースファイルのフォルダー名は `x` に置き換えてあります。ファイル名と行番号は本物で、ソースはリポジトリのそのリリースのタグにあります。

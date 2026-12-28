@@ -86,3 +86,18 @@ C ABI は、C、C++、Objective-C、その他の言語からライブラリを�
 - U+0000 を含むクリップボードの型識別子（他のアプリがペーストボードに置いたもの）は、その位置を U+FFFD に置き換えて報告されます。また、`ntk_clipboard_read_data_async` ではその型を読み取れません。
 
 関数、スレッド、エラーは、各機能ページの macOS の節にある C ABI の項に記載しています。
+
+<!-- id: crash-reports src: a2e7a22d -->
+### クラッシュレポート
+
+アプリのクラッシュレポートでは、ライブラリの行に関数名ではなくアドレスが出ます。リリースには、アドレスを関数名と行番号に直すためのデバッグシンボル（dSYM）が付いています。
+
+1. [リリース](https://github.com/kimjh4941/native-toolkit/releases/tag/{{release}})から `native-toolkit-{{release}}-symbols-mac.zip` をダウンロードして展開します。アプリに入れた XCFramework と同じリリースのものを使ってください。dSYM には arm64 と x86_64 の両方が入っています。Intel の Mac のレポートでは、下のコマンドを `-arch x86_64` にします。
+2. dSYM のフォルダーに移り（`cd native-toolkit-{{release}}-symbols-mac/macos-arm64_x86_64`）、UUID を比べます。レポートの「Binary Images」にある `MacLibrary` の UUID が、`dwarfdump --uuid MacLibrary.framework.dSYM` の出力のどれかと同じであることを確かめます。
+3. 同じフォルダーで、`MacLibrary` の読み込みアドレス（「Binary Images」の行の最初のアドレス）と、調べたい行のアドレスを渡します。
+
+   ```bash
+   xcrun atos -arch arm64 -o MacLibrary.framework.dSYM/Contents/Resources/DWARF/MacLibrary -l <load address> <address>...
+   ```
+
+`MacLibraryCApi` の行には `MacLibraryCApi.framework.dSYM` を使います。クラッシュレポートを集めるサービスにも、同じ dSYM を渡せます。dSYM の中のソースファイルのフォルダー名は `x` に置き換えてあります。ファイル名と行番号は本物で、ソースはリポジトリのそのリリースのタグにあります。

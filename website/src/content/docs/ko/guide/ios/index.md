@@ -63,3 +63,18 @@ C ABI는 C, C++, Objective-C, 그리고 다른 언어에서 라이브러리를 �
 - 문자열은 NUL로 끝나는 UTF-8입니다. iOS에서 `ntk_last_system_code()`는 항상 0입니다
 
 함수, 스레드, 오류는 각 기능 페이지의 iOS 절에 있는 C ABI 항목에 정리되어 있습니다.
+
+<!-- id: crash-reports src: 8b8e1e20 -->
+### 크래시 리포트
+
+앱의 크래시 리포트에서 라이브러리의 줄에는 함수 이름 대신 주소가 나옵니다. 릴리스에는 주소를 함수 이름과 줄 번호로 바꾸는 디버그 심볼(dSYM)이 첨부되어 있습니다.
+
+1. [릴리스](https://github.com/kimjh4941/native-toolkit/releases/tag/{{release}})에서 `native-toolkit-{{release}}-symbols-ios.zip`을 내려받아 풉니다. 앱에 넣은 XCFramework와 같은 릴리스의 파일을 사용해 주세요. `ios-arm64`는 실제 기기용, `ios-arm64_x86_64-simulator`는 시뮬레이터용입니다.
+2. dSYM 폴더로 이동해(`cd native-toolkit-{{release}}-symbols-ios/ios-arm64`) UUID를 비교합니다. 리포트의 "Binary Images"에 있는 `IosLibrary`의 UUID가 `dwarfdump --uuid IosLibrary.framework.dSYM` 출력 중 하나와 같아야 합니다.
+3. 같은 폴더에서 `IosLibrary`의 로드 주소("Binary Images" 줄의 첫 번째 주소)와 확인할 줄의 주소를 넘깁니다.
+
+   ```bash
+   xcrun atos -arch arm64 -o IosLibrary.framework.dSYM/Contents/Resources/DWARF/IosLibrary -l <load address> <address>...
+   ```
+
+`IosLibraryCApi`의 줄에는 `IosLibraryCApi.framework.dSYM`을 사용합니다. 크래시 리포트를 모으는 서비스에도 같은 dSYM을 넘길 수 있습니다. dSYM 안의 소스 파일 폴더 이름은 `x`로 바꾸어 두었습니다. 파일 이름과 줄 번호는 실제 값이며, 소스는 저장소의 해당 릴리스 태그에 있습니다.

@@ -17,6 +17,24 @@ translation:
 - iOS と macOS: Swift API は DocC、C ABI は Doxygen
 - Windows: C++ API と C ABI のそれぞれに Doxygen
 
+<!-- id: download src: 277bcdfa -->
+## ダウンロード
+
+1. [GitHub のリリース {{release}}](https://github.com/kimjh4941/native-toolkit/releases/tag/{{release}}) を開き、`SHA256SUMS` と、使う OS の zip をダウンロードします。zip は `native-toolkit-{{release}}-android.zip`、`-ios.zip`、`-mac.zip`、`-windows.zip` です。
+2. 両方をダウンロードしたフォルダーで、zip を確かめます。`OK` と出れば正しいファイルです。
+
+   ```bash
+   # macOS
+   shasum -a 256 --ignore-missing -c SHA256SUMS
+   # Linux
+   sha256sum --ignore-missing -c SHA256SUMS
+   ```
+
+   Windows では、PowerShell の `Get-FileHash native-toolkit-{{release}}-windows.zip` の出力を、`SHA256SUMS` の行と比べます。
+3. zip を展開します。中のフォルダー（例: `native-toolkit-{{release}}-android`）が、このマニュアルの `dist/{{release}}/android/` に当たります。
+
+同じファイルは、リポジトリの `dist/{{release}}/` にもあります。1.15.0 までのリリースには zip がないので、そのリリースのタグの `dist/` から取ってください。
+
 <!-- id: artifact-locations-distversion src: b13a29ff -->
 ## 配布物の場所（`dist/<version>/`）
 

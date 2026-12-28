@@ -143,6 +143,18 @@ adb shell setprop log.tag.NativeToolkit DEBUG
 
 Logcat then shows lines with the tag `ntk` (the C ABI) or a tag that starts with `com.jonghyunkim.nativetoolkit` (the Kotlin code). The setting lasts until the device restarts; `INFO` in place of `DEBUG` turns it off. Clipboard text, dialog input, notification texts and data values, and shared texts and file names are never logged: at most their length or whether they are there. The titles, messages, items and button texts of dialogs are logged.
 
+<!-- id: crash-reports -->
+### Crash reports
+
+In a native crash of your app, logcat and the tombstone show the frames in `libntk.so` as addresses. The C ABI's AAR carries the library with its debug symbols for Prefab, next to the smaller one that goes into your app. `ndk-stack` from the Android NDK turns the addresses into functions and lines with it:
+
+```bash
+unzip android-native-toolkit-capi-{{lib.android}}.aar 'prefab/*' -d ntk
+ndk-stack -sym ntk/prefab/modules/ntk/libs/android.arm64-v8a -dump crash.txt
+```
+
+Use the AAR of the release your app was built with, and `android.x86_64` for a crash on an x86_64 device. The Kotlin classes keep their names in the AARs. When your app is built with R8, its own `mapping.txt` covers them too.
+
 <!-- id: c-abi -->
 ### C ABI
 

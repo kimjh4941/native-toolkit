@@ -15,6 +15,24 @@ title: "native-toolkit Manual"
 - iOS and macOS: DocC for the Swift API, Doxygen for the C ABI
 - Windows: Doxygen, one for the C++ API and one for the C ABI
 
+<!-- id: download -->
+## Download
+
+1. Open [the release {{release}} on GitHub](https://github.com/kimjh4941/native-toolkit/releases/tag/{{release}}) and download `SHA256SUMS` and the zip of your OS: `native-toolkit-{{release}}-android.zip`, `-ios.zip`, `-mac.zip` or `-windows.zip`.
+2. Check the zip in the folder you downloaded both to. It must say `OK`:
+
+   ```bash
+   # macOS
+   shasum -a 256 --ignore-missing -c SHA256SUMS
+   # Linux
+   sha256sum --ignore-missing -c SHA256SUMS
+   ```
+
+   On Windows, compare the output of `Get-FileHash native-toolkit-{{release}}-windows.zip` in PowerShell with the line in `SHA256SUMS`.
+3. Unzip it. The folder in it, for example `native-toolkit-{{release}}-android`, is what this manual calls `dist/{{release}}/android/`.
+
+The repository has the same files in `dist/{{release}}/`. The releases up to 1.15.0 have no zips: take theirs from `dist/` at the tag of the release.
+
 <!-- id: artifact-locations-distversion -->
 ## Artifact locations (`dist/<version>/`)
 

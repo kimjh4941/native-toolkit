@@ -84,3 +84,18 @@ Known limits:
 - A clipboard type identifier that contains U+0000 (put on the pasteboard by another app) is reported with U+FFFD in its place, and `ntk_clipboard_read_data_async` cannot read that type.
 
 Each feature page's macOS section has a C ABI part with the functions, the threads and the errors.
+
+<!-- id: crash-reports -->
+### Crash reports
+
+In a crash report of your app, the library's lines show addresses instead of functions. The release carries the debug symbols (dSYM) that turn them into functions and lines.
+
+1. Download `native-toolkit-{{release}}-symbols-mac.zip` from [the release](https://github.com/kimjh4941/native-toolkit/releases/tag/{{release}}), of the same release as the XCFramework in your app, and unzip it. The dSYMs hold both arm64 and x86_64; for a report of an Intel Mac, write `-arch x86_64` below.
+2. Go to the folder of the dSYMs, `cd native-toolkit-{{release}}-symbols-mac/macos-arm64_x86_64`, and compare the UUIDs: the one of `MacLibrary` under "Binary Images" in the report must be one of those that `dwarfdump --uuid MacLibrary.framework.dSYM` prints.
+3. In that folder, ask for the lines with the load address of `MacLibrary` (the first address of its line under "Binary Images") and the addresses of the frames:
+
+   ```bash
+   xcrun atos -arch arm64 -o MacLibrary.framework.dSYM/Contents/Resources/DWARF/MacLibrary -l <load address> <address>...
+   ```
+
+For a frame of `MacLibraryCApi`, use `MacLibraryCApi.framework.dSYM`. A service that collects crash reports takes the same dSYMs. The folders of the source files in them are replaced by `x`s; the file names and the lines are the real ones, and the source is in the repository at the tag of the release.

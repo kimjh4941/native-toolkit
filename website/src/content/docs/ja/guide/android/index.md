@@ -145,6 +145,18 @@ adb shell setprop log.tag.NativeToolkit DEBUG
 
 logcat に、タグが `ntk`（C ABI）の行と、`com.jonghyunkim.nativetoolkit` で始まるタグ（Kotlin のコード）の行が出ます。この設定は端末を再起動するまで有効です。`DEBUG` の代わりに `INFO` を指定すると無効になります。クリップボードの内容、ダイアログの入力、通知の文言と `data` の値、共有する文言とファイル名は記録されません。出るのは、多くても長さや有無だけです。ダイアログのタイトル、メッセージ、選択肢、ボタンの文言は記録されます。
 
+<!-- id: crash-reports src: ed6d1e77 -->
+### クラッシュレポート
+
+アプリがネイティブコードでクラッシュすると、logcat と tombstone には `libntk.so` の行がアドレスで出ます。C ABI の AAR には、アプリに入る小さいライブラリのほかに、Prefab 用のデバッグシンボル付きのライブラリが入っています。Android NDK の `ndk-stack` にこれを渡すと、アドレスを関数名と行番号に直せます。
+
+```bash
+unzip android-native-toolkit-capi-{{lib.android}}.aar 'prefab/*' -d ntk
+ndk-stack -sym ntk/prefab/modules/ntk/libs/android.arm64-v8a -dump crash.txt
+```
+
+アプリに入れたものと同じリリースの AAR を使ってください。x86_64 の端末でのクラッシュには `android.x86_64` を使います。Kotlin のクラスの名前は、AAR の中でも元のままです。アプリを R8 でビルドしている場合は、アプリの `mapping.txt` にライブラリのクラスも含まれます。
+
 <!-- id: c-abi src: 46386d2b -->
 ### C ABI
 

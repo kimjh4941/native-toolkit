@@ -18,7 +18,7 @@ OS별 기능 목록은 [매뉴얼](https://kimjh4941.github.io/native-toolkit/la
 
 ## 빠른 시작
 
-1. `dist/<version>/` 에서 OS별 파일을 가져옵니다([배포 산출물](#배포-산출물)).
+1. [최신 릴리스](https://github.com/kimjh4941/native-toolkit/releases/latest)에서 OS별 zip을 내려받습니다([배포 산출물](#배포-산출물)).
 2. 연동 절차는 [매뉴얼](https://kimjh4941.github.io/native-toolkit/latest/ko/)에서 해당 OS의 가이드를 확인합니다.
 3. API 참조는 매뉴얼 사이드바의 "API 레퍼런스"에서 엽니다.
 
@@ -48,7 +48,9 @@ OS별 기능 목록은 [매뉴얼](https://kimjh4941.github.io/native-toolkit/la
 
 ## 배포 산출물
 
-`dist/<version>/` 의 `android`, `ios`, `mac`, `windows` 에 있습니다. 라이브러리 버전은 OS마다 따로 있습니다.
+1.16.0부터 [릴리스](https://github.com/kimjh4941/native-toolkit/releases)에 `android`, `ios`, `mac`, `windows`별 `native-toolkit-<version>-<os>.zip`, iOS와 macOS의 디버그 심볼, 확인용 `SHA256SUMS`가 첨부됩니다. 같은 파일은 이 저장소의 `dist/<version>/<os>/`에도 있습니다(1.15.0까지는 여기에만 있습니다).
+
+라이브러리 버전은 OS마다 따로 있습니다.
 
 - Android:
   - `android-native-toolkit-<library version>.aar`(Kotlin API)

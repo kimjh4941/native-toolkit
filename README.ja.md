@@ -18,7 +18,7 @@ OS ごとの機能の一覧は、[マニュアル](https://kimjh4941.github.io/n
 
 ## はじめに（最短）
 
-1. `dist/<version>/` から対象 OS の成果物を取得（[配布物](#配布物)）。
+1. [最新のリリース](https://github.com/kimjh4941/native-toolkit/releases/latest)から対象 OS の zip をダウンロード（[配布物](#配布物)）。
 2. 組み込み手順は、[マニュアル](https://kimjh4941.github.io/native-toolkit/latest/ja/)の対象 OS のガイドを参照。
 3. API 仕様は、マニュアルのサイドバーの「API リファレンス」から開く。
 
@@ -48,7 +48,9 @@ OS ごとの機能の一覧は、[マニュアル](https://kimjh4941.github.io/n
 
 ## 配布物
 
-`dist/<version>/` の `android`・`ios`・`mac`・`windows` にある。ライブラリの版は OS ごとに持つ。
+1.16.0 から、[リリース](https://github.com/kimjh4941/native-toolkit/releases)に、`android`・`ios`・`mac`・`windows` ごとの `native-toolkit-<version>-<os>.zip`、iOS と macOS のデバッグシンボル、確かめるための `SHA256SUMS` が付く。同じファイルは、このリポジトリの `dist/<version>/<os>/` にもある（1.15.0 まではここだけ）。
+
+ライブラリの版は OS ごとに持つ。
 
 - Android:
   - `android-native-toolkit-<library version>.aar`（Kotlin API）
