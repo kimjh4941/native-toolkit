@@ -135,7 +135,7 @@ internal class JsonNotificationScheduleStore(context: Context) {
     private fun read(): Contents {
         if (!file.baseFile.exists()) return Contents(mutableListOf(), mutableListOf())
         val root = try {
-            JSONObject(String(file.readFully(), Charsets.UTF_8))
+            parse(String(file.readFully(), Charsets.UTF_8))
         } catch (e: Exception) {
             // Only the class: the message of a JSON exception repeats the text it could not read.
             Log.e(TAG, "[read] the schedule file is not readable JSON; moving it aside: ${e.javaClass.name}")
@@ -162,6 +162,14 @@ internal class JsonNotificationScheduleStore(context: Context) {
             }
         }
         return Contents(entries, unreadable)
+    }
+
+    // org.json calls itself for each level, so a broken file that is nested without end is an Error, which must not stop
+    // the restore after a reboot either.
+    private fun parse(text: String): JSONObject = try {
+        JSONObject(text)
+    } catch (_: StackOverflowError) {
+        throw JSONException("nested too deep")
     }
 
     private fun write(contents: Contents) {
