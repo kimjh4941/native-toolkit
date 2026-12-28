@@ -114,3 +114,9 @@
   - iOS の確かめ（iPhone 17、26.2）: Dialog・Share・Notification の 712 件、C ABI の 479 件 × 3 通り、C ABI の UI 59 件が合格した。基準の一覧は、段階 6 の全件で取り直す（名前を変えた 2 件が古い名前で残っている）
   - Android の確かめ（エミュレーター、API 35）: 端末のテストと C ABI の 3 通りの 334 件が合格した。サンプルの UI テストは、変えた共有シートの所だけを流した。全件は段階 6 で流す
   - 残り: iOS の実機の 9 件（利用者の iPhone）、前の VM と VM の中の残り物を消すか（どちらも利用者が決める）
+- 2026-12-29（段階 5: J・N10・N12・N16）: 配布の形を決めて、1.16.0 から使える形にした。利用者の「自律で進める」（2026-12-28）により、推奨で決めた。設計は [v2](../designs/2026-12-29-stage5-distribution-design-v2.md)、レビューは[設計](../reviews/2026-12-29-stage5-distribution-design-review-v1.md)と[実装](../reviews/2026-12-29-stage5-implementation-review.md)
+  - 決めたこと: 機能ごとに分けない。`dist/` はコミットし続け、GitHub の Release に OS ごとの zip・シンボル・`SHA256SUMS` を添付する。SBOM は作らない。タグは注釈付き。レジストリには 1.16.0 では出さない（[課題のフォルダー](../../package-registries/README.md)を作った）
+  - 作ったもの: `THIRD-PARTY-NOTICES.txt`、`scripts/common/` の `dist_licence.py`・`dist_symbols.py`・`release_assets.py`。照合器に、ライセンス（3 OS）、計測コードが無いこと（iOS・macOS）、デバッグの情報と Build ID・組んだ機械の道（Android）を足した。リリースの手順は、下書きに添付して落とし直して照らしてから公開する形にした
+  - 見つけて直したもの: Android の AAR の Prefab の `libntk.so` のデバッグの情報に、組んだ機械のホームのフォルダーの道が入っていた（1.13.0〜1.15.0）。コンパイラの設定で外した。アプリに入る側の `.so` は、Build ID のほかは前と同じバイト。出した版は変えない。段階 4 で足した `gradle/coverage.gradle.kts` の読み込みで、`test_dist_source` の 1 件が落ちたままだったのも直した（配布物のソースの一覧には元から入っていた）
+  - 確かめ: 写しのリポジトリで仮の版 9.9.9 として 3 OS を組んだ。3 つの照合器は合格した（Android のマニュアルの照合だけは、写しに `website/` が無いので外した。自己テストで見ている）。添付の一式は 2 回作って同じバイトになり、zip から出した macOS・iOS の配布物も照合器を通った。それを使った C のスモークは、iOS がシミュレーターで合格、macOS は 5 通りが組めて署名の検査まで合格した（VM では流していない。段階 6 の全件で流す）。`atos` と `ndk-stack` で、ファイル名と行が出た
+  - 残り: Windows の分（nupkg の `LICENSE`、nuspec の `<license>`、`THIRD-PARTY-NOTICES.txt` の Windows の章、PDB）は段階 W。本物の Release への添付は段階 R。古い `dist/`・`docs/`・`manual/` を消すのは、1.16.0 のサイトの公開の後に許可を得て行う

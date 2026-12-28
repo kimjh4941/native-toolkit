@@ -27,7 +27,7 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | 6 | F、G | Mac で行え、公開物の形を変えない。G は E の版の確かめを速くする | 済み（F は 2026-12-13、G は 2026-12-14。G の[結果](../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-result.md)。Windows の機械での G の確かめも 2026-12-14 に済んだ。[Windows の結果](../feature-scoped-testing/results/2026-12-14-feature-scoped-testing-windows-result.md)） |
 | 7 | E | 直すと dist と `.swiftdoc` が変わり、`unity-native-plugin` の確かめにも響くので、まとめて 1 つの版にする | Mac の側は済み（2026-12-19。4 つの OS とも 2.0.1。[結果](results/2026-12-19-stage7-e-result.md)）。Windows の組み立て・全件・ASan も合格（2026-12-21。[結果](../memory-sanitizers/results/2026-12-14-windows-asan-result.md) の 7 章）。`dist/1.16.0` の組み立てと、1.16.0 での公開が残る |
 | 8 | H → I | Windows の機械が要る。機械が使えるときは、段階に関係なく H を先に差し込む（基盤の SDK で、C ABI のメモリの誤りは利用者のアプリを壊すため） | H は済み（2026-12-15。[結果](../memory-sanitizers/results/2026-12-14-windows-asan-result.md)）。I は未 |
-| 9 | J | 配布の形を変えると dist・照合・マニュアル・`unity-native-plugin` のすべてに響く。規則・テスト・文書が整ってから、全 OS をまとめて測って決める | 未 |
+| 9 | J | 配布の形を変えると dist・照合・マニュアル・`unity-native-plugin` のすべてに響く。規則・テスト・文書が整ってから、全 OS をまとめて測って決める | 済み（2026-12-29。機能ごとに分けない。[設計](designs/2026-12-29-stage5-distribution-design-v2.md)） |
 
 ## 文書
 
@@ -43,6 +43,7 @@ native-toolkit は OS の基盤の SDK になるので、機能を足す前に�
 | [designs/2026-12-28-stage3-product-code-design-v1.md](designs/2026-12-28-stage3-product-code-design-v1.md) | 設計: 段階 3 の製品のコードの直し（N2・N24・N9・N7・N8・N4・N20・N21）。済み（2026-12-28） |
 | [designs/2026-12-28-stage4-tests-and-environment-design-v1.md](designs/2026-12-28-stage4-tests-and-environment-design-v1.md) | 設計: 段階 4 のテストと環境（N17・N25・N26・N28）。iOS の実機のほかは済み（2026-12-28。[実装のレビュー](reviews/2026-12-28-stage4-implementation-review.md)） |
 | [results/2026-12-06-sdk-maintenance-log.md](results/2026-12-06-sdk-maintenance-log.md) | 記録: 決定・作業・見つけたことを日付の順に |
+| [designs/2026-12-29-stage5-distribution-design-v2.md](designs/2026-12-29-stage5-distribution-design-v2.md) | 設計: 段階 5 の配布の形（J・N10・N12・N16）。測った数と決定 H1〜H8。Windows の分と、古い版を消すこと（H3）のほかは済み（2026-12-29。[設計のレビュー](reviews/2026-12-29-stage5-distribution-design-review-v1.md)、[実装のレビュー](reviews/2026-12-29-stage5-implementation-review.md)） |
 | [results/2026-12-12-stage4-triage.md](results/2026-12-12-stage4-triage.md) | 段階 4: 終わりの記録に残した 51 件の仕分けと利用者の決定 |
 | [results/2026-12-19-stage7-e-result.md](results/2026-12-19-stage7-e-result.md) | 段階 7 の E: 公開面の文書の直しと版 2.0.1。確かめと気づいたこと（設計は [v2](designs/2026-12-19-stage7-e-design-v2.md)、レビューは `reviews/` の 2026-12-19） |
 | [results/2026-12-19-n36-api-entry-pages.md](results/2026-12-19-n36-api-entry-pages.md) | N36: Doxygen の API リファレンスの入口のページ。確かめとレビュー |

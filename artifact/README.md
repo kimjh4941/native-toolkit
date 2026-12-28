@@ -44,13 +44,14 @@ README は agent も人も最初に一度で読む入口なので、小さく保
 | [migration](topics/migration/README.md) | 移行 | 一部対応 | 2026-12-06 | ツールチェーン・言語モードの移行。Android・iOS・macOS は各 C ABI の課題で済んだ。残りは Windows の Toolset・SDK の移行先 |
 | [bridge-testing](topics/bridge-testing/README.md) | テスト債務 | 完了 | 2026-12-06 | Unity のブリッジ層を通るテストが無かった。ブリッジは 2.0.0 で全 OS から消え、C ABI のテストに置き換わった |
 | [feature-scoped-testing](topics/feature-scoped-testing/README.md) | テスト基盤 | 完了 | 2026-12-14 | 変えた機能のテストだけを全 OS でまとめて流す口（`scripts/common/test_feature.py` と各 OS の `--feature`） |
-| [feature-split-distribution](topics/feature-split-distribution/README.md) | アーキテクチャ | 未着手 | 2026-10-10 | 必要な機能だけを入れられる配布物にする。全 OS の C ABI がそろったので着手できる。測ってから決める |
+| [feature-split-distribution](topics/feature-split-distribution/README.md) | アーキテクチャ | 完了 | 2026-12-29 | 必要な機能だけを入れられる配布物にするか。測ると減るのは多くて 1 MB ほどなので、分けないと決めた。見直す条件も README にある |
 | [manual-integrity](topics/manual-integrity/README.md) | ドキュメント | 完了 | 2026-12-06 | マニュアルの画像・アンカーの切れ。1.15.0 で `verify_manual.sh` の 8 項目がすべて 0 になった |
 | [android-c-abi](topics/android-c-abi/README.md) | アーキテクチャ | 完了 | 2026-10-18 | Android の汎用 C ABI（`android_library_capi`）を作り、`unity_android_plugin` を消した。1.13.0（Android 2.0.0）でリリース。小さな残りは README 5 章 |
 | [ios-c-abi](topics/ios-c-abi/README.md) | アーキテクチャ | 完了 | 2026-11-22 | iOS の汎用 C ABI（`IosLibraryCApi`）を作り、`UnityIosPlugin` を消した。1.14.0（iOS 2.0.0）でリリース。残りは [終わりの記録](topics/ios-c-abi/results/2026-11-22-ios-c-abi-closing.md) の 3 章 |
 | [macos-c-abi](topics/macos-c-abi/README.md) | アーキテクチャ | 完了 | 2026-12-06 | macOS の汎用 C ABI（`MacLibraryCApi`）を作り、`UnityMacPlugin` を消した。1.15.0（macOS 2.0.0）でリリース。残りは [終わりの記録](topics/macos-c-abi/results/2026-12-06-macos-c-abi-closing.md) の 3 章 |
 | [memory-sanitizers](topics/memory-sanitizers/README.md) | テスト債務 | 完了 | 2026-12-15 | メモリのサニタイザーでテストを流す。全 OS で済んだ。Windows は `test_windows.ps1 -Asan` |
-| [repository-size](topics/repository-size/README.md) | リポジトリ運用 | 未着手 | 2026-10-25 | `dist/`・`docs/`・`manual/` を版ごとにコミットしていて、リポジトリが増え続ける。急がない |
+| [repository-size](topics/repository-size/README.md) | リポジトリ運用 | 一部対応 | 2026-12-29 | `dist/` はコミットし続け、GitHub の Release にも添付すると決めた。残りは、1.16.0 のサイトを公開した後に作業ツリーの古い版を消すこと |
+| [package-registries](topics/package-registries/README.md) | 配布 | 未着手 | 2026-12-29 | Maven Central・SwiftPM・NuGet に出す。1.16.0 では出さず、3.0.0 の API が落ち着いてから始める |
 | [topic-document-size](topics/topic-document-size/README.md) | ドキュメント | 完了 | 2026-12-12 | 大きいトピックの README が一度に読めなかった。ios-c-abi・android-c-abi・windows-architecture・migration・sdk-maintenance の README を状態とリンクだけにし、章は番号を保ったまま `plans/`・`results/` へ移した（2026-12-12）。大きさはリリースのチェックで見る |
 | [windows-architecture](topics/windows-architecture/README.md) | アーキテクチャ | 進行中 | 2026-12-08 | Windows の C++ API と C ABI への分離。1.12.0 でリリース。公開の入口は今の C++ API の形のままにすると決めた（2026-12-08）。残りは通知の活性化の自動テスト、CI、Doxygen の分割（README 5.3） |
 | [agent-interface](topics/agent-interface/README.md) | アーキテクチャ | 企画中 | 2026-12-10 | AI の agent が利用者になる前提で、agent 向けの入口（CLI・MCP・`llms.txt` などの文書）をどう持つか。OS の公式の道具の導入の案と、組み込み用のスキルを配る案もある。決定はまだ無い |

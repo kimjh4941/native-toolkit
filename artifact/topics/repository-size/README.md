@@ -2,8 +2,24 @@
 
 - 記録日: 2026-10-25
 - 分類: リポジトリ運用（横断課題）
-- 状態: 未着手
+- 状態: 一部対応（2026-12-29 に決めた。古い版を作業ツリーから消すのは、1.16.0 のサイトを公開した後。下の「決定」）
 - 関連: `agent-rules/workflows/release/workflow.md`（dist の確認と `gh release create`）、`scripts/common/publish_docs.sh`（`docs/<版>` と `docs/latest`）、`scripts/android/check_android_dist.py`・`scripts/windows/check_windows_dist.py`（dist の照合）
+
+## 決定（2026-12-29）
+
+測り方と数のもとは[設計](../sdk-maintenance/designs/2026-12-29-stage5-distribution-design-v2.md)の 2.2。
+
+| 対象 | 決めたこと | 理由 |
+|---|---|---|
+| `dist/` の新しい版 | コミットし続ける。加えて、GitHub の Release に OS ごとの zip と `SHA256SUMS` を添付する（1.16.0 から） | 履歴の増え方は 1 リリースで 3 MB ほど（1.13.0〜1.15.0）。照合・CI・更新のテストがコミットした `dist/` を読む |
+| `docs/`・`manual/` の新しい版 | コミットしない（[manual-website](../manual-website/README.md) で済み） | サイトが版ごとに組む |
+| デバッグシンボル | コミットせず、Release に添付する | コミットすると、1 リリースの増え方が数倍になる |
+| 作業ツリーの古い版（`docs/` 1.0 GB、`dist/` 481 MB、`manual/` 481 MB） | 1.16.0 のサイトを公開した後に、利用者の許可を得て消す。`dist/` は、最新の 2 つと、OS ごとに今より古いライブラリの版を持つ最も新しいものを残す | タグからいつでも読める。Android の更新のテスト（IT-27）は、今より古い版の AAR を使う |
+| 履歴の書き換え | しない（2026-12-12 に決めたとおり） | GitHub の数字は約 166 MB で、上限の 10 GB まで遠い |
+
+残り: 上の「作業ツリーの古い版」。消すときは `docs/README.md` と `scripts/common/test_features.json` の `manual/**` の行も直す。
+
+下は 2026-10-25 の検討の記録である。
 
 ## 何が問題か
 
