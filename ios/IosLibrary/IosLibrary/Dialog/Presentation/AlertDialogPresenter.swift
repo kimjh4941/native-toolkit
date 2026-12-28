@@ -299,7 +299,7 @@ struct AlertDialogPresenter<Environment: PresentationEnvironment>: DialogPresent
         }, onPresented: {
             switch box.outcome {
             case .notForeground?, .presentationFailed?:
-                // The supplement already failed the request (UIKit declined it).
+                // The request already failed (UIKit did not show it within the limit).
                 presenterLogger.error("[presentLegacy] present's completion came after the request failed")
             default:
                 report(.presented)

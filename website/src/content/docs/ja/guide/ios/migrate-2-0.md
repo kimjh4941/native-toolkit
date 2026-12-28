@@ -52,3 +52,8 @@ translation:
 - **通知の権限。** 非推奨の形式は、拒否も失敗も `isSuccess == false` で報告します。代わりの形式は、拒否を `false`、失敗を `NotificationError` で報告します。
 
 `IosDialogManager` の `showActionSheet` と `showDialog` は非推奨ではありません。iPad のポップオーバーが指す位置を選んだり、独自の `UIAlertAction` を渡したりできるのは、この 2 つだけです。
+
+<!-- id: fixed-in-2-1-0 src: 0ffca0d2 -->
+## 2.1.0 で直したもの
+
+- 別のダイアログか共有シートが現れる途中に、`show...` メソッドか `.firstActiveScene` で要求したダイアログは、その後で表示されるのに、失敗（`completion(false, "Failed to present the dialog")` または `DialogError.presentationFailed`）と報告され、答えが失われていました。今は、表示されたときに報告され、答えも届きます。

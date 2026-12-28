@@ -389,8 +389,7 @@ struct AlertDialogPresenterTests {
 
     /// MS-01 (G-4): UIKit sets `presentingViewController` inside `present` (the supplement of
     /// part 1, 5.13.1 relies on it), and declines a second presentation on a view controller that
-    /// is already presenting without calling its completion (so the supplement is what reports
-    /// it). Whether a dismiss during the presentation is ignored is not asserted: the library
+    /// is already presenting without calling its completion (so the release watch reports it). Whether a dismiss during the presentation is ignored is not asserted: the library
     /// dismisses a cancelled dialog only after `present`'s completion either way (R4-2).
     @Test func uikitBehavesAsThePresentationProcedureAssumes() async throws {
         try await withHostWindow { host in
@@ -433,6 +432,31 @@ struct AlertDialogPresenterTests {
             _ = await waitUntil { results.values.count == 2 }
             #expect(results.values == [.success(DialogAnswer(button: .primary, title: "OK", input: nil)),
                                        .success(DialogAnswer(button: .primary, title: "OK", input: nil))])
+        }
+    }
+
+    /// A dialog of `.firstActiveScene` requested while a share sheet (here the app's own, which the
+    /// library does not know of) is still appearing: UIKit keeps the alert and shows it over the
+    /// sheet. The request must not fail in the meantime, or the answer of the shown dialog is lost.
+    @Test func aDialogRequestedWhileAShareSheetAppearsStillAnswers() async throws {
+        try await withHostWindow { host in
+            let results = MainRecorder<DialogResult>()
+            let sessions = SessionRecorder()
+            let sheet = UIActivityViewController(activityItems: ["ntk"], applicationActivities: nil)
+            // On an iPad a sheet without an anchor raises an exception.
+            sheet.popoverPresentationController?.sourceView = host.root.view
+            sheet.popoverPresentationController?.sourceRect = CGRect(x: 100, y: 100, width: 1, height: 1)
+            host.root.present(sheet, animated: true)
+            // Before this UIKit declines the alert; from here until the sheet has appeared it keeps it.
+            #expect(await waitUntil(timeout: 10) { sheet.presentingViewController != nil })
+            #expect(sheet.isBeingPresented, "the sheet is still appearing")
+            let presenter = AlertDialogPresenter.recording(into: sessions)
+            presenter.present(.alert(title: "1", message: nil), presenter: .firstActiveScene, box: RequestBox()) { results.record($0) }
+            #expect(await waitUntil(timeout: 10) { sessions.sessions.first?.isPresented == true }, "UIKit showed the alert")
+            #expect(results.values.isEmpty, "no result before a button is pressed")
+            sessions.sessions.first?.press(0)
+            #expect(await waitUntil { results.values.count == 1 })
+            #expect(results.values == [.success(DialogAnswer(button: .primary, title: "OK", input: nil))])
         }
     }
 }

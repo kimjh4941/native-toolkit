@@ -73,6 +73,7 @@ Sharing needs no initialization.
 - The user closing the sheet is not an error: the result has `completed == false`.
 - The sheet is presented from the view controller that `presenter` chooses (see [Presenter and Result](#presenter-and-result)). On an iPad it is a popover anchored at the center of that view controller's view. There is no parameter for the anchor; to choose where the sheet appears, pass the view controller with `.viewController(_:)`.
 - A share sheet is never shown on top of another share sheet. See [Two Shares in One Turn](#two-shares-in-one-turn).
+- A dialog of this library requested with `presenter: .foreground`, in the same turn as the share or while the sheet is appearing, waits and opens over the sheet. With a `show...` method or `presenter: .firstActiveScene`, a dialog requested while the sheet is appearing also opens over it, but in the same turn as the share one of the two can end with `presentationFailed`.
 - Do not call `share` while a view controller your app presented itself (for example its own `UIActivityViewController`) is still being presented, before that `present` call's completion has run. UIKit may then decline the library's sheet and keep it, and the share never ends. Wait for your own `present` completion before you share.
 - The result is not guaranteed when the app replaces the window, its root view controller or the scene while the sheet is shown, or keeps the presented `UIActivityViewController` alive, nor when the system disconnects the sheet's scene but the sheet is not freed.
 
@@ -499,9 +500,7 @@ for number in 1...2 {
 
 These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
 
-- A dialog of this library requested with a `show...` method or with `presenter: .firstActiveScene`, in the same turn as a share or while the share sheet is still appearing. With `presenter: .foreground` it was checked: the dialog waits and opens over the sheet. Use that, or start one after the other has ended.
 - Saving to Files on a device. It was checked on simulators only, because it leaves files on the device.
-- What the receiving app gets from a share of images, or of a text and a URL together. The sheet and the result were checked, not the content that arrived.
 
 <!-- id: c-abi -->
 ## C ABI

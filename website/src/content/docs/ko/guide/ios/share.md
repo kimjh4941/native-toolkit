@@ -67,7 +67,7 @@ import IosLibrary
 
 공유에는 초기화가 필요하지 않습니다.
 
-<!-- id: threads-and-presenting src: 7897f009 -->
+<!-- id: threads-and-presenting src: e5d6e42b -->
 ### 스레드와 표시
 
 - `share`는 어느 스레드에서나 호출할 수 있습니다. 각 콜백 형식의 완료 핸들러는 모든 경로(검증 실패 포함)에서 메인 스레드에서 정확히 한 번 실행되며, 호출 안에서 실행되는 일은 없습니다. `async` 형식은 시트가 끝나면 반환됩니다.
@@ -75,6 +75,7 @@ import IosLibrary
 - 사용자가 시트를 닫는 것은 에러가 아닙니다. 결과는 `completed == false`가 됩니다.
 - 시트는 `presenter`가 고른 뷰 컨트롤러에서 표시됩니다([프레젠터와 결과](#presenter-and-result) 참조). iPad에서는 그 뷰 컨트롤러의 뷰 중앙을 기준으로 하는 팝오버가 됩니다. 기준 위치를 지정하는 파라미터는 없습니다. 시트가 나타날 위치를 고르려면 `.viewController(_:)`로 뷰 컨트롤러를 전달하십시오.
 - 공유 시트가 다른 공유 시트 위에 표시되는 일은 없습니다. [같은 턴에서 두 번 공유](#two-shares-in-one-turn)를 참조하십시오.
+- 이 라이브러리의 다이얼로그를 `presenter: .foreground`로, 공유와 같은 턴에 또는 시트가 나타나는 도중에 요청하면 다이얼로그는 기다렸다가 시트 위에 열립니다. `show...` 메서드나 `presenter: .firstActiveScene`에서도 시트가 나타나는 도중에 요청한 다이얼로그는 시트 위에 열리지만, 공유와 같은 턴에서는 둘 중 하나가 `presentationFailed`로 끝날 수 있습니다.
 - 앱이 직접 표시한 뷰 컨트롤러(예: 앱 자체의 `UIActivityViewController`)가 아직 표시되는 중이고 그 `present` 호출의 완료 핸들러가 실행되기 전에는 `share`를 호출하지 마십시오. UIKit이 라이브러리의 시트 표시를 거부하고도 시트를 붙잡아 둘 수 있으며, 그러면 공유가 끝나지 않습니다. 공유하기 전에 자신의 `present` 완료 핸들러를 기다리십시오.
 - 시트가 표시된 동안 앱이 윈도우, 그 루트 뷰 컨트롤러 또는 씬을 교체하거나, 표시된 `UIActivityViewController`를 계속 붙잡아 두는 경우, 그리고 시스템이 시트의 씬을 연결 해제했지만 시트가 해제되지 않은 경우에는 결과가 보장되지 않습니다.
 
@@ -496,14 +497,12 @@ for number in 1...2 {
     <img src="/images/ios/share/Example_IosShareManager_ShareTwiceInOneTurn.webp" alt="Example_IosShareManager_ShareTwiceInOneTurn" width="400" />
 </p>
 
-<!-- id: not-verified src: 3eaea181 -->
+<!-- id: not-verified src: 977e400c -->
 ## 확인하지 않은 것
 
 다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
 
-- 이 라이브러리의 다이얼로그를 `show...` 메서드나 `presenter: .firstActiveScene`으로, 공유와 같은 차례에 또는 공유 시트가 나타나는 도중에 요청하는 경우. `presenter: .foreground`는 확인했으며, 다이얼로그가 기다렸다가 시트 위에 열립니다. 이 방법을 쓰거나, 하나가 끝난 뒤에 다른 하나를 시작해 주세요.
 - 실제 기기에서 '파일'에 저장하는 것. 실제 기기에 파일이 남으므로 시뮬레이터에서만 확인했습니다.
-- 이미지 공유나 텍스트와 URL을 함께 공유할 때 받는 앱에 전달되는 내용. 시트와 결과는 확인했지만, 전달된 내용은 보지 않았습니다.
 
 <!-- id: c-abi src: 53b656f1 -->
 ## C ABI

@@ -343,7 +343,7 @@ The request ends without an answer in these cases.
 |---|---|
 | `.canceled` | `cancel(_:)` ended the request. The `async` form throws `CancellationError` instead |
 | `.notForeground` | No view controller to present from was found: the app has no window scene in the foreground, or the `.viewController(_:)` closure returned `nil` |
-| `.presentationFailed` | The view controller to present from was still in a transition after waiting once, UIKit declined the presentation, or a share sheet of this library in the same window did not finish appearing within 10 seconds |
+| `.presentationFailed` | The view controller to present from was still in a transition after waiting once, UIKit declined the presentation or did not show the dialog within 10 seconds, or a share sheet of this library in the same window did not finish appearing within 10 seconds |
 | `.dismissedBySystem` | The dialog went away without a button being pressed: other code dismissed it, or its scene was disconnected and the dialog was freed |
 | `.invalidRequest` | The `RequestBox` passed in is already used by another request. The first request is not affected |
 
@@ -357,7 +357,7 @@ The request ends without an answer in these cases.
 
 | `presenter` | View controller | Waiting |
 |---|---|---|
-| `.firstActiveScene` (default) | The topmost presented view controller of the key window of the first `foregroundActive` scene. The `show...` methods always use it | None. A dialog requested while another one is being presented is likely to end with `.presentationFailed` |
+| `.firstActiveScene` (default) | The topmost presented view controller of the key window of the first `foregroundActive` scene. The `show...` methods always use it | None. A dialog requested while another dialog or a share sheet is appearing is shown over it once it has appeared. One requested just after a share, before its sheet starts to appear, ends with `.presentationFailed` |
 | `.foreground` | The topmost view controller that is not being dismissed, of the key window of a `foregroundActive` or `foregroundInactive` scene (`foregroundInactive`: right after launch, or while Control Center is pulled over the app) | When that view controller is in a transition, the request waits once for the transition to end. Two requests made one after the other are both shown, the second over the first |
 | `.viewController(_:)` | The one the closure returns. The closure is called once, on the main thread, when the dialog is about to be presented | As for `.foreground` |
 

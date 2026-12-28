@@ -684,13 +684,12 @@ IosNotificationManager.shared.openNotificationSettings(presenter: .foreground) {
 
 `FailureDetail`은 시스템이 보고한 `NSError`의 도메인과 코드를 가집니다. 라이브러리는 라이브러리 에볼루션을 켜고 빌드되어 케이스가 추가될 수 있습니다. `NotificationError`에 대한 `switch`에는 `@unknown default`를 작성해 주십시오.
 
-<!-- id: not-verified src: 96b7572f -->
+<!-- id: not-verified src: 6fc4d4f4 -->
 ## 확인하지 않은 것
 
 다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
 
 - 실제 기기에서 앱을 삭제하고 다시 설치한 직후의 첫 권한 요청. 앱을 삭제하게 되므로 시뮬레이터에서만 확인했습니다.
-- 펼친 알림에 표시되는 첨부 이미지, 알림 센터에서의 앱 실행, 알림 센터에서 지운 알림의 이벤트. 사람이 보고 조작하는 확인이 필요하며, 아직 하지 않았습니다.
 
 <!-- id: c-abi src: dfafe543 -->
 ## C ABI

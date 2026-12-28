@@ -50,3 +50,8 @@ Two of the replacements report differently:
 - **Notification permission.** The deprecated form reports a denial as `isSuccess == false`, as it does a failure. The replacements report a denial as `false`, and a failure as a `NotificationError`.
 
 `showActionSheet` and `showDialog` of `IosDialogManager` are not deprecated: only they can choose where the iPad popover points, or take your own `UIAlertAction`s.
+
+<!-- id: fixed-in-2-1-0 -->
+## Fixed in 2.1.0
+
+- A dialog requested with a `show...` method or with `.firstActiveScene` while another dialog or a share sheet was still appearing was reported as failed (`completion(false, "Failed to present the dialog")`, or `DialogError.presentationFailed`), although it was then shown, and its answer was lost. It is now reported when it is shown, and it answers.

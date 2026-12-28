@@ -13,8 +13,8 @@ import UIKit
 @MainActor
 struct DecliningPresentationEnvironment: PresentationEnvironment {
     let top: UIViewController
-    /// A misbehaving UIKit: declines (no `presentingViewController`) and still calls the
-    /// completion on the next turn.
+    /// Keeps the view controller and calls the completion on the next turn, as UIKit does with an
+    /// alert it shows later.
     var completesAnyway = false
 
     func firstActiveSceneTop() -> UIViewController? { top }
@@ -29,7 +29,7 @@ struct DecliningPresentationEnvironment: PresentationEnvironment {
     func anchorPopover(of presented: UIViewController, at node: UIViewController) {}
     func present(_ presented: UIViewController, on node: UIViewController, animated: Bool, completion: @escaping @MainActor () -> Void) {
         guard completesAnyway else { return }
-        DispatchQueue.main.async { MainActor.assumeIsolated { completion() } }
+        DispatchQueue.main.async { MainActor.assumeIsolated { withExtendedLifetime(presented) { completion() } } }
     }
     func isPresentationAccepted(_ presented: UIViewController) -> Bool { false }
 }
@@ -346,9 +346,9 @@ struct IosDialogManagerShownTests {
         #expect(events.values == [.completion(false, "Failed to present the dialog"), .completion(false, "Failed to present the dialog")])
     }
 
-    /// The same when UIKit declines and still calls `present`'s completion: the failure stays the
-    /// only report (no `completion(true, nil)` after it).
-    @Test func aDeclinedPresentationWhoseCompletionStillComesFailsOnce() async throws {
+    /// UIKit does not take the alert at once and calls `present`'s completion later, as it does
+    /// while a share sheet is being prepared: the dialog was presented, and nothing failed.
+    @Test func aPresentationTakenLateReportsItsCompletionOnce() async throws {
         let events = MainRecorder<Event>()
         let top = UIViewController()
         let manager = IosDialogManager(core: AlertDialogPresenter(makeEnvironment: {
@@ -357,7 +357,7 @@ struct IosDialogManagerShownTests {
         manager.showConfirmDialog(completion: { events.record(.completion($0, $1)) })
         _ = await waitUntil { events.values.count == 1 }
         try await Task.sleep(nanoseconds: 300_000_000)
-        #expect(events.values == [.completion(false, "Failed to present the dialog")])
+        #expect(events.values == [.completion(true, nil)])
     }
 
     /// S-P5, SR-20: a dialog dismissed from outside calls nothing (its methods have no result for

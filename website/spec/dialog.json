@@ -222,7 +222,7 @@
       "group": "Appearing and going away",
       "name": "A second dialog while one is open",
       "android": null,
-      "ios": {"text": "Opens over the first with `.foreground`; may fail otherwise", "sections": ["choosing-the-view-controller"]},
+      "ios": {"text": "Opens over the first, once that has appeared", "sections": ["choosing-the-view-controller"]},
       "macos": {"text": "Waits in a queue", "sections": ["macdialogmanager", "showqueueddialogs-one-request-one-result"]},
       "windows": null
     },
@@ -327,10 +327,10 @@
     },
     "ios": {
       "iosdialogmanager": "04081781",
-      "one-request-one-result": "39548b3e",
+      "one-request-one-result": "aca2159a",
       "action-sheet": "8ce66b78",
       "action-sheets": "bfccaa5e",
-      "choosing-the-view-controller": "20dec274",
+      "choosing-the-view-controller": "2ee3087e",
       "canceling-a-dialog": "a2c71422",
       "c-abi": "0f4cb201",
       "alert-confirmation-and-destructive-dialogs": "7d3d0def",

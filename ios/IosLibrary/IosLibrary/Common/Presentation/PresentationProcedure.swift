@@ -105,9 +105,11 @@ enum PresentationProcedure {
     /// How a presentation that UIKit declines is noticed (part 1, 5.13.1). The release watch
     /// notices it in both cases, once UIKit has let the declined view controller go.
     enum DeclineCheck {
-        /// Also check `presentingViewController` right after `present` (the supplement of 6.3.3):
-        /// UIKit sets it inside `present` for an alert (MS-01).
-        case rightAfterPresent
+        /// Also fail when UIKit has neither shown the view controller nor let it go within
+        /// ``pendingSheetLimit``. Not taken right after `present` is no failure yet: while a share
+        /// sheet (the library's or the app's own) is being prepared on the same view controller,
+        /// UIKit keeps an alert and shows it once the sheet has appeared.
+        case limited
         /// The release watch only: UIKit sets `presentingViewController` of a share sheet only
         /// later (MS-03, stage 1b C3), so the supplement would fail every share.
         case releaseWatchOnly
@@ -136,7 +138,7 @@ enum PresentationProcedure {
         firstActiveScenePolicy: FirstActiveScenePolicy,
         environment: Environment,
         animated: Bool = true,
-        declineCheck: DeclineCheck = .rightAfterPresent,
+        declineCheck: DeclineCheck = .limited,
         onPresented: @escaping @MainActor () -> Void = {}
     ) {
         logger.log(level: .libraryDebug, "[present] presented: \(String(describing: type(of: presented)), privacy: .public), presenter: \(presenter.logName, privacy: .public), policy: \(String(describing: firstActiveScenePolicy), privacy: .public), animated: \(animated, privacy: .public), declineCheck: \(String(describing: declineCheck), privacy: .public)")
@@ -352,10 +354,14 @@ enum PresentationProcedure {
             if let record { records?.end(record, .cleared) }
             onPresented()
         }
-        // The supplement of part 1, 5.13.1: UIKit sets `presentingViewController` of an alert
-        // inside `present` when it takes the presentation, and calls no completion when it
-        // declines (MS-01, iOS 26.2 and 18.3). Not for a share sheet (`releaseWatchOnly`).
-        if declineCheck == .rightAfterPresent, !environment.isPresentationAccepted(presented) {
+        // UIKit sets `presentingViewController` of an alert inside `present` when it takes the
+        // presentation, and calls no completion when it declines (MS-01, iOS 26.2 and 18.3). It
+        // lets a declined alert go, and the release watch ends the request; an alert it keeps for
+        // later is shown and answers. The limit is for one it keeps and never shows.
+        guard declineCheck == .limited, !environment.isPresentationAccepted(presented) else { return }
+        logger.log(level: .libraryDebug, "[show] UIKit has not taken the presentation yet")
+        environment.after(seconds: pendingSheetLimit) { [weak presented] in
+            guard let presented, !box.isClosed, !environment.isPresentationAccepted(presented) else { return }
             logger.error("[show] UIKit did not take the presentation")
             box.close(.presentationFailed)
         }

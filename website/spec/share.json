@@ -246,7 +246,7 @@
       "group": "Two at once",
       "name": "A share and a dialog of the library",
       "android": null,
-      "ios": {"text": "With `.foreground`, the later one opens over the first", "sections": ["not-verified"]},
+      "ios": {"text": "With `.foreground`, the later one opens over the first", "sections": ["threads-and-presenting"]},
       "macos": {"text": "One queue: the later one waits", "sections": ["share-after-a-dialog"]},
       "windows": null
     },
@@ -302,7 +302,7 @@
       "group": "Errors, C ABI and what is open",
       "name": "Not verified",
       "android": null,
-      "ios": {"text": "A dialog without `.foreground` while the sheet appears; saving to Files on a device; what arrives", "sections": ["not-verified"]},
+      "ios": {"text": "Saving to Files on a device", "sections": ["not-verified"]},
       "macos": {"text": "What Mail shows; a service title with U+0000", "sections": ["not-verified", "share-excluding-services"]},
       "windows": null
     }
@@ -367,7 +367,7 @@
       "remove-direct-share-target": "8c379e46"
     },
     "ios": {
-      "threads-and-presenting": "7897f009",
+      "threads-and-presenting": "e5d6e42b",
       "result-callback": "7786063c",
       "share-file": "60cc5c3a",
       "share-image": "fb7eb4a2",
@@ -375,11 +375,11 @@
       "presenter-and-result": "1f4abbb6",
       "share-from-the-foreground": "4217d637",
       "two-shares-in-one-turn": "bf677bdf",
-      "not-verified": "3eaea181",
       "error-values": "091f3f22",
       "c-abi": "53b656f1",
       "sharing-content": "ded2a2b2",
       "one-share-sheet-at-a-time": "a2ec21e6",
+      "not-verified": "977e400c",
       "share-text": "9c3979e1",
       "share-url": "ed954497",
       "share-multiple-images": "9984ac51",

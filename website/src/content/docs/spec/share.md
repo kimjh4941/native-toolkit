@@ -121,7 +121,7 @@ Each cell is a summary of the section it links to. **The section is the contract
 | Point | Android | iOS | macOS |
 |---|---|---|---|
 | A second share | [Opens; if it waits for a pick too, the earlier wait ends](../guide/android/share.md#share-with-callback) | [One of the two fails with `presentationFailed`](../guide/ios/share.md#two-shares-in-one-turn) | [Fails with `alreadyInProgress`](../guide/macos/share.md#two-shares-at-once) |
-| A share and a dialog of the library | — | [With `.foreground`, the later one opens over the first](../guide/ios/share.md#not-verified) | [One queue: the later one waits](../guide/macos/share.md#share-after-a-dialog) |
+| A share and a dialog of the library | — | [With `.foreground`, the later one opens over the first](../guide/ios/share.md#threads-and-presenting) | [One queue: the later one waits](../guide/macos/share.md#share-after-a-dialog) |
 
 <!-- id: behavior-actions-and-recipients -->
 ### Actions and recipients
@@ -140,7 +140,7 @@ Each cell is a summary of the section it links to. **The section is the contract
 |---|---|---|---|
 | Errors | [`ShareDomainError`, without a message](../guide/android/share.md#error-handling) · [Error values](../guide/android/share.md#error-values) | [`ShareError`](../guide/ios/share.md#error-handling) · [Error values](../guide/ios/share.md#error-values) | [`ShareError` with a number from 1401](../guide/macos/share.md#error-handling) · [Error values](../guide/macos/share.md#error-values) |
 | C ABI contracts | [The completion says that the sheet opened; needs the foreground](../guide/android/share.md#c-abi) · [Opening the Sharesheet](../guide/android/share.md#opening-the-sharesheet) · [Selection and chooser action events](../guide/android/share.md#selection-and-chooser-action-events) · [Direct Share targets](../guide/android/share.md#direct-share-targets) | [One function for every kind; needs the foreground and cannot choose the window](../guide/ios/share.md#c-abi) · [Sharing content](../guide/ios/share.md#sharing-content) · [One share sheet at a time](../guide/ios/share.md#one-share-sheet-at-a-time) | [A picker and a named service; needs the foreground and cannot choose the window](../guide/macos/share.md#c-abi) · [Sharing with the picker](../guide/macos/share.md#sharing-with-the-picker) · [Sharing with a named service](../guide/macos/share.md#sharing-with-a-named-service) · [One share at a time](../guide/macos/share.md#one-share-at-a-time) |
-| Not verified | — | [A dialog without `.foreground` while the sheet appears; saving to Files on a device; what arrives](../guide/ios/share.md#not-verified) | [What Mail shows; a service title with U+0000](../guide/macos/share.md#not-verified) · [Share Excluding Services](../guide/macos/share.md#share-excluding-services) |
+| Not verified | — | [Saving to Files on a device](../guide/ios/share.md#not-verified) | [What Mail shows; a service title with U+0000](../guide/macos/share.md#not-verified) · [Share Excluding Services](../guide/macos/share.md#share-excluding-services) |
 
 <!-- id: declared-error-values -->
 ## Declared error values

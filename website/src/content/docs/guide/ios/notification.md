@@ -688,7 +688,6 @@ IosNotificationManager.shared.openNotificationSettings(presenter: .foreground) {
 These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
 
 - The first permission request right after the app was deleted and installed again, on a device. It was checked on simulators only, because it deletes the app.
-- The picture of an attachment in the expanded notification, opening the app from Notification Center, and the event of a notification cleared there. They need a person to look and operate, and that has not been done.
 
 <!-- id: c-abi -->
 ## C ABI

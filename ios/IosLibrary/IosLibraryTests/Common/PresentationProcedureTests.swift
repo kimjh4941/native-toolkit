@@ -224,12 +224,42 @@ struct PresentationProcedureTests {
         #expect(box.outcome?.testName == "canceled")
     }
 
-    @Test func aPresentationUIKitDoesNotTakeFails() {
+    /// UIKit neither shows the view controller nor lets it go: the limit ends the request.
+    @Test func aPresentationUIKitKeepsAndNeverShowsFailsAtTheLimit() {
         environment.foreground = FakeViewController("top")
         environment.acceptsPresentation = false
         run(.foreground)
 
         #expect(presentationNames == ["presented@top"])
+        environment.advanceClock(by: PresentationProcedure.pendingSheetLimit - 1)
+        #expect(!box.isClosed)
+        environment.advanceClock(by: 1)
+        #expect(box.outcome?.testName == "presentationFailed")
+    }
+
+    /// UIKit keeps an alert while a share sheet is being prepared, and shows it later: the request
+    /// must stay open, or its answer would be lost.
+    @Test func aPresentationUIKitTakesLaterDoesNotFail() {
+        environment.foreground = FakeViewController("top")
+        environment.acceptsPresentation = false
+        run(.foreground)
+        environment.acceptsPresentation = true
+        environment.finishPresentations()
+        environment.advanceClock(by: PresentationProcedure.pendingSheetLimit)
+
+        #expect(!box.isClosed)
+    }
+
+    /// UIKit lets a declined view controller go: the request fails then, without waiting for the limit.
+    @Test func aDeclinedPresentationFailsWhenItIsFreed() {
+        environment.foreground = FakeViewController("top")
+        environment.acceptsPresentation = false
+        do {
+            PresentationProcedure.present(FakeViewController("declined"), presenter: .foreground, box: box,
+                                          firstActiveScenePolicy: .presentAnyway, environment: environment)
+        }
+
+        #expect(environment.now == 0)
         #expect(box.outcome?.testName == "presentationFailed")
     }
 

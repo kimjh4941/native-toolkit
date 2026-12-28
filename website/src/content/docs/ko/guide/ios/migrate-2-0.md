@@ -52,3 +52,8 @@ translation:
 - **알림 권한.** 사용 중단된 형식은 거부와 실패를 모두 `isSuccess == false`로 보고합니다. 대신 사용하는 형식은 거부를 `false`로, 실패를 `NotificationError`로 보고합니다.
 
 `IosDialogManager`의 `showActionSheet`와 `showDialog`는 사용 중단되지 않았습니다. iPad 팝오버가 가리키는 위치를 고르거나 직접 만든 `UIAlertAction`을 전달할 수 있는 것은 이 두 가지뿐입니다.
+
+<!-- id: fixed-in-2-1-0 src: 0ffca0d2 -->
+## 2.1.0에서 고친 것
+
+- 다른 다이얼로그나 공유 시트가 나타나는 도중에 `show...` 메서드나 `.firstActiveScene`으로 요청한 다이얼로그는, 이후 표시되는데도 실패(`completion(false, "Failed to present the dialog")` 또는 `DialogError.presentationFailed`)로 보고되고 응답이 사라졌습니다. 이제는 표시되었을 때 보고되고 응답도 전달됩니다.

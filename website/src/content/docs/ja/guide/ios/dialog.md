@@ -267,7 +267,7 @@ Task {
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowLoginDialog.webp" alt="Example_IosDialogManager_ShowLoginDialog" width="400" />
 </p>
 
-<!-- id: one-request-one-result src: 39548b3e -->
+<!-- id: one-request-one-result src: aca2159a -->
 ### 1 つのリクエストに 1 つの結果
 
 - `show(_:presenter:requestBox:completion:)` は 1 つの `DialogRequest` を表示し、`completion` をメインスレッドでちょうど 1 回、`Result<DialogAnswer, DialogError>` を渡して呼びます。戻り値はそのリクエストの `RequestBox` で、`cancel(_:)` に渡します。
@@ -345,21 +345,21 @@ Task {
 |---|---|
 | `.canceled` | `cancel(_:)` がリクエストを終わらせた場合です。`async` 版は代わりに `CancellationError` をスローします |
 | `.notForeground` | 表示元のビューコントローラーが見つからなかった場合です。アプリの前面にウィンドウシーンがないか、`.viewController(_:)` のクロージャーが `nil` を返しました |
-| `.presentationFailed` | 1 回待った後も表示元のビューコントローラーが遷移中だった、UIKit が表示を拒んだ、または同じウィンドウでこのライブラリの共有シートが 10 秒以内に表示を終えなかった場合です |
+| `.presentationFailed` | 1 回待った後も表示元のビューコントローラーが遷移中だった、UIKit が表示を拒んだか 10 秒以内にダイアログを表示しなかった、または同じウィンドウでこのライブラリの共有シートが 10 秒以内に表示を終えなかった場合です |
 | `.dismissedBySystem` | ボタンが押されないままダイアログが消えた場合です。ほかのコードが閉じたか、シーンが切断されてダイアログが解放されました |
 | `.invalidRequest` | 渡した `RequestBox` が、すでに別のリクエストで使われている場合です。最初のリクエストには影響しません |
 
 - ダイアログの表示中にアプリがウィンドウ、そのルートビューコントローラー、またはシーンを置き換えた場合や、表示されたアラートを保持し続けた場合は、結果が届く保証はありません。ダイアログのシーンが切断されてもダイアログが解放されない場合も同じです。その場合は、リクエストをキャンセルして結果を受け取ってください。
 - `DialogError` の `errorDescription` は、ログ用の固定の英文です。そのまま利用者に見せないでください。
 
-<!-- id: choosing-the-view-controller src: 20dec274 -->
+<!-- id: choosing-the-view-controller src: 2ee3087e -->
 ### 表示元のビューコントローラーを選ぶ
 
 - `presenter` は、ダイアログをどのビューコントローラーから表示するかを決めます。型は `PresenterSelection` です。
 
 | `presenter` | ビューコントローラー | 待機 |
 |---|---|---|
-| `.firstActiveScene`（既定値） | 最初の `foregroundActive` のシーンのキーウィンドウで、最も上に表示されているビューコントローラーです。`show...` メソッドは常にこれを使用します | 待ちません。別のダイアログの表示中に要求したダイアログは、`.presentationFailed` で終わる可能性が高くなります |
+| `.firstActiveScene`（既定値） | 最初の `foregroundActive` のシーンのキーウィンドウで、最も上に表示されているビューコントローラーです。`show...` メソッドは常にこれを使用します | 待ちません。別のダイアログか共有シートが現れる途中に要求したダイアログは、それが現れ終わってから、その上に表示されます。共有の直後で、シートがまだ現れ始めていないときに要求したダイアログは、`.presentationFailed` で終わります |
 | `.foreground` | `foregroundActive` または `foregroundInactive` のシーンのキーウィンドウで、閉じる途中ではない最も上のビューコントローラーです（`foregroundInactive` は、起動直後や、アプリの上にコントロールセンターを引き出している間です） | そのビューコントローラーが遷移中の場合、リクエストは遷移の終わりを 1 回待ちます。続けて行った 2 つのリクエストはどちらも表示され、2 つ目は 1 つ目の上に表示されます |
 | `.viewController(_:)` | クロージャーが返すビューコントローラーです。クロージャーは、ダイアログを表示する直前にメインスレッドで 1 回呼ばれます | `.foreground` と同じです |
 
