@@ -147,7 +147,7 @@ Task {
 <!-- id: share-image -->
 ### Share Image
 
-`.imageFile(path:)` takes the full path of a local image file. The library loads it as an `NSImage` and fails with `ShareError.imageLoadFailed` when it cannot. The sample renders its `test-image` asset to a temporary PNG file, since an asset catalog image has no path.
+`.imageFile(path:)` takes the full path of a local image file. The library loads it as an `NSImage` and fails with `ShareError.imageLoadFailed` when it cannot. The sample renders its `test-image` asset to a temporary PNG file, since an asset catalog image has no path. The header of the picker does not show the image itself but a generic picture (macOS 26.7.5).
 
 ```swift
 guard let image = NSImage(named: "test-image"),
@@ -492,7 +492,6 @@ MacShareManager.shared.share(content: ShareContent(items: [.text("Shared from Ma
 These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
 
 - What the compose window of Mail shows for `shareViaService`: the recipient, the subject and the body. The virtual machines used for the tests have no Mail account.
-- The preview the picker shows for images. It needs a person to look, and that has not been done.
 
 <!-- id: c-abi -->
 ## C ABI

@@ -303,7 +303,7 @@
       "name": "Not verified",
       "android": null,
       "ios": {"text": "A dialog without `.foreground` while the sheet appears; saving to Files on a device; what arrives", "sections": ["not-verified"]},
-      "macos": {"text": "What Mail shows; the preview of images; a service title with U+0000", "sections": ["not-verified", "share-excluding-services"]},
+      "macos": {"text": "What Mail shows; a service title with U+0000", "sections": ["not-verified", "share-excluding-services"]},
       "windows": null
     }
   ],
@@ -393,7 +393,7 @@
     "macos": {
       "threads-and-presenting": "cfa83571",
       "share-file": "aa5d89c4",
-      "share-image": "4ec1f287",
+      "share-image": "f4c96503",
       "error-handling": "9da3a7e0",
       "presenter-and-anchor": "233db828",
       "choosing-the-window": "4d451017",
@@ -404,7 +404,7 @@
       "sharing-with-the-picker": "68b9ffa4",
       "sharing-with-a-named-service": "c67cb8da",
       "one-share-at-a-time": "9fe58cd6",
-      "not-verified": "3d46380b",
+      "not-verified": "689318a8",
       "share-excluding-services": "48186ffc",
       "share-text": "eef5aff7",
       "share-url": "73e3e2f8",

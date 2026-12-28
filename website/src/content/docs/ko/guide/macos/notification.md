@@ -643,12 +643,11 @@ Task {
 
 `FailureDetail`은 시스템이 보고한 `NSError`의 도메인과 코드를 가집니다. 이후 버전에서 케이스가 추가될 수 있습니다. 라이브러리는 library evolution으로 빌드되어 있으므로, 라이브러리의 열거형에 대한 `switch`는 모든 케이스를 나열하더라도 `@unknown default` 분기가 필요합니다.
 
-<!-- id: not-verified src: bdea989d -->
+<!-- id: not-verified src: 38de881b -->
 ## 확인하지 않은 것
 
 다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
 
-- `setBadgeCount` 이후 Dock 아이콘에 표시되는 배지. 호출과 결과는 확인했습니다. 아이콘은 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
 - macOS 26에서 배너에 입력한 답장. 테스트가 배너를 조작할 수 없었습니다. macOS 15에서는 확인했습니다.
 
 <!-- id: c-abi src: 17a9695b -->

@@ -646,7 +646,6 @@ Task {
 
 These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
 
-- The badge on the Dock icon after `setBadgeCount`. The call and its result were checked; the icon needs a person to look, and that has not been done.
 - A text reply typed into the banner on macOS 26. The tests could not operate the banner there; on macOS 15 it was checked.
 
 <!-- id: c-abi -->

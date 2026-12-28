@@ -143,11 +143,11 @@ MacDialogManager.shared.showDialog(
 
 1.x의 Unity 브리지가 사용하던 `IconConfiguration.from(json:)`은 사용 중단되었습니다. 값은 `IconConfiguration(type:value:renderingMode:colors:size:weight:scale:)`로 만들어 주세요.
 
-<!-- id: showfiledialog-file-picker-dialog src: 090cb74d -->
+<!-- id: showfiledialog-file-picker-dialog src: 53cfc776 -->
 ### ShowFileDialog - 파일 선택 다이얼로그
 
 - 파일 하나를 선택하는 열기 패널을 표시합니다.
-- `allowedContentTypes`는 점이 없는 파일 확장자를 받으며, `nil`이면 걸러내지 않습니다. `directoryURL`은 패널이 처음 여는 폴더이며, `nil`이면 시스템이 고릅니다.
+- `allowedContentTypes`는 점이 없는 파일 확장자를 받으며, `nil`이면 걸러내지 않습니다. `directoryURL`은 패널이 처음 여는 폴더이며, `nil`이면 시스템이 고릅니다. 확장자를 넘기면 그 파일 종류에 속하는 다른 종류도 선택할 수 있습니다. 예를 들어 `txt`는 일반 텍스트이므로 Markdown 파일(`.md`)도 선택할 수 있습니다. 그 밖의 파일은 회색으로 표시되며 선택할 수 없습니다.
 
 ```swift
 MacDialogManager.shared.showFileDialog(
@@ -514,14 +514,12 @@ MacDialogManager.shared.show(.savePanel(title: "Save File", message: "Choose a d
 }
 ```
 
-<!-- id: not-verified src: b02a312b -->
+<!-- id: not-verified src: d9f6a674 -->
 ## 확인하지 않은 것
 
 다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
 
 - 여러 화면에서의 다이얼로그와 패널, 앱의 창이 다른 Space에 있을 때의 다이얼로그와 패널. 테스트에 사용한 가상 머신에는 화면도 Space도 하나뿐입니다.
-- 알림 다이얼로그의 아이콘과 다시 표시하지 않기 체크박스의 모양. 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
-- `allowedContentTypes`에 포함되지 않은 파일이 열기 패널에서 회색으로 표시되는지 여부. 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
 
 <!-- id: c-abi src: 1ef55763 -->
 ## C ABI

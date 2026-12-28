@@ -145,7 +145,7 @@ MacDialogManager.shared.showDialog(
 ### ShowFileDialog - File picker dialog
 
 - Displays an open panel that chooses one file.
-- `allowedContentTypes` takes filename extensions without the dot; `nil` does not filter. `directoryURL` is the folder the panel starts in; `nil` lets the system choose.
+- `allowedContentTypes` takes filename extensions without the dot; `nil` does not filter. `directoryURL` is the folder the panel starts in; `nil` lets the system choose. An extension also allows the kinds of its file type: `txt` is plain text, so it allows a Markdown file (`.md`) too. The other files are shown in gray and cannot be chosen.
 
 ```swift
 MacDialogManager.shared.showFileDialog(
@@ -518,8 +518,6 @@ MacDialogManager.shared.show(.savePanel(title: "Save File", message: "Choose a d
 These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
 
 - Dialogs and panels with several screens, and while the app's windows are on another Space. The virtual machines used for the tests have one screen and one Space.
-- How the icon and the suppression checkbox of an alert look. It needs a person to look, and that has not been done.
-- Whether an open panel grays out the files that `allowedContentTypes` leaves out. It needs a person to look, and that has not been done.
 
 <!-- id: c-abi -->
 ## C ABI

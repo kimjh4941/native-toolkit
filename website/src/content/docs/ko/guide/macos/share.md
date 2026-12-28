@@ -146,10 +146,10 @@ Task {
     <img src="/images/macos/share/Example_MacShareManager_ShareURL.webp" alt="Example_MacShareManager_ShareURL" width="800" />
 </p>
 
-<!-- id: share-image src: 4ec1f287 -->
+<!-- id: share-image src: f4c96503 -->
 ### 이미지 공유
 
-`.imageFile(path:)`는 로컬 이미지 파일의 전체 경로를 받습니다. 라이브러리는 이를 `NSImage`로 불러오며, 불러오지 못하면 `ShareError.imageLoadFailed`로 실패합니다. 에셋 카탈로그의 이미지에는 경로가 없으므로, 샘플은 `test-image` 에셋을 임시 PNG 파일로 렌더링합니다.
+`.imageFile(path:)`는 로컬 이미지 파일의 전체 경로를 받습니다. 라이브러리는 이를 `NSImage`로 불러오며, 불러오지 못하면 `ShareError.imageLoadFailed`로 실패합니다. 에셋 카탈로그의 이미지에는 경로가 없으므로, 샘플은 `test-image` 에셋을 임시 PNG 파일로 렌더링합니다. 피커의 머리글에는 이미지 자체가 아니라 일반적인 그림이 표시됩니다(macOS 26.7.5).
 
 ```swift
 guard let image = NSImage(named: "test-image"),
@@ -488,13 +488,12 @@ MacShareManager.shared.share(content: ShareContent(items: [.text("Shared from Ma
 }
 ```
 
-<!-- id: not-verified src: 3d46380b -->
+<!-- id: not-verified src: 689318a8 -->
 ## 확인하지 않은 것
 
 다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
 
 - `shareViaService`로 열리는 Mail 작성 창에 표시되는 받는 사람, 제목, 본문. 테스트에 사용한 가상 머신에는 Mail 계정이 없습니다.
-- 이미지를 공유할 때 피커에 표시되는 미리보기. 사람이 보는 확인이 필요하며, 아직 하지 않았습니다.
 
 <!-- id: c-abi src: bbd79d18 -->
 ## C ABI

@@ -146,10 +146,10 @@ Task {
     <img src="/images/macos/share/Example_MacShareManager_ShareURL.webp" alt="Example_MacShareManager_ShareURL" width="800" />
 </p>
 
-<!-- id: share-image src: 4ec1f287 -->
+<!-- id: share-image src: f4c96503 -->
 ### 画像を共有
 
-`.imageFile(path:)` には、ローカルの画像ファイルのフルパスを渡します。ライブラリはそれを `NSImage` として読み込み、読み込めない場合は `ShareError.imageLoadFailed` で失敗します。アセットカタログの画像にはパスがないため、サンプルは `test-image` アセットを一時的な PNG ファイルに書き出しています。
+`.imageFile(path:)` には、ローカルの画像ファイルのフルパスを渡します。ライブラリはそれを `NSImage` として読み込み、読み込めない場合は `ShareError.imageLoadFailed` で失敗します。アセットカタログの画像にはパスがないため、サンプルは `test-image` アセットを一時的な PNG ファイルに書き出しています。 ピッカーの見出しに出るのは画像そのものではなく、一般的な絵です（macOS 26.7.5）。
 
 ```swift
 guard let image = NSImage(named: "test-image"),
@@ -488,13 +488,12 @@ MacShareManager.shared.share(content: ShareContent(items: [.text("Shared from Ma
 }
 ```
 
-<!-- id: not-verified src: 3d46380b -->
+<!-- id: not-verified src: 689318a8 -->
 ## 確かめていないこと
 
 次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
 
 - `shareViaService` で開く「メール」の作成ウィンドウに出る、宛先、件名、本文。テストに使った仮想マシンには「メール」のアカウントがありません。
-- 画像を共有するときにピッカーに出るプレビュー。人が見る確認が要り、まだ行っていません。
 
 <!-- id: c-abi src: bbd79d18 -->
 ## C ABI

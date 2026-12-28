@@ -583,7 +583,7 @@
       "name": "Not verified",
       "android": null,
       "ios": {"text": "The first permission request after reinstalling, on a device; Notification Center", "sections": ["not-verified"]},
-      "macos": {"text": "The badge on the Dock icon; a reply from the banner on macOS 26; identifiers with U+0000", "sections": ["not-verified", "c-abi"]},
+      "macos": {"text": "A reply from the banner on macOS 26; identifiers with U+0000", "sections": ["not-verified", "c-abi"]},
       "windows": null
     }
   ],
@@ -841,7 +841,7 @@
       "the-content-builder-showing-and-scheduling": "160d6ff0",
       "removing-and-listing": "44b3389b",
       "the-badge-and-categories": "e904b4f7",
-      "not-verified": "bdea989d",
+      "not-verified": "38de881b",
       "get-authorization-status": "4c9c8853",
       "check-permission": "8eed3028",
       "open-notification-settings": "24ea475c",

@@ -143,11 +143,11 @@ MacDialogManager.shared.showDialog(
 
 1.x の Unity ブリッジが使っていた `IconConfiguration.from(json:)` は非推奨です。`IconConfiguration(type:value:renderingMode:colors:size:weight:scale:)` で値を作ってください。
 
-<!-- id: showfiledialog-file-picker-dialog src: 090cb74d -->
+<!-- id: showfiledialog-file-picker-dialog src: 53cfc776 -->
 ### ShowFileDialog - ファイル選択ダイアログ
 
 - 1 つのファイルを選ぶオープンパネルを表示します。
-- `allowedContentTypes` には、ドットを除いたファイル名の拡張子を渡します。`nil` の場合は絞り込みません。`directoryURL` は、パネルが最初に表示するフォルダです。`nil` の場合はシステムが選びます。
+- `allowedContentTypes` には、ドットを除いたファイル名の拡張子を渡します。`nil` の場合は絞り込みません。`directoryURL` は、パネルが最初に表示するフォルダです。`nil` の場合はシステムが選びます。 拡張子を渡すと、そのファイルの種類に含まれるほかの種類も選べます。たとえば `txt` はプレーンテキストなので、Markdown のファイル（`.md`）も選べます。それ以外のファイルは灰色で表示され、選べません。
 
 ```swift
 MacDialogManager.shared.showFileDialog(
@@ -514,14 +514,12 @@ MacDialogManager.shared.show(.savePanel(title: "Save File", message: "Choose a d
 }
 ```
 
-<!-- id: not-verified src: b02a312b -->
+<!-- id: not-verified src: d9f6a674 -->
 ## 確かめていないこと
 
 次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
 
 - 複数の画面でのダイアログとパネル、アプリのウィンドウが別の Space にあるときのダイアログとパネル。テストに使った仮想マシンには、画面も Space も 1 つしかありません。
-- アラートのアイコンと、抑止のチェックボックスの見た目。人が見る確認が要り、まだ行っていません。
-- `allowedContentTypes` に含まれないファイルが、オープンパネルで選べないように灰色になるか。人が見る確認が要り、まだ行っていません。
 
 <!-- id: c-abi src: 1ef55763 -->
 ## C ABI

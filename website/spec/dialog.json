@@ -263,7 +263,7 @@
       "name": "Not verified",
       "android": null,
       "ios": {"text": "The login dialog on a device", "sections": ["not-verified"]},
-      "macos": {"text": "Several screens and Spaces; the look of the alert and of the panel filter", "sections": ["not-verified"]},
+      "macos": {"text": "Several screens and Spaces", "sections": ["not-verified"]},
       "windows": null
     }
   ],
@@ -353,8 +353,8 @@
       "showdialog-basic-dialog": "3ecfbdaf",
       "c-abi": "1ef55763",
       "alerts": "aa77db09",
-      "not-verified": "b02a312b",
-      "showfiledialog-file-picker-dialog": "090cb74d",
+      "not-verified": "d9f6a674",
+      "showfiledialog-file-picker-dialog": "53cfc776",
       "showmultifiledialog-multi-file-picker-dialog": "34e3d13b",
       "showfolderdialog-folder-picker-dialog": "6907185d",
       "showmultifolderdialog-multi-folder-picker-dialog": "f04f2fd3",
