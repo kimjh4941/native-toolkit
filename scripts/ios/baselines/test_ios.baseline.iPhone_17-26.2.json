@@ -3,7 +3,7 @@
   "os": "26.2",
   "osBuild": "23C54",
   "language": "en-JP",
-  "xcode": "Xcode 26.3 Build version 17C529",
+  "xcode": "Xcode 26.6 Build version 17F113",
   "allowed": [
     "systemui",
     "sharesheet",
@@ -14,10 +14,10 @@
   ],
   "counts": {
     "IosLibraryTests": {
-      "passed": 590
+      "passed": 606
     },
     "IosLibraryExampleTests": {
-      "passed": 10
+      "passed": 9
     },
     "IosLibraryExampleUITests": {
       "Notification": {
@@ -174,6 +174,7 @@
     "IosLibraryExampleUITests/ShareUITests/testS8_shareFileSaveToFiles": "passed",
     "IosLibraryExampleUITests/ShareUITests/testS9_shareMultipleFilesSaveToFiles": "passed",
     "IosLibraryTests/AlertDialogPresenterTests/aBoxAlreadyAttachedEndsAsInvalidWithoutPresenting": "passed",
+    "IosLibraryTests/AlertDialogPresenterTests/aDialogRequestedWhileAShareSheetAppearsStillAnswers": "passed",
     "IosLibraryTests/AlertDialogPresenterTests/anActionSheetIsAnchoredAtTheCentreOfThePresentingView": "passed",
     "IosLibraryTests/AlertDialogPresenterTests/cancelledBeforeItStartsItShowsNothing": "passed",
     "IosLibraryTests/AlertDialogPresenterTests/cancelledUnderAnotherViewControllerItStays": "passed",
@@ -196,6 +197,8 @@
     "IosLibraryTests/ClipboardAsyncRaceCoordinatorTests/successfulOperationReturnsItsValue": "passed",
     "IosLibraryTests/ClipboardAsyncRaceCoordinatorTests/threeWayRaceDeliversExactlyOneArrivalInEveryOrder": "passed",
     "IosLibraryTests/ClipboardAsyncRaceCoordinatorTests/timeoutReturnsTimedOutWithoutWaitingForOperation": "passed",
+    "IosLibraryTests/ClipboardCallbackFormsFromOutsideTests/bothFormsWorkWithTrailingClosures": "passed",
+    "IosLibraryTests/ClipboardCallbackFormsFromOutsideTests/referencesToTheCompletionFormsResolve": "passed",
     "IosLibraryTests/ClipboardChangeTrackerTests/hasChangedAdvancesBaselineSoRepeatedCallsAreFalse": "passed",
     "IosLibraryTests/ClipboardChangeTrackerTests/hasChangedIsTrueWhenDifferentFalseWhenSame": "passed",
     "IosLibraryTests/ClipboardChangeTrackerTests/markReportedPreventsDoubleReporting": "passed",
@@ -269,6 +272,10 @@
     "IosLibraryTests/ClipboardTypeIdentifierValidatorTests/standardUTIsResolve(_:)": "passed",
     "IosLibraryTests/ClipboardTypeIdentifierValidatorTests/unregisteredButSyntacticallyValidCustomIdentifierIsAccepted": "passed",
     "IosLibraryTests/ClipboardTypeIdentifierValidatorTests/unresolvableGarbageIsRejected": "passed",
+    "IosLibraryTests/ClipboardTypedCallbackTests/aLoadReportsItsItemItsCancellationAndAUsedBox": "passed",
+    "IosLibraryTests/ClipboardTypedCallbackTests/everyFormReportsItsValueOnce": "passed",
+    "IosLibraryTests/ClipboardTypedCallbackTests/everyFormReportsTheTypedError": "passed",
+    "IosLibraryTests/ClipboardTypedCallbackTests/noDataIsASuccess": "passed",
     "IosLibraryTests/ClipboardUseCasesTests/appendCallsRepositoryOnce": "passed",
     "IosLibraryTests/ClipboardUseCasesTests/cancelAllLoadsDelegatesToLoader": "passed",
     "IosLibraryTests/ClipboardUseCasesTests/checkForegroundChangeDetectsChange": "passed",
@@ -315,6 +322,11 @@
     "IosLibraryTests/ForegroundLocatorTests/foregroundSkipsAViewControllerBeingDismissed": "passed",
     "IosLibraryTests/ForegroundLocatorTests/overRealScenesTheSearchesDifferOnlyForAViewControllerBeingDismissed": "passed",
     "IosLibraryTests/ForegroundLocatorTests/withoutAKeyWindowBothSearchesFindNothing": "passed",
+    "IosLibraryTests/IosClipboardManagerPasteboardTests/theAsyncDetectionsFindAnAddressOfTheWeb": "passed",
+    "IosLibraryTests/IosClipboardManagerPasteboardTests/theAsyncFormsWriteReadAndClear": "passed",
+    "IosLibraryTests/IosClipboardManagerPasteboardTests/theDeprecatedCompletionsReportWhatTheSystemHolds": "passed",
+    "IosLibraryTests/IosClipboardManagerPasteboardTests/thePasteControlRefusesNoTypesAndABrokenOne": "passed",
+    "IosLibraryTests/IosClipboardManagerPasteboardTests/thePasteControlTakesTheTypesItWasMadeFor": "passed",
     "IosLibraryTests/IosClipboardManagerRequestBoxTests/aBoxCancelledBeforeTheCallReadsNothing": "passed",
     "IosLibraryTests/IosClipboardManagerRequestBoxTests/aBoxOfADialogRequestIsRefused": "passed",
     "IosLibraryTests/IosClipboardManagerRequestBoxTests/aBoxThatAnotherRequestUsesFailsOnlyTheSecondRequest": "passed",
@@ -352,8 +364,8 @@
     "IosLibraryTests/IosClipboardManagerTests/stopObservingPreventsFurtherEvents": "passed",
     "IosLibraryTests/IosClipboardManagerTests/stopThenStartOnSameScopeDoesNotDeliverOldEventsToNewSubscriber": "passed",
     "IosLibraryTests/IosDialogManagerShownTests/aDeclinedPresentationFailsThroughTheCompletionOnce": "passed",
-    "IosLibraryTests/IosDialogManagerShownTests/aDeclinedPresentationWhoseCompletionStillComesFailsOnce": "passed",
     "IosLibraryTests/IosDialogManagerShownTests/aDialogDismissedFromOutsideCallsNothingButTheNewAPIIsTold": "passed",
+    "IosLibraryTests/IosDialogManagerShownTests/aPresentationTakenLateReportsItsCompletionOnce": "passed",
     "IosLibraryTests/IosDialogManagerShownTests/aTaskCancelledBeforeTheCallShowsNothing": "passed",
     "IosLibraryTests/IosDialogManagerShownTests/cancellingTheTaskCancelsTheRequest": "passed",
     "IosLibraryTests/IosDialogManagerShownTests/foregroundViewControllerFindsTheKeyWindowsTop": "passed",
@@ -410,6 +422,7 @@
     "IosLibraryTests/IosNotificationManagerPermissionTests/theResultFormsCompleteOnMainOnceAndNeverInsideTheCall": "passed",
     "IosLibraryTests/IosNotificationManagerTests/authorizationStatusDeliversOnTheMainThreadExactlyOnce": "passed",
     "IosLibraryTests/IosNotificationManagerTests/authorizationStatusReturnsUseCaseValue": "passed",
+    "IosLibraryTests/IosNotificationManagerTests/cancelAndCancelAllReachTheRepository": "passed",
     "IosLibraryTests/IosNotificationManagerTests/delegateSettingsCanBeChangedFromAnotherThread": "passed",
     "IosLibraryTests/IosNotificationManagerTests/foregroundPresentationOptionsContainsListByDefault": "passed",
     "IosLibraryTests/IosNotificationManagerTests/getDeliveredDeliversOnTheMainThreadExactlyOnce": "passed",
@@ -608,6 +621,8 @@
     "IosLibraryTests/NotificationRepositoryMarkerTests/cancelAllAndCancelAllScheduledRemoveThroughTheCenter": "passed",
     "IosLibraryTests/NotificationRepositoryMarkerTests/showAndScheduleRejectTheReservedKey": "passed",
     "IosLibraryTests/NotificationRepositoryMarkerTests/showAndUpdateMarkWhatTheyAdd": "passed",
+    "IosLibraryTests/NotificationRepositoryMarkerTests/theInterruptionLevelReachesTheRequest(level:expected:)": "passed",
+    "IosLibraryTests/NotificationRepositoryMarkerTests/theRealCenterAnswers": "passed",
     "IosLibraryTests/NotificationRepositoryMarkerTests/updateWithTheReservedKeyLeavesThePendingRequest": "passed",
     "IosLibraryTests/NotificationRepositoryMarkerTests/whatTheRepositoryAddsIsMarkedAndHandedBackWithoutTheMarker": "passed",
     "IosLibraryTests/NotificationRepositoryTriggerCheckTests/aValidTriggerReachesTheSystem": "passed",
@@ -673,8 +688,10 @@
     "IosLibraryTests/PresentationProcedurePendingSheetTests/threeSheetsInOneTurnPresentTheSecondAndFailTheThird": "passed",
     "IosLibraryTests/PresentationProcedurePendingSheetTests/withATransitionAndAPendingSheetTheSheetIsWaitedFor": "passed",
     "IosLibraryTests/PresentationProcedureTests/aBoxClosedBeforeTheStartIsNeverLookedAt": "passed",
+    "IosLibraryTests/PresentationProcedureTests/aDeclinedPresentationFailsWhenItIsFreed": "passed",
     "IosLibraryTests/PresentationProcedureTests/aDeclinedViewControllerIsWatchedEvenWhileItsCompletionIsKept": "passed",
-    "IosLibraryTests/PresentationProcedureTests/aPresentationUIKitDoesNotTakeFails": "passed",
+    "IosLibraryTests/PresentationProcedureTests/aPresentationUIKitKeepsAndNeverShowsFailsAtTheLimit": "passed",
+    "IosLibraryTests/PresentationProcedureTests/aPresentationUIKitTakesLaterDoesNotFail": "passed",
     "IosLibraryTests/PresentationProcedureTests/aRefusedWaitWhoseCompletionStillComesChecksOnce(_:)": "passed",
     "IosLibraryTests/PresentationProcedureTests/aRequestCancelledWhileWaitingIsNotPresented": "passed",
     "IosLibraryTests/PresentationProcedureTests/aSettledForegroundIsPresentedAtOnceWithAnAnchor": "passed",

@@ -1,5 +1,10 @@
 {
   "tests": [
+    "BrokenInputTests/testAStructIsReadByItsRulesAndNeverPastItsSize()",
+    "BrokenInputTests/testAnArrayIsReadByItsRulesAndNeverPastItsEnd()",
+    "BrokenInputTests/testBrokenJSONIsRejectedAndTheRestGoesInAndOut()",
+    "BrokenInputTests/testJSONNestedTooDeepIsRejected()",
+    "BrokenInputTests/testTextsWithABrokenOneAreRejected()",
     "CApiStringInputTests/testACountWhoseSizeOverflowsIsRejectedBeforeAnyRead()",
     "CApiStringInputTests/testAnEmptyStringIsThereInEveryForm()",
     "CApiStringInputTests/testEveryRejectedSequenceFailsInEveryForm()",
