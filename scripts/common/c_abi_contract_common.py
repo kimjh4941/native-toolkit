@@ -28,6 +28,7 @@ import json
 import os
 import plistlib
 import re
+import subprocess
 import zipfile
 from pathlib import Path
 
@@ -234,6 +235,15 @@ def builder_paths_in(folder):
             hits.append(label)
         hits += _archive_hits(data, label, 1, [_EXPANDED_LIMIT])
     return len(files), hits
+
+
+def coverage_sections(path):
+    """The sections of a Mach-O file that only a build for measuring coverage has, or an error text. `xcodebuild build`
+    of these projects makes one also in Release; `xcodebuild archive`, which the distributables are from, does not."""
+    done = subprocess.run(["otool", "-l", str(path)], capture_output=True, text=True, check=False)
+    if done.returncode != 0 or "sectname __text" not in done.stdout:
+        return f"otool -l {Path(path).name} showed no code"
+    return sorted(set(re.findall(r"sectname (__llvm_(?:prf|cov)\w*)", done.stdout)))
 
 
 def link_problems(folder, allowed):

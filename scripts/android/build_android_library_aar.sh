@@ -408,5 +408,7 @@ if [[ "${PUBLISH_M2}" == "true" ]]; then
 fi
 
 if [[ "${SOURCE_RECORD}" == "begin" ]]; then
+  # The licence texts next to the AARs, which have them too (scripts/common/dist_licence.py).
+  cp "${ROOT_DIR}/LICENSE" "${ROOT_DIR}/THIRD-PARTY-NOTICES.txt" "${SOURCE_FOLDER}/"
   python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" end android "${SOURCE_FOLDER}" "$$"
 fi

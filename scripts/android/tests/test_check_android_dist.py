@@ -20,10 +20,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ('android', 'common')]
+import check_android_dist  # noqa: E402
 from check_c_abi_contract_android import find_ndk_tool  # noqa: E402
 import dist_source  # noqa: E402
 
@@ -83,6 +85,9 @@ class AndroidDistCheckTest(unittest.TestCase):
             shutil.copy(self.dist / "m2" / GROUP_DIR / artifact / RELEASE / f"{artifact}-{RELEASE}.aar",
                         self.dist / f"{artifact}-{RELEASE}.aar")
         shutil.copytree(ROOT / HEADERS, self.dist / "include" / "NativeToolkitC")
+        for name in ("LICENSE", "THIRD-PARTY-NOTICES.txt"):
+            shutil.copy(ROOT / name, self.root / name)
+            shutil.copy(ROOT / name, self.dist / name)
         # The site's Android introduction in three languages, its release being the one checked here.
         for language in self.LANGUAGES:
             target = self.root / DOCS / f"{language}guide/android/index.md"
@@ -157,6 +162,41 @@ class AndroidDistCheckTest(unittest.TestCase):
         code, output = self.run_checker(built=False)
         self.assertEqual((1, 1), (code, len(failures(output))), output)
         self.assertIn("FAIL source: ", failures(output)[0])
+
+    def test_a_missing_licence_fails_licence(self):
+        (self.dist / "THIRD-PARTY-NOTICES.txt").unlink()
+        self.assert_only("licence")
+        shutil.copy(ROOT / "THIRD-PARTY-NOTICES.txt", self.dist)
+        self.rewrite_capi("LICENSE", b"other")
+        self.assert_only("licence")
+        self.rewrite_capi("LICENSE", (ROOT / "LICENSE").read_bytes())
+        (self.dist / "LICENSE").unlink()
+        (self.dist / "LICENSE").symlink_to("../../../LICENSE")
+        self.assert_only("licence")
+
+    def test_a_name_that_is_twice_in_an_archive_is_not_read(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with zipfile.ZipFile(self.root / "twice.zip", "w") as archive:
+                archive.writestr("LICENSE", "other")
+                archive.writestr("LICENSE", "right")
+        self.assertIsNone(check_android_dist.zip_entries(self.root / "twice.zip"))
+
+    def test_a_tool_that_fails_tells_no_symbols(self):
+        tool = self.root / "readelf"
+        tool.write_text("#!/bin/bash\necho 'Build ID: 00ff'\nexit 1\n")
+        tool.chmod(0o755)
+        self.assertIn("failed", check_android_dist.symbols_problem(str(tool), "a", "b"))
+
+    def test_a_prefab_library_without_debug_symbols_fails_native(self):
+        name = "prefab/modules/ntk/libs/android.arm64-v8a/libntk.so"
+        with zipfile.ZipFile(self.capi_aar()) as archive:
+            self.rewrite_capi(name, archive.read("jni/arm64-v8a/libntk.so"))
+        self.assert_only("native")
+
+    def test_a_path_of_the_builder_fails_paths(self):
+        (self.dist / "include/notes.txt").write_text("made in /Users/somebody/toolkit")
+        self.assert_only("paths")
 
     def test_a_missing_maven_repository_fails_files(self):
         shutil.rmtree(self.dist / "m2")

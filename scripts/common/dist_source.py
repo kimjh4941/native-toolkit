@@ -46,9 +46,10 @@ NAME = "source: the distributable was built from the sources in this tree"
 # What the builds read. A new file in these folders counts without being named here.
 SOURCES = {
     "android": ("android/android_library", "android/android_library_capi", "android/gradle", "android/build.gradle.kts",
-                "android/gradle.properties", "android/gradlew", "android/settings.gradle.kts", "scripts/android/build_android_library_aar.sh"),
-    "ios": ("ios/IosLibrary", "ios/IosLibraryCApi", "scripts/ios/build_ios_library_xcframework.sh"),
-    "mac": ("mac/MacLibrary", "mac/MacLibraryCApi", "scripts/mac/build_mac_library_xcframework.sh"),
+                "android/gradle.properties", "android/gradlew", "android/settings.gradle.kts", "scripts/android/build_android_library_aar.sh",
+                "LICENSE", "THIRD-PARTY-NOTICES.txt"),
+    "ios": ("ios/IosLibrary", "ios/IosLibraryCApi", "scripts/ios/build_ios_library_xcframework.sh", "LICENSE"),
+    "mac": ("mac/MacLibrary", "mac/MacLibraryCApi", "scripts/mac/build_mac_library_xcframework.sh", "LICENSE"),
 }
 # In them, but in no release build: tests, the text of the API references, the settings of one person's IDE.
 LEFT_OUT = re.compile(r"^android/android_library(_capi)?/src/(test|androidTest|debug)/|^ios/IosLibrary/IosLibrary(Tests|TestHost)/|"

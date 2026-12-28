@@ -91,6 +91,7 @@ class RealTree(unittest.TestCase):
         """A common script that a runner's scripts import or name is an input, or is known not to change a result."""
         no_input = {"test_feature.py", "test_record.py", "test_scripts.sh",  # it calls the runners, it reads the results, it is named
                     "dist_source.py",  # it writes and compares which sources a distributable is from
+                    "dist_licence.py", "dist_symbols.py",  # the licence texts and the debug symbols of a distributable; no test runs them
                     "coverage_report.py",  # --coverage makes no record
                     "docs_source.py",  # check_android_dist.py reads the manual with it, not the libraries
                     "check_api.py", "check_c_names.py",  # they read the headers, after a change or at a release

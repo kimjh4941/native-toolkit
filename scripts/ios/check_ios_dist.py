@@ -25,6 +25,10 @@ and 5.5 of its C ABI design (C-5); part 2, TB-11 runs it:
   exit        neither framework imports what runs a function at exit:
               __cxa_atexit, atexit, __cxa_thread_atexit, _tlv_atexit
               (part 1, 5.14, G-5)
+  coverage    neither framework has the counters of a build for measuring
+              coverage (__llvm_prf_*, __llvm_cov*)
+  licence     the folder and both xcframeworks have the tree's LICENSE at the
+              top (scripts/common/dist_licence.py)
   install     LC_ID_DYLIB is @rpath/<name>.framework/<name>
   version     per slice: CFBundleShortVersionString is the library version
               in both (P1-19), which is also the NTK_VERSION_* of the tree's
@@ -85,8 +89,9 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('ios', 'common')]  # this folder and the shared ones (scripts/README.md)
+import dist_licence  # noqa: E402
 import dist_source  # noqa: E402
-from c_abi_contract_common import Report, builder_paths_in, link_problems, redacted, run_checks  # noqa: E402
+from c_abi_contract_common import Report, coverage_sections, builder_paths_in, link_problems, redacted, run_checks  # noqa: E402
 from check_c_abi_contract_ios import check_symbols  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -406,6 +411,22 @@ def check_exit(dist, version, rep):
                 elif EXIT_REGISTRARS & found:
                     problems.append(f"{module} {slice_id} {arch} imports {', '.join(sorted(EXIT_REGISTRARS & found))}")
     rep.check(not problems, name, "; ".join(problems))
+
+
+def check_coverage(dist, version, rep):
+    name = "coverage: neither framework counts what runs, as a build for measuring coverage does"
+    problems = []
+    for module in (LIBRARY, CAPI):
+        for slice_id in SLICES:
+            found = coverage_sections(binary(dist, module, version, slice_id))
+            if found:
+                problems.append(found if isinstance(found, str) else f"{module} {slice_id} has {', '.join(found)}")
+    rep.check(not problems, name, "; ".join(problems))
+
+
+def check_licence(root, dist, version, rep):
+    parts = {"the folder": dist, **{module: dist / f"{XCFRAMEWORK_NAME[module]}-{version}.xcframework" for module in (LIBRARY, CAPI)}}
+    dist_licence.check(root, "ios", {part: dist_licence.reader(folder) for part, folder in parts.items()}, rep)
 
 
 def check_install(dist, version, rep):
@@ -786,6 +807,8 @@ def checked(argv):
         ("modules", check_modules, (root, dist, version, rep,)),
         ("dependencies", check_dependencies, (dist, version, rep,)),
         ("exit", check_exit, (dist, version, rep,)),
+        ("coverage", check_coverage, (dist, version, rep,)),
+        ("licence", check_licence, (root, dist, version, rep,)),
         ("install", check_install, (dist, version, rep,)),
         ("version", check_version, (root, dist, version, rep,)),
         ("privacy", check_privacy, (root, dist, version, rep,)),

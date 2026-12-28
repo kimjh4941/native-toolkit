@@ -136,6 +136,12 @@ dependencies {
     androidTestImplementation(libs.androidx.uiautomator)
 }
 
+// The licence texts at the top of the AAR (scripts/common/dist_licence.py). Not in classes.jar: they would meet the
+// files of the same name of other libraries in the app.
+tasks.withType<com.android.build.gradle.tasks.BundleAar>().configureEach {
+    from(rootProject.file("../LICENSE"), rootProject.file("../THIRD-PARTY-NOTICES.txt"))
+}
+
 // The Maven publication (README D-17): io.github.kimjh4941:android-native-toolkit. The build script publishes it to
 // android/build/m2 and copies that to dist/<version>/android/m2/.
 android {

@@ -667,7 +667,23 @@ for MODULE in "${BUILD_MODULES[@]}"; do
     echo "[package] [${MODULE}] Removed $(basename -- "${_descriptor}") (it names the builder's paths)"
   done < <(find "${XCFRAMEWORK_TARGET}" -type f -name '*.abi.json')
 
+  # The licence text at the top of the xcframework, which is copied out alone (scripts/common/dist_licence.py).
+  cp "${ROOT_DIR}/LICENSE" "${XCFRAMEWORK_TARGET}/LICENSE"
+
   echo "[done] [${MODULE}] Created ${XCFRAMEWORK_TARGET}"
+
+  # The debug symbols of what a release ships; the release attaches them (scripts/common/dist_symbols.py).
+  # The folder itself, however the option wrote it (./dist, a link).
+  _os_folder="$(cd -- "$(dirname -- "${XCFRAMEWORK_TARGET}")" && /bin/pwd -P)"
+  _release="$(basename -- "$(dirname -- "${_os_folder}")")"
+  if [[ "${CONFIGURATION}" == "release" && "${_os_folder}" == "$(cd -- "${ROOT_DIR}" && /bin/pwd -P)/dist/${_release}/ios" ]]; then
+    symbols_target="${ROOT_DIR}/build/symbols/${_release}/ios"
+    python3 -I "${ROOT_DIR}/scripts/common/dist_symbols.py" "${symbols_target}/ios-arm64/${MODULE_FRAMEWORK}.framework.dSYM" \
+      "${MODULE_DEVICE_ARCHIVE_PATH}/dSYMs/${MODULE_FRAMEWORK}.framework.dSYM"
+    python3 -I "${ROOT_DIR}/scripts/common/dist_symbols.py" "${symbols_target}/ios-arm64_x86_64-simulator/${MODULE_FRAMEWORK}.framework.dSYM" \
+      "${MODULE_SIM_ARCHIVE_PATH}/dSYMs/${MODULE_FRAMEWORK}.framework.dSYM"
+    echo "[done] [${MODULE}] Copied the debug symbols to ${symbols_target}"
+  fi
 
   if [[ "${MODULE}" == "IosLibraryCApi" ]]; then
     # The loose copy of the public headers, for tools that read headers only (README 3,
@@ -683,5 +699,6 @@ for MODULE in "${BUILD_MODULES[@]}"; do
 done
 
 if [[ "${SOURCE_RECORD}" == "begin" ]]; then
+  cp "${ROOT_DIR}/LICENSE" "${SOURCE_FOLDER}/LICENSE"
   python3 -I "${ROOT_DIR}/scripts/common/dist_source.py" end ios "${SOURCE_FOLDER}" "$$"
 fi

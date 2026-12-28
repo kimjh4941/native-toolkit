@@ -29,6 +29,10 @@ checks its own way:
               embeds no framework (D-9: no MacLibrary.framework inside it)
   exit        neither framework imports what runs a function at exit:
               __cxa_atexit, atexit, __cxa_thread_atexit, _tlv_atexit
+  coverage    neither framework has the counters of a build for measuring
+              coverage (__llvm_prf_*, __llvm_cov*)
+  licence     the folder and both xcframeworks have the tree's LICENSE at the
+              top (scripts/common/dist_licence.py)
   install     LC_ID_DYLIB is @rpath/<name>.framework/Versions/A/<name>
   rpath       the capi's LC_RPATH holds the three of MP1-4
               (@executable_path/../Frameworks, @loader_path/../Frameworks,
@@ -96,8 +100,10 @@ import tempfile
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('mac', 'ios', 'common')]  # this folder and the shared ones (scripts/README.md)
+import dist_licence  # noqa: E402
 import dist_source  # noqa: E402
-from c_abi_contract_common import BUILDER_PATHS, Report, builder_paths_in, link_problems, redacted, run_checks  # noqa: E402
+from c_abi_contract_common import (BUILDER_PATHS, Report, builder_paths_in, coverage_sections, link_problems,  # noqa: E402
+                                   redacted, run_checks)
 from check_c_abi_contract_ios import check_symbols  # noqa: E402
 from check_ios_dist import (EXIT_REGISTRARS, SYSTEM_DEPENDENCY, architectures, build_version, dependencies,  # noqa: E402
                             folder_contents, imports, read_plist, run, signature_problems, version_key)
@@ -187,7 +193,7 @@ def check_files(dist, version, rep):
     if missing:
         problems.append(f"missing in {dist}: {', '.join(missing)}")
     present = {path.name for path in dist.iterdir() if path.name != ".DS_Store"} if dist.is_dir() else set()
-    for extra in sorted(present - wanted - {dist_source.STAMP}):
+    for extra in sorted(present - wanted - {dist_source.STAMP, dist_licence.LICENCE}):
         if extra.startswith(XCFRAMEWORK_NAME[CAPI] + "-") and extra.endswith("-debug.xcframework"):
             problems.append(f"{extra}: the capi ships in Release only (part 1, 5.4)")
         elif extra.startswith("unity-mac-native-toolkit-"):
@@ -346,6 +352,21 @@ def check_exit(dist, version, rep):
             elif EXIT_REGISTRARS & found:
                 problems.append(f"{module} {arch} imports {', '.join(sorted(EXIT_REGISTRARS & found))}")
     rep.check(not problems, name, "; ".join(problems))
+
+
+def check_coverage(dist, version, rep):
+    name = "coverage: neither framework counts what runs, as a build for measuring coverage does"
+    problems = []
+    for module in (LIBRARY, CAPI):
+        found = coverage_sections(binary(dist, module, version))
+        if found:
+            problems.append(found if isinstance(found, str) else f"{module} has {', '.join(found)}")
+    rep.check(not problems, name, "; ".join(problems))
+
+
+def check_licence(root, dist, version, rep):
+    parts = {"the folder": dist, **{module: dist / f"{XCFRAMEWORK_NAME[module]}-{version}.xcframework" for module in (LIBRARY, CAPI)}}
+    dist_licence.check(root, "mac", {part: dist_licence.reader(folder) for part, folder in parts.items()}, rep)
 
 
 def check_install(dist, version, rep):
@@ -619,6 +640,8 @@ def checked(argv):
         ("modules", check_modules, (root, dist, version, rep,)),
         ("dependencies", check_dependencies, (dist, version, rep,)),
         ("exit", check_exit, (dist, version, rep,)),
+        ("coverage", check_coverage, (dist, version, rep,)),
+        ("licence", check_licence, (root, dist, version, rep,)),
         ("install", check_install, (dist, version, rep,)),
         ("rpath", check_rpath, (dist, version, rep,)),
         ("layout", check_layout, (dist, version, rep,)),

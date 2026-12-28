@@ -21,7 +21,13 @@ The rules come from the C ABI design (part 1 chapter 6 "配布物の名前", par
             read from an import list that has __cxa_finalize: a static or
             thread_local with a destructor would be torn down under threads
             still calling the library, design part 1, 5.5), and the exports are
-            the headers' functions and JNI_OnLoad only (AP-15)
+            the headers' functions and JNI_OnLoad only (AP-15). The Prefab copy
+            has the debug symbols, and the build ID of the jni/ one: it is what
+            reads a crash report
+  licence   the folder and both AARs have the tree's LICENSE and
+            THIRD-PARTY-NOTICES.txt at the top (scripts/common/dist_licence.py)
+  paths     no file, and nothing in an archive, names a path of the machine that
+            built it: the debug symbols did up to 1.15.0
   m2        the POMs carry io.github.kimjh4941:android-native-toolkit(-capi) at
             the library version (README D-17), the AARs there are the ones in
             dist/, the capi POM depends on android-native-toolkit at the same
@@ -74,7 +80,8 @@ import zipfile
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ('android', 'common')]  # this folder and the shared ones (scripts/README.md)
-from c_abi_contract_common import Report  # noqa: E402
+from c_abi_contract_common import Report, builder_paths_in  # noqa: E402
+import dist_licence  # noqa: E402
 import dist_source  # noqa: E402
 import docs_source  # noqa: E402
 from check_c_abi_contract_android import check_symbols, find_ndk_tool  # noqa: E402
@@ -119,9 +126,12 @@ def default_release(root):
 
 
 def zip_entries(path):
-    """{name: bytes} of an archive, or None when it cannot be read."""
+    """{name: bytes} of an archive, or None when it cannot be read. A name that is there twice is one that cannot: which of
+    the two counts is up to the reader."""
     try:
         with zipfile.ZipFile(path) as archive:
+            if len(set(archive.namelist())) != len(archive.namelist()):
+                return None
             return {name: archive.read(name) for name in archive.namelist() if not name.endswith("/")}
     except (OSError, zipfile.BadZipFile):
         return None
@@ -184,6 +194,31 @@ def check_prefab(capi, release, rep):
     rep.check(not problems, name, "; ".join(problems))
 
 
+def check_paths(dist, rep):
+    name = "paths: no file names an absolute path of the machine that built it (/Users/, /private/tmp/, /var/folders/)"
+    files, hits = builder_paths_in(dist)
+    rep.check(files > 0 and not hits, name, "; ".join(hits) if hits else f"no file was read in {dist}")
+
+
+def symbols_problem(readelf, shipped, unstripped):
+    """What keeps the Prefab copy from telling the lines of a crash of the shipped one, or ""."""
+    ids = []
+    for path in (shipped, unstripped):
+        notes = subprocess.run([readelf, "-nW", str(path)], capture_output=True, text=True)
+        if notes.returncode != 0:
+            return f"{readelf} failed on the notes"
+        ids.append(re.findall(r"Build ID: ([0-9a-f]+)", notes.stdout))
+    if len(ids[0]) != 1 or ids[0] != ids[1]:
+        return "jni/ and Prefab have no build ID in common"
+    sections = subprocess.run([readelf, "-SW", str(unstripped)], capture_output=True, text=True)
+    if sections.returncode != 0:
+        return f"{readelf} failed on the sections"
+    # name, type, address, offset, size
+    sizes = {found[1]: int(found[2], 16) for found in re.finditer(r"\] (\.\S+) +\S+ +[0-9a-f]+ [0-9a-f]+ ([0-9a-f]+) ", sections.stdout)}
+    missing = [name for name in (".debug_info", ".debug_line") if not sizes.get(name)]
+    return f"the Prefab copy has no {' or '.join(missing)}: a crash report could not be read" if missing else ""
+
+
 def load_alignments(readelf, library):
     """The alignments of the LOAD segments, or an error text."""
     finished = subprocess.run([readelf, "-lW", str(library)], capture_output=True, text=True)
@@ -235,7 +270,7 @@ def check_native(root, capi, readelf_given, nm_given, strip_given, rep):
                      for match in re.findall(r"NTK_CALL\s*\**\s*(ntk_\w+)\s*\(", path.read_text(encoding="utf-8"))})
     with tempfile.TemporaryDirectory() as folder:
         for abi in ABIS:
-            name = f"native: {abi} libntk.so (one copy, 16 KB pages, no libc++_shared, nothing run at exit)"
+            name = f"native: {abi} libntk.so (one copy, 16 KB pages, no libc++_shared, nothing run at exit, debug symbols in Prefab)"
             jni = capi.get(f"jni/{abi}/libntk.so")
             prefab = capi.get(f"prefab/modules/ntk/libs/android.{abi}/libntk.so")
             if jni is None or prefab is None:
@@ -256,6 +291,9 @@ def check_native(root, capi, readelf_given, nm_given, strip_given, rep):
             if readelf is None or not Path(readelf).exists():
                 problems.append("no llvm-readelf (give --readelf or set ANDROID_NDK_HOME)")
             else:
+                unreadable = symbols_problem(readelf, library, unstripped)
+                if unreadable:
+                    problems.append(unreadable)
                 for label, copy in (("jni/", library), ("Prefab", unstripped)):
                     aligned = load_alignments(readelf, copy)
                     if isinstance(aligned, str):
@@ -524,6 +562,10 @@ def main(argv):
     dist_source.check(root, "android", dist, rep)
     check_files(dist, version, rep)
     capi = zip_entries(dist / f"{CAPI_ARTIFACT}-{version}.aar")
+    kotlin = zip_entries(dist / f"{KOTLIN_ARTIFACT}-{version}.aar")
+    dist_licence.check(root, "android", {"the folder": dist_licence.reader(dist), f"{KOTLIN_ARTIFACT}.aar": (kotlin or {}).get,
+                                         f"{CAPI_ARTIFACT}.aar": (capi or {}).get}, rep)
+    check_paths(dist, rep)
     check_headers(root, dist, capi, rep)
     check_prefab(capi, version, rep)
     check_native(root, capi, parsed.get("--readelf"), parsed.get("--nm"), parsed.get("--strip"), rep)

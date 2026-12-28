@@ -77,6 +77,7 @@
    - **`dist/<toolkit-version>/` に配置するファイルのファイル名は、そのOSライブラリの実際のバージョンと一致させる**
      - OS ごとにライブラリバージョンは異なってよい（例: `dist/1.3.0/android/android-native-toolkit-1.1.0.aar`）
      - ビルドスクリプトの `-v <version>` には OS ライブラリの実際のバージョンを指定する
+   - ほかの人のコードが新しくバイナリに入るときは、`THIRD-PARTY-NOTICES.txt` にその名前・出どころ・ライセンスを足す（名前で指すだけの依存は、POM と nuspec に出るので要らない）
    - 追加・更新したテストを実行し、失敗時は原因を修正する
      - **入口は `scripts/common/test_feature.py`**。`plan --changed` で、変えたファイルから流すもの（OS・機能・配布の確かめ）を見て、`run` に端末を渡して流す。単体・C ABI・UI を、その機能と共通のものだけまとめて流す（決まりは `scripts/README.md`「The tests of one feature」）
      - 新しいテストのクラスは、名前に機能の名を 1 つだけ入れる（`ShareRequestTests` など）。入れないと共通になり、どの機能の実行でも流れる。Android・iOS・macOS の UI テストのクラスは、その OS のランナーの一覧にも足す（足さないと、端末に触れる前に止まる）

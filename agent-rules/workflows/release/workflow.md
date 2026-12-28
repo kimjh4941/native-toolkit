@@ -41,6 +41,7 @@ squash は使用しない。
 5. `python3 scripts/common/check_api.py --write <version>` を流し、`api/<version>/` を作る。リリースした版のフォルダーが 2 つより多くなれば、古いものを `git rm` で消す（`api/README.md`）
 6. `python3 scripts/common/check_api.py --dist <version>` を流し、「破壊的」と「足しただけ」の一覧をユーザーに見せる。版が足りなければ、止めて伝える（版を上げて配布物を組み直し、2 からやり直す）。印を付けずに消した API があれば止まる。印で予告できなかったものだけ、理由を `api/<version>/removals.json` に書く（書くかはユーザーが決める）
 7. 変わったものがあれば、commit-msg の手順でコミットしてから続ける
+8. `python3 scripts/common/release_assets.py make <version>` を流し、Release に添付するもの（OS ごとの zip、iOS・macOS のデバッグシンボル、`SHA256SUMS`）が作れることを確かめる。シンボルは、iOS・macOS の配布物を組んだときに `build/symbols/<version>/` に出る（コミットしない）。無いか、別のビルドのものだと言われたら、その OS を `README.md` のコマンドで組み直し、2 からやり直す
 
 次に、機械で決まる検査をまとめて流す（約 10 分。区分と、分けた理由は `artifact/topics/sdk-maintenance/designs/` の 2026-12-27 の 2 つの設計）:
 
@@ -171,10 +172,16 @@ python3 scripts/common/check_release.py <version>
 **最初の 1 回だけ**: 変えられないリリース（Immutable releases）がまだ有効でなければ、先に `agent-rules/workflows/publish-site/workflow.md` の「最初の 1 回だけ」の 1 を行う（リポジトリの設定。ユーザーの許可を取る）。Release は公開したときの設定で固まるので、後から有効にしても、この版の Release には効かない。
 
 1. `git checkout main && git pull origin main` を実行する
-2. `git tag <version>` を実行する
-3. `git push origin <version>` を実行する
-4. `gh release create <version> --title "<version>" --notes "<ステップ4のリリースノート>"` を実行する
-5. Release URL を表示し、ステップ8 へ進む
+2. `python3 scripts/common/release_assets.py make <version>` を流す。`build/release-assets/<version>/` に、このコミットの配布物から添付するものができる
+3. `git tag -a <version> -m "Release <version>"` を実行し、`git push origin <version>` を実行する
+4. 下書きの Release を作り、添付する。**変えられないリリースには、公開した後に添付を足せない**ので、公開は 6 で行う:
+   `gh release create <version> --draft --verify-tag --title "<version>" --notes "<ステップ4のリリースノート>" build/release-assets/<version>/*`
+5. 添付を空のフォルダーに落とし直し、作ったものと同じことを確かめる。違えば、公開せずに止める:
+   `gh release download <version> --dir <空のフォルダー>`、`python3 scripts/common/release_assets.py check <version> --from <そのフォルダー>`
+6. `gh release edit <version> --draft=false --latest` で公開する
+7. Release URL を表示し、ステップ8 へ進む
+
+4 から 6 の途中で落ちたら、下書きを消さずに続ける。添付が欠けるか違うときは、`gh release upload <version> build/release-assets/<version>/* --clobber` で付け直す。余分なものが付いているときは、`gh release delete-asset <version> <名前> --yes` で外す。その後、空のフォルダーを新しく作って 5 からやり直す。
 
 ## ステップ8: 文書のサイトに版を足す
 

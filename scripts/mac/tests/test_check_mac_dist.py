@@ -25,6 +25,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / "scripts" / folder) for folder in ('mac', 'ios', 'common')]
@@ -33,7 +34,7 @@ import check_mac_dist  # noqa: E402
 import dist_source  # noqa: E402
 
 CHECKER = ROOT / "scripts" / "mac" / "check_mac_dist.py"
-TREE = (check_mac_dist.HEADERS_IN_TREE, check_mac_dist.MODULE_MAP_IN_TREE)
+TREE = ("LICENSE", check_mac_dist.HEADERS_IN_TREE, check_mac_dist.MODULE_MAP_IN_TREE)
 LIBRARY, CAPI = check_mac_dist.LIBRARY, check_mac_dist.CAPI
 
 
@@ -219,6 +220,9 @@ class MacDistCheckTest(unittest.TestCase):
         headers = self.root / check_mac_dist.HEADERS_IN_TREE
         shutil.rmtree(headers)
         shutil.copytree(self.dist / "include/NativeToolkitC", headers)
+        # The build scripts put it there since 1.16.0.
+        for folder in (self.dist, *self.dist.glob("*.xcframework")):
+            shutil.copy(ROOT / "LICENSE", folder / "LICENSE")
 
         self.tool("git", "init", "-q", str(self.root))
 
@@ -283,11 +287,31 @@ class MacDistCheckTest(unittest.TestCase):
         code, output = self.run_checker()
         self.assertEqual(0, code, output)
         self.assertEqual([], failures(output))
-        self.assertEqual(21, output.count("  OK   "), output)
+        self.assertEqual(23, output.count("  OK   "), output)
         self.assertIn("(104 symbols, 2 architectures)", output)
 
     def test_an_unknown_argument_is_a_usage_error(self):
         self.assertEqual(2, self.run_checker("--strict")[0])
+
+    # --- licence and coverage ---------------------------------------------------
+
+    def test_a_missing_or_other_licence_fails_licence(self):
+        (self.dist / "LICENSE").unlink()
+        self.assert_only_among("licence")
+        shutil.copy(ROOT / "LICENSE", self.dist / "LICENSE")
+        self.append(next(self.dist.glob("*-capi-*.xcframework")) / "LICENSE", "x")
+        self.assert_only_among("licence")
+
+    def test_a_build_for_coverage_fails_coverage(self):
+        """A section of that name is enough: the case adds one to a small library and puts it in the place of the capi."""
+        counted = self.root / "counted.dylib"
+        (self.root / "counted.c").write_text("__attribute__((section(\"__DATA,__llvm_prf_cnts\"), used)) static int x;\nint y(void) { return 1; }\n")
+        self.tool("xcrun", "clang", "-dynamiclib", "-o", str(counted), str(self.root / "counted.c"))
+        self.assertEqual(["__llvm_prf_cnts"], common.coverage_sections(counted))
+        report = common.Report()
+        with mock.patch.object(check_mac_dist, "binary", lambda *_: counted):
+            check_mac_dist.check_coverage(self.dist, VERSION, report)
+        self.assertTrue(report.failed)
 
     # --- source ----------------------------------------------------------------
 

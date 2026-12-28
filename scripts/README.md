@@ -16,7 +16,8 @@ scripts/
               test_features.json), the comparison of the public API with the last release (check_api.py, with
               api_*.py), the names of the C ABI (check_c_names.py), the one check of a release (check_release.py),
               the records of the full test runs (test_record.py) and of the sources of a distributable
-              (dist_source.py), and test_scripts.sh
+              (dist_source.py), the licence texts in it (dist_licence.py), its debug symbols (dist_symbols.py), what a
+              GitHub Release carries (release_assets.py), and test_scripts.sh
 ```
 
 The file names did not change in the move (they still name their OS), except the macOS build script,
@@ -78,6 +79,20 @@ A release build of both modules (Android: with `--m2`) writes `SOURCE-HASH.txt` 
 would store them (`scripts/common/dist_source.py`; Windows has its own). The checkers compare it with the tree, so a
 source, a project or a build script that changed after the build fails `source` until all of it is built again. A build of
 one module, a debug build and a build that did not end leave none.
+
+Every part a user copies carries `LICENSE` at its top: the `dist/<release>/<os>/` folder, each AAR and each xcframework.
+Android's have `THIRD-PARTY-NOTICES.txt` too, because `libntk.so` and the classes contain code of others. The checkers
+compare them with the tree (`scripts/common/dist_licence.py`).
+
+A release build of iOS or macOS into `dist/<release>/<os>/` also leaves the debug symbols (dSYM) in
+`build/symbols/<release>/<os>/`, which git ignores. They belong to that very build, so build the distributable again when
+they are lost. The paths of the machine that built them are blanked (`scripts/common/dist_symbols.py`). Android's symbols are
+in the C ABI's AAR (`prefab/`).
+
+`scripts/common/release_assets.py make <release>` makes what the GitHub Release carries in
+`build/release-assets/<release>/`: a zip for each OS from the committed files, the symbols, and `SHA256SUMS`. It stops
+when a symbol is not of the committed binary. `check <release> --from <folder>` compares what was downloaded with it. The
+release workflow uses both.
 
 The Windows script is the one that differs most, because Windows ships two
 artifacts from one source tree:

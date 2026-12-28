@@ -23,6 +23,14 @@ target_include_directories(ntk PUBLIC include)
 target_include_directories(ntk PRIVATE src)
 target_compile_features(ntk PRIVATE cxx_std_20)
 target_compile_options(ntk PRIVATE -Wall -Wextra -Werror -fvisibility=hidden -fvisibility-inlines-hidden)
+# The debug symbols of a release build ship (Prefab), and name each source by its path: from this folder and from the
+# NDK, not from the root of the machine that builds. A debug build keeps the paths, which a debugger opens.
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+  target_compile_options(ntk PRIVATE
+      "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=cpp"
+      "-ffile-compilation-dir=build"
+      "-ffile-prefix-map=${ANDROID_NDK}=ndk")
+endif()
 target_link_options(ntk PRIVATE
     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libntk.map"
     "-Wl,-z,max-page-size=16384")

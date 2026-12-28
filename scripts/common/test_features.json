@@ -95,7 +95,8 @@
       ".ignore": "read by search tools only",
       "AGENTS.md": "a pointer to agent-rules",
       "CLAUDE.md": "a pointer to agent-rules",
-      "LICENSE": "text"
+      "LICENSE": "text",
+      "THIRD-PARTY-NOTICES.txt": "text"
     },
     "site": {
       "website/**": "the documentation site",

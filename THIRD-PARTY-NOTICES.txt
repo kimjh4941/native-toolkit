@@ -1,0 +1,37 @@
+Third-party code in the distributables of Native Toolkit
+
+Native Toolkit itself is under the Apache License, Version 2.0 (LICENSE). Some of its binaries also contain compiled
+code of others, listed here for each OS. Libraries that a distributable only names, and that your build fetches, are
+in its POM (Android) or nuspec (Windows) and come with licenses of their own.
+
+
+Android: android-native-toolkit and android-native-toolkit-capi
+---------------------------------------------------------------
+
+Kotlin standard library, kotlinx.coroutines
+  Inline functions that the compiler copies into the classes that call them.
+  Copyright JetBrains s.r.o. and Kotlin Programming Language contributors
+  https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines
+  Apache License, Version 2.0 (the text in LICENSE)
+
+AndroidX Core
+  Inline functions, as above.
+  Copyright The Android Open Source Project
+  https://developer.android.com/jetpack/androidx
+  Apache License, Version 2.0 (the text in LICENSE)
+
+libc++, libc++abi (LLVM), in libntk.so
+  Linked statically from the Android NDK that the library is built with.
+  Copyright the LLVM Project contributors
+  https://libcxx.llvm.org
+  Apache License, Version 2.0 (the text in LICENSE), with this exception:
+
+    As an exception, if, as a result of your compiling your source code, portions of this Software are embedded into
+    an Object form of such source code, you may redistribute such embedded portions in such Object form without
+    complying with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+
+iOS, macOS
+----------
+
+None.

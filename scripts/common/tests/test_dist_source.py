@@ -5,6 +5,7 @@ import contextlib
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,9 +50,13 @@ class RealTree(unittest.TestCase):
     def test_the_libraries_name_no_source_elsewhere(self):
         """A build file that takes a source from another folder makes that folder one of SOURCES."""
         gradle = [ROOT / "android/build.gradle.kts", *(ROOT / "android").glob("android_library*/build.gradle.kts"), ROOT / "android/android_library_capi/src/main/cpp/CMakeLists.txt"]
+        known = source.sources(ROOT, "android")
         for path in gradle:
             if path.parent.name in ("android", "android_library", "android_library_capi", "cpp"):
-                self.assertNotRegex(path.read_text(encoding="utf-8"), r"\.\./|srcDir|rootDir|(rootProject|project\(.*\))\.(file|projectDir)|fileTree", path.name)
+                # What it names in full and is one of them already: the licence texts, the script for the coverage.
+                text = re.sub(r'rootProject\.file\("([^"]+)"\)', lambda found: "" if os.path.normpath(f"android/{found[1]}") in known else found[0],
+                              path.read_text(encoding="utf-8"))
+                self.assertNotRegex(text, r"\.\./|srcDir|rootDir|(rootProject|project\(.*\))\.(file|projectDir)|fileTree", path.name)
         for system in ("ios", "mac"):
             for path in (ROOT / system).glob("*Library*/*Library*.xcodeproj/project.pbxproj"):
                 if path.parts[-3] in ("IosLibrary", "IosLibraryCApi", "MacLibrary", "MacLibraryCApi"):
@@ -255,7 +260,13 @@ touch "$archive/Info.plist"
 framework="$archive/Products/Library/Frameworks/$scheme.framework"
 mkdir -p "$framework/Versions/A"
 for link in Versions/Current "$scheme" Resources Modules Headers; do ln -sfn A "$framework/$link"; done
+mkdir -p "$archive/dSYMs/$scheme.framework.dSYM/Contents/Resources/DWARF"
+printf 'at %s/sources %s' "$HOME" "$(basename "$archive")" > "$archive/dSYMs/$scheme.framework.dSYM/Contents/Resources/DWARF/$scheme"
 exit 0
+"""
+FAKE_XCRUN = """#!/bin/bash
+[[ "$1" == "size" ]] && { echo "	Section __debug_line: 1"; exit 0; }
+echo "UUID: 00000000-0000-0000-0000-000000000000 (arm64) x"
 """
 FAKE_GRADLE = r"""#!/bin/bash
 [[ -n "$FAKE_FAILS" ]] && exit 1
@@ -275,7 +286,7 @@ class BuildScripts(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name).resolve() / "repo"
-        paths = [*source.sources(ROOT, system), "scripts/common/dist_source.py", "scripts/common/test_record.py", ".gitignore", "android/.gitignore",
+        paths = [*source.sources(ROOT, system), "scripts/common/dist_source.py", "scripts/common/test_record.py", "scripts/common/dist_symbols.py", ".gitignore", "android/.gitignore",
                  *(f"android/{module}/.gitignore" for module in self.MODULES["android"])]
         for path in paths:
             (root / path).parent.mkdir(parents=True, exist_ok=True)
@@ -283,7 +294,7 @@ class BuildScripts(unittest.TestCase):
         subprocess.run(["git", "init", "-q", str(root)], check=True)
         bin_folder = root.parent / "bin"
         bin_folder.mkdir()
-        for path, text in ((bin_folder / "xcodebuild", FAKE_XCODEBUILD), (root / "android/gradlew", FAKE_GRADLE)):
+        for path, text in ((bin_folder / "xcodebuild", FAKE_XCODEBUILD), (bin_folder / "xcrun", FAKE_XCRUN), (root / "android/gradlew", FAKE_GRADLE)):
             path.parent.mkdir(exist_ok=True)
             path.write_text(text)
             path.chmod(0o755)
@@ -319,6 +330,38 @@ class BuildScripts(unittest.TestCase):
                     code, output = self.run_build(system, root, version, *other)
                     self.assertEqual(code, 0, output)
                     self.assertFalse((folder / source.STAMP).exists(), output)
+
+    def test_a_full_build_carries_the_licence_and_leaves_its_symbols(self):
+        slices = {"ios": ("ios-arm64", "ios-arm64_x86_64-simulator"), "mac": ("macos-arm64_x86_64",)}
+        for system, modules in self.MODULES.items():
+            with self.subTest(system):
+                root, version = self.tree(system)
+                code, output = self.run_build(system, root, version, *self.both(system))
+                self.assertEqual(code, 0, output)
+                folder = root / "dist/9.9.9" / system
+                licence = (ROOT / "LICENSE").read_bytes()
+                self.assertEqual((folder / "LICENSE").read_bytes(), licence)
+                if system == "android":
+                    self.assertEqual((folder / "THIRD-PARTY-NOTICES.txt").read_bytes(), (ROOT / "THIRD-PARTY-NOTICES.txt").read_bytes())
+                    continue
+                self.assertEqual([path.read_bytes() for path in folder.glob("*.xcframework/LICENSE")], [licence] * 2)
+                symbols = sorted(str(path.relative_to(root / "build/symbols/9.9.9" / system)) for path in (root / "build/symbols").glob("*/*/*/*"))
+                self.assertEqual(symbols, sorted(f"{name}/{module}.framework.dSYM" for name in slices[system] for module in modules))
+                # Each is of the archive of its own module and slice, without the home folder.
+                for path in (root / "build/symbols").rglob("DWARF/*"):
+                    text = path.read_text()
+                    self.assertRegex(text, "^at /x+/sources ")
+                    self.assertIn(path.name, text)
+                    self.assertEqual("simulator" in text.lower(), "simulator" in str(path.relative_to(root)))
+                # The same folder, written another way.
+                shutil.rmtree(root / "build/symbols")
+                code, output = self.run_build(system, root, version, *self.both(system), "--output-dir", f"./dist/../dist/9.9.9/{system}")
+                self.assertEqual(code, 0, output)
+                self.assertEqual(len(list((root / "build/symbols/9.9.9" / system).glob("*/*"))), len(symbols))
+                # Somewhere else, or not a release: none.
+                code, output = self.run_build(system, root, version, "-m", modules[0], "--output-dir", f"{system}/Build/9.9.8/{system}")
+                self.assertEqual(code, 0, output)
+                self.assertEqual([path.name for path in (root / "build/symbols").iterdir()], ["9.9.9"])
 
     def test_a_build_that_fails_or_whose_source_was_edited(self):
         edited = {"android": "android/android_library/src/main/AndroidManifest.xml", "ios": "ios/IosLibrary/IosLibrary/IosLibrary.h",
