@@ -22,7 +22,7 @@ iOS ライブラリは、ダイアログを 2 つの公開 API から提供し�
   - `getRootViewController()` は `@MainActor` です。同期的な nonisolated のコンテキストからは呼び出せません。
   - 2.0.0 で追加されたもの: リクエストごとに 1 つの結果を報告する `show(_:presenter:requestBox:completion:)` とその `async` 版、`cancel(_:)`、`foregroundViewController()`、そして `DialogRequest`、`DialogAnswer`、`DialogInput`、`DialogError`、`PresenterSelection`、`RequestBox` の各型です。
 
-<!-- id: iosdialogmanager src: 3ead4894 -->
+<!-- id: iosdialogmanager src: 04081781 -->
 ## IosDialogManager
 
 - `IosDialogManager.shared` は、プロセス全体で 1 つのインスタンスです。`getRootViewController()` と `foregroundViewController()` 以外のメソッドは、どのスレッドからでも呼び出せます。この 2 つは UIKit の状態を読むため、`@MainActor` です。
@@ -31,6 +31,7 @@ iOS ライブラリは、ダイアログを 2 つの公開 API から提供し�
 - `showAlert`、`showConfirmDialog`、`showDestructiveDialog`、`showTextInputDialog`、`showLoginDialog` は 2.1.0 で非推奨になりました。引き続き動作しますが、今後のメジャーバージョンで削除されます。代わりに `show` を `.alert`、`.confirm`、`.destructive`、`.textInput`、`.login` で使用してください。報告の内容は異なります。以前のメソッドの `completion` はダイアログを表示できたかどうかを知らせますが、`show` はリクエストが終わったときに 1 回だけ報告します。押されたボタンか、表示できなかった場合や押されないまま閉じた場合の `DialogError` です。
 - どのコールバックもメインスレッドで最大 1 回呼ばれ、ダイアログを表示した呼び出しの中で呼ばれることはありません。その呼び出しをメインスレッドから行った場合も同じです。コールバックの型は `@MainActor @Sendable` のため、SwiftUI のビューの中で書いたクロージャーからビューの状態を直接使えます。
 - ダイアログの表示には、前面にあるウィンドウシーンが必要です。ライブラリは表示中のダイアログを弱参照で保持し、リクエストが終わるとコールバックを手放します。大きなオブジェクトをクロージャーで強参照しないようにしてください。
+- 指定しなかった文言は、端末の言語にかかわらず英語です。ボタン（`OK`、`Cancel`、`Delete`、`Login`）と、ログインの入力欄のヒント（`Username`、`Password`）が該当します。ライブラリは翻訳を持ちません。アプリの String Catalog などから、利用者の言語の文言を渡してください。
 
 `show...` メソッドは次のように報告します。
 

@@ -20,7 +20,8 @@
 /// | ``textInput(title:message:placeholder:confirmTitle:cancelTitle:enableConfirmWhenEmpty:)`` | ``DialogAnswer/Button/primary`` (with ``DialogInput/text(_:)``), ``DialogAnswer/Button/cancel`` |
 /// | ``login(title:message:usernamePlaceholder:passwordPlaceholder:loginTitle:cancelTitle:enableLoginWhenEmpty:)`` | ``DialogAnswer/Button/primary`` (with ``DialogInput/login(username:password:)``), ``DialogAnswer/Button/cancel`` |
 ///
-/// The default texts are the ones of the dialog manager's other `show...` methods. An action
+/// The default texts are the ones of the dialog manager's other `show...` methods. They are in English in every
+/// language: the library has no translations, so pass texts in the user's language. An action
 /// sheet cannot have a text field. On iPad an action sheet is shown as a popover anchored at the
 /// centre of the view of the view controller it is presented from; use the dialog manager's
 /// `showActionSheet(...)` to choose the anchor.

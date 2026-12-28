@@ -310,7 +310,7 @@
   },
   "reviewed": {
     "android": {
-      "androiddialogmanager": "3178b436",
+      "androiddialogmanager": "bcec25c0",
       "choice-list-dialogs": "25b7b468",
       "closing-with-back-or-an-outside-tap": "cdb5cb31",
       "canceling-a-dialog": "a5578bd0",
@@ -326,7 +326,7 @@
       "waiting-with-a-coroutine": "b4ab9a07"
     },
     "ios": {
-      "iosdialogmanager": "3ead4894",
+      "iosdialogmanager": "04081781",
       "one-request-one-result": "39548b3e",
       "action-sheet": "8ce66b78",
       "action-sheets": "bfccaa5e",

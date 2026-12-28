@@ -906,7 +906,7 @@ Task {
 <!-- id: error-handling -->
 ## Error Handling
 
-The `async throws` form throws `ClipboardError`. The callback form reports the same failure as `errorCode` / `errorMessage`; on success both are `nil`.
+The `async throws` form throws `ClipboardError`. The `onResult` callback reports the same error as `.failure(ClipboardError)`. The deprecated `completion` callbacks report it as `errorCode` / `errorMessage`; on success both are `nil`.
 
 `errorMessage` is a fixed, English, per-case string that **never embeds the input value**, so it is safe to log. `diagnosticDetail` carries a domain and a numeric code, and only for the cases that hold a `ClipboardFailureDetail`.
 

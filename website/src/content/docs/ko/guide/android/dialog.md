@@ -17,7 +17,7 @@ Android 라이브러리는 같은 다이얼로그를 두 가지 공개 API로 �
 - 라이브러리에는 minSdk 31과 compileSdk 36이 필요합니다. Kotlin 앱에는 Kotlin 2.1 이상이 필요합니다.
 - 1.x 라이브러리용으로 작성한 코드는 패키지 이름과 API가 바뀌었으므로 수정해야 합니다. [Android 라이브러리를 2.0.0으로 마이그레이션](migrate-2-0.md)을 참고해 주세요. `AndroidDialogFragment`와 그 리스너는 3.0.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다. `AndroidDialogManager`를 사용해 주세요([Android 라이브러리를 3.0.0으로 마이그레이션](migrate-3-0.md) 참고).
 
-<!-- id: androiddialogmanager src: 3178b436 -->
+<!-- id: androiddialogmanager src: bcec25c0 -->
 ## AndroidDialogManager
 
 - `AndroidDialogManager.getInstance(context)`는 프로세스 전체에서 하나인 인스턴스를 반환합니다. `Context`는 어떤 것이든 상관없으며, 보관되지 않습니다.
@@ -27,6 +27,7 @@ Android 라이브러리는 같은 다이얼로그를 두 가지 공개 API로 �
 - `show(request, onResult)`는 어느 스레드에서든 호출할 수 있습니다. 반환값은 `cancel`에 전달하는 요청 ID(`Long`)입니다. `onResult`는 메인 스레드에서 정확히 한 번 호출되며, `show` 안에서 호출되는 일은 없습니다.
 - 다이얼로그는 화면 회전 같은 구성 변경 후에도 유지됩니다. 라이브러리가 다이얼로그를 복원하며, 결과는 같은 `onResult`로 전달됩니다.
 - 잘못된 요청(빈 항목 목록, 항목 수와 크기가 다른 `checked` 목록, 범위를 벗어난 `checkedIndex`)을 전달하면 `show`는 `IllegalArgumentException`을 던집니다.
+- 지정하지 않은 문구는 기기 언어와 관계없이 영어입니다. 버튼(`OK`, `Cancel`, `Yes`, `No`, `Login`)과 로그인 입력란의 힌트(`Username`, `Password`)가 해당합니다. 라이브러리에는 번역이 없습니다. 앱의 문자열 리소스 등에서 사용자의 언어로 된 문구를 전달해 주세요.
 
 결과는 다음 네 가지 `DialogResult` 중 하나입니다.
 

@@ -29,6 +29,7 @@ The iOS library offers the dialogs through two public APIs. Both come from one i
 - `showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showTextInputDialog` and `showLoginDialog` are deprecated since 2.1.0. They still work, and a later major version removes them. Use `show` with `.alert`, `.confirm`, `.destructive`, `.textInput` and `.login` instead. The report differs: `completion` of the old methods says whether the dialog was presented, and `show` reports once, when the request ends, with the pressed button or with a `DialogError` when the dialog could not be shown or was closed without a press.
 - Every callback is called on the main thread, at most once, and never inside the call that showed the dialog, also when that call was made on the main thread. The callback types are `@MainActor @Sendable`, so a closure written in a SwiftUI view can use the view's state directly.
 - A dialog needs a window scene in the foreground. The library keeps a presented dialog weakly and drops the callbacks when the request ends. Avoid capturing large objects strongly in the closures.
+- Texts you do not give are in English in every language: the buttons (`OK`, `Cancel`, `Delete`, `Login`) and the hints of the login fields (`Username`, `Password`). The library has no translations. Pass texts in the user's language, for example from your app's String Catalog.
 
 The `show...` methods report as follows.
 

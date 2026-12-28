@@ -905,10 +905,10 @@ Task {
     <img src="/images/ios/clipboard/Example_IosClipboardManager_Clear.webp" alt="Example_IosClipboardManager_Clear" width="400" />
 </p>
 
-<!-- id: error-handling src: 37d0994a -->
+<!-- id: error-handling src: 74aff42e -->
 ## 에러 처리
 
-`async throws` 형식은 `ClipboardError`를 throw 합니다. 콜백 형식은 같은 실패를 `errorCode` / `errorMessage`로 보고하며, 성공 시에는 둘 다 `nil`입니다.
+`async throws` 형식은 `ClipboardError`를 throw 합니다. `onResult` 콜백은 같은 오류를 `.failure(ClipboardError)`로 보고합니다. 사용 중단된 `completion` 콜백은 `errorCode` / `errorMessage`로 보고하며, 성공 시에는 둘 다 `nil`입니다.
 
 `errorMessage`는 케이스별로 고정된 영어 문자열이며 **입력값을 포함하지 않습니다**. 그대로 로그에 남겨도 안전합니다. `diagnosticDetail`은 도메인과 숫자 코드를 담으며, `ClipboardFailureDetail`을 가진 케이스에서만 설정됩니다.
 

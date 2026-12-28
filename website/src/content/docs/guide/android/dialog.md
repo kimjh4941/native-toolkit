@@ -25,6 +25,7 @@ The Android library offers the same dialogs through two public APIs. Both come f
 - `show(request, onResult)` may be called from any thread. It returns the request ID (`Long`) that `cancel` takes. `onResult` is called exactly once, on the main thread, and never inside `show`.
 - A dialog survives a configuration change such as a rotation: the library restores it, and the result is still delivered to the same `onResult`.
 - An invalid request (an empty item list, a `checked` list whose size differs from the items, a `checkedIndex` out of range) makes `show` throw `IllegalArgumentException`.
+- Texts you do not give are in English in every language: the buttons (`OK`, `Cancel`, `Yes`, `No`, `Login`) and the hints of the login fields (`Username`, `Password`). The library has no translations. Pass texts in the user's language, for example from your app's string resources.
 
 The result is one of four `DialogResult` values.
 

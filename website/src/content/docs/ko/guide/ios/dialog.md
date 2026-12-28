@@ -22,7 +22,7 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
   - `getRootViewController()`는 `@MainActor`입니다. 동기 nonisolated 컨텍스트에서는 호출할 수 없습니다.
   - 2.0.0에서 추가된 것: 요청마다 하나의 결과를 보고하는 `show(_:presenter:requestBox:completion:)`와 그 `async` 버전, `cancel(_:)`, `foregroundViewController()`, 그리고 `DialogRequest`, `DialogAnswer`, `DialogInput`, `DialogError`, `PresenterSelection`, `RequestBox` 타입입니다.
 
-<!-- id: iosdialogmanager src: 3ead4894 -->
+<!-- id: iosdialogmanager src: 04081781 -->
 ## IosDialogManager
 
 - `IosDialogManager.shared`는 프로세스 전체에서 하나인 인스턴스입니다. `getRootViewController()`와 `foregroundViewController()` 외의 메서드는 어느 스레드에서든 호출할 수 있습니다. 이 두 메서드는 UIKit 상태를 읽으므로 `@MainActor`입니다.
@@ -31,6 +31,7 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
 - `showAlert`, `showConfirmDialog`, `showDestructiveDialog`, `showTextInputDialog`, `showLoginDialog`는 2.1.0부터 사용 중단되었습니다. 계속 동작하지만 이후의 메이저 버전에서 제거됩니다. 대신 `show`를 `.alert`, `.confirm`, `.destructive`, `.textInput`, `.login`으로 사용해 주세요. 보고하는 내용이 다릅니다. 이전 메서드의 `completion`은 다이얼로그를 표시했는지를 알려 주지만, `show`는 요청이 끝났을 때 한 번만 보고합니다. 눌린 버튼, 또는 표시하지 못했거나 눌리지 않은 채 닫힌 경우의 `DialogError`입니다.
 - 모든 콜백은 메인 스레드에서 최대 한 번 호출되며, 다이얼로그를 표시한 호출 안에서 호출되는 일은 없습니다. 그 호출을 메인 스레드에서 한 경우에도 마찬가지입니다. 콜백 타입은 `@MainActor @Sendable`이므로, SwiftUI 뷰 안에서 작성한 클로저에서 뷰의 상태를 직접 사용할 수 있습니다.
 - 다이얼로그를 표시하려면 포그라운드에 있는 윈도 씬이 필요합니다. 라이브러리는 표시된 다이얼로그를 약한 참조로 보관하며, 요청이 끝나면 콜백을 놓습니다. 큰 객체를 클로저에서 강하게 캡처하지 않도록 해 주세요.
+- 지정하지 않은 문구는 기기 언어와 관계없이 영어입니다. 버튼(`OK`, `Cancel`, `Delete`, `Login`)과 로그인 입력란의 힌트(`Username`, `Password`)가 해당합니다. 라이브러리에는 번역이 없습니다. 앱의 String Catalog 등에서 사용자의 언어로 된 문구를 전달해 주세요.
 
 `show...` 메서드는 다음과 같이 보고합니다.
 

@@ -17,7 +17,10 @@ public data class DialogOptions(
 public enum class DialogButton { POSITIVE, NEGATIVE }
 
 /**
- * A dialog to show. The defaults match the Unity bridge's defaults.
+ * A dialog to show.
+ *
+ * The default button texts and hints are in English in every language: the library has no translations. Pass texts in
+ * the user's language.
  */
 public sealed interface DialogRequest {
     /** The dialog title. */

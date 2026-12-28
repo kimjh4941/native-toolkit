@@ -17,7 +17,7 @@ Android ライブラリは、同じダイアログを 2 つの公開 API から�
 - ライブラリには minSdk 31 と compileSdk 36 が必要です。Kotlin のアプリには Kotlin 2.1 以降が必要です。
 - 1.x のライブラリ向けに書いたコードは、パッケージ名と API が変わったため更新が必要です。[Android ライブラリを 2.0.0 へ移行する](migrate-2-0.md) を参照してください。`AndroidDialogFragment` とそのリスナーは 3.0.0 で非推奨になりました。引き続き動作しますが、今後のメジャーバージョンで削除されます。`AndroidDialogManager` を使用してください（[Android ライブラリを 3.0.0 へ移行する](migrate-3-0.md) を参照）。
 
-<!-- id: androiddialogmanager src: 3178b436 -->
+<!-- id: androiddialogmanager src: bcec25c0 -->
 ## AndroidDialogManager
 
 - `AndroidDialogManager.getInstance(context)` は、プロセス全体で 1 つのインスタンスを返します。`Context` は何でも構わず、保持されません。
@@ -27,6 +27,7 @@ Android ライブラリは、同じダイアログを 2 つの公開 API から�
 - `show(request, onResult)` はどのスレッドからでも呼び出せます。戻り値は `cancel` に渡すリクエスト ID（`Long`）です。`onResult` はメインスレッドでちょうど 1 回呼ばれ、`show` の中で呼ばれることはありません。
 - ダイアログは、回転などの構成変更の後も残ります。ライブラリがダイアログを復元し、結果は同じ `onResult` に届きます。
 - 不正なリクエスト（空の項目リスト、項目数と要素数が異なる `checked` リスト、範囲外の `checkedIndex`）を渡すと、`show` は `IllegalArgumentException` をスローします。
+- 指定しなかった文言は、端末の言語にかかわらず英語です。ボタン（`OK`、`Cancel`、`Yes`、`No`、`Login`）と、ログインの入力欄のヒント（`Username`、`Password`）が該当します。ライブラリは翻訳を持ちません。アプリの文字列リソースなどから、利用者の言語の文言を渡してください。
 
 結果は、次の 4 つの `DialogResult` のいずれかです。
 
