@@ -34,6 +34,9 @@ Generated Files/
 # What scripts/common/ writes: logs of test_feature.py run, the module cache of check_api.py, test records
 /build/
 
+# macOS
+.DS_Store
+
 # Python bytecode from scripts/
 __pycache__/
 *.pyc

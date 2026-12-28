@@ -136,7 +136,7 @@ class RealTree(unittest.TestCase):
                     *(p for group in rules["dist_layer"].values() for p in group),
                     *(p for part in ("runners", "dist") for group in self.table["scripts"][part].values() for p in group),
                     *self.table["scripts"]["also_used_by"]]
-        local_only = {"**/xcuserdata/**", "*/*/docs/**"}
+        local_only = {"**/.idea/**", "**/xcuserdata/**", "*/*/docs/**"}
         gone = [p for p in patterns if p not in local_only and not any(names.matches(path, p) for path in self.paths)]
         self.assertEqual(gone, [])
 

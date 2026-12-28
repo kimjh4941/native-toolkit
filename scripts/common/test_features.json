@@ -68,7 +68,7 @@
   ],
   "paths": {
     "nothing": {
-      "**/.idea/**": "settings of Android Studio; the scripts call Gradle",
+      "**/.idea/**": "settings of Android Studio; the scripts call Gradle; not in git since 2026-12-28",
       "**/xcuserdata/**": "settings of one user of Xcode",
       "**/.gitignore": "read by git only",
       "**/ComputerUse/**": "steps and pictures for checks done by a person or an agent",
