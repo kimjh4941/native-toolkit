@@ -125,7 +125,7 @@ class MacCAbiContractChecker(unittest.TestCase):
         for line in ("OK   tests:", "OK   cases:", "OK   logs:", "OK   objc:", "numbers: the macOS, iOS and Android errors match",
                      "common: the Common.h of macOS, iOS, Android and Windows",
                      "OK   cross: what macOS declares under a name iOS, Android and Windows also declare means the same there",
-                     "(10 files, 1 marked blocks)", "SKIP symbols"):
+                     "(11 files, 1 marked blocks)", "SKIP symbols"):
             self.assertIn(line, output)
 
     # --- tests and cases ------------------------------------------------------
@@ -235,7 +235,7 @@ class MacCAbiContractChecker(unittest.TestCase):
     def test_the_renamed_copy_passes(self):
         output = self.assert_passes(before=write_copy)
         self.assertIn("OK   copy:", output)
-        self.assertIn("(10 files, 0 marked blocks)", output)
+        self.assertIn("(11 files, 0 marked blocks)", output)
 
     def test_comments_may_differ(self):
         def change(files):
@@ -262,7 +262,7 @@ class MacCAbiContractChecker(unittest.TestCase):
         def change(files):
             files["Registry.swift"] += block
         output = self.assert_passes(before=lambda root: write_copy(root, change))
-        self.assertIn("(10 files, 1 marked blocks)", output)
+        self.assertIn("(11 files, 1 marked blocks)", output)
 
     def test_marked_blocks_that_break_the_rules(self):
         good = "// BEGIN macOS only (MP2-19)\nfunc a() {}\n// END macOS only (MP2-19)\n"

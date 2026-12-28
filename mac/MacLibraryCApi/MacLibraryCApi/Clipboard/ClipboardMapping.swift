@@ -51,7 +51,7 @@ enum ClipboardMapping {
     /// `ntk_clipboard_scope`: NULL and zero-filled are the general pasteboard.
     static func scope(_ pointer: UnsafePointer<ntk_clipboard_scope>?) throws(ClipboardRejection) -> PasteboardScope {
         CApiLog.clipboard.debug("[scope] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, reserved: [\.reserved1]) }) else {
+        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, firstSize: .known, reserved: [\.reserved1]) }) else {
             return .general
         }
         return try scope(from: raw)
@@ -60,7 +60,7 @@ enum ClipboardMapping {
     /// The same for the functions that do not take NULL (`ntk_clipboard_remove_pasteboard_async`).
     static func requiredScope(_ pointer: UnsafePointer<ntk_clipboard_scope>?) throws(ClipboardRejection) -> PasteboardScope {
         CApiLog.clipboard.debug("[requiredScope] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        return try scope(from: entry { () throws(EntryError) in try StructReader.read(pointer, reserved: [\.reserved1]) })
+        return try scope(from: entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: [\.reserved1]) })
     }
 
     /// GENERAL takes no name (a name there is INVALID_PARAMETER); NAMED and UNIQUE need one.
@@ -79,7 +79,7 @@ enum ClipboardMapping {
     /// `ntk_clipboard_create_request`: NAMED with a name, or UNIQUE without one.
     static func creationRequest(_ pointer: UnsafePointer<ntk_clipboard_create_request>?) throws(ClipboardRejection) -> PasteboardCreationRequest {
         CApiLog.clipboard.debug("[creationRequest] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, reserved: [\.reserved1]) }
+        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: [\.reserved1]) }
         switch Int(raw.kind) {
         case Int(NTK_CLIPBOARD_SCOPE_NAMED): return .named(try requiredName(raw.name))
         case Int(NTK_CLIPBOARD_SCOPE_UNIQUE):
@@ -113,9 +113,9 @@ enum ClipboardMapping {
     /// is EMPTY_ITEMS) and each type once in its item.
     static func content(_ pointer: UnsafePointer<ntk_clipboard_write_content>?) throws(ClipboardRejection) -> ClipboardContent {
         CApiLog.clipboard.debug("[content] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, reserved: []) }
+        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: []) }
         guard raw.item_count != 0 else { throw .emptyContent }
-        let items = try entry { () throws(EntryError) in try StructReader.readArray(raw.items, count: raw.item_count, reserved: []) }
+        let items = try entry { () throws(EntryError) in try StructReader.readArray(raw.items, count: raw.item_count, firstSize: .known, reserved: []) }
         var result: [ClipboardItemData] = []
         for item in items {
             guard item.representation_count != 0 else { throw .emptyItems }
@@ -126,7 +126,7 @@ enum ClipboardMapping {
 
     /// Two of one type would be lost silently in the dictionary (part 2, 6.1).
     private static func representations(_ pointer: UnsafePointer<ntk_clipboard_representation>?, count: Int) throws(ClipboardRejection) -> [String: Data] {
-        let elements = try entry { () throws(EntryError) in try StructReader.readArray(pointer, count: count, reserved: []) }
+        let elements = try entry { () throws(EntryError) in try StructReader.readArray(pointer, count: count, firstSize: .known, reserved: []) }
         var result: [String: Data] = [:]
         for element in elements {
             let type = try entry { () throws(EntryError) in try CApiString.required(element.type) }
@@ -141,7 +141,7 @@ enum ClipboardMapping {
     /// `ntk_clipboard_write_options`: NULL and zero-filled are `.default` (local only, MP2-7).
     static func options(_ pointer: UnsafePointer<ntk_clipboard_write_options>?) throws(ClipboardRejection) -> ClipboardCopyOptions {
         CApiLog.clipboard.debug("[options] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, reserved: []) }) else {
+        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, firstSize: .known, reserved: []) }) else {
             return .default
         }
         let reserved = withUnsafeBytes(of: raw.reserved1) { $0.allSatisfy { $0 == 0 } }
@@ -152,7 +152,7 @@ enum ClipboardMapping {
     /// `ntk_clipboard_ownership` is required; its scope may be NULL (the general pasteboard).
     static func ownership(_ pointer: UnsafePointer<ntk_clipboard_ownership>?) throws(ClipboardRejection) -> PasteboardOwnership {
         CApiLog.clipboard.debug("[ownership] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, reserved: []) }
+        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: []) }
         guard let changeCount = Int(exactly: raw.change_count) else { return try rejected("the change count does not fit") }
         return PasteboardOwnership(scope: try scope(raw.scope), changeCount: changeCount)
     }

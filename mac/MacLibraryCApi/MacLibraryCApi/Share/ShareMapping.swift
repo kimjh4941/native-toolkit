@@ -52,7 +52,7 @@ enum ShareMapping {
             CApiLog.share.error("[items] EMPTY_CONTENT: no item")
             throw .emptyContent
         }
-        let elements = try entry { () throws(EntryError) in try StructReader.readArray(pointer, count: count, reserved: [\.reserved1]) }
+        let elements = try entry { () throws(EntryError) in try StructReader.readArray(pointer, count: count, firstSize: .known, reserved: [\.reserved1]) }
         var items: [ShareItem] = []
         for element in elements {
             items.append(try item(element))
@@ -63,7 +63,7 @@ enum ShareMapping {
     /// `ntk_share_request` (the picker): the items and the titles of the services not to offer (NULL and 0: none).
     static func content(_ pointer: UnsafePointer<ntk_share_request>?) throws(ShareRejection) -> ShareContent {
         CApiLog.share.debug("[content] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, reserved: []) }
+        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: []) }
         let items = try items(raw.items, count: raw.item_count)
         let excluded = try entry { () throws(EntryError) in
             try CApiString.requiredArray(raw.excluded_service_titles, count: raw.excluded_service_title_count)
@@ -76,7 +76,7 @@ enum ShareMapping {
     /// none).
     static func serviceContent(_ pointer: UnsafePointer<ntk_share_service_request>?) throws(ShareRejection) -> ShareContent {
         CApiLog.share.debug("[serviceContent] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, reserved: []) }
+        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: []) }
         let items = try items(raw.items, count: raw.item_count)
         return try entry { () throws(EntryError) in
             let recipients = try CApiString.requiredArray(raw.recipients, count: raw.recipient_count)

@@ -7,7 +7,7 @@
 
 #include "Common/Export.h"
 #include "Common/Log.h"
-#include "Common/StructSize.h"
+#include "Common/StructFirstSize.h"
 #include "Common/Utf8.h"
 
 namespace nativetoolkit::notification {

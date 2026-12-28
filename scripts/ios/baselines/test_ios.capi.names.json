@@ -467,6 +467,7 @@
     "StructReaderTests/testReservedComesBeforeTheUnknownPart()",
     "StructReaderTests/testTheMaximumItselfIsAccepted()",
     "StructReaderTests/testTheMinimumIsThatOfTheGivenVersion()",
+    "StructReaderTests/testThePublicStructsKeepTheSizeOfTheirFirstRelease()",
     "StructReaderTests/testTheRulesHoldForEveryElement()",
     "ThreadContractTests/testADeliveryQueuedBeforeARemovalOffTheMainThreadIsNotDelivered()",
     "ThreadContractTests/testCancelsFromEightThreadsAgainstTheMainThreadsCompletions()",

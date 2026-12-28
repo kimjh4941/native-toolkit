@@ -307,6 +307,7 @@
     "MacLibraryCApiTests/StructReaderTests/testReservedComesBeforeTheUnknownPart()",
     "MacLibraryCApiTests/StructReaderTests/testTheMaximumItselfIsAccepted()",
     "MacLibraryCApiTests/StructReaderTests/testTheMinimumIsThatOfTheGivenVersion()",
+    "MacLibraryCApiTests/StructReaderTests/testThePublicStructsKeepTheSizeOfTheirFirstRelease()",
     "MacLibraryCApiTests/StructReaderTests/testTheRulesHoldForEveryElement()",
     "MacLibraryCApiTests/ThreadContractTests/testAChangeListenerRemovedOffTheMainThreadAgainstChanges()",
     "MacLibraryCApiTests/ThreadContractTests/testADeliveryQueuedBeforeARemovalOffTheMainThreadIsNotDelivered()",

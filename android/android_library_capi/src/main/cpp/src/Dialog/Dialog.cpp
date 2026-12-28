@@ -13,7 +13,7 @@
 #include "Common/Log.h"
 #include "Common/Registry.h"
 #include "Common/Runtime.h"
-#include "Common/StructSize.h"
+#include "Common/StructFirstSize.h"
 #include "Common/Utf8.h"
 #include "NativeToolkitC/Dialog.h"
 

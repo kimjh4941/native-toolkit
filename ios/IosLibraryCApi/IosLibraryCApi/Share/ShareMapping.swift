@@ -39,12 +39,12 @@ enum ShareMapping {
     /// values mean (an empty text, a URL, whether a file is there) the library decides in the completion.
     static func content(_ pointer: UnsafePointer<ntk_share_request>?) throws(ShareRejection) -> ShareContent {
         CApiLog.share.debug("[content] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, reserved: []) }
+        let raw = try entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: []) }
         guard raw.item_count != 0 else {
             CApiLog.share.error("[content] EMPTY_CONTENT: no item")
             throw .emptyContent
         }
-        let elements = try entry { () throws(EntryError) in try StructReader.readArray(raw.items, count: raw.item_count, reserved: [\.reserved1]) }
+        let elements = try entry { () throws(EntryError) in try StructReader.readArray(raw.items, count: raw.item_count, firstSize: .known, reserved: [\.reserved1]) }
         var items: [ShareItem] = []
         for element in elements {
             items.append(try item(element))

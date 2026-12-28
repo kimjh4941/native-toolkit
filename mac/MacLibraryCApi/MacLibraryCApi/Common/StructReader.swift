@@ -7,7 +7,7 @@
 ///
 /// 1. `struct_size`, `reserved0`, and every other reserved field: a reserved field that is not 0 is
 ///    `invalidParameter`.
-/// 2. The minimum is the size of 2.0.0 and the maximum is 4096 bytes: outside them is `invalidParameter`,
+/// 2. The minimum is the size in the struct's first release and the maximum is 4096 bytes: outside them is `invalidParameter`,
 ///    found before anything else of the struct is read.
 /// 3. A field is read only when `struct_size` covers it; the others are 0. A struct grows by 8 bytes at a
 ///    time (rule 5), so a `struct_size` below the size known here counts in whole 8-byte units: a field
@@ -27,26 +27,26 @@ enum StructReader {
     private static let headerSize = 8
     private static let growthUnit = 8
 
-    /// The struct at `pointer`; NULL is `invalidParameter`. `minimumSize` is the 2.0.0 `sizeof`, which a
-    /// `T` that gained fields passes on (rule 2). `reserved` names the reserved fields other than
+    /// The struct at `pointer`; NULL is `invalidParameter`. `firstSize` is the smallest
+    /// size accepted (rule 2), `.known` for a struct of the headers. `reserved` names the reserved fields other than
     /// `reserved0`, or is empty: it is required, since one left out would not be checked (rule 1).
-    static func read<T>(_ pointer: UnsafePointer<T>?, minimumSize: Int = MemoryLayout<T>.size,
+    static func read<T>(_ pointer: UnsafePointer<T>?, firstSize: StructFirstSize<T>,
                         reserved: [KeyPath<T, UInt32>]) throws(EntryError) -> T {
-        CApiLog.common.debug("[read] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), minimumSize: \(minimumSize, privacy: .public), reserved: \(reserved.count, privacy: .public)")
+        CApiLog.common.debug("[read] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), firstSize: \(firstSize.bytes, privacy: .public), reserved: \(reserved.count, privacy: .public)")
         guard let pointer else {
             CApiLog.common.error("[read] rejected: NULL")
             throw .invalidParameter
         }
         let raw = UnsafeRawPointer(pointer)
-        return try element(at: raw, size: checkedSize(at: raw, minimumSize: minimumSize), reserved: reserved)
+        return try element(at: raw, size: checkedSize(at: raw, minimumSize: firstSize.bytes), reserved: reserved)
     }
 
     /// The same for a struct that may be left out: NULL is nil, for the caller's defaults.
-    static func readIfPresent<T>(_ pointer: UnsafePointer<T>?, minimumSize: Int = MemoryLayout<T>.size,
+    static func readIfPresent<T>(_ pointer: UnsafePointer<T>?, firstSize: StructFirstSize<T>,
                                  reserved: [KeyPath<T, UInt32>]) throws(EntryError) -> T? {
-        CApiLog.common.debug("[readIfPresent] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), minimumSize: \(minimumSize, privacy: .public), reserved: \(reserved.count, privacy: .public)")
+        CApiLog.common.debug("[readIfPresent] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), firstSize: \(firstSize.bytes, privacy: .public), reserved: \(reserved.count, privacy: .public)")
         guard let pointer else { return nil }
-        return try read(pointer, minimumSize: minimumSize, reserved: reserved)
+        return try read(pointer, firstSize: firstSize, reserved: reserved)
     }
 
     /// The array at `pointer` (P2-5): the rules above for each element. The first element's `struct_size`
@@ -54,9 +54,9 @@ enum StructReader {
     ///
     /// `count` is a `size_t` as Swift imports it, so above `Int.max` it is negative. No element means no
     /// read, also for NULL: whether an empty array is allowed is the caller's (`EMPTY_ITEMS` and the like).
-    static func readArray<T>(_ pointer: UnsafePointer<T>?, count: Int, minimumSize: Int = MemoryLayout<T>.size,
+    static func readArray<T>(_ pointer: UnsafePointer<T>?, count: Int, firstSize: StructFirstSize<T>,
                              reserved: [KeyPath<T, UInt32>]) throws(EntryError) -> [T] {
-        CApiLog.common.debug("[readArray] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), count: \(count, privacy: .public), minimumSize: \(minimumSize, privacy: .public), reserved: \(reserved.count, privacy: .public)")
+        CApiLog.common.debug("[readArray] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), count: \(count, privacy: .public), firstSize: \(firstSize.bytes, privacy: .public), reserved: \(reserved.count, privacy: .public)")
         guard count >= 0 else {
             CApiLog.common.error("[readArray] rejected: count \(count, privacy: .public)")
             throw .invalidParameter
@@ -67,7 +67,7 @@ enum StructReader {
             throw .invalidParameter
         }
         let first = UnsafeRawPointer(pointer)
-        let step = try checkedSize(at: first, minimumSize: minimumSize)
+        let step = try checkedSize(at: first, minimumSize: firstSize.bytes)
         // With this in range, no offset below overflows.
         guard !count.multipliedReportingOverflow(by: step).overflow else {
             CApiLog.common.error("[readArray] rejected: count \(count, privacy: .public) with step \(step, privacy: .public)")
@@ -76,7 +76,7 @@ enum StructReader {
         var elements: [T] = []
         for index in 0..<count {
             let raw = first + index * step
-            guard try checkedSize(at: raw, minimumSize: minimumSize) == step else {
+            guard try checkedSize(at: raw, minimumSize: firstSize.bytes) == step else {
                 CApiLog.common.error("[readArray] rejected: element \(index, privacy: .public) is not of size \(step, privacy: .public)")
                 throw .invalidParameter
             }

@@ -39,7 +39,7 @@ enum NotificationMapping {
     /// refuses: 0 is TIME_INTERVAL, as on iOS, and IMMEDIATE is 3 (part 2, 6.3, MP2-21; 2026-12-01).
     static func trigger(_ pointer: UnsafePointer<ntk_notification_trigger>?) throws(EntryError) -> NotificationTrigger {
         CApiLog.notification.debug("[trigger] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        guard let raw = try StructReader.readIfPresent(pointer, reserved: []) else { return .immediate }
+        guard let raw = try StructReader.readIfPresent(pointer, firstSize: .known, reserved: []) else { return .immediate }
         return try trigger(from: raw)
     }
 
@@ -123,10 +123,10 @@ enum NotificationMapping {
     /// text input is INVALID_PARAMETER, since it would be dropped.
     static func category(_ pointer: UnsafePointer<ntk_notification_category>?) throws(EntryError) -> NotificationCategory {
         CApiLog.notification.debug("[category] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         let identifier = try categoryIdentifier(raw.id)
         var actions: [NotificationAction] = []
-        for element in try StructReader.readArray(raw.actions, count: raw.action_count, reserved: []) {
+        for element in try StructReader.readArray(raw.actions, count: raw.action_count, firstSize: .known, reserved: []) {
             guard zero(element.reserved1) else { return try rejected("a reserved byte of an action") }
             let isTextInput = element.is_text_input != 0
             let placeholder = try CApiString.optional(element.text_input_placeholder)

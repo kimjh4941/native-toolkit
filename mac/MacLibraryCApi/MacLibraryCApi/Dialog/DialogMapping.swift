@@ -76,7 +76,7 @@ enum DialogMapping {
     /// title without the checkbox is INVALID_PARAMETER too: it would be dropped.
     static func alert(_ pointer: UnsafePointer<ntk_dialog_alert_request>?) throws(EntryError) -> DialogAlertInput {
         CApiLog.dialog.debug("[alert] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         guard zero(raw.reserved1) else { return try rejected("a reserved byte of the alert") }
         guard raw.button_count != 0 else { return try rejected("an alert without buttons") }
         let suppression: DialogSuppression?
@@ -105,7 +105,7 @@ enum DialogMapping {
     static func buttons(_ pointer: UnsafePointer<ntk_dialog_alert_button>?, count: Int) throws(EntryError) -> [DialogButton] {
         CApiLog.dialog.debug("[buttons] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public), count: \(count, privacy: .public)")
         var buttons: [DialogButton] = []
-        for raw in try StructReader.readArray(pointer, count: count, reserved: []) {
+        for raw in try StructReader.readArray(pointer, count: count, firstSize: .known, reserved: []) {
             guard zero(raw.reserved1) else { return try rejected("a reserved byte of a button") }
             buttons.append(DialogButton(title: try CApiString.required(raw.title), isDefault: raw.is_default != 0,
                                         keyEquivalent: try CApiString.optional(raw.key_equivalent)))
@@ -117,7 +117,7 @@ enum DialogMapping {
     /// INVALID_PARAMETER; each 0 of the drawing fields is the library's default (nil).
     static func icon(_ pointer: UnsafePointer<ntk_dialog_icon>?) throws(EntryError) -> IconConfiguration? {
         CApiLog.dialog.debug("[icon] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        guard let raw = try StructReader.readIfPresent(pointer, reserved: []) else { return nil }
+        guard let raw = try StructReader.readIfPresent(pointer, firstSize: .known, reserved: []) else { return nil }
         let type: IconConfiguration.IconType
         switch Int(raw.kind) {
         case Int(NTK_DIALOG_ICON_SYSTEM_SYMBOL): type = .systemSymbol
@@ -179,7 +179,7 @@ enum DialogMapping {
     /// library's defaults (`OpenDialogOptions()`).
     static func openPanel(_ pointer: UnsafePointer<ntk_dialog_open_panel_request>?) throws(EntryError) -> DialogInput {
         CApiLog.dialog.debug("[openPanel] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         guard zero(raw.reserved1) else { return try rejected("a reserved byte of the open panel") }
         let directories: Bool
         switch Int(raw.choose) {
@@ -198,7 +198,7 @@ enum DialogMapping {
 
     static func savePanel(_ pointer: UnsafePointer<ntk_dialog_save_panel_request>?) throws(EntryError) -> DialogInput {
         CApiLog.dialog.debug("[savePanel] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         return .savePanel(title: try CApiString.orEmpty(raw.title), message: try CApiString.optional(raw.message),
                           nameField: try CApiString.optional(raw.name_field),
                           allowedTypes: try allowedTypes(raw.allowed_types, count: raw.allowed_type_count),

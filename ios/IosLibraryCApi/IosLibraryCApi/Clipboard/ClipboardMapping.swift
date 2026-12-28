@@ -57,7 +57,7 @@ enum ClipboardMapping {
     /// `ntk_clipboard_scope`: NULL is the general pasteboard.
     static func scope(_ pointer: UnsafePointer<ntk_clipboard_scope>?) throws(ClipboardRejection) -> PasteboardScope {
         CApiLog.clipboard.debug("[scope] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, reserved: [\.reserved1]) }) else {
+        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, firstSize: .known, reserved: [\.reserved1]) }) else {
             return .general
         }
         return try scope(from: raw)
@@ -66,7 +66,7 @@ enum ClipboardMapping {
     /// The same for the function that does not take NULL (`ntk_clipboard_remove_pasteboard_async`).
     static func requiredScope(_ pointer: UnsafePointer<ntk_clipboard_scope>?) throws(ClipboardRejection) -> PasteboardScope {
         CApiLog.clipboard.debug("[requiredScope] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        return try scope(from: entry { () throws(EntryError) in try StructReader.read(pointer, reserved: [\.reserved1]) })
+        return try scope(from: entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: [\.reserved1]) })
     }
 
     /// `name` is read only for NAMED and UNIQUE.
@@ -152,7 +152,7 @@ enum ClipboardMapping {
     /// `ntk_clipboard_write_content`.
     static func content(_ pointer: UnsafePointer<ntk_clipboard_write_content>?) throws(ClipboardRejection) -> ClipboardContent {
         CApiLog.clipboard.debug("[content] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        return try content(from: entry { () throws(EntryError) in try StructReader.read(pointer, reserved: [\.reserved1]) })
+        return try content(from: entry { () throws(EntryError) in try StructReader.read(pointer, firstSize: .known, reserved: [\.reserved1]) })
     }
 
     /// `kind` decides which fields are read; the others are not, whatever they hold (part 2, 6.1).
@@ -192,7 +192,7 @@ enum ClipboardMapping {
 
     /// Two of one type would be lost silently in the dictionary (part 2, 6.1; P2-15).
     private static func representations(_ pointer: UnsafePointer<ntk_clipboard_representation>?, count: Int) throws(ClipboardRejection) -> [String: Data] {
-        let elements = try entry { () throws(EntryError) in try StructReader.readArray(pointer, count: count, reserved: []) }
+        let elements = try entry { () throws(EntryError) in try StructReader.readArray(pointer, count: count, firstSize: .known, reserved: []) }
         var result: [String: Data] = [:]
         for element in elements {
             let utType = try required(element.ut_type)
@@ -215,7 +215,7 @@ enum ClipboardMapping {
     /// `ntk_clipboard_copy_options`: NULL and zero-filled are `.default`, with E-9's inverted name.
     static func options(_ pointer: UnsafePointer<ntk_clipboard_copy_options>?) throws(ClipboardRejection) -> ClipboardCopyOptions {
         CApiLog.clipboard.debug("[options] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, reserved: []) }) else {
+        guard let raw = try entry({ () throws(EntryError) in try StructReader.readIfPresent(pointer, firstSize: .known, reserved: []) }) else {
             return .default
         }
         return try options(from: raw)

@@ -24,14 +24,14 @@ struct DialogResultValue: Sendable, Equatable {
 enum DialogMapping {
     static func alert(_ pointer: UnsafePointer<ntk_dialog_alert_request>?) throws(EntryError) -> DialogRequest {
         CApiLog.dialog.debug("[alert] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         return .alert(title: try CApiString.optional(raw.title), message: try CApiString.optional(raw.message),
                       buttonTitle: try CApiString.optional(raw.button_text) ?? "OK")
     }
 
     static func confirm(_ pointer: UnsafePointer<ntk_dialog_confirm_request>?) throws(EntryError) -> DialogRequest {
         CApiLog.dialog.debug("[confirm] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         return .confirm(title: try CApiString.optional(raw.title), message: try CApiString.optional(raw.message),
                         confirmTitle: try CApiString.optional(raw.confirm_text) ?? "OK",
                         cancelTitle: try CApiString.optional(raw.cancel_text) ?? "Cancel")
@@ -39,7 +39,7 @@ enum DialogMapping {
 
     static func destructive(_ pointer: UnsafePointer<ntk_dialog_destructive_request>?) throws(EntryError) -> DialogRequest {
         CApiLog.dialog.debug("[destructive] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         return .destructive(title: try CApiString.optional(raw.title), message: try CApiString.optional(raw.message),
                             destructiveTitle: try CApiString.optional(raw.destructive_text) ?? "Delete",
                             cancelTitle: try CApiString.optional(raw.cancel_text) ?? "Cancel")
@@ -48,7 +48,7 @@ enum DialogMapping {
     /// No option is allowed: only the cancel button (part 2, 6.2).
     static func actionSheet(_ pointer: UnsafePointer<ntk_dialog_action_sheet_request>?) throws(EntryError) -> DialogRequest {
         CApiLog.dialog.debug("[actionSheet] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [])
         return .actionSheet(title: try CApiString.optional(raw.title), message: try CApiString.optional(raw.message),
                             options: try CApiString.requiredArray(raw.options, count: raw.option_count),
                             cancelTitle: try CApiString.optional(raw.cancel_text) ?? "Cancel")
@@ -57,7 +57,7 @@ enum DialogMapping {
     /// E-9: the C name is the inverse, so that 0 is the default.
     static func textInput(_ pointer: UnsafePointer<ntk_dialog_text_input_request>?) throws(EntryError) -> DialogRequest {
         CApiLog.dialog.debug("[textInput] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [\.reserved1])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [\.reserved1])
         return .textInput(title: try CApiString.optional(raw.title), message: try CApiString.optional(raw.message),
                           placeholder: try CApiString.optional(raw.placeholder),
                           confirmTitle: try CApiString.optional(raw.confirm_text) ?? "OK",
@@ -68,7 +68,7 @@ enum DialogMapping {
     /// E-9: as above.
     static func login(_ pointer: UnsafePointer<ntk_dialog_login_request>?) throws(EntryError) -> DialogRequest {
         CApiLog.dialog.debug("[login] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [\.reserved1])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [\.reserved1])
         return .login(title: try CApiString.optional(raw.title), message: try CApiString.optional(raw.message),
                       usernamePlaceholder: try CApiString.optional(raw.username_placeholder) ?? "Username",
                       passwordPlaceholder: try CApiString.optional(raw.password_placeholder) ?? "Password",

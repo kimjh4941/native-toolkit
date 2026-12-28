@@ -70,7 +70,7 @@ final class StructReaderTests: XCTestCase {
     }
 
     private func read(_ memory: GuardedMemory) throws(EntryError) -> ntk_clipboard_scope {
-        try StructReader.read(memory.pointer(as: ntk_clipboard_scope.self), reserved: [\.reserved1])
+        try StructReader.read(memory.pointer(as: ntk_clipboard_scope.self), firstSize: .known, reserved: [\.reserved1])
     }
 
     private func assertFails(_ expected: EntryError, line: UInt = #line, _ body: () throws(EntryError) -> Void) {
@@ -90,7 +90,7 @@ final class StructReaderTests: XCTestCase {
         value.kind = 2
         value.name = UnsafePointer(name)
 
-        var copy = try withUnsafePointer(to: &value) { try StructReader.read($0, reserved: []) }
+        var copy = try withUnsafePointer(to: &value) { try StructReader.read($0, firstSize: .known, reserved: []) }
         value.kind = 1
 
         XCTAssertEqual(copy.struct_size, UInt32(scopeSize))
@@ -102,22 +102,22 @@ final class StructReaderTests: XCTestCase {
 
     func testNull() throws {
         assertFails(.invalidParameter) { () throws(EntryError) in
-            let _: ntk_clipboard_scope = try StructReader.read(nil, reserved: [])
+            let _: ntk_clipboard_scope = try StructReader.read(nil, firstSize: .known, reserved: [])
         }
-        let absent: ntk_clipboard_scope? = try StructReader.readIfPresent(nil, reserved: [])
+        let absent: ntk_clipboard_scope? = try StructReader.readIfPresent(nil, firstSize: .known, reserved: [])
         XCTAssertNil(absent)
     }
 
     func testReadIfPresentAppliesTheRulesToWhatIsThere() throws {
         let good = try scope(size: scopeSize, kind: 2)
-        XCTAssertEqual(try StructReader.readIfPresent(good.pointer(as: ntk_clipboard_scope.self), reserved: [\.reserved1])?.kind, 2)
+        XCTAssertEqual(try StructReader.readIfPresent(good.pointer(as: ntk_clipboard_scope.self), firstSize: .known, reserved: [\.reserved1])?.kind, 2)
         let bad = try scope(size: scopeSize, reserved1: 1)
         assertFails(.invalidParameter) { () throws(EntryError) in
-            _ = try StructReader.readIfPresent(bad.pointer(as: ntk_clipboard_scope.self), reserved: [\.reserved1])
+            _ = try StructReader.readIfPresent(bad.pointer(as: ntk_clipboard_scope.self), firstSize: .known, reserved: [\.reserved1])
         }
         let tooSmall = try scope(size: scopeSize - 8)
         assertFails(.invalidParameter) { () throws(EntryError) in
-            _ = try StructReader.readIfPresent(tooSmall.pointer(as: ntk_clipboard_scope.self), reserved: [])
+            _ = try StructReader.readIfPresent(tooSmall.pointer(as: ntk_clipboard_scope.self), firstSize: .known, reserved: [])
         }
     }
 
@@ -134,7 +134,7 @@ final class StructReaderTests: XCTestCase {
         let memory = try scope(size: scopeSize, reserved1: 1)
         assertFails(.invalidParameter) { () throws(EntryError) in _ = try read(memory) }
         // The reader knows only the fields it is told about.
-        XCTAssertEqual(try StructReader.read(memory.pointer(as: ntk_clipboard_scope.self), reserved: []).reserved1, 1)
+        XCTAssertEqual(try StructReader.read(memory.pointer(as: ntk_clipboard_scope.self), firstSize: .known, reserved: []).reserved1, 1)
     }
 
     func testEveryNamedReservedFieldCounts() throws {
@@ -150,7 +150,7 @@ final class StructReaderTests: XCTestCase {
             memory.setUInt32(24, at: 0)
             memory.setUInt32(1, at: offset)
             assertFails(.invalidParameter) { () throws(EntryError) in
-                _ = try StructReader.read(memory.pointer(as: TwoReserved.self), reserved: [\.reserved1, \.reserved2])
+                _ = try StructReader.read(memory.pointer(as: TwoReserved.self), firstSize: .init(bytes: MemoryLayout<TwoReserved>.size), reserved: [\.reserved1, \.reserved2])
             }
         }
     }
@@ -168,7 +168,7 @@ final class StructReaderTests: XCTestCase {
         memory.setUInt32(16, at: 0)
         memory.setUInt32(7, at: 8)
 
-        let read = try StructReader.read(memory.pointer(as: Grown.self), minimumSize: 16, reserved: [\.reserved1, \.reserved2])
+        let read = try StructReader.read(memory.pointer(as: Grown.self), firstSize: .init(bytes: 16), reserved: [\.reserved1, \.reserved2])
 
         XCTAssertEqual(read.value, 7)
         XCTAssertEqual(read.reserved1, 0)
@@ -217,13 +217,13 @@ final class StructReaderTests: XCTestCase {
 
     func testAFieldTheCallerDoesNotHaveIsZero() throws {
         let memory = try scope(size: scopeSize, kind: 5)
-        let grown = try StructReader.read(memory.pointer(as: GrownScope.self), minimumSize: scopeSize, reserved: [\.reserved1])
+        let grown = try StructReader.read(memory.pointer(as: GrownScope.self), firstSize: .init(bytes: scopeSize), reserved: [\.reserved1])
         XCTAssertEqual(grown.kind, 5)
         XCTAssertEqual(grown.added, 0)
 
         let full = try scope(size: MemoryLayout<GrownScope>.size)
         (full.start + 24).storeBytes(of: UInt64(9), as: UInt64.self)
-        XCTAssertEqual(try StructReader.read(full.pointer(as: GrownScope.self), minimumSize: scopeSize, reserved: []).added, 9)
+        XCTAssertEqual(try StructReader.read(full.pointer(as: GrownScope.self), firstSize: .init(bytes: scopeSize), reserved: []).added, 9)
     }
 
     /// A `struct_size` that covers a field in part: the field stays 0, whatever those bytes are (rule 3).
@@ -232,18 +232,18 @@ final class StructReaderTests: XCTestCase {
             let memory = try scope(size: size, kind: 5)
             for offset in scopeSize..<size { memory.setByte(0xAB, at: offset) }
 
-            let grown = try StructReader.read(memory.pointer(as: GrownScope.self), minimumSize: scopeSize, reserved: [\.reserved1])
+            let grown = try StructReader.read(memory.pointer(as: GrownScope.self), firstSize: .init(bytes: scopeSize), reserved: [\.reserved1])
 
             XCTAssertEqual(grown.kind, 5, "size \(size)")
             XCTAssertEqual(grown.added, 0, "size \(size)")
         }
     }
 
-    /// The minimum is that of 2.0.0: without saying so, a grown type's own size is the minimum.
+    /// The minimum is the one that is passed, not a fixed one: here the grown type's own size.
     func testTheMinimumIsThatOfTheGivenVersion() throws {
         let memory = try scope(size: scopeSize)
         assertFails(.invalidParameter) { () throws(EntryError) in
-            _ = try StructReader.read(memory.pointer(as: GrownScope.self), reserved: [])
+            _ = try StructReader.read(memory.pointer(as: GrownScope.self), firstSize: .init(bytes: MemoryLayout<GrownScope>.size), reserved: [])
         }
     }
 
@@ -302,11 +302,11 @@ final class StructReaderTests: XCTestCase {
     }
 
     private func readActions(_ memory: GuardedMemory, count: Int) throws(EntryError) -> [ntk_notification_action] {
-        try StructReader.readArray(memory.pointer(as: ntk_notification_action.self), count: count, reserved: [])
+        try StructReader.readArray(memory.pointer(as: ntk_notification_action.self), count: count, firstSize: .known, reserved: [])
     }
 
     func testNoElementsAreNoRead() throws {
-        let none: [ntk_notification_action] = try StructReader.readArray(nil, count: 0, reserved: [])
+        let none: [ntk_notification_action] = try StructReader.readArray(nil, count: 0, firstSize: .known, reserved: [])
         XCTAssertEqual(none.count, 0)
         // A pointer to nothing: GuardedMemory(count: 0) ends right at the guard page.
         let memory = try GuardedMemory(count: 0)
@@ -315,7 +315,7 @@ final class StructReaderTests: XCTestCase {
 
     func testNullWithElementsAndANegativeCount() throws {
         assertFails(.invalidParameter) { () throws(EntryError) in
-            let _: [ntk_notification_action] = try StructReader.readArray(nil, count: 1, reserved: [])
+            let _: [ntk_notification_action] = try StructReader.readArray(nil, count: 1, firstSize: .known, reserved: [])
         }
         let memory = try actionArray(count: 1, step: actionSize)
         // size_t above Int.max
@@ -351,7 +351,7 @@ final class StructReaderTests: XCTestCase {
         }
         let memory = try actionArray(count: 3, step: actionSize)
 
-        let read = try StructReader.readArray(memory.pointer(as: GrownAction.self), count: 3, minimumSize: actionSize, reserved: [])
+        let read = try StructReader.readArray(memory.pointer(as: GrownAction.self), count: 3, firstSize: .init(bytes: actionSize), reserved: [])
 
         XCTAssertEqual(read.map(\.action.options), [1, 2, 3])
         XCTAssertEqual(read.map(\.added), [0, 0, 0])
@@ -412,7 +412,27 @@ final class StructReaderTests: XCTestCase {
         scopes.setUInt32(UInt32(scopeSize), at: scopeSize)
         scopes.setUInt32(1, at: scopeSize + reservedOffset)
         assertFails(.invalidParameter) { () throws(EntryError) in
-            _ = try StructReader.readArray(scopes.pointer(as: ntk_clipboard_scope.self), count: 2, reserved: [\.reserved1])
+            _ = try StructReader.readArray(scopes.pointer(as: ntk_clipboard_scope.self), count: 2, firstSize: .known, reserved: [\.reserved1])
         }
+    }
+
+    /// No struct has gained a field yet. One that does leaves this list; its number stays.
+    func testThePublicStructsKeepTheSizeOfTheirFirstRelease() {
+        XCTAssertEqual(MemoryLayout<ntk_clipboard_scope>.size, StructFirstSize<ntk_clipboard_scope>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_clipboard_representation>.size, StructFirstSize<ntk_clipboard_representation>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_clipboard_write_content>.size, StructFirstSize<ntk_clipboard_write_content>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_clipboard_copy_options>.size, StructFirstSize<ntk_clipboard_copy_options>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_dialog_alert_request>.size, StructFirstSize<ntk_dialog_alert_request>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_dialog_confirm_request>.size, StructFirstSize<ntk_dialog_confirm_request>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_dialog_destructive_request>.size, StructFirstSize<ntk_dialog_destructive_request>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_dialog_action_sheet_request>.size, StructFirstSize<ntk_dialog_action_sheet_request>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_dialog_text_input_request>.size, StructFirstSize<ntk_dialog_text_input_request>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_dialog_login_request>.size, StructFirstSize<ntk_dialog_login_request>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_notification_trigger>.size, StructFirstSize<ntk_notification_trigger>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_notification_action>.size, StructFirstSize<ntk_notification_action>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_notification_text_input_action>.size, StructFirstSize<ntk_notification_text_input_action>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_notification_category>.size, StructFirstSize<ntk_notification_category>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_share_item>.size, StructFirstSize<ntk_share_item>.known.bytes)
+        XCTAssertEqual(MemoryLayout<ntk_share_request>.size, StructFirstSize<ntk_share_request>.known.bytes)
     }
 }

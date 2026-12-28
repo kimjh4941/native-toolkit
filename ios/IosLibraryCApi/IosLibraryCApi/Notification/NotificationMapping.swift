@@ -47,7 +47,7 @@ enum NotificationMapping {
     /// NULL is nil: "now" for `show` and `update`; `scheduledTrigger` rejects it.
     static func trigger(_ pointer: UnsafePointer<ntk_notification_trigger>?) throws(EntryError) -> NotificationTrigger? {
         CApiLog.notification.debug("[trigger] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        guard let raw = try StructReader.readIfPresent(pointer, reserved: [\.reserved1]) else { return nil }
+        guard let raw = try StructReader.readIfPresent(pointer, firstSize: .known, reserved: [\.reserved1]) else { return nil }
         return try trigger(from: raw)
     }
 
@@ -113,18 +113,18 @@ enum NotificationMapping {
     /// The values of the bits are the `rawValue`s of the library's option sets (part 2, 6.3).
     static func category(_ pointer: UnsafePointer<ntk_notification_category>?) throws(EntryError) -> NotificationCategory {
         CApiLog.notification.debug("[category] pointer: \(pointer == nil ? "nil" : "provided", privacy: .public)")
-        let raw = try StructReader.read(pointer, reserved: [\.reserved1])
+        let raw = try StructReader.read(pointer, firstSize: .known, reserved: [\.reserved1])
         let identifier = try requiredIdentifier(raw.identifier)
         guard raw.options & ~categoryBits == 0 else { return try rejected("an unknown category bit") }
         var actions: [NotificationAction] = []
-        for element in try StructReader.readArray(raw.actions, count: raw.action_count, reserved: [\.reserved1]) {
+        for element in try StructReader.readArray(raw.actions, count: raw.action_count, firstSize: .known, reserved: [\.reserved1]) {
             guard element.options & ~actionBits == 0 else { return try rejected("an unknown action bit") }
             actions.append(NotificationAction(identifier: try requiredIdentifier(element.identifier), title: try CApiString.required(element.title),
                                               sfSymbolName: try CApiString.optional(element.sf_symbol_name),
                                               options: NotificationActionOptions(rawValue: UInt(element.options))))
         }
         var textInputActions: [TextInputNotificationAction] = []
-        for element in try StructReader.readArray(raw.text_input_actions, count: raw.text_input_action_count, reserved: []) {
+        for element in try StructReader.readArray(raw.text_input_actions, count: raw.text_input_action_count, firstSize: .known, reserved: []) {
             textInputActions.append(TextInputNotificationAction(identifier: try requiredIdentifier(element.identifier),
                                                                 title: try CApiString.required(element.title),
                                                                 buttonTitle: try CApiString.required(element.button_title),
