@@ -33,14 +33,16 @@ struct ClipboardPasteReceiverViewTests {
         return (view, recorder)
     }
 
-    private func settle() async {
-        try? await Task.sleep(nanoseconds: 400_000_000)
+    /// Waits for the first callback of a paste, and for a second one that would come with it.
+    private func waitForACallback(_ recorder: Recorder) async {
+        #expect(await waitUntil { !recorder.order.isEmpty })
+        await drainMainQueue(times: 3)
     }
 
     @Test func allSuccessCallsOnPasteOnce() async {
         let (view, recorder) = makeView()
         view.paste(itemProviders: [NSItemProvider(object: "a" as NSString)])
-        await settle()
+        await waitForACallback(recorder)
         #expect(recorder.pasted == [[.text("a")]])
         #expect(recorder.partialFailures.isEmpty)
         #expect(recorder.failures.isEmpty)
@@ -49,7 +51,7 @@ struct ClipboardPasteReceiverViewTests {
     @Test func partialSuccessCallsOnPasteThenOnPartialFailure() async {
         let (view, recorder) = makeView()
         view.paste(itemProviders: [NSItemProvider(object: "a" as NSString), NSItemProvider()])
-        await settle()
+        await waitForACallback(recorder)
         #expect(recorder.pasted == [[.text("a")]])
         #expect(recorder.partialFailures.count == 1)
         #expect(recorder.order == ["paste", "partial"])
@@ -58,7 +60,7 @@ struct ClipboardPasteReceiverViewTests {
     @Test func allFailuresCallOnPasteFailureOnce() async {
         let (view, recorder) = makeView()
         view.paste(itemProviders: [NSItemProvider(), NSItemProvider()])
-        await settle()
+        await waitForACallback(recorder)
         #expect(recorder.pasted.isEmpty)
         #expect(recorder.failures.count == 1)
     }
@@ -68,7 +70,7 @@ struct ClipboardPasteReceiverViewTests {
         // happens here.
         let (view, recorder) = makeView()
         view.paste(itemProviders: [])
-        await settle()
+        await waitForACallback(recorder)
         #expect(recorder.failures == [.noMatchingItem])
         #expect(recorder.pasted.isEmpty)
     }
@@ -79,7 +81,8 @@ struct ClipboardPasteReceiverViewTests {
         let (view, recorder) = makeView()
         view.paste(itemProviders: [NSItemProvider(object: "a" as NSString)])
         view.cancelPendingLoad()
-        await settle()
+        // Nothing comes to wait for: the system's provider has this long to answer all the same.
+        try? await Task.sleep(nanoseconds: 400_000_000)
         #expect(recorder.order.isEmpty)
     }
 
@@ -129,7 +132,7 @@ struct ClipboardPasteReceiverViewTests {
         let (view, recorder) = makeView()
         view.paste(itemProviders: [NSItemProvider(object: "first" as NSString)])
         view.paste(itemProviders: [NSItemProvider(object: "second" as NSString)])
-        await settle()
+        await waitForACallback(recorder)
         // The superseded session is cancelled, so only the second paste reaches the UI.
         #expect(recorder.pasted == [[.text("second")]])
         #expect(recorder.failures.isEmpty)

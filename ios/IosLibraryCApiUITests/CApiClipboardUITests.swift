@@ -91,6 +91,11 @@ final class CApiClipboardUITests: CApiUITestCase {
             throw CApiUITestError("no paste alert with the \(answer.rawValue) button")
         }
         button.tap()
+        // The system takes the alert away some time after the tap (it was still up 2.9 s later once), and a test that
+        // leaves one fails.
+        guard springboard.alerts.firstMatch.waitForNonExistence(timeout: 15) else {
+            throw CApiUITestError("the paste alert stayed after the \(answer.rawValue) button")
+        }
     }
 
     private func writeFromTheRunner() {

@@ -38,6 +38,21 @@ struct IosNotificationManagerTests {
         #expect(repo.openSettingsCallCount == 1)
     }
 
+    /// These two return at once and report nothing; the forms with a completion are tested elsewhere.
+    @Test func cancelAndCancelAllReachTheRepository() async throws {
+        let repo = MockNotificationRepository()
+        let manager = makeManager(repo: repo)
+
+        manager.cancel(identifier: "one")
+        manager.cancelAll()
+        for _ in 0..<500 where repo.cancelCallCount == 0 || repo.cancelAllCallCount == 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+
+        #expect(repo.cancelCallCount == 1)
+        #expect(repo.cancelAllCallCount == 1)
+    }
+
     @Test func authorizationStatusReturnsUseCaseValue() async {
         let repo = MockNotificationRepository()
         repo.stubbedAuthorizationStatus = .provisional

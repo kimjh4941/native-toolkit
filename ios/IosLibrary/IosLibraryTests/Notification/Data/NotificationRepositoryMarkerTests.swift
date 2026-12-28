@@ -51,6 +51,27 @@ struct NotificationRepositoryMarkerTests {
     }
 
     /// `show` and `schedule` reject the reserved key without adding anything.
+    @Test(arguments: [(NotificationInterruptionLevel.passive, UNNotificationInterruptionLevel.passive), (.active, .active),
+                      (.timeSensitive, .timeSensitive), (.critical, .critical)])
+    func theInterruptionLevelReachesTheRequest(level: NotificationInterruptionLevel, expected: UNNotificationInterruptionLevel) async throws {
+        let center = FakeRequestCenter()
+        let repository = NotificationRepositoryImpl(requestCenter: center)
+        try await repository.show(content: NotificationContent(id: "n", title: "level", interruptionLevel: level), trigger: nil)
+        #expect(center.request("n")?.content.interruptionLevel == expected)
+    }
+
+    /// The real center, with what changes nothing that a user could see: the test host has shown and scheduled nothing.
+    @Test func theRealCenterAnswers() async {
+        let repository = NotificationRepositoryImpl()
+        await repository.cancel(identifier: "none")
+        await repository.cancelAll()
+        await repository.removeDelivered(identifier: "none")
+        await repository.removeAllDelivered()
+        #expect(await repository.getScheduled().isEmpty)
+        #expect(await repository.getDelivered().isEmpty)
+        #expect(await repository.authorizationStatus() != .unknown)
+    }
+
     @Test func showAndScheduleRejectTheReservedKey() async {
         let center = FakeRequestCenter()
         let repository = NotificationRepositoryImpl(requestCenter: center)

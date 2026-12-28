@@ -24,7 +24,7 @@ private let actionSize = MemoryLayout<ntk_notification_action>.size
 
 /// Memory whose last byte is followed by an unmapped page, so that reading past `count` bytes stops the
 /// process. That is how the tests prove the reads are bounded.
-private final class GuardedMemory {
+final class GuardedMemory {
     private let mapping: UnsafeMutableRawPointer
     private let mappingSize: Int
     let start: UnsafeMutableRawPointer

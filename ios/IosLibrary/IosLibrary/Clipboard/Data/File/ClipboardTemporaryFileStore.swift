@@ -123,11 +123,4 @@ final class ClipboardTemporaryFileStore: @unchecked Sendable {
             try? fileManager.removeItem(at: dir)
         }
     }
-
-    /// Test-only hook to allow verifying cleanup behavior across simulated "process" boundaries.
-    static func resetStartupCleanupStateForTesting() {
-        startupCleanupLock.lock()
-        didRunStartupCleanup = false
-        startupCleanupLock.unlock()
-    }
 }
