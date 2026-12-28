@@ -223,6 +223,8 @@ INTENDED_SKIPS = (
     ("ClipboardUITests/testU10b_namedPasteboardAfterProcessTermination", "M-08 could not be decided here"),
     ("ClipboardUITests/testU21_isolatedFixturesForWholeContentPatterns",
      "whole-content detection patterns were not all reported"),
+    ("NotificationPermissionUITests/testN40_theAppNotificationSettingsLinkSendsASettingsRequest",
+     "the Settings app of the iOS 18 simulator lists no apps"),
 )
 
 # The two environments of README D-21 (model, OS version).

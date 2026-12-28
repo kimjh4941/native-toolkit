@@ -536,7 +536,7 @@ Android の `scripts/android/test_android.sh` の形に合わせる。**実機�
 | `NTK-GATED:` を含む | 二段目の確かめが一段目の選び方と食い違った（ランナーか表の誤り）。**失敗** |
 | （skip でなく）結果が Expected Failure | **失敗**（`XCTExpectFailure` は 6.1 で禁じている。レビュー v5 B-23） |
 | `NTK-PRECONDITION:` を含む | 前提が満たされない（実機で通知の権限が未決定など。3.0）。**失敗**として数え、基準と比べるときも失敗 |
-| **意図した skip の一覧**にあるもの（テストのキーと理由の前方一致の組。今は `ClipboardUITests/testU10b_namedPasteboardAfterProcessTermination` と理由 `M-08 could not be decided here`、`ClipboardUITests/testU21_isolatedFixturesForWholeContentPatterns` と理由 `whole-content detection patterns were not all reported`。`IosLibraryExampleUITests.swift:356-363,624-630`） | `skipped` として基準に記録する |
+| **意図した skip の一覧**にあるもの（テストのキーと理由の前方一致の組。今は `ClipboardUITests/testU10b_namedPasteboardAfterProcessTermination` と理由 `M-08 could not be decided here`、`ClipboardUITests/testU21_isolatedFixturesForWholeContentPatterns` と理由 `whole-content detection patterns were not all reported`、`NotificationPermissionUITests/testN40_…` と理由 `the Settings app of the iOS 18 simulator lists no apps`（2026-12-29 に足した。iOS 18.3 のシミュレーターの設定の App は「通知」のページを持たず、「Apps」の一覧も空で、リンクに届かない。設定の App が前面に来るところまでは確かめる）。`IosLibraryExampleUITests.swift:356-363,624-630`） | `skipped` として基準に記録する |
 | それ以外の skip | **失敗**（いつも skip するテストが確かめないまま成功と報告されるのを防ぐ。レビュー v4 A-4v4） |
 
 ランナーが 3 で除いたテストは、起動していないので結果に無い。これを「区分で除いた」として数える。

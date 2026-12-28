@@ -115,7 +115,8 @@ final class NotificationPermissionUITests: SampleUITestCase {
     /// `.providesAppNotificationSettings` from the foreground and opens its settings page; the
     /// sample's notification settings link in Settings sends `openSettingsFor`, which the library
     /// delivers to `settingsRequests` (one request, without a notification) and the sample comes
-    /// to the foreground. Simulator only (it presses rows of Settings).
+    /// to the foreground. Simulator only (it presses rows of Settings). On an iOS 18 simulator it
+    /// stops after the settings page opened and skips.
     @MainActor
     func testN40_theAppNotificationSettingsLinkSendsASettingsRequest() throws {
         _ = try reinstallToken()
@@ -135,6 +136,11 @@ final class NotificationPermissionUITests: SampleUITestCase {
         let opened = try sample.updateCount(.notification)
         try sample.tap(.openNotificationSettingsForeground, token)
         XCTAssertTrue(springboard.waitForSettingsForeground(timeout: 10), "Settings did not come to the foreground")
+        // Measured on the iOS 18.3 simulator (2026-12-29): its Settings app has no Notifications page and its
+        // Apps page stays empty, so the link cannot be reached. An intended skip (INTENDED_SKIPS).
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 18 {
+            throw XCTSkip("the Settings app of the iOS 18 simulator lists no apps")
+        }
         try springboard.openSampleNotificationSettingsLink()
         XCTAssertTrue(try sample.waitForForeground(timeout: 10), "the sample did not come to the foreground")
         XCTAssertTrue(sample.isShowing(.notification), "the sample is not on the Notification screen")

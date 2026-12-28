@@ -847,6 +847,15 @@ class Classification(unittest.TestCase):
         self.assertEqual(r.classify(self.U10B, "Skipped", "NTK-GATED:clipboard " + reason)[0], "failed")
         self.assertEqual(r.classify(self.U10B, "Weird", reason)[0], "failed")
 
+    def test_n40_may_skip_only_for_the_settings_app_of_ios_18(self):
+        n40 = "NotificationPermissionUITests/testN40_theAppNotificationSettingsLinkSendsASettingsRequest"
+        reason = "the Settings app of the iOS 18 simulator lists no apps"
+        self.assertEqual(r.classify(n40, "Skipped", reason)[0], "skipped")
+        self.assertEqual(r.classify(n40, "Skipped", "the link was not found")[0], "failed")
+        # The reason is the one that the test gives.
+        self.assertIn(f'throw XCTSkip("{reason}")',
+                      (TESTS_DIR / "NotificationPermissionUITests.swift").read_text(encoding="utf-8"))
+
     def test_a_skip_reason_is_read_from_the_failure_message(self):
         data = json.loads(fixture("xcresult-d1-tests.json"))
         case = data["testNodes"][0]["children"][0]["children"][0]["children"][0]
