@@ -239,8 +239,7 @@ for class in "${UI_CLASSES[@]}"; do
   run_target "${RUNNER}" "${PKG}.${class}" "${INFRA}.CategoryHostState" "${INFRA}.CategoryHost"
 done
 if [[ -z "${FILTER}" ]]; then
-  echo "[instrumented] the sample's template, android_library"
-  run_target "${RUNNER}" "example.android.ExampleInstrumentedTest"
+  echo "[instrumented] android_library"
   # The permission request tests need the permission revoked first (step 5b).
   run_target "${LIB_RUNNER}" "package:com.jonghyunkim.nativetoolkit" "${LIB_PERMISSION_CLASSES[@]/#/notclass:}"
 fi

@@ -116,7 +116,7 @@ class RealTree(unittest.TestCase):
 
     def test_the_tests_of_the_emulators_baseline_are_those_of_the_sources(self):
         base = BASELINES["test_android.baseline.sdk_gphone64_arm64-35.json"]
-        self.assertEqual({t for t in base if t.startswith(s.SAMPLE) or "NtkGoogleTest" in t} | {s.SAMPLE_TEMPLATE + "#useAppContext"}, s.known_tests())
+        self.assertEqual({t for t in base if t.startswith(s.SAMPLE) or "NtkGoogleTest" in t}, s.known_tests())
 
     def test_the_names_of_the_script_agree(self):
         text = SCRIPT.read_text(encoding="utf-8")

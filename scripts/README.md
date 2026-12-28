@@ -199,7 +199,7 @@ After a test is removed or renamed on purpose, take the baseline again (`--basel
 
 | Script | Runs |
 |---|---|
-| `test_android.sh` | The Android lint of the two libraries, whose findings stop the run, the unit tests of the three modules, the library's instrumented tests, the sample's UI tests, and the C ABI (GoogleTest, the contract check, the smoke from the Maven repository) on one device or emulator. Which tests a feature has and what every run is compared with are in `android_selection.py` |
+| `test_android.sh` | The Android lint of the two libraries, whose findings stop the run, the unit tests of the two, the library's instrumented tests, the sample's UI tests, and the C ABI (GoogleTest, the contract check, the smoke from the Maven repository) on one device or emulator. Which tests a feature has and what every run is compared with are in `android_selection.py` |
 | `baselines/test_android.baseline.<model>-<api>.json` | The recorded outcome of the last full run on that device, which `--baseline` rewrites |
 
 ```bash

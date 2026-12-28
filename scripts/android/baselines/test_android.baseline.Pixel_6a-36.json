@@ -320,11 +320,6 @@
     "com.jonghyunkim.android.nativetoolkit.example.TagInventoryTest#menu_hasEveryCardTag": "passed",
     "com.jonghyunkim.android.nativetoolkit.example.TagInventoryTest#notificationScreen_hasEveryTag": "passed",
     "com.jonghyunkim.android.nativetoolkit.example.TagInventoryTest#shareScreen_hasEveryTag": "passed",
-    "com.jonghyunkim.nativetoolkit.ExampleInstrumentedTest#shareFileProvider_isRegisteredWithLibraryAuthority": "passed",
-    "com.jonghyunkim.nativetoolkit.ExampleInstrumentedTest#shareFile_cacheFile_succeedsWithLibraryProvider": "passed",
-    "com.jonghyunkim.nativetoolkit.ExampleInstrumentedTest#shareFile_externalFilesFile_succeedsWithLibraryProvider": "passed",
-    "com.jonghyunkim.nativetoolkit.ExampleInstrumentedTest#shareFile_filesFile_succeedsWithLibraryProvider": "passed",
-    "com.jonghyunkim.nativetoolkit.ExampleInstrumentedTest#shareFile_noBackupFile_throwsIllegalFileAccess": "passed",
     "com.jonghyunkim.nativetoolkit.LogSentinelTest#operationsWithSentinelValues_leaveNoSentinelInTheLog": "passed",
     "com.jonghyunkim.nativetoolkit.ManagersTest#clipboard_observation_isMainThreadOnly": "passed",
     "com.jonghyunkim.nativetoolkit.ManagersTest#clipboard_operationsDelegate_withTheSameResultsAndExceptions": "passed",
@@ -338,6 +333,11 @@
     "com.jonghyunkim.nativetoolkit.ManagersTest#notification_settings_openFromTheGivenContext_orTheApplication": "passed",
     "com.jonghyunkim.nativetoolkit.ManagersTest#share_operationsDelegate_andShareTextIsTheUseCaseWithEmptyActions": "passed",
     "com.jonghyunkim.nativetoolkit.ManagersTest#share_validationExceptionsAreTheUseCases": "passed",
+    "com.jonghyunkim.nativetoolkit.ShareFileProviderTest#shareFileProvider_isRegisteredWithLibraryAuthority": "passed",
+    "com.jonghyunkim.nativetoolkit.ShareFileProviderTest#shareFile_cacheFile_succeedsWithLibraryProvider": "passed",
+    "com.jonghyunkim.nativetoolkit.ShareFileProviderTest#shareFile_externalFilesFile_succeedsWithLibraryProvider": "passed",
+    "com.jonghyunkim.nativetoolkit.ShareFileProviderTest#shareFile_filesFile_succeedsWithLibraryProvider": "passed",
+    "com.jonghyunkim.nativetoolkit.ShareFileProviderTest#shareFile_noBackupFile_throwsIllegalFileAccess": "passed",
     "com.jonghyunkim.nativetoolkit.clipboard.data.ClipboardRepositoryImplTest#clear_thenHasClip_isFalse": "passed",
     "com.jonghyunkim.nativetoolkit.clipboard.data.ClipboardRepositoryImplTest#copyHtmlText_thenRead_roundTrips": "passed",
     "com.jonghyunkim.nativetoolkit.clipboard.data.ClipboardRepositoryImplTest#copyMultipleText_thenRead_returnsAllItems": "passed",
@@ -478,8 +478,6 @@
     "com.jonghyunkim.nativetoolkit.share.ShareSelectionTest#shareWithCallback_aPickInTheEarlierSharesheet_doesNotReachTheNewCallback": "passed",
     "com.jonghyunkim.nativetoolkit.share.ShareSelectionTest#shareWithCallback_pickCallsOnResultAndOnFinishedOnce_copyCallsOnlyOnFinished": "passed",
     "com.jonghyunkim.nativetoolkit.share.ShareSelectionTest#theTextIntentIsTheSameAsShareText": "passed",
-    "example.android.ExampleInstrumentedTest#useAppContext": "passed",
-    "unit:com.jonghyunkim.nativetoolkit.ExampleUnitTest#addition_isCorrect": "passed",
     "unit:com.jonghyunkim.nativetoolkit.capi.jni.NotificationBridgeTest#aScheduleStorageFailureIsStorageFailed": "passed",
     "unit:com.jonghyunkim.nativetoolkit.capi.jni.NotificationBridgeTest#aServiceStartRefusedFromTheBackIsServiceStartNotAllowed": "passed",
     "unit:com.jonghyunkim.nativetoolkit.capi.jni.NotificationBridgeTest#anInvalidArgumentAndAnythingElse": "passed",
@@ -651,7 +649,6 @@
     "unit:com.jonghyunkim.nativetoolkit.share.data.ShareMimeTypeHelperTest#getMimeType_uppercaseExtension_returnsCorrectMimeType": "passed",
     "unit:com.jonghyunkim.nativetoolkit.share.data.ShareMimeTypeHelperTest#getMimeType_webpExtension_returnsImageWebp": "passed",
     "unit:com.jonghyunkim.nativetoolkit.share.data.ShareRepositoryImplTest#registerDirectShareTarget_publisherThrows_convertsToDomainError": "passed",
-    "unit:com.jonghyunkim.nativetoolkit.share.data.ShareRepositoryImplTest#registerDirectShareTarget_pushReturnsFalse_throwsPushFailed": "passed",
-    "unit:example.android.ExampleUnitTest#addition_isCorrect": "passed"
+    "unit:com.jonghyunkim.nativetoolkit.share.data.ShareRepositoryImplTest#registerDirectShareTarget_pushReturnsFalse_throwsPushFailed": "passed"
   }
 }

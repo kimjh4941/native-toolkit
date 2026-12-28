@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)
-class ExampleInstrumentedTest {
+class ShareFileProviderTest {
 
     private val appContext: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext

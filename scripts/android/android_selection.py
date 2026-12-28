@@ -32,7 +32,6 @@ SUITE_SOURCES = "android/android_library_capi_test/src/main/cpp/tests"
 SAMPLE_SOURCES = "android/AndroidLibraryExample/app/src/androidTest/java"
 PARTS = ("HostState", "Library", "Probe", "CApi")
 SAMPLE = "com.jonghyunkim.android.nativetoolkit.example."
-SAMPLE_TEMPLATE = "example.android.ExampleInstrumentedTest"  # a step of its own
 LIBRARY = "com.jonghyunkim.nativetoolkit."
 HOST_STATE_CLASS = SAMPLE + "NotificationHostStateUiTest"
 HOST_PHASE_CLASS = SAMPLE + "HostPhaseTest"  # parts of the host cases, whose results are the Host# ones
@@ -116,7 +115,7 @@ def is_gone(test, known):
 def list_problems(classes, host_state, tests):
     """What the lists of test_android.sh lack or have too many of, against [tests] of the sources."""
     problems = []
-    wanted = {name: methods for name, methods in tests.items() if name not in (HOST_PHASE_CLASS, SAMPLE_TEMPLATE)}
+    wanted = {name: methods for name, methods in tests.items() if name != HOST_PHASE_CLASS}
     cases = wanted.pop(HOST_STATE_CLASS, set())
     for what, listed, there in (("UI_CLASSES", {SAMPLE + c for c in classes}, set(wanted)), ("HOST_STATE_CASES", set(host_state), cases)):
         problems += [f"{t} is in the sources and not in {what} of test_android.sh: it would never run" for t in sorted(there - listed)]
