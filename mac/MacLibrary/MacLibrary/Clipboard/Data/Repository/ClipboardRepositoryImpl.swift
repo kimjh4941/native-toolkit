@@ -147,8 +147,15 @@ extension ClipboardRepositoryImpl: ClipboardRepository {
     func readData(utType: String, scope: PasteboardScope) throws -> Data? {
         logger.debug("[readData] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         let pasteboard = try PasteboardResolver.resolve(scope)
+        let type = NSPasteboard.PasteboardType(utType)
+        // For a type of text the pasteboard's own data(forType:) joins every item with newlines, so
+        // with several items the first one that has the type is asked itself.
+        if let items = pasteboard.pasteboardItems, items.count > 1,
+           let data = items.lazy.compactMap({ $0.data(forType: type) }).first {
+            return data
+        }
         // A type that is not present is an ordinary outcome, not a failure (M-1).
-        return pasteboard.data(forType: NSPasteboard.PasteboardType(utType))
+        return pasteboard.data(forType: type)
     }
 
     func snapshot(matchingTypes: [String]?, scope: PasteboardScope) throws -> ClipboardSnapshot {

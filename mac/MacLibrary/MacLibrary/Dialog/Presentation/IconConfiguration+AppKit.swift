@@ -407,12 +407,10 @@ extension NSColor {
     /// Returns `nil` when the string is not a valid hex value.
     convenience init?(hexString: String) {
         var hex = hexString.trimmingCharacters(in: .whitespacesAndNewlines)
-        hex = hex.replacingOccurrences(of: "#", with: "")
-        
-        guard hex.count == 6 else { return nil }
-        
-        var rgb: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&rgb)
+        if hex.hasPrefix("#") { hex.removeFirst() }
+
+        // Every character is checked: a scanner stops at the first wrong one and gives another color.
+        guard hex.count == 6, hex.allSatisfy({ $0.isASCII && $0.isHexDigit }), let rgb = UInt64(hex, radix: 16) else { return nil }
         
         let r = CGFloat((rgb & 0xFF0000) >> 16) / 255.0
         let g = CGFloat((rgb & 0x00FF00) >> 8) / 255.0

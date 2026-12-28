@@ -311,7 +311,7 @@ public final class MacClipboardManager {
 
     // MARK: - OP-04 readData
 
-    /// Reads the bytes for one uniform type identifier.
+    /// Reads the bytes for one uniform type identifier, from the first item that has it.
     ///
     /// - Returns: `nil` when the pasteboard has no such type. That is a normal outcome, not an
     ///   error, and the callback form reports it as `(true, nil, 0, nil)`.

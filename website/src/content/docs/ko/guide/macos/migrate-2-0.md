@@ -60,3 +60,9 @@ translation:
 |---|---|
 | `MacClipboardManager`: `(isSuccess, ...)`를 보고하는 `completion`을 받는 모든 메서드 | `async` 형태 또는 `onResult`를 받는 콜백 형태. `ClipboardError`를 담은 `Result`를 보고합니다. `onResult`에는 `nil`을 넘길 수 없습니다. 결과를 무시하려면 `{ _ in }`을 넘깁니다. 감지의 콜백 형태는 `RequestBox`를 받습니다. 취소하지 않을 때는 새 `RequestBox()`를 넘깁니다 |
 | `MacShareManager.share(content:completion:)` | `share(content:presenter:anchor:completion:)` 또는 그 `async` 형태 |
+
+<!-- id: fixed-in-2-1-0 src: 71b8198d -->
+## 2.1.0에서 고친 것
+
+- `MacClipboardManager.readData`(와 `ntk_clipboard_read_data_async`)는 설명대로 해당 타입을 가진 첫 번째 항목의 바이트를 반환합니다. 이전에는 텍스트 타입을 가진 항목이 페이스트보드에 여러 개 있으면 모두 줄바꿈으로 이어서 반환했습니다. 모든 항목이 필요하면 `read`를 사용하세요.
+- `IconConfiguration`의 색 가운데 `#`으로 시작하고 그 뒤가 6자리 16진수가 아닌 것(`"#GG0000"` 등)은 알 수 없는 이름과 마찬가지로 무시됩니다. 이전에는 다른 색(대부분 검정)이 되는 경우가 있었습니다.
