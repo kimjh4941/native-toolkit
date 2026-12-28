@@ -246,7 +246,7 @@ final class ClipboardListenerTests: VMGatedTestCase {
         XCTAssertEqual(fake.cancelLoads, 1)
         runMainUntil { probe.releases.count == 1 }
         // The library's own completion of the cancelled detection comes later and changes nothing.
-        fake.finishDetections(succeeded: false, code: 1524)
+        fake.finishDetections(failure: .cancelled)
         settleMain()
         XCTAssertEqual(probe.calls, ["patterns id=\(id.pointee) error=\(NTK_CLIPBOARD_ERROR_CANCELED) system=0 bits=0", "release"])
     }

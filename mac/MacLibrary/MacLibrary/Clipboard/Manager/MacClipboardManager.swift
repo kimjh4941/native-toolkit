@@ -27,8 +27,9 @@ public typealias ClipboardVoidCallback =
 
 /// Clipboard entry point for macOS.
 ///
-/// Reading and writing are `async throws`, and each also has a callback form for callers that
-/// take a callback rather than Swift error handling. Operations that complete
+/// Reading and writing are `async throws`, and each also has callback forms for callers that
+/// take a callback rather than Swift error handling: `onResult:` takes a `Result` with a
+/// ``ClipboardError``, and `completion:` the values of ``ClipboardCallbackResult``. Operations that complete
 /// immediately are synchronous and have no callback form: ``accessBehavior(scope:)``,
 /// ``startObserving(scope:interval:onEvent:)``, ``stopObserving()``,
 /// ``checkForegroundChange(scope:)`` and ``makePasteButton(acceptedTypes:timeout:onPaste:)``.
@@ -149,68 +150,44 @@ public final class MacClipboardManager {
 
     // MARK: - Error conversion
 
-    /// The one place a `ClipboardError` becomes a numeric code (R6-M7).
-    ///
-    /// Everything below this layer propagates typed errors; the callback forms report the code
-    /// made here, and nothing translates it again.
-    private func complete<T>(_ completion: ClipboardCallbackResult<T>?,
-                             _ work: () throws -> T) {
+    /// The typed result of a synchronous operation, made inside the call: the callback forms of these
+    /// operations report before they return, and a `Task` here would change the order against the other
+    /// synchronous operations.
+    private static func result<T>(of work: () throws -> T) -> Result<T, ClipboardError> {
         do {
-            // Evaluated before the optional call: `completion?(..., try work(), ...)` skips the
-            // arguments when `completion` is nil, which would skip the operation itself.
-            let value = try work()
-            completion?(true, value, 0, nil)
+            return .success(try work())
         } catch let error as ClipboardError {
-            completion?(false, nil, error.errorCode, error.errorMessage)
+            return .failure(error)
         } catch {
-            let wrapped = ClipboardError.unknown(String(describing: error))
-            completion?(false, nil, wrapped.errorCode, wrapped.errorMessage)
+            return .failure(.unknown(String(describing: error)))
         }
     }
 
-    /// Variant for an operation whose value is itself optional.
-    ///
-    /// ``readData(utType:scope:)`` returns `Data?`, where `nil` means the type was absent.
-    /// That has to arrive as `(true, nil, 0, nil)` rather than as a failure, so the success
-    /// path must accept a `nil` value instead of treating it as a missing result.
-    private func completeOptional<T>(_ completion: ClipboardCallbackResult<T>?,
-                                     _ work: () throws -> T?) {
+    /// `result(of:)` for an operation that waits for the system.
+    private static func result<T>(of work: () async throws -> T) async -> Result<T, ClipboardError> {
         do {
-            // Evaluated before the optional call, as in the form above.
-            let value = try work()
-            completion?(true, value, 0, nil)
+            return .success(try await work())
         } catch let error as ClipboardError {
-            completion?(false, nil, error.errorCode, error.errorMessage)
+            return .failure(error)
         } catch {
-            let wrapped = ClipboardError.unknown(String(describing: error))
-            completion?(false, nil, wrapped.errorCode, wrapped.errorMessage)
+            return .failure(.unknown(String(describing: error)))
         }
     }
 
-    private func complete<T>(_ completion: ClipboardCallbackResult<T>?,
-                             _ work: () async throws -> T) async {
-        do {
-            // Evaluated before the optional call, as in the synchronous forms above.
-            let value = try await work()
-            completion?(true, value, 0, nil)
-        } catch let error as ClipboardError {
-            completion?(false, nil, error.errorCode, error.errorMessage)
-        } catch {
-            let wrapped = ClipboardError.unknown(String(describing: error))
-            completion?(false, nil, wrapped.errorCode, wrapped.errorMessage)
+    /// The shape of ``ClipboardCallbackResult`` on top of a typed result: only the `completion:` forms
+    /// turn a `ClipboardError` into a numeric code (R6-M7).
+    private static func report<T>(_ result: Result<T, ClipboardError>, to completion: ClipboardCallbackResult<T>?) {
+        switch result {
+        case .success(let value): completion?(true, value, 0, nil)
+        case .failure(let error): completion?(false, nil, error.errorCode, error.errorMessage)
         }
     }
 
-    private func completeVoid(_ completion: ClipboardVoidCallback?,
-                              _ work: () throws -> Void) {
-        do {
-            try work()
-            completion?(true, 0, nil)
-        } catch let error as ClipboardError {
-            completion?(false, error.errorCode, error.errorMessage)
-        } catch {
-            let wrapped = ClipboardError.unknown(String(describing: error))
-            completion?(false, wrapped.errorCode, wrapped.errorMessage)
+    /// The shape of ``ClipboardVoidCallback`` on top of a typed result.
+    private static func report(_ result: Result<Void, ClipboardError>, to completion: ClipboardVoidCallback?) {
+        switch result {
+        case .success: completion?(true, 0, nil)
+        case .failure(let error): completion?(false, error.errorCode, error.errorMessage)
         }
     }
 
@@ -239,7 +216,19 @@ public final class MacClipboardManager {
                      scope: PasteboardScope = .general,
                      completion: ClipboardCallbackResult<PasteboardOwnership>?) {
         logger.debug("[copy:completion] content: \(ClipboardLog.content(content), privacy: .public), localOnly: \(options.localOnly, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
-        complete(completion) { try useCases.copy(content, options: options, scope: scope) }
+        Self.report(Self.result(of: { try useCases.copy(content, options: options, scope: scope) }), to: completion)
+    }
+
+    /// ``copy(_:options:scope:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func copy(
+        _ content: ClipboardContent,
+        options: ClipboardCopyOptions = .default,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<PasteboardOwnership, ClipboardError>) -> Void
+    ) {
+        logger.debug("[copy:onResult] content: \(ClipboardLog.content(content), privacy: .public), localOnly: \(options.localOnly, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        onResult(Self.result(of: { try useCases.copy(content, options: options, scope: scope) }))
     }
 
     // MARK: - OP-02 append
@@ -267,7 +256,18 @@ public final class MacClipboardManager {
                        ownership: PasteboardOwnership,
                        completion: ClipboardCallbackResult<PasteboardOwnership>?) {
         logger.debug("[append:completion] content: \(ClipboardLog.content(content), privacy: .public), scope: \(ClipboardLog.scope(ownership.scope), privacy: .public)")
-        complete(completion) { try useCases.append(content, ownership: ownership) }
+        Self.report(Self.result(of: { try useCases.append(content, ownership: ownership) }), to: completion)
+    }
+
+    /// ``append(_:ownership:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func append(
+        _ content: ClipboardContent,
+        ownership: PasteboardOwnership,
+        onResult: @escaping @MainActor @Sendable (Result<PasteboardOwnership, ClipboardError>) -> Void
+    ) {
+        logger.debug("[append:onResult] content: \(ClipboardLog.content(content), privacy: .public), scope: \(ClipboardLog.scope(ownership.scope), privacy: .public)")
+        onResult(Self.result(of: { try useCases.append(content, ownership: ownership) }))
     }
 
     // MARK: - OP-03 read
@@ -293,7 +293,17 @@ public final class MacClipboardManager {
     public func read(scope: PasteboardScope = .general,
                      completion: ClipboardCallbackResult<ClipboardReadResult>?) {
         logger.debug("[read:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
-        complete(completion) { try useCases.read(scope: scope) }
+        Self.report(Self.result(of: { try useCases.read(scope: scope) }), to: completion)
+    }
+
+    /// ``read(scope:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func read(
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardReadResult, ClipboardError>) -> Void
+    ) {
+        logger.debug("[read:onResult] scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        onResult(Self.result(of: { try useCases.read(scope: scope) }))
     }
 
     // MARK: - OP-04 readData
@@ -320,7 +330,22 @@ public final class MacClipboardManager {
                          scope: PasteboardScope = .general,
                          completion: ClipboardCallbackResult<Data>?) {
         logger.debug("[readData:completion] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
-        completeOptional(completion) { try useCases.readData(utType: utType, scope: scope) }
+        // Success with no data is a value here, not a missing result.
+        switch Self.result(of: { try useCases.readData(utType: utType, scope: scope) }) {
+        case .success(let data): completion?(true, data, 0, nil)
+        case .failure(let error): completion?(false, nil, error.errorCode, error.errorMessage)
+        }
+    }
+
+    /// ``readData(utType:scope:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func readData(
+        utType: String,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<Data?, ClipboardError>) -> Void
+    ) {
+        logger.debug("[readData:onResult] utType: \(utType, privacy: .private), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        onResult(Self.result(of: { try useCases.readData(utType: utType, scope: scope) }))
     }
 
     // MARK: - OP-05 snapshot
@@ -347,7 +372,18 @@ public final class MacClipboardManager {
                          scope: PasteboardScope = .general,
                          completion: ClipboardCallbackResult<ClipboardSnapshot>?) {
         logger.debug("[snapshot:completion] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil", privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
-        complete(completion) { try useCases.snapshot(matchingTypes: matchingTypes, scope: scope) }
+        Self.report(Self.result(of: { try useCases.snapshot(matchingTypes: matchingTypes, scope: scope) }), to: completion)
+    }
+
+    /// ``snapshot(matchingTypes:scope:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func snapshot(
+        matchingTypes: [String]? = nil,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardSnapshot, ClipboardError>) -> Void
+    ) {
+        logger.debug("[snapshot:onResult] matchingTypes: \(matchingTypes.map(ClipboardLog.types) ?? "nil", privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        onResult(Self.result(of: { try useCases.snapshot(matchingTypes: matchingTypes, scope: scope) }))
     }
 
     // MARK: - OP-06 clear
@@ -373,7 +409,17 @@ public final class MacClipboardManager {
     public func clear(scope: PasteboardScope = .general,
                       completion: ClipboardCallbackResult<Int>?) {
         logger.debug("[clear:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
-        complete(completion) { try useCases.clear(scope: scope) }
+        Self.report(Self.result(of: { try useCases.clear(scope: scope) }), to: completion)
+    }
+
+    /// ``clear(scope:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func clear(
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<Int, ClipboardError>) -> Void
+    ) {
+        logger.debug("[clear:onResult] scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        onResult(Self.result(of: { try useCases.clear(scope: scope) }))
     }
 
     // MARK: - OP-07 createPasteboard
@@ -399,7 +445,17 @@ public final class MacClipboardManager {
     public func createPasteboard(_ request: PasteboardCreationRequest,
                                  completion: ClipboardCallbackResult<PasteboardScope>?) {
         logger.debug("[createPasteboard:completion] request: \(ClipboardLog.request(request), privacy: .public)")
-        complete(completion) { try useCases.createPasteboard(request) }
+        Self.report(Self.result(of: { try useCases.createPasteboard(request) }), to: completion)
+    }
+
+    /// ``createPasteboard(_:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func createPasteboard(
+        _ request: PasteboardCreationRequest,
+        onResult: @escaping @MainActor @Sendable (Result<PasteboardScope, ClipboardError>) -> Void
+    ) {
+        logger.debug("[createPasteboard:onResult] request: \(ClipboardLog.request(request), privacy: .public)")
+        onResult(Self.result(of: { try useCases.createPasteboard(request) }))
     }
 
     // MARK: - OP-08 removePasteboard
@@ -426,7 +482,17 @@ public final class MacClipboardManager {
     public func removePasteboard(_ scope: PasteboardScope,
                                  completion: ClipboardVoidCallback?) {
         logger.debug("[removePasteboard:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
-        completeVoid(completion) { try useCases.removePasteboard(scope) }
+        Self.report(Self.result(of: { try useCases.removePasteboard(scope) }), to: completion)
+    }
+
+    /// ``removePasteboard(_:)`` with a callback that takes a typed result.
+    /// `onResult` runs **exactly once** on the main actor, before this call returns.
+    public func removePasteboard(
+        _ scope: PasteboardScope,
+        onResult: @escaping @MainActor @Sendable (Result<Void, ClipboardError>) -> Void
+    ) {
+        logger.debug("[removePasteboard:onResult] scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        onResult(Self.result(of: { try useCases.removePasteboard(scope) }))
     }
 
     // MARK: - OP-09 detectPatterns
@@ -451,7 +517,7 @@ public final class MacClipboardManager {
                                completion: ClipboardCallbackResult<Set<ClipboardDetectionPattern>>?) {
         logger.debug("[detectPatterns:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         Task { @MainActor in
-            await complete(completion) { try await useCases.detectPatterns(patterns, scope: scope) }
+            Self.report(await Self.result(of: { try await useCases.detectPatterns(patterns, scope: scope) }), to: completion)
         }
     }
 
@@ -480,7 +546,7 @@ public final class MacClipboardManager {
                              completion: ClipboardCallbackResult<ClipboardDetectedValues>?) {
         logger.debug("[detectValues:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         Task { @MainActor in
-            await complete(completion) { try await useCases.detectValues(patterns, scope: scope) }
+            Self.report(await Self.result(of: { try await useCases.detectValues(patterns, scope: scope) }), to: completion)
         }
     }
 
@@ -504,7 +570,7 @@ public final class MacClipboardManager {
                                completion: ClipboardCallbackResult<ClipboardDetectedMetadata>?) {
         logger.debug("[detectMetadata:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         Task { @MainActor in
-            await complete(completion) { try await useCases.detectMetadata(scope: scope) }
+            Self.report(await Self.result(of: { try await useCases.detectMetadata(scope: scope) }), to: completion)
         }
     }
 
@@ -532,7 +598,20 @@ public final class MacClipboardManager {
                                completion: ClipboardCallbackResult<Set<ClipboardDetectionPattern>>?) {
         logger.debug("[detectPatterns:box:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         startCancellable(requestBox, work: { [useCases] in try await useCases.detectPatterns(patterns, scope: scope) },
-                         deliver: { completion?($0.success, $0.value, $0.code, $0.message) })
+                         deliver: { Self.report($0.result, to: completion) })
+    }
+
+    /// ``detectPatterns(_:scope:requestBox:)`` with a callback that takes a typed result.
+    /// `onResult` runs exactly once on the main actor, never inside this call: the result, the failure, or ``ClipboardError/cancelled``.
+    public func detectPatterns(
+        _ patterns: Set<ClipboardDetectionPattern>,
+        scope: PasteboardScope = .general,
+        requestBox: RequestBox,
+        onResult: @escaping @MainActor @Sendable (Result<Set<ClipboardDetectionPattern>, ClipboardError>) -> Void
+    ) {
+        logger.debug("[detectPatterns:box:onResult] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        startCancellable(requestBox, work: { [useCases] in try await useCases.detectPatterns(patterns, scope: scope) },
+                         deliver: { onResult($0.result) })
     }
 
     /// ``detectValues(_:scope:)`` that can be cancelled with ``cancelLoad(_:)``.
@@ -559,7 +638,20 @@ public final class MacClipboardManager {
                              completion: ClipboardCallbackResult<ClipboardDetectedValues>?) {
         logger.debug("[detectValues:box:completion] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
         startCancellable(requestBox, work: { [useCases] in try await useCases.detectValues(patterns, scope: scope) },
-                         deliver: { completion?($0.success, $0.value, $0.code, $0.message) })
+                         deliver: { Self.report($0.result, to: completion) })
+    }
+
+    /// ``detectValues(_:scope:requestBox:)`` with a callback that takes a typed result.
+    /// `onResult` runs exactly once on the main actor, never inside this call: the result, the failure, or ``ClipboardError/cancelled``.
+    public func detectValues(
+        _ patterns: Set<ClipboardDetectionPattern>,
+        scope: PasteboardScope = .general,
+        requestBox: RequestBox,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardDetectedValues, ClipboardError>) -> Void
+    ) {
+        logger.debug("[detectValues:box:onResult] patterns: \(patterns.count, privacy: .public), scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        startCancellable(requestBox, work: { [useCases] in try await useCases.detectValues(patterns, scope: scope) },
+                         deliver: { onResult($0.result) })
     }
 
     /// ``detectMetadata(scope:)`` that can be cancelled with ``cancelLoad(_:)``.
@@ -580,7 +672,19 @@ public final class MacClipboardManager {
                                completion: ClipboardCallbackResult<ClipboardDetectedMetadata>?) {
         logger.debug("[detectMetadata:box:completion] scope: \(ClipboardLog.scope(scope), privacy: .public)")
         startCancellable(requestBox, work: { [useCases] in try await useCases.detectMetadata(scope: scope) },
-                         deliver: { completion?($0.success, $0.value, $0.code, $0.message) })
+                         deliver: { Self.report($0.result, to: completion) })
+    }
+
+    /// ``detectMetadata(scope:requestBox:)`` with a callback that takes a typed result.
+    /// `onResult` runs exactly once on the main actor, never inside this call: the result, the failure, or ``ClipboardError/cancelled``.
+    public func detectMetadata(
+        scope: PasteboardScope = .general,
+        requestBox: RequestBox,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardDetectedMetadata, ClipboardError>) -> Void
+    ) {
+        logger.debug("[detectMetadata:box:onResult] scope: \(ClipboardLog.scope(scope), privacy: .public)")
+        startCancellable(requestBox, work: { [useCases] in try await useCases.detectMetadata(scope: scope) },
+                         deliver: { onResult($0.result) })
     }
 
     /// Cancels the detection of `requestBox`: its completion comes at once with
@@ -741,7 +845,7 @@ public final class MacClipboardManager {
 
 }
 
-/// The one result of a cancellable detection, in the shapes of both forms.
+/// The one result of a cancellable detection, read from the outcome of its box.
 struct CancellableOutcome<T: Sendable>: Sendable {
     let result: Result<T, ClipboardError>
 
@@ -756,9 +860,4 @@ struct CancellableOutcome<T: Sendable>: Sendable {
     init(_ error: ClipboardError) {
         result = .failure(error)
     }
-
-    var success: Bool { if case .success = result { return true } else { return false } }
-    var value: T? { try? result.get() }
-    var code: Int { if case .failure(let error) = result { return error.errorCode } else { return 0 } }
-    var message: String? { if case .failure(let error) = result { return error.errorMessage } else { return nil } }
 }

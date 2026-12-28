@@ -16,6 +16,8 @@ final class MockClipboardRepository: ClipboardRepository {
     /// Thrown by every operation when set. Lets a test prove a use case passes errors through
     /// rather than translating them.
     var shouldFail: ClipboardError?
+    /// Thrown by every operation when set: an error of the system, not a `ClipboardError`.
+    var systemError: (any Error)?
     /// Awaited by the three detections before they answer, so a test can act while one waits
     /// (stage 1b C4: cancelling a detection).
     var detectionGate: (@MainActor () async -> Void)?
@@ -55,6 +57,7 @@ final class MockClipboardRepository: ClipboardRepository {
 
     private func failIfNeeded() throws {
         if let shouldFail { throw shouldFail }
+        if let systemError { throw systemError }
     }
 
     // MARK: ClipboardRepository

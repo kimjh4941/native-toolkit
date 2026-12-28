@@ -585,7 +585,7 @@ final class ClipboardMappingTests: ClipboardTestCase {
 
     // MARK: - Errors
 
-    /// Part 2, 11.3: every case, through `errorCode`, to the number written out.
+    /// Part 2, 11.3: every case to the number written out.
     func testEveryErrorOfTheLibrary() {
         let detail = ClipboardFailureDetail(domain: "d", code: 1, debugMessage: "m")
         let table: [(ClipboardError, Int32)] = [
@@ -598,14 +598,8 @@ final class ClipboardMappingTests: ClipboardTestCase {
             (.detectionFailed(detail), 29),
         ]
         for (error, value) in table {
-            XCTAssertEqual(ClipboardMapping.error(forCode: error.errorCode), value, "\(error)")
+            XCTAssertEqual(ClipboardMapping.error(for: error), value, "\(error)")
         }
-    }
-
-    func testAnErrorNotInTheTableIsUnknown() {
-        XCTAssertEqual(ClipboardMapping.error(forCode: nil), 4)
-        XCTAssertEqual(ClipboardMapping.error(forCode: "CLIPBOARD_SOMETHING_NEW"), 4)
-        XCTAssertEqual(ClipboardMapping.error(forCode: ""), 4)
     }
 
     func testTheValuesOfARejection() {

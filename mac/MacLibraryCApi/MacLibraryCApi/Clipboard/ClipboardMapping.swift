@@ -244,47 +244,42 @@ enum ClipboardMapping {
 
     // MARK: - Errors
 
-    /// The value of every `ClipboardError` (part 2, 11.3), by its `errorCode`: the completion forms of the manager
-    /// give the code. `MacLibrary` can add a case without the compiler saying so here; the contract check compares
-    /// its cases with 11.3, and an unknown code is UNKNOWN.
-    static func error(forCode code: Int) -> ntk_clipboard_error {
-        CApiLog.clipboard.debug("[error] code: \(code, privacy: .public)")
-        guard let value = errorValues[code] else {
-            CApiLog.clipboard.error("[error] not in the table: \(code, privacy: .public)")
-            return ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
+    /// The value of every case (part 2, 11.3). A case that is missing here does not compile (the module stops at
+    /// warnings), and one that a later `MacLibrary` adds is UNKNOWN.
+    static func error(for failure: ClipboardError) -> ntk_clipboard_error {
+        let value: ntk_clipboard_error
+        switch failure {
+        case .emptyContent: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_CONTENT)
+        case .emptyRepresentations: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_ITEMS)
+        case .emptyDetectionPatterns: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS)
+        case .invalidTypeIdentifier: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_TYPE)
+        case .invalidPasteboardName: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_NAME)
+        case .contentTooLarge: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CONTENT_TOO_LARGE)
+        case .pasteboardUnavailable: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNAVAILABLE)
+        case .cannotReleaseStandardPasteboard: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANNOT_REMOVE_GENERAL)
+        case .writeRejected, .appendRejected: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_WRITE_REJECTED)
+        case .ownershipLost: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST)
+        case .emptyTypeFilter, .invalidConfiguration: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_PARAMETER)
+        case .detectionUnavailable: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_NOT_SUPPORTED)
+        case .detectionDenied: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_READ_NOT_ALLOWED)
+        case .detectionFailed: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_DETECTION_FAILED)
+        case .pasteLoadFailed: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_LOAD_FAILED)
+        case .pasteLoadTimedOut: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_TIMED_OUT)
+        case .cancelled: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANCELED)
+        case .unknown: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
+        @unknown default:
+            CApiLog.clipboard.error("[error] a case this version does not know")
+            value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
         }
+        CApiLog.clipboard.debug("[error] value: \(value, privacy: .public)")
         return value
     }
 
     static func error(for error: any Error) -> ntk_clipboard_error {
-        guard let clipboardError = error as? ClipboardError else {
+        guard let failure = error as? ClipboardError else {
             CApiLog.clipboard.error("[error] not a ClipboardError")
             return ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
         }
-        return self.error(forCode: clipboardError.errorCode)
+        return self.error(for: failure)
     }
-
-    /// 11.3, row by row: `errorCode` to the C name.
-    static let errorValues: [Int: ntk_clipboard_error] = [
-        1501: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_CONTENT),
-        1502: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_ITEMS),
-        1503: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS),
-        1504: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_TYPE),
-        1505: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_NAME),
-        1506: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CONTENT_TOO_LARGE),
-        1507: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNAVAILABLE),
-        1508: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANNOT_REMOVE_GENERAL),
-        1509: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_WRITE_REJECTED),
-        1510: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_WRITE_REJECTED),
-        1511: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_OWNERSHIP_LOST),
-        1512: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_PARAMETER),
-        1513: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_NOT_SUPPORTED),
-        1514: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_READ_NOT_ALLOWED),
-        1515: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_DETECTION_FAILED),
-        1521: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_LOAD_FAILED),
-        1522: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_TIMED_OUT),
-        1523: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_PARAMETER),
-        1524: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANCELED),
-        1599: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN),
-    ]
 }

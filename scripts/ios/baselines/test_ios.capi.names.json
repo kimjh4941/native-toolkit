@@ -106,7 +106,6 @@
     "ClipboardMappingTests/testAZeroFilledScopeIsTheGeneralPasteboard()",
     "ClipboardMappingTests/testAllThePatternsTogether()",
     "ClipboardMappingTests/testAnEmptyImagePathIsRejected()",
-    "ClipboardMappingTests/testAnErrorNotInTheTableIsUnknown()",
     "ClipboardMappingTests/testAnExpirationThatIsNotFiniteIsRejected()",
     "ClipboardMappingTests/testAnHtmlPlainTextThatIsNotUTF8IsRejected()",
     "ClipboardMappingTests/testColor()",

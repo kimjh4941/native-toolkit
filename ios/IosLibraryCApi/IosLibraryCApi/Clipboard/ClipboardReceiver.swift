@@ -69,30 +69,46 @@ enum ClipboardReceiver {
         }
     }
 
-    /// What the callback forms of the manager report: a value, or an `errorCode` (P2-13). The handle is made in
-    /// `deliver`, so that one that nobody would receive is not made.
+    /// What the `onResult:` forms of the manager report. The handle is made in `deliver`, so that one that nobody
+    /// would receive is not made.
     @MainActor
     private static func finish<Value, Callback>(
-        _ registration: Registration<Callback>, succeeded: Bool, value: Value?, errorCode: String?,
+        _ registration: Registration<Callback>, _ result: Result<Value, ClipboardError>,
         failure: @escaping Failure<Callback>, function: String = #function,
         deliver: @MainActor (Callback, UnsafeMutableRawPointer?, Value) -> Void
     ) {
-        CApiLog.clipboard.debug("[finish] function: \(function, privacy: .public), succeeded: \(succeeded, privacy: .public), errorCode: \(errorCode ?? "nil", privacy: .public)")
-        guard succeeded, let value else {
-            let error = ClipboardMapping.error(forCode: errorCode)
-            CApiLog.clipboard.error("[finish] function: \(function, privacy: .public), error: \(error, privacy: .public), errorCode: \(errorCode ?? "nil", privacy: .public)")
-            registration.complete { callback, userData, id in failure(callback, userData, id, error) }
-            return
+        finish(registration, result, as: { .some($0) }, failure: failure, function: function, deliver: deliver)
+    }
+
+    /// `finish` for a value that is given out as another one. One that `convert` cannot give is UNKNOWN.
+    @MainActor
+    private static func finish<Value, Delivered, Callback>(
+        _ registration: Registration<Callback>, _ result: Result<Value, ClipboardError>, as convert: (Value) -> Delivered?,
+        failure: @escaping Failure<Callback>, function: String = #function,
+        deliver: @MainActor (Callback, UnsafeMutableRawPointer?, Delivered) -> Void
+    ) {
+        let error: ntk_clipboard_error
+        switch result {
+        case .success(let value):
+            if let delivered = convert(value) {
+                CApiLog.clipboard.debug("[finish] function: \(function, privacy: .public), succeeded: true")
+                registration.complete { callback, userData, _ in deliver(callback, userData, delivered) }
+                return
+            }
+            CApiLog.clipboard.error("[finish] function: \(function, privacy: .public), the value cannot be given out")
+            error = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
+        case .failure(let cause):
+            error = ClipboardMapping.error(for: cause)
         }
-        registration.complete { callback, userData, _ in deliver(callback, userData, value) }
+        CApiLog.clipboard.error("[finish] function: \(function, privacy: .public), error: \(error, privacy: .public)")
+        registration.complete { callback, userData, id in failure(callback, userData, id, error) }
     }
 
     /// `finish` for an operation that gives no value.
     @MainActor
-    private static func finishDone(_ registration: Registration<ntk_clipboard_done_fn>, succeeded: Bool, errorCode: String?,
+    private static func finishDone(_ registration: Registration<ntk_clipboard_done_fn>, _ result: Result<Void, ClipboardError>,
                                    function: String = #function) {
-        finish(registration, succeeded: succeeded, value: succeeded ? () : nil, errorCode: errorCode,
-               failure: doneFailure, function: function) { callback, userData, _ in
+        finish(registration, result, failure: doneFailure, function: function) { callback, userData, _ in
             callback(userData, none, systemCode)
         }
     }
@@ -106,9 +122,7 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.content(content), try ClipboardMapping.options(options), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            IosClipboardManager.shared.copy(input.0, options: input.1, scope: input.2) { succeeded, errorCode, _ in
-                finishDone(registration, succeeded: succeeded, errorCode: errorCode)
-            }
+            IosClipboardManager.shared.copy(input.0, options: input.1, scope: input.2, onResult: { result in finishDone(registration, result) })
         })
     }
 
@@ -119,9 +133,7 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.content(content), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            IosClipboardManager.shared.append(input.0, scope: input.1) { succeeded, errorCode, _ in
-                finishDone(registration, succeeded: succeeded, errorCode: errorCode)
-            }
+            IosClipboardManager.shared.append(input.0, scope: input.1, onResult: { result in finishDone(registration, result) })
         })
     }
 
@@ -133,11 +145,11 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: readFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.scope(scope)
         }, start: { scope, registration in
-            IosClipboardManager.shared.read(scope: scope) { succeeded, result, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: result, errorCode: errorCode, failure: readFailure) { callback, userData, result in
+            IosClipboardManager.shared.read(scope: scope, onResult: { result in
+                finish(registration, result, failure: readFailure) { callback, userData, result in
                     callback(userData, none, systemCode, ClipboardHandles.makeReadResult(result))
                 }
-            }
+            })
         })
     }
 
@@ -148,12 +160,12 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: dataFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.utType(utType), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            IosClipboardManager.shared.readData(utType: input.0, scope: input.1) { succeeded, data, errorCode, _ in
+            IosClipboardManager.shared.readData(utType: input.0, scope: input.1, onResult: { result in
                 // Success with no data is a value here: NULL, with NONE (no item of the type, or a denied paste).
-                finish(registration, succeeded: succeeded, value: succeeded ? .some(data) : nil, errorCode: errorCode, failure: dataFailure) { callback, userData, data in
+                finish(registration, result, failure: dataFailure) { callback, userData, data in
                     callback(userData, none, systemCode, data.map { Handle.makeBytes($0) })
                 }
-            }
+            })
         })
     }
 
@@ -164,11 +176,11 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: snapshotFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.matchingTypes(matchingTypes, count: matchingTypeCount), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            IosClipboardManager.shared.snapshot(matchingTypes: input.0, scope: input.1) { succeeded, snapshot, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: snapshot, errorCode: errorCode, failure: snapshotFailure) { callback, userData, snapshot in
+            IosClipboardManager.shared.snapshot(matchingTypes: input.0, scope: input.1, onResult: { result in
+                finish(registration, result, failure: snapshotFailure) { callback, userData, snapshot in
                     callback(userData, none, systemCode, ClipboardHandles.makeSnapshot(snapshot))
                 }
-            }
+            })
         })
     }
 
@@ -180,9 +192,7 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.scope(scope)
         }, start: { scope, registration in
-            IosClipboardManager.shared.clear(scope: scope) { succeeded, errorCode, _ in
-                finishDone(registration, succeeded: succeeded, errorCode: errorCode)
-            }
+            IosClipboardManager.shared.clear(scope: scope, onResult: { result in finishDone(registration, result) })
         })
     }
 
@@ -192,11 +202,11 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: nameFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.creationRequest(kind: kind, name: name)
         }, start: { request, registration in
-            IosClipboardManager.shared.createPasteboard(request) { succeeded, scope, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: scope.flatMap(ClipboardMapping.name), errorCode: errorCode, failure: nameFailure) { callback, userData, name in
+            IosClipboardManager.shared.createPasteboard(request, onResult: { result in
+                finish(registration, result, as: ClipboardMapping.name, failure: nameFailure) { callback, userData, name in
                     callback(userData, none, systemCode, Handle.makeString(name))
                 }
-            }
+            })
         })
     }
 
@@ -206,9 +216,7 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.requiredScope(scope)
         }, start: { scope, registration in
-            IosClipboardManager.shared.removePasteboard(scope) { succeeded, errorCode, _ in
-                finishDone(registration, succeeded: succeeded, errorCode: errorCode)
-            }
+            IosClipboardManager.shared.removePasteboard(scope, onResult: { result in finishDone(registration, result) })
         })
     }
 
@@ -221,11 +229,11 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: patternsFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.patterns(patterns), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            IosClipboardManager.shared.detectPatterns(input.0, scope: input.1) { succeeded, patterns, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: patterns, errorCode: errorCode, failure: patternsFailure) { callback, userData, patterns in
+            IosClipboardManager.shared.detectPatterns(input.0, scope: input.1, onResult: { result in
+                finish(registration, result, failure: patternsFailure) { callback, userData, patterns in
                     callback(userData, none, systemCode, ClipboardMapping.bits(of: patterns))
                 }
-            }
+            })
         })
     }
 
@@ -236,12 +244,11 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: valuesFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.patterns(patterns), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            IosClipboardManager.shared.detectValues(input.0, scope: input.1) { succeeded, values, errorCode, _ in
-                let text = values.flatMap(ClipboardValuesJson.text)
-                finish(registration, succeeded: succeeded && text != nil, value: text, errorCode: errorCode, failure: valuesFailure) { callback, userData, text in
+            IosClipboardManager.shared.detectValues(input.0, scope: input.1, onResult: { result in
+                finish(registration, result, as: ClipboardValuesJson.text, failure: valuesFailure) { callback, userData, text in
                     callback(userData, none, systemCode, Handle.makeString(text))
                 }
-            }
+            })
         })
     }
 
@@ -276,19 +283,23 @@ enum ClipboardReceiver {
                 registration.complete { callback, userData, id in loadFailure(callback, userData, id, ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)) }
                 return
             }
-            IosClipboardManager.shared.loadItem(input.0, scope: input.1, requestBox: box) { succeeded, item, errorCode, _ in
-                finishLoad(registration, succeeded: succeeded, item: item, errorCode: errorCode)
-            }
+            IosClipboardManager.shared.loadItem(input.0, scope: input.1, requestBox: box, onResult: { result in
+                finishLoad(registration, result)
+            })
         })
     }
 
     /// A `.file` that does not reach the caller is deleted with its folder, whatever the reason (part 2, 5.3).
     @MainActor
-    private static func finishLoad(_ registration: Registration<ntk_clipboard_load_fn>, succeeded: Bool, item: ClipboardLoadedItem?, errorCode: String?) {
-        CApiLog.clipboard.debug("[finishLoad] succeeded: \(succeeded, privacy: .public), item: \(item == nil ? "nil" : "provided", privacy: .public), errorCode: \(errorCode ?? "nil", privacy: .public)")
-        guard succeeded, let item else {
-            let error = ClipboardMapping.error(forCode: errorCode)
-            CApiLog.clipboard.error("[finishLoad] error: \(error, privacy: .public), errorCode: \(errorCode ?? "nil", privacy: .public)")
+    private static func finishLoad(_ registration: Registration<ntk_clipboard_load_fn>, _ result: Result<ClipboardLoadedItem, ClipboardError>) {
+        let item: ClipboardLoadedItem
+        switch result {
+        case .success(let loaded):
+            CApiLog.clipboard.debug("[finishLoad] succeeded: true")
+            item = loaded
+        case .failure(let failure):
+            let error = ClipboardMapping.error(for: failure)
+            CApiLog.clipboard.error("[finishLoad] error: \(error, privacy: .public)")
             registration.complete { callback, userData, id in loadFailure(callback, userData, id, error) }
             return
         }
@@ -321,9 +332,9 @@ enum ClipboardReceiver {
             changeLedger.discardUndelivered()
             do {
                 try IosClipboardManager.shared.startObserving(scope: scope) { receive($0) }
-                finishDone(registration, succeeded: true, errorCode: nil)
+                finishDone(registration, .success(()))
             } catch {
-                finishDone(registration, succeeded: false, errorCode: (error as? ClipboardError)?.errorCode)
+                finishDone(registration, .failure((error as? ClipboardError) ?? .unknown(ClipboardFailureDetail(systemError: error))))
             }
         })
     }
@@ -336,7 +347,7 @@ enum ClipboardReceiver {
             IosClipboardManager.shared.stopObserving()
             // "Queued deliveries do not come either" (part 2, 6.1): what waits for a delivery in progress goes too.
             changeLedger.discardUndelivered()
-            finishDone(registration, succeeded: true, errorCode: nil)
+            finishDone(registration, .success(()))
         })
     }
 

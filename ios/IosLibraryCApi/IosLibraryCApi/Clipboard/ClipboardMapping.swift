@@ -299,41 +299,40 @@ enum ClipboardMapping {
 
     // MARK: - Errors
 
-    /// `errorCode` to the value (part 2, 11.3, P2-13). `IosLibrary` can add a case without the compiler
-    /// saying so here; the contract check compares its cases with 11.3.
-    static func error(forCode code: String?) -> ntk_clipboard_error {
-        CApiLog.clipboard.debug("[error] code: \(code ?? "nil", privacy: .public)")
-        guard let code, let value = errorValues[code] else {
-            CApiLog.clipboard.error("[error] not in the table: \(code ?? "nil", privacy: .public)")
-            return ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
+    /// The value of every case (part 2, 11.3). A case that is missing here does not compile (the module stops at
+    /// warnings), and one that a later `IosLibrary` adds is UNKNOWN.
+    static func error(for failure: ClipboardError) -> ntk_clipboard_error {
+        let value: ntk_clipboard_error
+        switch failure {
+        case .emptyContent: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_CONTENT)
+        case .emptyItemList: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_ITEMS)
+        case .emptyDetectionPatterns: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS)
+        case .invalidURL: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_URI)
+        case .invalidTypeIdentifier: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_TYPE)
+        case .invalidPasteboardName: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_NAME)
+        case .invalidColor: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_COLOR)
+        case .invalidImageData: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_IMAGE_DATA)
+        case .invalidExpirationDate: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_EXPIRATION)
+        case .invalidRequest: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_PARAMETER)
+        case .contentTooLarge: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CONTENT_TOO_LARGE)
+        case .fileNotFound: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_FILE_NOT_FOUND)
+        case .imageLoadFailed: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_IMAGE_LOAD_FAILED)
+        case .imageEncodingFailed: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_IMAGE_ENCODE_FAILED)
+        case .pasteboardUnavailable: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNAVAILABLE)
+        case .cannotRemoveGeneralPasteboard: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANNOT_REMOVE_GENERAL)
+        case .noMatchingItem: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_NO_MATCHING_ITEM)
+        case .providerLoadFailed: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_LOAD_FAILED)
+        case .unexpectedType: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNEXPECTED_TYPE)
+        case .fileCopyFailed: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_FILE_COPY_FAILED)
+        case .cancelled: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANCELED)
+        case .timedOut: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_TIMED_OUT)
+        case .detectionFailed: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_DETECTION_FAILED)
+        case .unknown: value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
+        @unknown default:
+            CApiLog.clipboard.error("[error] a case this version does not know")
+            value = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
         }
+        CApiLog.clipboard.debug("[error] value: \(value, privacy: .public)")
         return value
     }
-
-    private static let errorValues: [String: ntk_clipboard_error] = [
-        "CLIPBOARD_INVALID_REQUEST": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_PARAMETER),
-        ClipboardError.unknownErrorCode: ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN),
-        "CLIPBOARD_EMPTY_CONTENT": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_CONTENT),
-        "CLIPBOARD_EMPTY_ITEMS": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_ITEMS),
-        "CLIPBOARD_INVALID_URL": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_URI),
-        "CLIPBOARD_UNAVAILABLE": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNAVAILABLE),
-        "CLIPBOARD_EMPTY_PATTERNS": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_EMPTY_PATTERNS),
-        "CLIPBOARD_INVALID_TYPE": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_TYPE),
-        "CLIPBOARD_INVALID_NAME": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_NAME),
-        "CLIPBOARD_INVALID_COLOR": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_COLOR),
-        "CLIPBOARD_INVALID_IMAGE_DATA": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_IMAGE_DATA),
-        "CLIPBOARD_INVALID_EXPIRATION": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_INVALID_EXPIRATION),
-        "CLIPBOARD_CONTENT_TOO_LARGE": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CONTENT_TOO_LARGE),
-        "CLIPBOARD_FILE_NOT_FOUND": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_FILE_NOT_FOUND),
-        "CLIPBOARD_IMAGE_LOAD_FAILED": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_IMAGE_LOAD_FAILED),
-        "CLIPBOARD_IMAGE_ENCODE_FAILED": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_IMAGE_ENCODE_FAILED),
-        "CLIPBOARD_CANNOT_REMOVE_GENERAL": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANNOT_REMOVE_GENERAL),
-        "CLIPBOARD_NO_MATCHING_ITEM": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_NO_MATCHING_ITEM),
-        "CLIPBOARD_LOAD_FAILED": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_LOAD_FAILED),
-        "CLIPBOARD_UNEXPECTED_TYPE": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNEXPECTED_TYPE),
-        "CLIPBOARD_FILE_COPY_FAILED": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_FILE_COPY_FAILED),
-        "CLIPBOARD_CANCELLED": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_CANCELED),
-        "CLIPBOARD_TIMED_OUT": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_TIMED_OUT),
-        "CLIPBOARD_DETECTION_FAILED": ntk_clipboard_error(NTK_CLIPBOARD_ERROR_DETECTION_FAILED),
-    ]
 }

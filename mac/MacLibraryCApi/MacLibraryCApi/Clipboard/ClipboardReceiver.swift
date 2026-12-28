@@ -18,17 +18,17 @@ enum ClipboardReceiver {
     /// The calls of the manager. Tests replace them (`use(_:)`), so that what the receiver does is seen without a
     /// pasteboard where that is the point (part 2, 12.1).
     struct Operations: Sendable {
-        typealias Done<Value> = ClipboardCallbackResult<Value>
+        typealias Done<Value> = @MainActor @Sendable (Result<Value, ClipboardError>) -> Void
         typealias Patterns = Set<ClipboardDetectionPattern>
 
         var copy: @MainActor @Sendable (ClipboardContent, ClipboardCopyOptions, PasteboardScope, @escaping Done<PasteboardOwnership>) -> Void
         var append: @MainActor @Sendable (ClipboardContent, PasteboardOwnership, @escaping Done<PasteboardOwnership>) -> Void
         var read: @MainActor @Sendable (PasteboardScope, @escaping Done<ClipboardReadResult>) -> Void
-        var readData: @MainActor @Sendable (String, PasteboardScope, @escaping Done<Data>) -> Void
+        var readData: @MainActor @Sendable (String, PasteboardScope, @escaping Done<Data?>) -> Void
         var snapshot: @MainActor @Sendable ([String]?, PasteboardScope, @escaping Done<ClipboardSnapshot>) -> Void
         var clear: @MainActor @Sendable (PasteboardScope, @escaping Done<Int>) -> Void
         var createPasteboard: @MainActor @Sendable (PasteboardCreationRequest, @escaping Done<PasteboardScope>) -> Void
-        var removePasteboard: @MainActor @Sendable (PasteboardScope, @escaping ClipboardVoidCallback) -> Void
+        var removePasteboard: @MainActor @Sendable (PasteboardScope, @escaping Done<Void>) -> Void
         var detectPatterns: @MainActor @Sendable (Patterns, PasteboardScope, RequestBox, @escaping Done<Patterns>) -> Void
         var detectValues: @MainActor @Sendable (Patterns, PasteboardScope, RequestBox, @escaping Done<ClipboardDetectedValues>) -> Void
         var detectMetadata: @MainActor @Sendable (PasteboardScope, RequestBox, @escaping Done<ClipboardDetectedMetadata>) -> Void
@@ -48,17 +48,17 @@ enum ClipboardReceiver {
         }
 
         static let manager = Operations(
-            copy: { content, options, scope, done in shared().copy(content, options: options, scope: scope, completion: done) },
-            append: { content, ownership, done in shared().append(content, ownership: ownership, completion: done) },
-            read: { scope, done in shared().read(scope: scope, completion: done) },
-            readData: { type, scope, done in shared().readData(utType: type, scope: scope, completion: done) },
-            snapshot: { types, scope, done in shared().snapshot(matchingTypes: types, scope: scope, completion: done) },
-            clear: { scope, done in shared().clear(scope: scope, completion: done) },
-            createPasteboard: { request, done in shared().createPasteboard(request, completion: done) },
-            removePasteboard: { scope, done in shared().removePasteboard(scope, completion: done) },
-            detectPatterns: { patterns, scope, box, done in shared().detectPatterns(patterns, scope: scope, requestBox: box, completion: done) },
-            detectValues: { patterns, scope, box, done in shared().detectValues(patterns, scope: scope, requestBox: box, completion: done) },
-            detectMetadata: { scope, box, done in shared().detectMetadata(scope: scope, requestBox: box, completion: done) },
+            copy: { content, options, scope, done in shared().copy(content, options: options, scope: scope, onResult: done) },
+            append: { content, ownership, done in shared().append(content, ownership: ownership, onResult: done) },
+            read: { scope, done in shared().read(scope: scope, onResult: done) },
+            readData: { type, scope, done in shared().readData(utType: type, scope: scope, onResult: done) },
+            snapshot: { types, scope, done in shared().snapshot(matchingTypes: types, scope: scope, onResult: done) },
+            clear: { scope, done in shared().clear(scope: scope, onResult: done) },
+            createPasteboard: { request, done in shared().createPasteboard(request, onResult: done) },
+            removePasteboard: { scope, done in shared().removePasteboard(scope, onResult: done) },
+            detectPatterns: { patterns, scope, box, done in shared().detectPatterns(patterns, scope: scope, requestBox: box, onResult: done) },
+            detectValues: { patterns, scope, box, done in shared().detectValues(patterns, scope: scope, requestBox: box, onResult: done) },
+            detectMetadata: { scope, box, done in shared().detectMetadata(scope: scope, requestBox: box, onResult: done) },
             accessBehavior: { scope in try shared().accessBehavior(scope: scope) },
             checkForegroundChange: { scope in try shared().checkForegroundChange(scope: scope) },
             addChangeHandler: { scope, interval, handler in
@@ -133,22 +133,39 @@ enum ClipboardReceiver {
         }
     }
 
-    /// What the callback forms of the manager report: a value, or an `errorCode` (11.3). The handle is made in
-    /// `deliver`, so that one nobody would receive is not made.
+    /// What the `onResult:` forms of the manager report. The handle is made in `deliver`, so that one nobody would
+    /// receive is not made.
     @MainActor
     private static func finish<Value, Callback>(
-        _ registration: Registration<Callback>, succeeded: Bool, value: Value?, errorCode: Int,
+        _ registration: Registration<Callback>, _ result: Result<Value, ClipboardError>,
         failure: @escaping Failure<Callback>, function: String = #function,
         deliver: @MainActor (Callback, UnsafeMutableRawPointer?, UInt64, Value) -> Void
     ) {
-        CApiLog.clipboard.debug("[finish] function: \(function, privacy: .public), succeeded: \(succeeded, privacy: .public), errorCode: \(errorCode, privacy: .public)")
-        guard succeeded, let value else {
-            let error = succeeded ? ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN) : ClipboardMapping.error(forCode: errorCode)
-            CApiLog.clipboard.error("[finish] function: \(function, privacy: .public), error: \(error, privacy: .public)")
-            registration.complete { callback, userData, id in failure(callback, userData, id, error) }
-            return
+        finish(registration, result, as: { .some($0) }, failure: failure, function: function, deliver: deliver)
+    }
+
+    /// `finish` for a value that is given out as another one. One that `convert` cannot give is UNKNOWN.
+    @MainActor
+    private static func finish<Value, Delivered, Callback>(
+        _ registration: Registration<Callback>, _ result: Result<Value, ClipboardError>, as convert: (Value) -> Delivered?,
+        failure: @escaping Failure<Callback>, function: String = #function,
+        deliver: @MainActor (Callback, UnsafeMutableRawPointer?, UInt64, Delivered) -> Void
+    ) {
+        let error: ntk_clipboard_error
+        switch result {
+        case .success(let value):
+            if let delivered = convert(value) {
+                CApiLog.clipboard.debug("[finish] function: \(function, privacy: .public), succeeded: true")
+                registration.complete { callback, userData, id in deliver(callback, userData, id, delivered) }
+                return
+            }
+            CApiLog.clipboard.error("[finish] function: \(function, privacy: .public), the value cannot be given out")
+            error = ntk_clipboard_error(NTK_CLIPBOARD_ERROR_UNKNOWN)
+        case .failure(let cause):
+            error = ClipboardMapping.error(for: cause)
         }
-        registration.complete { callback, userData, id in deliver(callback, userData, id, value) }
+        CApiLog.clipboard.error("[finish] function: \(function, privacy: .public), error: \(error, privacy: .public)")
+        registration.complete { callback, userData, id in failure(callback, userData, id, error) }
     }
 
     /// A synchronous call of the manager on the main thread, completed at once.
@@ -177,8 +194,8 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: changeCountFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.content(content), try ClipboardMapping.options(options), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            operations.copy(input.0, input.1, input.2) { succeeded, ownership, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: ownership, errorCode: errorCode, failure: changeCountFailure) { callback, userData, _, ownership in
+            operations.copy(input.0, input.1, input.2) { result in
+                finish(registration, result, failure: changeCountFailure) { callback, userData, _, ownership in
                     callback(userData, none, systemCode, Int64(ownership.changeCount))
                 }
             }
@@ -192,8 +209,8 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: changeCountFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.content(content), try ClipboardMapping.ownership(ownership))
         }, start: { input, registration in
-            operations.append(input.0, input.1) { succeeded, ownership, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: ownership, errorCode: errorCode, failure: changeCountFailure) { callback, userData, _, ownership in
+            operations.append(input.0, input.1) { result in
+                finish(registration, result, failure: changeCountFailure) { callback, userData, _, ownership in
                     callback(userData, none, systemCode, Int64(ownership.changeCount))
                 }
             }
@@ -206,8 +223,8 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: changeCountFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.scope(scope)
         }, start: { scope, registration in
-            operations.clear(scope) { succeeded, count, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: count, errorCode: errorCode, failure: changeCountFailure) { callback, userData, _, count in
+            operations.clear(scope) { result in
+                finish(registration, result, failure: changeCountFailure) { callback, userData, _, count in
                     callback(userData, none, systemCode, Int64(count))
                 }
             }
@@ -222,8 +239,8 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: readFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.scope(scope)
         }, start: { scope, registration in
-            operations.read(scope) { succeeded, result, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: result, errorCode: errorCode, failure: readFailure) { callback, userData, _, result in
+            operations.read(scope) { result in
+                finish(registration, result, failure: readFailure) { callback, userData, _, result in
                     callback(userData, none, systemCode, ClipboardHandles.makeReadResult(result))
                 }
             }
@@ -237,9 +254,9 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: bytesFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.type(type), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            operations.readData(input.0, input.1) { succeeded, data, errorCode, _ in
+            operations.readData(input.0, input.1) { result in
                 // Success with no data is a value here: NULL with NONE, when no item has the type (as in 1.x).
-                finish(registration, succeeded: succeeded, value: succeeded ? .some(data) : nil, errorCode: errorCode, failure: bytesFailure) { callback, userData, _, data in
+                finish(registration, result, failure: bytesFailure) { callback, userData, _, data in
                     callback(userData, none, systemCode, data.map { Handle.makeBytes($0) })
                 }
             }
@@ -253,8 +270,8 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: snapshotFailure, input: { () throws(ClipboardRejection) in
             (try ClipboardMapping.matchingTypes(matchingTypes, count: matchingTypeCount), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
-            operations.snapshot(input.0, input.1) { succeeded, snapshot, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: snapshot, errorCode: errorCode, failure: snapshotFailure) { callback, userData, _, snapshot in
+            operations.snapshot(input.0, input.1) { result in
+                finish(registration, result, failure: snapshotFailure) { callback, userData, _, snapshot in
                     callback(userData, none, systemCode, ClipboardHandles.makeSnapshot(snapshot))
                 }
             }
@@ -269,9 +286,8 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: scopeFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.creationRequest(request)
         }, start: { request, registration in
-            operations.createPasteboard(request) { succeeded, scope, errorCode, _ in
-                let parts = scope.flatMap(ClipboardMapping.parts)
-                finish(registration, succeeded: succeeded, value: parts, errorCode: errorCode, failure: scopeFailure) { callback, userData, _, parts in
+            operations.createPasteboard(request) { result in
+                finish(registration, result, as: ClipboardMapping.parts, failure: scopeFailure) { callback, userData, _, parts in
                     callback(userData, none, systemCode, parts.kind, parts.name.map { Handle.makeString($0) })
                 }
             }
@@ -284,8 +300,8 @@ enum ClipboardReceiver {
         return accept(callback, userData, release, failure: doneFailure, input: { () throws(ClipboardRejection) in
             try ClipboardMapping.requiredScope(scope)
         }, start: { scope, registration in
-            operations.removePasteboard(scope) { succeeded, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: succeeded ? () : nil, errorCode: errorCode, failure: doneFailure) { callback, userData, _, _ in
+            operations.removePasteboard(scope) { result in
+                finish(registration, result, failure: doneFailure) { callback, userData, _, _ in
                     callback(userData, none, systemCode)
                 }
             }
@@ -314,8 +330,8 @@ enum ClipboardReceiver {
             (try ClipboardMapping.patterns(patterns), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
             guard let box = box(of: registration, failure: patternsFailure) else { return }
-            operations.detectPatterns(input.0, input.1, box) { succeeded, found, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: found, errorCode: errorCode, failure: patternsFailure) { callback, userData, id, found in
+            operations.detectPatterns(input.0, input.1, box) { result in
+                finish(registration, result, failure: patternsFailure) { callback, userData, id, found in
                     callback(userData, id, none, systemCode, ClipboardMapping.bits(of: found))
                 }
             }
@@ -331,9 +347,8 @@ enum ClipboardReceiver {
             (try ClipboardMapping.patterns(patterns), try ClipboardMapping.scope(scope))
         }, start: { input, registration in
             guard let box = box(of: registration, failure: valuesFailure) else { return }
-            operations.detectValues(input.0, input.1, box) { succeeded, values, errorCode, _ in
-                let text = values.flatMap(ClipboardValuesJson.text)
-                finish(registration, succeeded: succeeded, value: text, errorCode: errorCode, failure: valuesFailure) { callback, userData, id, text in
+            operations.detectValues(input.0, input.1, box) { result in
+                finish(registration, result, as: ClipboardValuesJson.text, failure: valuesFailure) { callback, userData, id, text in
                     callback(userData, id, none, systemCode, Handle.makeString(text))
                 }
             }
@@ -349,8 +364,8 @@ enum ClipboardReceiver {
             try ClipboardMapping.scope(scope)
         }, start: { scope, registration in
             guard let box = box(of: registration, failure: metadataFailure) else { return }
-            operations.detectMetadata(scope, box) { succeeded, metadata, errorCode, _ in
-                finish(registration, succeeded: succeeded, value: metadata, errorCode: errorCode, failure: metadataFailure) { callback, userData, id, metadata in
+            operations.detectMetadata(scope, box) { result in
+                finish(registration, result, failure: metadataFailure) { callback, userData, id, metadata in
                     let type = metadata.metadataTypes.contains(.contentType) ? metadata.contentTypeIdentifier.map { Handle.makeString($0) } : nil
                     callback(userData, id, none, systemCode, ClipboardMapping.bits(of: metadata.metadataTypes), type)
                 }

@@ -26,9 +26,10 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.IosLibrary
 /// ## API shape
 /// - The operations that carry data (`copy`, `append`, `read`, `readData`, `snapshot`, `clear`,
 ///   `createPasteboard`, `removePasteboard`, `detectPatterns`, `detectValues` and `loadItem`)
-///   offer both a callback form and an `async throws` form. `loadItem` also has a callback form
-///   that takes a ``RequestBox`` (``loadItem(_:scope:requestBox:completion:)``), cancelled with
-///   `cancelLoad(_:)`.
+///   offer callback forms and an `async throws` form. The callback form with `onResult:` reports a
+///   `Result` with a `ClipboardError`; the one with `completion:` reports the values below.
+///   `loadItem` with `onResult:` takes a ``RequestBox``
+///   (``loadItem(_:scope:requestBox:onResult:)``), cancelled with `cancelLoad(_:)`.
 /// - `cancelAllLoads`, `startObserving`, `stopObserving`, `checkForegroundChange`,
 ///   `makePasteControl` and `cancelLoad(_:)` complete synchronously and therefore have a single,
 ///   synchronous form only.
@@ -43,7 +44,8 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.IosLibrary
 /// | ``cancelAllLoads()`` | Every pending load of this manager, of all three forms | Main actor | `CLIPBOARD_CANCELLED` (or `ClipboardError.cancelled`), once each |
 ///
 /// ## Errors
-/// Callback completions report `(isSuccess, value?, errorCode?, errorMessage?)` (or
+/// The `onResult:` forms report a `ClipboardError`. The `completion:` forms report
+/// `(isSuccess, value?, errorCode?, errorMessage?)` (or
 /// `(isSuccess, errorCode?, errorMessage?)` for operations without a return value). `errorCode`
 /// matches `ClipboardError.errorCode`; `errorMessage` is a fixed, English, per-case string that
 /// never embeds input values. `.cancelled` is reported as `isSuccess == false`; callers may treat
@@ -132,7 +134,23 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: ((Bool, String?, String?) -> Void)? = nil
     ) {
         logger.log(level: .libraryDebug, "[copy] scope: \(scope.redactedDescription, privacy: .public), localOnly: \(options.localOnly, privacy: .public)")
-        runVoid({ try await self.useCases.copyContent.execute(content, options: options, scope: scope) }, completion: completion)
+        run({ try await self.useCases.copyContent.execute(content, options: options, scope: scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Replaces the contents of the pasteboard of `scope` with `content`, and reports a typed result.
+    /// - Parameters:
+    ///   - content: The content to write.
+    ///   - options: The privacy options of the copy (``ClipboardCopyOptions/default`` by default).
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: Success, or the `ClipboardError`. Called on the main actor, once.
+    public func copy(
+        _ content: ClipboardContent,
+        options: ClipboardCopyOptions = .default,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<Void, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[copy onResult] scope: \(scope.redactedDescription, privacy: .public), localOnly: \(options.localOnly, privacy: .public)")
+        run({ try await self.useCases.copyContent.execute(content, options: options, scope: scope) }, onResult: onResult)
     }
 
     /// Replaces the contents of the pasteboard of `scope` with `content`, with `options`.
@@ -160,7 +178,21 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: ((Bool, String?, String?) -> Void)? = nil
     ) {
         logger.log(level: .libraryDebug, "[append] scope: \(scope.redactedDescription, privacy: .public)")
-        runVoid({ try await self.useCases.appendContent.execute(content, scope: scope) }, completion: completion)
+        run({ try await self.useCases.appendContent.execute(content, scope: scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Adds `content` as a new item after the items of the pasteboard of `scope`, and reports a typed result.
+    /// - Parameters:
+    ///   - content: The content to add.
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: Success, or the `ClipboardError`. Called on the main actor, once.
+    public func append(
+        _ content: ClipboardContent,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<Void, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[append onResult] scope: \(scope.redactedDescription, privacy: .public)")
+        run({ try await self.useCases.appendContent.execute(content, scope: scope) }, onResult: onResult)
     }
 
     /// Adds `content` as a new item after the items of the pasteboard of `scope`.
@@ -185,7 +217,20 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, ClipboardReadResult?, String?, String?) -> Void
     ) {
         logger.log(level: .libraryDebug, "[read] scope: \(scope.redactedDescription, privacy: .public)")
-        runValue({ try self.useCases.readContent.execute(scope: scope) }, completion: completion)
+        run({ try self.useCases.readContent.execute(scope: scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Reads the items of the pasteboard of `scope`, and reports a typed result. It can wait on the main
+    /// thread for the user to allow the paste, as ``read(scope:completion:)`` does.
+    /// - Parameters:
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: The items, or the `ClipboardError`. Called on the main actor, once.
+    public func read(
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardReadResult, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[read onResult] scope: \(scope.redactedDescription, privacy: .public)")
+        run({ try self.useCases.readContent.execute(scope: scope) }, onResult: onResult)
     }
 
     /// Reads the items of the pasteboard of `scope`.
@@ -209,16 +254,28 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, Data?, String?, String?) -> Void
     ) {
         logger.log(level: .libraryDebug, "[readData] utType: \(utType, privacy: .private), scope: \(scope.redactedDescription, privacy: .public)")
-        Task { @MainActor in
-            do {
-                let data = try self.useCases.readData.execute(utType: utType, scope: scope)
-                completion(true, data, nil, nil)
-            } catch let error as ClipboardError {
-                completion(false, nil, error.errorCode, error.errorDescription)
-            } catch {
-                completion(false, nil, ClipboardError.unknownErrorCode, ClipboardError.unknownMessage)
+        run({ try self.useCases.readData.execute(utType: utType, scope: scope) }) { result in
+            // Success with no data is a value here, not a missing result.
+            switch result {
+            case .success(let data): completion(true, data, nil, nil)
+            case .failure(let error): completion(false, nil, error.errorCode, error.errorDescription)
             }
         }
+    }
+
+    /// Reads the data of type `utType` from the pasteboard of `scope`, and reports a typed result. It can
+    /// wait on the main thread for the user to allow the paste.
+    /// - Parameters:
+    ///   - utType: The uniform type identifier of the data to read.
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: The data (`nil` when no item has it), or the `ClipboardError`. Called on the main actor, once.
+    public func readData(
+        utType: String,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<Data?, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[readData onResult] utType: \(utType, privacy: .private), scope: \(scope.redactedDescription, privacy: .public)")
+        run({ try self.useCases.readData.execute(utType: utType, scope: scope) }, onResult: onResult)
     }
 
     /// Reads the data of type `utType` from the pasteboard of `scope` (`nil` when no item has it).
@@ -243,7 +300,22 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, ClipboardSnapshot?, String?, String?) -> Void
     ) {
         logger.log(level: .libraryDebug, "[snapshot] scope: \(scope.redactedDescription, privacy: .public)")
-        runValue({ try self.useCases.getSnapshot.execute(matchingTypes: matchingTypes, scope: scope) }, completion: completion)
+        run({ try self.useCases.getSnapshot.execute(matchingTypes: matchingTypes, scope: scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Reads the metadata of the pasteboard of `scope` (no contents), and reports a typed result.
+    /// - Parameters:
+    ///   - matchingTypes: Type identifiers to match the items against. When `nil` or empty, no
+    ///     matching is done (`matchingItemIndexes` is `nil`).
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: The snapshot, or the `ClipboardError`. Called on the main actor, once.
+    public func snapshot(
+        matchingTypes: [String]? = nil,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardSnapshot, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[snapshot onResult] scope: \(scope.redactedDescription, privacy: .public)")
+        run({ try self.useCases.getSnapshot.execute(matchingTypes: matchingTypes, scope: scope) }, onResult: onResult)
     }
 
     /// Reads the metadata of the pasteboard of `scope`.
@@ -261,7 +333,19 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - completion: `(isSuccess, errorCode, errorMessage)` on the main actor, once (see "Errors" above). Optional.
     public func clear(scope: PasteboardScope = .general, completion: ((Bool, String?, String?) -> Void)? = nil) {
         logger.log(level: .libraryDebug, "[clear] scope: \(scope.redactedDescription, privacy: .public)")
-        runVoid({ try self.useCases.clearClipboard.execute(scope: scope) }, completion: completion)
+        run({ try self.useCases.clearClipboard.execute(scope: scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Removes every item of the pasteboard of `scope`, and reports a typed result.
+    /// - Parameters:
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: Success, or the `ClipboardError`. Called on the main actor, once.
+    public func clear(
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<Void, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[clear onResult] scope: \(scope.redactedDescription, privacy: .public)")
+        run({ try self.useCases.clearClipboard.execute(scope: scope) }, onResult: onResult)
     }
 
     /// Removes every item of the pasteboard of `scope`.
@@ -283,7 +367,19 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, PasteboardScope?, String?, String?) -> Void
     ) {
         logger.log(level: .libraryDebug, "[createPasteboard] request: \(request.redactedDescription, privacy: .public)")
-        runValue({ try self.useCases.createPasteboard.execute(request) }, completion: completion)
+        run({ try self.useCases.createPasteboard.execute(request) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Creates (or opens) a named pasteboard, or creates a unique one, and reports a typed result.
+    /// - Parameters:
+    ///   - request: The named pasteboard to create or open, or a request for a unique one.
+    ///   - onResult: The scope of the pasteboard, or the `ClipboardError`. Called on the main actor, once.
+    public func createPasteboard(
+        _ request: PasteboardCreationRequest,
+        onResult: @escaping @MainActor @Sendable (Result<PasteboardScope, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[createPasteboard onResult] request: \(request.redactedDescription, privacy: .public)")
+        run({ try self.useCases.createPasteboard.execute(request) }, onResult: onResult)
     }
 
     /// Creates (or opens) a named pasteboard, or creates a unique one, and returns its scope.
@@ -302,7 +398,19 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
     ///   - completion: `(isSuccess, errorCode, errorMessage)` on the main actor, once (see "Errors" above). Optional.
     public func removePasteboard(_ scope: PasteboardScope, completion: ((Bool, String?, String?) -> Void)? = nil) {
         logger.log(level: .libraryDebug, "[removePasteboard] scope: \(scope.redactedDescription, privacy: .public)")
-        runVoid({ try self.useCases.removePasteboard.execute(scope) }, completion: completion)
+        run({ try self.useCases.removePasteboard.execute(scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Removes a named or unique pasteboard and its contents, and reports a typed result.
+    /// - Parameters:
+    ///   - scope: The named or unique pasteboard to remove.
+    ///   - onResult: Success, or the `ClipboardError`. Called on the main actor, once.
+    public func removePasteboard(
+        _ scope: PasteboardScope,
+        onResult: @escaping @MainActor @Sendable (Result<Void, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[removePasteboard onResult] scope: \(scope.redactedDescription, privacy: .public)")
+        run({ try self.useCases.removePasteboard.execute(scope) }, onResult: onResult)
     }
 
     /// Removes a named or unique pasteboard and its contents.
@@ -326,7 +434,22 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, Set<ClipboardDetectionPattern>?, String?, String?) -> Void
     ) {
         logger.log(level: .libraryDebug, "[detectPatterns] scope: \(scope.redactedDescription, privacy: .public), count: \(patterns.count, privacy: .public)")
-        runValue({ try await self.useCases.detectPatterns.execute(patterns, scope: scope) }, completion: completion)
+        run({ try await self.useCases.detectPatterns.execute(patterns, scope: scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Reports which of `patterns` the pasteboard of `scope` probably holds, as a typed result (no paste
+    /// prompt).
+    /// - Parameters:
+    ///   - patterns: The patterns to look for.
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: The patterns found, or the `ClipboardError`. Called on the main actor, once.
+    public func detectPatterns(
+        _ patterns: Set<ClipboardDetectionPattern>,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<Set<ClipboardDetectionPattern>, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[detectPatterns onResult] scope: \(scope.redactedDescription, privacy: .public), count: \(patterns.count, privacy: .public)")
+        run({ try await self.useCases.detectPatterns.execute(patterns, scope: scope) }, onResult: onResult)
     }
 
     /// Reports which of `patterns` the pasteboard of `scope` probably holds.
@@ -353,7 +476,22 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, ClipboardDetectedValues?, String?, String?) -> Void
     ) {
         logger.log(level: .libraryDebug, "[detectValues] scope: \(scope.redactedDescription, privacy: .public), count: \(patterns.count, privacy: .public)")
-        runValue({ try await self.useCases.detectValues.execute(patterns, scope: scope) }, completion: completion)
+        run({ try await self.useCases.detectValues.execute(patterns, scope: scope) }, onResult: Self.reporting(to: completion))
+    }
+
+    /// Detects the values of `patterns` in the pasteboard of `scope` (reads the contents: iOS can ask the
+    /// user to allow the paste), and reports a typed result.
+    /// - Parameters:
+    ///   - patterns: The patterns whose values to detect.
+    ///   - scope: The pasteboard to use (the general pasteboard by default).
+    ///   - onResult: The values found, or the `ClipboardError`. Called on the main actor, once.
+    public func detectValues(
+        _ patterns: Set<ClipboardDetectionPattern>,
+        scope: PasteboardScope = .general,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardDetectedValues, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[detectValues onResult] scope: \(scope.redactedDescription, privacy: .public), count: \(patterns.count, privacy: .public)")
+        run({ try await self.useCases.detectValues.execute(patterns, scope: scope) }, onResult: onResult)
     }
 
     /// Detects the values of `patterns` in the pasteboard of `scope`.
@@ -392,14 +530,7 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, ClipboardLoadedItem?, String?, String?) -> Void
     ) -> any ClipboardLoadToken {
         logger.log(level: .libraryDebug, "[loadItem] request: \(request.logKind, privacy: .public), utType: \(request.logTypeIdentifier, privacy: .private), scope: \(scope.redactedDescription, privacy: .public), completion: provided")
-        return useCases.loadItem.execute(request, scope: scope) { result in
-            switch result {
-            case .success(let item):
-                completion(true, item, nil, nil)
-            case .failure(let error):
-                completion(false, nil, error.errorCode, error.errorDescription)
-            }
-        }
+        return useCases.loadItem.execute(request, scope: scope, completion: Self.reporting(to: completion))
     }
 
     /// Loads the first item of the pasteboard of `scope` that matches `request`.
@@ -462,7 +593,33 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
         completion: @escaping (Bool, ClipboardLoadedItem?, String?, String?) -> Void
     ) {
         logger.log(level: .libraryDebug, "[loadItem box] request: \(request.logKind, privacy: .public), utType: \(request.logTypeIdentifier, privacy: .private), scope: \(scope.redactedDescription, privacy: .public), requestBox closed: \(requestBox.isClosed, privacy: .public), completion: provided")
-        ClipboardBoxedLoad.start(request, scope: scope, box: requestBox, loadItem: useCases.loadItem, completion: completion)
+        ClipboardBoxedLoad.start(request, scope: scope, box: requestBox, loadItem: useCases.loadItem,
+                                 onResult: Self.reporting(to: completion))
+    }
+
+    /// Loads the first item of the pasteboard of `scope` that matches `request`, in the request of
+    /// `requestBox`, and reports a typed result.
+    ///
+    /// The same load as ``loadItem(_:scope:requestBox:completion:)``: a cancelled load reports
+    /// `ClipboardError.cancelled`, and a box that another request already uses reports
+    /// `ClipboardError.invalidRequest`.
+    ///
+    /// - Parameters:
+    ///   - request: What to load.
+    ///   - scope: The pasteboard to load from.
+    ///   - requestBox: A new ``RequestBox`` for this request. Pass the same box to
+    ///     `cancelLoad(_:)` to cancel the request.
+    ///   - onResult: The item, or the `ClipboardError`. Called exactly once, on the main actor, never
+    ///     inside this call. For a `.file` item, you own the file and its parent directory: delete
+    ///     them when done.
+    public func loadItem(
+        _ request: ClipboardLoadRequest,
+        scope: PasteboardScope = .general,
+        requestBox: RequestBox,
+        onResult: @escaping @MainActor @Sendable (Result<ClipboardLoadedItem, ClipboardError>) -> Void
+    ) {
+        logger.log(level: .libraryDebug, "[loadItem box onResult] request: \(request.logKind, privacy: .public), utType: \(request.logTypeIdentifier, privacy: .private), scope: \(scope.redactedDescription, privacy: .public), requestBox closed: \(requestBox.isClosed, privacy: .public), onResult: provided")
+        ClipboardBoxedLoad.start(request, scope: scope, box: requestBox, loadItem: useCases.loadItem, onResult: onResult)
     }
 
     /// Cancels the load of `box`: its completion reports `CLIPBOARD_CANCELLED`, and the load is
@@ -635,38 +792,46 @@ public final class IosClipboardManager: NSObject, @unchecked Sendable {
 
     // MARK: - Private helpers
 
-    private func runVoid(
-        _ operation: @escaping () async throws -> Void,
-        completion: ((Bool, String?, String?) -> Void)?
+    /// Runs `operation` on a later turn of the main actor and reports its result once. Every callback
+    /// form goes through here (or through `ClipboardBoxedLoad`), so the forms differ only in the shape
+    /// of what they report.
+    private func run<Value>(
+        _ operation: @escaping () async throws -> Value,
+        onResult: @escaping (Result<Value, ClipboardError>) -> Void
     ) {
         Task { @MainActor in
             do {
-                try await operation()
-                completion?(true, nil, nil)
+                onResult(.success(try await operation()))
             } catch let error as ClipboardError {
-                logger.error("[runVoid] errorCode: \(error.errorCode, privacy: .public)")
-                completion?(false, error.errorCode, error.errorDescription)
+                logger.error("[run] errorCode: \(error.errorCode, privacy: .public)")
+                onResult(.failure(error))
             } catch {
-                logger.error("[runVoid] unknown error")
-                completion?(false, ClipboardError.unknownErrorCode, ClipboardError.unknownMessage)
+                logger.error("[run] unknown error")
+                onResult(.failure(.unknown(ClipboardFailureDetail(systemError: error))))
             }
         }
     }
 
-    private func runValue<T>(
-        _ operation: @escaping () async throws -> T,
-        completion: @escaping (Bool, T?, String?, String?) -> Void
-    ) {
-        Task { @MainActor in
-            do {
-                let value = try await operation()
-                completion(true, value, nil, nil)
-            } catch let error as ClipboardError {
-                logger.error("[runValue] errorCode: \(error.errorCode, privacy: .public)")
-                completion(false, nil, error.errorCode, error.errorDescription)
-            } catch {
-                logger.error("[runValue] unknown error")
-                completion(false, nil, ClipboardError.unknownErrorCode, ClipboardError.unknownMessage)
+    /// The `(isSuccess, value, errorCode, errorMessage)` shape on top of a typed result.
+    private static func reporting<Value>(
+        to completion: @escaping (Bool, Value?, String?, String?) -> Void
+    ) -> (Result<Value, ClipboardError>) -> Void {
+        { result in
+            switch result {
+            case .success(let value): completion(true, value, nil, nil)
+            case .failure(let error): completion(false, nil, error.errorCode, error.errorDescription)
+            }
+        }
+    }
+
+    /// The `(isSuccess, errorCode, errorMessage)` shape on top of a typed result.
+    private static func reporting(
+        to completion: ((Bool, String?, String?) -> Void)?
+    ) -> (Result<Void, ClipboardError>) -> Void {
+        { result in
+            switch result {
+            case .success: completion?(true, nil, nil)
+            case .failure(let error): completion?(false, error.errorCode, error.errorDescription)
             }
         }
     }
@@ -681,15 +846,15 @@ private let boxedLoadLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.I
 /// it, and only the first close counts. The box's close handler (queued on the main queue by the
 /// box) reports that outcome to the caller once and, for a cancellation, cancels the load's token
 /// on the main actor. A plain Swift class on the main actor, so it holds the caller's
-/// non-`Sendable` completion while the box's `@Sendable` handler holds it.
+/// non-`Sendable` closure while the box's `@Sendable` handler holds it.
 @MainActor
 private final class ClipboardBoxedLoad {
-    private var completion: ((Bool, ClipboardLoadedItem?, String?, String?) -> Void)?
+    private var onResult: ((Result<ClipboardLoadedItem, ClipboardError>) -> Void)?
     private var token: (any ClipboardLoadToken)?
 
-    private init(completion: @escaping (Bool, ClipboardLoadedItem?, String?, String?) -> Void) {
-        boxedLoadLogger.log(level: .libraryDebug, "[init] completion: provided")
-        self.completion = completion
+    private init(onResult: @escaping (Result<ClipboardLoadedItem, ClipboardError>) -> Void) {
+        boxedLoadLogger.log(level: .libraryDebug, "[init] onResult: provided")
+        self.onResult = onResult
     }
 
     static func start(
@@ -697,10 +862,10 @@ private final class ClipboardBoxedLoad {
         scope: PasteboardScope,
         box: RequestBox,
         loadItem: LoadItemUseCase,
-        completion: @escaping (Bool, ClipboardLoadedItem?, String?, String?) -> Void
+        onResult: @escaping (Result<ClipboardLoadedItem, ClipboardError>) -> Void
     ) {
-        boxedLoadLogger.log(level: .libraryDebug, "[start] request: \(request.logKind, privacy: .public), utType: \(request.logTypeIdentifier, privacy: .private), scope: \(scope.redactedDescription, privacy: .public), box closed: \(box.isClosed, privacy: .public), completion: provided")
-        let load = ClipboardBoxedLoad(completion: completion)
+        boxedLoadLogger.log(level: .libraryDebug, "[start] request: \(request.logKind, privacy: .public), utType: \(request.logTypeIdentifier, privacy: .private), scope: \(scope.redactedDescription, privacy: .public), box closed: \(box.isClosed, privacy: .public), onResult: provided")
+        let load = ClipboardBoxedLoad(onResult: onResult)
         guard box.attach({ outcome in load.finish(outcome) }) else {
             // The box belongs to another request, which is left alone. Reported on a later turn,
             // as every other outcome (never inside the call).
@@ -764,14 +929,9 @@ private final class ClipboardBoxedLoad {
 
     private func report(_ result: Result<ClipboardLoadedItem, ClipboardError>) {
         boxedLoadLogger.log(level: .libraryDebug, "[report] result: \(result.logKind, privacy: .public)")
-        guard let completion else { return }
-        self.completion = nil
-        switch result {
-        case .success(let item):
-            completion(true, item, nil, nil)
-        case .failure(let error):
-            completion(false, nil, error.errorCode, error.errorDescription)
-        }
+        guard let onResult else { return }
+        self.onResult = nil
+        onResult(result)
     }
 }
 

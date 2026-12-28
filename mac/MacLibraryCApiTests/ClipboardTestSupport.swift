@@ -326,7 +326,7 @@ final class FakeClipboard {
     var addError: (any Error)?
     /// What a successful `detectValues` finds.
     var detectedValues = ClipboardDetectedValues(patterns: [])
-    private var detections: [ObjectIdentifier: (RequestBox, (Bool, Int) -> Void)] = [:]
+    private var detections: [ObjectIdentifier: (RequestBox, (ClipboardError?) -> Void)] = [:]
     private var handlers: [Int: @MainActor @Sendable (ClipboardChangeEvent) -> Void] = [:]
     private var nextHandler = 0
 
@@ -336,20 +336,21 @@ final class FakeClipboard {
         var operations = ClipboardReceiver.Operations.manager
         operations.detectPatterns = { [self] patterns, _, box, done in
             calls.append("detectPatterns \(patterns.count)")
-            detections[ObjectIdentifier(box)] = (box, { succeeded, code in
-                done(succeeded, succeeded ? [.number] : nil, code, nil)
+            detections[ObjectIdentifier(box)] = (box, { error in
+                done(error.map { .failure($0) } ?? .success([.number]))
             })
         }
         operations.detectValues = { [self] patterns, _, box, done in
             calls.append("detectValues \(patterns.count)")
-            detections[ObjectIdentifier(box)] = (box, { [self] succeeded, code in
-                done(succeeded, succeeded ? detectedValues : nil, code, nil)
+            detections[ObjectIdentifier(box)] = (box, { [self] error in
+                done(error.map { .failure($0) } ?? .success(detectedValues))
             })
         }
         operations.detectMetadata = { [self] _, box, done in
             calls.append("detectMetadata")
-            detections[ObjectIdentifier(box)] = (box, { succeeded, code in
-                done(succeeded, succeeded ? ClipboardDetectedMetadata(metadataTypes: [.contentType], contentTypeIdentifier: "public.utf8-plain-text") : nil, code, nil)
+            detections[ObjectIdentifier(box)] = (box, { error in
+                done(error.map { .failure($0) }
+                     ?? .success(ClipboardDetectedMetadata(metadataTypes: [.contentType], contentTypeIdentifier: "public.utf8-plain-text")))
             })
         }
         operations.addChangeHandler = { [self] _, _, handler in
@@ -373,11 +374,11 @@ final class FakeClipboard {
 
     var cancelLoads: Int { cancelCounter?.count.load(ordering: .relaxed) ?? 0 }
 
-    /// The library ends every detection it holds: with success, or with its own `cancelled` (1524).
-    func finishDetections(succeeded: Bool = true, code: Int = 0) {
+    /// The library ends every detection it holds: with success, or with a failure, as its own `cancelled`.
+    func finishDetections(failure: ClipboardError? = nil) {
         let pending = detections.values
         detections.removeAll()
-        for (_, finish) in pending { finish(succeeded, code) }
+        for (_, finish) in pending { finish(failure) }
     }
 
     var pendingDetections: Int { detections.count }

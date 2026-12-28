@@ -140,7 +140,6 @@ MAC = {
             "currentState": "a case of the capi's RegistrationState",
             "expected": "a case of the capi's RegistrationState",
             "desired": "a case of the capi's RegistrationState",
-            "succeeded": "a flag",
             "subscribed": "a flag",
             "completed": "a flag of a share's result",
             "isLaunch": "a flag",

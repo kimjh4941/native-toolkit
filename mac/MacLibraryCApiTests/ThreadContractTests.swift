@@ -653,7 +653,7 @@ final class ThreadContractTests: VMGatedTestCase {
     /// the patterns, or CANCELED) and one release. The detections complete inside their start, over a stand-in.
     func testCancelsFromEightThreadsAgainstTheMainThreadsCompletions() {
         var operations = FakeClipboard().operations()
-        operations.detectPatterns = { _, _, _, done in done(true, [.number], 0, nil) }
+        operations.detectPatterns = { _, _, _, done in done(.success([.number])) }
         ClipboardReceiver.use(operations)
         defer { ClipboardReceiver.use(.manager) }
         let scope = inputs.scope(NTK_CLIPBOARD_SCOPE_NAMED, "fake")
