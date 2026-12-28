@@ -182,6 +182,10 @@ def upgrade_declarations():
     return table
 
 
+# What the mac26 stages run before their probes.
+ALLOW = "NotificationPermissionUITests/testNP1_requestPermissionAllow"
+
+
 def ident(key):
     return r.enumeration_id_from_key(key)
 
@@ -423,7 +427,7 @@ class Selection(unittest.TestCase):
             selected, excluded = self.vm26()
             self.assertNotIn(ident("DialogUITests/testD1_showDialogOK"), selected)
             selected, _ = r.select_tests(enumeration(), declarations(), "vm26", "26", qualification="mac26")
-            self.assertEqual(selected, [ident("DialogUITests/testD1_showDialogOK")])
+            self.assertEqual(sorted(selected), sorted([ident("DialogUITests/testD1_showDialogOK"), ident(ALLOW)]))
             with self.assertRaises(r.RunnerError):        # mac26 runs in the 26 VM (D-21 revised 2026-11-28)
                 r.select_tests(enumeration(), declarations(), "vm", "15", qualification="mac26")
         finally:
@@ -442,8 +446,14 @@ class Selection(unittest.TestCase):
                                                    if reason == "qualificationOnly"})
         plan = r.make_plan("vm26", enumeration(), declarations(), None, "26", "a", "b", [], True,
                            qualification="mac26")
-        self.assertEqual(sorted(keys_of(plan["selected"])), probes)
-        self.assertEqual([i["stage"] for i in plan["invocations"]], ["qualification"] * 4)
+        self.assertEqual(sorted(keys_of(plan["selected"])), sorted([*probes, ALLOW]))
+        # The permission is reset and given first: a probe finds none in a VM no test ran in before.
+        self.assertEqual([i["stage"] for i in plan["invocations"]], ["permission"] + ["qualification"] * 4)
+        self.assertEqual((plan["invocations"][0]["expected"], plan["invocations"][0]["prepare"]), ([ALLOW], ["ncreset"]))
+        with self.assertRaises(r.RunnerError):        # --feature would leave out the permission or a probe
+            r.select_tests(enumeration(), declarations(), "vm26", "26", "Dialog", qualification="mac26")
+        reply = r.make_plan("vm26", enumeration(), declarations(), None, "26", "a", "b", [], True, qualification="mac26-reply")
+        self.assertEqual([i["stage"] for i in reply["invocations"]], ["permission", "qualification"])
         self.assertEqual(plan["unitInvocations"], [])
         self.assertIsNotNone(r.baseline_refusal({"os": "26.6.2", "osBuild": "25G83", "language": "en-US"}, plan, False,
                                                 False, keys_of(plan["selected"]), []))

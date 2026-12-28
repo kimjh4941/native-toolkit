@@ -150,9 +150,9 @@ MAC_DEFERRED_TESTS = {
 }
 PRESS_TARGETS = ("notificationMenuItem", "replyInBanner", "pasteButton", "pickerCopy")
 # The press targets checked on macOS 26: the results of U-30 (run in the 26 VM), copied here by hand after their
-# record is read; the runner never writes this table. 2026-11-28, the mac26 stage in the 26 VM (26.6.2):
-# MacQualificationProbeTests Q2 (the menu item), Q3 (Copy) and Q4 (the PasteButton) passed the check before the
-# press (their owners; the candidates were not pressed). replyInBanner is the mac26-reply stage.
+# record is read; the runner never writes this table. 2026-11-28 (26.6.2) and 2026-12-28 (26.7.5), the mac26 stage in
+# the 26 VM: MacQualificationProbeTests Q2 (the menu item), Q3 (Copy) and Q4 (the PasteButton) passed the check before the
+# press (their owners; the candidates were not pressed). replyInBanner is the mac26-reply stage: still `unknown`.
 MAC_VERIFIED_TARGETS = frozenset({"notificationMenuItem", "pickerCopy", "pasteButton"})
 # Tests of the qualification stages (U-30): never in a normal run or a baseline. mac26 and mac26-reply run in
 # the 26 VM (`--where vm26`), vm-ja in the 15 VM (D-21 revised 2026-11-28).
@@ -162,6 +162,10 @@ QUALIFICATION_ONLY_TESTS = {
                         "MacQualificationProbeTests/testQ3_pickerCopyPassesTheCheck",
                         "MacQualificationProbeTests/testQ4_pasteButtonPassesTheCheck"}),
     "mac26-reply": frozenset({"MacQualificationProbeTests/testR1_replyStaysInTheBanner"}), "vm-ja": frozenset()}
+# What a stage runs first: its probes send notifications, and the runner resets and gives the permission only through
+# this test. A stage that relied on the permission an earlier run had left measured nothing in a new VM (2026-12-28).
+QUALIFICATION_SETUP_TESTS = {stage: frozenset({"NotificationPermissionUITests/testNP1_requestPermissionAllow"})
+                             for stage in ("mac26", "mac26-reply")}
 QUALIFICATION_WHERE = {"mac26": "vm26", "mac26-reply": "vm26", "vm-ja": "vm"}
 # Exclusions per environment (U-33: if the back button cannot be pressed on 26 either). Empty.
 ENVIRONMENT_EXCLUSIONS = {"vm": {}, "vm26": {}}
@@ -1053,7 +1057,8 @@ def exclusion_reason(key, where, os_major, verified_targets, qualification):
     order of 6.3 step 2; the first that applies is the reason."""
     qualification_tests = set().union(*QUALIFICATION_ONLY_TESTS.values())
     if qualification is not None:
-        return None if key in QUALIFICATION_ONLY_TESTS[qualification] else "qualificationOnly"
+        chosen = QUALIFICATION_ONLY_TESTS[qualification] | QUALIFICATION_SETUP_TESTS.get(qualification, frozenset())
+        return None if key in chosen else "qualificationOnly"
     if key in qualification_tests:
         return "qualificationOnly"
     # After the qualification stages and before the OS (UG-12): a normal plan excludes all seven upgrade tests so.
@@ -1082,6 +1087,8 @@ def select_tests(identifiers, declarations, where, os_major, feature=None, verif
         raise RunnerError(f"unknown qualification stage {qualification}")
     if qualification is not None and QUALIFICATION_WHERE[qualification] != where:
         raise RunnerError(f"the qualification stage {qualification} runs with --where {QUALIFICATION_WHERE[qualification]}")
+    if qualification is not None and feature is not None:
+        raise RunnerError("a qualification stage is a fixed set of tests: it takes no --feature")
     selected, excluded = [], []
     for identifier in identifiers:
         key = key_from_enumeration_id(identifier)
