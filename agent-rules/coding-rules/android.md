@@ -179,6 +179,16 @@ fun deleteChannel(channelId: String): Result<Unit>
 
 ---
 
+## ビルドの依存
+
+- 版は `android/gradle/libs.versions.toml` に固定で書く（`1.+`・`latest.release`・SNAPSHOT は使わない）。ロックファイルは置かない（違う版に変われば、下の一覧に無いので止まる）
+- `android/gradle/verification-metadata.xml` は、`android/` のビルドがダウンロードするすべてのファイルの SHA-256。合わないファイルや、一覧に無いファイルがあると、ビルドが止まる。手で書かない
+- 依存・プラグイン・Gradle の版を変えたら `./scripts/android/update_dependency_checksums.py` を流し、出た「added」「removed」が変えたものとその依存だけかを見てからコミットする（空のキャッシュから組むので 15 分ほど）
+  - 普段のキャッシュで `--write-verification-metadata` を流さない。前に読んだ POM などが漏れて、空のキャッシュの機械で組めなくなる
+  - 「同じ版なのにハッシュが違う」で止まったら、差し替えの疑いがある。理由が分かるまで先に進まない
+- 検証を切って組まない（`--dependency-verification off`・`lenient`）
+- `android_library_capi_smoke` と `android_library_kotlin_consumer` は別のビルドで、対象に入れない（テストにだけ使い、配布物に入らない）
+
 ## Coroutine（suspend fun の要否）
 
 方針は `common.md`「Manager の公開 API 方式」を参照。iOS の `async throws` / macOS の `async throws` に対応する Kotlin 側の判断基準を以下に定める。
