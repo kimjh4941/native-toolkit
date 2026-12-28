@@ -1,6 +1,6 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareChooserAction
@@ -27,7 +27,7 @@ internal class ShareTextWithActionsUseCase(private val repository: ShareReposito
         actions: List<ShareChooserAction>,
         preview: SharePreviewOptions = SharePreviewOptions()
     ) {
-        Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}, actions: $actions, preview: $preview")
+        NtkLog.d(TAG) { "[invoke] content: ${content.logSafeDescription()}, actionCount: ${actions.size}, preview: (${preview.logSafeDescription()})" }
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         if (content.mimeType.isBlank()) throw ShareDomainError.InvalidMimeType(content.mimeType)
         val seen = HashSet<String>()

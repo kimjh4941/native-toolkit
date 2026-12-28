@@ -3,6 +3,7 @@ package com.jonghyunkim.nativetoolkit.notification.presentation.permission
 import android.util.Log
 import com.jonghyunkim.nativetoolkit.common.domain.CancelReason
 import com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.presentation.UiHostClient
 import com.jonghyunkim.nativetoolkit.common.presentation.UiRequestGate
 import com.jonghyunkim.nativetoolkit.common.runtime.RequestIds
@@ -45,12 +46,12 @@ internal class PermissionSessions<H : Any>(
         override fun isActive(): Boolean = current === this
 
         override fun onReady(host: H) {
-            Log.d(TAG, "[onReady] sessionId: $id, host: $host")
+            NtkLog.d(TAG) { "[onReady] sessionId: $id, host: $host" }
             try {
                 env.addFragment(host, id)
                 fragmentAdded = true
             } catch (e: Exception) {
-                Log.e(TAG, "[onReady] sessionId: $id", e)
+                Log.e(TAG, "[onReady] sessionId: $id, ${NtkLog.describe(e)}")
                 val reason = if (env.isStateSaved(e)) {
                     UiUnavailableReason.NOT_FOREGROUND
                 } else {
@@ -61,7 +62,7 @@ internal class PermissionSessions<H : Any>(
         }
 
         override fun onUnavailable(reason: UiUnavailableReason) {
-            Log.d(TAG, "[onUnavailable] sessionId: $id, reason: $reason")
+            NtkLog.d(TAG) { "[onUnavailable] sessionId: $id, reason: $reason" }
             finish(this, PermissionRequestResult.Failed(reason))
         }
     }
@@ -75,7 +76,7 @@ internal class PermissionSessions<H : Any>(
      * @param onResult Receives the result once.
      */
     fun request(requestId: Long, onResult: (PermissionRequestResult) -> Unit) {
-        Log.d(TAG, "[request] requestId: $requestId, onResult: $onResult")
+        NtkLog.d(TAG) { "[request] requestId: $requestId, onResult: $onResult" }
         gate.open(requestId)
         if (env.isGrantedOrNotNeeded()) {
             complete(requestId, onResult, PermissionRequestResult.Granted)
@@ -103,7 +104,7 @@ internal class PermissionSessions<H : Any>(
      * @param requestId The request ID.
      */
     fun cancel(requestId: Long) {
-        Log.d(TAG, "[cancel] requestId: $requestId")
+        NtkLog.d(TAG) { "[cancel] requestId: $requestId" }
         val session = current ?: return
         val onResult = session.waiters.remove(requestId) ?: return
         complete(requestId, onResult, PermissionRequestResult.Canceled(CancelReason.REQUESTED))
@@ -117,7 +118,7 @@ internal class PermissionSessions<H : Any>(
      * @param granted Whether the permission was granted.
      */
     fun onResult(sessionId: Long, granted: Boolean) {
-        Log.d(TAG, "[onResult] sessionId: $sessionId, granted: $granted")
+        NtkLog.d(TAG) { "[onResult] sessionId: $sessionId, granted: $granted" }
         val session = current?.takeIf { it.id == sessionId } ?: return
         finish(session, if (granted) PermissionRequestResult.Granted else PermissionRequestResult.Denied)
     }
@@ -128,7 +129,7 @@ internal class PermissionSessions<H : Any>(
      * @param sessionId The fragment's session.
      */
     fun onFragmentDestroyed(sessionId: Long) {
-        Log.d(TAG, "[onFragmentDestroyed] sessionId: $sessionId")
+        NtkLog.d(TAG) { "[onFragmentDestroyed] sessionId: $sessionId" }
         val session = current?.takeIf { it.id == sessionId } ?: return
         finish(session, PermissionRequestResult.Canceled(CancelReason.HOST_DESTROYED))
     }
@@ -140,7 +141,7 @@ internal class PermissionSessions<H : Any>(
      * @param sessionId The fragment's session.
      */
     fun isCurrent(sessionId: Long): Boolean {
-        Log.d(TAG, "[isCurrent] sessionId: $sessionId")
+        NtkLog.d(TAG) { "[isCurrent] sessionId: $sessionId" }
         return current?.id == sessionId
     }
 
@@ -162,7 +163,7 @@ internal class PermissionSessions<H : Any>(
         try {
             onResult(result)
         } catch (e: Exception) {
-            Log.e(TAG, "[complete] requestId: $requestId", e)
+            Log.e(TAG, "[complete] requestId: $requestId, the callback threw ${NtkLog.describe(e)}")
         }
     }
 

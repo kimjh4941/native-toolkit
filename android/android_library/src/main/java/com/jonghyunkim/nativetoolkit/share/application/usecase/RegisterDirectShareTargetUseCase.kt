@@ -1,8 +1,8 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
 import com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget
-import android.util.Log
 
 /**
  * Use case for registering a Direct Share shortcut target.
@@ -17,8 +17,8 @@ public class RegisterDirectShareTargetUseCase internal constructor(private val r
      * @param iconBytes Raw bytes of the icon image (PNG or JPEG).
      */
     public operator fun invoke(target: DirectShareTarget, iconBytes: ByteArray) {
-        Log.d(TAG, "[invoke] target: $target, iconBytes.size: ${iconBytes.size}")
+        NtkLog.d(TAG) { "[invoke] targetId: ${target.id}, iconBytes.size: ${iconBytes.size}" }
         repository.registerDirectShareTarget(target, iconBytes)
     }
-    public companion object { private const val TAG = "RegisterDirectShareTargetUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.share.application.usecase.RegisterDirectShareTargetUseCase" }
 }

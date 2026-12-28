@@ -3,6 +3,7 @@ package com.jonghyunkim.nativetoolkit.capi
 import android.content.Context
 import android.util.Log
 import androidx.startup.Initializer
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.LibraryInitializer
 
 /**
@@ -13,7 +14,7 @@ import com.jonghyunkim.nativetoolkit.common.runtime.LibraryInitializer
 public class NtkInitializer : Initializer<Unit> {
 
     override fun create(context: Context) {
-        Log.d(TAG, "[create] context: $context")
+        NtkLog.d(TAG) { "[create] context: $context" }
         val result = NativeToolkitCApi.init(context)
         if (result != NativeToolkitCApi.InitResult.INITIALIZED) {
             Log.w(TAG, "[create] the C ABI is not initialized at app start: $result")
@@ -21,7 +22,7 @@ public class NtkInitializer : Initializer<Unit> {
     }
 
     override fun dependencies(): List<Class<out Initializer<*>>> {
-        Log.d(TAG, "[dependencies]")
+        NtkLog.d(TAG) { "[dependencies]" }
         return listOf(LibraryInitializer::class.java)
     }
 

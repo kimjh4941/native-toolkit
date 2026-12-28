@@ -2,6 +2,7 @@ package com.jonghyunkim.nativetoolkit.capi.jni
 
 import android.util.Log
 import com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 import com.jonghyunkim.nativetoolkit.dialog.AndroidDialogManager
 import com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogError
@@ -39,12 +40,12 @@ internal object DialogBridge {
     private val kotlinIds = HashMap<Long, Long>()
 
     private fun manager(): AndroidDialogManager {
-        Log.d(TAG, "[manager]")
+        NtkLog.d(TAG) { "[manager]" }
         return AndroidDialogManager.getInstance(NtkRuntime.context())
     }
 
     private fun options(cancelable: Boolean, cancelableOnTouchOutside: Boolean): DialogOptions {
-        Log.d(TAG, "[options] cancelable: $cancelable, cancelableOnTouchOutside: $cancelableOnTouchOutside")
+        NtkLog.d(TAG) { "[options] cancelable: $cancelable, cancelableOnTouchOutside: $cancelableOnTouchOutside" }
         return DialogOptions(cancelable, cancelableOnTouchOutside)
     }
 
@@ -54,7 +55,7 @@ internal object DialogBridge {
     @JvmStatic
     fun showAlert(id: Long, title: ByteArray?, message: ByteArray?, buttonText: ByteArray?,
                   cancelable: Boolean, cancelableOnTouchOutside: Boolean): Boolean {
-        Log.d(TAG, "[showAlert] id: $id, cancelable: $cancelable, cancelableOnTouchOutside: $cancelableOnTouchOutside")
+        NtkLog.d(TAG) { "[showAlert] id: $id, cancelable: $cancelable, cancelableOnTouchOutside: $cancelableOnTouchOutside" }
         return post(id) {
             val defaults = DialogRequest.Alert("", "")
             DialogRequest.Alert(
@@ -67,7 +68,7 @@ internal object DialogBridge {
     @JvmStatic
     fun showConfirm(id: Long, title: ByteArray?, message: ByteArray?, negativeText: ByteArray?,
                     positiveText: ByteArray?, cancelable: Boolean, cancelableOnTouchOutside: Boolean): Boolean {
-        Log.d(TAG, "[showConfirm] id: $id, cancelable: $cancelable, cancelableOnTouchOutside: $cancelableOnTouchOutside")
+        NtkLog.d(TAG) { "[showConfirm] id: $id, cancelable: $cancelable, cancelableOnTouchOutside: $cancelableOnTouchOutside" }
         return post(id) {
             val defaults = DialogRequest.Confirm("", "")
             DialogRequest.Confirm(
@@ -83,7 +84,7 @@ internal object DialogBridge {
     fun showSingleChoice(id: Long, title: ByteArray?, items: Array<ByteArray>, checkedIndex: Int,
                          negativeText: ByteArray?, positiveText: ByteArray?,
                          cancelable: Boolean, cancelableOnTouchOutside: Boolean): Boolean {
-        Log.d(TAG, "[showSingleChoice] id: $id, itemCount: ${items.size}, checkedIndex: $checkedIndex")
+        NtkLog.d(TAG) { "[showSingleChoice] id: $id, itemCount: ${items.size}, checkedIndex: $checkedIndex" }
         return post(id) {
             val defaults = DialogRequest.SingleChoice("", listOf(""))
             DialogRequest.SingleChoice(
@@ -99,7 +100,7 @@ internal object DialogBridge {
     fun showMultiChoice(id: Long, title: ByteArray?, items: Array<ByteArray>, checked: BooleanArray,
                         negativeText: ByteArray?, positiveText: ByteArray?,
                         cancelable: Boolean, cancelableOnTouchOutside: Boolean): Boolean {
-        Log.d(TAG, "[showMultiChoice] id: $id, itemCount: ${items.size}")
+        NtkLog.d(TAG) { "[showMultiChoice] id: $id, itemCount: ${items.size}" }
         return post(id) {
             val defaults = DialogRequest.MultiChoice("", listOf(""), listOf(false))
             DialogRequest.MultiChoice(
@@ -115,7 +116,7 @@ internal object DialogBridge {
     fun showTextInput(id: Long, title: ByteArray?, message: ByteArray?, hint: ByteArray?,
                       negativeText: ByteArray?, positiveText: ByteArray?, enablePositiveWhenEmpty: Boolean,
                       cancelable: Boolean, cancelableOnTouchOutside: Boolean): Boolean {
-        Log.d(TAG, "[showTextInput] id: $id, enablePositiveWhenEmpty: $enablePositiveWhenEmpty")
+        NtkLog.d(TAG) { "[showTextInput] id: $id, enablePositiveWhenEmpty: $enablePositiveWhenEmpty" }
         return post(id) {
             val defaults = DialogRequest.TextInput("", "")
             DialogRequest.TextInput(
@@ -131,7 +132,7 @@ internal object DialogBridge {
     fun showLogin(id: Long, title: ByteArray?, message: ByteArray?, usernameHint: ByteArray?,
                   passwordHint: ByteArray?, negativeText: ByteArray?, positiveText: ByteArray?,
                   enablePositiveWhenEmpty: Boolean, cancelable: Boolean, cancelableOnTouchOutside: Boolean): Boolean {
-        Log.d(TAG, "[showLogin] id: $id, enablePositiveWhenEmpty: $enablePositiveWhenEmpty")
+        NtkLog.d(TAG) { "[showLogin] id: $id, enablePositiveWhenEmpty: $enablePositiveWhenEmpty" }
         return post(id) {
             val defaults = DialogRequest.Login("", "")
             DialogRequest.Login(
@@ -152,21 +153,21 @@ internal object DialogBridge {
      */
     @JvmStatic
     fun cancel(id: Long): Boolean {
-        Log.d(TAG, "[cancel] id: $id")
+        NtkLog.d(TAG) { "[cancel] id: $id" }
         return MainTasks.post("DialogBridge.cancel") {
             kotlinIds.remove(id)?.let { manager().cancel(it) }
         }
     }
 
     private fun text(bytes: ByteArray?): String {
-        Log.d(TAG, "[text] size: ${bytes?.size}")
+        NtkLog.d(TAG) { "[text] size: ${bytes?.size}" }
         return Utf8.decodeOrNull(bytes) ?: ""
     }
 
     // The insertion and the start in one main message (design part 1, 5.7). A request cancelled
     // before it is inserted is not shown at all.
     private fun post(id: Long, build: () -> DialogRequest): Boolean {
-        Log.d(TAG, "[post] id: $id")
+        NtkLog.d(TAG) { "[post] id: $id" }
         return MainPoster.post {
             if (!Ledger.insertIfActive(id, KIND_REQUEST)) return@post
             if (!Foreground.isForeground()) {
@@ -185,14 +186,14 @@ internal object DialogBridge {
     }
 
     private fun finish(id: Long, complete: () -> Unit) {
-        Log.d(TAG, "[finish] id: $id")
+        NtkLog.d(TAG) { "[finish] id: $id" }
         kotlinIds.remove(id)
         Ledger.remove(id)
         complete()
     }
 
     private fun onResult(id: Long, result: DialogResult) {
-        Log.d(TAG, "[onResult] id: $id, result: ${result.javaClass.simpleName}")
+        NtkLog.d(TAG) { "[onResult] id: $id, result: ${result.javaClass.simpleName}" }
         finish(id) {
             when (result) {
                 is DialogResult.Button -> complete(id, result)
@@ -207,7 +208,7 @@ internal object DialogBridge {
 
     // The values of a button press (part 2, 6.2). Text input and passwords are secrets: not logged.
     private fun complete(id: Long, result: DialogResult.Button) {
-        Log.d(TAG, "[complete] id: $id, which: ${result.which}, value: ${result.value}")
+        NtkLog.d(TAG) { "[complete] id: $id, which: ${result.which}, value: ${result.value}" }
         val button = if (result.which == DialogButton.POSITIVE) 0 else 1
         val buttonText = Utf8.encode(result.text)
         when (val value = result.value) {
@@ -226,7 +227,7 @@ internal object DialogBridge {
 
     /** The value of ntk_dialog_error for a Kotlin failure (part 2, 11.1). */
     fun errorOf(error: DialogError): Int {
-        Log.d(TAG, "[errorOf] error: $error")
+        NtkLog.d(TAG) { "[errorOf] error: $error" }
         return when (error) {
             DialogError.NOT_INITIALIZED -> Errors.NOT_INITIALIZED
             DialogError.NOT_FOREGROUND -> NOT_FOREGROUND

@@ -3,8 +3,8 @@ package com.jonghyunkim.nativetoolkit.common.presentation
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Intent
-import android.util.Log
 import androidx.fragment.app.FragmentActivity
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 
@@ -26,7 +26,7 @@ internal object UiHost {
      * @param client The request.
      */
     fun acquire(client: UiHostClient<FragmentActivity>) {
-        Log.d(TAG, "[acquire] client: $client")
+        NtkLog.d(TAG) { "[acquire] client: $client" }
         MainPoster.checkMainThread("UiHost.acquire")
         core.acquire(client)
     }
@@ -38,7 +38,7 @@ internal object UiHost {
      * @param token The token the host was started with.
      */
     fun onHostCreated(host: FragmentActivity, token: Long): Boolean {
-        Log.d(TAG, "[onHostCreated] host: $host, token: $token")
+        NtkLog.d(TAG) { "[onHostCreated] host: $host, token: $token" }
         MainPoster.checkMainThread("UiHost.onHostCreated")
         return core.onHostCreated(host, token)
     }
@@ -50,7 +50,7 @@ internal object UiHost {
      * @param activity The fragment's Activity, if any.
      */
     fun onLibraryFragmentGone(activity: Activity?) {
-        Log.d(TAG, "[onLibraryFragmentGone] activity: $activity")
+        NtkLog.d(TAG) { "[onLibraryFragmentGone] activity: $activity" }
         val host = activity as? NtkHostActivity ?: return
         MainPoster.post { host.finishIfIdle() }
     }
@@ -59,22 +59,22 @@ internal object UiHost {
         override fun isInitialized(): Boolean = LibraryRuntime.isInitialized()
 
         override fun currentActivity(): Activity? {
-            Log.d(TAG, "[currentActivity]")
+            NtkLog.d(TAG) { "[currentActivity]" }
             return ForegroundActivityTracker.current()
         }
 
         override fun currentHost(): FragmentActivity? {
-            Log.d(TAG, "[currentHost]")
+            NtkLog.d(TAG) { "[currentHost]" }
             return ForegroundActivityTracker.currentFragmentActivity()
         }
 
         override fun isSavedFragmentActivity(activity: Activity): Boolean {
-            Log.d(TAG, "[isSavedFragmentActivity] activity: $activity")
+            NtkLog.d(TAG) { "[isSavedFragmentActivity] activity: $activity" }
             return (activity as? FragmentActivity)?.supportFragmentManager?.isStateSaved == true
         }
 
         override fun launchHost(from: Activity, token: Long) {
-            Log.d(TAG, "[launchHost] from: $from, token: $token")
+            NtkLog.d(TAG) { "[launchHost] from: $from, token: $token" }
             val intent = Intent(from, NtkHostActivity::class.java)
                 .putExtra(NtkHostActivity.EXTRA_TOKEN, token)
             // Start without NEW_TASK so that the host joins the foreground Activity's task.
@@ -82,12 +82,12 @@ internal object UiHost {
         }
 
         override fun postDelayed(delayMillis: Long, runnable: Runnable) {
-            Log.d(TAG, "[postDelayed] delayMillis: $delayMillis, runnable: $runnable")
+            NtkLog.d(TAG) { "[postDelayed] delayMillis: $delayMillis, runnable: $runnable" }
             MainPoster.postDelayed(delayMillis, runnable)
         }
 
         override fun cancel(runnable: Runnable) {
-            Log.d(TAG, "[cancel] runnable: $runnable")
+            NtkLog.d(TAG) { "[cancel] runnable: $runnable" }
             MainPoster.cancel(runnable)
         }
     }

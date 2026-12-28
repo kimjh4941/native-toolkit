@@ -17,15 +17,15 @@ class NotificationResourceResolverTest {
     private val resolver = NotificationResourceResolver(context)
 
     @Test
-    fun explicitType_findsTheLibraryLayout() {
-        val expected = context.resources.getIdentifier("fragment_native_dialog", "layout", context.packageName)
+    fun explicitType_findsALayout() {
+        val expected = context.resources.getIdentifier("native_toolkit_test", "layout", context.packageName)
         assertNotEquals(0, expected)
-        assertEquals(expected, resolver.resolve("fragment_native_dialog", "layout"))
+        assertEquals(expected, resolver.resolve("native_toolkit_test", "layout"))
     }
 
     @Test
     fun noType_triesDrawableThenMipmap_only() {
-        assertNull(resolver.resolve("fragment_native_dialog"))
+        assertNull(resolver.resolve("native_toolkit_test"))
     }
 
     @Test

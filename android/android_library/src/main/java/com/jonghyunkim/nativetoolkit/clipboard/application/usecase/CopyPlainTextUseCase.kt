@@ -2,7 +2,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.application.usecase
 
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Use case for copying plain text to the clipboard.
@@ -16,7 +16,7 @@ public class CopyPlainTextUseCase internal constructor(private val repository: C
      * @param content Plain text content to copy.
      */
     public operator fun invoke(content: ClipContent.PlainText) {
-        Log.d(TAG, "[invoke] textLength: ${content.text.length}, label: ${content.label}, isSensitive: ${content.isSensitive}")
+        NtkLog.d(TAG) { "[invoke] textLength: ${content.text.length}, label: ${content.label}, isSensitive: ${content.isSensitive}" }
         repository.copy(content)
     }
 

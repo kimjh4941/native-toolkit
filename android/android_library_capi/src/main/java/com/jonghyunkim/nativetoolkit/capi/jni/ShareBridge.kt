@@ -3,6 +3,7 @@ package com.jonghyunkim.nativetoolkit.capi.jni
 import android.content.Context
 import android.util.Log
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 import com.jonghyunkim.nativetoolkit.share.AndroidShareManager
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
@@ -49,18 +50,18 @@ internal object ShareBridge {
     private var selectionHub: EventHub.Registration? = null
 
     private fun context(): Context {
-        Log.d(TAG, "[context]")
+        NtkLog.d(TAG) { "[context]" }
         return NtkRuntime.context()
     }
 
     private fun manager(): AndroidShareManager {
-        Log.d(TAG, "[manager]")
+        NtkLog.d(TAG) { "[manager]" }
         return AndroidShareManager.getInstance(context())
     }
 
     /** The value of ntk_share_error for a failure (part 2, 11.4). */
     fun errorOf(error: Throwable): Int {
-        Log.d(TAG, "[errorOf] error: ${error.javaClass.name}")
+        NtkLog.d(TAG) { "[errorOf] error: ${error.javaClass.name}" }
         return when (error) {
             is ShareDomainError.EmptyContent -> EMPTY_CONTENT
             is ShareDomainError.NoShareTarget -> NO_SHARE_TARGET
@@ -81,7 +82,7 @@ internal object ShareBridge {
     // Inserts the request, checks the foreground on the main thread, opens, and completes: the
     // Sharesheet has no cancel, so the request leaves the ledger at once (6.4).
     private fun open(id: Long, name: String, block: (AndroidShareManager) -> Unit): Boolean {
-        Log.d(TAG, "[open] id: $id, name: $name")
+        NtkLog.d(TAG) { "[open] id: $id, name: $name" }
         return MainPoster.post {
             if (!Ledger.insertIfActive(id, KIND_OPEN)) return@post
             Ledger.remove(id)
@@ -106,7 +107,7 @@ internal object ShareBridge {
         subject: ByteArray?,
         mimeType: ByteArray?
     ): ShareContent {
-        Log.d(TAG, "[content] text.size: ${text.size}")
+        NtkLog.d(TAG) { "[content] text.size: ${text.size}" }
         return ShareContent(
             Utf8.decode(text),
             Utf8.decodeOrNull(title),
@@ -116,7 +117,7 @@ internal object ShareBridge {
     }
 
     private fun preview(title: ByteArray?, thumbnailPath: ByteArray?): SharePreviewOptions {
-        Log.d(TAG, "[preview]")
+        NtkLog.d(TAG) { "[preview]" }
         return SharePreviewOptions(Utf8.decodeOrNull(title), Utf8.decodeOrNull(thumbnailPath))
     }
 
@@ -134,7 +135,7 @@ internal object ShareBridge {
         actionLabels: Array<ByteArray>,
         actionIcons: Array<ByteArray>
     ): Boolean {
-        Log.d(TAG, "[shareText] id: $id, text.size: ${text.size}, actions: ${actionIds.size}")
+        NtkLog.d(TAG) { "[shareText] id: $id, text.size: ${text.size}, actions: ${actionIds.size}" }
         val content = content(text, title, subject, mimeType)
         val preview = preview(previewTitle, previewThumbnail)
         val actions = actionIds.indices.map {
@@ -145,7 +146,7 @@ internal object ShareBridge {
 
     @JvmStatic
     fun shareImage(id: Long, path: ByteArray, mimeType: ByteArray): Boolean {
-        Log.d(TAG, "[shareImage] id: $id")
+        NtkLog.d(TAG) { "[shareImage] id: $id" }
         val filePath = Utf8.decode(path)
         val mime = Utf8.decode(mimeType)
         return open(id, "shareImage") { it.shareImage(filePath, mime) }
@@ -153,21 +154,21 @@ internal object ShareBridge {
 
     @JvmStatic
     fun shareImages(id: Long, paths: Array<ByteArray>): Boolean {
-        Log.d(TAG, "[shareImages] id: $id, paths: ${paths.size}")
+        NtkLog.d(TAG) { "[shareImages] id: $id, paths: ${paths.size}" }
         val filePaths = paths.map(Utf8::decode)
         return open(id, "shareImages") { it.shareImages(filePaths) }
     }
 
     @JvmStatic
     fun shareFile(id: Long, path: ByteArray): Boolean {
-        Log.d(TAG, "[shareFile] id: $id")
+        NtkLog.d(TAG) { "[shareFile] id: $id" }
         val filePath = Utf8.decode(path)
         return open(id, "shareFile") { it.shareFile(filePath) }
     }
 
     @JvmStatic
     fun shareFiles(id: Long, paths: Array<ByteArray>): Boolean {
-        Log.d(TAG, "[shareFiles] id: $id, paths: ${paths.size}")
+        NtkLog.d(TAG) { "[shareFiles] id: $id, paths: ${paths.size}" }
         val filePaths = paths.map(Utf8::decode)
         return open(id, "shareFiles") { it.shareFiles(filePaths) }
     }
@@ -186,7 +187,7 @@ internal object ShareBridge {
         previewTitle: ByteArray?,
         previewThumbnail: ByteArray?
     ): Boolean {
-        Log.d(TAG, "[shareForSelection] id: $id, text.size: ${text.size}")
+        NtkLog.d(TAG) { "[shareForSelection] id: $id, text.size: ${text.size}" }
         val content = content(text, title, subject, mimeType)
         val preview = preview(previewTitle, previewThumbnail)
         return open(id, "shareForSelection") { manager ->
@@ -199,7 +200,7 @@ internal object ShareBridge {
     /** OP-51: always on the main thread, after the opening it follows (AP-17). */
     @JvmStatic
     fun cancelSelection(id: Long): Boolean {
-        Log.d(TAG, "[cancelSelection] id: $id")
+        NtkLog.d(TAG) { "[cancelSelection] id: $id" }
         return MainPoster.post {
             val token = selectionIds.entries.firstOrNull { it.value == id }?.key ?: return@post
             selectionIds.remove(token)
@@ -215,7 +216,7 @@ internal object ShareBridge {
 
     @JvmStatic
     fun registerDirectTarget(id: ByteArray, label: ByteArray, category: ByteArray, icon: ByteArray): Int {
-        Log.d(TAG, "[registerDirectTarget] icon.size: ${icon.size}")
+        NtkLog.d(TAG) { "[registerDirectTarget] icon.size: ${icon.size}" }
         return try {
             val target = DirectShareTarget(Utf8.decode(id), Utf8.decode(label), Utf8.decode(category))
             manager().registerDirectShareTarget(target, icon)
@@ -228,7 +229,7 @@ internal object ShareBridge {
 
     @JvmStatic
     fun removeDirectTargets(ids: Array<ByteArray>): Int {
-        Log.d(TAG, "[removeDirectTargets] ids: ${ids.size}")
+        NtkLog.d(TAG) { "[removeDirectTargets] ids: ${ids.size}" }
         return try {
             manager().removeDirectShareTargets(ids.map(Utf8::decode))
             Errors.NONE
@@ -242,7 +243,7 @@ internal object ShareBridge {
 
     @JvmStatic
     fun addChooserActionListener(id: Long): Boolean {
-        Log.d(TAG, "[addChooserActionListener] id: $id")
+        NtkLog.d(TAG) { "[addChooserActionListener] id: $id" }
         return MainTasks.post("ShareBridge.addChooserActionListener") {
             if (!Ledger.insertIfActive(id, KIND_CHOOSER_ACTION)) return@post
             if (chooserHub == null) chooserHub = manager().chooserActions.addListener { event, _ -> onChooserAction(event) }
@@ -251,7 +252,7 @@ internal object ShareBridge {
 
     @JvmStatic
     fun addSelectionListener(id: Long): Boolean {
-        Log.d(TAG, "[addSelectionListener] id: $id")
+        NtkLog.d(TAG) { "[addSelectionListener] id: $id" }
         return MainTasks.post("ShareBridge.addSelectionListener") {
             if (!Ledger.insertIfActive(id, KIND_SELECTION)) return@post
             if (selectionHub == null) selectionHub = manager().selections.addListener { event, _ -> onSelection(event) }
@@ -259,14 +260,14 @@ internal object ShareBridge {
     }
 
     private fun onChooserAction(actionId: String) {
-        Log.d(TAG, "[onChooserAction] actionId: $actionId")
+        NtkLog.d(TAG) { "[onChooserAction] actionId: $actionId" }
         val bytes = Utf8.encode(actionId)
         for (id in Ledger.idsOf(KIND_CHOOSER_ACTION)) nativeChooserAction(id, bytes)
     }
 
     // A token with no C request (a share Kotlin opened directly, or a canceled one) is dropped.
     private fun onSelection(selection: ShareSelection) {
-        Log.d(TAG, "[onSelection] selection: $selection")
+        NtkLog.d(TAG) { "[onSelection] selection: $selection" }
         val requestId = selectionIds.remove(selection.token) ?: return
         val packageName = Utf8.encodeOrNull(selection.packageName)
         for (id in Ledger.idsOf(KIND_SELECTION)) nativeSelection(id, requestId, packageName)

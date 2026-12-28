@@ -1,6 +1,6 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
 
 /**
@@ -15,7 +15,7 @@ internal class CancelShareSelectionUseCase(private val repository: ShareReposito
      * @param token A value returned by [ShareForSelectionUseCase].
      */
     operator fun invoke(token: Long) {
-        Log.d(TAG, "[invoke] token: $token")
+        NtkLog.d(TAG) { "[invoke] token: $token" }
         repository.cancelShareSelection(token)
     }
 

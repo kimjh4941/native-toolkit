@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import android.os.Build
@@ -28,13 +29,13 @@ public class CallStyleForegroundService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? {
-        Log.d(TAG, "[onBind] intent: $intent")
+        NtkLog.d(TAG) { "[onBind] intent: $intent" }
         return null
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action ?: ACTION_STOP_CALL
-        Log.d(TAG, "[onStartCommand] action=$action currentType=$currentType")
+        NtkLog.d(TAG) { "[onStartCommand] action=$action currentType=$currentType" }
 
         when (action) {
             ACTION_START_INCOMING_CALL -> showCall(CallStyleType.INCOMING)
@@ -50,25 +51,25 @@ public class CallStyleForegroundService : Service() {
     }
 
     override fun onDestroy() {
-        Log.d(TAG, "[onDestroy]")
+        NtkLog.d(TAG) { "[onDestroy]" }
         isForegroundStarted = false
         super.onDestroy()
     }
 
     private fun showCall(type: CallStyleType) {
-        Log.d(TAG, "[showCall] type: $type")
+        NtkLog.d(TAG) { "[showCall] type: $type" }
         val command = CallStyleNotificationFactory.createCommand(this, type)
         currentType = type
 
         runCatching {
             startOrUpdateForeground(command, foregroundServiceType = callForegroundServiceType)
         }.recoverCatching { throwable ->
-            Log.w(TAG, "[showCall] retry without specialUse foregroundServiceType for type=$type", throwable)
+            Log.w(TAG, "[showCall] retry without specialUse foregroundServiceType for type=$type: ${NtkLog.describe(throwable)}")
             startOrUpdateForeground(command, foregroundServiceType = null)
         }.onSuccess {
             isForegroundStarted = true
         }.onFailure { throwable ->
-            Log.e(TAG, "[showCall] failed for type=$type", throwable)
+            Log.e(TAG, "[showCall] failed for type=$type: ${NtkLog.describe(throwable)}")
             stopCall()
         }
     }
@@ -77,7 +78,7 @@ public class CallStyleForegroundService : Service() {
         command: AndroidNotificationCommand,
         foregroundServiceType: Int?
     ) {
-        Log.d(TAG, "[startOrUpdateForeground] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType")
+        NtkLog.d(TAG) { "[startOrUpdateForeground] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType" }
         if (isForegroundStarted) {
             useCases.updateForeground(this, command, foregroundServiceType)
         } else {
@@ -86,7 +87,7 @@ public class CallStyleForegroundService : Service() {
     }
 
     private fun stopCall() {
-        Log.d(TAG, "[stopCall]")
+        NtkLog.d(TAG) { "[stopCall]" }
         runCatching {
             if (isForegroundStarted) {
                 useCases.stopForeground(this, removeNotification = true)
@@ -97,7 +98,7 @@ public class CallStyleForegroundService : Service() {
     }
 
     public companion object {
-        private const val TAG = "CallStyleForegroundService"
+        private const val TAG = "com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleForegroundService"
 
         public const val ACTION_START_INCOMING_CALL: String = "native.toolkit.call.START_INCOMING"
         public const val ACTION_START_ONGOING_CALL: String = "native.toolkit.call.START_ONGOING"

@@ -146,7 +146,7 @@ class ManualInitTest {
         assertTrue(LibraryRuntime.isInitialized())
         assertTrue(NativeToolkitCApi.isInitialized)
         assertEquals(AndroidError.NONE, NtkTestNative.init(appContext))
-        assertEquals(0, jniOnLoadRuns())
+        assertEquals(0, NtkTestNative.jniOnLoadRuns())
     }
 
     @Test
@@ -155,7 +155,7 @@ class ManualInitTest {
         NtkTestNative.load()
         assertEquals(1, NtkTestNative.isInitialized())
         assertEquals(InitResult.INITIALIZED, NativeToolkitCApi.init(appContext))
-        assertEquals(1, jniOnLoadRuns())
+        assertEquals(1, NtkTestNative.jniOnLoadRuns())
     }
 
     @Test

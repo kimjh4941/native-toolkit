@@ -1,6 +1,7 @@
 package com.jonghyunkim.nativetoolkit.common.runtime
 
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * The not-started / in-progress / done state of the library initialization and its
@@ -29,7 +30,7 @@ internal class InitializationState(private val post: (() -> Unit) -> Unit) {
 
     /** Returns whether the initialization is done. */
     fun isDone(): Boolean {
-        Log.d(TAG, "[isDone]")
+        NtkLog.d(TAG) { "[isDone]" }
         return synchronized(lock) { state == State.DONE }
     }
 
@@ -38,7 +39,7 @@ internal class InitializationState(private val post: (() -> Unit) -> Unit) {
      * must then call [succeed] or [fail].
      */
     fun tryBegin(): Begin {
-        Log.d(TAG, "[tryBegin]")
+        NtkLog.d(TAG) { "[tryBegin]" }
         return tryBeginLocked()
     }
 
@@ -55,7 +56,7 @@ internal class InitializationState(private val post: (() -> Unit) -> Unit) {
 
     /** Marks the work done and posts every pending listener once. */
     fun succeed() {
-        Log.d(TAG, "[succeed]")
+        NtkLog.d(TAG) { "[succeed]" }
         val toRun = synchronized(lock) {
             state = State.DONE
             val listeners = pending.toList()
@@ -67,7 +68,7 @@ internal class InitializationState(private val post: (() -> Unit) -> Unit) {
 
     /** Returns to not-started so that a later call can try again. Pending listeners stay. */
     fun fail() {
-        Log.d(TAG, "[fail]")
+        NtkLog.d(TAG) { "[fail]" }
         synchronized(lock) { state = State.NOT_STARTED }
     }
 
@@ -76,7 +77,7 @@ internal class InitializationState(private val post: (() -> Unit) -> Unit) {
      * [succeed] runs.
      */
     fun addListener(listener: () -> Unit) {
-        Log.d(TAG, "[addListener] listener: $listener")
+        NtkLog.d(TAG) { "[addListener] listener: $listener" }
         val runNow = synchronized(lock) {
             if (state == State.DONE) {
                 true
@@ -90,12 +91,12 @@ internal class InitializationState(private val post: (() -> Unit) -> Unit) {
 
     // The listeners are the app's code: an exception is caught and logged (design 6.2).
     private fun postGuarded(listener: () -> Unit) {
-        Log.d(TAG, "[postGuarded] listener: $listener")
+        NtkLog.d(TAG) { "[postGuarded] listener: $listener" }
         post {
             try {
                 listener()
             } catch (e: Exception) {
-                Log.e(TAG, "[postGuarded] a listener threw", e)
+                Log.e(TAG, "[postGuarded] a listener threw ${NtkLog.describe(e)}")
             }
         }
     }

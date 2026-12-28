@@ -134,6 +134,17 @@ Kotlin API AAR은 알림 기능이 사용하는 권한을 선언하며, 이 권�
 </manifest>
 ```
 
+<!-- id: debug-log src: 5d5409c4 -->
+### 디버그 로그
+
+라이브러리는 경고와 오류를 logcat에 출력합니다. 받은 호출까지 보려면 기기에서 디버그 로그를 켠 뒤 앱을 사용합니다. 다시 빌드할 필요는 없습니다.
+
+```bash
+adb shell setprop log.tag.NativeToolkit DEBUG
+```
+
+logcat에 태그가 `ntk`(C ABI)인 줄과 `com.jonghyunkim.nativetoolkit`으로 시작하는 태그(Kotlin 코드)의 줄이 나옵니다. 이 설정은 기기를 다시 시작할 때까지 유지됩니다. `DEBUG` 대신 `INFO`를 지정하면 꺼집니다. 클립보드 내용, 대화 상자 입력, 알림 문구와 `data` 값, 공유하는 문구와 파일 이름은 기록하지 않습니다. 나오는 것은 많아야 길이나 유무뿐입니다. 대화 상자의 제목, 메시지, 항목, 버튼 문구는 기록됩니다.
+
 <!-- id: c-abi src: 46386d2b -->
 ### C ABI
 

@@ -3,6 +3,7 @@ package com.jonghyunkim.nativetoolkit.notification.data.repository
 import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSchedule
 import org.json.JSONArray
@@ -50,7 +51,7 @@ internal class JsonNotificationScheduleStore(context: Context) {
 
     /** Returns every readable entry. */
     fun loadAll(): List<ScheduledNotificationEntry> {
-        Log.d(TAG, "[loadAll]")
+        NtkLog.d(TAG) { "[loadAll]" }
         return ScheduleLock.withLock { read().entries.toList() }
     }
 
@@ -61,7 +62,7 @@ internal class JsonNotificationScheduleStore(context: Context) {
      * @param tag The notification tag.
      */
     fun get(id: Int, tag: String?): ScheduledNotificationEntry? {
-        Log.d(TAG, "[get] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[get] id: $id, tag: $tag" }
         val key = NotificationSchedulerSupport.scheduleKey(id, tag)
         return ScheduleLock.withLock { read().entries.firstOrNull { it.key() == key } }
     }
@@ -73,7 +74,7 @@ internal class JsonNotificationScheduleStore(context: Context) {
      * @throws IOException When the file cannot be written.
      */
     fun put(entry: ScheduledNotificationEntry) {
-        Log.d(TAG, "[put] key: ${entry.key()}, generation: ${entry.generation}, lossy: ${entry.lossy}")
+        NtkLog.d(TAG) { "[put] key: ${entry.key()}, generation: ${entry.generation}, lossy: ${entry.lossy}" }
         ScheduleLock.withLock {
             val contents = read()
             contents.entries.removeAll { it.key() == entry.key() }
@@ -90,7 +91,7 @@ internal class JsonNotificationScheduleStore(context: Context) {
      * @throws IOException When the file cannot be written.
      */
     fun remove(id: Int, tag: String?) {
-        Log.d(TAG, "[remove] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[remove] id: $id, tag: $tag" }
         val key = NotificationSchedulerSupport.scheduleKey(id, tag)
         ScheduleLock.withLock {
             val contents = read()
@@ -108,7 +109,7 @@ internal class JsonNotificationScheduleStore(context: Context) {
      * @throws IOException When the file cannot be written.
      */
     fun removeIfGeneration(id: Int, tag: String?, generation: Long): Boolean {
-        Log.d(TAG, "[removeIfGeneration] id: $id, tag: $tag, generation: $generation")
+        NtkLog.d(TAG) { "[removeIfGeneration] id: $id, tag: $tag, generation: $generation" }
         val key = NotificationSchedulerSupport.scheduleKey(id, tag)
         return ScheduleLock.withLock {
             val contents = read()
@@ -124,7 +125,7 @@ internal class JsonNotificationScheduleStore(context: Context) {
      * @throws IOException When the file cannot be written.
      */
     fun clear() {
-        Log.d(TAG, "[clear]")
+        NtkLog.d(TAG) { "[clear]" }
         ScheduleLock.withLock { write(Contents(mutableListOf(), mutableListOf())) }
     }
 
@@ -136,7 +137,8 @@ internal class JsonNotificationScheduleStore(context: Context) {
         val root = try {
             JSONObject(String(file.readFully(), Charsets.UTF_8))
         } catch (e: Exception) {
-            Log.e(TAG, "[read] the schedule file is not readable JSON; moving it aside", e)
+            // Only the class: the message of a JSON exception repeats the text it could not read.
+            Log.e(TAG, "[read] the schedule file is not readable JSON; moving it aside: ${e.javaClass.name}")
             moveAside("corrupt")
             return Contents(mutableListOf(), mutableListOf())
         }
@@ -154,7 +156,8 @@ internal class JsonNotificationScheduleStore(context: Context) {
             try {
                 entries += decodeEntry(item)
             } catch (e: Exception) {
-                Log.e(TAG, "[read] skipping an unreadable entry", e)
+                // Only the class: the message of a JSON exception repeats the text it could not read.
+                Log.e(TAG, "[read] skipping an unreadable entry: ${e.javaClass.name}")
                 unreadable += item
             }
         }
@@ -231,12 +234,13 @@ internal class JsonNotificationScheduleStore(context: Context) {
             schedule: NotificationSchedule,
             generation: Long
         ): ScheduledNotificationEntry {
-            Log.d(TAG, "[newEntry] id: ${command.content.id}, tag: ${command.content.tag}, generation: $generation")
+            NtkLog.d(TAG) { "[newEntry] id: ${command.content.id}, tag: ${command.content.tag}, generation: $generation" }
             val slots = StoredBinarySlots()
             try {
                 NotificationJsonCodec.encodeCommand(command, slots)
             } catch (e: JSONException) {
-                Log.e(TAG, "[newEntry] cannot encode the command", e)
+                // Only the class: the message of a JSON exception repeats the text it could not read.
+                Log.e(TAG, "[newEntry] cannot encode the command: ${e.javaClass.name}")
             }
             return ScheduledNotificationEntry(
                 command = command,

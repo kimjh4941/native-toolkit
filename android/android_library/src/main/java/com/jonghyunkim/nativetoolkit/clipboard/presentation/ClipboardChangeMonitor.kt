@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Owns the system [ClipboardManager.OnPrimaryClipChangedListener] registration for clipboard
@@ -39,9 +40,9 @@ public class ClipboardChangeMonitor {
      *   Callers that update UI state must marshal to the main thread themselves.
      */
     public fun start(context: Context, onChange: () -> Unit) {
-        Log.d(TAG, "[start] context: $context")
+        NtkLog.d(TAG) { "[start] context: $context" }
         if (systemListener != null) {
-            Log.d(TAG, "[start] already observing, ignoring duplicate start")
+            NtkLog.d(TAG) { "[start] already observing, ignoring duplicate start" }
             return
         }
         val manager = ContextCompat.getSystemService(context.applicationContext, ClipboardManager::class.java)
@@ -59,7 +60,7 @@ public class ClipboardChangeMonitor {
      * Stops observing clipboard changes. A no-op if not currently observing.
      */
     public fun stop() {
-        Log.d(TAG, "[stop]")
+        NtkLog.d(TAG) { "[stop]" }
         val manager = clipboardManager
         val listener = systemListener
         if (manager != null && listener != null) {

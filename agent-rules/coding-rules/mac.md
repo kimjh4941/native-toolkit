@@ -66,7 +66,7 @@ public func sample(identifier: String, title: String, password: String, count: I
 
 ### 秘密の値を伏せる（例外）
 
-全パラメータを出す規則の例外として、秘密になりうる値はログに出さない（2026-11-30。Swift の設計書の SW-24・8.7。iOS の `ios.md` と同じ考え）。
+全パラメータを出す規則の例外として、秘密になりうる値はログに出さない（どの OS にも共通の値は `common.md` の「ログに出さない値」。2026-11-30。Swift の設計書の SW-24・8.7。iOS の `ios.md` と同じ考え）。
 
 | 項目 | 規則 |
 |---|---|
@@ -74,7 +74,7 @@ public func sample(identifier: String, title: String, password: String, count: I
 | 書き方 | 長さ・有無・件数・種類だけを出す。今の公開の型の `description` は変えず、ログの所で伏せる。エラーの値が URL やパスを持つときは、case の名前だけを出す |
 | 出してよい値 | 関数名、長さ、件数、ライブラリが作った id、種類、列挙、真偽値、エラーの case |
 | 先頭のログ | 残す。伏せる値を持つ引数は長さか有無だけを出す |
-| OS の違い | Android（`android.md`）は通知のタイトルとメッセージを出してよい値とするが、macOS は iOS と同じく通知の内容をすべて伏せる |
+| OS の違い | 共通の値に加えて、Dialog のタイトル・本文と選んだパスも出さない |
 
 ---
 

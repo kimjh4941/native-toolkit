@@ -6,6 +6,7 @@ import android.util.Log
 import com.jonghyunkim.nativetoolkit.common.domain.CancelReason
 import com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.presentation.ForegroundActivityTracker
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 import com.jonghyunkim.nativetoolkit.notification.AndroidNotificationManager
@@ -98,18 +99,18 @@ internal object NotificationBridge {
     private class ResourceMissing(name: String, type: String) : Exception("$type/$name")
 
     private fun context(): Context {
-        Log.d(TAG, "[context]")
+        NtkLog.d(TAG) { "[context]" }
         return NtkRuntime.context()
     }
 
     private fun manager(): AndroidNotificationManager {
-        Log.d(TAG, "[manager]")
+        NtkLog.d(TAG) { "[manager]" }
         return AndroidNotificationManager.getInstance(context())
     }
 
     /** The value of ntk_notification_error for a failure (part 2, 11.2). */
     fun errorOf(error: Throwable): Int {
-        Log.d(TAG, "[errorOf] error: ${error.javaClass.name}")
+        NtkLog.d(TAG) { "[errorOf] error: ${error.javaClass.name}" }
         return when (error) {
             is NotificationDomainError -> when (error) {
                 NotificationDomainError.PermissionDenied -> PERMISSION_DENIED
@@ -136,7 +137,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun show(content: ByteArray): Int {
-        Log.d(TAG, "[show] size: ${content.size}")
+        NtkLog.d(TAG) { "[show] size: ${content.size}" }
         return guarded("show") {
             manager().show(command(content)).toError()
         }
@@ -144,7 +145,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun update(content: ByteArray): Int {
-        Log.d(TAG, "[update] size: ${content.size}")
+        NtkLog.d(TAG) { "[update] size: ${content.size}" }
         return guarded("update") {
             manager().update(command(content)).toError()
         }
@@ -152,13 +153,13 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun remove(id: Int, tag: ByteArray?): Int {
-        Log.d(TAG, "[remove] id: $id")
+        NtkLog.d(TAG) { "[remove] id: $id" }
         return guarded("remove") { manager().cancel(id, Utf8.decodeOrNull(tag)).toError() }
     }
 
     @JvmStatic
     fun removeAll(): Int {
-        Log.d(TAG, "[removeAll]")
+        NtkLog.d(TAG) { "[removeAll]" }
         return guarded("removeAll") { manager().cancelAll().toError() }
     }
 
@@ -166,13 +167,13 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun createChannel(channel: ByteArray): Int {
-        Log.d(TAG, "[createChannel] size: ${channel.size}")
+        NtkLog.d(TAG) { "[createChannel] size: ${channel.size}" }
         return guarded("createChannel") { manager().createChannel(Reader(channel).channel()).toError() }
     }
 
     @JvmStatic
     fun deleteChannel(id: ByteArray): Int {
-        Log.d(TAG, "[deleteChannel] size: ${id.size}")
+        NtkLog.d(TAG) { "[deleteChannel] size: ${id.size}" }
         return guarded("deleteChannel") { manager().deleteChannel(Utf8.decode(id)).toError() }
     }
 
@@ -181,8 +182,10 @@ internal object NotificationBridge {
     @JvmStatic
     fun schedule(content: ByteArray, triggerAtMillis: Long, exact: Boolean, allowWhileIdle: Boolean,
                  persistAcrossBoot: Boolean, alarmType: Int): Int {
-        Log.d(TAG, "[schedule] triggerAtMillis: $triggerAtMillis, exact: $exact, allowWhileIdle: $allowWhileIdle, " +
-            "persistAcrossBoot: $persistAcrossBoot, alarmType: $alarmType")
+        NtkLog.d(TAG) {
+            "[schedule] triggerAtMillis: $triggerAtMillis, exact: $exact, allowWhileIdle: $allowWhileIdle, " +
+            "persistAcrossBoot: $persistAcrossBoot, alarmType: $alarmType"
+        }
         return guarded("schedule") {
             val command = command(content)
             val manager = manager()
@@ -198,13 +201,13 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun cancelScheduled(id: Int, tag: ByteArray?): Int {
-        Log.d(TAG, "[cancelScheduled] id: $id")
+        NtkLog.d(TAG) { "[cancelScheduled] id: $id" }
         return guarded("cancelScheduled") { manager().cancelScheduled(id, Utf8.decodeOrNull(tag)).toError() }
     }
 
     @JvmStatic
     fun cancelAllScheduled(): Int {
-        Log.d(TAG, "[cancelAllScheduled]")
+        NtkLog.d(TAG) { "[cancelAllScheduled]" }
         return guarded("cancelAllScheduled") { manager().cancelAllScheduled().toError() }
     }
 
@@ -213,7 +216,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun startProgress(content: ByteArray): Int {
-        Log.d(TAG, "[startProgress] size: ${content.size}")
+        NtkLog.d(TAG) { "[startProgress] size: ${content.size}" }
         return guarded("startProgress") {
             val command = progressCommand(content, complete = false) ?: return@guarded Errors.INVALID_PARAMETER
             manager().startProgress(command)
@@ -223,7 +226,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun updateProgress(content: ByteArray): Int {
-        Log.d(TAG, "[updateProgress] size: ${content.size}")
+        NtkLog.d(TAG) { "[updateProgress] size: ${content.size}" }
         return guarded("updateProgress") {
             val command = progressCommand(content, complete = false) ?: return@guarded Errors.INVALID_PARAMETER
             manager().updateProgress(command)
@@ -233,7 +236,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun completeProgress(content: ByteArray): Int {
-        Log.d(TAG, "[completeProgress] size: ${content.size}")
+        NtkLog.d(TAG) { "[completeProgress] size: ${content.size}" }
         return guarded("completeProgress") {
             val command = progressCommand(content, complete = true) ?: return@guarded Errors.INVALID_PARAMETER
             manager().completeProgress(command)
@@ -243,7 +246,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun stopProgress(): Int {
-        Log.d(TAG, "[stopProgress]")
+        NtkLog.d(TAG) { "[stopProgress]" }
         return guarded("stopProgress") {
             manager().stopProgress()
             Errors.NONE
@@ -252,7 +255,7 @@ internal object NotificationBridge {
 
     // A progress notification needs its progress (AP-9).
     private fun progressCommand(content: ByteArray, complete: Boolean): AndroidNotificationCommand? {
-        Log.d(TAG, "[progressCommand] size: ${content.size}, complete: $complete")
+        NtkLog.d(TAG) { "[progressCommand] size: ${content.size}, complete: $complete" }
         val command = command(content)
         val progress = command.content.progress ?: return null
         val corrected = if (complete) {
@@ -270,7 +273,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun hasPermission(out: BooleanArray): Int {
-        Log.d(TAG, "[hasPermission] out: $out")
+        NtkLog.d(TAG) { "[hasPermission] out: $out" }
         return guarded("hasPermission") {
             out[0] = manager().hasPermission()
             Errors.NONE
@@ -279,7 +282,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun areEnabled(out: BooleanArray): Int {
-        Log.d(TAG, "[areEnabled] out: $out")
+        NtkLog.d(TAG) { "[areEnabled] out: $out" }
         return guarded("areEnabled") {
             out[0] = manager().areNotificationsEnabled()
             Errors.NONE
@@ -288,7 +291,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun isScheduled(id: Int, tag: ByteArray?, out: BooleanArray): Int {
-        Log.d(TAG, "[isScheduled] id: $id, out: $out")
+        NtkLog.d(TAG) { "[isScheduled] id: $id, out: $out" }
         return guarded("isScheduled") {
             out[0] = manager().isScheduled(id, Utf8.decodeOrNull(tag))
             Errors.NONE
@@ -297,7 +300,7 @@ internal object NotificationBridge {
 
     @JvmStatic
     fun canScheduleExactAlarms(out: BooleanArray): Int {
-        Log.d(TAG, "[canScheduleExactAlarms] out: $out")
+        NtkLog.d(TAG) { "[canScheduleExactAlarms] out: $out" }
         return guarded("canScheduleExactAlarms") {
             out[0] = manager().canScheduleExactAlarms()
             Errors.NONE
@@ -309,7 +312,7 @@ internal object NotificationBridge {
     /** Opens a settings screen from the foreground Activity, on the main thread (part 1, 5.8). */
     @JvmStatic
     fun openSettings(id: Long, target: Int): Boolean {
-        Log.d(TAG, "[openSettings] id: $id, target: $target")
+        NtkLog.d(TAG) { "[openSettings] id: $id, target: $target" }
         return MainPoster.post {
             if (!Ledger.insertIfActive(id, KIND_SETTINGS)) return@post
             Ledger.remove(id)
@@ -344,7 +347,7 @@ internal object NotificationBridge {
      */
     @JvmStatic
     fun requestPermission(id: Long): Boolean {
-        Log.d(TAG, "[requestPermission] id: $id")
+        NtkLog.d(TAG) { "[requestPermission] id: $id" }
         return MainPoster.post {
             if (!Ledger.insertIfActive(id, KIND_PERMISSION)) return@post
             try {
@@ -364,21 +367,21 @@ internal object NotificationBridge {
     /** Cancels the Kotlin request of a C request C has moved to CANCEL_REQUESTED (OP-39). */
     @JvmStatic
     fun cancelPermissionRequest(id: Long): Boolean {
-        Log.d(TAG, "[cancelPermissionRequest] id: $id")
+        NtkLog.d(TAG) { "[cancelPermissionRequest] id: $id" }
         return MainTasks.post("NotificationBridge.cancelPermissionRequest") {
             permissionIds.remove(id)?.let { manager().cancelPermissionRequest(it) }
         }
     }
 
     private fun finishPermission(id: Long, complete: () -> Unit) {
-        Log.d(TAG, "[finishPermission] id: $id")
+        NtkLog.d(TAG) { "[finishPermission] id: $id" }
         permissionIds.remove(id)
         Ledger.remove(id)
         complete()
     }
 
     private fun onPermission(id: Long, result: PermissionRequestResult) {
-        Log.d(TAG, "[onPermission] id: $id, result: $result")
+        NtkLog.d(TAG) { "[onPermission] id: $id, result: $result" }
         finishPermission(id) {
             when (result) {
                 PermissionRequestResult.Granted -> nativePermissionDone(id, Errors.NONE, GRANTED)
@@ -404,7 +407,7 @@ internal object NotificationBridge {
     /** Accepts an interaction listener: inserts it on the main thread and hands it what was kept. */
     @JvmStatic
     fun addInteractionListener(id: Long): Boolean {
-        Log.d(TAG, "[addInteractionListener] id: $id")
+        NtkLog.d(TAG) { "[addInteractionListener] id: $id" }
         return MainTasks.post("NotificationBridge.addInteractionListener") {
             if (!Ledger.insertIfActive(id, KIND_INTERACTION)) return@post
             // The first one: EventHub hands over what it kept before any listener, synchronously.
@@ -418,7 +421,7 @@ internal object NotificationBridge {
     /** Accepts a shown listener. Shown events are not kept (Kotlin API design 8.4). */
     @JvmStatic
     fun addShownListener(id: Long): Boolean {
-        Log.d(TAG, "[addShownListener] id: $id")
+        NtkLog.d(TAG) { "[addShownListener] id: $id" }
         return MainTasks.post("NotificationBridge.addShownListener") {
             if (!Ledger.insertIfActive(id, KIND_SHOWN)) return@post
             if (shownHub == null) shownHub = manager().shown.addListener { event, _ -> onShown(event) }
@@ -426,7 +429,7 @@ internal object NotificationBridge {
     }
 
     private fun onInteraction(event: NotificationInteraction) {
-        Log.d(TAG, "[onInteraction] event: $event")
+        NtkLog.d(TAG) { "[onInteraction] event: $event" }
         retained.addLast(event)
         while (retained.size > RETAINED_CAPACITY) retained.removeFirst()
         deliverRetained()
@@ -436,7 +439,7 @@ internal object NotificationBridge {
     // removes the last one (and adds another), the rest stay here for the next insertion (AP-21);
     // an event arriving during a callback is appended and handed on by the same loop.
     private fun deliverRetained() {
-        Log.d(TAG, "[deliverRetained] retained: ${retained.size}, delivering: $delivering")
+        NtkLog.d(TAG) { "[deliverRetained] retained: ${retained.size}, delivering: $delivering" }
         if (delivering) return
         delivering = true
         try {
@@ -464,7 +467,7 @@ internal object NotificationBridge {
     }
 
     private fun onShown(event: NotificationShown) {
-        Log.d(TAG, "[onShown] event: $event")
+        NtkLog.d(TAG) { "[onShown] event: $event" }
         val tag = Utf8.encodeOrNull(event.tag)
         val channelId = Utf8.encode(event.channelId)
         for (id in activeIds(KIND_SHOWN)) nativeShown(id, event.notificationId, tag, channelId)
@@ -473,7 +476,7 @@ internal object NotificationBridge {
     // The registrations of a kind that C still delivers to: a removed one stays in the ledger
     // until its removal message runs, but is no longer ACTIVE.
     private fun activeIds(kind: Int): List<Long> {
-        Log.d(TAG, "[activeIds] kind: $kind")
+        NtkLog.d(TAG) { "[activeIds] kind: $kind" }
         return Ledger.idsOf(kind).filter { Ledger.nativeIsActive(it) }
     }
 
@@ -502,7 +505,7 @@ internal object NotificationBridge {
     // --- the builders, back from bytes (Encoder.h) ---
 
     private fun command(bytes: ByteArray): AndroidNotificationCommand {
-        Log.d(TAG, "[command] size: ${bytes.size}")
+        NtkLog.d(TAG) { "[command] size: ${bytes.size}" }
         return Reader(bytes).command(context())
     }
 

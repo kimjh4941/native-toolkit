@@ -2,7 +2,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.application.usecase
 
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Use case for reading clipboard metadata without touching the clip body.
@@ -16,7 +16,7 @@ public class GetClipDescriptionUseCase internal constructor(private val reposito
      * @return Metadata, or null if the clipboard is empty.
      */
     public operator fun invoke(): ClipDescriptionInfo? {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return repository.getDescription()
     }
 

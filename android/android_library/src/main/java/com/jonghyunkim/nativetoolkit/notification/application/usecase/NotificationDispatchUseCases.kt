@@ -1,8 +1,9 @@
 package com.jonghyunkim.nativetoolkit.notification.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
+import com.jonghyunkim.nativetoolkit.notification.application.model.logSafeDescription
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
-import android.util.Log
 
 /**
  * Use case for showing a notification.
@@ -12,10 +13,10 @@ import android.util.Log
  */
 public class ShowNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
-        Log.d(TAG, "[invoke] command: $command")
+        NtkLog.d(TAG) { "[invoke] command: ${command.logSafeDescription()}" }
         return runCatching { repository.send(command) }
     }
-    public companion object { private const val TAG = "ShowNotificationUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.ShowNotificationUseCase" }
 }
 
 /**
@@ -26,10 +27,10 @@ public class ShowNotificationUseCase internal constructor(private val repository
  */
 public class UpdateNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
-        Log.d(TAG, "[invoke] command: $command")
+        NtkLog.d(TAG) { "[invoke] command: ${command.logSafeDescription()}" }
         return runCatching { repository.update(command) }
     }
-    public companion object { private const val TAG = "UpdateNotificationUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.UpdateNotificationUseCase" }
 }
 
 /**
@@ -39,10 +40,10 @@ public class UpdateNotificationUseCase internal constructor(private val reposito
  */
 public class CancelNotificationUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(id: Int, tag: String? = null): Result<Unit> {
-        Log.d(TAG, "[invoke] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[invoke] id: $id, tag: $tag" }
         return runCatching { repository.cancel(id, tag) }
     }
-    public companion object { private const val TAG = "CancelNotificationUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationUseCase" }
 }
 
 /**
@@ -52,8 +53,8 @@ public class CancelNotificationUseCase internal constructor(private val reposito
  */
 public class CancelAllNotificationsUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(): Result<Unit> {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return runCatching { repository.cancelAll() }
     }
-    public companion object { private const val TAG = "CancelAllNotificationsUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelAllNotificationsUseCase" }
 }

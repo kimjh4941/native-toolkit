@@ -1,18 +1,18 @@
 package com.jonghyunkim.nativetoolkit.notification.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
 import com.jonghyunkim.nativetoolkit.notification.domain.model.ActiveNotification
-import android.util.Log
 
 /**
  * Use case for retrieving currently active notifications.
  */
 public class GetActiveNotificationsUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(): List<ActiveNotification> {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return repository.getActive()
     }
-    public companion object { private const val TAG = "GetActiveNotificationsUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.GetActiveNotificationsUseCase" }
 }
 
 /**
@@ -20,10 +20,10 @@ public class GetActiveNotificationsUseCase internal constructor(private val repo
  */
 public class HasNotificationPermissionUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(): Boolean {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return repository.hasPermission()
     }
-    public companion object { private const val TAG = "HasNotificationPermissionUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.HasNotificationPermissionUseCase" }
 }
 
 /**
@@ -31,8 +31,8 @@ public class HasNotificationPermissionUseCase internal constructor(private val r
  */
 public class AreNotificationsEnabledUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(): Boolean {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return repository.areNotificationsEnabled()
     }
-    public companion object { private const val TAG = "AreNotificationsEnabledUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.AreNotificationsEnabledUseCase" }
 }

@@ -52,17 +52,20 @@ Unity 向けの Android の Bridge（`unity_android_plugin`）は 2.0.0 で無�
 
 ---
 
-## ログ（Log.d）
+## ログ（NtkLog.d）
 
-全メソッドの先頭1行目に、全パラメータを含む `Log.d` を必ず入れる。
+全メソッドの先頭1行目に、全パラメータを含む `NtkLog.d` を必ず入れる（秘密の値は下の「秘密の値を伏せる」の例外）。
+
+- 普段は出ない。`adb shell setprop log.tag.NativeToolkit DEBUG` の後だけ出る（C++ の `NTK_LOGD` も同じ）。出ないときは文字列も作らないので、`{ }` の中に書く
+- `Log.d` を直に書かない。書くと自己テスト `scripts/android/tests/test_debug_log.py` が落ちる
 
 **フォーマット:**
 
 ```kotlin
-Log.d(TAG, "[methodName] param1: $param1, param2: $param2")
+NtkLog.d(TAG) { "[methodName] param1: $param1, param2: $param2" }
 ```
 
-エラーは `Log.e` を使ってログ出力する。
+エラーは `Log.e`、警告は `Log.w` を使ってログ出力する。どちらもいつも出る。
 
 ```kotlin
 Log.e(TAG, "[methodName] param1: $param1, param2: $param2")
@@ -85,19 +88,20 @@ Log.e(TAG, "[methodName] param1: $param1, param2: $param2")
 
 **秘密の値を伏せる（例外）:**
 
-全パラメータを出す規則の例外として、秘密になりうる値はログに出さない。
+伏せる値と考え方は `common.md` の「ログに出さない値」に従う。Android での書き方:
 
 | 項目 | 規則 |
 |---|---|
-| 伏せる値 | Clipboard の本文（テキスト、HTML、URI）、Dialog の入力（テキスト、ユーザー名、パスワード）、Share の本文（`text`、`subject`）、通知の `data` の値（キーは出す）、`Intent` の extra の値 |
-| 書き方 | `LogRedaction.redact(value)` で `<redacted, length=N>`（`null` は `null`）にするか、長さ・件数・種類だけを出す。既存の公開の型の `toString()` は変えず、ログの箇所で伏せる。新しい型は `toString()` で伏せてよい |
-| 出してよい値 | 長さ、件数、ID、種類、真偽値、通知のタイトルとメッセージ |
-| 先頭の `Log.d` | 残す。伏せる値を持つ引数は `redact` を通すか、長さだけを出す |
-| C / C++ | `__android_log_print`、タグ `ntk`。同じ値を伏せる |
+| 書き方 | `LogRedaction.redact(value)` で `<redacted, length=N>`（`null` は `null`）にするか、長さ・件数・種類だけを出す。まとまった型は `logSafeDescription()`（`AndroidNotificationCommand`、`ShareContent`、`SharePreviewOptions`、`ClipContent`）を使う。既存の公開の型の `toString()` は変えず、ログの箇所で伏せる。新しい型は `toString()` で伏せてよい |
+| Android だけの値 | `Intent` の extra の値も伏せる（キーは出してよい） |
+| JSON の例外 | `JSONException` の文は読めなかった中身をそのまま含むので、例外を `Log.e` に渡さず、クラスの名前だけを出す |
+| 利用者のコードを通る例外 | `NtkLog.describe(e)` で、文を除いたクラスの名前と場所だけを出す。例外を `Log.e` にそのまま渡してよいのは、ライブラリか OS だけが投げる箇所（自己テストの `OWN_ERRORS` のファイル）だけ |
+| C / C++ | `Common/Log.h` の `NTK_LOGD`・`NTK_LOGW`・`NTK_LOGE`、タグ `ntk`。`__android_log_print` を直に書かない。同じ値を伏せる |
+| 確かめ | `LogSentinelTest`（Kotlin）と `LogSwitchTest`（C ABI）が番兵の値で読み返す |
 
 ```kotlin
 fun copyPlainText(content: ClipContent.PlainText) {
-    Log.d(TAG, "[copyPlainText] textLength: ${content.text.length}, label: ${content.label}")
+    NtkLog.d(TAG) { "[copyPlainText] textLength: ${content.text.length}, label: ${content.label}" }
 }
 ```
 
@@ -112,19 +116,20 @@ companion object {
 **import:**
 
 ```kotlin
-import android.util.Log
+import android.util.Log // Log.w と Log.e
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 ```
 
 **例:**
 
 ```kotlin
 override fun onReceive(context: Context, intent: Intent?) {
-    Log.d(TAG, "[onReceive] context: $context, intent: $intent")
+    NtkLog.d(TAG) { "[onReceive] context: $context, intent: $intent" }
     // 既存処理...
 }
 
 operator fun invoke(command: AndroidNotificationCommand): Result<Unit> {
-    Log.d(TAG, "[invoke] command: $command")
+    NtkLog.d(TAG) { "[invoke] command: ${command.logSafeDescription()}" }
     return runCatching { repository.send(command) }
 }
 ```

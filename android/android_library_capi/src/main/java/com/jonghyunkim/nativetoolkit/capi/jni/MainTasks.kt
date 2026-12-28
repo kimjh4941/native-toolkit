@@ -1,6 +1,7 @@
 package com.jonghyunkim.nativetoolkit.capi.jni
 
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 
 /**
@@ -14,7 +15,7 @@ internal object MainTasks {
 
     /** [MainPoster.post] of [block], caught. Returns whether it was posted. */
     fun post(name: String, block: () -> Unit): Boolean {
-        Log.d(TAG, "[post] name: $name")
+        NtkLog.d(TAG) { "[post] name: $name" }
         return MainPoster.post {
             try {
                 block()

@@ -1,7 +1,7 @@
 package com.jonghyunkim.nativetoolkit.clipboard.application.usecase
 
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Use case for clearing the clipboard.
@@ -13,7 +13,7 @@ public class ClearClipboardUseCase internal constructor(private val repository: 
      * Clears the clipboard.
      */
     public operator fun invoke() {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         repository.clear()
     }
 

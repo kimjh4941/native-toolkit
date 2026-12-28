@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
@@ -14,7 +15,6 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationCallT
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle
-import android.util.Log
 import androidx.core.app.NotificationCompat
 
 /**
@@ -22,7 +22,7 @@ import androidx.core.app.NotificationCompat
  */
 public object CallStyleNotificationFactory {
 
-    private const val TAG = "CallStyleNotificationFactory"
+    private const val TAG = "com.jonghyunkim.nativetoolkit.notification.presentation.call.CallStyleNotificationFactory"
     private const val CALL_NOTIFICATION_ID = 1200
     private const val CALL_CHANNEL_ID = "native_toolkit_call_v3"
     private const val CALL_STYLE_SERVICE_CLASS_NAME =
@@ -35,7 +35,7 @@ public object CallStyleNotificationFactory {
      * @return Created [AndroidNotificationCommand].
      */
     public fun createCommand(context: Context, type: CallStyleType): AndroidNotificationCommand {
-        Log.d(TAG, "[createCommand] type: $type")
+        NtkLog.d(TAG) { "[createCommand] type: $type" }
         return when (type) {
             CallStyleType.INCOMING -> createIncomingCommand(context)
             CallStyleType.ONGOING -> createOngoingCommand(context)
@@ -49,7 +49,7 @@ public object CallStyleNotificationFactory {
      * @return [NotificationChannel].
      */
     public fun createChannel(): NotificationChannel {
-        Log.d(TAG, "[createChannel]")
+        NtkLog.d(TAG) { "[createChannel]" }
         return NotificationChannel(
             id = CALL_CHANNEL_ID,
             name = "Native Toolkit Call",

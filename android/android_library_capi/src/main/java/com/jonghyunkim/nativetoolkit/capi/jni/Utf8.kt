@@ -1,6 +1,7 @@
 package com.jonghyunkim.nativetoolkit.capi.jni
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
+
 
 /**
  * Strings between C and Kotlin (C ABI design part 1, 5.10, AC-8, AC-19). C checks its strings
@@ -15,31 +16,31 @@ internal object Utf8 {
 
     /** Decodes bytes C has checked. */
     fun decode(bytes: ByteArray): String {
-        Log.d(TAG, "[decode] size: ${bytes.size}")
+        NtkLog.d(TAG) { "[decode] size: ${bytes.size}" }
         return bytes.decodeToString()
     }
 
     /** [decode] for a value that may be absent. */
     fun decodeOrNull(bytes: ByteArray?): String? {
-        Log.d(TAG, "[decodeOrNull] size: ${bytes?.size}")
+        NtkLog.d(TAG) { "[decodeOrNull] size: ${bytes?.size}" }
         return bytes?.let(::decode)
     }
 
     /** Encodes for C, replacing unpaired surrogates and U+0000 with U+FFFD. */
     fun encode(text: String): ByteArray {
-        Log.d(TAG, "[encode] length: ${text.length}")
+        NtkLog.d(TAG) { "[encode] length: ${text.length}" }
         return replaceForC(text).encodeToByteArray()
     }
 
     /** [encode] for a value that may be absent. */
     fun encodeOrNull(text: String?): ByteArray? {
-        Log.d(TAG, "[encodeOrNull] length: ${text?.length}")
+        NtkLog.d(TAG) { "[encodeOrNull] length: ${text?.length}" }
         return text?.let(::encode)
     }
 
     /** The text with unpaired surrogates and U+0000 replaced with U+FFFD. */
     fun replaceForC(text: String): String {
-        Log.d(TAG, "[replaceForC] length: ${text.length}")
+        NtkLog.d(TAG) { "[replaceForC] length: ${text.length}" }
         val out = StringBuilder(text.length)
         var i = 0
         while (i < text.length) {

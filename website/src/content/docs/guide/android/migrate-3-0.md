@@ -55,3 +55,7 @@ When the notification permission is missing or the app's notifications are off, 
 Handle the failure where you call `getOrThrow()`, or check `hasPermission()` and `areNotificationsEnabled()` first. A schedule for a future time still succeeds without the permission, which is checked when the notification fires. The C ABI already returned `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` for `show`, `update` and a past time; its shown event changes in the same way.
 
 `schedule` with a time that has already passed now also cancels an earlier schedule with the same ID and tag. Before, the earlier notification could still appear later.
+
+The library no longer writes its debug lines to logcat by default. See [Debug log](index.md#debug-log) for how to turn them on; warnings and errors are logged as before.
+
+The AAR no longer contains the layout `fragment_native_dialog` and the string `hello_blank_fragment`, which the library never used.

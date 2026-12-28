@@ -37,6 +37,7 @@ import com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent
 import com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions
 import com.jonghyunkim.nativetoolkit.testing.TestFragmentActivity
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -65,8 +66,12 @@ class LogSentinelTest {
         override fun startActivity(intent: Intent) = Unit
     }
 
+    @Before
+    fun turnTheDebugLogOn() = setDebugLog("DEBUG")
+
     @After
     fun tearDown() {
+        setDebugLog("INFO")
         instrumentation.runOnMainSync { registration?.remove() }
         ShareCallbackCoordinator.get(context).cancel()
         context.getSystemService(NotificationManager::class.java).cancelAll()
@@ -123,7 +128,7 @@ class LogSentinelTest {
         val data = mapOf("secret" to "data-$sentinel")
         val tap = NotificationEventIntents.bodyTap(context, 2101, "it21", data, launchApp = false)
         val posted = NotificationContent(
-            id = 2101, title = "it21", message = "m", tag = "it21", channel = channel,
+            id = 2101, title = "title-$sentinel", message = "message-$sentinel", tag = "it21", channel = channel,
             smallIconResId = android.R.drawable.ic_dialog_info
         )
         assertTrue(useCases.show(AndroidNotificationCommand(posted, AndroidNotificationPlatformOptions(contentIntent = tap))).isSuccess)
@@ -148,9 +153,60 @@ class LogSentinelTest {
         Thread.sleep(1_000)
         val log = ownLog()
         // The log was read: the library's own lines of this test are in it.
-        assertTrue("the library's log lines are missing", log.contains("[onReceive]") && log.contains("[shareTextWithActions]"))
+        assertTrue("the library's log lines are missing", log.contains("[onReceive]") && log.contains("[shareTextWithActions]") && log.contains("[schedule] command: id: 2102"))
         assertFalse("a sentinel value is in the log", log.contains(sentinel))
     }
+
+    // The app's own exception may repeat what it was given: the error line keeps its class and place only.
+    @Test
+    fun aCallbackThatThrowsASecret_leavesItOutOfTheErrorLine() {
+        scenario = ActivityScenario.launch(TestFragmentActivity::class.java)
+        device.wait(Until.hasObject(By.text(TestFragmentActivity::class.java.simpleName)), 5_000)
+        AndroidDialogManager.getInstance(context).show(DialogRequest.Alert(title = "it21-throw", message = "m")) {
+            throw IllegalStateException("callback-$sentinel", IllegalArgumentException("cause-$sentinel"))
+        }
+        assertNotNull(device.wait(Until.findObject(By.text("it21-throw")), 5_000))
+        device.findObject(By.text("OK")).click()
+
+        val called = LinkedBlockingQueue<Boolean>()
+        val tap = NotificationEventIntents.bodyTap(context, 2103, "it21", mapOf("secret" to "data-$sentinel"), launchApp = false)
+        instrumentation.runOnMainSync {
+            NotificationEvents.interactions.addListener { _, r -> r.remove() }.remove()
+            registration = NotificationEvents.interactions.addListener { event, _ ->
+                called.add(true)
+                error("listener-${event.data}")
+            }
+        }
+        PendingIntent.getBroadcast(context, tap.requestCode, tap.intent, tap.flags or PendingIntent.FLAG_IMMUTABLE).send()
+        assertEquals(true, called.poll(10, TimeUnit.SECONDS))
+
+        Thread.sleep(1_000)
+        val log = ownLog()
+        assertTrue("the callback's error line is missing", log.contains("the callback threw java.lang.IllegalStateException"))
+        assertTrue("the cause is missing", log.contains("Caused by: java.lang.IllegalArgumentException"))
+        assertTrue("the listener's error line is missing", Regex("""\[call] the listener \S+ threw java\.lang\.IllegalStateException""").containsMatchIn(log))
+        assertFalse("a sentinel value is in the log", log.contains(sentinel))
+    }
+
+    @Test
+    fun theDebugLogIsSilentUnlessItIsAskedFor() {
+        setDebugLog("INFO")
+        val before = libraryDebugLines()
+        AndroidClipboardManager.getInstance(context).hasClip()
+        Thread.sleep(500)
+        assertEquals(before, libraryDebugLines())
+
+        setDebugLog("DEBUG")
+        AndroidClipboardManager.getInstance(context).hasClip()
+        Thread.sleep(500)
+        assertTrue("no debug line with the log on", libraryDebugLines() > before)
+    }
+
+    private fun setDebugLog(level: String) {
+        ScheduleTestSupport(instrumentation).shell("setprop log.tag.NativeToolkit $level")
+    }
+
+    private fun libraryDebugLines() = ownLog().lines().count { " D com.jonghyunkim.nativetoolkit" in it }
 
     // This process's log lines, without UiAutomator's own lines (it logs the text it types into
     // the dialog). An app can read its own lines without READ_LOGS.

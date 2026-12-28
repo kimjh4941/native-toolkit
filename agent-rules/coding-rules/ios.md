@@ -65,7 +65,7 @@ public func sample(identifier: String, title: String, password: String, count: I
 
 ### 秘密の値を伏せる（例外）
 
-全パラメータを出す規則の例外として、秘密になりうる値はログに出さない（2026-10-31。`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-swift-api-design.md` の 8.7）。
+全パラメータを出す規則の例外として、秘密になりうる値はログに出さない（どの OS にも共通の値は `common.md` の「ログに出さない値」。2026-10-31。`artifact/topics/ios-c-abi/designs/2026-10-31-ios-c-abi-swift-api-design.md` の 8.7）。
 
 | 項目 | 規則 |
 |---|---|
@@ -73,7 +73,6 @@ public func sample(identifier: String, title: String, password: String, count: I
 | 書き方 | 長さ・有無・件数・種類だけを出す。今の公開の型の `description` は変えず、ログの所で伏せる。新しい型は `description` で伏せてよい。エラーの値が URL やパスを持つときは、case の名前だけを出す |
 | 出してよい値 | 関数名、長さ、件数、識別子（通知・category・アクションの id）、種類、列挙、真偽値、エラーの case |
 | 先頭のログ | 残す。伏せる値を持つ引数は長さだけを出す |
-| OS の違い | Android（`android.md`）は通知のタイトルとメッセージを出してよい値とするが、iOS は通知の内容をすべて伏せる |
 | ログの出し方 | `os.Logger` で補間ごとに `privacy:` を付ける（上の「Swift フォーマット」） |
 
 ---

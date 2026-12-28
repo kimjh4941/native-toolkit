@@ -1,9 +1,10 @@
 package com.jonghyunkim.nativetoolkit.notification
 
 import android.content.Context
-import android.util.Log
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
+import com.jonghyunkim.nativetoolkit.notification.application.model.logSafeDescription
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.CanScheduleExactAlarmsUseCase
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.CancelNotificationPermissionRequestUseCase
@@ -60,7 +61,7 @@ public class AndroidNotificationManager internal constructor(
      * @return The failure is `NotificationDomainError.PermissionDenied` when the app may not show notifications.
      */
     public fun show(command: AndroidNotificationCommand): Result<Unit> {
-        Log.d(TAG, "[show] command: $command")
+        NtkLog.d(TAG) { "[show] command: ${command.logSafeDescription()}" }
         return operations.show(command)
     }
 
@@ -71,7 +72,7 @@ public class AndroidNotificationManager internal constructor(
      * @return The failure is `NotificationDomainError.PermissionDenied` when the app may not show notifications.
      */
     public fun update(command: AndroidNotificationCommand): Result<Unit> {
-        Log.d(TAG, "[update] command: $command")
+        NtkLog.d(TAG) { "[update] command: ${command.logSafeDescription()}" }
         return operations.update(command)
     }
 
@@ -82,13 +83,13 @@ public class AndroidNotificationManager internal constructor(
      * @param tag The notification tag.
      */
     public fun cancel(id: Int, tag: String? = null): Result<Unit> {
-        Log.d(TAG, "[cancel] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[cancel] id: $id, tag: $tag" }
         return operations.cancel(id, tag)
     }
 
     /** Removes every notification of the app. */
     public fun cancelAll(): Result<Unit> {
-        Log.d(TAG, "[cancelAll]")
+        NtkLog.d(TAG) { "[cancelAll]" }
         return operations.cancelAll()
     }
 
@@ -98,7 +99,7 @@ public class AndroidNotificationManager internal constructor(
      * @param channel The channel.
      */
     public fun createChannel(channel: NotificationChannel): Result<Unit> {
-        Log.d(TAG, "[createChannel] channel: $channel")
+        NtkLog.d(TAG) { "[createChannel] channel: $channel" }
         return operations.createChannel(channel)
     }
 
@@ -108,7 +109,7 @@ public class AndroidNotificationManager internal constructor(
      * @param channels The channels.
      */
     public fun createChannels(channels: List<NotificationChannel>): Result<Unit> {
-        Log.d(TAG, "[createChannels] channels: $channels")
+        NtkLog.d(TAG) { "[createChannels] channels: $channels" }
         return operations.createChannels(channels)
     }
 
@@ -118,7 +119,7 @@ public class AndroidNotificationManager internal constructor(
      * @param channelId The channel ID.
      */
     public fun deleteChannel(channelId: String): Result<Unit> {
-        Log.d(TAG, "[deleteChannel] channelId: $channelId")
+        NtkLog.d(TAG) { "[deleteChannel] channelId: $channelId" }
         return operations.deleteChannel(channelId)
     }
 
@@ -136,7 +137,7 @@ public class AndroidNotificationManager internal constructor(
      *   show notifications; an earlier schedule stays then.
      */
     public fun schedule(command: AndroidNotificationCommand, schedule: NotificationSchedule): Result<Unit> {
-        Log.d(TAG, "[schedule] command: $command, schedule: $schedule")
+        NtkLog.d(TAG) { "[schedule] command: ${command.logSafeDescription()}, schedule: $schedule" }
         return operations.schedule(command, schedule)
     }
 
@@ -147,19 +148,19 @@ public class AndroidNotificationManager internal constructor(
      * @param tag The notification tag.
      */
     public fun cancelScheduled(id: Int, tag: String? = null): Result<Unit> {
-        Log.d(TAG, "[cancelScheduled] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[cancelScheduled] id: $id, tag: $tag" }
         return operations.cancelScheduled(id, tag)
     }
 
     /** Cancels every saved schedule. */
     public fun cancelAllScheduled(): Result<Unit> {
-        Log.d(TAG, "[cancelAllScheduled]")
+        NtkLog.d(TAG) { "[cancelAllScheduled]" }
         return operations.cancelAllScheduled()
     }
 
     /** Restores the saved schedules, as the library does after a reboot or an update. */
     public fun restoreScheduled(): Result<Unit> {
-        Log.d(TAG, "[restoreScheduled]")
+        NtkLog.d(TAG) { "[restoreScheduled]" }
         return operations.restoreScheduled()
     }
 
@@ -170,25 +171,25 @@ public class AndroidNotificationManager internal constructor(
      * @param tag The notification tag.
      */
     public fun isScheduled(id: Int, tag: String? = null): Boolean {
-        Log.d(TAG, "[isScheduled] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[isScheduled] id: $id, tag: $tag" }
         return operations.isScheduled(id, tag)
     }
 
     /** Returns the notifications the app shows now. */
     public fun getActive(): List<ActiveNotification> {
-        Log.d(TAG, "[getActive]")
+        NtkLog.d(TAG) { "[getActive]" }
         return operations.getActive()
     }
 
     /** Returns whether the app holds the notification permission (always true on API 32 and lower). */
     public fun hasPermission(): Boolean {
-        Log.d(TAG, "[hasPermission]")
+        NtkLog.d(TAG) { "[hasPermission]" }
         return operations.hasPermission()
     }
 
     /** Returns whether notifications of the app are enabled. */
     public fun areNotificationsEnabled(): Boolean {
-        Log.d(TAG, "[areNotificationsEnabled]")
+        NtkLog.d(TAG) { "[areNotificationsEnabled]" }
         return operations.areNotificationsEnabled()
     }
 
@@ -198,7 +199,7 @@ public class AndroidNotificationManager internal constructor(
      * @param command The notification.
      */
     public fun startProgress(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[startProgress] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[startProgress] id: ${command.content.id}" }
         ProgressForegroundStarter.start(appContext, command)
     }
 
@@ -208,7 +209,7 @@ public class AndroidNotificationManager internal constructor(
      * @param command The notification.
      */
     public fun updateProgress(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[updateProgress] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[updateProgress] id: ${command.content.id}" }
         ProgressForegroundStarter.update(appContext, command)
     }
 
@@ -219,13 +220,13 @@ public class AndroidNotificationManager internal constructor(
      * @param command The notification.
      */
     public fun completeProgress(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[completeProgress] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[completeProgress] id: ${command.content.id}" }
         ProgressForegroundStarter.complete(appContext, command)
     }
 
     /** Ends the foreground service and removes its notification. */
     public fun stopProgress() {
-        Log.d(TAG, "[stopProgress]")
+        NtkLog.d(TAG) { "[stopProgress]" }
         ProgressForegroundStarter.stop(appContext)
     }
 
@@ -237,7 +238,7 @@ public class AndroidNotificationManager internal constructor(
      * @return The request ID, used with [cancelPermissionRequest].
      */
     public fun requestPermission(onResult: (PermissionRequestResult) -> Unit): Long {
-        Log.d(TAG, "[requestPermission] onResult: $onResult")
+        NtkLog.d(TAG) { "[requestPermission] onResult: $onResult" }
         return requestPermissionUseCase(onResult)
     }
 
@@ -250,7 +251,7 @@ public class AndroidNotificationManager internal constructor(
      * @throws PermissionRequestDomainError.Unavailable When the system dialog could not be shown.
      */
     public suspend fun requestPermission(): Boolean {
-        Log.d(TAG, "[requestPermission]")
+        NtkLog.d(TAG) { "[requestPermission]" }
         return suspendCancellableCoroutine { continuation ->
             val requestId = requestPermissionUseCase { result ->
                 when (result) {
@@ -273,13 +274,13 @@ public class AndroidNotificationManager internal constructor(
      * @param requestId The ID returned by [requestPermission].
      */
     public fun cancelPermissionRequest(requestId: Long) {
-        Log.d(TAG, "[cancelPermissionRequest] requestId: $requestId")
+        NtkLog.d(TAG) { "[cancelPermissionRequest] requestId: $requestId" }
         cancelPermissionRequestUseCase(requestId)
     }
 
     /** Returns whether the app may schedule exact alarms. */
     public fun canScheduleExactAlarms(): Boolean {
-        Log.d(TAG, "[canScheduleExactAlarms]")
+        NtkLog.d(TAG) { "[canScheduleExactAlarms]" }
         return CanScheduleExactAlarmsUseCase(settingsPort(appContext))()
     }
 
@@ -292,7 +293,7 @@ public class AndroidNotificationManager internal constructor(
      *   new task.
      */
     public fun openSettings(target: NotificationSettingsTarget, from: Context? = null): NotificationSettingsOpenResult {
-        Log.d(TAG, "[openSettings] target: $target, from: $from")
+        NtkLog.d(TAG) { "[openSettings] target: $target, from: $from" }
         return OpenNotificationSettingsUseCase(settingsPort(from ?: appContext))(target)
     }
 
@@ -309,14 +310,14 @@ public class AndroidNotificationManager internal constructor(
          */
         @JvmStatic
         public fun getInstance(context: Context): AndroidNotificationManager {
-            Log.d(TAG, "[getInstance] context: $context")
+            NtkLog.d(TAG) { "[getInstance] context: $context" }
             return instance ?: synchronized(this) {
                 instance ?: create(context.applicationContext).also { instance = it }
             }
         }
 
         private fun create(appContext: Context): AndroidNotificationManager {
-            Log.d(TAG, "[create] appContext: $appContext")
+            NtkLog.d(TAG) { "[create] appContext: $appContext" }
             val permissionPort = FragmentPermissionRequester.get(appContext)
             return AndroidNotificationManager(
                 appContext = appContext,

@@ -3,7 +3,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.application.usecase
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
 import com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Use case for reading the current clipboard content.
@@ -21,7 +21,7 @@ public class ReadClipboardUseCase internal constructor(private val repository: C
      * @return The clip content, or null if the clipboard is empty.
      */
     public operator fun invoke(): ClipReadResult? {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return repository.read()
     }
 

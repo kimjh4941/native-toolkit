@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsOpenResult
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSettingsTarget
@@ -24,12 +25,12 @@ import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationSetti
 internal class AndroidNotificationSettingsGateway(private val context: Context) : NotificationSettingsPort {
 
     override fun canScheduleExactAlarms(): Boolean {
-        Log.d(TAG, "[canScheduleExactAlarms]")
+        NtkLog.d(TAG) { "[canScheduleExactAlarms]" }
         return context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
     }
 
     override fun open(target: NotificationSettingsTarget): NotificationSettingsOpenResult {
-        Log.d(TAG, "[open] target: $target")
+        NtkLog.d(TAG) { "[open] target: $target" }
         val primary = when (target) {
             // No data URI here: the settings app's filter for this action has no data, so a
             // package: URI makes the intent match nothing and always falls back. The Unity bridge

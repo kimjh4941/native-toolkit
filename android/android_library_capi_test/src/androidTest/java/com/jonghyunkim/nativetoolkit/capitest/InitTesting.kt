@@ -2,7 +2,6 @@ package com.jonghyunkim.nativetoolkit.capitest
 
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Process
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -55,15 +54,6 @@ fun waitUntil(timeoutMs: Long = 5_000, condition: () -> Boolean): Boolean {
         Thread.sleep(20)
     }
     return condition()
-}
-
-/** How many times libntk.so's JNI_OnLoad has run in this process, from its logcat lines. */
-fun jniOnLoadRuns(): Int {
-    val process = ProcessBuilder("logcat", "-d", "--pid", Process.myPid().toString(), "-s", "ntk:D")
-        .redirectErrorStream(true).start()
-    val lines = process.inputStream.bufferedReader().readLines()
-    process.waitFor()
-    return lines.count { "[JNI_OnLoad] vm:" in it }
 }
 
 /** Runs [block] and returns its result with how long it took. */

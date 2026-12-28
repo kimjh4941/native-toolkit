@@ -1,6 +1,7 @@
 package com.jonghyunkim.nativetoolkit.capi.jni
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
+
 
 /**
  * The error values 0 to 5 that every feature shares (C ABI design part 2, AP-12, chapter 11),
@@ -24,7 +25,7 @@ internal object Errors {
      * hold user data (design 5.12).
      */
     fun common(error: Throwable): Int {
-        Log.d(TAG, "[common] error: ${error.javaClass.name}")
+        NtkLog.d(TAG) { "[common] error: ${error.javaClass.name}" }
         return when (error) {
             is IllegalArgumentException -> INVALID_PARAMETER
             is OutOfMemoryError -> OUT_OF_MEMORY

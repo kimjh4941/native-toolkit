@@ -9,6 +9,7 @@ import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipDescriptionInfo
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipReadResult
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * [ClipboardRepository] implementation backed by the system [ClipboardManager].
@@ -22,13 +23,13 @@ internal class ClipboardRepositoryImpl(private val context: Context) : Clipboard
             ?: throw ClipboardDomainError.ClipboardUnavailable
 
     override fun copy(content: ClipContent) {
-        Log.d(TAG, "[copy] ${content.logSafeDescription()}")
+        NtkLog.d(TAG) { "[copy] ${content.logSafeDescription()}" }
         val clipData = content.toClipData(context.contentResolver)
         clipboardManager.setPrimaryClip(clipData)
     }
 
     override fun read(): ClipReadResult? {
-        Log.d(TAG, "[read]")
+        NtkLog.d(TAG) { "[read]" }
         val clipData = try {
             clipboardManager.primaryClip
         } catch (exception: SecurityException) {
@@ -39,17 +40,17 @@ internal class ClipboardRepositoryImpl(private val context: Context) : Clipboard
     }
 
     override fun hasClip(): Boolean {
-        Log.d(TAG, "[hasClip]")
+        NtkLog.d(TAG) { "[hasClip]" }
         return clipboardManager.hasPrimaryClip()
     }
 
     override fun getDescription(): ClipDescriptionInfo? {
-        Log.d(TAG, "[getDescription]")
+        NtkLog.d(TAG) { "[getDescription]" }
         return clipboardManager.primaryClipDescription?.toDescriptionInfo()
     }
 
     override fun clear() {
-        Log.d(TAG, "[clear]")
+        NtkLog.d(TAG) { "[clear]" }
         clipboardManager.clearPrimaryClip()
     }
 

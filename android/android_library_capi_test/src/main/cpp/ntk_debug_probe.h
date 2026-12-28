@@ -31,6 +31,8 @@ size_t ntk_debug_probe_registrations(void);
 /* Runs hook in JNI_OnLoad and ntk_android_init between building the class table and marking the
    native side done (NULL removes it). */
 void ntk_debug_runtime_before_native_done(void (*hook)(void));
+/* How many times JNI_OnLoad has run in this process. */
+int32_t ntk_debug_runtime_jni_on_load_runs(void);
 
 #ifdef __cplusplus
 }

@@ -43,7 +43,7 @@ translation:
 
 `NotificationPermissionHelper` の `shouldShowPermissionRationale` と `canRequestPermission` は非推奨ではありません。
 
-<!-- id: changed-behavior src: e0e4cc57 -->
+<!-- id: changed-behavior src: d4da267d -->
 ## 動作が変わったもの
 
 通知の権限がないか、アプリの通知がオフのとき、`AndroidNotificationManager` はそのことを伝えるようになりました。以前は次の呼び出しが成功し、何も表示されませんでした。
@@ -57,3 +57,7 @@ translation:
 `getOrThrow()` を呼ぶ箇所で失敗を処理するか、先に `hasPermission()` と `areNotificationsEnabled()` を確認してください。未来の時刻を指定した `schedule` は、権限がなくてもこれまでどおり成功し、権限は通知が発火するときに確認されます。C ABI は、`show`、`update`、過ぎた時刻について、以前から `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED` を返しています。表示のイベントは同じように変わります。
 
 すでに過ぎた時刻を指定した `schedule` は、同じ ID とタグの以前のスケジュールも取り消すようになりました。以前は、前の通知が後から表示されることがありました。
+
+ライブラリは、デバッグ用の行を既定では logcat に出力しなくなりました。有効にする方法は[デバッグログ](index.md#debug-log)を参照してください。警告とエラーは以前と同じように出力されます。
+
+AAR には、レイアウト `fragment_native_dialog` と文字列 `hello_blank_fragment` が含まれなくなりました。どちらもライブラリでは使っていませんでした。

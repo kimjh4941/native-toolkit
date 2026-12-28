@@ -3,7 +3,7 @@ package com.jonghyunkim.nativetoolkit.notification.data.repository
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort
 import com.jonghyunkim.nativetoolkit.notification.application.usecase.ForegroundServiceUseCases
@@ -22,7 +22,7 @@ private const val TAG = "com.jonghyunkim.nativetoolkit.notification.data.reposit
 @Deprecated("Use AndroidNotificationManager.getInstance(context)")
 @Suppress("DEPRECATION") // It makes the deprecated suite.
 public fun NotificationUseCases(context: Context): com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases {
-    Log.d(TAG, "[NotificationUseCases] context: $context")
+    NtkLog.d(TAG) { "[NotificationUseCases] context: $context" }
     return com.jonghyunkim.nativetoolkit.notification.application.usecase.NotificationUseCases(NotificationUseCasesFactory.operations(context))
 }
 
@@ -42,7 +42,7 @@ internal object NotificationUseCasesFactory {
      * @param context Any Context; only its Application Context is kept.
      */
     fun operations(context: Context): NotificationOperations {
-        Log.d(TAG, "[operations] context: $context")
+        NtkLog.d(TAG) { "[operations] context: $context" }
         LegacyScheduleCleaner.runOnceInBackground(context)
         return NotificationOperations(NotificationRepositoryImpl(context.applicationContext))
     }
@@ -53,7 +53,7 @@ internal object NotificationUseCasesFactory {
      * @param context Any Context.
      */
     fun foregroundServiceUseCases(context: Context): ForegroundServiceUseCases {
-        Log.d(TAG, "[foregroundServiceUseCases] context: $context")
+        NtkLog.d(TAG) { "[foregroundServiceUseCases] context: $context" }
         LegacyScheduleCleaner.runOnceInBackground(context)
         val repository = NotificationRepositoryImpl(context.applicationContext)
         return ForegroundServiceUseCases(commands = repository, runtime = repository)
@@ -66,7 +66,7 @@ internal object NotificationUseCasesFactory {
      * @param context The Context to open screens from.
      */
     fun settingsPort(context: Context): NotificationSettingsPort {
-        Log.d(TAG, "[settingsPort] context: $context")
+        NtkLog.d(TAG) { "[settingsPort] context: $context" }
         return AndroidNotificationSettingsGateway(context)
     }
 
@@ -78,7 +78,7 @@ internal object NotificationUseCasesFactory {
      * @param command The command.
      */
     fun putCommand(intent: Intent, key: String, command: AndroidNotificationCommand): Intent {
-        Log.d(TAG, "[putCommand] key: $key, id: ${command.content.id}, tag: ${command.content.tag}")
+        NtkLog.d(TAG) { "[putCommand] key: $key, id: ${command.content.id}, tag: ${command.content.tag}" }
         return intent.putExtra(key, command.toPayload())
     }
 
@@ -89,7 +89,7 @@ internal object NotificationUseCasesFactory {
      * @param key The extra name.
      */
     fun commandOf(intent: Intent?, key: String): AndroidNotificationCommand? {
-        Log.d(TAG, "[commandOf] intent: $intent, key: $key")
+        NtkLog.d(TAG) { "[commandOf] intent: $intent, key: $key" }
         val payload = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent?.getParcelableExtra(key, AndroidNotificationCommandPayload::class.java)
         } else {

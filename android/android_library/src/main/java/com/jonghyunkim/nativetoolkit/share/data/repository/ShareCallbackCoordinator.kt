@@ -7,9 +7,9 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.service.chooser.ChooserResult
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.ProcessNonce
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareSelection
 import com.jonghyunkim.nativetoolkit.share.presentation.ShareEvents
@@ -22,10 +22,10 @@ internal sealed interface CallbackResult {
 
 internal object ShareCallbackResultParser {
 
-    private const val TAG = "ShareCallbackResultParser"
+    private const val TAG = "com.jonghyunkim.nativetoolkit.share.data.repository.ShareCallbackResultParser"
 
     fun parse(intent: Intent?): CallbackResult {
-        Log.d(TAG, "[parse] intent: $intent")
+        NtkLog.d(TAG) { "[parse] intent: $intent" }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             parseApi35(intent)
         } else {
@@ -38,7 +38,7 @@ internal object ShareCallbackResultParser {
 
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     private fun parseApi35(intent: Intent?): CallbackResult {
-        Log.d(TAG, "[parseApi35] intent: $intent")
+        NtkLog.d(TAG) { "[parseApi35] intent: $intent" }
         val result = intent?.extras
             ?.getParcelable("android.intent.extra.CHOOSER_RESULT", ChooserResult::class.java)
             ?: return CallbackResult.Ignored
@@ -47,7 +47,7 @@ internal object ShareCallbackResultParser {
     }
 
     internal fun mapApi35Result(type: Int, selectedPackageName: String?): CallbackResult {
-        Log.d(TAG, "[mapApi35Result] type: $type, selectedPackageName: $selectedPackageName")
+        NtkLog.d(TAG) { "[mapApi35Result] type: $type, selectedPackageName: $selectedPackageName" }
         return if (type == ChooserResult.CHOOSER_RESULT_SELECTED_COMPONENT) {
             CallbackResult.Selected(selectedPackageName)
         } else {
@@ -75,7 +75,7 @@ internal object ShareResultIntents {
      * @param token The request's token.
      */
     fun intent(context: Context, nonce: Long, token: Long): Intent {
-        Log.d(TAG, "[intent] nonce: $nonce, token: $token")
+        NtkLog.d(TAG) { "[intent] nonce: $nonce, token: $token" }
         val uri = Uri.Builder()
             .scheme(SCHEME_RESULT)
             .authority(context.packageName)
@@ -91,7 +91,7 @@ internal object ShareResultIntents {
      * @param context Any Context.
      */
     fun filter(context: Context): IntentFilter {
-        Log.d(TAG, "[filter] context: $context")
+        NtkLog.d(TAG) { "[filter] context: $context" }
         return IntentFilter(ACTION_RESULT).apply {
             addDataScheme(SCHEME_RESULT)
             addDataAuthority(context.packageName, null)
@@ -104,7 +104,7 @@ internal object ShareResultIntents {
      * @param intent The received Intent.
      */
     fun nonceAndToken(intent: Intent?): Pair<Long, Long>? {
-        Log.d(TAG, "[nonceAndToken] intent: $intent")
+        NtkLog.d(TAG) { "[nonceAndToken] intent: $intent" }
         val segments = intent?.data?.takeIf { it.scheme == SCHEME_RESULT }?.pathSegments ?: return null
         if (segments.size != 2) return null
         val nonce = segments[0].toLongOrNull() ?: return null
@@ -157,7 +157,7 @@ internal class ShareCallbackCoordinator(
      * @return The token of the request; the first one is 1.
      */
     fun register(mode: ShareWaitMode): Long = synchronized(lock) {
-        Log.d(TAG, "[register] mode: $mode")
+        NtkLog.d(TAG) { "[register] mode: $mode" }
         if (!receiverRegistered) {
             ensureReceiver()
             receiverRegistered = true
@@ -175,7 +175,7 @@ internal class ShareCallbackCoordinator(
      * @param result The parsed result.
      */
     fun deliver(nonce: Long, token: Long, result: CallbackResult) {
-        Log.d(TAG, "[deliver] nonce: $nonce, token: $token, result: $result")
+        NtkLog.d(TAG) { "[deliver] nonce: $nonce, token: $token, result: $result" }
         val mode = synchronized(lock) {
             val current = pending
             if (nonce != this.nonce || current == null || current.token != token) {
@@ -186,7 +186,7 @@ internal class ShareCallbackCoordinator(
             }
         }
         if (mode == null) {
-            Log.d(TAG, "[deliver] stale or cancelled request; ignoring")
+            NtkLog.d(TAG) { "[deliver] stale or cancelled request; ignoring" }
             return
         }
         when (mode) {
@@ -208,24 +208,24 @@ internal class ShareCallbackCoordinator(
      * @param token The request's token.
      */
     fun cancel(token: Long) = synchronized(lock) {
-        Log.d(TAG, "[cancel] token: $token")
+        NtkLog.d(TAG) { "[cancel] token: $token" }
         if (pending?.token == token) pending = null
     }
 
     /** Returns the token of the current wait, or `null`. */
     fun currentToken(): Long? = synchronized(lock) {
-        Log.d(TAG, "[currentToken]")
+        NtkLog.d(TAG) { "[currentToken]" }
         pending?.token
     }
 
     /** Stops waiting for the current request (explicit cancel). */
     fun cancel() = synchronized(lock) {
-        Log.d(TAG, "[cancel]")
+        NtkLog.d(TAG) { "[cancel]" }
         pending = null
     }
 
     companion object {
-        private const val TAG = "ShareCallbackCoordinator"
+        private const val TAG = "com.jonghyunkim.nativetoolkit.share.data.repository.ShareCallbackCoordinator"
 
         @Volatile private var instance: ShareCallbackCoordinator? = null
 
@@ -235,18 +235,18 @@ internal class ShareCallbackCoordinator(
          * @param context Any Context.
          */
         fun get(context: Context): ShareCallbackCoordinator {
-            Log.d(TAG, "[get] context: $context")
+            NtkLog.d(TAG) { "[get] context: $context" }
             return instance ?: synchronized(this) {
                 instance ?: create(context.applicationContext).also { instance = it }
             }
         }
 
         private fun create(appContext: Context): ShareCallbackCoordinator {
-            Log.d(TAG, "[create] appContext: $appContext")
+            NtkLog.d(TAG) { "[create] appContext: $appContext" }
             lateinit var coordinator: ShareCallbackCoordinator
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    Log.d(TAG, "[onReceive] intent: $intent")
+                    NtkLog.d(TAG) { "[onReceive] intent: $intent" }
                     val (nonce, token) = ShareResultIntents.nonceAndToken(intent) ?: return
                     coordinator.deliver(nonce, token, ShareCallbackResultParser.parse(intent))
                 }

@@ -1,14 +1,14 @@
 package com.jonghyunkim.nativetoolkit.share.data.repository
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import java.io.File
 
 internal object ShareMimeTypeHelper {
 
-    private const val TAG = "ShareMimeTypeHelper"
+    private const val TAG = "com.jonghyunkim.nativetoolkit.share.data.repository.ShareMimeTypeHelper"
 
     fun getMimeType(file: File): String {
-        Log.d(TAG, "[getMimeType] file: $file")
+        NtkLog.d(TAG) { "[getMimeType] extension: ${file.extension}" }
         return when (file.extension.lowercase()) {
             "jpg", "jpeg" -> "image/jpeg"
             "png" -> "image/png"

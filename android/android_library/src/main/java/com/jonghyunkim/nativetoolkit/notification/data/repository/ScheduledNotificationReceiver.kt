@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
 import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomainError
@@ -17,13 +18,14 @@ import java.io.IOException
  */
 internal class ScheduledNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Log.d(TAG, "[onReceive] intent: $intent")
+        NtkLog.d(TAG) { "[onReceive] intent: $intent" }
         val appContext = context.applicationContext
         val generation = ScheduledAlarmExtras.generationOf(intent)
         val command: AndroidNotificationCommand = try {
             ScheduledAlarmExtras.commandOf(intent)
         } catch (e: Exception) {
-            Log.e(TAG, "[onReceive] cannot read the scheduled notification; not showing it", e)
+            // Only the class: the message of a JSON exception repeats the text it could not read.
+            Log.e(TAG, "[onReceive] cannot read the scheduled notification; not showing it: ${e.javaClass.name}")
             NotificationSchedulerSupport.idAndTagOf(intent)?.let { (id, tag) -> removeSaved(appContext, id, tag, generation) }
             return
         }
@@ -46,7 +48,7 @@ internal class ScheduledNotificationReceiver : BroadcastReceiver() {
 
     // Removes the saved schedule only when it is still the one this Alarm was set for.
     private fun removeSaved(context: Context, id: Int, tag: String?, generation: Long?) {
-        Log.d(TAG, "[removeSaved] id: $id, tag: $tag, generation: $generation")
+        NtkLog.d(TAG) { "[removeSaved] id: $id, tag: $tag, generation: $generation" }
         if (generation == null) return
         try {
             JsonNotificationScheduleStore(context).removeIfGeneration(id, tag, generation)
@@ -56,6 +58,6 @@ internal class ScheduledNotificationReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        private const val TAG = "ScheduledNotificationReceiver"
+        private const val TAG = "com.jonghyunkim.nativetoolkit.notification.data.repository.ScheduledNotificationReceiver"
     }
 }

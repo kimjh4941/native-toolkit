@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Receives notification events that do not open the app (Kotlin API design 8.5). Its class name is
@@ -15,7 +16,7 @@ import android.util.Log
 internal class NotificationEventReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
-        Log.d(TAG, "[onReceive] context: $context, intent: $intent")
+        NtkLog.d(TAG) { "[onReceive] context: $context, intent: $intent" }
         val event = NotificationEventIntents.parse(intent) ?: return
         NotificationEvents.interactions.emit(event)
     }
@@ -38,7 +39,7 @@ internal class NotificationEventReceiver : BroadcastReceiver() {
 internal class NotificationLaunchActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        Log.d(TAG, "[onCreate] savedInstanceState: $savedInstanceState")
+        NtkLog.d(TAG) { "[onCreate] savedInstanceState: $savedInstanceState" }
         super.onCreate(savedInstanceState)
         try {
             if (savedInstanceState == null) {
@@ -49,7 +50,7 @@ internal class NotificationLaunchActivity : Activity() {
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "[onCreate] savedInstanceState: $savedInstanceState", e)
+            Log.e(TAG, "[onCreate] ${NtkLog.describe(e)}")
         } finally {
             // Theme.NoDisplay requires finishing before onResume.
             finish()

@@ -1,7 +1,7 @@
 package com.jonghyunkim.nativetoolkit.clipboard.application.usecase
 
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Use case for checking whether the clipboard currently holds data.
@@ -13,7 +13,7 @@ public class HasClipUseCase internal constructor(private val repository: Clipboa
      * Returns whether the clipboard currently holds data.
      */
     public operator fun invoke(): Boolean {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return repository.hasClip()
     }
 

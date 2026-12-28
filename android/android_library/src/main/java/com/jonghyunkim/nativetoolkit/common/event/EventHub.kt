@@ -2,6 +2,7 @@ package com.jonghyunkim.nativetoolkit.common.event
 
 import android.util.Log
 import androidx.annotation.MainThread
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 
 /**
@@ -52,7 +53,7 @@ public class EventHub<T> internal constructor(
          */
         @MainThread
         public fun remove() {
-            Log.d(TAG, "[remove]")
+            NtkLog.d(TAG) { "[remove]" }
             checkMain("EventHub.Registration.remove")
             if (removed) return
             removed = true
@@ -84,7 +85,7 @@ public class EventHub<T> internal constructor(
      */
     @MainThread
     public fun addListener(listener: Listener<T>): Registration {
-        Log.d(TAG, "[addListener] listener: $listener")
+        NtkLog.d(TAG) { "[addListener] listener: $listener" }
         checkMain("EventHub.addListener")
         val registration = Registration(checkMain) { removed -> entries.removeAll { it.registration === removed } }
         entries.add(Entry(listener, registration))
@@ -99,7 +100,7 @@ public class EventHub<T> internal constructor(
      */
     @MainThread
     internal fun emit(event: T) {
-        Log.d(TAG, "[emit] event: $event")
+        NtkLog.d(TAG) { "[emit] event: $event" }
         checkMain("EventHub.emit")
         if (entries.isEmpty()) {
             retain(event)
@@ -138,7 +139,7 @@ public class EventHub<T> internal constructor(
         try {
             entry.listener.onEvent(event, entry.registration)
         } catch (e: Exception) {
-            Log.e(TAG, "[call] listener: ${entry.listener}", e)
+            Log.e(TAG, "[call] the listener ${entry.listener.javaClass.name} threw ${NtkLog.describe(e)}")
         }
     }
 

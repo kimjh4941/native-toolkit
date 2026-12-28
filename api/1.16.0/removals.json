@@ -59,6 +59,8 @@
     "com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextWithActionsUseCase": "Meant for the library itself; no guide used it: use AndroidShareManager",
     "com.jonghyunkim.nativetoolkit.share.application.usecase.ShareUseCases.<init>": "It only takes the library's internal port or suite; the entry point is AndroidShareManager",
     "com.jonghyunkim.nativetoolkit.share.application.usecase.ShareWithCallbackUseCase.<init>": "It only takes the library's internal port or suite; the entry point is AndroidShareManager",
-    "com.jonghyunkim.nativetoolkit.share.data.repository.ShareRepositoryImpl": "Meant for the library itself; no guide used it: use AndroidShareManager"
+    "com.jonghyunkim.nativetoolkit.share.data.repository.ShareRepositoryImpl": "Meant for the library itself; no guide used it: use AndroidShareManager",
+    "layout/fragment_native_dialog": "A leftover of the project template that the library never used",
+    "string/hello_blank_fragment": "A leftover of the project template that the library never used"
   }
 }

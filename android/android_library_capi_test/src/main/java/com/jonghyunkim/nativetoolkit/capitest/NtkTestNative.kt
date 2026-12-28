@@ -76,6 +76,14 @@ object NtkTestNative {
     @JvmStatic
     external fun kotlinReportsFirst(on: Boolean)
 
+    /** How many times libntk.so's `JNI_OnLoad` has run in this process. */
+    @JvmStatic
+    external fun jniOnLoadRuns(): Int
+
+    /** Shows a notification with these texts and one data entry; returns the first error. */
+    @JvmStatic
+    external fun showNotification(id: Int, title: String, message: String, dataValue: String): Int
+
     /** Runs one GoogleTest case; true when it ran and passed. */
     @JvmStatic
     external fun runCase(name: String): Boolean

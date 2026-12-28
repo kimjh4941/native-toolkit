@@ -1,6 +1,6 @@
 package com.jonghyunkim.nativetoolkit.common.presentation
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 
 /**
@@ -23,7 +23,7 @@ internal class UiRequestGate(
      * @param requestId The request ID.
      */
     fun open(requestId: Long) {
-        Log.d(TAG, "[open] requestId: $requestId")
+        NtkLog.d(TAG) { "[open] requestId: $requestId" }
         checkMain("UiRequestGate.open")
         active.add(requestId)
     }
@@ -34,7 +34,7 @@ internal class UiRequestGate(
      * @param requestId The request ID.
      */
     fun isActive(requestId: Long): Boolean {
-        Log.d(TAG, "[isActive] requestId: $requestId")
+        NtkLog.d(TAG) { "[isActive] requestId: $requestId" }
         checkMain("UiRequestGate.isActive")
         return requestId in active
     }
@@ -45,7 +45,7 @@ internal class UiRequestGate(
      * @param requestId The request ID.
      */
     fun tryComplete(requestId: Long): Boolean {
-        Log.d(TAG, "[tryComplete] requestId: $requestId")
+        NtkLog.d(TAG) { "[tryComplete] requestId: $requestId" }
         checkMain("UiRequestGate.tryComplete")
         return active.remove(requestId)
     }

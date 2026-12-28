@@ -3,8 +3,8 @@ package com.jonghyunkim.nativetoolkit.common.presentation
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import androidx.fragment.app.FragmentActivity
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * The transparent FragmentActivity that shows library UI when the foreground Activity is not a
@@ -16,7 +16,7 @@ import androidx.fragment.app.FragmentActivity
 internal class NtkHostActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        Log.d(TAG, "[onCreate] savedInstanceState: $savedInstanceState")
+        NtkLog.d(TAG) { "[onCreate] savedInstanceState: $savedInstanceState" }
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             val token = intent.getLongExtra(EXTRA_TOKEN, NO_TOKEN)
@@ -34,7 +34,7 @@ internal class NtkHostActivity : FragmentActivity() {
      * Finishes the host when no library fragment is left in it.
      */
     fun finishIfIdle() {
-        Log.d(TAG, "[finishIfIdle]")
+        NtkLog.d(TAG) { "[finishIfIdle]" }
         if (isFinishing || isDestroyed) return
         val hasLibraryFragment = supportFragmentManager.fragments.any { fragment ->
             fragment.tag?.startsWith(UiHost.FRAGMENT_TAG_PREFIX) == true && !fragment.isRemoving
@@ -43,7 +43,7 @@ internal class NtkHostActivity : FragmentActivity() {
     }
 
     override fun finish() {
-        Log.d(TAG, "[finish]")
+        NtkLog.d(TAG) { "[finish]" }
         super.finish()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)

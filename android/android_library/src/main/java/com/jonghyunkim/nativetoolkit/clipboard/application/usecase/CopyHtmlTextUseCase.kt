@@ -3,7 +3,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.application.usecase
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
 import com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Use case for copying HTML text to the clipboard.
@@ -17,11 +17,10 @@ public class CopyHtmlTextUseCase internal constructor(private val repository: Cl
      * @param content HTML text content to copy.
      */
     public operator fun invoke(content: ClipContent.HtmlText) {
-        Log.d(
-            TAG,
+        NtkLog.d(TAG) {
             "[invoke] plainTextLength: ${content.plainText.length}, htmlTextLength: ${content.htmlText.length}, " +
                 "label: ${content.label}, isSensitive: ${content.isSensitive}"
-        )
+        }
         if (content.htmlText.isBlank()) throw ClipboardDomainError.EmptyContent
         repository.copy(content)
     }

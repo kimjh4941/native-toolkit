@@ -1,8 +1,8 @@
 package com.jonghyunkim.nativetoolkit.notification.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
 import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationChannel
-import android.util.Log
 
 /**
  * Use case for creating a notification channel.
@@ -11,10 +11,10 @@ import android.util.Log
  */
 public class CreateNotificationChannelUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(channel: NotificationChannel): Result<Unit> {
-        Log.d(TAG, "[invoke] channel: $channel")
+        NtkLog.d(TAG) { "[invoke] channel: $channel" }
         return runCatching { repository.createChannel(channel) }
     }
-    public companion object { private const val TAG = "CreateNotificationChannelUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelUseCase" }
 }
 
 /**
@@ -24,10 +24,10 @@ public class CreateNotificationChannelUseCase internal constructor(private val r
  */
 public class CreateNotificationChannelsUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(channels: List<NotificationChannel>): Result<Unit> {
-        Log.d(TAG, "[invoke] channels: $channels")
+        NtkLog.d(TAG) { "[invoke] channels: $channels" }
         return runCatching { repository.createChannels(channels) }
     }
-    public companion object { private const val TAG = "CreateNotificationChannelsUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.CreateNotificationChannelsUseCase" }
 }
 
 /**
@@ -37,8 +37,8 @@ public class CreateNotificationChannelsUseCase internal constructor(private val 
  */
 public class DeleteNotificationChannelUseCase internal constructor(private val repository: NotificationCommandRepository) {
     public operator fun invoke(channelId: String): Result<Unit> {
-        Log.d(TAG, "[invoke] channelId: $channelId")
+        NtkLog.d(TAG) { "[invoke] channelId: $channelId" }
         return runCatching { repository.deleteChannel(channelId) }
     }
-    public companion object { private const val TAG = "DeleteNotificationChannelUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.DeleteNotificationChannelUseCase" }
 }

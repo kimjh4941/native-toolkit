@@ -132,6 +132,17 @@ The Kotlin API AAR declares the permissions its notification features use, and t
 </manifest>
 ```
 
+<!-- id: debug-log -->
+### Debug log
+
+The library writes warnings and errors to logcat. To also see each call it receives, turn its debug log on for the device, then use the app; nothing has to be rebuilt:
+
+```bash
+adb shell setprop log.tag.NativeToolkit DEBUG
+```
+
+Logcat then shows lines with the tag `ntk` (the C ABI) or a tag that starts with `com.jonghyunkim.nativetoolkit` (the Kotlin code). The setting lasts until the device restarts; `INFO` in place of `DEBUG` turns it off. Clipboard text, dialog input, notification texts and data values, and shared texts and file names are never logged: at most their length or whether they are there. The titles, messages, items and button texts of dialogs are logged.
+
 <!-- id: c-abi -->
 ### C ABI
 

@@ -20,6 +20,8 @@ namespace {
 // and ntk_android_init between building the class table and MarkNativeDone, where the Kotlin side
 // can report that it is done first. Not in a release build.
 std::atomic<void (*)()> g_before_native_done{nullptr};
+// Debug builds only: how many times JNI_OnLoad has run, for the initialization tests.
+std::atomic<int32_t> g_jni_on_load_runs{0};
 #endif
 
 constexpr const char* kRuntimeClass = "com/jonghyunkim/nativetoolkit/capi/jni/NtkRuntime";
@@ -313,6 +315,16 @@ void BeforeNativeDone() {
     NTK_LOGD("[BeforeNativeDone]");
     if (void (*hook)() = g_before_native_done.load(); hook != nullptr) hook();
 }
+
+void CountJniOnLoad() {
+    NTK_LOGD("[CountJniOnLoad]");
+    g_jni_on_load_runs.fetch_add(1);
+}
+
+int32_t JniOnLoadRuns() {
+    NTK_LOGD("[JniOnLoadRuns]");
+    return g_jni_on_load_runs.load();
+}
 #endif
 
 }  // namespace nativetoolkit::runtime
@@ -329,6 +341,7 @@ JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void* reserved) {
     NTK_LOGD("[JNI_OnLoad] vm: %p, reserved: %p", vm, reserved);
     jni::SetVm(vm);
 #ifndef NDEBUG
+    runtime::CountJniOnLoad();
     // Debug builds only, for the initialization tests (design part 1, chapter 6): behaves as a
     // JNI_OnLoad whose class loader cannot see the C ABI's classes. Not in a release build.
     if (const char* fail = std::getenv("NTK_TEST_FAIL_JNI_ONLOAD"); fail != nullptr && fail[0] == '1') {
@@ -374,7 +387,12 @@ NTK_EXPORT int32_t NTK_CALL ntk_android_is_initialized(void) {
 }
 
 #ifndef NDEBUG
-// Debug builds only: see g_before_native_done. Not part of the C ABI.
+// Debug builds only: see g_jni_on_load_runs and g_before_native_done. Not part of the C ABI.
+NTK_EXPORT int32_t ntk_debug_runtime_jni_on_load_runs(void) {
+    NTK_LOGD("[ntk_debug_runtime_jni_on_load_runs]");
+    return runtime::JniOnLoadRuns();
+}
+
 NTK_EXPORT void ntk_debug_runtime_before_native_done(void (*hook)(void)) {
     NTK_LOGD("[ntk_debug_runtime_before_native_done] hook: %p", reinterpret_cast<void*>(hook));
     runtime::SetBeforeNativeDone(hook);

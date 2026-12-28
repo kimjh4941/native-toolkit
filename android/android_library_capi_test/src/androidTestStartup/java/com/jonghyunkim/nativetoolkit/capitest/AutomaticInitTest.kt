@@ -31,9 +31,9 @@ class AutomaticInitTest {
 
     @Test
     fun aSecondLibraryRunsJniOnLoadAgainAndChangesNothing() {
-        assertEquals(1, jniOnLoadRuns())
+        assertEquals(1, NtkTestNative.jniOnLoadRuns())
         System.loadLibrary("ntk_second")
-        assertEquals(2, jniOnLoadRuns())
+        assertEquals(2, NtkTestNative.jniOnLoadRuns())
         assertEquals(1, NtkTestNative.isInitialized())
         assertEquals(AndroidError.NONE, NtkTestNative.init(appContext))
     }

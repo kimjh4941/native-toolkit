@@ -6,9 +6,9 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
-import android.util.Log
 import androidx.fragment.app.DialogFragment
 import com.jonghyunkim.nativetoolkit.common.domain.CancelReason
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.presentation.UiHost
 import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogButton
 import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest
@@ -181,7 +181,7 @@ public class AndroidDialogFragment : DialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d(TAG, "onCreate")
+        NtkLog.d(TAG) { "onCreate" }
         arguments?.let {
             dialogType = DialogType.fromInt(it.getInt(ARG_DIALOG_TYPE, DialogType.SIMPLE.value))
             title = it.getString(ARG_TITLE)
@@ -201,23 +201,23 @@ public class AndroidDialogFragment : DialogFragment() {
             cancelable = it.getBoolean(ARG_CANCELABLE, true)
             requestId = it.getLong(ARG_REQUEST_ID, NO_REQUEST_ID)
 
-            Log.d(TAG, "dialogType: $dialogType")
-            Log.d(TAG, "title: $title")
-            Log.d(TAG, "message: $message")
-            Log.d(TAG, "buttonText: $buttonText")
-            Log.d(TAG, "negativeButtonText: $negativeButtonText")
-            Log.d(TAG, "positiveButtonText: $positiveButtonText")
-            Log.d(TAG, "singleChoiceItems: ${singleChoiceItems?.contentToString()}")
-            Log.d(TAG, "checkedItem: $checkedItem")
-            Log.d(TAG, "multiChoiceItems: ${multiChoiceItems?.contentToString()}")
-            Log.d(TAG, "checkedItems: ${checkedItems?.contentToString()}")
-            Log.d(TAG, "hint: $hint")
-            Log.d(TAG, "usernameHint: $usernameHint")
-            Log.d(TAG, "passwordHint: $passwordHint")
-            Log.d(TAG, "enablePositiveButtonWhenEmpty: $enablePositiveButtonWhenEmpty")
-            Log.d(TAG, "cancelableOnTouchOutside: $cancelableOnTouchOutside")
-            Log.d(TAG, "cancelable: $cancelable")
-            Log.d(TAG, "requestId: $requestId")
+            NtkLog.d(TAG) { "dialogType: $dialogType" }
+            NtkLog.d(TAG) { "title: $title" }
+            NtkLog.d(TAG) { "message: $message" }
+            NtkLog.d(TAG) { "buttonText: $buttonText" }
+            NtkLog.d(TAG) { "negativeButtonText: $negativeButtonText" }
+            NtkLog.d(TAG) { "positiveButtonText: $positiveButtonText" }
+            NtkLog.d(TAG) { "singleChoiceItems: ${singleChoiceItems?.contentToString()}" }
+            NtkLog.d(TAG) { "checkedItem: $checkedItem" }
+            NtkLog.d(TAG) { "multiChoiceItems: ${multiChoiceItems?.contentToString()}" }
+            NtkLog.d(TAG) { "checkedItems: ${checkedItems?.contentToString()}" }
+            NtkLog.d(TAG) { "hint: $hint" }
+            NtkLog.d(TAG) { "usernameHint: $usernameHint" }
+            NtkLog.d(TAG) { "passwordHint: $passwordHint" }
+            NtkLog.d(TAG) { "enablePositiveButtonWhenEmpty: $enablePositiveButtonWhenEmpty" }
+            NtkLog.d(TAG) { "cancelableOnTouchOutside: $cancelableOnTouchOutside" }
+            NtkLog.d(TAG) { "cancelable: $cancelable" }
+            NtkLog.d(TAG) { "requestId: $requestId" }
         }
         if (isRequest) {
             if (savedInstanceState != null) {
@@ -230,7 +230,7 @@ public class AndroidDialogFragment : DialogFragment() {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        Log.d(TAG, "onCreateDialog")
+        NtkLog.d(TAG) { "onCreateDialog" }
         return activity?.let {
             val builder = AlertDialog.Builder(it)
             builder.apply {
@@ -244,7 +244,7 @@ public class AndroidDialogFragment : DialogFragment() {
                 when (dialogType) {
                     DialogType.SIMPLE -> {
                         setPositiveButton(buttonText ?: "OK") { dialog, id ->
-                            Log.d(TAG, "PositiveButton Click")
+                            NtkLog.d(TAG) { "PositiveButton Click" }
                             dialogListener?.onDialog(this@AndroidDialogFragment, buttonText ?: "OK", true, null)
                             report(DialogResult.Button(DialogButton.POSITIVE, buttonText ?: "OK", DialogValue.None))
                         }
@@ -252,12 +252,12 @@ public class AndroidDialogFragment : DialogFragment() {
 
                     DialogType.CONFIRM -> {
                         setNegativeButton(negativeButtonText ?: "No") { dialog, id ->
-                            Log.d(TAG, "NegativeButton Click")
+                            NtkLog.d(TAG) { "NegativeButton Click" }
                             confirmListener?.onConfirmDialog(this@AndroidDialogFragment, negativeButtonText ?: "No", true, null)
                             report(DialogResult.Button(DialogButton.NEGATIVE, negativeButtonText ?: "No", DialogValue.None))
                         }
                         setPositiveButton(positiveButtonText ?: "Yes") { dialog, id ->
-                            Log.d(TAG, "PositiveButton Click")
+                            NtkLog.d(TAG) { "PositiveButton Click" }
                             confirmListener?.onConfirmDialog(this@AndroidDialogFragment, positiveButtonText ?: "Yes", true, null)
                             report(DialogResult.Button(DialogButton.POSITIVE, positiveButtonText ?: "Yes", DialogValue.None))
                         }
@@ -265,16 +265,16 @@ public class AndroidDialogFragment : DialogFragment() {
 
                     DialogType.SINGLE_CHOICE -> {
                         setSingleChoiceItems(singleChoiceItems, checkedItem) { dialog, which ->
-                            Log.d(TAG, "SingleChoiceItem Click: $which")
+                            NtkLog.d(TAG) { "SingleChoiceItem Click: $which" }
                             checkedItem = which
                         }
                         setNegativeButton(negativeButtonText ?: "Cancel") { dialog, id ->
-                            Log.d(TAG, "NegativeButton Click")
+                            NtkLog.d(TAG) { "NegativeButton Click" }
                             singleChoiceItemListener?.onSingleChoiceItemDialog(this@AndroidDialogFragment, negativeButtonText ?: "Cancel", null, true, null)
                             report(DialogResult.Button(DialogButton.NEGATIVE, negativeButtonText ?: "Cancel", DialogValue.None))
                         }
                         setPositiveButton(positiveButtonText ?: "OK") { dialog, id ->
-                            Log.d(TAG, "PositiveButton Click")
+                            NtkLog.d(TAG) { "PositiveButton Click" }
                             singleChoiceItemListener?.onSingleChoiceItemDialog(this@AndroidDialogFragment, positiveButtonText ?: "OK", checkedItem, true, null)
                             report(DialogResult.Button(DialogButton.POSITIVE, positiveButtonText ?: "OK", DialogValue.SingleChoice(checkedItem.takeIf { it >= 0 })))
                         }
@@ -282,16 +282,16 @@ public class AndroidDialogFragment : DialogFragment() {
 
                     DialogType.MULTI_CHOICE -> {
                         setMultiChoiceItems(multiChoiceItems, checkedItems) { dialog, which, isChecked ->
-                            Log.d(TAG, "MultiChoiceItem Click: $which, isChecked: $isChecked")
+                            NtkLog.d(TAG) { "MultiChoiceItem Click: $which, isChecked: $isChecked" }
                             checkedItems!![which] = isChecked
                         }
                         setNegativeButton(negativeButtonText ?: "Cancel") { dialog, id ->
-                            Log.d(TAG, "NegativeButton Click")
+                            NtkLog.d(TAG) { "NegativeButton Click" }
                             multiChoiceItemListener?.onMultiChoiceItemDialog(this@AndroidDialogFragment, negativeButtonText ?: "Cancel", null, true, null)
                             report(DialogResult.Button(DialogButton.NEGATIVE, negativeButtonText ?: "Cancel", DialogValue.None))
                         }
                         setPositiveButton(positiveButtonText ?: "OK") { dialog, id ->
-                            Log.d(TAG, "PositiveButton Click")
+                            NtkLog.d(TAG) { "PositiveButton Click" }
                             multiChoiceItemListener?.onMultiChoiceItemDialog(this@AndroidDialogFragment, positiveButtonText ?: "OK", checkedItems!!, true, null)
                             report(DialogResult.Button(DialogButton.POSITIVE, positiveButtonText ?: "OK", DialogValue.MultiChoice(checkedItems!!.toList())))
                         }
@@ -309,7 +309,7 @@ public class AndroidDialogFragment : DialogFragment() {
                             report(DialogResult.Button(DialogButton.NEGATIVE, negativeButtonText ?: "Cancel", DialogValue.None))
                         }
                         setPositiveButton(positiveButtonText ?: "OK") { dialog, id ->
-                            Log.d(TAG, "PositiveButton Click")
+                            NtkLog.d(TAG) { "PositiveButton Click" }
                             val inputText = editText.text.toString()
                             textInputListener?.onTextInputDialog(this@AndroidDialogFragment, positiveButtonText ?: "OK", inputText, true, null)
                             report(DialogResult.Button(DialogButton.POSITIVE, positiveButtonText ?: "OK", DialogValue.Text(inputText)))
@@ -340,12 +340,12 @@ public class AndroidDialogFragment : DialogFragment() {
                         setView(layout)
 
                         setNegativeButton(negativeButtonText ?: "Cancel") { dialog, id ->
-                            Log.d(TAG, "NegativeButton Click")
+                            NtkLog.d(TAG) { "NegativeButton Click" }
                             loginListener?.onLoginDialog(this@AndroidDialogFragment, negativeButtonText ?: "Cancel", null, null, true, null)
                             report(DialogResult.Button(DialogButton.NEGATIVE, negativeButtonText ?: "Cancel", DialogValue.None))
                         }
                         setPositiveButton(positiveButtonText ?: "OK") { dialog, id ->
-                            Log.d(TAG, "PositiveButton Click")
+                            NtkLog.d(TAG) { "PositiveButton Click" }
                             val username = usernameEditText.text.toString()
                             val password = passwordEditText.text.toString()
                             loginListener?.onLoginDialog(this@AndroidDialogFragment, positiveButtonText ?: "OK", username, password, true, null)
@@ -370,9 +370,9 @@ public class AndroidDialogFragment : DialogFragment() {
                                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                                 override fun afterTextChanged(s: android.text.Editable?) {
-                                    Log.d(TAG, "afterTextChanged: length: ${s?.length ?: 0}")
+                                    NtkLog.d(TAG) { "afterTextChanged: length: ${s?.length ?: 0}" }
                                     positiveButton.isEnabled = enablePositiveButtonWhenEmpty || !s.isNullOrEmpty()
-                                    Log.d(TAG, "positiveButton.isEnabled: ${positiveButton.isEnabled}")
+                                    NtkLog.d(TAG) { "positiveButton.isEnabled: ${positiveButton.isEnabled}" }
                                 }
                             })
                         }
@@ -386,11 +386,11 @@ public class AndroidDialogFragment : DialogFragment() {
                                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                                 override fun afterTextChanged(s: android.text.Editable?) {
-                                    Log.d(TAG, "afterTextChanged: length: ${s?.length ?: 0}")
+                                    NtkLog.d(TAG) { "afterTextChanged: length: ${s?.length ?: 0}" }
                                     val username = usernameEditText?.text?.toString() ?: ""
                                     val password = passwordEditText?.text?.toString() ?: ""
                                     positiveButton.isEnabled = enablePositiveButtonWhenEmpty || (username.isNotEmpty() && password.isNotEmpty())
-                                    Log.d(TAG, "positiveButton.isEnabled: ${positiveButton.isEnabled}")
+                                    NtkLog.d(TAG) { "positiveButton.isEnabled: ${positiveButton.isEnabled}" }
                                 }
                             }
 
@@ -411,7 +411,7 @@ public class AndroidDialogFragment : DialogFragment() {
 
     override fun onCancel(dialog: DialogInterface) {
         super.onCancel(dialog)
-        Log.d(TAG, "onCancel")
+        NtkLog.d(TAG) { "onCancel" }
         report(DialogResult.Dismissed)
         when (dialogType) {
             DialogType.SIMPLE -> {
@@ -436,7 +436,7 @@ public class AndroidDialogFragment : DialogFragment() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        Log.d(TAG, "[onSaveInstanceState] outState: $outState")
+        NtkLog.d(TAG) { "[onSaveInstanceState] outState: $outState" }
         super.onSaveInstanceState(outState)
         if (isRequest) {
             outState.putInt(STATE_CHECKED_ITEM, checkedItem)
@@ -445,7 +445,7 @@ public class AndroidDialogFragment : DialogFragment() {
     }
 
     override fun onDestroy() {
-        Log.d(TAG, "[onDestroy]")
+        NtkLog.d(TAG) { "[onDestroy]" }
         val hostActivity = activity
         super.onDestroy()
         // A configuration change recreates this fragment with the same request ID, so only a
@@ -463,42 +463,42 @@ public class AndroidDialogFragment : DialogFragment() {
 
     /** Assign listener for Simple dialog variant. */
     public fun setDialogListener(listener: DialogListener) {
-        Log.d(TAG, "setDialogListener")
+        NtkLog.d(TAG) { "setDialogListener" }
         this.dialogListener = listener
     }
 
     /** Assign listener for Confirm dialog variant. */
     public fun setConfirmDialogListener(listener: ConfirmDialogListener) {
-        Log.d(TAG, "setConfirmDialogListener")
+        NtkLog.d(TAG) { "setConfirmDialogListener" }
         this.confirmListener = listener
     }
 
     /** Assign listener for Single choice dialog variant. */
     public fun setSingleChoiceItemDialogListener(listener: SingleChoiceItemDialogListener) {
-        Log.d(TAG, "setSingleChoiceItemDialogListener")
+        NtkLog.d(TAG) { "setSingleChoiceItemDialogListener" }
         this.singleChoiceItemListener = listener
     }
 
     /** Assign listener for Multi choice dialog variant. */
     public fun setMultiChoiceItemDialogListener(listener: MultiChoiceItemDialogListener) {
-        Log.d(TAG, "setMultiChoiceItemDialogListener")
+        NtkLog.d(TAG) { "setMultiChoiceItemDialogListener" }
         this.multiChoiceItemListener = listener
     }
 
     /** Assign listener for Text input dialog variant. */
     public fun setTextInputDialogListener(listener: TextInputDialogListener) {
-        Log.d(TAG, "setTextInputDialogListener")
+        NtkLog.d(TAG) { "setTextInputDialogListener" }
         this.textInputListener = listener
     }
 
     /** Assign listener for Login dialog variant. */
     public fun setLoginDialogListener(listener: LoginDialogListener) {
-        Log.d(TAG, "setLoginDialogListener")
+        NtkLog.d(TAG) { "setLoginDialogListener" }
         this.loginListener = listener
     }
 
     public companion object {
-        private const val TAG = "AndroidDialogFragment"
+        private const val TAG = "com.jonghyunkim.nativetoolkit.dialog.AndroidDialogFragment"
 
         private const val ARG_TITLE = "title"
         private const val ARG_MESSAGE = "message"
@@ -528,7 +528,7 @@ public class AndroidDialogFragment : DialogFragment() {
          * @param request The dialog.
          */
         internal fun newRequestInstance(requestId: Long, request: DialogRequest): AndroidDialogFragment {
-            Log.d(TAG, "[newRequestInstance] requestId: $requestId, request: $request")
+            NtkLog.d(TAG) { "[newRequestInstance] requestId: $requestId, request: $request" }
             val fragment = when (request) {
                 is DialogRequest.Alert -> newInstance(
                     request.title, request.message, request.buttonText,
@@ -578,7 +578,7 @@ public class AndroidDialogFragment : DialogFragment() {
                         cancelableOnTouchOutside: Boolean = true,
                         cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
-                Log.d(TAG, "newInstance")
+                NtkLog.d(TAG) { "newInstance" }
                 arguments = Bundle().apply {
                     putInt(ARG_DIALOG_TYPE, DialogType.SIMPLE.value)
                     putString(ARG_TITLE, title)
@@ -605,7 +605,7 @@ public class AndroidDialogFragment : DialogFragment() {
                         cancelableOnTouchOutside: Boolean = true,
                         cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
-                Log.d(TAG, "newInstance")
+                NtkLog.d(TAG) { "newInstance" }
                 arguments = Bundle().apply {
                     putInt(ARG_DIALOG_TYPE, DialogType.CONFIRM.value)
                     putString(ARG_TITLE, title)
@@ -631,7 +631,7 @@ public class AndroidDialogFragment : DialogFragment() {
                         cancelableOnTouchOutside: Boolean = true,
                         cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
-                Log.d(TAG, "newInstance")
+                NtkLog.d(TAG) { "newInstance" }
                 arguments = Bundle().apply {
                     putInt(ARG_DIALOG_TYPE, DialogType.SINGLE_CHOICE.value)
                     putString(ARG_TITLE, title)
@@ -658,7 +658,7 @@ public class AndroidDialogFragment : DialogFragment() {
                         cancelableOnTouchOutside: Boolean = true,
                         cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
-                Log.d(TAG, "newInstance")
+                NtkLog.d(TAG) { "newInstance" }
                 arguments = Bundle().apply {
                     putInt(ARG_DIALOG_TYPE, DialogType.MULTI_CHOICE.value)
                     putString(ARG_TITLE, title)
@@ -686,7 +686,7 @@ public class AndroidDialogFragment : DialogFragment() {
                         cancelableOnTouchOutside: Boolean = true,
                         cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
-                Log.d(TAG, "newInstance")
+                NtkLog.d(TAG) { "newInstance" }
                 arguments = Bundle().apply {
                     putInt(ARG_DIALOG_TYPE, DialogType.TEXT_INPUT.value)
                     putString(ARG_TITLE, title)
@@ -717,7 +717,7 @@ public class AndroidDialogFragment : DialogFragment() {
                         cancelableOnTouchOutside: Boolean = true,
                         cancelable: Boolean = true): AndroidDialogFragment =
             AndroidDialogFragment().apply {
-                Log.d(TAG, "newInstance")
+                NtkLog.d(TAG) { "newInstance" }
                 arguments = Bundle().apply {
                     putInt(ARG_DIALOG_TYPE, DialogType.LOGIN.value)
                     putString(ARG_TITLE, title)

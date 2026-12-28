@@ -1,7 +1,7 @@
 package com.jonghyunkim.nativetoolkit.dialog
 
 import android.content.Context
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.dialog.application.usecase.CancelDialogUseCase
 import com.jonghyunkim.nativetoolkit.dialog.application.usecase.ShowDialogUseCase
 import com.jonghyunkim.nativetoolkit.dialog.domain.error.DialogDomainError
@@ -34,7 +34,7 @@ public class AndroidDialogManager internal constructor(
      * @throws IllegalArgumentException When [request] is invalid.
      */
     public fun show(request: DialogRequest, onResult: (DialogResult) -> Unit): Long {
-        Log.d(TAG, "[show] request: $request, onResult: $onResult")
+        NtkLog.d(TAG) { "[show] request: $request, onResult: $onResult" }
         return showDialog(request, onResult)
     }
 
@@ -48,7 +48,7 @@ public class AndroidDialogManager internal constructor(
      * @throws IllegalArgumentException When [request] is invalid.
      */
     public suspend fun show(request: DialogRequest): DialogResult.Answer {
-        Log.d(TAG, "[show] request: $request")
+        NtkLog.d(TAG) { "[show] request: $request" }
         return suspendCancellableCoroutine { continuation ->
             val requestId = showDialog(request) { result ->
                 when (result) {
@@ -70,7 +70,7 @@ public class AndroidDialogManager internal constructor(
      * @param requestId The ID returned by [show].
      */
     public fun cancel(requestId: Long) {
-        Log.d(TAG, "[cancel] requestId: $requestId")
+        NtkLog.d(TAG) { "[cancel] requestId: $requestId" }
         cancelDialog(requestId)
     }
 
@@ -91,7 +91,7 @@ public class AndroidDialogManager internal constructor(
          */
         @JvmStatic
         public fun getInstance(context: Context): AndroidDialogManager {
-            Log.d(TAG, "[getInstance] context: $context")
+            NtkLog.d(TAG) { "[getInstance] context: $context" }
             return instance
         }
     }

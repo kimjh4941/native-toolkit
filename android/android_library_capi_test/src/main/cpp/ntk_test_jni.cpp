@@ -492,3 +492,24 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_jonghyunkim_nativetoolkit_capitest_NtkTestNative_kotlinReportsFirst(JNIEnv*, jclass, jboolean on) {
     ntk_debug_runtime_before_native_done(on == JNI_TRUE ? KotlinReportsFirst : nullptr);
 }
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_jonghyunkim_nativetoolkit_capitest_NtkTestNative_jniOnLoadRuns(JNIEnv*, jclass) {
+    return ntk_debug_runtime_jni_on_load_runs();
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_jonghyunkim_nativetoolkit_capitest_NtkTestNative_showNotification(JNIEnv* env, jclass, jint id, jstring title,
+                                                                           jstring message, jstring data_value) {
+    const char* texts[] = {env->GetStringUTFChars(title, nullptr), env->GetStringUTFChars(message, nullptr),
+                           env->GetStringUTFChars(data_value, nullptr)};
+    ntk_notification_content* content = nullptr;
+    int32_t error = ntk_notification_content_create(id, texts[0], texts[1], &content);
+    if (error == NTK_NOTIFICATION_ERROR_NONE) error = ntk_notification_content_add_data(content, "secret", texts[2]);
+    if (error == NTK_NOTIFICATION_ERROR_NONE) error = ntk_notification_show(content);
+    ntk_notification_content_free(content);
+    env->ReleaseStringUTFChars(title, texts[0]);
+    env->ReleaseStringUTFChars(message, texts[1]);
+    env->ReleaseStringUTFChars(data_value, texts[2]);
+    return error;
+}

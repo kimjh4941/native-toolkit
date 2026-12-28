@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.RichPreviewShareRepository
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
 import com.jonghyunkim.nativetoolkit.share.domain.model.DirectShareTarget
@@ -31,12 +32,12 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     private val coordinator by lazy { ShareCallbackCoordinator.get(context) }
 
     override fun shareText(content: ShareContent) {
-        Log.d(TAG, "[shareText] content: ${content.logSafeDescription()}")
+        NtkLog.d(TAG) { "[shareText] content: ${content.logSafeDescription()}" }
         shareText(content, SharePreviewOptions())
     }
 
     override fun shareText(content: ShareContent, preview: SharePreviewOptions) {
-        Log.d(TAG, "[shareText] content: ${content.logSafeDescription()}, preview: $preview")
+        NtkLog.d(TAG) { "[shareText] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()})" }
         startActivity(Intent.createChooser(textShareIntent(content, preview), content.title))
     }
 
@@ -45,7 +46,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
         actions: List<ShareChooserAction>,
         preview: SharePreviewOptions
     ) {
-        Log.d(TAG, "[shareTextWithActions] content: ${content.logSafeDescription()}, actions: $actions, preview: $preview")
+        NtkLog.d(TAG) { "[shareTextWithActions] content: ${content.logSafeDescription()}, actionCount: ${actions.size}, preview: (${preview.logSafeDescription()})" }
         // Check every action before the generation changes, so a rejected share leaves the
         // actions of the previous share working.
         val seen = HashSet<String>()
@@ -72,17 +73,17 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     override fun shareForSelection(content: ShareContent, preview: SharePreviewOptions): Long {
-        Log.d(TAG, "[shareForSelection] content: ${content.logSafeDescription()}, preview: $preview")
+        NtkLog.d(TAG) { "[shareForSelection] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()})" }
         return openWithResult(content, preview, ShareWaitMode.Event)
     }
 
     override fun cancelShareSelection(token: Long) {
-        Log.d(TAG, "[cancelShareSelection] token: $token")
+        NtkLog.d(TAG) { "[cancelShareSelection] token: $token" }
         coordinator.cancel(token)
     }
 
     override fun shareImage(filePath: String, mimeType: String) {
-        Log.d(TAG, "[shareImage] filePath: $filePath, mimeType: $mimeType")
+        NtkLog.d(TAG) { "[shareImage] filePathLength: ${filePath.length}, mimeType: $mimeType" }
         val uri = fileToContentUri(filePath)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
@@ -94,7 +95,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     override fun shareImages(filePaths: List<String>) {
-        Log.d(TAG, "[shareImages] filePaths: $filePaths")
+        NtkLog.d(TAG) { "[shareImages] fileCount: ${filePaths.size}" }
         val uris = ArrayList(filePaths.map { fileToContentUri(it) })
         val mimeType = filePaths
             .map { ShareMimeTypeHelper.getMimeType(File(it)) }
@@ -112,7 +113,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     override fun shareFile(filePath: String) {
-        Log.d(TAG, "[shareFile] filePath: $filePath")
+        NtkLog.d(TAG) { "[shareFile] filePathLength: ${filePath.length}" }
         val uri = fileToContentUri(filePath)
         val mimeType = ShareMimeTypeHelper.getMimeType(File(filePath))
         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -125,7 +126,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     override fun shareFiles(filePaths: List<String>) {
-        Log.d(TAG, "[shareFiles] filePaths: $filePaths")
+        NtkLog.d(TAG) { "[shareFiles] fileCount: ${filePaths.size}" }
         val uris = ArrayList(filePaths.map { fileToContentUri(it) })
         val mimeType = filePaths
             .map { ShareMimeTypeHelper.getMimeType(File(it)) }
@@ -143,7 +144,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     override fun registerDirectShareTarget(target: DirectShareTarget, iconBytes: ByteArray) {
-        Log.d(TAG, "[registerDirectShareTarget] target: $target, iconBytes.size: ${iconBytes.size}")
+        NtkLog.d(TAG) { "[registerDirectShareTarget] targetId: ${target.id}, iconBytes.size: ${iconBytes.size}" }
         val result = try {
             shortcutPublisher.push(context, target, iconBytes)
         } catch (error: ShareDomainError.InvalidBase64Icon) {
@@ -158,7 +159,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     override fun removeDirectShareTargets(ids: List<String>) {
-        Log.d(TAG, "[removeDirectShareTargets] ids: $ids")
+        NtkLog.d(TAG) { "[removeDirectShareTargets] ids: $ids" }
         ShortcutManagerCompat.removeLongLivedShortcuts(context, ids)
     }
 
@@ -166,7 +167,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
         content: ShareContent,
         onResult: (String?) -> Unit
     ) {
-        Log.d(TAG, "[shareWithCallback] content: ${content.logSafeDescription()}, onResult: $onResult")
+        NtkLog.d(TAG) { "[shareWithCallback] content: ${content.logSafeDescription()}, onResult: $onResult" }
         shareWithCallback(content, SharePreviewOptions(), onResult) {}
     }
 
@@ -176,14 +177,14 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
         onResult: (String?) -> Unit,
         onFinished: () -> Unit
     ) {
-        Log.d(TAG, "[shareWithCallback] content: ${content.logSafeDescription()}, preview: $preview, onResult: $onResult, onFinished: $onFinished")
+        NtkLog.d(TAG) { "[shareWithCallback] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()}), onResult: $onResult, onFinished: $onFinished" }
         openWithResult(content, preview, ShareWaitMode.Callback(onResult, onFinished))
     }
 
     // Each request has its own result PendingIntent: the data URI carries the process nonce and
     // the request's token (Kotlin API design 8.9).
     private fun openWithResult(content: ShareContent, preview: SharePreviewOptions, mode: ShareWaitMode): Long {
-        Log.d(TAG, "[openWithResult] content: ${content.logSafeDescription()}, preview: $preview, mode: $mode")
+        NtkLog.d(TAG) { "[openWithResult] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()}), mode: $mode" }
         val token = coordinator.register(mode)
         try {
             val pendingIntent = PendingIntent.getBroadcast(
@@ -202,7 +203,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     private fun textShareIntent(content: ShareContent, preview: SharePreviewOptions): Intent {
-        Log.d(TAG, "[textShareIntent] content: ${content.logSafeDescription()}, preview: $preview")
+        NtkLog.d(TAG) { "[textShareIntent] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()})" }
         val previewUri = resolveOptionalPreviewUri(preview.thumbnailPath)
         return Intent(Intent.ACTION_SEND).apply {
             type = content.mimeType
@@ -218,7 +219,7 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
     }
 
     override fun cancelPendingCallback() {
-        Log.d(TAG, "[cancelPendingCallback]")
+        NtkLog.d(TAG) { "[cancelPendingCallback]" }
         coordinator.cancel()
     }
 
@@ -228,9 +229,9 @@ internal class ShareRepositoryImpl(private val context: Context) : RichPreviewSh
         return try {
             fileToContentUri(path)
         } catch (e: ShareDomainError.FileNotFound) {
-            Log.w(TAG, "[resolveOptionalPreviewUri] thumbnail not found: $path"); null
+            Log.w(TAG, "[resolveOptionalPreviewUri] thumbnail not found"); null
         } catch (e: ShareDomainError.IllegalFileAccess) {
-            Log.w(TAG, "[resolveOptionalPreviewUri] thumbnail not shareable: $path"); null
+            Log.w(TAG, "[resolveOptionalPreviewUri] thumbnail not shareable"); null
         }
     }
 

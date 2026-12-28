@@ -1,6 +1,6 @@
 package com.jonghyunkim.nativetoolkit.notification.application.usecase
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.RequestIds
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationPermissionPort
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationSettingsPort
@@ -21,7 +21,7 @@ internal class RequestNotificationPermissionUseCase(private val port: Notificati
      * @return The request ID, used to cancel the request.
      */
     operator fun invoke(onResult: (PermissionRequestResult) -> Unit): Long {
-        Log.d(TAG, "[invoke] onResult: $onResult")
+        NtkLog.d(TAG) { "[invoke] onResult: $onResult" }
         val requestId = RequestIds.next()
         port.request(requestId, onResult)
         return requestId
@@ -45,7 +45,7 @@ internal class CancelNotificationPermissionRequestUseCase(private val port: Noti
      * @param requestId The ID returned by [RequestNotificationPermissionUseCase].
      */
     operator fun invoke(requestId: Long) {
-        Log.d(TAG, "[invoke] requestId: $requestId")
+        NtkLog.d(TAG) { "[invoke] requestId: $requestId" }
         port.cancel(requestId)
     }
 
@@ -62,7 +62,7 @@ internal class CancelNotificationPermissionRequestUseCase(private val port: Noti
 internal class CanScheduleExactAlarmsUseCase(private val port: NotificationSettingsPort) {
     /** Returns whether the app may schedule exact alarms. */
     operator fun invoke(): Boolean {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         return port.canScheduleExactAlarms()
     }
 
@@ -83,7 +83,7 @@ internal class OpenNotificationSettingsUseCase(private val port: NotificationSet
      * @param target The screen.
      */
     operator fun invoke(target: NotificationSettingsTarget): NotificationSettingsOpenResult {
-        Log.d(TAG, "[invoke] target: $target")
+        NtkLog.d(TAG) { "[invoke] target: $target" }
         return port.open(target)
     }
 

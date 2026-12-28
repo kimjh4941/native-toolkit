@@ -2,6 +2,10 @@ package com.jonghyunkim.nativetoolkit.common
 
 import com.jonghyunkim.nativetoolkit.common.logging.LogRedaction
 import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogValue
+import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
+import com.jonghyunkim.nativetoolkit.notification.application.model.logSafeDescription
+import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationContent
+import com.jonghyunkim.nativetoolkit.notification.domain.model.NotificationStyle
 import com.jonghyunkim.nativetoolkit.notification.presentation.event.NotificationInteraction
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent
 import com.jonghyunkim.nativetoolkit.share.domain.model.logSafeDescription
@@ -41,6 +45,19 @@ class LogRedactionTest {
         // The public data class keeps its generated toString (K-9); only the log sites change.
         val content = ShareContent(text = "hello")
         assertTrue(content.toString().contains("hello"))
+    }
+
+    @Test
+    fun notificationCommandLogSafeDescription_hidesTheTexts() {
+        val content = NotificationContent(
+            id = 7, title = "title-$sentinel", message = "message-$sentinel", tag = "t", subText = "sub-$sentinel",
+            style = NotificationStyle.BigText("big-$sentinel")
+        )
+        val description = AndroidNotificationCommand(content).logSafeDescription()
+        assertFalse(description, description.contains(sentinel))
+        assertTrue(description, description.startsWith("id: 7, tag: t,"))
+        assertTrue(description, description.contains("titleLength: ${sentinel.length + 6}"))
+        assertTrue(description, description.contains("style: BigText"))
     }
 
     @Test

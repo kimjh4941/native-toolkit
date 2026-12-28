@@ -1,6 +1,6 @@
 package com.jonghyunkim.nativetoolkit.capi.jni
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.presentation.ForegroundActivityTracker
 
 /**
@@ -14,7 +14,7 @@ internal object Foreground {
 
     /** Whether an Activity of the app is in the foreground. Main thread only. */
     fun isForeground(): Boolean {
-        Log.d(TAG, "[isForeground]")
+        NtkLog.d(TAG) { "[isForeground]" }
         return ForegroundActivityTracker.current() != null
     }
 }

@@ -3,6 +3,7 @@ package com.jonghyunkim.nativetoolkit.notification.data.repository
 import android.content.Context
 import android.provider.Settings
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.ProcessNonce
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import java.io.File
@@ -24,7 +25,7 @@ internal object ScheduleLock {
      * @param block The work.
      */
     fun <T> withLock(block: () -> T): T {
-        Log.d(TAG, "[withLock] block: $block")
+        NtkLog.d(TAG) { "[withLock] block: $block" }
         lock.lock()
         try {
             return block()
@@ -48,7 +49,7 @@ internal object ScheduleIdentity {
     /** A new generation: the process nonce in the upper 32 bits and a counter in the lower 32 bits. */
     fun newGeneration(): Long {
         val generation = (ProcessNonce.value shl 32) or (counter.incrementAndGet().toLong() and 0xffffffffL)
-        Log.d(TAG, "[newGeneration] generation: $generation")
+        NtkLog.d(TAG) { "[newGeneration] generation: $generation" }
         return generation
     }
 
@@ -59,7 +60,7 @@ internal object ScheduleIdentity {
      * @param context Any Context.
      */
     fun installId(context: Context): String {
-        Log.d(TAG, "[installId] context: $context")
+        NtkLog.d(TAG) { "[installId] context: $context" }
         installId?.let { return it }
         return synchronized(this) {
             installId ?: run {
@@ -86,7 +87,7 @@ internal object ScheduleIdentity {
      * @param bootCount This boot, or -1.
      */
     fun isAlarmAlive(entryInstallId: String, entryBootCount: Int, installId: String, bootCount: Int): Boolean {
-        Log.d(TAG, "[isAlarmAlive] entryInstallId: $entryInstallId, entryBootCount: $entryBootCount, installId: $installId, bootCount: $bootCount")
+        NtkLog.d(TAG) { "[isAlarmAlive] entryInstallId: $entryInstallId, entryBootCount: $entryBootCount, installId: $installId, bootCount: $bootCount" }
         return entryBootCount != -1 && entryBootCount == bootCount && entryInstallId == installId
     }
 
@@ -96,7 +97,7 @@ internal object ScheduleIdentity {
      * @param context Any Context.
      */
     fun bootCount(context: Context): Int {
-        Log.d(TAG, "[bootCount] context: $context")
+        NtkLog.d(TAG) { "[bootCount] context: $context" }
         return runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1) }
             .getOrDefault(-1)
     }
@@ -123,7 +124,7 @@ internal object ScheduleTestHooks {
 
     /** Clears every hook. */
     fun reset() {
-        Log.d(TAG, "[reset]")
+        NtkLog.d(TAG) { "[reset]" }
         beforeSend = null
         beforeWrite = null
         beforeAlarm = null

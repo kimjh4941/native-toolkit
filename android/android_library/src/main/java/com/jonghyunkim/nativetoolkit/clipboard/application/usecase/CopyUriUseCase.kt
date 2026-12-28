@@ -3,7 +3,7 @@ package com.jonghyunkim.nativetoolkit.clipboard.application.usecase
 import com.jonghyunkim.nativetoolkit.clipboard.application.port.ClipboardRepository
 import com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardDomainError
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Use case for copying a URI (content://, including image and file references) to the clipboard.
@@ -21,7 +21,7 @@ public class CopyUriUseCase internal constructor(private val repository: Clipboa
      * @param content URI content to copy.
      */
     public operator fun invoke(content: ClipContent.UriContent) {
-        Log.d(TAG, "[invoke] uriScheme: ${schemeOf(content.uri)}, label: ${content.label}, isSensitive: ${content.isSensitive}")
+        NtkLog.d(TAG) { "[invoke] uriScheme: ${schemeOf(content.uri)}, label: ${content.label}, isSensitive: ${content.isSensitive}" }
         if (content.uri.isBlank()) throw ClipboardDomainError.InvalidUri(content.uri)
         if (schemeOf(content.uri) !in ALLOWED_URI_SCHEMES) throw ClipboardDomainError.InvalidUri(content.uri)
         repository.copy(content)

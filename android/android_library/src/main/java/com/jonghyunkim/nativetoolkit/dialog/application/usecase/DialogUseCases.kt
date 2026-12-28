@@ -1,6 +1,6 @@
 package com.jonghyunkim.nativetoolkit.dialog.application.usecase
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.RequestIds
 import com.jonghyunkim.nativetoolkit.dialog.application.port.DialogPresenter
 import com.jonghyunkim.nativetoolkit.dialog.domain.model.DialogRequest
@@ -23,7 +23,7 @@ internal class ShowDialogUseCase(private val presenter: DialogPresenter) {
      *   wrong size, or an initial index out of range).
      */
     operator fun invoke(request: DialogRequest, onResult: (DialogResult) -> Unit): Long {
-        Log.d(TAG, "[invoke] request: $request, onResult: $onResult")
+        NtkLog.d(TAG) { "[invoke] request: $request, onResult: $onResult" }
         validate(request)
         val requestId = RequestIds.next()
         presenter.show(requestId, request, onResult)
@@ -67,7 +67,7 @@ internal class CancelDialogUseCase(private val presenter: DialogPresenter) {
      * @param requestId The ID returned by [ShowDialogUseCase].
      */
     operator fun invoke(requestId: Long) {
-        Log.d(TAG, "[invoke] requestId: $requestId")
+        NtkLog.d(TAG) { "[invoke] requestId: $requestId" }
         presenter.cancel(requestId)
     }
 

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCallPlatformOptions
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
@@ -55,7 +56,7 @@ internal class StoredBinarySlots : NotificationBinarySlots {
         private set
 
     override fun putIntent(intent: Intent): Any {
-        Log.d(TAG, "[putIntent] action: ${intent.action}, component: ${intent.component}")
+        NtkLog.d(TAG) { "[putIntent] action: ${intent.action}, component: ${intent.component}" }
         val dropped = droppedByToUri(intent)
         if (dropped.isNotEmpty()) {
             lossy = true
@@ -66,7 +67,7 @@ internal class StoredBinarySlots : NotificationBinarySlots {
     }
 
     override fun putBitmap(bitmap: Bitmap): Any {
-        Log.d(TAG, "[putBitmap] width: ${bitmap.width}, height: ${bitmap.height}")
+        NtkLog.d(TAG) { "[putBitmap] width: ${bitmap.width}, height: ${bitmap.height}" }
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
@@ -74,12 +75,12 @@ internal class StoredBinarySlots : NotificationBinarySlots {
 
     // The storage file is private to the library, so the URI permission flags may come back too.
     override fun intent(value: Any): Intent {
-        Log.d(TAG, "[intent] valueLength: ${(value as? String)?.length}")
+        NtkLog.d(TAG) { "[intent] valueLength: ${(value as? String)?.length}" }
         return Intent.parseUri(value as String, Intent.URI_INTENT_SCHEME or Intent.URI_ALLOW_UNSAFE)
     }
 
     override fun bitmap(value: Any): Bitmap {
-        Log.d(TAG, "[bitmap] valueLength: ${(value as? String)?.length}")
+        NtkLog.d(TAG) { "[bitmap] valueLength: ${(value as? String)?.length}" }
         val bytes = Base64.decode(value as String, Base64.NO_WRAP)
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             ?: throw IllegalArgumentException("unreadable bitmap")
@@ -96,7 +97,7 @@ internal class StoredBinarySlots : NotificationBinarySlots {
 
         /** The extra keys (and `clipData`) that `Intent.toUri` does not keep. */
         fun droppedByToUri(intent: Intent): List<String> {
-            Log.d(TAG, "[droppedByToUri] action: ${intent.action}")
+            NtkLog.d(TAG) { "[droppedByToUri] action: ${intent.action}" }
             val dropped = mutableListOf<String>()
             if (intent.clipData != null) dropped += "clipData"
             val extras = intent.extras ?: return dropped
@@ -120,24 +121,24 @@ internal class ParcelableBinarySlots(
 ) : NotificationBinarySlots {
 
     override fun putIntent(intent: Intent): Any {
-        Log.d(TAG, "[putIntent] action: ${intent.action}, component: ${intent.component}")
+        NtkLog.d(TAG) { "[putIntent] action: ${intent.action}, component: ${intent.component}" }
         intents += intent
         return JSONObject().put(KEY_INTENT, intents.size - 1)
     }
 
     override fun putBitmap(bitmap: Bitmap): Any {
-        Log.d(TAG, "[putBitmap] width: ${bitmap.width}, height: ${bitmap.height}")
+        NtkLog.d(TAG) { "[putBitmap] width: ${bitmap.width}, height: ${bitmap.height}" }
         bitmaps += bitmap
         return JSONObject().put(KEY_BITMAP, bitmaps.size - 1)
     }
 
     override fun intent(value: Any): Intent {
-        Log.d(TAG, "[intent] value: $value")
+        NtkLog.d(TAG) { "[intent] value: $value" }
         return intents[(value as JSONObject).getInt(KEY_INTENT)]
     }
 
     override fun bitmap(value: Any): Bitmap {
-        Log.d(TAG, "[bitmap] value: $value")
+        NtkLog.d(TAG) { "[bitmap] value: $value" }
         return bitmaps[(value as JSONObject).getInt(KEY_BITMAP)]
     }
 
@@ -168,7 +169,7 @@ internal object NotificationJsonCodec {
      * @param slots Where Intents and Bitmaps go.
      */
     fun encodeCommand(command: AndroidNotificationCommand, slots: NotificationBinarySlots): JSONObject {
-        Log.d(TAG, "[encodeCommand] id: ${command.content.id}, tag: ${command.content.tag}, slots: $slots")
+        NtkLog.d(TAG) { "[encodeCommand] id: ${command.content.id}, tag: ${command.content.tag}, slots: $slots" }
         return JSONObject()
             .put("v", VERSION)
             .put("content", encodeContent(command.content))
@@ -184,7 +185,7 @@ internal object NotificationJsonCodec {
      *   version (a later version's Alarm left after going back to this one is not shown).
      */
     fun decodeCommand(json: JSONObject, slots: NotificationBinarySlots): AndroidNotificationCommand {
-        Log.d(TAG, "[decodeCommand] slots: $slots")
+        NtkLog.d(TAG) { "[decodeCommand] slots: $slots" }
         // No "v" is version 1; a "v" that is not this version's whole number is refused.
         val version = when (val raw = json.opt("v")) {
             null -> VERSION
@@ -202,7 +203,7 @@ internal object NotificationJsonCodec {
 
     /** Encodes [schedule]. */
     fun encodeSchedule(schedule: NotificationSchedule): JSONObject {
-        Log.d(TAG, "[encodeSchedule] schedule: $schedule")
+        NtkLog.d(TAG) { "[encodeSchedule] schedule: $schedule" }
         return JSONObject()
         .put("triggerAtMillis", schedule.triggerAtMillis)
         .put("exact", schedule.exact)
@@ -213,7 +214,7 @@ internal object NotificationJsonCodec {
 
     /** Decodes a schedule written by [encodeSchedule]. */
     fun decodeSchedule(json: JSONObject): NotificationSchedule {
-        Log.d(TAG, "[decodeSchedule]")
+        NtkLog.d(TAG) { "[decodeSchedule]" }
         return NotificationSchedule(
         triggerAtMillis = json.getLong("triggerAtMillis"),
         exact = json.optBoolean("exact", true),

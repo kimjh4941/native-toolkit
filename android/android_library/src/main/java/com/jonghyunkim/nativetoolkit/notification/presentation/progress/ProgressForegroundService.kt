@@ -2,6 +2,7 @@ package com.jonghyunkim.nativetoolkit.notification.presentation.progress
 
 import android.app.Service
 import android.content.pm.ServiceInfo
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationUseCasesFactory
 import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomainError
@@ -21,13 +22,13 @@ internal class ProgressForegroundService : Service() {
     private val progressForegroundServiceType: Int = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
 
     override fun onBind(intent: android.content.Intent?): IBinder? {
-        Log.d(TAG, "[onBind] intent: $intent")
+        NtkLog.d(TAG) { "[onBind] intent: $intent" }
         return null
     }
 
     override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action ?: ProgressForegroundServiceIntents.ACTION_STOP
-        Log.d(TAG, "[onStartCommand] action=$action isForegroundStarted=$isForegroundStarted")
+        NtkLog.d(TAG) { "[onStartCommand] action=$action isForegroundStarted=$isForegroundStarted" }
 
         when (action) {
             ProgressForegroundServiceIntents.ACTION_START,
@@ -58,13 +59,13 @@ internal class ProgressForegroundService : Service() {
     }
 
     override fun onDestroy() {
-        Log.d(TAG, "[onDestroy]")
+        NtkLog.d(TAG) { "[onDestroy]" }
         isForegroundStarted = false
         super.onDestroy()
     }
 
     private fun showProgress(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[showProgress] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[showProgress] id: ${command.content.id}" }
         runCatching {
             if (isForegroundStarted) {
                 useCases.updateForeground(this, command, progressForegroundServiceType)
@@ -73,13 +74,13 @@ internal class ProgressForegroundService : Service() {
                 isForegroundStarted = true
             }
         }.onFailure { throwable ->
-            Log.e(TAG, "[showProgress] failed for id=${command.content.id}", throwable)
+            Log.e(TAG, "[showProgress] failed for id=${command.content.id}: ${NtkLog.describe(throwable)}")
             stopProgress()
         }
     }
 
     private fun completeProgress(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[completeProgress] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[completeProgress] id: ${command.content.id}" }
         runCatching {
             if (isForegroundStarted) {
                 useCases.stopForeground(this, removeNotification = false)
@@ -92,7 +93,7 @@ internal class ProgressForegroundService : Service() {
                 stopSelf()
                 return
             }
-            Log.e(TAG, "[completeProgress] failed for id=${command.content.id}", throwable)
+            Log.e(TAG, "[completeProgress] failed for id=${command.content.id}: ${NtkLog.describe(throwable)}")
             stopProgress()
             return
         }
@@ -101,7 +102,7 @@ internal class ProgressForegroundService : Service() {
     }
 
     private fun stopProgress() {
-        Log.d(TAG, "[stopProgress]")
+        NtkLog.d(TAG) { "[stopProgress]" }
         runCatching {
             if (isForegroundStarted) {
                 useCases.stopForeground(this, removeNotification = true)
@@ -112,7 +113,7 @@ internal class ProgressForegroundService : Service() {
     }
 
     companion object {
-        private const val TAG = "ProgressForegroundService"
+        private const val TAG = "com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundService"
     }
 }
 

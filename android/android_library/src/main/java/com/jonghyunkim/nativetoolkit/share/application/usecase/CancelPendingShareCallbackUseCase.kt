@@ -1,8 +1,8 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.RichPreviewShareRepository
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
-import android.util.Log
 
 /**
  * Use case for cancelling the pending share-callback BroadcastReceiver.
@@ -14,8 +14,8 @@ public class CancelPendingShareCallbackUseCase internal constructor(private val 
      * Cancels any registered share-callback receiver, preventing further notifications.
      */
     public operator fun invoke() {
-        Log.d(TAG, "[invoke]")
+        NtkLog.d(TAG) { "[invoke]" }
         (repository as? RichPreviewShareRepository)?.cancelPendingCallback()
     }
-    public companion object { private const val TAG = "CancelPendingShareCallbackUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.share.application.usecase.CancelPendingShareCallbackUseCase" }
 }

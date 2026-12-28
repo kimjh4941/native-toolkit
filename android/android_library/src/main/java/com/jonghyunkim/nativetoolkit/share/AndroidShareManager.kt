@@ -1,8 +1,8 @@
 package com.jonghyunkim.nativetoolkit.share
 
 import android.content.Context
-import android.util.Log
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.usecase.CancelShareSelectionUseCase
 import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareForSelectionUseCase
 import com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextWithActionsUseCase
@@ -48,7 +48,7 @@ public class AndroidShareManager internal constructor(
      * @param preview Rich-preview options.
      */
     public fun shareText(content: ShareContent, preview: SharePreviewOptions = SharePreviewOptions()) {
-        Log.d(TAG, "[shareText] content: ${content.logSafeDescription()}, preview: $preview")
+        NtkLog.d(TAG) { "[shareText] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()})" }
         // The deprecated JSON form with no actions is the existing share (Kotlin API design 8.13, IT-27).
         @Suppress("DEPRECATION")
         operations.shareText(content, preview)
@@ -61,7 +61,7 @@ public class AndroidShareManager internal constructor(
      * @param mimeType Its MIME type.
      */
     public fun shareImage(filePath: String, mimeType: String) {
-        Log.d(TAG, "[shareImage] filePath: $filePath, mimeType: $mimeType")
+        NtkLog.d(TAG) { "[shareImage] filePathLength: ${filePath.length}, mimeType: $mimeType" }
         operations.shareImage(filePath, mimeType)
     }
 
@@ -71,7 +71,7 @@ public class AndroidShareManager internal constructor(
      * @param filePaths The image files.
      */
     public fun shareImages(filePaths: List<String>) {
-        Log.d(TAG, "[shareImages] filePaths: $filePaths")
+        NtkLog.d(TAG) { "[shareImages] fileCount: ${filePaths.size}" }
         operations.shareImages(filePaths)
     }
 
@@ -81,7 +81,7 @@ public class AndroidShareManager internal constructor(
      * @param filePath The file.
      */
     public fun shareFile(filePath: String) {
-        Log.d(TAG, "[shareFile] filePath: $filePath")
+        NtkLog.d(TAG) { "[shareFile] filePathLength: ${filePath.length}" }
         operations.shareFile(filePath)
     }
 
@@ -91,7 +91,7 @@ public class AndroidShareManager internal constructor(
      * @param filePaths The files.
      */
     public fun shareFiles(filePaths: List<String>) {
-        Log.d(TAG, "[shareFiles] filePaths: $filePaths")
+        NtkLog.d(TAG) { "[shareFiles] fileCount: ${filePaths.size}" }
         operations.shareFiles(filePaths)
     }
 
@@ -102,7 +102,7 @@ public class AndroidShareManager internal constructor(
      * @param iconBytes Its icon image.
      */
     public fun registerDirectShareTarget(target: DirectShareTarget, iconBytes: ByteArray) {
-        Log.d(TAG, "[registerDirectShareTarget] target: $target, iconBytes.size: ${iconBytes.size}")
+        NtkLog.d(TAG) { "[registerDirectShareTarget] targetId: ${target.id}, iconBytes.size: ${iconBytes.size}" }
         operations.registerDirectShareTarget(target, iconBytes)
     }
 
@@ -112,7 +112,7 @@ public class AndroidShareManager internal constructor(
      * @param ids The target IDs.
      */
     public fun removeDirectShareTargets(ids: List<String>) {
-        Log.d(TAG, "[removeDirectShareTargets] ids: $ids")
+        NtkLog.d(TAG) { "[removeDirectShareTargets] ids: $ids" }
         operations.removeDirectShareTargets(ids)
     }
 
@@ -131,13 +131,13 @@ public class AndroidShareManager internal constructor(
         onResult: (String?) -> Unit,
         onFinished: () -> Unit = {}
     ) {
-        Log.d(TAG, "[shareWithCallback] content: ${content.logSafeDescription()}, preview: $preview, onResult: $onResult, onFinished: $onFinished")
+        NtkLog.d(TAG) { "[shareWithCallback] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()}), onResult: $onResult, onFinished: $onFinished" }
         operations.shareWithCallback(content, preview, onResult, onFinished)
     }
 
     /** Stops waiting for the result of [shareWithCallback]. */
     public fun cancelPendingCallback() {
-        Log.d(TAG, "[cancelPendingCallback]")
+        NtkLog.d(TAG) { "[cancelPendingCallback]" }
         operations.cancelPendingCallback()
     }
 
@@ -154,7 +154,7 @@ public class AndroidShareManager internal constructor(
         actions: List<ShareChooserAction>,
         preview: SharePreviewOptions = SharePreviewOptions()
     ) {
-        Log.d(TAG, "[shareTextWithActions] content: ${content.logSafeDescription()}, actions: $actions, preview: $preview")
+        NtkLog.d(TAG) { "[shareTextWithActions] content: ${content.logSafeDescription()}, actionCount: ${actions.size}, preview: (${preview.logSafeDescription()})" }
         shareTextWithActionsUseCase(content, actions, preview)
     }
 
@@ -167,7 +167,7 @@ public class AndroidShareManager internal constructor(
      * @return The token.
      */
     public fun shareForSelection(content: ShareContent, preview: SharePreviewOptions = SharePreviewOptions()): Long {
-        Log.d(TAG, "[shareForSelection] content: ${content.logSafeDescription()}, preview: $preview")
+        NtkLog.d(TAG) { "[shareForSelection] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()})" }
         return shareForSelectionUseCase(content, preview)
     }
 
@@ -177,7 +177,7 @@ public class AndroidShareManager internal constructor(
      * @param token A value returned by [shareForSelection].
      */
     public fun cancelShareSelection(token: Long) {
-        Log.d(TAG, "[cancelShareSelection] token: $token")
+        NtkLog.d(TAG) { "[cancelShareSelection] token: $token" }
         cancelShareSelectionUseCase(token)
     }
 
@@ -194,14 +194,14 @@ public class AndroidShareManager internal constructor(
          */
         @JvmStatic
         public fun getInstance(context: Context): AndroidShareManager {
-            Log.d(TAG, "[getInstance] context: $context")
+            NtkLog.d(TAG) { "[getInstance] context: $context" }
             return instance ?: synchronized(this) {
                 instance ?: create(context.applicationContext).also { instance = it }
             }
         }
 
         private fun create(appContext: Context): AndroidShareManager {
-            Log.d(TAG, "[create] appContext: $appContext")
+            NtkLog.d(TAG) { "[create] appContext: $appContext" }
             val repository = ShareRepositoryImpl(appContext)
             return AndroidShareManager(
                 operations = ShareOperations(repository),

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType
 import org.json.JSONObject
@@ -49,7 +50,7 @@ public object NotificationEventIntents {
         data: Map<String, String> = emptyMap(),
         launchApp: Boolean = true
     ): AndroidPendingIntentRequest {
-        Log.d(TAG, "[bodyTap] notificationId: $notificationId, tag: $tag, dataKeys: ${data.keys}, launchApp: $launchApp")
+        NtkLog.d(TAG) { "[bodyTap] notificationId: $notificationId, tag: $tag, dataKeys: ${data.keys}, launchApp: $launchApp" }
         return eventRequest(context, NotificationInteraction.Kind.BODY_TAP, notificationId, tag, null, data, launchApp)
     }
 
@@ -71,7 +72,7 @@ public object NotificationEventIntents {
         data: Map<String, String> = emptyMap(),
         launchApp: Boolean = false
     ): AndroidPendingIntentRequest {
-        Log.d(TAG, "[action] notificationId: $notificationId, tag: $tag, actionId: $actionId, dataKeys: ${data.keys}, launchApp: $launchApp")
+        NtkLog.d(TAG) { "[action] notificationId: $notificationId, tag: $tag, actionId: $actionId, dataKeys: ${data.keys}, launchApp: $launchApp" }
         return eventRequest(context, NotificationInteraction.Kind.ACTION, notificationId, tag, actionId, data, launchApp)
     }
 
@@ -89,7 +90,7 @@ public object NotificationEventIntents {
         tag: String?,
         data: Map<String, String> = emptyMap()
     ): AndroidPendingIntentRequest {
-        Log.d(TAG, "[dismiss] notificationId: $notificationId, tag: $tag, dataKeys: ${data.keys}")
+        NtkLog.d(TAG) { "[dismiss] notificationId: $notificationId, tag: $tag, dataKeys: ${data.keys}" }
         return eventRequest(context, NotificationInteraction.Kind.DISMISS, notificationId, tag, null, data, launchApp = false)
     }
 
@@ -104,7 +105,7 @@ public object NotificationEventIntents {
      * @param tag The notification tag, or `null`.
      */
     public fun fullScreenLaunch(context: Context, notificationId: Int, tag: String?): AndroidPendingIntentRequest? {
-        Log.d(TAG, "[fullScreenLaunch] notificationId: $notificationId, tag: $tag")
+        NtkLog.d(TAG) { "[fullScreenLaunch] notificationId: $notificationId, tag: $tag" }
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         launch.identifier = "$IDENTIFIER_LAUNCH_PREFIX$notificationId/${tagField(tag)}"
@@ -161,7 +162,7 @@ public object NotificationEventIntents {
      * @param intent The received intent.
      */
     internal fun parse(intent: Intent?): NotificationInteraction? {
-        Log.d(TAG, "[parse] intent: $intent")
+        NtkLog.d(TAG) { "[parse] intent: $intent" }
         val uri = intent?.data ?: return null
         if (intent.action != ACTION_EVENT || uri.scheme != SCHEME_EVENT) return null
         val segments = uri.pathSegments
@@ -175,7 +176,8 @@ public object NotificationEventIntents {
                 val obj = JSONObject(json)
                 obj.keys().asSequence().associateWith { obj.getString(it) }
             }.getOrElse {
-                Log.e(TAG, "[parse] unreadable data extra", it)
+                // Only the class: the message of a JSON exception repeats the text it could not read.
+                Log.e(TAG, "[parse] unreadable data extra: ${it.javaClass.name}")
                 emptyMap()
             }
         } ?: emptyMap()

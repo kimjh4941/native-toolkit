@@ -3,6 +3,7 @@ package com.jonghyunkim.nativetoolkit.capi
 import android.content.Context
 import android.util.Log
 import com.jonghyunkim.nativetoolkit.capi.jni.NtkRuntime
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime
 
 /**
@@ -56,7 +57,7 @@ public object NativeToolkitCApi {
      * @return What happened; see [InitResult].
      */
     public fun init(context: Context): InitResult {
-        Log.d(TAG, "[init] context: $context")
+        NtkLog.d(TAG) { "[init] context: $context" }
         if (!runtimeClassPresent()) return InitResult.CLASS_NOT_FOUND
         if (!loadLibrary()) return InitResult.UNAVAILABLE
         return when (NtkRuntime.ensureInitialized(context)) {
@@ -69,14 +70,14 @@ public object NativeToolkitCApi {
     /** Whether libntk.so could be loaded. False in an app installed as 32-bit. */
     public val isAvailable: Boolean
         get() {
-            Log.d(TAG, "[isAvailable]")
+            NtkLog.d(TAG) { "[isAvailable]" }
             return loadLibrary()
         }
 
     /** Whether the C ABI is ready; the same as `ntk_android_is_initialized`. */
     public val isInitialized: Boolean
         get() {
-            Log.d(TAG, "[isInitialized]")
+            NtkLog.d(TAG) { "[isInitialized]" }
             return NtkRuntime.stateOrMissing() == NtkRuntime.STATE_READY
         }
 
@@ -85,7 +86,7 @@ public object NativeToolkitCApi {
      * the result is kept.
      */
     internal fun loadLibrary(): Boolean {
-        Log.d(TAG, "[loadLibrary]")
+        NtkLog.d(TAG) { "[loadLibrary]" }
         loaded?.let { return it }
         val result = try {
             System.loadLibrary(LIBRARY)
@@ -103,7 +104,7 @@ public object NativeToolkitCApi {
     // without the rules, the default R8 configuration keeps the name of a class with native
     // methods but still renames or removes its other members, and C then reports CLASS_NOT_FOUND.
     private fun runtimeClassPresent(): Boolean {
-        Log.d(TAG, "[runtimeClassPresent]")
+        NtkLog.d(TAG) { "[runtimeClassPresent]" }
         return try {
             val runtime = Class.forName(RUNTIME_CLASS, false, NativeToolkitCApi::class.java.classLoader)
             runtime.getDeclaredMethod("ensureInitialized", Context::class.java)
@@ -117,7 +118,7 @@ public object NativeToolkitCApi {
     }
 
     private fun fromState(state: Int): InitResult {
-        Log.d(TAG, "[fromState] state: $state")
+        NtkLog.d(TAG) { "[fromState] state: $state" }
         return when (state) {
             NtkRuntime.STATE_READY -> InitResult.INITIALIZED
             NtkRuntime.STATE_FAILED -> InitResult.CLASS_NOT_FOUND

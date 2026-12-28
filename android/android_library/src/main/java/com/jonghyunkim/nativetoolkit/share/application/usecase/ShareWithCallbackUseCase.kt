@@ -1,12 +1,12 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
 import com.jonghyunkim.nativetoolkit.share.application.port.RichPreviewShareRepository
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent
 import com.jonghyunkim.nativetoolkit.share.domain.model.logSafeDescription
 import com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions
-import android.util.Log
 
 /**
  * Use case for sharing text content and receiving the selected app package name via callback.
@@ -23,7 +23,7 @@ public class ShareWithCallbackUseCase internal constructor(private val repositor
      * @param onResult Called with the selected package name, or null if unavailable.
      */
     public operator fun invoke(content: ShareContent, onResult: (String?) -> Unit) {
-        Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}, onResult: $onResult")
+        NtkLog.d(TAG) { "[invoke] content: ${content.logSafeDescription()}, onResult: $onResult" }
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         repository.shareWithCallback(content, onResult)
     }
@@ -42,7 +42,7 @@ public class ShareWithCallbackUseCase internal constructor(private val repositor
         onResult: (String?) -> Unit,
         onFinished: () -> Unit = {}
     ) {
-        Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}, preview: $preview, onResult: $onResult, onFinished: $onFinished")
+        NtkLog.d(TAG) { "[invoke] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()}), onResult: $onResult, onFinished: $onFinished" }
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         val richPreviewRepository = repository as? RichPreviewShareRepository
         if (richPreviewRepository != null) {
@@ -57,5 +57,5 @@ public class ShareWithCallbackUseCase internal constructor(private val repositor
             }
         }
     }
-    public companion object { private const val TAG = "ShareWithCallbackUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.share.application.usecase.ShareWithCallbackUseCase" }
 }

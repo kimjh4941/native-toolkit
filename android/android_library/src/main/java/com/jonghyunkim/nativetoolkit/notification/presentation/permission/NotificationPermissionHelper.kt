@@ -7,12 +7,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Helper for notification permission and alarm settings.
@@ -38,7 +38,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      */
     @Deprecated("Use AndroidNotificationManager.getInstance(context).hasPermission()")
     public fun hasPermission(): Boolean {
-        Log.d(TAG, "[hasPermission]")
+        NtkLog.d(TAG) { "[hasPermission]" }
         return isPermissionGranted()
     }
 
@@ -49,7 +49,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      */
     @Deprecated("Use AndroidNotificationManager.getInstance(context).areNotificationsEnabled()")
     public fun areNotificationsEnabled(): Boolean {
-        Log.d(TAG, "[areNotificationsEnabled]")
+        NtkLog.d(TAG) { "[areNotificationsEnabled]" }
         return NotificationManagerCompat.from(activity).areNotificationsEnabled()
     }
 
@@ -60,7 +60,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      */
     @Deprecated("Use AndroidNotificationManager.getInstance(context).canScheduleExactAlarms()")
     public fun canScheduleExactAlarms(): Boolean {
-        Log.d(TAG, "[canScheduleExactAlarms]")
+        NtkLog.d(TAG) { "[canScheduleExactAlarms]" }
         return activity.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
     }
 
@@ -80,7 +80,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      * @return True if rationale should be shown.
      */
     public fun shouldShowPermissionRationale(): Boolean {
-        Log.d(TAG, "[shouldShowPermissionRationale]")
+        NtkLog.d(TAG) { "[shouldShowPermissionRationale]" }
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
     }
@@ -94,7 +94,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      */
     @Deprecated("Use AndroidNotificationManager.getInstance(context).requestPermission(onResult), or its suspend version")
     public fun requestPermission(callback: (Boolean) -> Unit) {
-        Log.d(TAG, "[requestPermission]")
+        NtkLog.d(TAG) { "[requestPermission]" }
         if (!canRequestPermission() || isPermissionGranted()) {
             callback(true)
             return
@@ -113,7 +113,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      */
     @Deprecated("Use AndroidNotificationManager.getInstance(context).openSettings(NotificationSettingsTarget.NOTIFICATIONS, activity)")
     public fun openNotificationSettings(): Boolean {
-        Log.d(TAG, "[openNotificationSettings]")
+        NtkLog.d(TAG) { "[openNotificationSettings]" }
         val openedNotificationSettings = startSafely(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
@@ -131,7 +131,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      */
     @Deprecated("Use AndroidNotificationManager.getInstance(context).openSettings(NotificationSettingsTarget.APP_DETAILS, activity)")
     public fun openAppDetailsSettings(): Boolean {
-        Log.d(TAG, "[openAppDetailsSettings]")
+        NtkLog.d(TAG) { "[openAppDetailsSettings]" }
         return openAppDetails()
     }
 
@@ -144,7 +144,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
      */
     @Deprecated("Use AndroidNotificationManager.getInstance(context).openSettings(NotificationSettingsTarget.EXACT_ALARM, activity)")
     public fun openExactAlarmSettings(): Boolean {
-        Log.d(TAG, "[openExactAlarmSettings]")
+        NtkLog.d(TAG) { "[openExactAlarmSettings]" }
         val openedExactAlarmSettings = startSafely(
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
                 data = packageUri()
@@ -155,7 +155,7 @@ public class NotificationPermissionHelper(private val activity: ComponentActivit
     }
 
     public companion object {
-        private const val TAG = "NotificationPermissionHelper"
+        private const val TAG = "com.jonghyunkim.nativetoolkit.notification.presentation.permission.NotificationPermissionHelper"
     }
 
     private fun isPermissionGranted(): Boolean {

@@ -1,7 +1,7 @@
 package com.jonghyunkim.nativetoolkit.notification.presentation.progress
 
 import android.content.Context
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 
 /**
@@ -13,7 +13,7 @@ import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotif
 @Deprecated("Use startProgress, updateProgress, completeProgress and stopProgress of AndroidNotificationManager")
 public object ProgressForegroundNotifications {
 
-    private const val TAG = "ProgressForegroundNotifications"
+    private const val TAG = "com.jonghyunkim.nativetoolkit.notification.presentation.progress.ProgressForegroundNotifications"
 
     /**
      * Starts the service with a progress notification.
@@ -22,7 +22,7 @@ public object ProgressForegroundNotifications {
      * @param command The notification.
      */
     public fun start(context: Context, command: AndroidNotificationCommand) {
-        Log.d(TAG, "[start] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[start] id: ${command.content.id}" }
         ProgressForegroundStarter.start(context, command)
     }
 
@@ -33,7 +33,7 @@ public object ProgressForegroundNotifications {
      * @param command The notification.
      */
     public fun update(context: Context, command: AndroidNotificationCommand) {
-        Log.d(TAG, "[update] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[update] id: ${command.content.id}" }
         ProgressForegroundStarter.update(context, command)
     }
 
@@ -44,7 +44,7 @@ public object ProgressForegroundNotifications {
      * @param command The notification.
      */
     public fun complete(context: Context, command: AndroidNotificationCommand) {
-        Log.d(TAG, "[complete] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[complete] id: ${command.content.id}" }
         ProgressForegroundStarter.complete(context, command)
     }
 
@@ -54,7 +54,7 @@ public object ProgressForegroundNotifications {
      * @param context Any Context.
      */
     public fun stop(context: Context) {
-        Log.d(TAG, "[stop]")
+        NtkLog.d(TAG) { "[stop]" }
         ProgressForegroundStarter.stop(context)
     }
 }

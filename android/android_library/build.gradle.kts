@@ -26,6 +26,8 @@ if (cliLibraryVersion != null) {
 android {
     namespace = "com.jonghyunkim.nativetoolkit"
     compileSdk = 36
+    // Every resource of the AAR lands in the app's: lint refuses a name without this prefix.
+    resourcePrefix = "native_toolkit_"
 
     defaultConfig {
         minSdk = 31

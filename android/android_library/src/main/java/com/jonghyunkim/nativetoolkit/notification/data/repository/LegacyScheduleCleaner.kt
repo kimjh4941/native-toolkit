@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.LibraryExecutors
 import org.json.JSONException
 import org.json.JSONObject
@@ -43,7 +44,7 @@ internal class LegacyScheduleDiscard {
 
     /** Whether the discard is done in this process. */
     fun isDone(): Boolean {
-        Log.d(TAG, "[isDone]")
+        NtkLog.d(TAG) { "[isDone]" }
         return state.get() == DONE
     }
 
@@ -55,7 +56,7 @@ internal class LegacyScheduleDiscard {
      * @return Whether the discard is done.
      */
     fun runOnce(env: LegacyScheduleEnvironment): Boolean {
-        Log.d(TAG, "[runOnce] env: $env")
+        NtkLog.d(TAG) { "[runOnce] env: $env" }
         if (!state.compareAndSet(NOT_STARTED, RUNNING)) return state.get() == DONE
         var done = false
         try {
@@ -70,12 +71,12 @@ internal class LegacyScheduleDiscard {
 
     /** Goes back to not started. For tests. */
     fun reset() {
-        Log.d(TAG, "[reset]")
+        NtkLog.d(TAG) { "[reset]" }
         state.set(NOT_STARTED)
     }
 
     private fun discard(env: LegacyScheduleEnvironment): Boolean {
-        Log.d(TAG, "[discard] env: $env")
+        NtkLog.d(TAG) { "[discard] env: $env" }
         if (env.isMarked()) return true
         var failed = false
         env.legacyKeys().forEach { key ->
@@ -119,7 +120,7 @@ internal class LegacyScheduleDiscard {
          * @param key The key, `<tag or untagged>::<id>`.
          */
         fun parseLegacyKey(key: String): Pair<Int, String?>? {
-            Log.d(TAG, "[parseLegacyKey] key: $key")
+            NtkLog.d(TAG) { "[parseLegacyKey] key: $key" }
             val index = key.lastIndexOf("::")
             if (index < 0) return null
             val id = key.substring(index + 2).toIntOrNull() ?: return null
@@ -162,7 +163,7 @@ internal object LegacyScheduleCleaner {
      * @param context Any Context.
      */
     fun runOnceInBackground(context: Context) {
-        Log.d(TAG, "[runOnceInBackground] context: $context")
+        NtkLog.d(TAG) { "[runOnceInBackground] context: $context" }
         if (discard.isDone()) return
         val appContext = context.applicationContext
         LibraryExecutors.io.execute { runOnce(appContext) }
@@ -175,7 +176,7 @@ internal object LegacyScheduleCleaner {
      * @return Whether the discard is done.
      */
     fun runOnce(context: Context): Boolean {
-        Log.d(TAG, "[runOnce] context: $context")
+        NtkLog.d(TAG) { "[runOnce] context: $context" }
         return discard.runOnce(environmentFactory(context.applicationContext))
     }
 
@@ -185,7 +186,7 @@ internal object LegacyScheduleCleaner {
      * @param context Any Context.
      */
     fun markerFile(context: Context): File {
-        Log.d(TAG, "[markerFile] context: $context")
+        NtkLog.d(TAG) { "[markerFile] context: $context" }
         return File(File(context.noBackupFilesDir, "ntk"), "legacy_v1_discarded")
     }
 
@@ -197,7 +198,7 @@ internal object LegacyScheduleCleaner {
      * @param tag The notification tag, or `null`.
      */
     fun legacyIntent(context: Context, id: Int, tag: String?): Intent {
-        Log.d(TAG, "[legacyIntent] context: $context, id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[legacyIntent] context: $context, id: $id, tag: $tag" }
         val uri = Uri.Builder()
             .scheme(LEGACY_SCHEME)
             .authority(context.packageName)
@@ -218,13 +219,13 @@ internal object LegacyScheduleCleaner {
      * @param tag The notification tag, or `null`.
      */
     fun legacyRequestCode(id: Int, tag: String?): Int {
-        Log.d(TAG, "[legacyRequestCode] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[legacyRequestCode] id: $id, tag: $tag" }
         return "${tag ?: UNTAGGED}::$id".hashCode()
     }
 
     /** Lets tests run the cleaner again. */
     internal fun resetForTest() {
-        Log.d(TAG, "[resetForTest]")
+        NtkLog.d(TAG) { "[resetForTest]" }
         discard.reset()
         environmentFactory = ::AndroidLegacyScheduleEnvironment
     }
@@ -240,12 +241,12 @@ internal class AndroidLegacyScheduleEnvironment(private val context: Context) : 
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     override fun isMarked(): Boolean {
-        Log.d(TAG, "[isMarked]")
+        NtkLog.d(TAG) { "[isMarked]" }
         return LegacyScheduleCleaner.markerFile(context).exists()
     }
 
     override fun legacyKeys(): List<String?> {
-        Log.d(TAG, "[legacyKeys]")
+        NtkLog.d(TAG) { "[legacyKeys]" }
         return context.getSharedPreferences(LegacyScheduleCleaner.LEGACY_PREFERENCES, Context.MODE_PRIVATE)
             .getStringSet(LegacyScheduleCleaner.LEGACY_KEY_ENTRIES, emptySet())
             .orEmpty()
@@ -253,14 +254,15 @@ internal class AndroidLegacyScheduleEnvironment(private val context: Context) : 
                 try {
                     JSONObject(value).optString(LegacyScheduleCleaner.LEGACY_KEY_SCHEDULE)
                 } catch (e: JSONException) {
-                    Log.e(TAG, "[legacyKeys] an entry is not readable JSON", e)
+                    // Only the class: the message of a JSON exception repeats the text it could not read.
+                    Log.e(TAG, "[legacyKeys] an entry is not readable JSON: ${e.javaClass.name}")
                     null
                 }
             }
     }
 
     override fun cancelAlarm(id: Int, tag: String?) {
-        Log.d(TAG, "[cancelAlarm] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[cancelAlarm] id: $id, tag: $tag" }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             LegacyScheduleCleaner.legacyRequestCode(id, tag),
@@ -272,12 +274,12 @@ internal class AndroidLegacyScheduleEnvironment(private val context: Context) : 
     }
 
     override fun deletePreferences(): Boolean {
-        Log.d(TAG, "[deletePreferences]")
+        NtkLog.d(TAG) { "[deletePreferences]" }
         return context.deleteSharedPreferences(LegacyScheduleCleaner.LEGACY_PREFERENCES)
     }
 
     override fun mark(): Boolean {
-        Log.d(TAG, "[mark]")
+        NtkLog.d(TAG) { "[mark]" }
         val marker = LegacyScheduleCleaner.markerFile(context)
         return try {
             marker.parentFile?.mkdirs()

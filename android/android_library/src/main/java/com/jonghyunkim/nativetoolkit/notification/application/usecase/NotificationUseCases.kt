@@ -1,7 +1,7 @@
 package com.jonghyunkim.nativetoolkit.notification.application.usecase
 
 import android.content.Context
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * The notification operations of 1.x, one use case each.
@@ -37,7 +37,7 @@ public class NotificationUseCases internal constructor(private val operations: N
      * @param tag The notification tag.
      */
     public fun isScheduled(context: Context, id: Int, tag: String? = null): Boolean {
-        Log.d(TAG, "[isScheduled] context: $context, id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[isScheduled] context: $context, id: $id, tag: $tag" }
         return operations.isScheduled(id, tag)
     }
 

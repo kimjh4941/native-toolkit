@@ -2,6 +2,7 @@ package com.jonghyunkim.nativetoolkit.common.presentation
 
 import android.util.Log
 import com.jonghyunkim.nativetoolkit.common.domain.UiUnavailableReason
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.RequestIds
 
 /**
@@ -65,7 +66,7 @@ internal class UiHostCore<H : Any, A : Any>(private val env: UiHostEnvironment<H
      * @param client The request.
      */
     fun acquire(client: UiHostClient<H>) {
-        Log.d(TAG, "[acquire] client: $client")
+        NtkLog.d(TAG) { "[acquire] client: $client" }
         if (!env.isInitialized()) {
             client.onUnavailable(UiUnavailableReason.NOT_INITIALIZED)
             return
@@ -89,7 +90,7 @@ internal class UiHostCore<H : Any, A : Any>(private val env: UiHostEnvironment<H
         try {
             env.launchHost(from, token)
         } catch (e: Exception) {
-            Log.e(TAG, "[acquire] client: $client", e)
+            Log.e(TAG, "[acquire] client: $client, ${NtkLog.describe(e)}")
             pending = null
             record.clients.filter { it.isActive() }
                 .forEach { it.onUnavailable(UiUnavailableReason.HOST_START_FAILED) }
@@ -107,7 +108,7 @@ internal class UiHostCore<H : Any, A : Any>(private val env: UiHostEnvironment<H
      *   (the watchdog already fired, or the process was recreated).
      */
     fun onHostCreated(host: H, token: Long): Boolean {
-        Log.d(TAG, "[onHostCreated] host: $host, token: $token")
+        NtkLog.d(TAG) { "[onHostCreated] host: $host, token: $token" }
         val record = pending
         if (record == null || record.token != token) return false
         pending = null
@@ -117,7 +118,7 @@ internal class UiHostCore<H : Any, A : Any>(private val env: UiHostEnvironment<H
     }
 
     private fun onWatchdog(token: Long) {
-        Log.d(TAG, "[onWatchdog] token: $token")
+        NtkLog.d(TAG) { "[onWatchdog] token: $token" }
         val record = pending
         if (record == null || record.token != token) return
         pending = null

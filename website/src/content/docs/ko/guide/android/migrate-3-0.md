@@ -43,7 +43,7 @@ translation:
 
 `NotificationPermissionHelper`의 `shouldShowPermissionRationale`과 `canRequestPermission`은 사용 중단되지 않았습니다.
 
-<!-- id: changed-behavior src: e0e4cc57 -->
+<!-- id: changed-behavior src: d4da267d -->
 ## 동작이 바뀐 항목
 
 알림 권한이 없거나 앱의 알림이 꺼져 있으면 `AndroidNotificationManager`가 이제 그 사실을 알려 줍니다. 이전에는 다음 호출이 성공하고 아무것도 표시되지 않았습니다.
@@ -57,3 +57,7 @@ translation:
 `getOrThrow()`를 호출하는 곳에서 실패를 처리하거나, 먼저 `hasPermission()`과 `areNotificationsEnabled()`를 확인해 주세요. 미래 시각을 지정한 `schedule`은 권한이 없어도 지금까지처럼 성공하며, 권한은 알림이 실행될 때 확인합니다. C ABI는 `show`, `update`, 지난 시각에 대해 이전부터 `NTK_NOTIFICATION_ERROR_PERMISSION_DENIED`를 반환했습니다. 표시 이벤트는 같은 방식으로 바뀝니다.
 
 이미 지난 시각을 지정한 `schedule`은 이제 같은 ID와 태그의 이전 예약도 취소합니다. 이전에는 앞의 알림이 나중에 표시될 수 있었습니다.
+
+라이브러리는 이제 기본적으로 디버그용 줄을 logcat에 출력하지 않습니다. 켜는 방법은 [디버그 로그](index.md#debug-log)를 참고해 주세요. 경고와 오류는 이전과 같이 출력됩니다.
+
+AAR에는 레이아웃 `fragment_native_dialog`와 문자열 `hello_blank_fragment`가 더 이상 들어 있지 않습니다. 둘 다 라이브러리에서 사용하지 않던 것입니다.

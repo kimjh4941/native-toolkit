@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.presentation.ForegroundActivityTracker
 import com.jonghyunkim.nativetoolkit.notification.data.repository.LegacyScheduleCleaner
 
@@ -48,7 +49,7 @@ public object LibraryRuntime {
      *   initializing, or [InitState.ERROR] when this call failed.
      */
     public fun ensureInitialized(context: Context): InitState {
-        Log.d(TAG, "[ensureInitialized] context: $context")
+        NtkLog.d(TAG) { "[ensureInitialized] context: $context" }
         if (context is Activity) {
             // Every caller seeds, winner or not, so that the Activity passed in is never lost.
             MainPoster.post { ForegroundActivityTracker.seed(context) }
@@ -81,7 +82,7 @@ public object LibraryRuntime {
      * Returns whether [ensureInitialized] has succeeded in this process.
      */
     public fun isInitialized(): Boolean {
-        Log.d(TAG, "[isInitialized]")
+        NtkLog.d(TAG) { "[isInitialized]" }
         return state.isDone()
     }
 
@@ -93,7 +94,7 @@ public object LibraryRuntime {
      * @param listener The function to run.
      */
     public fun addOnInitializedListener(listener: () -> Unit) {
-        Log.d(TAG, "[addOnInitializedListener] listener: $listener")
+        NtkLog.d(TAG) { "[addOnInitializedListener] listener: $listener" }
         state.addListener(listener)
     }
 
@@ -101,7 +102,7 @@ public object LibraryRuntime {
      * Returns the Application kept by [ensureInitialized], or `null` before it has succeeded.
      */
     internal fun applicationOrNull(): Application? {
-        Log.d(TAG, "[applicationOrNull]")
+        NtkLog.d(TAG) { "[applicationOrNull]" }
         return application
     }
 }

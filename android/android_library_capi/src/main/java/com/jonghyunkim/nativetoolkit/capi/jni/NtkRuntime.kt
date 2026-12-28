@@ -3,6 +3,7 @@ package com.jonghyunkim.nativetoolkit.capi.jni
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.LibraryRuntime
 
 /**
@@ -38,7 +39,7 @@ internal object NtkRuntime {
      * initialization check finds it.
      */
     fun context(): Context {
-        Log.d(TAG, "[context]")
+        NtkLog.d(TAG) { "[context]" }
         return checkNotNull(appContext) { "The C ABI is not initialized" }
     }
 
@@ -54,7 +55,7 @@ internal object NtkRuntime {
      */
     @JvmStatic
     fun ensureInitialized(context: Context): Int {
-        Log.d(TAG, "[ensureInitialized] context: $context")
+        NtkLog.d(TAG) { "[ensureInitialized] context: $context" }
         val state = LibraryRuntime.ensureInitialized(context)
         if (state == LibraryRuntime.InitState.DONE) {
             keepApplication(context)
@@ -81,7 +82,7 @@ internal object NtkRuntime {
     // and only a real Application: a Context that failed the initialization must not stay. Read
     // after LibraryRuntime, which is the one to ask for the application context first.
     private fun keepApplication(context: Context): Boolean {
-        Log.d(TAG, "[keepApplication] context: $context")
+        NtkLog.d(TAG) { "[keepApplication] context: $context" }
         val application = context.applicationContext as? Application ?: return false
         appContext = application
         return true
@@ -94,7 +95,7 @@ internal object NtkRuntime {
      *   (the natives are bound when it is).
      */
     fun notifyKotlinReady(): Int {
-        Log.d(TAG, "[notifyKotlinReady]")
+        NtkLog.d(TAG) { "[notifyKotlinReady]" }
         return try {
             onKotlinReady()
         } catch (e: UnsatisfiedLinkError) {
@@ -107,7 +108,7 @@ internal object NtkRuntime {
      * Returns the C state, or [NATIVES_MISSING] when the class table is not built.
      */
     fun stateOrMissing(): Int {
-        Log.d(TAG, "[stateOrMissing]")
+        NtkLog.d(TAG) { "[stateOrMissing]" }
         return try {
             nativeState()
         } catch (e: UnsatisfiedLinkError) {

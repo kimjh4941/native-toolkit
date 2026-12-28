@@ -1,6 +1,5 @@
 package com.jonghyunkim.nativetoolkit.common.logging
 
-import android.util.Log
 import androidx.annotation.RestrictTo
 import com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi
 
@@ -23,7 +22,7 @@ public object LogRedaction {
      * @return A string that shows only the length of [value].
      */
     public fun redact(value: CharSequence?): String {
-        Log.d(TAG, "[redact] length: ${value?.length}")
+        NtkLog.d(TAG) { "[redact] length: ${value?.length}" }
         return if (value == null) "null" else "<redacted, length=${value.length}>"
     }
 }

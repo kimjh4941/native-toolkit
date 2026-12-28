@@ -1,7 +1,6 @@
 package com.jonghyunkim.nativetoolkit.clipboard
 
 import android.content.Context
-import android.util.Log
 import androidx.annotation.MainThread
 import com.jonghyunkim.nativetoolkit.clipboard.application.usecase.ClipboardOperations
 import com.jonghyunkim.nativetoolkit.clipboard.data.repository.ClipboardRepositoryImpl
@@ -13,6 +12,7 @@ import com.jonghyunkim.nativetoolkit.clipboard.presentation.ClipboardEvents
 import com.jonghyunkim.nativetoolkit.clipboard.presentation.ClipboardObserver
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
 import com.jonghyunkim.nativetoolkit.common.logging.LogRedaction
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * The entry point for the clipboard (Kotlin API design 6.3, 8.10).
@@ -38,7 +38,7 @@ public class AndroidClipboardManager internal constructor(
      * @param content The text.
      */
     public fun copyPlainText(content: ClipContent.PlainText) {
-        Log.d(TAG, "[copyPlainText] textLength: ${content.text.length}, label: ${content.label}")
+        NtkLog.d(TAG) { "[copyPlainText] textLength: ${content.text.length}, label: ${content.label}" }
         operations.copyPlainText(content)
     }
 
@@ -48,7 +48,7 @@ public class AndroidClipboardManager internal constructor(
      * @param content The HTML and its plain text.
      */
     public fun copyHtmlText(content: ClipContent.HtmlText) {
-        Log.d(TAG, "[copyHtmlText] htmlLength: ${content.htmlText.length}, plainTextLength: ${content.plainText.length}, label: ${content.label}")
+        NtkLog.d(TAG) { "[copyHtmlText] htmlLength: ${content.htmlText.length}, plainTextLength: ${content.plainText.length}, label: ${content.label}" }
         operations.copyHtmlText(content)
     }
 
@@ -58,7 +58,7 @@ public class AndroidClipboardManager internal constructor(
      * @param content The URI.
      */
     public fun copyUri(content: ClipContent.UriContent) {
-        Log.d(TAG, "[copyUri] content: ${LogRedaction.redact(content.uri)}, label: ${content.label}")
+        NtkLog.d(TAG) { "[copyUri] content: ${LogRedaction.redact(content.uri)}, label: ${content.label}" }
         operations.copyUri(content)
     }
 
@@ -68,31 +68,31 @@ public class AndroidClipboardManager internal constructor(
      * @param content The texts.
      */
     public fun copyMultipleText(content: ClipContent.MultipleText) {
-        Log.d(TAG, "[copyMultipleText] itemCount: ${content.texts.size}, label: ${content.label}")
+        NtkLog.d(TAG) { "[copyMultipleText] itemCount: ${content.texts.size}, label: ${content.label}" }
         operations.copyMultipleText(content)
     }
 
     /** Clears the clipboard. */
     public fun clear() {
-        Log.d(TAG, "[clear]")
+        NtkLog.d(TAG) { "[clear]" }
         operations.clear()
     }
 
     /** Reads the clipboard, or `null` when it is empty or not readable without an error. */
     public fun read(): ClipReadResult? {
-        Log.d(TAG, "[read]")
+        NtkLog.d(TAG) { "[read]" }
         return operations.read()
     }
 
     /** Returns whether the clipboard has a clip. */
     public fun hasClip(): Boolean {
-        Log.d(TAG, "[hasClip]")
+        NtkLog.d(TAG) { "[hasClip]" }
         return operations.hasClip()
     }
 
     /** Returns the description of the clip, or `null`. */
     public fun getDescription(): ClipDescriptionInfo? {
-        Log.d(TAG, "[getDescription]")
+        NtkLog.d(TAG) { "[getDescription]" }
         return operations.getDescription()
     }
 
@@ -103,7 +103,7 @@ public class AndroidClipboardManager internal constructor(
      */
     @MainThread
     public fun startObserving() {
-        Log.d(TAG, "[startObserving]")
+        NtkLog.d(TAG) { "[startObserving]" }
         ClipboardObserver.start(appContext)
     }
 
@@ -114,7 +114,7 @@ public class AndroidClipboardManager internal constructor(
      */
     @MainThread
     public fun stopObserving() {
-        Log.d(TAG, "[stopObserving]")
+        NtkLog.d(TAG) { "[stopObserving]" }
         ClipboardObserver.stop()
     }
 
@@ -125,7 +125,7 @@ public class AndroidClipboardManager internal constructor(
      */
     @MainThread
     public fun isObserving(): Boolean {
-        Log.d(TAG, "[isObserving]")
+        NtkLog.d(TAG) { "[isObserving]" }
         return ClipboardObserver.isObserving()
     }
 
@@ -135,7 +135,7 @@ public class AndroidClipboardManager internal constructor(
      * @param error The failure.
      */
     public fun errorCodeOf(error: Throwable): ClipboardErrorCode {
-        Log.d(TAG, "[errorCodeOf] error: ${error.javaClass.name}")
+        NtkLog.d(TAG) { "[errorCodeOf] error: ${error.javaClass.name}" }
         return ClipboardErrorCode.of(error)
     }
 
@@ -152,14 +152,14 @@ public class AndroidClipboardManager internal constructor(
          */
         @JvmStatic
         public fun getInstance(context: Context): AndroidClipboardManager {
-            Log.d(TAG, "[getInstance] context: $context")
+            NtkLog.d(TAG) { "[getInstance] context: $context" }
             return instance ?: synchronized(this) {
                 instance ?: create(context.applicationContext).also { instance = it }
             }
         }
 
         private fun create(appContext: Context): AndroidClipboardManager {
-            Log.d(TAG, "[create] appContext: $appContext")
+            NtkLog.d(TAG) { "[create] appContext: $appContext" }
             return AndroidClipboardManager(appContext, ClipboardOperations(ClipboardRepositoryImpl(appContext)))
         }
     }

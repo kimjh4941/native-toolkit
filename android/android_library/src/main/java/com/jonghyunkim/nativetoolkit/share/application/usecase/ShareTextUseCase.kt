@@ -1,12 +1,12 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
 import com.jonghyunkim.nativetoolkit.share.application.port.RichPreviewShareRepository
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent
 import com.jonghyunkim.nativetoolkit.share.domain.model.logSafeDescription
 import com.jonghyunkim.nativetoolkit.share.domain.model.SharePreviewOptions
-import android.util.Log
 
 /**
  * Use case for sharing text or URL content via the Sharesheet.
@@ -20,7 +20,7 @@ public class ShareTextUseCase internal constructor(private val repository: Share
      * @param content Text content to share.
      */
     public operator fun invoke(content: ShareContent) {
-        Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}")
+        NtkLog.d(TAG) { "[invoke] content: ${content.logSafeDescription()}" }
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         if (content.mimeType.isBlank()) throw ShareDomainError.InvalidMimeType(content.mimeType)
         repository.shareText(content)
@@ -37,7 +37,7 @@ public class ShareTextUseCase internal constructor(private val repository: Share
      * @param preview Rich-preview options.
      */
     public operator fun invoke(content: ShareContent, preview: SharePreviewOptions) {
-        Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}, preview: $preview")
+        NtkLog.d(TAG) { "[invoke] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()})" }
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         if (content.mimeType.isBlank()) throw ShareDomainError.InvalidMimeType(content.mimeType)
         val richPreviewRepository = repository as? RichPreviewShareRepository
@@ -47,5 +47,5 @@ public class ShareTextUseCase internal constructor(private val repository: Share
             repository.shareText(content)
         }
     }
-    public companion object { private const val TAG = "ShareTextUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.share.application.usecase.ShareTextUseCase" }
 }

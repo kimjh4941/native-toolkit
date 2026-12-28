@@ -1,7 +1,7 @@
 package com.jonghyunkim.nativetoolkit.capi.jni
 
 import android.os.Looper
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 
 /**
@@ -26,7 +26,7 @@ internal object Ledger {
      * @return Whether the id was inserted, which is whether the operation should start.
      */
     fun insertIfActive(id: Long, kind: Int): Boolean {
-        Log.d(TAG, "[insertIfActive] id: $id, kind: $kind")
+        NtkLog.d(TAG) { "[insertIfActive] id: $id, kind: $kind" }
         checkMain()
         if (!nativeIsActive(id)) return false
         entries[id] = kind
@@ -35,28 +35,28 @@ internal object Ledger {
 
     /** Takes [id] out of the ledger. */
     fun remove(id: Long) {
-        Log.d(TAG, "[remove] id: $id")
+        NtkLog.d(TAG) { "[remove] id: $id" }
         checkMain()
         entries.remove(id)
     }
 
     /** Whether [id] is in the ledger. */
     fun contains(id: Long): Boolean {
-        Log.d(TAG, "[contains] id: $id")
+        NtkLog.d(TAG) { "[contains] id: $id" }
         checkMain()
         return id in entries
     }
 
     /** The ids of [kind], in the order they were inserted, copied so that a delivery may change the ledger. */
     fun idsOf(kind: Int): List<Long> {
-        Log.d(TAG, "[idsOf] kind: $kind")
+        NtkLog.d(TAG) { "[idsOf] kind: $kind" }
         checkMain()
         return entries.filterValues { it == kind }.keys.toList()
     }
 
     /** The number of entries, for the tests. */
     fun size(): Int {
-        Log.d(TAG, "[size]")
+        NtkLog.d(TAG) { "[size]" }
         checkMain()
         return entries.size
     }
@@ -70,7 +70,7 @@ internal object Ledger {
      */
     @JvmStatic
     fun postRemove(id: Long): Boolean {
-        Log.d(TAG, "[postRemove] id: $id")
+        NtkLog.d(TAG) { "[postRemove] id: $id" }
         return MainPoster.post {
             entries.remove(id)
             nativeRemove(id)
@@ -88,7 +88,7 @@ internal object Ledger {
      */
     @JvmStatic
     fun drop(id: Long) {
-        Log.d(TAG, "[drop] id: $id")
+        NtkLog.d(TAG) { "[drop] id: $id" }
         checkMain()
         entries.remove(id)
     }

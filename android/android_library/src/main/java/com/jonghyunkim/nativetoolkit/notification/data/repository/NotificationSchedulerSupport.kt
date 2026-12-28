@@ -3,7 +3,7 @@ package com.jonghyunkim.nativetoolkit.notification.data.repository
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * The Alarm intent of scheduled notifications and the schedule key (Kotlin API design 8.6).
@@ -37,7 +37,7 @@ internal object NotificationSchedulerSupport {
      * @param tag The notification tag.
      */
     fun scheduleIntent(context: Context, id: Int, tag: String?): Intent {
-        Log.d(TAG, "[scheduleIntent] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[scheduleIntent] id: $id, tag: $tag" }
         val uri = Uri.Builder()
             .scheme(SCHEME_SCHEDULE)
             .authority(context.packageName)
@@ -56,7 +56,7 @@ internal object NotificationSchedulerSupport {
      * @param intent The received intent.
      */
     fun idAndTagOf(intent: Intent): Pair<Int, String?>? {
-        Log.d(TAG, "[idAndTagOf] intent: $intent")
+        NtkLog.d(TAG) { "[idAndTagOf] intent: $intent" }
         val segments = intent.data?.takeIf { it.scheme == SCHEME_SCHEDULE }?.pathSegments ?: return null
         if (segments.size != 2) return null
         val id = segments[1].toIntOrNull() ?: return null

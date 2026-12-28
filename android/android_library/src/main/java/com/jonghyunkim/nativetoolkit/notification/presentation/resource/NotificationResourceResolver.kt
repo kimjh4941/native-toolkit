@@ -2,7 +2,7 @@ package com.jonghyunkim.nativetoolkit.notification.presentation.resource
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -26,7 +26,7 @@ public class NotificationResourceResolver(context: Context) {
      * @param type `drawable`, `mipmap`, `layout` or `id`. `null` or blank tries `drawable`, then `mipmap`.
      */
     public fun resolve(name: String, type: String? = null): Int? {
-        Log.d(TAG, "[resolve] name: $name, type: $type")
+        NtkLog.d(TAG) { "[resolve] name: $name, type: $type" }
         val explicitType = type?.trim()?.takeIf { it.isNotEmpty() }
         if (explicitType != null) return lookUp(name, explicitType)
         return DEFAULT_TYPES.firstNotNullOfOrNull { lookUp(name, it) }
@@ -36,7 +36,7 @@ public class NotificationResourceResolver(context: Context) {
      * Returns the app icon, or `android.R.drawable.ic_dialog_info` when the app has none.
      */
     public fun defaultSmallIcon(): Int {
-        Log.d(TAG, "[defaultSmallIcon]")
+        NtkLog.d(TAG) { "[defaultSmallIcon]" }
         return appContext.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
     }
 

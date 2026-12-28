@@ -3,7 +3,7 @@
 package com.jonghyunkim.nativetoolkit.clipboard.presentation
 
 import android.content.Context
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 
 /**
@@ -24,7 +24,7 @@ internal object ClipboardObserver {
      * @throws IllegalStateException When not called on the main thread.
      */
     fun start(context: Context) {
-        Log.d(TAG, "[start] context: $context")
+        NtkLog.d(TAG) { "[start] context: $context" }
         MainPoster.checkMainThread("ClipboardObserver.start")
         monitor.start(context.applicationContext) { onChange() }
     }
@@ -35,7 +35,7 @@ internal object ClipboardObserver {
      * @throws IllegalStateException When not called on the main thread.
      */
     fun stop() {
-        Log.d(TAG, "[stop]")
+        NtkLog.d(TAG) { "[stop]" }
         MainPoster.checkMainThread("ClipboardObserver.stop")
         monitor.stop()
     }
@@ -46,14 +46,14 @@ internal object ClipboardObserver {
      * @throws IllegalStateException When not called on the main thread.
      */
     fun isObserving(): Boolean {
-        Log.d(TAG, "[isObserving]")
+        NtkLog.d(TAG) { "[isObserving]" }
         MainPoster.checkMainThread("ClipboardObserver.isObserving")
         return monitor.isObserving()
     }
 
     // The system calls the listener on the thread that registered it (main); post when it does not.
     private fun onChange() {
-        Log.d(TAG, "[onChange]")
+        NtkLog.d(TAG) { "[onChange]" }
         if (MainPoster.isMainThread()) {
             ClipboardEvents.changes.emit(Unit)
         } else {

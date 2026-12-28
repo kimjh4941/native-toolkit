@@ -2,20 +2,21 @@ package com.jonghyunkim.nativetoolkit.notification.application.usecase
 
 import android.app.Notification
 import android.app.Service
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
+import com.jonghyunkim.nativetoolkit.notification.application.model.logSafeDescription
 import com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
-import android.util.Log
 
 /**
  * Use case for building a notification object.
  */
 internal class BuildNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
     operator fun invoke(command: AndroidNotificationCommand): Notification {
-        Log.d(TAG, "[invoke] command: $command")
+        NtkLog.d(TAG) { "[invoke] command: ${command.logSafeDescription()}" }
         return repository.build(command)
     }
-    companion object { private const val TAG = "BuildNotificationUseCase" }
+    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.BuildNotificationUseCase" }
 }
 
 /**
@@ -27,10 +28,10 @@ internal class StartForegroundNotificationUseCase(private val repository: Androi
         command: AndroidNotificationCommand,
         foregroundServiceType: Int? = null
     ) {
-        Log.d(TAG, "[invoke] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType")
+        NtkLog.d(TAG) { "[invoke] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType" }
         repository.startForeground(service, command, foregroundServiceType)
     }
-    companion object { private const val TAG = "StartForegroundNotificationUseCase" }
+    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.StartForegroundNotificationUseCase" }
 }
 
 /**
@@ -42,10 +43,10 @@ internal class UpdateForegroundNotificationUseCase(private val repository: Andro
         command: AndroidNotificationCommand,
         foregroundServiceType: Int? = null
     ) {
-        Log.d(TAG, "[invoke] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType")
+        NtkLog.d(TAG) { "[invoke] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType" }
         repository.updateForeground(service, command, foregroundServiceType)
     }
-    companion object { private const val TAG = "UpdateForegroundNotificationUseCase" }
+    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.UpdateForegroundNotificationUseCase" }
 }
 
 /**
@@ -53,10 +54,10 @@ internal class UpdateForegroundNotificationUseCase(private val repository: Andro
  */
 internal class StopForegroundNotificationUseCase(private val repository: AndroidNotificationRuntimeRepository) {
     operator fun invoke(service: Service, removeNotification: Boolean = true) {
-        Log.d(TAG, "[invoke] removeNotification: $removeNotification")
+        NtkLog.d(TAG) { "[invoke] removeNotification: $removeNotification" }
         repository.stopForeground(service, removeNotification)
     }
-    companion object { private const val TAG = "StopForegroundNotificationUseCase" }
+    companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.notification.application.usecase.StopForegroundNotificationUseCase" }
 }
 
 /**

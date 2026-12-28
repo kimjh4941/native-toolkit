@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Parcelable
 import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import org.json.JSONObject
 
@@ -33,7 +34,7 @@ internal object ScheduledAlarmExtras {
      * @param generation The generation.
      */
     fun intent(context: Context, command: AndroidNotificationCommand, generation: Long): Intent {
-        Log.d(TAG, "[intent] id: ${command.content.id}, tag: ${command.content.tag}, generation: $generation")
+        NtkLog.d(TAG) { "[intent] id: ${command.content.id}, tag: ${command.content.tag}, generation: $generation" }
         val slots = ParcelableBinarySlots()
         val json = NotificationJsonCodec.encodeCommand(command, slots).toString()
         return NotificationSchedulerSupport.scheduleIntent(context, command.content.id, command.content.tag)
@@ -49,7 +50,7 @@ internal object ScheduledAlarmExtras {
      * @param intent The received intent.
      */
     fun generationOf(intent: Intent): Long? {
-        Log.d(TAG, "[generationOf] intent: $intent")
+        NtkLog.d(TAG) { "[generationOf] intent: $intent" }
         return try {
             if (intent.hasExtra(GENERATION)) intent.getLongExtra(GENERATION, 0L) else null
         } catch (e: Exception) {
@@ -65,7 +66,7 @@ internal object ScheduledAlarmExtras {
      * @throws Exception When the extras are missing or unreadable.
      */
     fun commandOf(intent: Intent): AndroidNotificationCommand {
-        Log.d(TAG, "[commandOf] intent: $intent")
+        NtkLog.d(TAG) { "[commandOf] intent: $intent" }
         val json = intent.getStringExtra(COMMAND_JSON) ?: throw IllegalArgumentException("no command extra")
         val intents = parcelableList(intent, INTENTS, Intent::class.java)
         val bitmaps = parcelableList(intent, BITMAPS, Bitmap::class.java)

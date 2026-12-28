@@ -26,12 +26,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationAction
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationCommand
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidNotificationPlatformOptions
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentRequest
 import com.jonghyunkim.nativetoolkit.notification.application.model.AndroidPendingIntentType
 import com.jonghyunkim.nativetoolkit.notification.application.model.RemoteViewAction
+import com.jonghyunkim.nativetoolkit.notification.application.model.logSafeDescription
 import com.jonghyunkim.nativetoolkit.notification.application.port.AndroidNotificationRuntimeRepository
 import com.jonghyunkim.nativetoolkit.notification.application.port.NotificationCommandRepository
 import com.jonghyunkim.nativetoolkit.notification.domain.error.NotificationDomainError
@@ -55,7 +57,7 @@ internal class NotificationRepositoryImpl(context: Context) :
     private val scheduleStore = JsonNotificationScheduleStore(appContext)
 
     override fun hasPermission(): Boolean {
-        Log.d(TAG, "[hasPermission]")
+        NtkLog.d(TAG) { "[hasPermission]" }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 appContext,
@@ -67,23 +69,23 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun areNotificationsEnabled(): Boolean {
-        Log.d(TAG, "[areNotificationsEnabled]")
+        NtkLog.d(TAG) { "[areNotificationsEnabled]" }
         return NotificationManagerCompat.from(appContext).areNotificationsEnabled()
     }
 
     override fun send(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[send] command: $command")
+        NtkLog.d(TAG) { "[send] command: ${command.logSafeDescription()}" }
         ScheduleTestHooks.beforeSend?.invoke(command)
         notify(command)
     }
 
     override fun update(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[update] command: $command")
+        NtkLog.d(TAG) { "[update] command: ${command.logSafeDescription()}" }
         notify(command)
     }
 
     override fun cancel(id: Int, tag: String?) {
-        Log.d(TAG, "[cancel] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[cancel] id: $id, tag: $tag" }
         if (tag.isNullOrBlank()) {
             notificationManager.cancel(id)
         } else {
@@ -92,12 +94,12 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun cancelAll() {
-        Log.d(TAG, "[cancelAll]")
+        NtkLog.d(TAG) { "[cancelAll]" }
         notificationManager.cancelAll()
     }
 
     override fun createChannel(channel: DomainNotificationChannel) {
-        Log.d(TAG, "[createChannel] channel: $channel")
+        NtkLog.d(TAG) { "[createChannel] channel: $channel" }
         channel.groupId?.takeIf { it.isNotBlank() }?.let { groupId ->
             val groupName = channel.groupName ?: groupId
             notificationManager.createNotificationChannelGroup(
@@ -124,17 +126,17 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun createChannels(channels: List<DomainNotificationChannel>) {
-        Log.d(TAG, "[createChannels] channels: $channels")
+        NtkLog.d(TAG) { "[createChannels] channels: $channels" }
         channels.forEach(::createChannel)
     }
 
     override fun deleteChannel(channelId: String) {
-        Log.d(TAG, "[deleteChannel] channelId: $channelId")
+        NtkLog.d(TAG) { "[deleteChannel] channelId: $channelId" }
         notificationManager.deleteNotificationChannel(channelId)
     }
 
     override fun schedule(command: AndroidNotificationCommand, schedule: NotificationSchedule): Boolean {
-        Log.d(TAG, "[schedule] command: $command, schedule: $schedule")
+        NtkLog.d(TAG) { "[schedule] command: ${command.logSafeDescription()}, schedule: $schedule" }
         val id = command.content.id
         val tag = command.content.tag
         if (schedule.triggerAtMillis <= System.currentTimeMillis()) {
@@ -165,7 +167,7 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun cancelScheduled(id: Int, tag: String?) {
-        Log.d(TAG, "[cancelScheduled] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[cancelScheduled] id: $id, tag: $tag" }
         ScheduleLock.withLock {
             alarmManager.cancel(createSchedulePendingIntent(id, tag))
             scheduleStore.remove(id, tag)
@@ -173,7 +175,7 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun cancelAllScheduled() {
-        Log.d(TAG, "[cancelAllScheduled]")
+        NtkLog.d(TAG) { "[cancelAllScheduled]" }
         ScheduleLock.withLock {
             scheduleStore.loadAll().forEach { entry ->
                 alarmManager.cancel(createSchedulePendingIntent(entry.command.content.id, entry.command.content.tag))
@@ -183,12 +185,12 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun isScheduled(id: Int, tag: String?): Boolean {
-        Log.d(TAG, "[isScheduled] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[isScheduled] id: $id, tag: $tag" }
         return scheduleStore.get(id, tag) != null
     }
 
     override fun restoreScheduled() {
-        Log.d(TAG, "[restoreScheduled]")
+        NtkLog.d(TAG) { "[restoreScheduled]" }
         val now = System.currentTimeMillis()
         var writeFailure: IOException? = null
         scheduleStore.loadAll().forEach { entry ->
@@ -208,7 +210,7 @@ internal class NotificationRepositoryImpl(context: Context) :
                     ScheduleLock.withLock {
                         if (!isStillSaved(entry)) return@withLock
                         if (entry.lossy && isAlarmAlive(entry)) {
-                            Log.d(TAG, "[restoreScheduled] keeping the live Alarm of a lossy entry; id: $id, tag: $tag")
+                            NtkLog.d(TAG) { "[restoreScheduled] keeping the live Alarm of a lossy entry; id: $id, tag: $tag" }
                             return@withLock
                         }
                         scheduleAlarm(entry.schedule, createSchedulePendingIntent(entry.command, entry.generation))
@@ -223,13 +225,13 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     private fun isStillSaved(entry: ScheduledNotificationEntry): Boolean {
-        Log.d(TAG, "[isStillSaved] id: ${entry.command.content.id}, tag: ${entry.command.content.tag}, generation: ${entry.generation}")
+        NtkLog.d(TAG) { "[isStillSaved] id: ${entry.command.content.id}, tag: ${entry.command.content.tag}, generation: ${entry.generation}" }
         return scheduleStore.get(entry.command.content.id, entry.command.content.tag)?.generation == entry.generation
     }
 
     // The Alarm set in this install and this boot is still alive (Kotlin API design 8.6).
     private fun isAlarmAlive(entry: ScheduledNotificationEntry): Boolean {
-        Log.d(TAG, "[isAlarmAlive] installId: ${entry.installId}, bootCount: ${entry.bootCount}")
+        NtkLog.d(TAG) { "[isAlarmAlive] installId: ${entry.installId}, bootCount: ${entry.bootCount}" }
         return ScheduleIdentity.isAlarmAlive(
             entryInstallId = entry.installId,
             entryBootCount = entry.bootCount,
@@ -239,7 +241,7 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun getActive(): List<ActiveNotification> {
-        Log.d(TAG, "[getActive]")
+        NtkLog.d(TAG) { "[getActive]" }
         return notificationManager.activeNotifications.map { statusBarNotification ->
             val notification = statusBarNotification.notification
             ActiveNotification(
@@ -255,7 +257,7 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     override fun build(command: AndroidNotificationCommand): Notification {
-        Log.d(TAG, "[build] command: $command")
+        NtkLog.d(TAG) { "[build] command: ${command.logSafeDescription()}" }
         val content = command.content
         val platform = command.platformOptions
         createChannel(content.channel)
@@ -309,7 +311,7 @@ internal class NotificationRepositoryImpl(context: Context) :
         command: AndroidNotificationCommand,
         foregroundServiceType: Int?
     ) {
-        Log.d(TAG, "[startForeground] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType")
+        NtkLog.d(TAG) { "[startForeground] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType" }
         val notification = build(command)
         if (foregroundServiceType != null) {
             service.startForeground(command.content.id, notification, foregroundServiceType)
@@ -323,19 +325,19 @@ internal class NotificationRepositoryImpl(context: Context) :
         command: AndroidNotificationCommand,
         foregroundServiceType: Int?
     ) {
-        Log.d(TAG, "[updateForeground] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType")
+        NtkLog.d(TAG) { "[updateForeground] id: ${command.content.id}, foregroundServiceType: $foregroundServiceType" }
         startForeground(service, command, foregroundServiceType)
     }
 
     override fun stopForeground(service: Service, removeNotification: Boolean) {
-        Log.d(TAG, "[stopForeground] removeNotification: $removeNotification")
+        NtkLog.d(TAG) { "[stopForeground] removeNotification: $removeNotification" }
         service.stopForeground(
             if (removeNotification) Service.STOP_FOREGROUND_REMOVE else Service.STOP_FOREGROUND_DETACH
         )
     }
 
     private fun notify(command: AndroidNotificationCommand) {
-        Log.d(TAG, "[notify] id: ${command.content.id}")
+        NtkLog.d(TAG) { "[notify] id: ${command.content.id}" }
         if (!areNotificationsEnabled() || !hasPermission()) throw NotificationDomainError.PermissionDenied
 
         val notification = build(command)
@@ -349,7 +351,7 @@ internal class NotificationRepositoryImpl(context: Context) :
 
     // Request code 0: the data URI tells schedules apart (Kotlin API design 8.6).
     private fun createSchedulePendingIntent(command: AndroidNotificationCommand, generation: Long): PendingIntent {
-        Log.d(TAG, "[createSchedulePendingIntent] command: $command, generation: $generation")
+        NtkLog.d(TAG) { "[createSchedulePendingIntent] command: ${command.logSafeDescription()}, generation: $generation" }
         return PendingIntent.getBroadcast(
             appContext,
             0,
@@ -359,7 +361,7 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     private fun createSchedulePendingIntent(id: Int, tag: String?): PendingIntent {
-        Log.d(TAG, "[createSchedulePendingIntent] id: $id, tag: $tag")
+        NtkLog.d(TAG) { "[createSchedulePendingIntent] id: $id, tag: $tag" }
         return PendingIntent.getBroadcast(
             appContext,
             0,
@@ -373,7 +375,7 @@ internal class NotificationRepositoryImpl(context: Context) :
         schedule: NotificationSchedule,
         pendingIntent: PendingIntent
     ) {
-        Log.d(TAG, "[scheduleAlarm] schedule: $schedule")
+        NtkLog.d(TAG) { "[scheduleAlarm] schedule: $schedule" }
         ScheduleTestHooks.beforeAlarm?.invoke()
         val exactAllowed = alarmManager.canScheduleExactAlarms()
         when {
@@ -561,7 +563,7 @@ internal class NotificationRepositoryImpl(context: Context) :
         layoutResId: Int = styleData.layoutResId,
         viewActions: List<RemoteViewAction> = emptyList()
     ): RemoteViews {
-        Log.d(TAG, "[buildRemoteViews] layoutResId: $layoutResId, viewActions.size: ${viewActions.size}")
+        NtkLog.d(TAG) { "[buildRemoteViews] layoutResId: $layoutResId, viewActions.size: ${viewActions.size}" }
         return RemoteViews(appContext.packageName, layoutResId).apply {
             viewActions.forEach { action ->
                 when (action) {
@@ -671,6 +673,6 @@ internal class NotificationRepositoryImpl(context: Context) :
     }
 
     companion object {
-        private const val TAG = "NotificationRepositoryImpl"
+        private const val TAG = "com.jonghyunkim.nativetoolkit.notification.data.repository.NotificationRepositoryImpl"
     }
 }

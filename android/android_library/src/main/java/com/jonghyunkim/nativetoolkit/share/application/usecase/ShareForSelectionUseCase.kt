@@ -1,6 +1,6 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
-import android.util.Log
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
 import com.jonghyunkim.nativetoolkit.share.domain.model.ShareContent
@@ -22,7 +22,7 @@ internal class ShareForSelectionUseCase(private val repository: ShareRepository)
      * @throws ShareDomainError When the content is blank or no app can share it.
      */
     operator fun invoke(content: ShareContent, preview: SharePreviewOptions = SharePreviewOptions()): Long {
-        Log.d(TAG, "[invoke] content: ${content.logSafeDescription()}, preview: $preview")
+        NtkLog.d(TAG) { "[invoke] content: ${content.logSafeDescription()}, preview: (${preview.logSafeDescription()})" }
         if (content.text.isBlank()) throw ShareDomainError.EmptyContent
         return repository.shareForSelection(content, preview)
     }

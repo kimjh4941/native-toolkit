@@ -5,6 +5,7 @@ import com.jonghyunkim.nativetoolkit.clipboard.AndroidClipboardManager
 import com.jonghyunkim.nativetoolkit.clipboard.domain.error.ClipboardErrorCode
 import com.jonghyunkim.nativetoolkit.clipboard.domain.model.ClipContent
 import com.jonghyunkim.nativetoolkit.common.event.EventHub
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 
 /**
@@ -32,13 +33,13 @@ internal object ClipboardBridge {
     private var hubListener: EventHub.Registration? = null
 
     private fun manager(): AndroidClipboardManager {
-        Log.d(TAG, "[manager]")
+        NtkLog.d(TAG) { "[manager]" }
         return AndroidClipboardManager.getInstance(NtkRuntime.context())
     }
 
     /** The value of ntk_clipboard_error for a failure (part 2, 11.3). */
     fun errorOf(error: Throwable): Int {
-        Log.d(TAG, "[errorOf] error: ${error.javaClass.name}")
+        NtkLog.d(TAG) { "[errorOf] error: ${error.javaClass.name}" }
         if (error is OutOfMemoryError) return Errors.OUT_OF_MEMORY
         return when (ClipboardErrorCode.of(error)) {
             ClipboardErrorCode.EMPTY_CONTENT -> EMPTY_CONTENT
@@ -65,7 +66,7 @@ internal object ClipboardBridge {
 
     @JvmStatic
     fun copyText(text: ByteArray, label: ByteArray?, sensitive: Boolean): Int {
-        Log.d(TAG, "[copyText] textSize: ${text.size}, labelSize: ${label?.size}, sensitive: $sensitive")
+        NtkLog.d(TAG) { "[copyText] textSize: ${text.size}, labelSize: ${label?.size}, sensitive: $sensitive" }
         return guarded("copyText") {
             manager().copyPlainText(ClipContent.PlainText(Utf8.decode(text), Utf8.decodeOrNull(label) ?: "", sensitive))
         }
@@ -73,7 +74,7 @@ internal object ClipboardBridge {
 
     @JvmStatic
     fun copyHtml(html: ByteArray, plainText: ByteArray?, label: ByteArray?, sensitive: Boolean): Int {
-        Log.d(TAG, "[copyHtml] htmlSize: ${html.size}, plainTextSize: ${plainText?.size}, labelSize: ${label?.size}, sensitive: $sensitive")
+        NtkLog.d(TAG) { "[copyHtml] htmlSize: ${html.size}, plainTextSize: ${plainText?.size}, labelSize: ${label?.size}, sensitive: $sensitive" }
         return guarded("copyHtml") {
             manager().copyHtmlText(
                 ClipContent.HtmlText(Utf8.decodeOrNull(plainText) ?: "", Utf8.decode(html), Utf8.decodeOrNull(label) ?: "", sensitive)
@@ -83,7 +84,7 @@ internal object ClipboardBridge {
 
     @JvmStatic
     fun copyUri(uri: ByteArray, label: ByteArray?, sensitive: Boolean): Int {
-        Log.d(TAG, "[copyUri] uriSize: ${uri.size}, labelSize: ${label?.size}, sensitive: $sensitive")
+        NtkLog.d(TAG) { "[copyUri] uriSize: ${uri.size}, labelSize: ${label?.size}, sensitive: $sensitive" }
         return guarded("copyUri") {
             manager().copyUri(ClipContent.UriContent(Utf8.decode(uri), Utf8.decodeOrNull(label) ?: "", sensitive))
         }
@@ -91,7 +92,7 @@ internal object ClipboardBridge {
 
     @JvmStatic
     fun copyTexts(texts: Array<ByteArray>, label: ByteArray?, sensitive: Boolean): Int {
-        Log.d(TAG, "[copyTexts] count: ${texts.size}, labelSize: ${label?.size}, sensitive: $sensitive")
+        NtkLog.d(TAG) { "[copyTexts] count: ${texts.size}, labelSize: ${label?.size}, sensitive: $sensitive" }
         return guarded("copyTexts") {
             manager().copyMultipleText(
                 ClipContent.MultipleText(texts.map(Utf8::decode), Utf8.decodeOrNull(label) ?: "", sensitive)
@@ -101,7 +102,7 @@ internal object ClipboardBridge {
 
     @JvmStatic
     fun clear(): Int {
-        Log.d(TAG, "[clear]")
+        NtkLog.d(TAG) { "[clear]" }
         return guarded("clear") { manager().clear() }
     }
 
@@ -114,7 +115,7 @@ internal object ClipboardBridge {
      */
     @JvmStatic
     fun read(error: IntArray): Array<Any?>? {
-        Log.d(TAG, "[read] error: $error")
+        NtkLog.d(TAG) { "[read] error: $error" }
         var result: Array<Any?>? = null
         error[0] = guarded("read") {
             val clip = manager().read() ?: return@guarded
@@ -132,7 +133,7 @@ internal object ClipboardBridge {
 
     @JvmStatic
     fun hasClip(out: BooleanArray): Int {
-        Log.d(TAG, "[hasClip] out: $out")
+        NtkLog.d(TAG) { "[hasClip] out: $out" }
         return guarded("hasClip") { out[0] = manager().hasClip() }
     }
 
@@ -142,7 +143,7 @@ internal object ClipboardBridge {
      */
     @JvmStatic
     fun getDescription(error: IntArray): Array<Any?>? {
-        Log.d(TAG, "[getDescription] error: $error")
+        NtkLog.d(TAG) { "[getDescription] error: $error" }
         var result: Array<Any?>? = null
         error[0] = guarded("getDescription") {
             val info = manager().getDescription() ?: return@guarded
@@ -160,24 +161,24 @@ internal object ClipboardBridge {
     /** Posts starting to observe. Returns whether it was posted; a failure on main is only logged (part 2, 6.1). */
     @JvmStatic
     fun startObserving(): Boolean {
-        Log.d(TAG, "[startObserving]")
+        NtkLog.d(TAG) { "[startObserving]" }
         return MainPoster.post {
             try {
                 manager().startObserving()
             } catch (e: Exception) {
-                Log.e(TAG, "[startObserving] observing did not start: ${e.javaClass.name}", e)
+                Log.e(TAG, "[startObserving] observing did not start: ${NtkLog.describe(e)}")
             }
         }
     }
 
     @JvmStatic
     fun stopObserving(): Boolean {
-        Log.d(TAG, "[stopObserving]")
+        NtkLog.d(TAG) { "[stopObserving]" }
         return MainPoster.post {
             try {
                 manager().stopObserving()
             } catch (e: Exception) {
-                Log.e(TAG, "[stopObserving] failed: ${e.javaClass.name}", e)
+                Log.e(TAG, "[stopObserving] failed: ${NtkLog.describe(e)}")
             }
         }
     }
@@ -185,7 +186,7 @@ internal object ClipboardBridge {
     /** Accepts a change listener: inserts it on the main thread (design part 1, 5.7). */
     @JvmStatic
     fun addListener(id: Long): Boolean {
-        Log.d(TAG, "[addListener] id: $id")
+        NtkLog.d(TAG) { "[addListener] id: $id" }
         return MainTasks.post("ClipboardBridge.addListener") {
             if (Ledger.insertIfActive(id, KIND_CHANGE)) ensureHubListener()
         }
@@ -194,7 +195,7 @@ internal object ClipboardBridge {
     // One EventHub listener for every C registration, added with the first and never removed
     // (part 2, AP-21). Clipboard changes are not retained, so a change with no registration is lost.
     private fun ensureHubListener() {
-        Log.d(TAG, "[ensureHubListener]")
+        NtkLog.d(TAG) { "[ensureHubListener]" }
         if (hubListener != null) return
         hubListener = manager().changes.addListener { _, _ ->
             for (id in Ledger.idsOf(KIND_CHANGE)) nativeChanged(id)

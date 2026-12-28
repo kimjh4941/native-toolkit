@@ -1,8 +1,8 @@
 package com.jonghyunkim.nativetoolkit.share.application.usecase
 
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.share.application.port.ShareRepository
 import com.jonghyunkim.nativetoolkit.share.domain.error.ShareDomainError
-import android.util.Log
 
 /**
  * Use case for removing Direct Share shortcut targets by ID.
@@ -16,9 +16,9 @@ public class RemoveDirectShareTargetsUseCase internal constructor(private val re
      * @param ids List of shortcut IDs to remove. Must not be empty.
      */
     public operator fun invoke(ids: List<String>) {
-        Log.d(TAG, "[invoke] ids: $ids")
+        NtkLog.d(TAG) { "[invoke] ids: $ids" }
         if (ids.isEmpty()) throw ShareDomainError.EmptyIdList
         repository.removeDirectShareTargets(ids)
     }
-    public companion object { private const val TAG = "RemoveDirectShareTargetsUseCase" }
+    public companion object { private const val TAG = "com.jonghyunkim.nativetoolkit.share.application.usecase.RemoveDirectShareTargetsUseCase" }
 }

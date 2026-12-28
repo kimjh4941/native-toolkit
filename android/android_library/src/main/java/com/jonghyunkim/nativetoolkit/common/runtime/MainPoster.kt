@@ -2,9 +2,9 @@ package com.jonghyunkim.nativetoolkit.common.runtime
 
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.annotation.RestrictTo
 import com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 
 /**
  * Posts work to the main thread through one [Handler] with synchronous messages only.
@@ -28,7 +28,7 @@ public object MainPoster {
      * @return `true` when the work was queued; `false` when the main looper is exiting.
      */
     public fun post(block: () -> Unit): Boolean {
-        Log.d(TAG, "[post] block: $block")
+        NtkLog.d(TAG) { "[post] block: $block" }
         return handler.post(block)
     }
 
@@ -40,7 +40,7 @@ public object MainPoster {
      * @return `true` when the work was queued.
      */
     internal fun postDelayed(delayMillis: Long, runnable: Runnable): Boolean {
-        Log.d(TAG, "[postDelayed] delayMillis: $delayMillis, runnable: $runnable")
+        NtkLog.d(TAG) { "[postDelayed] delayMillis: $delayMillis, runnable: $runnable" }
         return handler.postDelayed(runnable, delayMillis)
     }
 
@@ -50,7 +50,7 @@ public object MainPoster {
      * @param runnable The work given to [postDelayed].
      */
     internal fun cancel(runnable: Runnable) {
-        Log.d(TAG, "[cancel] runnable: $runnable")
+        NtkLog.d(TAG) { "[cancel] runnable: $runnable" }
         handler.removeCallbacks(runnable)
     }
 
@@ -58,7 +58,7 @@ public object MainPoster {
      * Returns whether the caller runs on the main thread.
      */
     public fun isMainThread(): Boolean {
-        Log.d(TAG, "[isMainThread]")
+        NtkLog.d(TAG) { "[isMainThread]" }
         return Looper.myLooper() == Looper.getMainLooper()
     }
 
@@ -68,7 +68,7 @@ public object MainPoster {
      * @param name The API name used in the error message.
      */
     internal fun checkMainThread(name: String) {
-        Log.d(TAG, "[checkMainThread] name: $name")
+        NtkLog.d(TAG) { "[checkMainThread] name: $name" }
         check(isMainThread()) { "$name must be called on the main thread" }
     }
 }

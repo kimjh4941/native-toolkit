@@ -3,13 +3,13 @@ package com.jonghyunkim.nativetoolkit.common.presentation
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
-import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.RestrictTo
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.MainPoster
 import java.util.WeakHashMap
 
@@ -42,7 +42,7 @@ public object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks
      */
     @MainThread
     public fun current(): Activity? {
-        Log.d(TAG, "[current]")
+        NtkLog.d(TAG) { "[current]" }
         MainPoster.checkMainThread("ForegroundActivityTracker.current")
         return records.entries
             .filter { (activity, record) ->
@@ -58,7 +58,7 @@ public object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks
      */
     @MainThread
     public fun currentFragmentActivity(): FragmentActivity? {
-        Log.d(TAG, "[currentFragmentActivity]")
+        NtkLog.d(TAG) { "[currentFragmentActivity]" }
         val activity = current() as? FragmentActivity ?: return null
         return activity.takeUnless { it.supportFragmentManager.isStateSaved }
     }
@@ -74,7 +74,7 @@ public object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks
      */
     @MainThread
     internal fun seed(activity: Activity) {
-        Log.d(TAG, "[seed] activity: $activity")
+        NtkLog.d(TAG) { "[seed] activity: $activity" }
         MainPoster.checkMainThread("ForegroundActivityTracker.seed")
         if (records.containsKey(activity) || activity.isFinishing || activity.isDestroyed) return
         if (activity is LifecycleOwner &&
@@ -86,11 +86,11 @@ public object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-        Log.d(TAG, "[onActivityCreated] activity: $activity, savedInstanceState: $savedInstanceState")
+        NtkLog.d(TAG) { "[onActivityCreated] activity: $activity, savedInstanceState: $savedInstanceState" }
     }
 
     override fun onActivityStarted(activity: Activity) {
-        Log.d(TAG, "[onActivityStarted] activity: $activity")
+        NtkLog.d(TAG) { "[onActivityStarted] activity: $activity" }
         val record = records.getOrPut(activity) { Record() }
         record.started = true
         record.stopped = false
@@ -99,25 +99,25 @@ public object ForegroundActivityTracker : Application.ActivityLifecycleCallbacks
     }
 
     override fun onActivityResumed(activity: Activity) {
-        Log.d(TAG, "[onActivityResumed] activity: $activity")
+        NtkLog.d(TAG) { "[onActivityResumed] activity: $activity" }
     }
 
     override fun onActivityPaused(activity: Activity) {
-        Log.d(TAG, "[onActivityPaused] activity: $activity")
+        NtkLog.d(TAG) { "[onActivityPaused] activity: $activity" }
     }
 
     override fun onActivityStopped(activity: Activity) {
-        Log.d(TAG, "[onActivityStopped] activity: $activity")
+        NtkLog.d(TAG) { "[onActivityStopped] activity: $activity" }
         records[activity]?.stopped = true
     }
 
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {
-        Log.d(TAG, "[onActivitySaveInstanceState] activity: $activity, outState: $outState")
+        NtkLog.d(TAG) { "[onActivitySaveInstanceState] activity: $activity, outState: $outState" }
         records[activity]?.stateSaved = true
     }
 
     override fun onActivityDestroyed(activity: Activity) {
-        Log.d(TAG, "[onActivityDestroyed] activity: $activity")
+        NtkLog.d(TAG) { "[onActivityDestroyed] activity: $activity" }
         records.remove(activity)
     }
 }

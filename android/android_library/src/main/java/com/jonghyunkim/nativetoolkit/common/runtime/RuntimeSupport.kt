@@ -1,8 +1,8 @@
 package com.jonghyunkim.nativetoolkit.common.runtime
 
-import android.util.Log
 import androidx.annotation.RestrictTo
 import com.jonghyunkim.nativetoolkit.common.InternalNativeToolkitApi
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import java.security.SecureRandom
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -24,7 +24,7 @@ public object RequestIds {
      */
     public fun next(): Long {
         val id = last.incrementAndGet()
-        Log.d(TAG, "[next] id: $id")
+        NtkLog.d(TAG) { "[next] id: $id" }
         return id
     }
 }

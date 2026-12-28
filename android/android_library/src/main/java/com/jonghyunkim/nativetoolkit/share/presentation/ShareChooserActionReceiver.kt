@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
-import android.util.Log
 import androidx.core.content.ContextCompat
+import com.jonghyunkim.nativetoolkit.common.logging.NtkLog
 import com.jonghyunkim.nativetoolkit.common.runtime.ProcessNonce
 
 /**
@@ -20,14 +20,14 @@ import com.jonghyunkim.nativetoolkit.common.runtime.ProcessNonce
 internal class ShareChooserActionReceiver private constructor() : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        Log.d(TAG, "[onReceive] intent: $intent")
+        NtkLog.d(TAG) { "[onReceive] intent: $intent" }
         val segments = intent.data?.takeIf { it.scheme == SCHEME_ACTION }?.pathSegments ?: return
         if (segments.size != 3) return
         val nonce = segments[0].toLongOrNull()
         val generation = segments[1].toLongOrNull()
         val id = segments[2]
         if (!isCurrent(nonce, generation)) {
-            Log.d(TAG, "[onReceive] an action of an earlier share; ignoring")
+            NtkLog.d(TAG) { "[onReceive] an action of an earlier share; ignoring" }
             return
         }
         ShareEvents.chooserActions.emit(id)
@@ -51,7 +51,7 @@ internal class ShareChooserActionReceiver private constructor() : BroadcastRecei
          * @return The new generation.
          */
         fun nextGeneration(context: Context): Long = synchronized(lock) {
-            Log.d(TAG, "[nextGeneration] context: $context")
+            NtkLog.d(TAG) { "[nextGeneration] context: $context" }
             if (!registered) {
                 val appContext = context.applicationContext
                 val filter = IntentFilter(ACTION_CHOOSER_ACTION).apply {
@@ -72,7 +72,7 @@ internal class ShareChooserActionReceiver private constructor() : BroadcastRecei
          * @param id The action ID.
          */
         fun intent(context: Context, generation: Long, id: String): Intent {
-            Log.d(TAG, "[intent] generation: $generation, id: $id")
+            NtkLog.d(TAG) { "[intent] generation: $generation, id: $id" }
             val uri = Uri.Builder()
                 .scheme(SCHEME_ACTION)
                 .authority(context.packageName)
