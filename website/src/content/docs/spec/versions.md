@@ -29,7 +29,7 @@ On each OS, the native API (Kotlin, Swift or C++) and the C ABI have the same li
 | Minor (`2.1.0`) | An API, an error, an enum value or a new kind of an existing sealed type is added; a field is added at the end of a C struct that starts with `struct_size` (the other C structs do not grow); an API is marked as deprecated; the minimum OS version or the minimum version of a build tool goes up |
 | Patch (`2.0.1`) | A defect or the documentation is fixed, or only the way the library is built changes |
 
-**Handle values you do not know.** A minor version can add errors, enum values and new kinds of a sealed type: write an `else` branch in Kotlin, `@unknown default` in Swift and `default` in C and C++. The number of an error is never used again for another meaning within the same OS's library.
+**Handle values you do not know.** A minor version can add errors, enum values and new kinds of a sealed type: write an `else` branch in Kotlin, `@unknown default` in Swift and `default` in C and C++. The number of an error is never used again for another meaning within the same OS's library. The one exception is version 3.0.0 of the Windows library, which [changed the numbers of its errors](../guide/windows/migrate-3-0.md#error-numbers) to those of the other OSes.
 
 Within one major version, as long as your app meets the minimum OS version and the build tools of the newer library:
 
