@@ -73,3 +73,9 @@
   - N18: 中身の無い雛形の 7 件を消し、基準の一覧からも同じ行だけを消した。中身が本物の `ExampleInstrumentedTest` は `ShareFileProviderTest` に改名した
   - N19: `android/.idea` 17 個と `xcuserdata` 6 個の追跡をやめた（手元のファイルは残る。前の履歴には残る）。`.DS_Store` を一番上の `.gitignore` に足した
   - 確かめ: 書いた一覧で、別の空のキャッシュからも組めた。スクリプトの守り 7 つを 1 つずつ外すと、自己テストがすべて落ちた。Android はエミュレーター（API 35）の Share と配布物の検査で 476 件（合格 475、対象の ABI が無い 1 件は飛ばした）、iOS はシミュレーター（iPhone 17、26.2）の Dialog で 628 件、macOS は VM（15）の Dialog で 598 件が合格し、基準との違いはどれも無い。ほかの機能の UI テストと macOS 26 の VM は流していない
+- 2026-12-28（段階 3 の N2・N24・N9・N7。利用者が E1〜E7 を推奨のとおりに決めた）: 製品のコードの直しの前半を行った（[設計](../designs/2026-12-28-stage3-product-code-design-v1.md)、[レビュー](../reviews/2026-12-28-stage3-design-review.md)）
+  - N2: 小さい `struct_size` を、Android も拒まずに足りない欄を 0 として受ける。受ける最小の大きさは、初めて出た版の大きさを 3 つの OS とも数字の表に書いた。表に無い構造体は組めない
+  - N24: iOS と macOS の Clipboard に、型付きの callback（`onResult:`）を 11 ずつ足し、C ABI の受け口をそれに移した
+  - N9: 1.x の形の callback に非推奨の印を付けた（iOS 23、macOS 15）。サンプルとガイドの例も新しい形にした。iOS の Dialog の `showDialog`・`showActionSheet` は、代わりの口が無いので付けない（E5）
+  - N7: `android_library` と C ABI を `explicitApi()` にし、公開の型を減らした（隠した型 26、隠した constructor 34、非推奨にした入口 6 系統）。C ABI と共有する 4 つは、外の Kotlin からは組めない印を付けた。版は Android 3.0.0、iOS・macOS 2.1.0
+  - 決めたこととの違い: 隠す予定の `ClipboardChangeMonitor` は、1.15.0 までのガイドが「公開」と案内していたので、非推奨にして残した。通知の `NotificationRepositoryImpl` などは、API リファレンスの表紙に例があったが、ガイドには無いので予定どおり隠した（どちらも利用者が決めた）

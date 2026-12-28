@@ -54,8 +54,8 @@
 | 扱い | 数 | 中身 |
 |---|---|---|
 | 残す | 58 | 4 つの Manager、その引数・戻り値・エラー・イベント、`EventHub`、`LibraryRuntime`、`LibraryInitializer`、`NotificationEventIntents`、`NotificationResourceResolver`、`NotificationPermissionHelper`、`CallStyle*` |
-| 残して非推奨にする | 39 | 1.x の入口（`ClipboardUseCases`・`ShareUseCases`・`NotificationUseCases` と、それを作る関数、`AndroidDialogFragment`、`ProgressForegroundNotifications`）と、入口から届く操作ごとのクラス 31。印は入口に付け、操作ごとのクラスは constructor だけを隠す。入口の 3 つの `*UseCases(repository)` の constructor も、隠す port を引数に取るので隠す（`*UseCases(context)` は残る） |
-| 隠す（`internal`） | 27 | port、`*RepositoryImpl`、2.0.0 で足した内部の UseCase、`ClipboardChangeMonitor`、`ProgressForegroundService` と intent の組み立て |
+| 残して非推奨にする | 40 | 1.x の入口（`ClipboardUseCases`・`ShareUseCases`・`NotificationUseCases` と、それを作る関数、`AndroidDialogFragment`、`ProgressForegroundNotifications`、`ClipboardChangeMonitor`）と、入口から届く操作ごとのクラス 31。印は入口に付け、操作ごとのクラスは constructor だけを隠す。入口の 3 つの `*UseCases(repository)` の constructor も、隠す port を引数に取るので隠す（`*UseCases(context)` は残る） |
+| 隠す（`internal`） | 26 | port、`*RepositoryImpl`、2.0.0 で足した内部の UseCase、`ProgressForegroundService` と intent の組み立て |
 | 内部用の印を付ける | 4 | `MainPoster`・`ForegroundActivityTracker`・`RequestIds`・`LogRedaction`。`android_library_capi` が別のモジュールから使うので隠せない。使うと Kotlin では組めない印（`@RequiresOptIn`、ERROR）を付け、`android_library`・`android_library_capi` とそのテストだけが、ビルドの設定で許す。公開の型には印を伝えない。Java からは止められない（今ある `@RestrictTo` の lint の指摘だけ） |
 
 - 両方のモジュールを `explicitApi()` にする。公開と書かない宣言があると組めないので、次に足すクラスがうっかり公開になることが無い（E2）。`public` のほか、型を推論に任せている公開のプロパティには型も書く。JVM の形が変わらないことを `check_api.py` で見る
@@ -132,7 +132,9 @@ Android の C ABI も同じ版なので 3.0.0 になる。C の宣言は変わ�
 
 全 OS の全件は、計画のとおり段階 6 で 1 回だけ流す。
 
-## 付録: 隠す 27 の型
+## 付録: 隠す 26 の型
+
+決めたときは 27 だった。`ClipboardChangeMonitor` は、1.15.0 までのガイドが「公開」と案内していたと実装中に分かったので、E1 と同じく非推奨にして残す（F1）。通知の `NotificationRepositoryImpl(context)` と、それを渡す UseCase の constructor は、API リファレンスの表紙（`MODULE.md`）に例があったが、ガイドには無く、`AndroidNotificationManager` の同じ名前の操作に置き換えられるので、予定どおり隠す（F2）。どちらも利用者が決めた（2026-12-28）。
 
 パッケージは `com.jonghyunkim.nativetoolkit.` に続く部分だけを書く。
 
@@ -140,7 +142,6 @@ Android の C ABI も同じ版なので 3.0.0 になる。C の宣言は変わ�
 |---|---|
 | `clipboard.application.port` | `ClipboardRepository` |
 | `clipboard.data.repository` | `ClipboardRepositoryImpl` |
-| `clipboard.presentation` | `ClipboardChangeMonitor` |
 | `dialog.application.port` | `DialogPresenter` |
 | `dialog.application.usecase` | `ShowDialogUseCase`、`CancelDialogUseCase` |
 | `share.application.port` | `ShareRepository`、`RichPreviewShareRepository` |
