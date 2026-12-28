@@ -29,10 +29,10 @@
 
 | 番号 | 見るもの | 手段 | 期待 | 確かめ直すとき | 最後に確かめた日と OS |
 |---|---|---|---|---|---|
-| HC1 | 通知の添付の画像 | シミュレーター。`NotificationUITests` N5 が撮る | バナーにサンプルのアイコンの画像 | 添付の作り方を変えた | まだ |
-| HC4 | 通知センターからの起動と消去 | シミュレーターを操作する。手順は UI テストの設計書 4 章の HC4 | 起動の後 `UNNotificationDefaultActionIdentifier`、消去の後 `UNNotificationDismissActionIdentifier` | 通知のデリゲートを変えた | まだ |
-| HC7 | 共有した画像の中身 | シミュレーターを操作する。同 HC7 | 保存した画像がサンプルのアイコン。複数なら 2 枚 | Share の項目の渡し方を変えた | まだ |
-| HC8 | テキストと URL が両方届くか | シミュレーター。受け手のアプリが要る。同 HC8 | 両方が届く | 同上 | まだ |
+| HC1 | 通知の添付の画像 | シミュレーター。`NotificationUITests` N5 が撮る | バナーにサンプルのアイコンの画像。長押しで広げると大きく出る | 添付の作り方を変えた | 合格（2026-12-28、iOS 26.2 のシミュレーター） |
+| HC4 | 通知センターからの起動と消去 | シミュレーターを操作する。手順は UI テストの設計書 4 章の HC4 | 起動の後 `UNNotificationDefaultActionIdentifier`、消去の後 `UNNotificationDismissActionIdentifier` | 通知のデリゲートを変えた | 合格（2026-12-28、iOS 26.2 のシミュレーター） |
+| HC7 | 共有した画像の中身 | シミュレーター。ShareImage と ShareMultipleImages で Copy を押し、別のアプリ（テストのランナー）から読む。サンプルの共有シートに「画像を保存」は出ない | 1024x1024 の画像が 1 枚。複数なら 2 項目 | Share の項目の渡し方を変えた | 合格（2026-12-28、iOS 26.2 のシミュレーター） |
+| HC8 | テキストと URL が両方届くか | シミュレーター。ShareMultiple で Copy を押し、同じように読む | 2 項目（`Check this out` と `https://www.apple.com`） | 同上 | 合格（2026-12-28、iOS 26.2 のシミュレーター） |
 | HC11〜HC13 | 貼り付けのコントロールと許可 | 利用者の iPhone。手順書は `ios/IosLibraryExample/ComputerUse/` の `HC-11`〜`HC-13` | 手順書のとおり | `ClipboardPasteReceiverView`、`loadText` を変えた | 2026-11（iOS 18.7.2） |
 
 UI テストの設計書は `artifact/topics/ios-c-abi/designs/2026-10-18-ios-c-abi-ui-test-design.md`。

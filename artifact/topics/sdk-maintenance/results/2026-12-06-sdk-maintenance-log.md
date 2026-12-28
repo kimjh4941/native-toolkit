@@ -89,3 +89,28 @@
   - レビュー（別のモデル、2 本。[記録](../reviews/2026-12-28-stage3-implementation-review.md)）: 重大 2 件はどちらも Android。利用者の callback が投げた例外の文がログに出ること（1.15.0 にもある）と、過ぎた時刻の予約がロックを持ったまま画像の ContentProvider を呼ぶことを直した。ログのタグも、規則どおりすべてフルネームにした
   - 直した後のテスト: Android はエミュレーター（API 35）の全機能（再起動を含む）で 663 件が合格し、1 件は 32 ビットの ABI が無いので飛ばした。基準の名前も取り直した（足した 15、名前を変えて消えた 2）。iOS はシミュレーター（iPhone 17、26.2）で Dialog 634、Notification 658、Clipboard 637（飛ばした 1 は、終了の後の名前付きの pasteboard で、前からシミュレーターでは決められない）、Share 630、C ABI 474 が 3 通りとも合格した。macOS は VM（15）で Clipboard 606、C ABI 1264 が合格した。macOS 26 の VM と、macOS のほかの機能の UI テストは流していない（段階 6 で全件を流す）
   - 見つけて直した検査の不具合: `check_api.py` が、Swift の非推奨の案内文の中のコンマと括弧を区切りと取り違え、案内文を「壊れる変更」と数えていた。文字列の中を見ないようにし、自己テストを足した。直した後、4 つの OS とも版は足りている（Android 3.0.0、iOS・macOS 2.1.0。Windows は変更が無い）
+- 2026-12-28〜29（段階 4: N17・N25・N26・N28）: テストと環境を整えた。設計は [v1](../designs/2026-12-28-stage4-tests-and-environment-design-v1.md)、レビューは[記録](../reviews/2026-12-28-stage4-implementation-review.md)
+  - N17 のカバレッジ: iOS・macOS・Android のランナーに `--coverage` を足した（合格の線は無い）。通った行の割合は、iOS が `IosLibrary` 84.1%・`IosLibraryCApi` 87.1%、macOS が 68.6%・87.0%（どちらも単体テストだけ）、Android が `android_library` 89.8%・`ntk` 93.7%（JVM と端末のテスト）。macOS が低いのは、パネルとアラートを組む AppKit のコード（`IconConfiguration+AppKit.swift` など）を UI テストだけが通るため。UI テストの分は測っていない
+  - N17 の待ち: 起きることを待つ固定の待ちを、条件を見る待ちに替えた。OS が何もしないことを見る待ちは残した（`common.md` に決まり）
+  - N17 の崩した入力: 種を固定した乱数で、構造体・UTF-8・配列・JSON を崩して C ABI と保存した予約に渡すテストを足した
+  - 揺れの記録の 8 件:
+
+    | テスト | 扱い |
+    |---|---|
+    | iOS `testALoadAllowedAfterItTimedOutDeliversNothing` | 直した。貼り付けのアラートが消えるまで待つ（15 秒まで） |
+    | iOS `comingBackAfterTheForwardingCallReturnedIsNotStopped` | 直した。150 ミリ秒の固定の待ちを、答えがすべて届くまでの待ちに替えた |
+    | iOS D8（文字入力の Dialog が出ない） | 待つ上限を 5 秒から 15 秒にした |
+    | Android `ShareUiTest.s14` | 共有シートを待つ上限を 10 秒から 30 秒にした。3 回続けて合格した |
+    | macOS `notificationRoot`、CH1、D8 の `directoryURL` | テストは変えずに閉じた。26.7.5 の VM の全件（692 件と C ABI の UI 29 件）で起きなかった。また落ちたら原因を調べる |
+    | macOS 15 の通知のバナーが出ない | 残した。15 の VM は段階 4 で全件を流していない。段階 6 の全件で見る |
+
+  - N25: 4 つのプロジェクトの `LastUpgradeCheck` を 2660 にし、C ABI の 2 つに推奨の警告 12 個を足した。反映しなかったもの: Metal の設定（Metal のコードが無い）、文字列のカタログの設定（カタログが無い）、アセットの記号の設定（ライブラリにアセットが無い）、`SWIFT_APPROACHABLE_CONCURRENCY` と `MEMBER_IMPORT_VISIBILITY`（非同期の関数が動く場所や import の決まりが変わり、警告では済まない）、`REGISTER_APP_GROUPS`（App Group を使っていない）
+  - N26: 26 の VM を 26.7.5 に替え（`ntk-macos-26-7`）、全件の 692 件、C ABI の 320 件 × 4 通り、C ABI の UI 29 件、更新のテストの 3 組、資格の段 6 件が合格した。基準も取り直した。`mac26-reply` は 26.7.5 でも返信を読めず、「確かめていない」のまま。MM-12 の残り 2 つは、分類を見る単体テストと、26.7.5 での本物の冷たい起動の合格で足りると判断して閉じた
+  - N28: 人の確認の手順書 [`agent-rules/manual-checks.md`](../../../../agent-rules/manual-checks.md) を作り、VM とシミュレーターでできる分を流した。確かめた点は、ガイドの「確かめていない」から外した
+  - 見つけて直した製品の不具合 4 つ
+    - iOS: 共有シートか別のダイアログが現れる途中に Dialog を頼むと、後で表示されるのに `presentationFailed` を返し、答えを失っていた（2.0.0 から）。C ABI は当たらない
+    - macOS: `readData` が、複数の項目があるとテキストを改行でつないで返していた。説明どおり、最初の項目のバイトを返す。また、アイコンの色の間違った値（`#GG0000` など）が、無視されずに別の色になっていた
+    - Android: 保存した予約のファイルが壊れて深い入れ子になっていると、読むときに落ちていた。ほかの壊れたファイルと同じく、脇によけて続ける
+  - iOS の確かめ（iPhone 17、26.2）: Dialog・Share・Notification の 712 件、C ABI の 479 件 × 3 通り、C ABI の UI 59 件が合格した。基準の一覧は、段階 6 の全件で取り直す（名前を変えた 2 件が古い名前で残っている）
+  - Android の確かめ（エミュレーター、API 35）: 端末のテストと C ABI の 3 通りの 334 件が合格した。サンプルの UI テストは、変えた共有シートの所だけを流した。全件は段階 6 で流す
+  - 残り: iOS の実機の 9 件（利用者の iPhone）、前の VM と VM の中の残り物を消すか（どちらも利用者が決める）
