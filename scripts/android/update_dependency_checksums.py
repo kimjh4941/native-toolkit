@@ -31,6 +31,10 @@ TASKS = (":android_library:lintRelease", ":ntk:lintRelease", ":android_library:t
          ":testShareTarget:assembleDebug", ":releaseProbe:assembleFullRelease", ":android_library_capi_test:assembleAndroidTest",
          ":apiDump:build", ":android_library:dokkaGeneratePublicationHtml",
          ":android_library:publishReleasePublicationToMavenRepository", ":ntk:publishReleasePublicationToMavenRepository")
+# What only the measurement of the coverage asks for (scripts/android/test_android.sh --coverage): JaCoCo.
+COVERAGE_TASKS = ("-PntkCoverage=true", ":android_library:testDebugUnitTest", ":ntk:testDebugUnitTest",
+                  ":android_library:assembleDebugAndroidTest", ":android_library_capi_test:assembleAndroidTest",
+                  ":android_library:ntkCoverageReport", ":ntk:ntkCoverageReport")
 # The configuration of the file; change it here. Sources and documentation are not run, and Android Studio asks for them
 # one by one.
 EMPTY = """<?xml version="1.0" encoding="UTF-8"?>
@@ -69,7 +73,9 @@ def compare(before, after):
 
 def gradle(home, *arguments):
     environment = {**os.environ, "GRADLE_USER_HOME": str(home)}
-    return subprocess.run(["./gradlew", "--no-daemon", "-q", *arguments, *TASKS], cwd=ROOT / "android", env=environment).returncode
+    # The second build adds to the file that the first one wrote.
+    return any(subprocess.run(["./gradlew", "--no-daemon", "-q", *arguments, *tasks], cwd=ROOT / "android", env=environment).returncode
+               for tasks in (TASKS, COVERAGE_TASKS))
 
 
 def main(argv):

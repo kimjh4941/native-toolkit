@@ -14,12 +14,12 @@ import Foundation
 
 /// The fixture folder the runner made (`TEST_RUNNER_NTK_FIXTURE_DIR`, received as
 /// `NTK_FIXTURE_DIR`): `/private/tmp/ntk-uitest-<run id>/` with `a.txt`, `b.txt`, `note.md`,
-/// `pic.png`, `dirA/`, `dirB/` and `default.txt` (U-11).
+/// `other.pdf`, `pic.png`, `dirA/`, `dirB/` and `default.txt` (U-11).
 struct PanelFixture {
     /// The path without a trailing slash, as the panels report it.
     let path: String
 
-    static let items: Set<String> = ["a.txt", "b.txt", "note.md", "pic.png", "dirA", "dirB", "default.txt"]
+    static let items: Set<String> = ["a.txt", "b.txt", "note.md", "other.pdf", "pic.png", "dirA", "dirB", "default.txt"]
     static let folders: Set<String> = ["dirA", "dirB"]
     private static let prefix = "/private/tmp/ntk-uitest-"
 

@@ -319,6 +319,8 @@ final class NotificationUITests: SampleUITestCase {
             throw SampleUITestError(.gate, "the test holds no badge token")
         }
         XCTAssertEqual(try screen.run(.setBadgeCount1, badge, token), ok("[setBadgeCount(1)] success"))
+        // The badge in the Dock is HC3.
+        keepPicture(for: "HC3")
         XCTAssertEqual(try screen.run(.setBadgeCount0, badge, token), ok("[setBadgeCount(0)] success"))
     }
 }

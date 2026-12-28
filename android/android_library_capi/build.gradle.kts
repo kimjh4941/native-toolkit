@@ -16,6 +16,13 @@ version = providers.gradleProperty("libraryVersion").get()
 // the shipped link form; never publish it.
 val hwasan = providers.gradleProperty("ntk.hwasan").orNull == "true"
 
+// scripts/android/test_android.sh --coverage: the debug build counts what its tests run (gradle/coverage.gradle.kts).
+val coverage = providers.gradleProperty("ntkCoverage").orNull == "true"
+if (coverage) {
+    extra["ntkJacocoVersion"] = libs.versions.jacoco.get()
+    apply(from = rootProject.file("gradle/coverage.gradle.kts"))
+}
+
 android {
     namespace = "com.jonghyunkim.nativetoolkit.capi"
     compileSdk = 36
@@ -49,6 +56,13 @@ android {
             version = "3.31.6"
         }
     }
+    buildTypes {
+        debug {
+            enableUnitTestCoverage = coverage
+            enableAndroidTestCoverage = coverage
+        }
+    }
+    testCoverage { jacocoVersion = libs.versions.jacoco.get() }
     buildFeatures { prefabPublishing = true }
     prefab {
         create("ntk") { headers = "src/main/cpp/include" }

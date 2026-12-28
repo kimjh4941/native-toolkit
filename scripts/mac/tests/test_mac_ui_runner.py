@@ -518,7 +518,7 @@ class TwoVMs(unittest.TestCase):
             r.VM_PROFILES["vm26"].clear()
             r.VM_PROFILES["vm26"].update(old)
         self.assertRegex(r.VM_PROFILES["vm26"]["uuidSha256"], r"^[0-9a-f]{64}$")
-        self.assertEqual((r.VM_PROFILES["vm26"]["os"], r.VM_PROFILES["vm26"]["xcode"]), (("26.6.2", "25G83"), ("26.6", "17F113")))
+        self.assertEqual((r.VM_PROFILES["vm26"]["os"], r.VM_PROFILES["vm26"]["xcode"]), (("26.7.5", "25G450"), ("26.6", "17F113")))
         try:   # once set up, the 26 VM passes by its own values and the 15 VM's facts fail there
             r.VM_PROFILES["vm26"].update(uuidSha256=r.sha256_bytes(b"0F0E0D0C-0B0A-4908-8706-050403020100"), os=("26.7.3", "25H1"),
                                          xcode=("26.6", "17F113"))
@@ -533,7 +533,7 @@ class TwoVMs(unittest.TestCase):
             r.VM_PROFILES["vm26"].clear()
             r.VM_PROFILES["vm26"].update(old)
         self.assertEqual(r.VM_PROFILES["vm"]["name"], "ntk-macos-15-new")
-        self.assertEqual(r.VM_PROFILES["vm26"]["name"], "ntk-macos-26")
+        self.assertEqual(r.VM_PROFILES["vm26"]["name"], "ntk-macos-26-7")
 
     def test_the_repository_holds_only_the_hash_of_a_vm_uuid(self):
         # Design 3.4: the raw IOPlatformUUID never leaves the run (runner review v7: Claude C-3).
@@ -610,7 +610,7 @@ class TwoVMs(unittest.TestCase):
     def test_the_shell_takes_the_vm_by_where(self):
         text = SCRIPT.read_text()
         main = function_body(text, "main")
-        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"', main)
+        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26-7"', main)
         self.assertIn('--where "${WHERE}"', function_body(text, "vm_qualify"))
         self.assertIn('runner preflight --where "${WHERE}"', function_body(text, "run_vm"))
 
@@ -1469,7 +1469,7 @@ class Fixture(unittest.TestCase):
         root = pathlib.Path("/private/tmp/ntk-uitest-selftest-" + os.urandom(3).hex())
         (root / "dirA").mkdir(parents=True)
         (root / "dirB").mkdir()
-        for name in ("a.txt", "b.txt", "note.md", "pic.png", "default.txt"):
+        for name in ("a.txt", "b.txt", "note.md", "other.pdf", "pic.png", "default.txt"):
             (root / name).write_text(name)
         return root
 
@@ -2397,6 +2397,22 @@ class CApiRuns(unittest.TestCase):
         self.assertIn('--vm-xcode "${vm_xcode}" ${capi_xcodes[@]+"${capi_xcodes[@]}"}', body)
         self.assertNotIn("--xcode ", body)
 
+    def test_the_shell_measures_the_coverage_in_a_vm_only_and_alone(self):
+        text = SCRIPT.read_text()
+        main = function_body(text, "main")
+        self.assertIn('fail "--coverage takes no other option but --where, --vm and --keep-vm-run"', main)
+        # It ends before the record of a run is closed, and before the results of a test run are read.
+        self.assertLess(main.index("run_vm_coverage\n    exit 0"), main.index("record end mac"))
+        body = function_body(text, "run_vm_coverage")
+        # The same order as run_vm: the copy and the runner checked before anything is built.
+        steps = ["vm_qualify", "vm_push", "vm_op tree-hash", "runner runner-hashes-match", "vm_op clean", "vm_op measure",
+                 '[[ "${rc}" != 96 ]] || fail', "vm_op finish", "coverage_report.py"]
+        self.assertEqual([body.index(step) for step in steps], sorted(body.index(step) for step in steps))
+        measure = function_body(text, "vm_measure")
+        self.assertIn("capped_group ", measure)
+        self.assertIn("-enableCodeCoverage YES", measure)
+        self.assertIn('measure) vm_measure "${1:-}" ;;', function_body(text, "in_vm_main"))
+
     def test_the_shell_runs_the_capi_in_a_vm_only_and_alone(self):
         text = SCRIPT.read_text()
         main = function_body(text, "main")
@@ -2441,7 +2457,9 @@ class CApiUIProfile(unittest.TestCase):
     # Taken again on 2026-12-13 for the new ALSO_FEATURES (feature-scoped-testing), nothing else.
     # Taken again on 2026-12-27: the empty VM_ONLY_TESTS, the empty "mac" of ENVIRONMENT_EXCLUSIONS and RUN_APPS
     # (what the cleanup on this Mac unregistered) are gone with the runs on this Mac (N38 K2), nothing else.
-    SAMPLE_DIGEST = "f87ce807f2bd537f8f97a979bf4bef9eb2eddc38700a302732de8ef310fd9a98"
+    # Taken again on 2026-12-28: SampleUITestCase pinned again in TRUSTED_FILES for keepPicture (N28), and
+    # Panels for other.pdf of the fixture, nothing else.
+    SAMPLE_DIGEST = "e872842b99b18a98fd09b19300248b6281c66e82c226ed1e70524a785175fc9b"
     CAPI_TESTS = ROOT / "mac" / "MacLibraryCApiUITests"
     CAPI_PBXPROJ = ROOT / "mac" / "MacLibraryCApi" / "MacLibraryCApi.xcodeproj" / "project.pbxproj"
 

@@ -10,6 +10,7 @@ build there is nothing real to break, so the cases are skipped.
 Run: python3 -m unittest discover -s scripts/android/tests -p test_check_android_dist.py  (all of them: ./scripts/common/test_scripts.sh)
 """
 
+import io
 import json
 import os
 import pathlib
@@ -236,6 +237,17 @@ class AndroidDistCheckTest(unittest.TestCase):
         self.assertNotEqual(text, changed, "the case's anchor is gone")
         metadata.write_text(changed, encoding="utf-8")
         self.assert_only_among(("m2", "manual"))  # the manual check reads the same metadata
+
+    def test_a_coverage_build_fails_m2(self):
+        jar = io.BytesIO()
+        with zipfile.ZipFile(jar, "w") as classes:
+            classes.writestr("com/example/A.class", b"\xca\xfe\xba\xbe org/jacoco/agent/rt/internal/Offline")
+        self.rewrite_capi("classes.jar", jar.getvalue())
+        self.assert_only("m2")
+
+    def test_a_pom_that_names_the_coverage_library_fails_m2(self):
+        self.edit(self.pom("android-native-toolkit"), "</dependencies>", "<!-- org.jacoco.agent --></dependencies>")
+        self.assert_only("m2")
 
     def test_a_library_that_registers_something_for_exit_fails_native(self):
         # A static with a destructor imports __cxa_atexit. Renaming the import malloc to atexit (same

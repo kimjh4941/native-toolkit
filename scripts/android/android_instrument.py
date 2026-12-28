@@ -74,6 +74,8 @@ def main() -> int:
     parser.add_argument("--package", action="store_true", help="treat --target as a package")
     parser.add_argument("--not-annotation", action="append", default=[])
     parser.add_argument("--not-class", action="append", default=[], help="a fully qualified class to leave out")
+    parser.add_argument("--coverage-file", help="where the tests leave their coverage, on the device: an APK built with "
+                                                "-PntkCoverage=true only")
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--raw", required=True)
     args = parser.parse_args()
@@ -84,6 +86,8 @@ def main() -> int:
         command += ["-e", "notAnnotation", annotation]
     if args.not_class:
         command += ["-e", "notClass", ",".join(args.not_class)]
+    if args.coverage_file:
+        command += ["-e", "coverage", "true", "-e", "coverageFile", args.coverage_file]
     command.append(args.runner)
     try:
         output = subprocess.run(command, capture_output=True, text=True, timeout=args.timeout).stdout

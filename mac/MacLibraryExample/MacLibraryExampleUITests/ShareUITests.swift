@@ -49,7 +49,7 @@ final class ShareUITests: SampleUITestCase {
     /// The image in the picker's header is HC5.
     @MainActor
     func testS5_shareImagePickerEscape() throws {
-        try assertCancelled(.shareImage)
+        try assertCancelled(.shareImage) { _ in keepPicture(for: "HC5-one") }
     }
 
     @MainActor
@@ -59,7 +59,7 @@ final class ShareUITests: SampleUITestCase {
 
     @MainActor
     func testS7_shareMultipleImagesPickerEscape() throws {
-        try assertCancelled(.shareMultipleImages)
+        try assertCancelled(.shareMultipleImages) { _ in keepPicture(for: "HC5-two") }
     }
 
     @MainActor
@@ -113,6 +113,8 @@ final class ShareUITests: SampleUITestCase {
         }
         XCTAssertTrue(expected.contains(text), "result: \(text)")
         try sample.expectNoFurtherResult(.share, sequence: before + 1)
+        // What Mail shows is HC6.
+        keepPicture(for: "HC6")
         try others.stopMail(wasRunning: mailWasRunning)
     }
 

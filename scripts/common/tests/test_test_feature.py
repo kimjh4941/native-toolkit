@@ -263,10 +263,10 @@ class Targets(unittest.TestCase):
 
     def test_the_vm_of_the_target_must_run(self):
         def vms(state):
-            return json.dumps([{"Name": "ntk-macos-15-new", "State": state}, {"Name": "ntk-macos-26", "State": "stopped"}])
+            return json.dumps([{"Name": "ntk-macos-15-new", "State": state}, {"Name": "ntk-macos-26-7", "State": "stopped"}])
         self.assertEqual(self.problems({"mac": "vm"}, tart=(0, vms("running")))[0], [])
         self.assertIn("not running", self.problems({"mac": "vm"}, tart=(0, vms("stopped")))[0][0])
-        self.assertIn("ntk-macos-26", self.problems({"mac": "vm26"}, tart=(0, vms("running")))[0][0])
+        self.assertIn("ntk-macos-26-7", self.problems({"mac": "vm26"}, tart=(0, vms("running")))[0][0])
         self.assertIn("cannot list", self.problems({"mac": "vm"}, tart=(1, ""))[0][0])
 
 
@@ -411,7 +411,7 @@ class Main(unittest.TestCase):
         xcode = __import__("re").search(r'^CAPI_UI_XCODE = "([\d.]+)"', runner, flags=8).group(1)
         self.assertEqual(tool.XCODE_C_ABI, f"/Applications/Xcode{xcode}.app/Contents/Developer")
         mac = (ROOT / "scripts/mac/test_mac.sh").read_text(encoding="utf-8")
-        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"', mac)
+        self.assertIn('VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26-7"', mac)
 
     def test_wrong_calls(self):
         for arguments in (["run"], ["plan", "--feature", "Share", "--changed"], ["plan", "--feat", "Share"],

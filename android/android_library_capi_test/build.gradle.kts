@@ -13,6 +13,9 @@ plugins {
 // process with LD_HWASAN=1.
 val hwasan = providers.gradleProperty("ntk.hwasan").orNull == "true"
 
+// scripts/android/test_android.sh --coverage: the tests bring back what they ran in :ntk and :android_library.
+val coverage = providers.gradleProperty("ntkCoverage").orNull == "true"
+
 android {
     namespace = "com.jonghyunkim.nativetoolkit.capitest"
     compileSdk = 36
@@ -22,7 +25,8 @@ android {
         minSdk = 31
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Each test in a new process, so that every initialization path starts from nothing.
-        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+        // Clearing the app's data after each test would take the coverage that the test left there.
+        testInstrumentationRunnerArguments["clearPackageData"] = (!coverage).toString()
         ndk { abiFilters += if (hwasan) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") }
         externalNativeBuild {
             cmake {
@@ -52,6 +56,8 @@ android {
             version = "3.31.6"
         }
     }
+    buildTypes { debug { enableAndroidTestCoverage = coverage } }
+    testCoverage { jacocoVersion = libs.versions.jacoco.get() }
     buildFeatures { prefab = true }
     // wrap.sh has to be extracted to run (NDK wrap.sh/hwasan.sh).
     if (hwasan) packaging { jniLibs { useLegacyPackaging = true } }

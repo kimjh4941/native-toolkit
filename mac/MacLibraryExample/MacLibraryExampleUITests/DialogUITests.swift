@@ -50,6 +50,8 @@ final class DialogUITests: SampleUITestCase {
         let checkbox = try alert.suppressionCheckbox()
         XCTAssertEqual(checkbox.title, "Don't show this again")
         XCTAssertEqual(checkbox.value as? Int, 0)
+        // How the icon and the checkbox look is HC1.
+        keepPicture(for: "HC1")
 
         try alert.press(1)
         try expectResult(after: before, .showDialog, Self.ok)
@@ -139,6 +141,9 @@ final class DialogUITests: SampleUITestCase {
         try panels.waitShown(.open)
         try panels.goToFixture(.open)
         try panels.choose("a.txt")
+        // The panel allows `txt` and `png`. `other.pdf` alone is gray: `note.md` can be chosen too,
+        // since Markdown is a kind of plain text. Only a picture shows it: HC7.
+        keepPicture(for: "HC7")
         try panels.confirm(.open)
         try expectResult(after: before, .showFileDialog,
                          "ShowFileDialog - result: OpenDialogResult(filePaths: [\"<fixture>/a.txt\"], fileCount: 1, directoryURL: \"<fixture>\", isCancelled: false, isSuccess: true)",
@@ -146,8 +151,8 @@ final class DialogUITests: SampleUITestCase {
         try panels.waitGone(.open)
     }
 
-    /// That `note.md` cannot be chosen is not readable (its row reads enabled. 9.0 3), so it is HC7.
-    /// Here only the move to the fixture is checked, then the panel is cancelled.
+    /// Which files the panel lets choose is not readable (a gray row reads enabled too. 9.0 3), so it
+    /// is HC7. Here only the move to the fixture is checked, then the panel is cancelled.
     @MainActor
     func testD9_showFileDialogMovesToTheFixture() throws {
         let token = try panelsToken()

@@ -13,6 +13,7 @@
 #        scripts/ios/test_ios.sh --udid <simulator> --capi [--feature <f,...> [--with-dist] | --baseline]
 #        scripts/ios/test_ios.sh --udid <device> --enumerate-udid <simulator> --capi-device
 #          (--dry-run | --approved <file> --devicectl-id <id>)
+#        scripts/ios/test_ios.sh --udid <simulator> --coverage
 #   --udid            a simulator listed by `xcrun simctl list`; any other value is the device
 #                     (its hardware UDID)
 #   --enumerate-udid  the simulator that is built for and enumerated (required for the device)
@@ -54,6 +55,9 @@
 #                     list (with the tests that --enumerate-udid's simulator enumerates) and never reaches the
 #                     device; --approved (with --devicectl-id, which must name the --udid device) runs it once.
 #                     The test host and the smoke stay installed (removing an app needs its own approval)
+#   --coverage        measures which code the unit tests of the library and of the C ABI run, on a simulator, and stops:
+#                     no other test, no baseline, no threshold (scripts/common/coverage_report.py writes the files and
+#                     the functions that never ran). It takes no other option. Needs Xcode 26.6 through DEVELOPER_DIR
 # On a simulator every form needs Simulator.app closed: it would share the Mac's clipboard with the tests
 # (agent-rules/device-testing.md). It is never closed from here
 set -euo pipefail
@@ -313,6 +317,7 @@ CAPI_UI=0
 CAPI=0
 CAPI_DEVICE=0
 WITH_DIST=0
+COVERAGE=0
 # Every option given but --udid, --capi and --capi-ui, whatever its value: --capi and --capi-ui refuse
 # those they do not take even when the value is empty (TB-12 review B).
 OTHER_OPTIONS=""
@@ -343,6 +348,7 @@ while [[ $# -gt 0 ]]; do
     --capi) CAPI=1; shift ;;
     --capi-device) CAPI_DEVICE=1; shift ;;
     --with-dist) WITH_DIST=1; shift ;;
+    --coverage) COVERAGE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 2 ;;
   esac
@@ -358,6 +364,11 @@ if [[ "${WITH_DIST}" -eq 1 && ( "${CAPI}" -ne 1 || -z "${FEATURE}" ) ]]; then
 fi
 if [[ "${SAVE_BASELINE}" -eq 1 && ( -n "${FEATURE}" || "${SKIP_UNIT}" -eq 1 || "${DRY_RUN}" -eq 1 ) ]]; then
   echo "Error: --baseline needs a full run: drop --feature, --skip-unit and --dry-run" >&2; exit 2
+fi
+
+# A part of the tests would call code untested that the others run, so --coverage is always the same run.
+if [[ "${COVERAGE}" -eq 1 && ( "${CAPI}" -eq 1 || "${CAPI_UI}" -eq 1 || "${OTHER_OPTIONS}" != " --coverage" ) ]]; then
+  echo "Error: --coverage takes no other option but --udid" >&2; exit 2
 fi
 
 # Whether an option was given, not its value: an empty --feature, --enumerate-udid, --approved or
@@ -413,6 +424,9 @@ fi
 # (agent-rules/device-testing.md, P1-20); this option never reaches it.
 if [[ "${CAPI}" -eq 1 && "${KIND}" != "simulator" ]]; then
   echo "Error: --capi runs on a simulator only; ${UDID} is not one" >&2; exit 2
+fi
+if [[ "${COVERAGE}" -eq 1 && "${KIND}" != "simulator" ]]; then
+  echo "Error: --coverage runs on a simulator only; ${UDID} is not one" >&2; exit 2
 fi
 if [[ "${CAPI_DEVICE}" -eq 1 && "${KIND}" == "simulator" ]]; then
   echo "Error: --capi-device runs on the device only; ${UDID} is a simulator (use --capi)" >&2; exit 2
@@ -502,6 +516,30 @@ require_no_simulator_app() {
     echo "Error: pgrep failed (status ${status}); cannot tell whether Simulator.app is open" >&2; exit 2
   fi
 }
+
+# --- The coverage of the unit tests (--coverage): a measurement, so it leaves no record of a test run -----------
+if [[ "${COVERAGE}" -eq 1 ]]; then
+  runner capi-check-xcode --xcode "${XCODE}"
+  for target in IosLibrary IosLibraryCApi; do
+    echo "[coverage] ${target}: its unit tests"
+    require_no_simulator_app
+    bundle="${OUT_DIR}/coverage-${target}.xcresult"
+    log="${OUT_DIR}/coverage-${target}.log"
+    # A failed test leaves code unrun that a passing one runs: no numbers then.
+    sim_xcodebuild 3600 test -workspace "${WORKSPACE}" -scheme "${target}" -destination "platform=iOS Simulator,id=${UDID}" \
+      -derivedDataPath "${OUT_DIR}/dd-coverage" -parallel-testing-enabled NO -enableCodeCoverage YES \
+      -only-testing:"${target}Tests" -resultBundlePath "${bundle}" > "${log}" 2>&1 \
+      || { echo "Error: the tests of ${target} failed (${log})" >&2; exit 1; }
+    xcrun xccov view --report --json "${bundle}" > "${OUT_DIR}/coverage-${target}.json"
+  done
+  coverage_report() { python3 -I "${ROOT_DIR}/scripts/common/coverage_report.py" xccov --out "${OUT_DIR}/coverage" "$@"; }
+  # The tests of the C ABI run the library too.
+  coverage_report --target IosLibrary.framework --name IosLibrary --also "${OUT_DIR}/coverage-IosLibraryCApi.json" \
+    "${OUT_DIR}/coverage-IosLibrary.json"
+  coverage_report --target IosLibraryCApi.framework --name IosLibraryCApi "${OUT_DIR}/coverage-IosLibraryCApi.json"
+  echo "[out] ${OUT_DIR}/coverage"
+  exit 0
+fi
 
 # --- The UI tests of the C ABI: their own project, plan and results; none of the sample's stages -----
 if [[ "${CAPI_UI}" -eq 1 ]]; then

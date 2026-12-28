@@ -195,6 +195,17 @@ names go in one argument (`Share,Dialog`).
 A feature run is for the work in between. Before a release, and to take a baseline again, run everything.
 After a test is removed or renamed on purpose, take the baseline again (`--baseline`, a full run).
 
+### Coverage
+
+`--coverage` of `test_android.sh`, `test_ios.sh` and `test_mac.sh` measures which code the unit tests of the library and
+of the C ABI run. It is an optional check: nothing requires it, it has no threshold, it saves no baseline and it leaves
+no test record. `coverage_report.py` (`scripts/common/`) turns the three tools' output (JaCoCo, `xccov`) into the same
+files: a summary, and the list of the functions that no test ran. On iOS and macOS the lines of the library count what
+its own tests ran, and the list leaves out what the C ABI's tests ran too (`xccov` says how many lines ran, not which);
+on Android both count both. Read that list after a feature is added, for
+public entries and error paths without a test. The UI tests are not measured, so a function that only they reach is in the list.
+Windows has no such option yet.
+
 ### Each OS
 
 | Script | Runs |
@@ -207,6 +218,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 scripts/android/test_android.sh --serial emulator-5554                     # everything but the reboots
 scripts/android/test_android.sh --serial emulator-5554 --feature Share     # one feature, every layer
 scripts/android/test_android.sh --serial emulator-5554 --include-host --baseline   # everything, saved as the baseline
+scripts/android/test_android.sh --serial emulator-5554 --coverage          # which functions no unit test runs
 ```
 
 | Script | Runs |
@@ -253,6 +265,8 @@ DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
   scripts/ios/test_ios.sh --udid <simulator> --capi-ui           # the UI tests of the C ABI
 DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
   scripts/ios/test_ios.sh --udid <simulator> --capi              # the other checks of the C ABI (both take --feature)
+DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer \
+  scripts/ios/test_ios.sh --udid <simulator> --coverage          # which functions no unit test runs
 scripts/ios/test_ios.sh --udid <device> --enumerate-udid <simulator> --dry-run --device-allow systemui
 scripts/ios/test_ios.sh --udid <device> --enumerate-udid <simulator> --devicectl-id <id> \
   --device-allow systemui --approved <approval.json>         # after the user approved the list
@@ -352,11 +366,12 @@ scripts/mac/test_mac.sh --where vm                               # everything in
 scripts/mac/test_mac.sh --where vm26 --baseline                  # everything in the macOS 26 VM, saved as its baseline
 scripts/mac/test_mac.sh --where vm --feature Dialog              # the unit tests and one feature's UI tests in the VM
 scripts/mac/test_mac.sh --where vm --capi                        # the C ABI's tests, always all of them (--capi-ui too)
+scripts/mac/test_mac.sh --where vm26 --coverage                  # which functions no unit test runs
 ```
 
 The VM must pass the qualification of `artifact/topics/macos-c-abi/designs/2026-11-23-macos-c-abi-ui-test-design.md`
 6.3 every time (no Apple account, `--no-clipboard`, no shared folder; macOS 15.8.3 with Xcode 26.3, or for `vm26`
-macOS 26.6.2 with Xcode 26.6); the runner
+macOS 26.7.5 with Xcode 26.6); the runner
 never falls back to this Mac, and every command it sends checks the VM's UUID, boot time and tart arguments
 again. The script's VM half (`--in-vm`) restarts itself in an empty environment and stops unless
 `kern.hv_vmm_present`, `hw.model` and the qualified VM's UUID say it is that VM; never call it on this Mac.
@@ -499,7 +514,7 @@ is not in it stops `build_api.py`, and so does a line whose gap is gone.
 
 ## The lock of the shared VMs
 
-The two tart VMs (`ntk-macos-15-new`, `ntk-macos-26`) are driven by this repository
+The two tart VMs (`ntk-macos-15-new`, `ntk-macos-26-7`) are driven by this repository
 (`test_mac.sh`) and by unity-native-plugin (`verify_unity_mac.sh`). A run logs in with
 `tart ip`, stops the VM's `xcodebuild` with `pkill -x` and clears other apps'
 notification records, so two runs at once break each other. Whoever starts, boots,

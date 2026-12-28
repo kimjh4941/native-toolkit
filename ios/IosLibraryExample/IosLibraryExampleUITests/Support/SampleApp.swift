@@ -361,7 +361,9 @@ struct SampleApp {
 
     static let launchTimeout: TimeInterval = 10
     static let elementTimeout: TimeInterval = 10
-    static let dialogTimeout: TimeInterval = 5
+    /// Every use waits for something that comes, so a passing test does not wait longer. 5 s was once too short in a
+    /// full run (D8).
+    static let dialogTimeout: TimeInterval = 15
 
     init(session: UITestSession) {
         self.session = session

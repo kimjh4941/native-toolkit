@@ -11,6 +11,7 @@ All implementation rules are managed in this folder.
 - macOS coding rules: ./coding-rules/mac.md
 - Windows coding rules: ./coding-rules/windows.md
 - Tests on the user's personal iPhone and personal Mac, including the macOS test VM (approval, test classes, preparation, privacy), and the Mac clipboard during simulator runs: ./device-testing.md
+- What a person (or an agent that reads pictures) looks at, when to look again, and the last result: ./manual-checks.md
 - Issues and vulnerability reports from users (what to do with each, labels, replies): ./issue-triage.md
 
 ## Workflows

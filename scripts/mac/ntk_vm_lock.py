@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The one lock of the shared tart VMs on this Mac (ntk-macos-15-new, ntk-macos-26).
+"""The one lock of the shared tart VMs on this Mac (ntk-macos-15-new, ntk-macos-26-7).
 
 Two repositories drive the same VMs: native-toolkit (scripts/mac/test_mac.sh) and unity-native-plugin
 (verify_unity_mac.sh). A run logs in with `tart ip`, stops the VM's xcodebuild with pkill and clears

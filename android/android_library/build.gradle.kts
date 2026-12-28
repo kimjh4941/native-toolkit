@@ -23,6 +23,13 @@ if (cliLibraryVersion != null) {
     logger.lifecycle("[android_library] libraryVersion=$libraryVersion (source=gradle.properties)")
 }
 
+// scripts/android/test_android.sh --coverage: the debug build counts what its tests run (gradle/coverage.gradle.kts).
+val coverage = providers.gradleProperty("ntkCoverage").orNull == "true"
+if (coverage) {
+    extra["ntkJacocoVersion"] = libs.versions.jacoco.get()
+    apply(from = rootProject.file("gradle/coverage.gradle.kts"))
+}
+
 android {
     namespace = "com.jonghyunkim.nativetoolkit"
     compileSdk = 36
@@ -41,6 +48,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage = coverage
+            enableAndroidTestCoverage = coverage
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -53,6 +64,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testCoverage { jacocoVersion = libs.versions.jacoco.get() }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }

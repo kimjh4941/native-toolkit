@@ -209,11 +209,11 @@ TRUSTED_FILES = {
     "Support/NotificationRules.swift": "908dadc51fc593db59132f8a3aa2e58ce5ac9c0e74f955695b301adace75cf65",
     "Support/NotificationScreen.swift": "4e2e81999bff2135bf9f4bddb8e8cd1d5bb9ba6d39b6431911f30cd3370063b4",
     "Support/OtherApps.swift": "165dfc696861f02159cc53a1fddeaacf156124a5929dd492936a524bd7bc56dc",
-    "Support/Panels.swift": "04a858f6e6aae1ca4b5d4cc61bc09c2a340b7c358b686ae9f7db3d58161917e3",
+    "Support/Panels.swift": "78500a05b4c3ae2fb1aa4a37ac15daeda1db2c13fffc253224bcf475d7e5acc3",
     "Support/PrivacyPrompt.swift": "e552df65bbe391a0c4e5d6a003ef31c37d1847910168a300b2ea64384e01cf2c",
     "Support/RunnerPasteboard.swift": "7a4f14256a5808ebbcf0300aaa6370a1ac34d1fae8038b39bac20789fb336f27",
     "Support/SampleApp.swift": "fd9eda008b0223cacf000bd16f754576356b12f4a58eaa72ccd0d27e442c3113",
-    "Support/SampleUITestCase.swift": "a1f2e883faf8c27bedace3b7a3163fb0bb5b3c398a5fb056fe868d799cb2fa19",
+    "Support/SampleUITestCase.swift": "e2eb5e74ae66045e4273ffb3c5b778d0babae4ef5aa067c338e7f9cce71f36b3",
     "Support/SharePicker.swift": "2ef94af39439d39671b28464b0362408802877c747973fa8b18365c3f594eecf",
     "Support/StepCode.swift": "14924983b077d56945fe7ad83ce09f311aac4d5f9cbccb5617472264d6433a7f",
     "Support/SystemLabels.swift": "77c5daac0a7fc0de8f880eeeea009493e299e4bfcfd7e9230f2c69e711f8c295",
@@ -274,12 +274,13 @@ VM_ALLOWED_ACCOUNT_TYPES = {"com.apple.account.HolidayCalendar": True, "com.appl
 VM_PROFILES = {
     "vm": {"name": "ntk-macos-15-new", "uuidSha256": "312580403526421032b40fadb9abc1de8ec6989094f6ec1d423240d1c7257d8e", "os": VM_OS,
            "xcode": VM_XCODE, "provenance": VM_PROVENANCE, "major": "15"},
-    # 2026-11-28: made from Cirrus Labs' macos-tahoe-vanilla 26.6.2 and kept at 26.6.2 (25G83): the update to 26.7.3
-    # needs 21.71 GB free and the VM has 18 GB (a recovery partition after the main one cannot be removed with SIP
-    # on). Made again when Cirrus Labs publishes a 26.7 image. Xcode 26.6 copied from this Mac.
-    "vm26": {"name": "ntk-macos-26", "uuidSha256": "98f721491be2debd258564157fd5ae2b386d5919969164f17af755e508a3a7f9",
-             "os": ("26.6.2", "25G83"), "xcode": ("26.6", "17F113"),
-             "provenance": "cirrus-macos-tahoe-vanilla-26.6.2", "major": "26"},
+    # 2026-11-28: made from Cirrus Labs' macos-tahoe-vanilla 26.6.2, with Xcode 26.6 copied from this Mac. 2026-12-28:
+    # cloned and updated to 26.7.5. The image's recovery partition, right after the main one, kept the disk from
+    # growing; it was moved to the end with the VM off. A clone keeps the IOPlatformUUID, so the OS is what tells it from
+    # the VM it was made of (ntk-macos-26).
+    "vm26": {"name": "ntk-macos-26-7", "uuidSha256": "98f721491be2debd258564157fd5ae2b386d5919969164f17af755e508a3a7f9",
+             "os": ("26.7.5", "25G450"), "xcode": ("26.6", "17F113"),
+             "provenance": "cirrus-macos-tahoe-vanilla-26.6.2+26.7.5", "major": "26"},
 }
 WHERE_VALUES = ("vm", "vm26")
 # The VM's screen, in points and with its scale. `tart set <vm> --display 1024x768px` fixes it: with points (tart's
@@ -1891,10 +1892,11 @@ def coverage_problems(manifest_entries, attachment_dir, keys_using_sample, butto
 # --- Fixture (U-11) -------------------------------------------------------------------------
 
 FIXTURE_NAME = re.compile(r"^/private/tmp/ntk-uitest-[A-Za-z0-9-]+$")
-FIXTURE_ITEMS = ("a.txt", "b.txt", "note.md", "pic.png", "dirA", "dirB", "default.txt")
+FIXTURE_ITEMS = ("a.txt", "b.txt", "note.md", "other.pdf", "pic.png", "dirA", "dirB", "default.txt")
 
 
 FIXTURE_CONTENT = {"a.txt": b"a\n", "b.txt": b"b\n", "note.md": b"# note\n", "default.txt": b"default\n",
+                   "other.pdf": b"%PDF-1.4\n%%EOF\n",
                    "pic.png": __import__("base64").b64decode(
                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")}
 
@@ -1966,7 +1968,7 @@ def fixture_problems(before, after):
     if "symlink" in before.values() or "symlink" in after.values():
         problems.append("the fixture holds a symlink")
     if sorted(n for n in before if "/" not in n) != sorted(FIXTURE_ITEMS):
-        problems.append("the fixture did not start with exactly its seven items")
+        problems.append("the fixture did not start with exactly its eight items")
     return problems
 
 
@@ -4426,7 +4428,7 @@ CAPI_TRUSTED_FILES = {
     "Support/CApiApp.swift": "e40174b004d397e39930db09f602a044b76d5f479e5e1d3268676763509e4435",
     "Support/CApiNotificationCenter.swift": "4e50b6428de97860f707419ce7d1c811c0d1eac6d9a0f919733abc249de24b83",
     "Support/CApiNotificationRules.swift": "6c9c14b0728757353fd7a9cac94188bb5b098447b576e0dfb87f3a370aec1eff",
-    "Support/CApiOverlay.swift": "11bfa61db853f179fb181825174db3eed94125eea308d4b16cc652ec9adab972",
+    "Support/CApiOverlay.swift": "77b7b10d55a73e4c5431362d6b293f6fa5af2b916c9b3a14f0eddaede6320ca0",
     "Support/CApiUITestCase.swift": "490da4a89d1d6cc466dfef410f44fd0b527422aa201ca40b4977b80d9d734774",
     "Support/StepCode.swift": "883914ccda37b35ee6470b5d7234582f1dbc7a74c4d717cebaafd51c5499f122",
     "Support/UnexpectedInterruptionGuard.swift": "97c3648d0f92de1d39574d541582821421b3ec3d91be3bcb9e5e09cd2bff7bd7",

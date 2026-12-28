@@ -204,7 +204,7 @@ struct PanelFixture {
     /// The path without a trailing slash, as the panels report it.
     let path: String
 
-    static let items: Set<String> = ["a.txt", "b.txt", "note.md", "pic.png", "dirA", "dirB", "default.txt"]
+    static let items: Set<String> = ["a.txt", "b.txt", "note.md", "other.pdf", "pic.png", "dirA", "dirB", "default.txt"]
     private static let prefix = "/private/tmp/ntk-uitest-"
 
     static func fromEnvironment() throws -> PanelFixture {

@@ -12,10 +12,11 @@
 #        scripts/mac/test_mac.sh --where vm|vm26 --capi [--vm <name>] [--keep-vm-run] [--baseline]
 #        scripts/mac/test_mac.sh --where vm|vm26 --capi-ui [--vm <name>] [--keep-vm-run] [--name-each-test] [--baseline]
 #        scripts/mac/test_mac.sh --where vm|vm26 --upgrade [--vm <name>] [--group A|B|C] [--keep-vm-run]
+#        scripts/mac/test_mac.sh --where vm|vm26 --coverage [--vm <name>] [--keep-vm-run]
 #   --where             vm (the macOS 15 VM) or vm26 (the macOS 26 VM); required. The VM must pass the
 #                       qualification of its own profile (6.3 step 0) every time; when it does not, the
 #                       runner stops and never falls back to another VM or to this Mac
-#   --vm                the tart VM (default ntk-macos-15-new for vm, ntk-macos-26 for vm26)
+#   --vm                the tart VM (default ntk-macos-15-new for vm, ntk-macos-26-7 for vm26)
 #   --feature           that feature's UI tests (or those of several, with commas), the common ones and every unit
 #                       test. Not a full run: the end says what did not run. --capi and --capi-ui take none: they
 #                       are short and always whole (scripts/common/test_feature.py calls the three)
@@ -46,6 +47,9 @@
 #                       --name-each-test
 #   --group             with --upgrade: only that group (to look into one, and for the mutations); the record of the
 #                       done criteria is a run of all three groups
+#   --coverage          measures which code of MacLibrary and MacLibraryCApi their unit tests run, in the VM, and lists
+#                       the functions that never ran (scripts/common/coverage_report.py). No UI test, no threshold, no
+#                       record of a run: it shows where a test is missing. No other option but --vm and --keep-vm-run
 # The VMs are shared with unity-native-plugin: every run holds the lock of the shared VMs (~/.tart/ntk-vm.lock,
 # scripts/mac/ntk_vm_lock.py) from before it touches a VM to its end, and stops at once, showing the holder, when
 # another run holds it.
@@ -240,6 +244,7 @@ in_vm_main() {
     unit) vm_unit "$1" ;;
     capi-build) vm_capi_build "$1" ;;
     capi-unit) vm_capi_unit "$1" ;;
+    measure) vm_measure "${1:-}" ;;
     ui) vm_ui "$1" ;;
     privacy-begin) vm_privacy_begin ;;
     privacy-end) vm_privacy_end ;;
@@ -459,6 +464,31 @@ vm_capi_unit() {  # <variant>: one JSON record of the variant on stdout (mac_ui_
   vrunner capi-unit-record --variant "${variant}" \
     --summary-json "${RES}/capi-${variant}-summary.json" --tests-json "${RES}/capi-${variant}-tests.json" --exit-code "${code}" --log "${LOGS}/capi-${variant}.log" \
     --otool "${LOGS}/capi-${variant}-otool-capi.txt" --otool "${LOGS}/capi-${variant}-otool-library.txt"
+}
+
+vm_measure() {  # <library|capi>: the unit tests with coverage on; xccov's JSON on stdout, what happened on stderr
+  local what="$1" scheme developer code=0 bundle
+  case "${what}" in
+    library) scheme=MacLibrary; developer="$(xcode-select -p)" || exit 1 ;;
+    capi)
+      scheme=MacLibraryCApi
+      developer="$(capi_developer_dir)" || { echo "NTK-VM measure failed ${what}: no Xcode 26.6 in the VM" >&2; exit 1; } ;;
+    *) echo "Error: unknown part $1" >&2; exit 2 ;;
+  esac
+  bundle="${RES}/measure-${what}.xcresult"
+  rm -rf "${bundle}"
+  cd "${SRC}"
+  # Its own DerivedData: a build with coverage is not what the other runs test.
+  capped_group 3600 - /usr/bin/env DEVELOPER_DIR="${developer}" TEST_RUNNER_NTK_HOST=vm xcodebuild test -workspace MacWorkspace.xcworkspace \
+    -scheme "${scheme}" -destination "${DESTINATION}" -derivedDataPath "${RUN_DIR}/dd-measure-${what}" \
+    -enableCodeCoverage YES -resultBundlePath "${bundle}" -parallel-testing-enabled NO \
+    CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+    > "${LOGS}/measure-${what}.log" 2>&1 || code=$?
+  if [[ "${code}" != 0 ]]; then
+    echo "NTK-VM measure failed ${what} exit=${code} errors=$(grep -c ' error: ' "${LOGS}/measure-${what}.log" || true)" >&2
+    exit 1
+  fi
+  /usr/bin/env DEVELOPER_DIR="${developer}" xcrun xccov view --report --json "${bundle}"
 }
 
 vm_enumerate() {  # <DerivedData> <name>: the tests of that build's .xctestrun, as JSON on stdout
@@ -1506,6 +1536,35 @@ run_vm_capi() {
   return "${code}"
 }
 
+# The coverage of the unit tests (--coverage): the same qualification, hand-over and checks of the copy and the runner
+# as run_vm_capi. MacLibraryCApi's report has MacLibrary in it too, so what ran in only one of them is not listed.
+run_vm_coverage() {
+  local head mac_tree part rc
+  head="$(git -C "${ROOT_DIR}" rev-parse HEAD)"
+  mac_tree="$(runner tree-hash --repo "${ROOT_DIR}")"
+  vm_qualify
+  vm_push
+  [[ "$(vm_op tree-hash "${RUN_ID}")" == "${mac_tree}" && "$(git -C "${ROOT_DIR}" rev-parse HEAD)" == "${head}" ]] \
+    || fail "mac/ changed while it was handed to the VM; run again"
+  runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")" --snapshot "${PRIVATE}/runner-files.json" \
+    || fail "the VM's copy of the runner is not the snapshot handed over; run again"
+  vm_op clean "${RUN_ID}" | grep '^NTK-VM' | sed 's/^/  /'
+  for part in library capi; do
+    echo "[coverage] ${part}: building and running the unit tests in the VM"
+    rc=0; vm_op measure "${RUN_ID}" "${part}" > "${PRIVATE}/measure-${part}.json" || rc=$?
+    [[ "${rc}" != 96 ]] || fail "the VM is not the one that was qualified"
+    [[ "${rc}" == 0 ]] || fail "the tests of ${part} did not pass, so there is no coverage"
+  done
+  VM_FINISHED=1
+  vm_op finish "${RUN_ID}" "${KEEP_VM_RUN}" > "${PRIVATE}/finish.out" || true
+  grep '^NTK-VM' "${PRIVATE}/finish.out" | sed 's/^/  /' || true
+  python3 -I "${ROOT_DIR}/scripts/common/coverage_report.py" xccov --target MacLibrary.framework --name MacLibrary \
+    --also "${PRIVATE}/measure-capi.json" --out "${OUT}/coverage" "${PRIVATE}/measure-library.json"
+  python3 -I "${ROOT_DIR}/scripts/common/coverage_report.py" xccov --target MacLibraryCApi.framework --name MacLibraryCApi \
+    --out "${OUT}/coverage" "${PRIVATE}/measure-capi.json"
+  echo "[out] the lists: mac/MacLibraryExample/build/test_mac/${RUN_ID}-${WHERE}/coverage/"
+}
+
 # The upgrade test (--upgrade; the upgrade test design 2026-12-05, chapter 8 this Mac): nothing starts on this Mac (git,
 # tar, ssh and the runner's pure functions only). The VM steps are called one by one; each group runs whole in one call.
 run_vm_upgrade() {
@@ -1716,7 +1775,7 @@ main() {
   fail() { echo "Error: $*" >&2; exit 1; }
 
   WHERE=""; VM_NAME=""; FEATURE=""; SKIP_UNIT=0
-  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0; CAPI=0; CAPI_UI=0; UPGRADE=0; GROUP=""
+  BASELINE=0; NAME_EACH_TEST=0; QUALIFICATION=""; KEEP_VM_RUN=0; CAPI=0; CAPI_UI=0; UPGRADE=0; GROUP=""; COVERAGE=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --where) WHERE="${2:-}"; shift 2 ;;
@@ -1731,6 +1790,7 @@ main() {
       --capi-ui) CAPI_UI=1; shift ;;
       --upgrade) UPGRADE=1; shift ;;
       --group) GROUP="${2:-}"; shift 2 ;;
+      --coverage) COVERAGE=1; shift ;;
       *) fail "unknown option $1 (see the header of scripts/mac/test_mac.sh)" ;;
     esac
   done
@@ -1758,10 +1818,16 @@ main() {
   else
     [[ -z "${GROUP}" ]] || fail "--group goes with --upgrade only"
   fi
+  if [[ "${COVERAGE}" == 1 ]]; then
+    # A part of the tests would list code that the others run, so it is always the same run.
+    [[ "${CAPI}" == 0 && "${CAPI_UI}" == 0 && "${UPGRADE}" == 0 && -z "${FEATURE}" && "${SKIP_UNIT}" == 0 \
+       && "${BASELINE}" == 0 && -z "${QUALIFICATION}" && "${NAME_EACH_TEST}" == 0 ]] || \
+      fail "--coverage takes no other option but --where, --vm and --keep-vm-run"
+  fi
   # The VM of the run: vm26 is the macOS 26 VM, vm the macOS 15 VM (D-21 revised 2026-11-28). The runner qualifies
   # it by that profile (its UUID, OS and Xcode), whatever --vm names.
   if [[ -z "${VM_NAME}" ]]; then
-    VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26"
+    VM_NAME="ntk-macos-15-new"; [[ "${WHERE}" == vm26 ]] && VM_NAME="ntk-macos-26-7"
   fi
   [[ "${VM_NAME}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "malformed --vm"
   [[ "${FEATURE}" =~ ^((Dialog|Notification|Share|Clipboard)(,(Dialog|Notification|Share|Clipboard))*)?$ ]] \
@@ -1810,6 +1876,9 @@ main() {
     run_vm_capi
   elif [[ "${UPGRADE}" == 1 ]]; then
     run_vm_upgrade
+  elif [[ "${COVERAGE}" == 1 ]]; then
+    run_vm_coverage
+    exit 0  # not a run that a release counts, so no record
   else
     run_vm
   fi

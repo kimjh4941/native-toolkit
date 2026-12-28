@@ -318,7 +318,7 @@ def target_problems(targets, call=subprocess.run):
         if state.returncode != 0 or state.stdout.strip() != "device":
             problems.append(f"android: {targets['android']} is not connected")
     if targets.get("mac"):
-        vm = {"vm": "ntk-macos-15-new", "vm26": "ntk-macos-26"}[targets["mac"]]
+        vm = {"vm": "ntk-macos-15-new", "vm26": "ntk-macos-26-7"}[targets["mac"]]
         listed = output(["tart", "list", "--format", "json"])
         try:
             running = {v["Name"] for v in json.loads(listed.stdout) if v.get("State") == "running"}

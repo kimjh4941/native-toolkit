@@ -30,7 +30,8 @@ The rules come from the C ABI design (part 1 chapter 6 "配布物の名前", par
             in the POM and in every variant of the Gradle Module Metadata that
             publishes the AAR (with or without dependencies), which Gradle reads
             in preference to the POM. Every other Kotlin core library there is
-            at that version too
+            at that version too. Neither they nor the classes in the AARs
+            name JaCoCo, which only a build with --coverage puts in
   manual    the dependency list that the Android introduction of the site's
             source (website/src/content/docs/guide/android/index.md and its ja
             and ko pages) tells AAR users to add (the code block right before
@@ -62,6 +63,7 @@ finds them.
 Exit status is 1 when any check fails.
 """
 
+import io
 import json
 import re
 import subprocess
@@ -422,6 +424,20 @@ def consumer_kotlin(root):
     return match.group(1) if match else None
 
 
+def measured(folder, aar):
+    """What says that a coverage build made these files (test_android.sh --coverage), or None: JaCoCo's calls in the
+    classes would need its library in every app."""
+    try:
+        with zipfile.ZipFile(aar) as archive, zipfile.ZipFile(io.BytesIO(archive.read("classes.jar"))) as classes:
+            if any(b"jacoco" in classes.read(name) for name in classes.namelist()):
+                return "the classes in the AAR call JaCoCo"
+    except (OSError, KeyError, zipfile.BadZipFile) as error:
+        return f"cannot read the classes in the AAR ({type(error).__name__})"
+    if any("jacoco" in path.read_text(encoding="utf-8").lower() for kind in ("pom", "module") for path in folder.glob(f"*.{kind}")):
+        return "the POM or the Module Metadata names JaCoCo"
+    return None
+
+
 def check_m2(root, dist, release, rep):
     kotlin = consumer_kotlin(root)
     for artifact in (KOTLIN_ARTIFACT, CAPI_ARTIFACT):
@@ -439,6 +455,9 @@ def check_m2(root, dist, release, rep):
         local = dist / f"{artifact}-{release}.aar"
         if not published.exists() or not local.exists() or published.read_bytes() != local.read_bytes():
             problems.append("the AAR in m2/ is not the one in dist/")
+        coverage = measured(folder, published)
+        if coverage:
+            problems.append(coverage)
         if kotlin is None:
             problems.append(f"no kotlinConsumer in {VERSIONS}")
         if not any(g == "org.jetbrains.kotlin" and a == "kotlin-stdlib" for g, a, _ in dependencies):

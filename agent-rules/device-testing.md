@@ -75,8 +75,8 @@ macOS にはシミュレーターが無い。**macOS のテストは、この Ma
 
 - この Mac: macOS 26 の最新（2026-11-22 は 26.7.3）、Xcode 26.6（ビルドと dist）と 26.3（`xcode-select` の既定）。テストは流さない
 - 15 の VM: tart の `ntk-macos-15-new`（15 の最新、Xcode 26.3。`test_mac.sh --where vm`）
-- 26 の VM: tart の `ntk-macos-26`（この Mac の Xcode 26.6 を写した。`test_mac.sh --where vm26`。2026-11-28 に作った。26.7.3 へは空きが足りず上げられず、今は 26.6.2（25G83）。26.7 のイメージで作り直す）
-- ランナー: `scripts/mac/test_mac.sh`（段階 0d で作った。VM は `--where vm`・`--where vm26`、C ABI は `--capi`・`--capi-ui`、更新のテストは `--upgrade`。この Mac で流す指定は無い）
+- 26 の VM: tart の `ntk-macos-26-7`（26.7.5、25G450。この Mac の Xcode 26.6 を写した。`test_mac.sh --where vm26`。2026-11-28 に 26.6.2 で作り、2026-12-28 に写しを 26.7.5 に上げた）
+- ランナー: `scripts/mac/test_mac.sh`（段階 0d で作った。VM は `--where vm`・`--where vm26`、C ABI は `--capi`・`--capi-ui`、更新のテストは `--upgrade`、カバレッジは `--coverage`。この Mac で流す指定は無い）
 - 直しの途中で 1 件だけ確かめるときも VM で流す。Xcode や `xcodebuild test`・`swift test` で、macOS のテストをこの Mac の上で直に流さない（組み立てだけならよい）
 
 ## テストの区分

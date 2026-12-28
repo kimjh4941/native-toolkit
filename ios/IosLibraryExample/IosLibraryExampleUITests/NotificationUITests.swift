@@ -99,6 +99,8 @@ final class NotificationUITests: SampleUITestCase {
         XCTAssertEqual(try sample.press(.showImmediateWithAttachment, token), success("[showImmediateWithAttachment] error: nil"))
         let second = try springboard.waitForBannerNotingSampleNotifications(title: title, body: body, hasAttachment: true, timeout: 10)
         XCTAssertTrue(second.found, second.note)
+        // The picture in the banner is HC1.
+        keepPicture(for: "HC1")
         try sample.waitForNotificationIDs(.getDelivered, [Self.sampleId])
     }
 

@@ -445,6 +445,20 @@ class SampleUITestCase: XCTestCase {
         return allowed
     }
 
+    // MARK: Pictures for the checks that need somebody to look (agent-rules/manual-checks.md)
+
+    /// Keeps a picture of the whole screen in the result bundle, named `ntk-look-<check>`. It checks
+    /// nothing by itself: the check is a look at the picture. On a device it does nothing, because
+    /// the screen may show what is the user's.
+    @MainActor
+    func keepPicture(for check: String) {
+        guard !Self.isDevice else { return }
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "ntk-look-\(check)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     // MARK: Button coverage (design 3.7)
 
     private func attachButtonCoverage(_ pressed: [String]) {

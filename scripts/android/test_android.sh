@@ -5,6 +5,7 @@
 #
 # Usage: scripts/android/test_android.sh --serial <adb serial> [--feature <Name>[,<Name>] [--with-dist]]
 #          [--filter HostState|Library|Probe|CApi] [--skip-unit] [--include-host] [--hwasan] [--baseline]
+#        scripts/android/test_android.sh --serial <adb serial> --coverage
 #   --feature       Clipboard, Dialog, Notification or Share: every layer (unit, instrumented, UI, the C ABI)
 #                   without the tests that are only another feature's, and without the smoke. A test whose
 #                   name carries no feature always runs (scripts/android/android_selection.py)
@@ -16,6 +17,9 @@
 #                   part 1, chapter 6); kept out of the baseline
 #   --baseline      save the results as the baseline; needs a full run (--include-host, no
 #                   --feature, no --filter, no --skip-unit, no --hwasan) without failures
+#   --coverage      measures which Kotlin code the unit tests, the library's instrumented tests and the C ABI's tests
+#                   run, and stops: no other test, no baseline, no threshold (scripts/common/coverage_report.py writes
+#                   the files and the functions that never ran). It takes no other option
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -32,6 +36,7 @@ WITH_DIST=0
 INCLUDE_HOST=0
 SAVE_BASELINE=0
 HWASAN=0
+COVERAGE=0
 
 usage() {
   sed -n '2,/^set -euo/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'
@@ -47,6 +52,7 @@ while [[ $# -gt 0 ]]; do
     --with-dist) WITH_DIST=1; shift ;;
     --include-host) INCLUDE_HOST=1; shift ;;
     --hwasan) HWASAN=1; shift ;;
+    --coverage) COVERAGE=1; shift ;;
     --baseline) SAVE_BASELINE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 2 ;;
@@ -62,6 +68,10 @@ if [[ -n "${FEATURE}" && ( -n "${FILTER}" || "${SKIP_UNIT}" -eq 1 || "${HWASAN}"
 fi
 if [[ "${WITH_DIST}" -eq 1 && -z "${FEATURE}" ]]; then
   echo "Error: --with-dist goes with --feature (a full run has the distributable's checks already)" >&2; exit 2
+fi
+# A part of the tests would call code untested that the others run, so --coverage is always the same run.
+if [[ "${COVERAGE}" -eq 1 && ( -n "${FEATURE}${FILTER}" || $((SKIP_UNIT + WITH_DIST + INCLUDE_HOST + HWASAN + SAVE_BASELINE)) -ne 0 ) ]]; then
+  echo "Error: --coverage takes no other option but --serial" >&2; exit 2
 fi
 RUN_DIST=1; [[ -n "${FEATURE}" && "${WITH_DIST}" -eq 0 ]] && RUN_DIST=0
 if [[ "${SAVE_BASELINE}" -eq 1 && ( -n "${FEATURE}" || -n "${FILTER}" || "${SKIP_UNIT}" -eq 1 || "${INCLUDE_HOST}" -eq 0 || "${HWASAN}" -eq 1 ) ]]; then
@@ -158,6 +168,99 @@ if [[ "$(adb_s shell settings get global zen_mode | tr -d '\r')" != "0" ]]; then
   exit 1
 fi
 
+# --- What the steps below call ----------------------------------------------------------------------------
+run_target() {  # <runner> <fully qualified target> [notAnnotation | notclass:<class>...]; prefix the target with "package:" for a package
+  local runner="$1" target="$2"; shift 2
+  local args=()
+  if [[ "${target}" == package:* ]]; then target="${target#package:}"; args+=(--package); fi
+  for exclusion in "$@"; do
+    if [[ "${exclusion}" == notclass:* ]]; then args+=(--not-class "${exclusion#notclass:}")
+    else args+=(--not-annotation "${exclusion}"); fi
+  done
+  [[ "${COVERAGE}" -eq 0 ]] || args+=(--coverage-file "${COVERAGE_FILE}")
+  python3 "${ROOT_DIR}/scripts/android/android_instrument.py" --adb "${ADB}" --serial "${SERIAL}" --runner "${runner}" \
+    --target "${target}" --raw "${OUT_DIR}/$(echo "${target}" | tr '#' '_').txt" ${args[@]+"${args[@]}"} >> "${RESULTS}"
+}
+
+capi_result() {  # <name> <passed|failed|skipped> [message]
+  python3 -c 'import json,sys; print(json.dumps({"test": sys.argv[1], "result": sys.argv[2], "message": sys.argv[3]}))' \
+    "$1" "$2" "${3:-}" >> "${RESULTS}"
+  echo "  ${2}${3:+: $3}"
+}
+
+gradle_capped() {  # <seconds> <gradle arguments>; exit status 142 when cut off
+  local seconds="$1"; shift
+  (cd "${ANDROID_DIR}" && ANDROID_SERIAL="${SERIAL}" perl -e 'alarm shift; exec @ARGV' "${seconds}" \
+    ./gradlew --no-daemon -q "$@")
+}
+
+capi_flavors() {  # <prefix> [gradle arguments]: the three flavors of android_library_capi_test
+  local prefix="$1"; shift
+  local flavor lower dir code
+  for flavor in Startup NoStartup NoNtkInitializer; do
+    lower="$(printf '%s' "${flavor:0:1}" | tr '[:upper:]' '[:lower:]')${flavor:1}"
+    dir="${ANDROID_DIR}/android_library_capi_test/build/outputs/androidTest-results/connected/debug/flavors/${lower}"
+    rm -rf "${dir}"
+    echo "[capi] ${prefix} ${lower}"
+    set +e
+    gradle_capped 3600 "$@" ":android_library_capi_test:connected${flavor}DebugAndroidTest" > "${OUT_DIR}/${prefix}-${lower}.log" 2>&1
+    code=$?
+    set -e
+    if [[ "${code}" -eq 142 ]]; then
+      capi_result "${prefix}-${lower}#timeout" failed "cut off after 3600 s"
+    fi
+    python3 "${ROOT_DIR}/scripts/android/android_capi_results.py" gradle "${prefix}-${lower}" "${dir}" "${code}" >> "${RESULTS}"
+    cp -R "${dir}" "${OUT_DIR}/${prefix}-${lower}" 2>/dev/null || true
+  done
+}
+
+# --- 1a. The coverage (--coverage): a measurement, so it leaves no record of a test run ----------------------------
+# The debug build is instrumented (android/gradle/coverage.gradle.kts); a report joins what the JVM and the device ran.
+if [[ "${COVERAGE}" -eq 1 ]]; then
+  COVERAGE_DATA="${OUT_DIR}/coverage-data"
+  COVERAGE_FILE="/data/data/${LIB_PKG}/files/ntk-coverage.ec"
+  mkdir -p "${COVERAGE_DATA}"
+  find "${ANDROID_DIR}/android_library/build/outputs" "${ANDROID_DIR}/android_library_capi/build/outputs" \
+    "${ANDROID_DIR}/android_library_capi_test/build/outputs" \( -name '*.exec' -o -name '*.ec' \) -delete 2>/dev/null || true
+  echo "[coverage] the unit tests"
+  gradle_capped 1800 -PntkCoverage=true :android_library:testDebugUnitTest :ntk:testDebugUnitTest \
+    :android_library:assembleDebugAndroidTest
+  echo "[coverage] the instrumented tests of android_library"
+  adb_s install -r -t -g "${ANDROID_DIR}/android_library/build/outputs/apk/androidTest/debug/android_library-debug-androidTest.apk" >/dev/null
+  take_coverage() {  # <name>: what the last run left. Without it the numbers would be wrong, so it stops the run
+    adb_s exec-out run-as "${LIB_PKG}" cat "${COVERAGE_FILE}" > "${COVERAGE_DATA}/$1.ec" || true
+    # adb can write an error's text there and still end well: JaCoCo's files start with these bytes.
+    if [[ "$(head -c 3 "${COVERAGE_DATA}/$1.ec" | od -An -tx1 | tr -d ' ')" != 01c0c0 ]]; then
+      echo "Error: the run of $1 brought back no coverage" >&2; exit 1
+    fi
+    adb_s shell run-as "${LIB_PKG}" rm -f "${COVERAGE_FILE}"
+  }
+  run_target "${LIB_RUNNER}" "package:com.jonghyunkim.nativetoolkit" "${LIB_PERMISSION_CLASSES[@]/#/notclass:}"
+  take_coverage android_library
+  for class in "${LIB_PERMISSION_CLASSES[@]}"; do
+    adb_s shell pm revoke "${LIB_PKG}" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+    adb_s shell pm clear-permission-flags "${LIB_PKG}" android.permission.POST_NOTIFICATIONS user-set user-fixed >/dev/null 2>&1 || true
+    run_target "${LIB_RUNNER}" "${class}"
+    take_coverage "${class##*.}"
+  done
+  capi_flavors capi -PntkCoverage=true
+  find "${ANDROID_DIR}/android_library_capi_test/build/outputs/code_coverage" -name '*.ec' | while IFS= read -r file; do
+    cp "${file}" "${COVERAGE_DATA}/capi-$(printf '%s' "${file}" | shasum | cut -c1-12).ec"
+  done
+  ls "${COVERAGE_DATA}"/capi-*.ec >/dev/null 2>&1 || { echo "Error: the C ABI's tests brought back no coverage" >&2; exit 1; }
+  # A failed test leaves code unrun that a passing one runs: no numbers then.
+  if grep '"result": "failed"' "${RESULTS}"; then
+    echo "Error: a test failed (above), so the coverage would be wrong" >&2; exit 1
+  fi
+  gradle_capped 1800 -PntkCoverage=true -PntkCoverageData="${COVERAGE_DATA}" :android_library:ntkCoverageReport :ntk:ntkCoverageReport
+  for module in android_library android_library_capi; do
+    python3 -I "${ROOT_DIR}/scripts/common/coverage_report.py" jacoco --name "${module}" --out "${OUT_DIR}/coverage" \
+      "${ANDROID_DIR}/${module}/build/reports/ntkCoverage.xml"
+  done
+  echo "[out] ${OUT_DIR}/coverage"
+  exit 0
+fi
+
 # The record of a full run, which a release needs (scripts/common/test_record.py). It never fails the run.
 record() { python3 -I "${ROOT_DIR}/scripts/common/test_record.py" "$@" --run "$$" -- "${ALL_OPTIONS[@]}" || true; }
 record begin android
@@ -214,18 +317,6 @@ close_anr_dialogs() {
     sleep 2
   done
   return 1
-}
-
-run_target() {  # <runner> <fully qualified target> [notAnnotation | notclass:<class>...]; prefix the target with "package:" for a package
-  local runner="$1" target="$2"; shift 2
-  local args=()
-  if [[ "${target}" == package:* ]]; then target="${target#package:}"; args+=(--package); fi
-  for exclusion in "$@"; do
-    if [[ "${exclusion}" == notclass:* ]]; then args+=(--not-class "${exclusion#notclass:}")
-    else args+=(--not-annotation "${exclusion}"); fi
-  done
-  python3 "${ROOT_DIR}/scripts/android/android_instrument.py" --adb "${ADB}" --serial "${SERIAL}" --runner "${runner}" \
-    --target "${target}" --raw "${OUT_DIR}/$(echo "${target}" | tr '#' '_').txt" ${args[@]+"${args[@]}"} >> "${RESULTS}"
 }
 
 if ! close_anr_dialogs; then
@@ -665,38 +756,6 @@ fi
 # Its own tests in their three processes per path, the contract of the built libntk.so per ABI,
 # and the smoke from the Maven repository (scripts/android/run_android_capi_smoke.sh). The Gradle tasks are
 # cut off after a time limit: once, the results stopped reaching Gradle and it waited forever.
-capi_result() {  # <name> <passed|failed|skipped> [message]
-  python3 -c 'import json,sys; print(json.dumps({"test": sys.argv[1], "result": sys.argv[2], "message": sys.argv[3]}))' \
-    "$1" "$2" "${3:-}" >> "${RESULTS}"
-  echo "  ${2}${3:+: $3}"
-}
-
-gradle_capped() {  # <seconds> <gradle arguments>; exit status 142 when cut off
-  local seconds="$1"; shift
-  (cd "${ANDROID_DIR}" && ANDROID_SERIAL="${SERIAL}" perl -e 'alarm shift; exec @ARGV' "${seconds}" \
-    ./gradlew --no-daemon -q "$@")
-}
-
-capi_flavors() {  # <prefix> [gradle arguments]: the three flavors of android_library_capi_test
-  local prefix="$1"; shift
-  local flavor lower dir code
-  for flavor in Startup NoStartup NoNtkInitializer; do
-    lower="$(printf '%s' "${flavor:0:1}" | tr '[:upper:]' '[:lower:]')${flavor:1}"
-    dir="${ANDROID_DIR}/android_library_capi_test/build/outputs/androidTest-results/connected/debug/flavors/${lower}"
-    rm -rf "${dir}"
-    echo "[capi] ${prefix} ${lower}"
-    set +e
-    gradle_capped 3600 "$@" ":android_library_capi_test:connected${flavor}DebugAndroidTest" > "${OUT_DIR}/${prefix}-${lower}.log" 2>&1
-    code=$?
-    set -e
-    if [[ "${code}" -eq 142 ]]; then
-      capi_result "${prefix}-${lower}#timeout" failed "cut off after 3600 s"
-    fi
-    python3 "${ROOT_DIR}/scripts/android/android_capi_results.py" gradle "${prefix}-${lower}" "${dir}" "${code}" >> "${RESULTS}"
-    cp -R "${dir}" "${OUT_DIR}/${prefix}-${lower}" 2>/dev/null || true
-  done
-}
-
 if [[ -z "${FILTER}" || "${FILTER}" == "CApi" ]]; then
   # Suite names with commas: nothing a shell on the way to the device could take apart (design v2, 3.2).
   capi_flavors capi ${SKIP_SUITES:+"-Pandroid.testInstrumentationRunnerArguments.ntkSkipSuites=${SKIP_SUITES}"}

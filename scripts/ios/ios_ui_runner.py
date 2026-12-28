@@ -179,8 +179,8 @@ FROZEN_CLIPBOARD_SHA256 = "4612943da3ec0e32562d86d07d7d134521f1db5fed42e7543db74
 # (UpgradeUITests presses nothing); pinned after the implementation review by Codex and a Claude subagent.
 BASE_FILE = "Support/SampleUITestCase.swift"
 TRUSTED_FILES = {
-    "Support/SampleUITestCase.swift": "49bd2c07958fadedbf235c9ab155f0aedbcec4dbebd2260b7034f2e55adfe874",
-    "Support/SampleApp.swift": "f215d6a47c18f8c98a0f693c32c315319a8893d3869f1016f0e25f9341dd048c",
+    "Support/SampleUITestCase.swift": "e857e009f8d4b4070637ad1c3bc97614931a0336233df6b76cbb4b7acec89ebb",
+    "Support/SampleApp.swift": "45b0651e1bea40e22497b95cafc8783f7945a6d9f21ac40897b28b831eeffcd4",
     "Support/Springboard.swift": "d85512954e2c1980106ac4a684729ca7c80a67e93481ecf7ee0b522415d14f6a",
     "Support/ShareSheet.swift": "b32c3595080dfca93d415e6e70010373edd8cf9471fa41f4e024ef8893f69329",
     "Support/RunnerPasteboard.swift": "003e15590840c3c174f0b181dbacca06b661b476dea0898d7456a3688e4a9bbc",
