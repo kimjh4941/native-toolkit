@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "createdAt": "2026-12-28T12:34:15+00:00",
+  "createdAt": "2026-12-28T22:54:27+00:00",
   "where": "vm26",
   "os": "26.7.5",
   "osBuild": "25G450",
@@ -39,12 +39,12 @@
     "coldstart"
   ],
   "source": {
-    "head": "b33a956fa105c31b5439ef53ce11e835fd112e2f",
+    "head": "309e16743ee758c0861c1c438a3081231e315ed1",
     "macTree": "14dffda2893e89e0af8c61a582399273901a9c45758d369b336c2d5d311a0523",
     "declarations": "57e06f1d7a5decc77393a52af8e35dc6229b9706f0f3313ad6fb57aaa3accbee",
     "tables": "d0c084d55cad3bf286a2e67a4061784464b5b83e4c472a9d553be5909b8b5fb5",
     "runnerFiles": {
-      "scripts/mac/mac_ui_runner.py": "93e84e8bb40605e8ceb47a97bfd12d56bc671023a16bfd677abab7c9599792e5",
+      "scripts/mac/mac_ui_runner.py": "f49a8e48b81073b5bd2f1d880834ea80a85097878dedfb90876e19760bd577a1",
       "scripts/mac/test_mac.sh": "2236b2b0be5f5c59d45e1183926d4b4b5cd7cc13ea4ead640d7419c1fa98154f"
     }
   },
@@ -154,7 +154,7 @@
   },
   "runs": {},
   "seconds": {
-    "CApiSupportRuleTests/testCS1_theGateTakesOnlyTheVM": 0.1,
+    "CApiSupportRuleTests/testCS1_theGateTakesOnlyTheVM": 0.2,
     "CApiSupportRuleTests/testCS2_theCheckBeforeAPress": 0.1,
     "CApiSupportRuleTests/testCS3_theFixtureAndTheResultLine": 0.1,
     "CApiSupportRuleTests/testCS4_theMarkerOfTheRunTakesOnlyTheVM": 0.1,
@@ -162,25 +162,25 @@
     "CApiSupportRuleTests/testCS6_theClosingRootOf15": 0.1,
     "DialogCApiUITests/testCD1_alertButtonAndSuppression": 7.8,
     "DialogCApiUITests/testCD2_helpIsAnEventBeforeTheCompletion": 7.6,
-    "DialogCApiUITests/testCD3_iconColourAndSize": 11.3,
+    "DialogCApiUITests/testCD3_iconColourAndSize": 11.4,
     "DialogCApiUITests/testCD4_cancelWhileShown": 7.1,
-    "DialogCApiUITests/testCD5_cancelInTheQueue": 6.9,
-    "DialogCApiUITests/testCD6_cancelUnderTheHostsModal": 7.8,
-    "DialogCApiUITests/testCD7_openPanel": 16.5,
+    "DialogCApiUITests/testCD5_cancelInTheQueue": 6.8,
+    "DialogCApiUITests/testCD6_cancelUnderTheHostsModal": 8.0,
+    "DialogCApiUITests/testCD7_openPanel": 16.6,
     "DialogCApiUITests/testCD8_savePanel": 10.0,
-    "NotificationCApiUITests/testCN0_showImmediateBanner": 15.4,
+    "NotificationCApiUITests/testCN0_showImmediateBanner": 15.6,
     "NotificationCApiUITests/testCN1_bodyClickIsAnInteraction": 17.3,
-    "NotificationCApiUITests/testCN2_openActionIsAnInteraction": 19.3,
-    "NotificationCApiUITests/testCN3_replyIsAnInteractionWithItsText": 20.6,
-    "NotificationCApiUITests/testCN4_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore": 14.9,
-    "NotificationCApiUITests/testCN5_aScheduleInTheCompletionOfCancelAllStays": 20.7,
-    "NotificationColdStartCApiUITests/testCC1_bodyClickLaunchesTheApp": 28.2,
-    "NotificationPermissionCApiUITests/testCP1_requestPermissionDontAllow": 23.3,
-    "NotificationPermissionCApiUITests/testCP2_requestPermissionAllow": 13.8,
-    "ShareCApiUITests/testCH1_pickerCopyCompletes": 7.4,
-    "ShareCApiUITests/testCH2_aSecondShareWhileThePickerIsShownIsShowFailed": 6.3,
-    "ShareCApiUITests/testCH3_pickerClosedIsNotCompleted": 6.4,
-    "ShareCApiUITests/testCH4_aNamedServiceInTheBackgroundIsNotForeground": 6.0
+    "NotificationCApiUITests/testCN2_openActionIsAnInteraction": 19.1,
+    "NotificationCApiUITests/testCN3_replyIsAnInteractionWithItsText": 20.3,
+    "NotificationCApiUITests/testCN4_aNotificationNotMadeByTheLibraryGoesToTheDelegateSetBefore": 14.8,
+    "NotificationCApiUITests/testCN5_aScheduleInTheCompletionOfCancelAllStays": 20.4,
+    "NotificationColdStartCApiUITests/testCC1_bodyClickLaunchesTheApp": 27.8,
+    "NotificationPermissionCApiUITests/testCP1_requestPermissionDontAllow": 23.8,
+    "NotificationPermissionCApiUITests/testCP2_requestPermissionAllow": 13.9,
+    "ShareCApiUITests/testCH1_pickerCopyCompletes": 7.2,
+    "ShareCApiUITests/testCH2_aSecondShareWhileThePickerIsShownIsShowFailed": 6.2,
+    "ShareCApiUITests/testCH3_pickerClosedIsNotCompleted": 6.1,
+    "ShareCApiUITests/testCH4_aNamedServiceInTheBackgroundIsNotForeground": 5.6
   },
   "expandedRuns": {}
 }
