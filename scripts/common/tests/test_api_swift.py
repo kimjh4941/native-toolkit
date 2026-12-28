@@ -54,6 +54,10 @@ CASES = {
     "a new class": ([("open class Base", "public struct More {\n  public let a: Swift.Int\n}\nopen class Base")], [(ADDED, NEW, "More")]),
     "a new default": ([("completion: @escaping (Swift.Bool) -> Swift.Void)", "completion: @escaping (Swift.Bool) -> Swift.Void = { _ in })")], [(ADDED, NEW, "Manager.copy(_:options:completion:)")]),
     "a new deprecation": ([("  final public func read()", "  @available(*, deprecated)\n  final public func read()")], []),
+    "a deprecation whose text has commas and a bracket": (
+        [("  final public func read()", '  @available(*, deprecated, message: "Use run(:), which says why (\\"no\\", or its async form")\n  final public func read()')], []),
+    "a default that is a text with a comma and a bracket": (
+        [("  final public func count(at index: Swift.Int)", '  final public func count(at index: Swift.Int, mark: Swift.String = "a), b")')], [(BREAKING, REMOVED, "Manager.count(at:)"), (ADDED, NEW, "Manager.count(at:mark:)")]),
     "a newer OS for all of it": ([("-target arm64-apple-macos15.0", "-target arm64-apple-macos26.0")], [(ADDED, NEW, "arm64-apple-macos: the oldest OS")]),
     "a newer compiler": ([("version 6.2.4 effective", "version 6.4 effective")], [(None, CHANGED, "arm64-apple-macos")]),
 }

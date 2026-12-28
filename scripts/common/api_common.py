@@ -15,6 +15,7 @@ BREAKING, ADDED = "breaking", "added"
 # What happened. Only a removal asks for a deprecation first; a change asks for the major version alone.
 REMOVED, CHANGED, NEW = "removed", "changed", "new"
 
+STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 # The numbers of the version itself: they change with every release, and are not the API.
 VERSION_MACRO = re.compile(r"^(?:NTK|NATIVETOOLKIT)_VERSION(?:_(?:MAJOR|MINOR|PATCH))?$")
 
@@ -45,9 +46,14 @@ class Surface:
         return sum(key[0] not in self.derived for key in self.items)
 
 
+def without_strings(text):
+    """text as long as before, with nothing left in its strings: a bracket or a comma in one means nothing."""
+    return STRING.sub(lambda match: '"' + "_" * (len(match.group(0)) - 2) + '"', text)
+
+
 def balanced_end(text, start, opening="(", closing=")"):
     """The index just after the bracket that closes the one at start, or None."""
-    depth = 0
+    text, depth = without_strings(text), 0
     for index in range(start, len(text)):
         if text[index] == opening:
             depth += 1
@@ -59,12 +65,12 @@ def balanced_end(text, start, opening="(", closing=")"):
 
 
 def split_top(text, separator=","):
-    """text split at the separators that are in no bracket."""
-    parts, depth, begin = [], 0, 0
-    for index, char in enumerate(text):
+    """text split at the separators that are in no bracket and no string."""
+    parts, depth, begin, plain = [], 0, 0, without_strings(text)
+    for index, char in enumerate(plain):
         if char in "([{<":
             depth += 1
-        elif char in ")]}>" and text[index - 1:index + 1] != "->":
+        elif char in ")]}>" and plain[index - 1:index + 1] != "->":
             depth -= 1
         elif char == separator and depth == 0:
             parts.append(text[begin:index])
