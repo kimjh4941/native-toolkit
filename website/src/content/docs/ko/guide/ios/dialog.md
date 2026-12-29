@@ -22,7 +22,7 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
   - `getRootViewController()`는 `@MainActor`입니다. 동기 nonisolated 컨텍스트에서는 호출할 수 없습니다.
   - 2.0.0에서 추가된 것: 요청마다 하나의 결과를 보고하는 `show(_:presenter:requestBox:completion:)`와 그 `async` 버전, `cancel(_:)`, `foregroundViewController()`, 그리고 `DialogRequest`, `DialogAnswer`, `DialogInput`, `DialogError`, `PresenterSelection`, `RequestBox` 타입입니다.
 
-<!-- id: iosdialogmanager src: 04081781 -->
+<!-- id: iosdialogmanager src: e01b669a -->
 ## IosDialogManager
 
 - `IosDialogManager.shared`는 프로세스 전체에서 하나인 인스턴스입니다. `getRootViewController()`와 `foregroundViewController()` 외의 메서드는 어느 스레드에서든 호출할 수 있습니다. 이 두 메서드는 UIKit 상태를 읽으므로 `@MainActor`입니다.
@@ -40,10 +40,10 @@ iOS 라이브러리는 다이얼로그를 두 가지 공개 API로 제공합니�
 | 버튼 콜백(`onButton`, `onConfirm`, `onCancel`, `onDestructive`, `onAction`, `onLogin`) | 사용자가 그 버튼을 누른 경우입니다. 버튼 텍스트(입력 다이얼로그와 로그인 다이얼로그에서는 입력된 내용도), `isSuccess == true`, `errorMessage == nil`을 받습니다 |
 | `completion(true, nil)` | UIKit이 다이얼로그를 표시한 경우입니다 |
 | `completion(false, "Failed to get root view controller")` | 표시할 뷰 컨트롤러를 찾지 못한 경우입니다 |
-| `completion(false, "Failed to present the dialog")` | UIKit이 표시를 거부한 경우입니다. 예를 들어 찾은 뷰 컨트롤러가 이미 다른 것을 표시하고 있던 경우입니다 |
+| `completion(false, "Failed to present the dialog")` | UIKit이 표시를 거부한 경우입니다. 예를 들어 공유를 요청한 직후, 공유 시트가 아직 나타나기 시작하지 않았을 때 요청한 경우입니다 |
 
 - 버튼이 눌리지 않은 채 다이얼로그가 사라진 경우(다른 코드가 닫았거나, 씬의 연결이 끊긴 경우)에는 어느 것도 호출되지 않습니다. `show...` 메서드에는 이 경우의 결과가 없습니다. `show(_:presenter:requestBox:completion:)`는 이를 `DialogError.dismissedBySystem`으로 보고합니다.
-- `show...` 메서드는 첫 번째 `foregroundActive` 씬의 키 윈도에서 가장 위에 있는 뷰 컨트롤러로부터 표시하며, 기다리지 않습니다. 첫 번째 다이얼로그가 표시되는 도중에 두 번째를 요청하면 `"Failed to present the dialog"`로 실패할 가능성이 높습니다. 첫 번째 위에 표시하려면 `show(_:presenter:requestBox:completion:)`를 `presenter: .foreground`로 사용해 주세요([표시할 뷰 컨트롤러 선택](#choosing-the-view-controller) 참고).
+- `show...` 메서드는 첫 번째 `foregroundActive` 씬의 키 윈도에서 가장 위에 있는 뷰 컨트롤러로부터 표시하며, 기다리지 않습니다. 다른 다이얼로그나 공유 시트가 나타나는 도중에 요청한 다이얼로그는, 그것이 다 나타난 뒤 그 위에 표시됩니다. 공유를 요청한 직후, 시트가 아직 나타나기 시작하지 않았을 때 요청한 다이얼로그는 `"Failed to present the dialog"`로 실패합니다. 실패하지 않고 기다리게 하려면 `show(_:presenter:requestBox:completion:)`를 `presenter: .foreground`로 사용해 주세요([표시할 뷰 컨트롤러 선택](#choosing-the-view-controller) 참고).
 
 <!-- id: basic-dialog src: 39c7df44 -->
 ### 기본 다이얼로그

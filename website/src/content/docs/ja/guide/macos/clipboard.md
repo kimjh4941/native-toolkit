@@ -645,7 +645,7 @@ if let box = pendingDetection {
 <!-- id: observe src: 91b715cf -->
 ## 監視
 
-<!-- id: start-observing src: 9c62dd0d -->
+<!-- id: start-observing src: 5e689ff7 -->
 ### 監視の開始
 
 同期メソッドです。`onEvent` は、ペーストボードが変化するたびに、スコープと新しい変更回数とともにメインアクター上で実行されます。もう一度呼ぶと、失敗せずに前の監視を置き換えます。
@@ -656,7 +656,7 @@ try MacClipboardManager.shared.startObserving(scope: scope) { event in
 }
 ```
 
-アプリが非アクティブの間、監視は停止し、復帰時に追いつきます。**バックグラウンドの間に 3 回変化があっても、届くイベントは 1 回です。** ペーストボードは過去に保持していた内容の履歴を持たないためです。解決できないスコープを渡すと throw し、動作中の監視はそのまま残ります。
+アプリが非アクティブの間、監視は停止し、復帰時に追いつきます。**バックグラウンドの間に 3 回変化があっても、届くイベントは 1 回です。** ペーストボードは過去に保持していた内容の履歴を持たないためです。停止するのは、アプリが非アクティブになったときです。すでに非アクティブな状態で始めた監視は、アプリが一度アクティブになり、もう一度非アクティブになるまで動き続けます。解決できないスコープを渡すと throw し、動作中の監視はそのまま残ります。
 
 <!-- id: invalid-interval-error-1523 src: 9d37b129 -->
 ### 不正な間隔（エラー 1523）
@@ -1280,10 +1280,10 @@ error = ntk_clipboard_cancel_detection(values_request);
 error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL);
 ```
 
-<!-- id: change-events src: 096bbf0e -->
+<!-- id: change-events src: 0d51938c -->
 ### 変更イベント
 
-`ntk_clipboard_add_change_listener_async` は 1 つのペーストボードの監視を始めます。これは `changes.add` の C 版です。リスナーはそれぞれが独自のスコープと間隔を持つ独立した登録で、スコープは、そのスコープのリスナーの中で最も短い間隔でポーリングされます。間隔の 0 は既定値（0.5 秒）で、負の値、NaN、60 を超える値は `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` です。Swift API と同じく、アプリが非アクティブの間はポーリングが止まり、その間の変化は、アプリが戻ったときに 1 つのイベントとして届きます。
+`ntk_clipboard_add_change_listener_async` は 1 つのペーストボードの監視を始めます。これは `changes.add` の C 版です。リスナーはそれぞれが独自のスコープと間隔を持つ独立した登録で、スコープは、そのスコープのリスナーの中で最も短い間隔でポーリングされます。間隔の 0 は既定値（0.5 秒）で、負の値、NaN、60 を超える値は `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER` です。Swift API と同じく、アプリが非アクティブになるとポーリングが止まり、その間の変化は、アプリが戻ったときに 1 つのイベントとして届きます。すでに非アクティブな状態で始めたポーリングは止まりません。
 
 受け付けられた呼び出しは、リスナーを `out_listener` に書き込み、後で最初のイベントの前にメインスレッドで `done` を 1 回呼びます。
 

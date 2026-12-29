@@ -1335,7 +1335,7 @@ ntk_notification_content_add_data(content, "label", "Sample");
 ntk_notification_content_set_dismiss_event(content, 1);
 
 /* A full-screen intent that opens the app's launch Activity. */
-ntk_notification_content_set_full_screen(content, 0);
+ntk_notification_content_set_full_screen(content, 1);
 
 /* An action button. */
 ntk_notification_action accept;

@@ -780,6 +780,8 @@ public final class MacClipboardManager {
     /// - Important: Polling is suspended while the app is inactive and catches up on
     ///   reactivation, so a change made by another app is reported when this app returns to
     ///   the foreground rather than as it happens.
+    ///   The suspension begins when the app becomes inactive: an observation started while the app
+    ///   is already inactive polls until the app has been active once and becomes inactive again.
     /// - Throws: ``ClipboardError/invalidConfiguration(_:)`` for an interval outside
     ///   `0 < interval <= 60`. A scope that cannot be resolved throws and leaves any existing
     ///   observation running.

@@ -1287,7 +1287,7 @@ error = ntk_notification_remove_all();
 error = ntk_notification_delete_channel("native_toolkit_sample");
 ```
 
-<!-- id: styles-taps-and-actions src: 349c249b -->
+<!-- id: styles-taps-and-actions src: 880f4b6d -->
 ### スタイル・タップ・アクション
 
 最後に設定したスタイルが有効になります。`add_message` と `add_view_click` は、先にそれぞれのスタイルを設定しておく必要があります。
@@ -1337,7 +1337,7 @@ ntk_notification_content_add_data(content, "label", "Sample");
 ntk_notification_content_set_dismiss_event(content, 1);
 
 /* アプリの起動 Activity を開くフルスクリーンインテント。 */
-ntk_notification_content_set_full_screen(content, 0);
+ntk_notification_content_set_full_screen(content, 1);
 
 /* アクションボタン。 */
 ntk_notification_action accept;

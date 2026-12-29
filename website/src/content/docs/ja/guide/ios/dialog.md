@@ -22,7 +22,7 @@ iOS ライブラリは、ダイアログを 2 つの公開 API から提供し�
   - `getRootViewController()` は `@MainActor` です。同期的な nonisolated のコンテキストからは呼び出せません。
   - 2.0.0 で追加されたもの: リクエストごとに 1 つの結果を報告する `show(_:presenter:requestBox:completion:)` とその `async` 版、`cancel(_:)`、`foregroundViewController()`、そして `DialogRequest`、`DialogAnswer`、`DialogInput`、`DialogError`、`PresenterSelection`、`RequestBox` の各型です。
 
-<!-- id: iosdialogmanager src: 04081781 -->
+<!-- id: iosdialogmanager src: e01b669a -->
 ## IosDialogManager
 
 - `IosDialogManager.shared` は、プロセス全体で 1 つのインスタンスです。`getRootViewController()` と `foregroundViewController()` 以外のメソッドは、どのスレッドからでも呼び出せます。この 2 つは UIKit の状態を読むため、`@MainActor` です。
@@ -40,10 +40,10 @@ iOS ライブラリは、ダイアログを 2 つの公開 API から提供し�
 | ボタンのコールバック（`onButton`、`onConfirm`、`onCancel`、`onDestructive`、`onAction`、`onLogin`） | 利用者がそのボタンを押した場合です。ボタンのテキスト（入力ダイアログとログインダイアログでは入力された内容も）、`isSuccess == true`、`errorMessage == nil` を受け取ります |
 | `completion(true, nil)` | UIKit がダイアログを表示した場合です |
 | `completion(false, "Failed to get root view controller")` | 表示元のビューコントローラーが見つからなかった場合です |
-| `completion(false, "Failed to present the dialog")` | UIKit が表示を拒んだ場合です。例えば、見つかったビューコントローラーがすでに別のものを表示していた場合です |
+| `completion(false, "Failed to present the dialog")` | UIKit が表示を拒んだ場合です。例えば、共有を要求した直後で、共有シートがまだ現れ始めていないときに要求した場合です |
 
 - ボタンが押されないままダイアログが消えた場合（ほかのコードが閉じた、またはシーンが切断された）は、どれも呼ばれません。`show...` メソッドにはこの場合の結果がありません。`show(_:presenter:requestBox:completion:)` は `DialogError.dismissedBySystem` として報告します。
-- `show...` メソッドは、最初の `foregroundActive` のシーンのキーウィンドウで最も上にあるビューコントローラーから表示し、待ちません。1 つ目のダイアログが表示される途中で 2 つ目を要求すると、`"Failed to present the dialog"` で失敗する可能性が高くなります。1 つ目の上に表示するには、`show(_:presenter:requestBox:completion:)` を `presenter: .foreground` で使用してください（[表示元のビューコントローラーを選ぶ](#choosing-the-view-controller) を参照）。
+- `show...` メソッドは、最初の `foregroundActive` のシーンのキーウィンドウで最も上にあるビューコントローラーから表示し、待ちません。別のダイアログや共有シートが現れる途中で要求したダイアログは、それが現れ終わった後に、その上に表示されます。共有を要求した直後で、シートがまだ現れ始めていないときに要求したダイアログは、`"Failed to present the dialog"` で失敗します。失敗させずに待たせるには、`show(_:presenter:requestBox:completion:)` を `presenter: .foreground` で使用してください（[表示元のビューコントローラーを選ぶ](#choosing-the-view-controller) を参照）。
 
 <!-- id: basic-dialog src: 39c7df44 -->
 ### 基本ダイアログ

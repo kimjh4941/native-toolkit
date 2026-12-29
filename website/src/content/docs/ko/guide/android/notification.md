@@ -1287,7 +1287,7 @@ error = ntk_notification_remove_all();
 error = ntk_notification_delete_channel("native_toolkit_sample");
 ```
 
-<!-- id: styles-taps-and-actions src: 349c249b -->
+<!-- id: styles-taps-and-actions src: 880f4b6d -->
 ### 스타일, 탭, 액션
 
 마지막으로 설정한 스타일이 적용됩니다. `add_message`와 `add_view_click`은 각각의 스타일을 먼저 설정해야 합니다.
@@ -1337,7 +1337,7 @@ ntk_notification_content_add_data(content, "label", "Sample");
 ntk_notification_content_set_dismiss_event(content, 1);
 
 /* 앱의 시작 Activity를 여는 전체 화면 인텐트. */
-ntk_notification_content_set_full_screen(content, 0);
+ntk_notification_content_set_full_screen(content, 1);
 
 /* 액션 버튼. */
 ntk_notification_action accept;

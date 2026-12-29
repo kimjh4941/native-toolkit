@@ -194,7 +194,7 @@ Each cell is a summary of the section it links to. **The section is the contract
 | Point | Android | iOS | macOS | Windows |
 |---|---|---|---|---|
 | Who shares one observation | [The whole process, the C ABI included](../guide/android/clipboard.md#observe) · [Stop Observing](../guide/android/clipboard.md#stop-observing) | [One per manager; a second start replaces the first](../guide/ios/clipboard.md#start-observing) | [One for `startObserving`; any number with `changes.add`](../guide/macos/clipboard.md#start-observing) · [Several receivers (changes)](../guide/macos/clipboard.md#several-receivers-changes) | [One session per process](../guide/windows/clipboard.md#the-owner-sta-thread) |
-| Changes that are not reported | [Those made while the app has no input focus](../guide/android/clipboard.md#observe) | [Those of other apps, and those made in the background](../guide/ios/clipboard.md#start-observing) | [Several made while the app is inactive arrive as one](../guide/macos/clipboard.md#start-observing) | [Its own writes](../guide/windows/clipboard.md#create-the-session) |
+| Changes that are not reported | [Those made while the app has no input focus](../guide/android/clipboard.md#observe) | [Those of other apps, and those made in the background](../guide/ios/clipboard.md#start-observing) | [Several made after the app became inactive arrive as one](../guide/macos/clipboard.md#start-observing) | [Its own writes](../guide/windows/clipboard.md#create-the-session) |
 | The first `checkForegroundChange` | — | [`false`](../guide/ios/clipboard.md#check-foreground-change) | [`true`](../guide/macos/clipboard.md#check-foreground-change) | — |
 
 <!-- id: behavior-pasteboards-and-sessions -->

@@ -195,7 +195,7 @@ IosNotificationManager.shared.openNotificationSettings()
 
 `NotificationContent` を作成して `show(content:trigger:)` を呼び出します。トリガーがなければ、通知はすぐに配信されます。リクエストの識別子は `content.id` で、同じ識別子の新しいリクエストは古いものを置き換えます。
 
-文字、バッジ、添付のほかに、`sound`、`threadIdentifier`（同じ値の通知がまとめられます）、`interruptionLevel`（利用者をどのくらい割り込ませるか）、`relevanceScore`、`filterCriteria`、`targetContentIdentifier` を指定できます。値はそのままシステムに渡ります。
+文字、バッジ、添付のほかに、`sound`、`threadIdentifier`（同じ値の通知がまとめられます）、`interruptionLevel`（通知が利用者をどの程度中断するか）、`relevanceScore`、`filterCriteria`、`targetContentIdentifier` を指定できます。値はそのままシステムに渡ります。
 
 <!-- id: immediate src: 0dab4acf -->
 ### 即時表示

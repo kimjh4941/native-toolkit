@@ -645,7 +645,7 @@ if let box = pendingDetection {
 <!-- id: observe src: 91b715cf -->
 ## 변경 감시
 
-<!-- id: start-observing src: 9c62dd0d -->
+<!-- id: start-observing src: 5e689ff7 -->
 ### 감시 시작
 
 동기입니다. 페이스트보드가 바뀔 때마다 `onEvent`가 스코프와 새 변경 횟수를 받아 메인 액터에서 실행됩니다. 다시 호출하면 실패하지 않고 이전 감시를 대체합니다.
@@ -656,7 +656,7 @@ try MacClipboardManager.shared.startObserving(scope: scope) { event in
 }
 ```
 
-앱이 비활성인 동안에는 감시가 멈추고, 다시 활성화되면 따라잡습니다. 페이스트보드는 담았던 내용의 이력을 보관하지 않으므로, **백그라운드에 있는 동안 일어난 세 번의 변경은 이벤트 하나로 도착합니다.** 해석할 수 없는 스코프는 throw하며, 실행 중이던 감시는 그대로 둡니다.
+앱이 비활성인 동안에는 감시가 멈추고, 다시 활성화되면 따라잡습니다. 페이스트보드는 담았던 내용의 이력을 보관하지 않으므로, **백그라운드에 있는 동안 일어난 세 번의 변경은 이벤트 하나로 도착합니다.** 감시는 앱이 비활성이 될 때 멈춥니다. 앱이 이미 비활성인 상태에서 시작한 감시는, 앱이 한 번 활성화되었다가 다시 비활성이 될 때까지 계속 동작합니다. 해석할 수 없는 스코프는 throw하며, 실행 중이던 감시는 그대로 둡니다.
 
 <!-- id: invalid-interval-error-1523 src: 9d37b129 -->
 ### 잘못된 간격(에러 1523)
@@ -1280,10 +1280,10 @@ error = ntk_clipboard_cancel_detection(values_request);
 error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL);
 ```
 
-<!-- id: change-events src: 096bbf0e -->
+<!-- id: change-events src: 0d51938c -->
 ### 변경 이벤트
 
-`ntk_clipboard_add_change_listener_async`는 페이스트보드 하나의 감시를 시작하며, `changes.add`의 C 형태입니다. 각 리스너는 자신의 스코프와 간격을 가진 독립된 등록이며, 한 스코프는 그 리스너들 중 가장 짧은 간격으로 폴링됩니다. 간격 0은 기본값(0.5초)입니다. 음수, NaN, 60을 넘는 값은 `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`입니다. Swift API와 마찬가지로 앱이 비활성인 동안에는 폴링이 멈추고, 그동안 일어난 변경은 앱이 돌아왔을 때 이벤트 하나로 도착합니다.
+`ntk_clipboard_add_change_listener_async`는 페이스트보드 하나의 감시를 시작하며, `changes.add`의 C 형태입니다. 각 리스너는 자신의 스코프와 간격을 가진 독립된 등록이며, 한 스코프는 그 리스너들 중 가장 짧은 간격으로 폴링됩니다. 간격 0은 기본값(0.5초)입니다. 음수, NaN, 60을 넘는 값은 `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`입니다. Swift API와 마찬가지로 앱이 비활성이 되면 폴링이 멈추고, 그동안 일어난 변경은 앱이 돌아왔을 때 이벤트 하나로 도착합니다. 앱이 이미 비활성인 상태에서 시작한 폴링은 멈추지 않습니다.
 
 수락된 호출은 리스너를 `out_listener`에 쓰고, 나중에 첫 이벤트보다 먼저 메인 스레드에서 `done`을 한 번 호출합니다.
 

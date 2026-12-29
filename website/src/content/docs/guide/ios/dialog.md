@@ -38,10 +38,10 @@ The `show...` methods report as follows.
 | The button callback (`onButton`, `onConfirm`, `onCancel`, `onDestructive`, `onAction`, `onLogin`) | The user pressed that button. It receives the button's text (and, for text input and login, what was entered), `isSuccess == true` and `errorMessage == nil` |
 | `completion(true, nil)` | UIKit presented the dialog |
 | `completion(false, "Failed to get root view controller")` | No view controller to present from was found |
-| `completion(false, "Failed to present the dialog")` | UIKit declined the presentation, for example because the view controller found was already presenting another one |
+| `completion(false, "Failed to present the dialog")` | UIKit declined the presentation, for example because it was requested just after a share, before the share sheet started to appear |
 
 - When the dialog goes away without a button being pressed (other code dismissed it, or its scene was disconnected), none of these is called: the `show...` methods have no result for it. `show(_:presenter:requestBox:completion:)` reports it as `DialogError.dismissedBySystem`.
-- The `show...` methods present from the topmost view controller of the key window of the first `foregroundActive` scene, and do not wait. A second dialog requested while the first one is still being presented is likely to fail with `"Failed to present the dialog"`. To show it over the first one, use `show(_:presenter:requestBox:completion:)` with `presenter: .foreground` (see [Choosing the view controller](#choosing-the-view-controller)).
+- The `show...` methods present from the topmost view controller of the key window of the first `foregroundActive` scene, and do not wait. A dialog requested while another dialog or a share sheet is appearing is shown over it once it has appeared. One requested just after a share, before its sheet starts to appear, fails with `"Failed to present the dialog"`; to have it wait instead, use `show(_:presenter:requestBox:completion:)` with `presenter: .foreground` (see [Choosing the view controller](#choosing-the-view-controller)).
 
 <!-- id: basic-dialog -->
 ### Basic dialog

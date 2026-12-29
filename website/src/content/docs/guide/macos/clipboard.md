@@ -654,7 +654,7 @@ try MacClipboardManager.shared.startObserving(scope: scope) { event in
 }
 ```
 
-Observation pauses while your app is inactive and catches up when it returns: **three changes made while you were in the background arrive as one event**, because a pasteboard keeps no history of what it held. A scope that cannot be resolved throws and leaves the observation that was running.
+Observation pauses while your app is inactive and catches up when it returns: **three changes made while you were in the background arrive as one event**, because a pasteboard keeps no history of what it held. The pause begins when the app becomes inactive: an observation started while the app is already inactive runs until the app has been active once and becomes inactive again. A scope that cannot be resolved throws and leaves the observation that was running.
 
 <!-- id: invalid-interval-error-1523 -->
 ### Invalid interval (error 1523)
@@ -1281,7 +1281,7 @@ error = ntk_clipboard_detect_metadata_async(NULL, &on_metadata, NULL, NULL, NULL
 <!-- id: change-events -->
 ### Change events
 
-`ntk_clipboard_add_change_listener_async` starts watching one pasteboard and is the C form of `changes.add`: every listener is a registration of its own, with its scope and interval, and a scope is polled at the shortest interval of its listeners. An interval of 0 is the default (0.5 seconds); a negative value, NaN or a value above 60 is `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`. As with the Swift API, polling pauses while the app is inactive, and changes made meanwhile arrive as one event when it returns.
+`ntk_clipboard_add_change_listener_async` starts watching one pasteboard and is the C form of `changes.add`: every listener is a registration of its own, with its scope and interval, and a scope is polled at the shortest interval of its listeners. An interval of 0 is the default (0.5 seconds); a negative value, NaN or a value above 60 is `NTK_CLIPBOARD_ERROR_INVALID_PARAMETER`. As with the Swift API, polling pauses when the app becomes inactive, and changes made meanwhile arrive as one event when it returns; polling started while the app is already inactive is not paused.
 
 An accepted call writes the listener to `out_listener` and later calls `done` once on the main thread, before the first event:
 
