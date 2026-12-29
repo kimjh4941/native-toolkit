@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""MAINTAINING.md is run by hand and rarely, so nothing else notices when a command in it goes stale.
+"""MAINTAINING.md and agent-rules/test-environment.md are run by hand and rarely, so nothing else notices when they go stale.
 
-Every script and document it names must exist, and every option it gives a script must be one the script knows.
+Every script and document they name must exist, and every option they give a script must be one the script knows. The
+versions in test-environment.md must be those of the files that decide them.
 """
+import json
 import pathlib
 import re
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PAGE = ROOT / "MAINTAINING.md"
+ENVIRONMENT = ROOT / "agent-rules/test-environment.md"
 SCRIPT = re.compile(r"(?:scripts|website/scripts)[/\\][\w./\\-]+\.(?:py|sh|ps1)")
 DOCUMENT = re.compile(r"`((?:agent-rules|website/src)/[\w./-]+)`")
 OPTION = re.compile(r"(?<![\w-])(--?[A-Za-z][\w-]*)")
@@ -60,6 +64,49 @@ class Maintaining(unittest.TestCase):
         source = (ROOT / "scripts/common/test_record.py").read_text(encoding="utf-8")
         for script in set(re.findall(r"scripts[/\\]+\w+[/\\]+test_\w+\.(?:sh|ps1)", source)):
             self.assertIn(re.sub(r"[/\\]+", "/", script), self.text.replace("\\", "/"))
+
+    def test_the_environment_page_names_what_there_is(self):
+        text = ENVIRONMENT.read_text(encoding="utf-8")
+        found = commands(text)
+        self.assertGreater(len(found), 3)
+        for script, options in found:
+            with self.subTest(script=script):
+                self.assertTrue((ROOT / script).is_file(), f"{script} is not there")
+                self.assertEqual(unknown_options((ROOT / script).read_text(encoding="utf-8"), options, False), [], script)
+        for name in re.findall(r"\]\((?!https?:)([^)#]+)\)", text) + re.findall(
+                r"`((?:scripts|android|website|agent-rules)/[\w./-]+)`", text):
+            with self.subTest(name=name):
+                self.assertTrue((ENVIRONMENT.parent / name).exists() or (ROOT / name).exists(), f"{name} is not there")
+
+    def test_the_environment_page_has_the_versions_in_use(self):
+        text = ENVIRONMENT.read_text(encoding="utf-8")
+
+        def read(path):
+            return (ROOT / path).read_text(encoding="utf-8")
+
+        def one(pattern, path):
+            return re.search(pattern, read(path)).group(1)
+
+        sys.path.insert(0, str(ROOT / "scripts/mac"))
+        import mac_ui_runner
+        vms = mac_ui_runner.VM_PROFILES
+        capi = "android/android_library_capi/build.gradle.kts"
+        rows = [
+            ("Xcode（組む・iOS のテスト）", one(r'CAPI_UI_XCODE = "([\d.]+)"', "scripts/ios/ios_ui_runner.py")),
+            ("Xcode（利用者に求める下限", mac_ui_runner.VM_XCODE[0]),
+            ("Node", read("website/.nvmrc").strip().lstrip("v")),
+            ("Doxygen", json.loads(read("website/api-tools.json"))["doxygen"]["version"]),
+            ("SDK Platform", one(r"compileSdk = (\d+)", capi)),
+            ("NDK", one(r'ndkVersion = "([\d.]+)"', capi)),
+            ("CMake", one(r'version = "(\d[\d.]+)"', capi)),
+            ("名前（`--where`）", f"`{vms['vm']['name']}`（`vm`） | `{vms['vm26']['name']}`（`vm26`）"),
+            ("上げた先", "{}（{}） | {}（{}）".format(*vms["vm"]["os"], *vms["vm26"]["os"])),
+        ]
+        for start, version in rows:
+            with self.subTest(row=start):
+                line = next((line for line in text.splitlines() if line.startswith(f"| {start}")), None)
+                self.assertIsNotNone(line, "no such row")
+                self.assertIn(f" {version} |", line)
 
     def test_a_stale_command_is_found(self):
         self.assertEqual(commands("```bash\nscripts/a/b.sh --old x   # --new\n```"), [("scripts/a/b.sh", ["--old"])])

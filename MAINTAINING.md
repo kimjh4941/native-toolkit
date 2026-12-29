@@ -16,6 +16,8 @@ xcrun simctl list devices available                    # iOS のシミュレー�
 tart list                                              # macOS の VM の名前
 ```
 
+足りないものがあれば（新しい Mac、壊れた VM など）、`agent-rules/test-environment.md` で作る。
+
 ## 2. 直す
 
 1. 枝を切る: `git switch -c feature/<名前> develop`（急ぎの直しは `git switch -c release/<版> main`）
