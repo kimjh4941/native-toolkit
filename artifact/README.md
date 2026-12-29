@@ -41,6 +41,7 @@ README は agent も人も最初に一度で読む入口なので、小さく保
 |---|---|---|---|---|
 | [manual-website](topics/manual-website/README.md) | ドキュメント | 進行中 | 2026-12-12 | 版ごとに丸写ししているマニュアルと生成物の `docs/` を、1 つの源から GitHub Actions で組む Web のサイト（GitHub Pages）に替え、仕様を API リファレンス・仕様のページ・ガイドの 3 つの層に分ける（sdk-maintenance の K） |
 | [sdk-maintenance](topics/sdk-maintenance/README.md) | 整備 | 進行中 | 2026-12-06 | 機能を足す前に、規則・記録・テストの口・配布の形を整える。下の未完のトピックと C ABI の終わりの記録の残りを棚卸しし、順番を決めた |
+| [2026-yearly-update](topics/2026-yearly-update/README.md) | 整備 | 進行中 | 2026-12-29 | 毎年の更新の 1 回目。iOS 27・macOS 27・Xcode 27・Android 17 で確かめる。iOS の分だけを 1.16.0 の前に始めた（sdk-maintenance の N47） |
 | [migration](topics/migration/README.md) | 移行 | 一部対応 | 2026-12-06 | ツールチェーン・言語モードの移行。Android・iOS・macOS は各 C ABI の課題で済んだ。残りは Windows の Toolset・SDK の移行先 |
 | [bridge-testing](topics/bridge-testing/README.md) | テスト債務 | 完了 | 2026-12-06 | Unity のブリッジ層を通るテストが無かった。ブリッジは 2.0.0 で全 OS から消え、C ABI のテストに置き換わった |
 | [feature-scoped-testing](topics/feature-scoped-testing/README.md) | テスト基盤 | 完了 | 2026-12-14 | 変えた機能のテストだけを全 OS でまとめて流す口（`scripts/common/test_feature.py` と各 OS の `--feature`） |

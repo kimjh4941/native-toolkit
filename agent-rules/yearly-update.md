@@ -79,4 +79,4 @@
 
 | 年 | 記録 |
 |---|---|
-| （まだ無い） | 1 回目は 1.16.0 の後。2027 年 4 月の Apple の期限より前に行う |
+| 2026 | [artifact/topics/2026-yearly-update](../artifact/topics/2026-yearly-update/README.md)。iOS の分は 1.16.0 の前に始めた。残りは 1.16.0 の後、2027 年 4 月の Apple の期限より前に行う |
