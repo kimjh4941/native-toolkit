@@ -528,6 +528,12 @@ The workflows that call these are `write-manual/`, `verify-manual/`, `release/` 
 `agent-rules/workflows/`. `website/api-known-gaps-*.txt` list what the headers of a tree leave undocumented: a gap that
 is not in it stops `build_api.py`, and so does a line whose gap is gone.
 
+## The recovery partition of a VM
+
+`mac/move_vm_recovery_partition.py --vm <name> [--write]` moves the recovery partition of a stopped VM to the end of its
+disk, so that the macOS partition can grow before an update. Without `--write` it only reads. When it is needed, and how
+a VM is made from nothing: `agent-rules/test-environment.md`.
+
 ## The lock of the shared VMs
 
 The two tart VMs (`ntk-macos-15-new`, `ntk-macos-26-7`) are driven by this repository
