@@ -44,6 +44,7 @@
    - iOS・macOS: 出してある `dist/` を新しい Xcode のアプリに入れて組む。それから、ライブラリを新しい Xcode で組む
    - Android: 出してある AAR を、新しい `compileSdk` と AGP のアプリに入れて組む
    - Windows: 出してある nupkg を、新しい Toolset のアプリに入れて組む
+   - 組めたら、新しい OS で全件を流す（下の「新しい Xcode で iOS のテストを流す」）。組めても、起動しない・動きが変わるものはここでしか見つからない
 4. 版を上げる。OS ごと、道具と依存を別のコミットにする。警告はエラーになるので、新しい警告は直すか、理由を書いて許す
 5. 非推奨になった API を探す
    - Android・Windows: 新しい SDK で組めば警告に出る
@@ -56,6 +57,18 @@
 8. 最低の版を上げるかを決める（4 章）
 9. 文書を直す: 仕様の「Versions and support」の表、ガイドの前書き（求める道具の版、確かめた OS の版）、`README.md`。3 言語とも
 10. 出す。版の上げ方は `agent-rules/coding-rules/common.md` の「版と非推奨」に従う。求める OS か道具の版が上がるなら、少なくとも minor
+
+### 新しい Xcode で iOS のテストを流す
+
+`scripts/ios/test_ios.sh` の C ABI の形（`--capi`・`--capi-ui`）は、`ios_ui_runner.py` の `CAPI_UI_XCODE` の版の Xcode でしか流れない。**試すだけの間は、リポジトリのこの値を変えない。** 作業用のフォルダーに `git clone --shared` で写しを作り、写しの値だけを変え、`DEVELOPER_DIR` に新しい Xcode を指定して流す。`xcode-select` も変えない。
+
+落ちたら、次の順で切り分ける（2026 年に分かったこと）:
+
+1. **アプリが起動しない**: 新しい SDK で組むと要るものが増えることがある。テスト用の App（`IosLibraryTestHost`・`IosLibraryCApiTestHost`）も忘れずに見る。iOS 27 では、シーンの宣言だけでなく、シーンのデリゲートも要った
+2. **OS のせいか、SDK のせいか**: 前の Xcode で組んだテストを、新しい OS のシミュレーターで流す（`build-for-testing` の後に `test-without-building -xctestrun`）。同じように落ちれば OS の変化で、**すでに出した版の利用者にも起きる**
+3. **シミュレーターの不具合か**: 端末のログ（`simctl spawn <udid> log`）で、OS のどの部分が断ったかを見る。ライブラリの値が正しければ、テストは飛ばさずに落ちたままにして、記録に理由を書く
+
+Xcode 27 からは、`Simulator.app` の代わりに Device Hub が、Mac のクリップボードをシミュレーターと分け合う。テストのスクリプトは、どちらかが開いていれば止まる。
 
 ## 4. 最低の版を上げるか
 
