@@ -535,7 +535,7 @@
       "name": "Changes that are not reported",
       "android": {"text": "Those made while the app has no input focus", "sections": ["observe"]},
       "ios": {"text": "Those of other apps, and those made in the background", "sections": ["start-observing"]},
-      "macos": {"text": "Several made while the app is inactive arrive as one", "sections": ["start-observing"]},
+      "macos": {"text": "Several made after the app became inactive arrive as one", "sections": ["start-observing"]},
       "windows": {"text": "Its own writes", "sections": ["create-the-session"]}
     },
     {
