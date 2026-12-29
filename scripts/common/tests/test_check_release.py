@@ -157,7 +157,8 @@ class RealTree(unittest.TestCase):
         """A new check_*.py is added to the table, or named here with the reason."""
         elsewhere = {"scripts/common/check_api.py": "in the table as api", "scripts/common/check_release.py": "this tool",
                      "scripts/common/check_design_consistency.py": "for a design document while it is written",
-                     "scripts/common/check_sample_app_inputs.py": "for a new sample app"}
+                     "scripts/common/check_sample_app_inputs.py": "for a new sample app",
+                     "scripts/common/check_vulnerabilities.py": "asks a service outside; a person looks at it in the release"}
         text = (ROOT / "scripts/common/check_release.py").read_text(encoding="utf-8")
         there = {path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts").glob("*/check_*.py")} - set(elsewhere)
         shapes = re.findall(r'"(scripts/[^"]*check_[^"]*\.py)"', text)
