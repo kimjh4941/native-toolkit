@@ -95,6 +95,7 @@
       ".ignore": "read by search tools only",
       "AGENTS.md": "a pointer to agent-rules",
       "CLAUDE.md": "a pointer to agent-rules",
+      "MAINTAINING.md": "commands for a person; tests/test_maintaining.py checks them in every run of the self-tests",
       "LICENSE": "text",
       "THIRD-PARTY-NOTICES.txt": "text"
     },
