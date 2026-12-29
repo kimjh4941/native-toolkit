@@ -2,7 +2,7 @@
 
 - 記録日: 2026-12-29
 - 分類: 横断課題（毎年の更新の 1 回目。機能追加ではない）
-- 状態: 進行中。iOS の分（Xcode 27.3 と iOS 27.3 のシミュレーター）を、1.16.0 の前に始めた。Xcode を入れるのを待っている
+- 状態: 進行中。iOS の分（Xcode 27.3 と iOS 27.3 のシミュレーター）を、1.16.0 の前に始めた。Xcode 27.3 で組む所（順 1、2、4）は済んだ。次は iOS 27.3 のシミュレーターで全件（順 3）
 - 手順: [`agent-rules/yearly-update.md`](../../../agent-rules/yearly-update.md)
 - 関連: [sdk-maintenance](../sdk-maintenance/README.md) の項目 N47
 
@@ -45,3 +45,22 @@ App Store に出すアプリは、2027 年 4 月から iOS 27 の SDK で組む�
 | macOS 27 の SDK で組んだアプリは、`NSOpenPanel` の `allowedContentTypes` と `treatsFilePackagesAsDirectories` を設定すると、`canChooseFiles` と `canChooseDirectories` が変わる | **当たる。** `mac/MacLibrary/MacLibrary/Dialog/Presentation/PanelPresenter.swift` は `canChoose…` を先に、型を後に設定するので、利用者の指定が上書きされうる | 順 5。1.16.0 で先に直せるかは、macOS 27 の SDK で確かめてから決める |
 | macOS 27 では、`NSSavePanel` が拡張子を余分に足す不具合（`.htm` と `.html`）が直った | こちらの直しは要らない | 順 5 |
 | 古いリンカー（`-ld_classic`）が無くなった | 順 2 で分かる | 順 2 |
+
+## 結果
+
+### 2026-12-29: Xcode 27.3（27C47、Swift 6.4.4）で組む
+
+| 順 | 確かめたこと | 結果 |
+|---|---|---|
+| 1 | 出してある `dist/1.15.0/ios` を C のアプリ（`run_ios_capi_smoke.sh --device-build`）に入れて組む | 合格。シミュレーター（arm64、x86_64）と端末。起動はまだ |
+| 1 | 出してある 1.15.0 の Swift の API を、iOS（端末とシミュレーター）と macOS のコードから型の検査だけで使う | 合格 |
+| 2 | 今のソースから、iOS の 2 つの xcframework を組む | 合格。警告をエラーにする設定のままで、新しい警告は 0 件 |
+| 2 | サンプル、C ABI のテスト、C の UI テストの App をテスト付きで組む | 合格。どの App にもシーンと起動画面の宣言がある |
+| 4 | 最低の版を 27.0 にして `IosLibrary` を仮に組む | 非推奨の警告は 0 件 |
+
+`IosLibraryCApiTests` には、main actor の値を外から触る警告が出る。Xcode 26.6 でも同じ数が出ていて、27 で増えたものではない（テストだけ。配布物には入らない）。
+
+Xcode の入れ方で分かったこと:
+
+- `.aea` は `archiveutil extractXcodeAEA <file>` で展開できた（約 1 分半）。`.xip` は 27.3 が最後
+- ブラウザーで落とした Xcode を、隔離の印（`com.apple.quarantine`）が付いたまま Finder から開くと、macOS が一時的な場所から動かし、Xcode が `xcode-select` の既定をその場所に書き換えた。初回の設定はターミナルの `sudo xcodebuild -license` と `-runFirstLaunch` で行い、終わったら `xcode-select -p` を見る
