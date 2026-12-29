@@ -2753,6 +2753,13 @@ class CApiUiEndToEnd(unittest.TestCase):
         self.assertIn("DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer", finished.stderr)
         self.assert_nothing_was_built_or_run(log)
 
+    def test_another_xcode_stops_the_coverage_before_the_build(self):
+        self.env["FAKE_XCODE"] = "26.3"
+        finished, log = self.run_script("--udid", SIMULATOR, "--coverage")
+        self.assertEqual(finished.returncode, 2, finished.stdout + finished.stderr)
+        self.assertIn("DEVELOPER_DIR=/Applications/Xcode26.6.app/Contents/Developer", finished.stderr)
+        self.assert_nothing_was_built_or_run(log)
+
     def test_an_open_simulator_app_stops_it_before_the_build(self):
         # Stage 2, 17.12 (owner's decision on 15.7, item 4): --capi-ui checks Simulator.app as --capi does.
         self.env["FAKE_SIMULATOR_APP_OPEN"] = "1"

@@ -2415,7 +2415,8 @@ class CApiRuns(unittest.TestCase):
         self.assertLess(main.index("run_vm_coverage\n    exit 0"), main.index("record end mac"))
         body = function_body(text, "run_vm_coverage")
         # The same order as run_vm: the copy and the runner checked before anything is built.
-        steps = ["vm_qualify", "vm_push", "vm_op tree-hash", "runner runner-hashes-match", "vm_op clean", "vm_op measure",
+        steps = ["vm_qualify", "vm_push", "vm_op tree-hash",
+                 '\n  runner runner-hashes-match --vm "$(vm_op runner-hashes "${RUN_ID}")"', "vm_op clean", "vm_op measure",
                  '[[ "${rc}" != 96 ]] || fail', "vm_op finish", "coverage_report.py"]
         self.assertEqual([body.index(step) for step in steps], sorted(body.index(step) for step in steps))
         measure = function_body(text, "vm_measure")
