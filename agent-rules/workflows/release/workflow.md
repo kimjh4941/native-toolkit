@@ -72,6 +72,7 @@ python3 scripts/common/check_release.py <version>
 | 必須 | 道具から見えない値 | Swift の enum の生の値と、公開の定数の値は、`check_api.py` から見えない。`git diff <前タグ> HEAD -- ios/IosLibrary/IosLibrary mac/MacLibrary/MacLibrary` で、変わっていないこと |
 | 必須 | 消した API の理由 | `api/<version>/removals.json` があれば、理由が正しく、移行の手引きに書いてあること |
 | 必須 | 対応の表と予告 | 最低の OS や道具の版を上げるなら、前のリリースノートで予告してあること。`website/src/content/docs/spec/versions.md` の対応の表が、今のビルドの設定と合うこと |
+| 必須 | 配布する部品の脆弱性 | `python3 scripts/common/check_vulnerabilities.py`（Android。外の OSV に部品の名前と版を尋ねる）が 0 件で、GitHub の Dependabot alerts に、配布するものに入る部品の知らせが残っていないこと。あれば `agent-rules/issue-triage.md` の「使っている部品の脆弱性」に従う |
 | 条件付き | 実機の確かめ | 通知・Share・パネルなど、画面に出るものの動きが変わっていれば、変わった OS の実機で確かめた記録があること。実機とこの Mac の操作は、`agent-rules/device-testing.md` のとおり利用者の許可を得てから行う。許可が無いか実機が無いときは ❌ とし、確かめずに出すかを利用者に決めてもらって、「確かめていない」とリリースノートに書く |
 | 任意 | 訳の追い付き | 日本語・韓国語のページが英語に追い付いていること（`python3 -I scripts/common/translation_status.py`。遅れた訳には、サイトが注記を出す） |
 

@@ -86,6 +86,7 @@ python3 -I website/scripts/set_release.py <版>         # サイトの版を進�
 python3 scripts/common/check_api.py --write <版>       # 公開の API の一覧を残す
 python3 scripts/common/check_api.py --dist <版>        # 前のリリースから変わったものを読む
 python3 scripts/common/release_assets.py make <版>     # Release に添付するものを作る
+python3 scripts/common/check_vulnerabilities.py        # Android の部品に、知られた脆弱性が無いか
 ```
 
 変わったものをコミットしてから、最後に全部をまとめて見る。
