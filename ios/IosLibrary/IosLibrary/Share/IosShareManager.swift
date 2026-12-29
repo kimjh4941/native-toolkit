@@ -32,6 +32,11 @@ private let logger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.IosLibrary
 /// | ``ShareError/dismissedBySystem`` | `(false, false, nil, "The share sheet was dismissed without a result.")` | The sheet went away without reporting a result: dismissed from outside the library, or its scene was disconnected and the sheet freed |
 /// | ``ShareError/activityFailed(_:)`` | `(false, false, nil, "The share activity failed.")` | The chosen activity reported an error |
 ///
+/// On iOS 27 the system itself reports a sheet dismissed from outside the library, during its
+/// presentation too, as closed without an activity: the share ends with `completed == false`, as
+/// when the user closes it, and not with ``ShareError/dismissedBySystem`` or
+/// ``ShareError/presentationFailed``. The two cannot be told apart from the result.
+///
 /// The result is not guaranteed when the app changes the window, its root view controller or the
 /// scene while the sheet is shown, or keeps the presented `UIActivityViewController` alive, nor
 /// when the sheet's scene is disconnected but the sheet is not freed. Nor when the app shares

@@ -289,8 +289,9 @@ struct ShareSampleView: View {
                         }
                         .accessibilityIdentifier(ID.button(ID.ButtonName.shareRequestText))
 
-                        // Dismissed by the sample from outside the library 3 seconds after the tap (the
-                        // release watch: dismissedBySystem). The result line says whether the sheet was
+                        // Dismissed by the sample from outside the library 3 seconds after the tap (up
+                        // to iOS 26 the release watch: dismissedBySystem; on iOS 27 UIKit reports the
+                        // sheet as closed: completed=false). The result line says whether the sheet was
                         // shown when it was dismissed (`shown=true`). The callback form, which the C ABI
                         // uses (SA-14).
                         Button("ShareThenDismissFromOutside") {

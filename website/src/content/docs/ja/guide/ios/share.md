@@ -340,7 +340,7 @@ Task {
     <img src="/images/ios/share/Example_IosShareManager_ShareExcludingActivities.webp" alt="Example_IosShareManager_ShareExcludingActivities" width="400" />
 </p>
 
-<!-- id: error-handling src: a14f3031 -->
+<!-- id: error-handling src: c434f44a -->
 ## エラー処理
 
 `async` 形式は `ShareError` をスローし、`share(content:presenter:completion:)` はそれを `.failure` として通知します。ユーザーがシートを閉じることはエラーではありません（`completed == false`）。どのケースも安定しており、任意のシステムの `Error` を持つケースはありません。
@@ -356,6 +356,8 @@ Task {
 | `presentationFailed` | シートが表示されませんでした。表示元のビューコントローラが落ち着いていなかった、UIKit が表示を拒否した、表示し終わる前にシートが解放された、またはフォアグラウンドが共有シートだった（[同じターンでの 2 つの共有](#two-shares-in-one-turn) を参照）場合です | `Failed to present the share sheet.` |
 | `dismissedBySystem` | シートが結果を通知せずに消えました。ライブラリの外から閉じられたか、シーンが切断されてシートが解放された場合です | `The share sheet was dismissed without a result.` |
 | `activityFailed(FailureDetail)` | 選ばれたアクティビティがエラーを報告しました。`FailureDetail` はその `NSError` の `domain` と `code` を持ちます | `The share activity failed.` |
+
+iOS 27 では、ライブラリの外から閉じられたシートを、システム自身が「アクティビティを選ばずに閉じられた」と通知します。そのため共有は `dismissedBySystem` ではなく、ユーザーが閉じたときと同じ `completed == false` で終わります。アプリがシートを閉じ、そのことを知る必要がある場合は、アプリのコードで記録してください。
 
 最初の 4 つでは、シートは表示されません。説明は固定の英文で、`invalidURL`、`imageLoadFailed`、`fileNotFound` の説明には渡された URL またはパスが含まれます。
 
@@ -394,7 +396,7 @@ Task {
 }
 ```
 
-2.1.0 で非推奨になった `share(content:completion:)` は、失敗を `isSuccess == false`、`completed == false`、`activityType == nil` と、`errorMessage` としての上記の説明で通知します。1.x と異なり、シートがライブラリの外から閉じられた場合も、その完了ハンドラーは 1 回呼ばれます（`"The share sheet was dismissed without a result."`）。
+2.1.0 で非推奨になった `share(content:completion:)` は、失敗を `isSuccess == false`、`completed == false`、`activityType == nil` と、`errorMessage` としての上記の説明で通知します。1.x と異なり、シートがライブラリの外から閉じられた場合も、その完了ハンドラーは 1 回呼ばれます（`"The share sheet was dismissed without a result."`。iOS 27 では `isSuccess == true`、`completed == false`）。
 
 <!-- id: presenter-and-result src: 1f4abbb6 -->
 ## 表示元と結果
@@ -440,10 +442,10 @@ Task {
     <img src="/images/ios/share/Example_IosShareManager_ShareRequestText.webp" alt="Example_IosShareManager_ShareRequestText" width="400" />
 </p>
 
-<!-- id: result-callback src: 7786063c -->
+<!-- id: result-callback src: 0b55a965 -->
 ### 結果のコールバック
 
-`share(content:presenter:completion:)` は、同じ結果をメインスレッドで完了ハンドラーに通知します。サンプルはタップの 3 秒後にライブラリの外からシートを閉じます。その場合、完了ハンドラーは `.dismissedBySystem` で 1 回呼ばれます。
+`share(content:presenter:completion:)` は、同じ結果をメインスレッドで完了ハンドラーに通知します。サンプルはタップの 3 秒後にライブラリの外からシートを閉じます。その場合、完了ハンドラーは 1 回呼ばれます。結果は iOS 26 までは `.dismissedBySystem`、iOS 27 では `completed == false` です。
 
 ```swift
 IosShareManager.shared.share(
@@ -637,7 +639,7 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 - ホスト自身が表示したビューコントローラ（たとえばホスト独自の `UIActivityViewController`）がまだ表示中で、その `present` 呼び出しの完了ハンドラーが実行される前には、`ntk_share_content_async` を呼び出さないでください。UIKit がライブラリのシートの表示を拒否したうえでそれを保持することがあり、その場合、コールバックと `release` が呼ばれないことがあります。ホストの `present` の完了ハンドラーのあとで呼び出してください。
 - 共有シートが表示し終わるまでに 10 秒より長くかかった場合、待っている呼び出しには `NTK_SHARE_ERROR_SHOW_FAILED` が届き、そのウィンドウでのそれ以降の共有にも、そのシートが表示し終わるか解放されるまで `NTK_SHARE_ERROR_SHOW_FAILED` が届きます。
 
-<!-- id: error-values src: 091f3f22 -->
+<!-- id: error-values src: 14a3b3f3 -->
 ### エラー値
 
 `ntk_share_error` です。0 から 5 は、iOS の C ABI のどの機能でも同じ意味です。欠けている番号（8、10 から 16）は、iOS では宣言されていません。
@@ -658,6 +660,8 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 | 19 | `NTK_SHARE_ERROR_SHOW_FAILED` | シートが表示されませんでした。フォアグラウンドのビューコントローラが落ち着いていなかった、UIKit が拒否した、またはフォアグラウンドが共有シートだった場合です | コールバック |
 | 20 | `NTK_SHARE_ERROR_CANCELED_BY_SYSTEM` | シートが結果なしで消えました。ライブラリの外から閉じられたか、シーンが切断されてシートが解放された場合です | コールバック |
 | 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` | 選ばれたアクティビティがエラーを報告しました。その domain と code は C には渡されません | コールバック |
+
+iOS 27 では、ライブラリの外から閉じられたシートは 20 ではなく `NTK_SHARE_ERROR_NONE` で通知され、`ntk_share_result_completed` が 0 を返します。
 
 `CANCELED` はありません。共有は取り消せず、ユーザーがシートを閉じた場合は `NTK_SHARE_ERROR_NONE` で、`ntk_share_result_completed` が 0 を返します。
 

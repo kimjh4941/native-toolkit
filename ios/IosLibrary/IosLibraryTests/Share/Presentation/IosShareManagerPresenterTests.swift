@@ -161,9 +161,9 @@ struct IosShareManagerPresenterTests {
 
     // MARK: - Through the library's presenter, on the host app
 
-    /// 3.3: a sheet dismissed from outside, which calls no handler, now reports once: the form
-    /// from before 1b with `(false, false, nil, <fixed>)`, the result form with
-    /// `dismissedBySystem` (before 1b nothing came).
+    /// 3.3: a sheet dismissed from outside reports once. Up to iOS 26 it calls no handler: the form
+    /// from before 1b reports `(false, false, nil, <fixed>)`, the result form `dismissedBySystem`
+    /// (before 1b nothing came). On iOS 27 UIKit reports it as closed without an activity.
     @Test func aSheetDismissedFromOutsideReportsOnceThroughBothForms() async throws {
         try await withHostWindow { host in
             let sheets = SheetRecorder()
@@ -177,7 +177,11 @@ struct IosShareManagerPresenterTests {
             host.root.dismiss(animated: true)
             #expect(await waitUntil(timeout: 10) { legacy.values.count == 1 })
             try await Task.sleep(nanoseconds: 300_000_000)
-            #expect(legacy.values == [["false", "false", nil, "The share sheet was dismissed without a result."]])
+            if #available(iOS 27, *) {
+                #expect(legacy.values == [["true", "false", nil, nil]])
+            } else {
+                #expect(legacy.values == [["false", "false", nil, "The share sheet was dismissed without a result."]])
+            }
             #expect(legacy.allOnMainThread)
 
             let results = MainRecorder<Result<ShareResult, ShareError>>()
@@ -186,7 +190,7 @@ struct IosShareManagerPresenterTests {
             host.root.dismiss(animated: true)
             #expect(await waitUntil(timeout: 10) { results.values.count == 1 })
             try await Task.sleep(nanoseconds: 300_000_000)
-            #expect(results.names == [failed(.dismissedBySystem)])
+            #expect(results.names == [dismissedFromOutside()])
         }
     }
 

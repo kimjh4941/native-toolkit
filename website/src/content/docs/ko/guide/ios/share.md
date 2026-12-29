@@ -340,7 +340,7 @@ Task {
     <img src="/images/ios/share/Example_IosShareManager_ShareExcludingActivities.webp" alt="Example_IosShareManager_ShareExcludingActivities" width="400" />
 </p>
 
-<!-- id: error-handling src: a14f3031 -->
+<!-- id: error-handling src: c434f44a -->
 ## 에러 처리
 
 `async` 형식은 `ShareError`를 던지고, `share(content:presenter:completion:)`는 이를 `.failure`로 알립니다. 사용자가 시트를 닫는 것은 에러가 아닙니다(`completed == false`). 모든 케이스는 안정적이며, 임의의 시스템 `Error`를 담는 케이스는 없습니다.
@@ -356,6 +356,8 @@ Task {
 | `presentationFailed` | 시트가 표시되지 않았습니다. 표시할 뷰 컨트롤러가 안정되지 않았거나, UIKit이 표시를 거부했거나, 표시가 끝나기 전에 시트가 해제되었거나, 포그라운드가 공유 시트인 경우입니다([같은 턴에서 두 번 공유](#two-shares-in-one-turn) 참조) | `Failed to present the share sheet.` |
 | `dismissedBySystem` | 시트가 결과를 알리지 않고 사라졌습니다. 라이브러리 밖에서 닫혔거나, 씬이 연결 해제되어 시트가 해제된 경우입니다 | `The share sheet was dismissed without a result.` |
 | `activityFailed(FailureDetail)` | 선택된 액티비티가 에러를 보고했습니다. `FailureDetail`은 그 `NSError`의 `domain`과 `code`를 담습니다 | `The share activity failed.` |
+
+iOS 27에서는 라이브러리 밖에서 닫힌 시트를 시스템 자체가 액티비티를 선택하지 않고 닫힌 것으로 알립니다. 따라서 공유는 `dismissedBySystem`이 아니라 사용자가 닫았을 때와 같은 `completed == false`로 끝납니다. 앱이 시트를 닫고 그 사실을 알아야 한다면 앱의 코드에서 기록하십시오.
 
 처음 네 가지에서는 시트가 표시되지 않습니다. 설명은 고정된 영어 문장이며, `invalidURL`, `imageLoadFailed`, `fileNotFound`의 설명에는 전달된 URL 또는 경로가 포함됩니다.
 
@@ -394,7 +396,7 @@ Task {
 }
 ```
 
-2.1.0부터 사용 중단된 `share(content:completion:)`는 실패를 `isSuccess == false`, `completed == false`, `activityType == nil`과, `errorMessage`로서 위의 설명으로 알립니다. 1.x와 달리 시트가 라이브러리 밖에서 닫힌 경우에도 완료 핸들러가 한 번 호출됩니다(`"The share sheet was dismissed without a result."`).
+2.1.0부터 사용 중단된 `share(content:completion:)`는 실패를 `isSuccess == false`, `completed == false`, `activityType == nil`과, `errorMessage`로서 위의 설명으로 알립니다. 1.x와 달리 시트가 라이브러리 밖에서 닫힌 경우에도 완료 핸들러가 한 번 호출됩니다(`"The share sheet was dismissed without a result."`. iOS 27에서는 `isSuccess == true`, `completed == false`).
 
 <!-- id: presenter-and-result src: 1f4abbb6 -->
 ## 프레젠터와 결과
@@ -440,10 +442,10 @@ Task {
     <img src="/images/ios/share/Example_IosShareManager_ShareRequestText.webp" alt="Example_IosShareManager_ShareRequestText" width="400" />
 </p>
 
-<!-- id: result-callback src: 7786063c -->
+<!-- id: result-callback src: 0b55a965 -->
 ### 결과 콜백
 
-`share(content:presenter:completion:)`는 같은 결과를 메인 스레드에서 완료 핸들러로 알립니다. 샘플은 탭하고 3초 뒤에 라이브러리 밖에서 시트를 닫습니다. 그러면 완료 핸들러가 `.dismissedBySystem`으로 한 번 호출됩니다.
+`share(content:presenter:completion:)`는 같은 결과를 메인 스레드에서 완료 핸들러로 알립니다. 샘플은 탭하고 3초 뒤에 라이브러리 밖에서 시트를 닫습니다. 그러면 완료 핸들러가 한 번 호출됩니다. 결과는 iOS 26까지는 `.dismissedBySystem`, iOS 27에서는 `completed == false`입니다.
 
 ```swift
 IosShareManager.shared.share(
@@ -637,7 +639,7 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 - 호스트가 직접 표시한 뷰 컨트롤러(예: 호스트 자체의 `UIActivityViewController`)가 아직 표시되는 중이고 그 `present` 호출의 완료 핸들러가 실행되기 전에는 `ntk_share_content_async`를 호출하지 마십시오. UIKit이 라이브러리의 시트 표시를 거부하고도 시트를 붙잡아 둘 수 있으며, 그러면 콜백과 `release`가 호출되지 않을 수 있습니다. 호스트의 `present` 완료 핸들러 이후에 호출하십시오.
 - 공유 시트가 표시를 마치는 데 10초보다 오래 걸리면, 기다리던 호출에는 `NTK_SHARE_ERROR_SHOW_FAILED`가 전달되고, 그 윈도우의 이후 공유에도 그 시트가 표시를 마치거나 해제될 때까지 `NTK_SHARE_ERROR_SHOW_FAILED`가 전달됩니다.
 
-<!-- id: error-values src: 091f3f22 -->
+<!-- id: error-values src: 14a3b3f3 -->
 ### 에러 값
 
 `ntk_share_error`입니다. 0부터 5까지는 iOS C ABI의 모든 기능에서 같은 의미입니다. 빠진 번호(8, 10부터 16까지)는 iOS에서 선언되어 있지 않습니다.
@@ -658,6 +660,8 @@ static ntk_share_error share_image_and_file(const char* image_path, const char* 
 | 19 | `NTK_SHARE_ERROR_SHOW_FAILED` | 시트가 표시되지 않았습니다. 포그라운드의 뷰 컨트롤러가 안정되지 않았거나, UIKit이 거부했거나, 포그라운드가 공유 시트인 경우입니다 | 콜백 |
 | 20 | `NTK_SHARE_ERROR_CANCELED_BY_SYSTEM` | 시트가 결과 없이 사라졌습니다. 라이브러리 밖에서 닫혔거나, 씬이 연결 해제되어 시트가 해제된 경우입니다 | 콜백 |
 | 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` | 선택된 액티비티가 에러를 보고했습니다. 그 domain과 code는 C에 전달되지 않습니다 | 콜백 |
+
+iOS 27에서는 라이브러리 밖에서 닫힌 시트가 20이 아니라 `NTK_SHARE_ERROR_NONE`으로 알려지고, `ntk_share_result_completed`가 0을 반환합니다.
 
 `CANCELED`는 없습니다. 공유는 취소할 수 없으며, 사용자가 시트를 닫은 경우는 `NTK_SHARE_ERROR_NONE`이고 `ntk_share_result_completed`가 0을 반환합니다.
 

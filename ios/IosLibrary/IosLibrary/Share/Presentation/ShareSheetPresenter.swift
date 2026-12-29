@@ -42,6 +42,12 @@ protocol ShareSheetPresenting: Sendable {
 /// | The procedure: the foreground is a share sheet, or a share sheet of this library is still being presented in the window (SH-13) | ``ShareError/presentationFailed`` |
 /// | The release watch: the sheet was freed without the handler | ``ShareError/dismissedBySystem`` (after `present`'s completion) or ``ShareError/presentationFailed`` |
 ///
+/// Which of these a sheet dismissed from outside is depends on the system: up to iOS 26 UIKit calls
+/// no handler and the release watch ends the share; on iOS 27 (measured on 27.3, whatever SDK the
+/// app was built with) UIKit calls the handler with `completed == false` and no error, during the
+/// presentation too. That is what it reports when the user closes the sheet, so it is passed on as
+/// it is rather than guessed at.
+///
 /// `.firstActiveScene` keeps the checks the share sheet made before 1b
 /// (`FirstActiveScenePolicy.requireLegacyStability`): it fails when the found view controller is
 /// being presented or dismissed or is presenting something, and never waits. It also fails when

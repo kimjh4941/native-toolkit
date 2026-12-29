@@ -28,6 +28,16 @@ func failed(_ error: ShareError) -> String {
     Result<ShareResult, ShareError>.failure(error).testName
 }
 
+/// The end of a share whose sheet was dismissed from outside the library: on iOS 27 UIKit reports
+/// the sheet as closed without an activity, up to iOS 26 it reports nothing and the release watch
+/// ends the share.
+func dismissedFromOutside() -> String {
+    if #available(iOS 27, *) {
+        return Result<ShareResult, ShareError>.success(ShareResult(completed: false, activityType: nil)).testName
+    }
+    return failed(.dismissedBySystem)
+}
+
 /// The sheets a ``ShareSheetPresenter`` built, in order, held weakly (as the library holds them),
 /// so that a dismissed sheet can be freed and its release watch can close the box.
 @MainActor
@@ -285,7 +295,8 @@ struct ShareSheetPresenterTests {
 
     // MARK: - The release watch
 
-    /// A sheet dismissed from outside calls no handler (hand-off 1): the release watch ends it.
+    /// Up to iOS 26 a sheet dismissed from outside calls no handler (hand-off 1): the release watch
+    /// ends it. On iOS 27 UIKit calls the handler (`dismissedFromOutside`).
     @Test func aSheetDismissedFromOutsideEndsAsDismissedBySystem() async throws {
         try await withHostWindow { host in
             let sheets = SheetRecorder()
@@ -293,8 +304,9 @@ struct ShareSheetPresenterTests {
             _ = start(ShareSheetPresenter.recording(into: sheets), into: results)
             _ = try await waitShown(sheets)
             host.root.dismiss(animated: true)
-            #expect(await waitUntil(timeout: 10) { results.values.count == 1 }, "the release watch ends the share")
-            #expect(results.names == [failed(.dismissedBySystem)])
+            #expect(await waitUntil(timeout: 10) { results.values.count == 1 }, "the share ended")
+            try await Task.sleep(nanoseconds: 300_000_000)
+            #expect(results.names == [dismissedFromOutside()])
             #expect(results.allOnMainThread)
         }
     }
@@ -360,14 +372,14 @@ struct ShareSheetPresenterTests {
             _ = start(presenter, into: results)
             #expect(await waitUntil(timeout: 10) { results.values.count == 1 }, "the second share ended")
             #expect(results.names == [failed(.presentationFailed)])
-            // Not held here: the first sheet must be freed for its release watch to end it.
+            // Not held here: up to iOS 26 the first sheet must be freed for its release watch to end it.
             #expect(host.root.presentedViewController is UIActivityViewController, "the first sheet is shown")
             #expect(host.root.presentedViewController?.presentedViewController == nil, "nothing on the first sheet")
 
             host.root.dismiss(animated: false)
             #expect(await waitUntil(timeout: 10) { results.values.count == 2 }, "the first share ended")
             try await Task.sleep(nanoseconds: 500_000_000)
-            #expect(results.names == [failed(.presentationFailed), failed(.dismissedBySystem)])
+            #expect(results.names == [failed(.presentationFailed), dismissedFromOutside()])
         }
     }
 

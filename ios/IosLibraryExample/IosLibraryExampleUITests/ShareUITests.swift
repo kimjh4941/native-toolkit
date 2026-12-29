@@ -172,16 +172,21 @@ final class ShareUITests: SampleUITestCase {
         XCTAssertFalse(try sheet.waitOpen(timeout: 2), "a share sheet opened for a request in the background")
     }
 
-    /// S19: dismissed by the sample from outside the library 3 seconds after the tap: the sheet
-    /// calls no handler, and the release watch reports `dismissedBySystem` once. The sample notes
-    /// that the sheet was shown when it dismissed it (`shown=true`).
+    /// S19: dismissed by the sample from outside the library 3 seconds after the tap: one result.
+    /// Up to iOS 26 the sheet calls no handler, and the release watch reports `dismissedBySystem`;
+    /// on iOS 27 UIKit reports the sheet as closed without an activity. The sample notes that the
+    /// sheet was shown when it dismissed it (`shown=true`).
     @MainActor
     func testS19_aSheetDismissedFromOutsideReportsDismissedBySystem() throws {
         let token = try shareSheetToken()
         let sheet = ShareSheet(token)
         let before = try sample.updateCount(.share)
         try sample.tap(.shareThenDismissFromOutside, token)
-        try assertResult(before, "[shareThenDismissFromOutside] failure dismissedBySystem shown=true", success: false)
+        if #available(iOS 27, *) {
+            try assertResult(before, "[shareThenDismissFromOutside] success completed=false shown=true", success: true)
+        } else {
+            try assertResult(before, "[shareThenDismissFromOutside] failure dismissedBySystem shown=true", success: false)
+        }
         XCTAssertTrue(try sheet.waitClosed(), "the sheet stayed open")
         sample.observeQuietly(for: 2)
         XCTAssertEqual(try sample.updateCount(.share), before + 1, "one result only")

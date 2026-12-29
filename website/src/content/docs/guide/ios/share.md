@@ -355,6 +355,8 @@ The `async` form throws `ShareError`, and `share(content:presenter:completion:)`
 | `dismissedBySystem` | The sheet went away without reporting a result: dismissed from outside the library, or its scene was disconnected and the sheet freed | `The share sheet was dismissed without a result.` |
 | `activityFailed(FailureDetail)` | The chosen activity reported an error. `FailureDetail` holds its `NSError` `domain` and `code` | `The share activity failed.` |
 
+On iOS 27 the system itself reports a sheet dismissed from outside the library as closed without an activity: the share ends with `completed == false`, as when the user closes it, instead of `dismissedBySystem`. If your app closes the sheet and needs to know that it did, note it in your own code.
+
 No sheet is shown for the first four. The descriptions are fixed English sentences; those of `invalidURL`, `imageLoadFailed` and `fileNotFound` contain the URL or path that was passed in.
 
 Changes from 1.x: `presentationFailed` no longer carries an `Error`, `unknown(Error)` is gone, and `notForeground`, `dismissedBySystem` and `activityFailed` are new. A `switch` written for the 1.x cases no longer compiles. Write an `@unknown default` branch, since cases can be added.
@@ -392,7 +394,7 @@ Task {
 }
 ```
 
-`share(content:completion:)`, deprecated since 2.1.0, reports a failure as `isSuccess == false`, `completed == false`, `activityType == nil`, and the description above as `errorMessage`. Unlike 1.x, its completion also comes once when the sheet is dismissed from outside the library (`"The share sheet was dismissed without a result."`).
+`share(content:completion:)`, deprecated since 2.1.0, reports a failure as `isSuccess == false`, `completed == false`, `activityType == nil`, and the description above as `errorMessage`. Unlike 1.x, its completion also comes once when the sheet is dismissed from outside the library (`"The share sheet was dismissed without a result."`; on iOS 27 `isSuccess == true` and `completed == false`).
 
 <!-- id: presenter-and-result -->
 ## Presenter and Result
@@ -441,7 +443,7 @@ Task {
 <!-- id: result-callback -->
 ### Result Callback
 
-`share(content:presenter:completion:)` reports the same result to a completion on the main thread. The sample dismisses the sheet from outside the library 3 seconds after the tap; the completion then comes once with `.dismissedBySystem`.
+`share(content:presenter:completion:)` reports the same result to a completion on the main thread. The sample dismisses the sheet from outside the library 3 seconds after the tap; the completion then comes once, with `.dismissedBySystem` up to iOS 26 and with `completed == false` on iOS 27.
 
 ```swift
 IosShareManager.shared.share(
@@ -656,6 +658,8 @@ The rules of [Two Shares in One Turn](#two-shares-in-one-turn) apply to C:
 | 19 | `NTK_SHARE_ERROR_SHOW_FAILED` | The sheet was not shown: the foreground view controller was not settled, UIKit declined, or the foreground is a share sheet | Callback |
 | 20 | `NTK_SHARE_ERROR_CANCELED_BY_SYSTEM` | The sheet went away without a result: dismissed from outside the library, or its scene was disconnected and the sheet freed | Callback |
 | 21 | `NTK_SHARE_ERROR_ACTIVITY_FAILED` | The chosen activity reported an error. Its domain and code are not passed to C | Callback |
+
+On iOS 27 a sheet dismissed from outside the library is reported as `NTK_SHARE_ERROR_NONE` with `ntk_share_result_completed` returning 0, not as 20.
 
 There is no `CANCELED`: a share cannot be cancelled, and the user closing the sheet is `NTK_SHARE_ERROR_NONE` with `ntk_share_result_completed` returning 0.
 

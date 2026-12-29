@@ -20,6 +20,9 @@ import Foundation
 /// | ``dismissedBySystem`` | The share sheet went away without reporting a result (dismissed from outside, or its scene was disconnected and the sheet freed) |
 /// | ``activityFailed(_:)`` | The sheet ended with an error from the chosen activity |
 ///
+/// On iOS 27 the system reports a sheet dismissed from outside as closed without an activity: the
+/// share then ends with a ``ShareResult`` whose `completed` is `false`, not with an error.
+///
 /// The descriptions are fixed English sentences. Those of ``invalidURL(_:)``,
 /// ``imageLoadFailed(path:)`` and ``fileNotFound(path:)`` contain the URL or the path that was
 /// passed in, as they always did; the library never writes them to its log.

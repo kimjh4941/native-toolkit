@@ -22,7 +22,8 @@ import Foundation
 /// What only the library's implementation does: `presenter` chooses the view controller to
 /// present from (``PresenterSelection`` has no public members to read its value, so your
 /// implementation chooses by its own means), and a sheet that goes away without reporting a
-/// result ends the call with ``ShareError/dismissedBySystem``.
+/// result ends the call with ``ShareError/dismissedBySystem`` (on iOS 27 the system reports one
+/// dismissed from outside, as `completed == false`).
 ///
 /// Conforming types are `Sendable`: `IosShareManager` (a `Sendable` singleton) holds one and calls it
 /// from any thread.
