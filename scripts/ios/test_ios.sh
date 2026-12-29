@@ -58,7 +58,7 @@
 #   --coverage        measures which code the unit tests of the library and of the C ABI run, on a simulator, and stops:
 #                     no other test, no baseline, no threshold (scripts/common/coverage_report.py writes the files and
 #                     the functions that never ran). It takes no other option. Needs Xcode 26.6 through DEVELOPER_DIR
-# On a simulator every form needs Simulator.app closed: it would share the Mac's clipboard with the tests
+# On a simulator every form needs Simulator.app (Device Hub since Xcode 27) closed: it would share the Mac's clipboard with the tests
 # (agent-rules/device-testing.md). It is never closed from here
 set -euo pipefail
 
@@ -192,6 +192,32 @@ sim_xcodebuild() {  # <seconds> <xcodebuild arguments...>
     previous="${argument}"
   done
   capped "${seconds}" env -u TEST_RUNNER_NTK_DEVICE_ALLOW -u NTK_DEVICE_ALLOW xcodebuild "$@" < /dev/null
+}
+
+# True when the simulator still holds the notification settings of <bundle id>.
+keeps_notification_settings() {  # <bundle id>
+  plutil -convert xml1 -o - \
+    "${HOME}/Library/Developer/CoreSimulator/Devices/${UDID}/data/Library/BulletinBoard/VersionedSectionInfo.plist" 2>/dev/null \
+    | grep -F "<key>$1</key>" > /dev/null
+}
+
+# After `simctl uninstall` right after a boot, iOS 27.3 can keep the notification permission of the deleted app (the
+# system was not listening yet, measured 2026-12-30). A later deletion returns it, so the app is installed and deleted
+# again until it is gone.
+finish_deletion() {  # <bundle id> <app>
+  local attempt
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    keeps_notification_settings "$1" || return 0
+    sleep 3
+    keeps_notification_settings "$1" || return 0
+    echo "[delete] the notification settings of $1 are still there: installing and deleting it again (${attempt})"
+    xcrun simctl install "${UDID}" "$2" && xcrun simctl uninstall "${UDID}" "$1" \
+      || { echo "Error: could not install and delete $1 again on ${UDID}" >&2; return 1; }
+    sleep 1
+  done
+  keeps_notification_settings "$1" || return 0
+  echo "Error: ${UDID} keeps the notification settings of $1 after its deletion" >&2
+  return 1
 }
 
 # --- The device: approval first, then the cleanup trap, then the device (6.3 steps 3-4) -----------
@@ -504,16 +530,16 @@ if [[ "${KIND}" == "simulator" ]]; then
   trap restore_simulator EXIT
 fi
 
-# Simulator.app syncs the simulator's pasteboard with the Mac's (agent-rules/device-testing.md). Nothing here
+# Simulator.app (Device Hub since Xcode 27) syncs the simulator's pasteboard with the Mac's (agent-rules/device-testing.md). Nothing here
 # opens or closes it; an open one stops the run before each step that uses the simulator.
 require_no_simulator_app() {
   local status=0
-  pgrep -x Simulator > /dev/null || status=$?
+  pgrep -x 'Simulator|DeviceHub' > /dev/null || status=$?
   if [[ "${status}" -eq 0 ]]; then
-    echo "Error: Simulator.app is open; close it and run again (agent-rules/device-testing.md)" >&2; exit 2
+    echo "Error: Simulator.app or Device Hub is open; close it and run again (agent-rules/device-testing.md)" >&2; exit 2
   elif [[ "${status}" -ne 1 ]]; then
     # Only "no process matched" (1) says that it is closed.
-    echo "Error: pgrep failed (status ${status}); cannot tell whether Simulator.app is open" >&2; exit 2
+    echo "Error: pgrep failed (status ${status}); cannot tell whether Simulator.app or Device Hub is open" >&2; exit 2
   fi
 }
 
@@ -617,6 +643,7 @@ if [[ "${CAPI_UI}" -eq 1 ]]; then
     if [[ "${uninstall}" == 1 ]]; then
       xcrun simctl uninstall "${UDID}" "${CAPI_BUNDLE_ID}" \
         || { echo "Error: could not delete ${CAPI_BUNDLE_ID} from ${UDID} (simctl uninstall failed)" >&2; exit 1; }
+      finish_deletion "${CAPI_BUNDLE_ID}" "${CAPI_APP}" || exit 1
     fi
     runner capi-only-testing --plan "${PLAN}" --index "${index}" > "${OUT_DIR}/only-testing-${index}.txt"
     args=()
@@ -801,9 +828,9 @@ if [[ "${CAPI_DEVICE}" -eq 1 ]]; then
 
   # The expected tests: IosLibraryCApiTests enumerated on the simulator (never the device), in this run's folder.
   status=0
-  pgrep -x Simulator > /dev/null || status=$?
+  pgrep -x 'Simulator|DeviceHub' > /dev/null || status=$?
   if [[ "${status}" -ne 1 ]]; then
-    echo "Error: Simulator.app is open, or pgrep failed (status ${status}); close it and run again (agent-rules/device-testing.md)" >&2; exit 2
+    echo "Error: Simulator.app or Device Hub is open, or pgrep failed (status ${status}); close it and run again (agent-rules/device-testing.md)" >&2; exit 2
   fi
   ENUM_INITIAL_STATE="$(runner capi-simulator-state --udid "${ENUM_UDID}" --simctl-devices "${OUT_DIR}/simctl-devices.json")"
   restore_enumeration_simulator() {
@@ -1068,6 +1095,7 @@ while IFS=$'\t' read -r -u 3 index stage name timeout uninstall; do
       # xcodebuild leaves the simulator shut down; simctl uninstall needs it booted (0c notes 7.4).
       capped 300 xcrun simctl bootstatus "${UDID}" -b > /dev/null
       xcrun simctl uninstall "${UDID}" "${BUNDLE_ID}"
+      finish_deletion "${BUNDLE_ID}" "${DD_SIM}/Build/Products/Debug-iphonesimulator/IosLibraryExample.app" || exit 1
     else
       runner may-uninstall --plan "${PLAN}" --approved "${APPROVED}"
       device_devicectl device uninstall app --device "${DEVICECTL_ID}" "${BUNDLE_ID}" > /dev/null

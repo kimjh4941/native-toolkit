@@ -2006,7 +2006,16 @@ if args[:2] == ["simctl", "bootstatus"]:
         state_file.write_text("Booted")
 if args[:2] == ["simctl", "uninstall"] and os.environ.get("FAKE_UNINSTALL_FAILS"):
     sys.exit(1)
-if args[:2] in (["simctl", "shutdown"], ["simctl", "bootstatus"], ["simctl", "uninstall"]):
+settings = pathlib.Path(os.environ["HOME"], "Library/Developer/CoreSimulator/Devices", args[2] if len(args) > 2 else "-",
+                        "data/Library/BulletinBoard/VersionedSectionInfo.plist")
+if args[:2] == ["simctl", "uninstall"] and settings.exists():
+    # FAKE_KEPT_DELETIONS: how many deletions leave the notification settings of the app.
+    kept = pathlib.Path(str(settings) + ".kept")
+    left = int(kept.read_text() if kept.exists() else os.environ["FAKE_KEPT_DELETIONS"])
+    kept.write_text(str(left - 1))
+    if left <= 0:
+        settings.unlink()
+if args[:2] in (["simctl", "shutdown"], ["simctl", "bootstatus"], ["simctl", "uninstall"], ["simctl", "install"]):
     sys.exit(0)
 if args[:1] == ["xcresulttool"] and os.environ.get("FAKE_CAPI_ENUMERATION"):
     print((pathlib.Path(args[args.index("--path") + 1]) / ("fake-tests.json" if "tests" in args else "fake-summary.json")).read_text()); sys.exit(0)
@@ -2078,10 +2087,11 @@ sys.exit(0)
 ''',
     # Simulator.app: closed (no match, status 1) unless FAKE_SIMULATOR_APP_OPEN is set.
     "pgrep": r'''
-import json, os, sys
+import json, os, re, sys
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write("pgrep " + json.dumps(sys.argv[1:]) + "\n")
-sys.exit(0 if os.environ.get("FAKE_SIMULATOR_APP_OPEN") else 1)
+name = os.environ.get("FAKE_SIMULATOR_APP_OPEN")
+sys.exit(0 if name and re.fullmatch(sys.argv[-1], name) else 1)
 ''',
 }
 
@@ -2113,7 +2123,7 @@ class EndToEnd(unittest.TestCase):
         self.root, self.tests, self.log = root, tests, self.temp / "log"
         self.env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", FAKE_LOG=str(self.log),
                         FAKE_TESTS_DIR=str(tests), FAKE_FIXTURES=str(FIXTURES), FAKE_DEVICE=FAKE_DEVICE, FAKE_HEAD=HEAD,
-                        FAKE_LEDGER=str(self.ledger), TMPDIR=str(self.temp), FAKE_TESTS_JSON=str(self.temp / "tests.json"),
+                        FAKE_LEDGER=str(self.ledger), TMPDIR=str(self.temp), HOME=str(self.temp / "home"), FAKE_TESTS_JSON=str(self.temp / "tests.json"),
                         FAKE_SUMMARY_JSON=str(FIXTURES / "xcresult-d1-summary.json"))
 
     def tearDown(self):
@@ -2177,8 +2187,8 @@ class EndToEnd(unittest.TestCase):
                 self.assertEqual(log.count('"-scheme", "IosLibrary",'), units)
 
     def test_an_open_simulator_app_or_a_wrong_feature_stops_it_before_anything_is_built(self):
-        for env, extra, word in (({"FAKE_SIMULATOR_APP_OPEN": "1"}, [], "Simulator.app is open"),
-                                 ({"FAKE_SIMULATOR_APP_OPEN": "1"}, ["--feature", "Dialog"], "Simulator.app is open"),
+        for env, extra, word in (({"FAKE_SIMULATOR_APP_OPEN": "Simulator"}, [], "Simulator.app or Device Hub is open"),
+                                 ({"FAKE_SIMULATOR_APP_OPEN": "DeviceHub"}, ["--feature", "Dialog"], "Simulator.app or Device Hub is open"),
                                  ({}, ["--feature", "dialog"], "--feature takes"), ({}, ["--feature", ""], "--feature needs a value"),
                                  ({}, ["--feature", "Dialog", "--with-dist"], "--with-dist goes with --capi --feature")):
             with self.subTest(env=env, extra=extra):
@@ -2762,10 +2772,10 @@ class CApiUiEndToEnd(unittest.TestCase):
 
     def test_an_open_simulator_app_stops_it_before_the_build(self):
         # Stage 2, 17.12 (owner's decision on 15.7, item 4): --capi-ui checks Simulator.app as --capi does.
-        self.env["FAKE_SIMULATOR_APP_OPEN"] = "1"
+        self.env["FAKE_SIMULATOR_APP_OPEN"] = "Simulator"
         finished, log = self.run_script("--udid", SIMULATOR, "--capi-ui")
         self.assertEqual(finished.returncode, 2, finished.stdout + finished.stderr)
-        self.assertIn("Simulator.app is open", finished.stderr)
+        self.assertIn("Simulator.app or Device Hub is open", finished.stderr)
         self.assert_nothing_was_built_or_run(log)
 
     def test_simulator_app_is_checked_before_every_restart(self):
@@ -2886,6 +2896,49 @@ class CApiUiEndToEnd(unittest.TestCase):
                 self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
                 self.assertIn(word, finished.stderr)
                 self.assertNotIn("-only-testing", log)
+
+    def keep_settings(self, bundle_id, deletions):
+        """The simulator keeps the notification settings of the app after its first <deletions> deletions."""
+        settings = (self.temp / "home" / "Library" / "Developer" / "CoreSimulator" / "Devices" / SIMULATOR / "data" / "Library"
+                    / "BulletinBoard" / "VersionedSectionInfo.plist")
+        settings.parent.mkdir(parents=True)
+        settings.write_bytes(plistlib.dumps({"sectionInfo": {bundle_id: b"x"}}, fmt=plistlib.FMT_BINARY))
+        self.env["FAKE_KEPT_DELETIONS"] = str(deletions)
+        sleep = self.temp / "bin" / "sleep"
+        sleep.write_text("#!/bin/bash\n")
+        sleep.chmod(0o755)
+        return settings
+
+    def test_a_deletion_that_left_the_notification_permission_is_repeated(self):
+        # iOS 27.3, measured 2026-12-30: a deletion right after the boot left the permission of the app.
+        settings = self.keep_settings(r.CAPI_UI_BUNDLE_ID, 2)
+        finished, log = self.run_script("--udid", SIMULATOR, "--capi-ui")
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertFalse(settings.exists())
+        before = log[:log.index(f"-only-testing:{FRESH}")]
+        self.assertEqual(before.count('"simctl", "uninstall"'), 3, before)
+        installs = [line for line in before.splitlines() if '"simctl", "install"' in line]
+        self.assertEqual(len(installs), 2, before)
+        self.assertTrue(all("IosLibraryCApiUITestApp.app" in line for line in installs), installs)
+
+    def test_a_permission_that_never_goes_stops_the_run(self):
+        self.keep_settings(r.CAPI_UI_BUNDLE_ID, 1000)
+        finished, log = self.run_script("--udid", SIMULATOR, "--capi-ui")
+        self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
+        self.assertIn("keeps the notification settings", finished.stderr)
+        self.assertNotIn("-only-testing", log)
+
+    def test_the_settings_of_another_app_do_not_count(self):
+        self.keep_settings(r.CAPI_UI_BUNDLE_ID + ".other", 1000)
+        finished, log = self.run_script("--udid", SIMULATOR, "--capi-ui")
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertNotIn('"simctl", "install"', log)
+
+    def test_the_sample_is_deleted_the_same_way(self):
+        lines = joined_script()
+        index = lines.index('xcrun simctl uninstall "${UDID}" "${BUNDLE_ID}"')
+        self.assertEqual(lines[index + 1], 'finish_deletion "${BUNDLE_ID}" '
+                         '"${DD_SIM}/Build/Products/Debug-iphonesimulator/IosLibraryExample.app" || exit 1')
 
     def test_it_takes_no_other_option(self):
         for extra in (["--capi"], ["--with-dist"], ["--feature", "Dialog", "--with-dist"], ["--feature", "Dialog", "--baseline"],

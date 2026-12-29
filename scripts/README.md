@@ -332,7 +332,7 @@ other (`otool -L`), and neither the xcodebuild log nor the result bundle's actio
 report; the three variants must run the same number of tests (a SKIP in either checker's report fails
 its step too). Like `--capi-ui` it takes no other option but `--udid` (an option given with an empty value
 counts; `--capi-ui` refuses those too), refuses the device and needs Xcode 26.6; it also stops while
-Simulator.app is open or `pgrep` cannot tell. The build and the smoke run in their own process group under a
+Simulator.app or Device Hub (its name since Xcode 27) is open or `pgrep` cannot tell. The build and the smoke run in their own process group under a
 one-hour limit, and the whole group is killed when it is up. It never
 reaches the device: the device's ASan and smoke run only at a stage's end with the user's approval
 (`agent-rules/device-testing.md`). The smoke runs with the Xcode that builds the library; its run with
@@ -367,7 +367,7 @@ DEVELOPER_DIR=/Applications/Xcode26.3.app/Contents/Developer \
   scripts/ios/run_ios_capi_smoke.sh --dist /tmp/ntk-ios --work /tmp/ntk-smoke-1 --udid <simulator> --device-build
 ```
 
-It does not run while Simulator.app is open (`agent-rules/device-testing.md`), and boots and shuts down
+It does not run while Simulator.app or Device Hub is open (`agent-rules/device-testing.md`), and boots and shuts down
 a simulator it found shut down.
 
 | Script | Runs |

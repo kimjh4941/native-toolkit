@@ -14,7 +14,7 @@ set -euo pipefail
 #                   (scripts/ios/build_ios_library_xcframework.sh --output-dir, or dist/<release>/ios)
 #   --work          a folder that does not exist yet: the smoke's sources and the two xcframeworks are
 #                   copied there and built there, so the build reaches nothing else of the repository
-#   --udid          a simulator to install and run the app on (Simulator.app must be closed)
+#   --udid          a simulator to install and run the app on (Simulator.app and Device Hub must be closed)
 #   --device-build  also build for generic/platform=iOS without signing (CODE_SIGNING_ALLOWED=NO). It is
 #                   never installed: a device run needs the user's approval (agent-rules/device-testing.md)
 #   --archs         the simulator architectures to build (default: the Release default, arm64 and x86_64)
@@ -246,11 +246,11 @@ run_on_simulator() {
     record FAIL "simulator run" "simctl list failed"
     return
   fi
-  # Simulator.app syncs the simulator's pasteboard with the Mac's (agent-rules/device-testing.md).
+  # Simulator.app (Device Hub since Xcode 27) syncs the simulator's pasteboard with the Mac's (agent-rules/device-testing.md).
   # The smoke writes a named pasteboard only, but it still does not run while Simulator.app is open,
   # and it never opens or closes Simulator.app.
-  if pgrep -x Simulator >/dev/null; then
-    record FAIL "simulator run" "Simulator.app is open; close it and run again"
+  if pgrep -x 'Simulator|DeviceHub' >/dev/null; then
+    record FAIL "simulator run" "Simulator.app or Device Hub is open; close it and run again"
     return
   fi
   if ! grep -q "(${UDID})" <<<"${devices}"; then

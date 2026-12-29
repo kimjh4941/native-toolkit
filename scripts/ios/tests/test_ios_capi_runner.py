@@ -338,12 +338,13 @@ if args[0] == "-L":
 sys.exit(97)
 ''',
     "pgrep": r'''
-import json, os, sys
+import json, os, re, sys
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write("pgrep " + json.dumps(sys.argv[1:]) + "\n")
 if os.environ.get("FAKE_PGREP_STATUS"):
     sys.exit(int(os.environ["FAKE_PGREP_STATUS"]))
-sys.exit(0 if os.environ.get("FAKE_SIMULATOR_APP_OPEN") else 1)
+name = os.environ.get("FAKE_SIMULATOR_APP_OPEN")
+sys.exit(0 if name and re.fullmatch(sys.argv[-1], name) else 1)
 ''',
 }
 
@@ -574,7 +575,8 @@ class CApiEndToEnd(unittest.TestCase):
 
     def test_another_xcode_or_an_open_simulator_app_stops_it_before_anything_runs(self):
         for env, word in (({"FAKE_XCODE": "26.3"}, "DEVELOPER_DIR=/Applications/Xcode26.6.app"),
-                          ({"FAKE_SIMULATOR_APP_OPEN": "1"}, "Simulator.app is open"),
+                          ({"FAKE_SIMULATOR_APP_OPEN": "Simulator"}, "Simulator.app or Device Hub is open"),
+                          ({"FAKE_SIMULATOR_APP_OPEN": "DeviceHub"}, "Simulator.app or Device Hub is open"),
                           # Review C-c: only status 1 (no match) says that it is closed.
                           ({"FAKE_PGREP_STATUS": "2"}, "pgrep failed (status 2)"),
                           ({"FAKE_PGREP_STATUS": "3"}, "pgrep failed (status 3)")):
@@ -954,7 +956,7 @@ class CApiDeviceEndToEnd(unittest.TestCase):
         self.assertIn("device only", finished.stderr)
         self.assert_no_device(log)
         for env, word in (({"FAKE_XCODE": "26.3"}, "--capi-device needs Xcode 26.6"),
-                          ({"FAKE_SIMULATOR_APP_OPEN": "1"}, "Simulator.app is open")):
+                          ({"FAKE_SIMULATOR_APP_OPEN": "Simulator"}, "Simulator.app or Device Hub is open")):
             with self.subTest(env=env):
                 self.env.update(env)
                 finished, log = self.run_script("--udid", FAKE_DEVICE, "--enumerate-udid", SIMULATOR, "--capi-device", "--dry-run")

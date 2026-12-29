@@ -307,11 +307,11 @@ def target_problems(targets, call=subprocess.run):
         elif targets["ios"] not in known:
             problems.append(f"ios: {targets['ios']} is not a simulator. An iPhone is never run from here "
                             "(agent-rules/device-testing.md): use scripts/ios/test_ios.sh --dry-run and ask its user")
-        open_app = output(["pgrep", "-x", "Simulator"]).returncode
+        open_app = output(["pgrep", "-x", "Simulator|DeviceHub"]).returncode
         if open_app == 0:
-            problems.append("ios: Simulator.app is open and would share the Mac's clipboard; close it and run again")
+            problems.append("ios: Simulator.app or Device Hub is open and would share the Mac's clipboard; close it and run again")
         elif open_app != 1:
-            problems.append(f"ios: pgrep failed (status {open_app}); cannot tell whether Simulator.app is open")
+            problems.append(f"ios: pgrep failed (status {open_app}); cannot tell whether Simulator.app or Device Hub is open")
     if targets.get("android"):
         adb = os.path.join(os.environ.get("ANDROID_HOME", os.path.expanduser("~/Library/Android/sdk")), "platform-tools", "adb")
         state = output([adb, "-s", targets["android"], "get-state"])

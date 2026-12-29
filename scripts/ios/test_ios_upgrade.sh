@@ -94,11 +94,11 @@ sys.exit(1)' "${UDID}"
 }
 INITIAL_STATE="$(simulator_state)" || { echo "Error: ${UDID} is not a simulator of this Mac" >&2; exit 2; }
 status=0
-pgrep -x Simulator > /dev/null || status=$?
+pgrep -x 'Simulator|DeviceHub' > /dev/null || status=$?
 if [[ "${status}" -eq 0 ]]; then
-  echo "Error: Simulator.app is open; close it and run again (agent-rules/device-testing.md)" >&2; exit 2
+  echo "Error: Simulator.app or Device Hub is open; close it and run again (agent-rules/device-testing.md)" >&2; exit 2
 elif [[ "${status}" -ne 1 ]]; then
-  echo "Error: pgrep failed (status ${status}); cannot tell whether Simulator.app is open" >&2; exit 2
+  echo "Error: pgrep failed (status ${status}); cannot tell whether Simulator.app or Device Hub is open" >&2; exit 2
 fi
 
 # --- 2. The sources, the trusted part and the declarations --------------------------------------------
