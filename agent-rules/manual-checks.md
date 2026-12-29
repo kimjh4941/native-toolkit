@@ -22,7 +22,7 @@
 | HC3 | Dock のバッジ | `NotificationUITests` N18 | サンプルの Dock のアイコンに `1` | `setBadgeCount` の経路を変えた | 合格（2026-12-28、macOS 26.7.5） |
 | HC5 | 共有のピッカーの画像 | `ShareUITests` S5（1 枚）、S7（2 枚） | ピッカーが開き、見出しに項目がある。OS は `NSImage` を縮小画像ではなく汎用の絵で示す（1 枚でも 2 枚でも同じ） | Share の項目の渡し方を変えた | 汎用の絵のまま（2026-12-28、macOS 26.7.5）。ガイドに書いた |
 | HC6 | Mail の作成の画面 | `ShareUITests` S11 | 宛先 `test@example.com`、件名 `Sample Subject`、本文 `Body text`。VM に Mail のアカウントが無く、設定の画面だけが出るなら「確かめられない」 | `shareViaService` を変えた | 確かめられない（2026-12-28、macOS 26.7.5。VM の Mail はアカウントの追加の画面になる） |
-| HC7 | 開くパネルの絞り込み | `DialogUITests` D8 | `other.pdf` だけが灰色。`.txt` と `.png` に加え、`.md` も濃い（Markdown はプレーンテキストの一種）。灰色の行も `isEnabled == true` と読めるため、自動では見分けられない | `PanelPresenter` を変えた | 合格（2026-12-28、macOS 26.7.5） |
+| HC7 | 開くパネルの絞り込み | `DialogUITests` D8 | `other.pdf` だけが灰色。`.txt` と `.png` に加え、`.md` も濃い（Markdown はプレーンテキストの一種）。灰色の行も `isEnabled == true` と読めるため、自動では見分けられない | `PanelPresenter` を変えた | 合格（2026-12-29、macOS 26.7.5） |
 | MM-1 | 複数の画面と、別の Space の Dialog | 無し（VM の画面は 1 つ） | - | - | 確かめられない |
 
 ## iOS

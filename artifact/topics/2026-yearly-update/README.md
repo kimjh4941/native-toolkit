@@ -42,7 +42,7 @@ App Store に出すアプリは、2027 年 4 月から iOS 27 の SDK で組む�
 | iOS 27 の SDK で組んだアプリは、起動画面の宣言が要る | どのアプリも `UILaunchScreen` を自動で作る設定 | 順 2 の `Info.plist` を見る |
 | iOS: `canOpenURL:` が非推奨 | 使っていない | - |
 | iOS: 表示した画面の `traitCollection` が、途中のビューから受け継がれる | ダイアログ・共有の画面に響きうる | 順 3 の Dialog と Share |
-| macOS 27 の SDK で組んだアプリは、`NSOpenPanel` の `allowedContentTypes` と `treatsFilePackagesAsDirectories` を設定すると、`canChooseFiles` と `canChooseDirectories` が変わる | **当たる。** `mac/MacLibrary/MacLibrary/Dialog/Presentation/PanelPresenter.swift` は `canChoose…` を先に、型を後に設定するので、利用者の指定が上書きされうる | 順 5。1.16.0 で先に直せるかは、macOS 27 の SDK で確かめてから決める |
+| macOS 27 の SDK で組んだアプリは、`NSOpenPanel` の `allowedContentTypes` と `treatsFilePackagesAsDirectories` を設定すると、`canChooseFiles` と `canChooseDirectories` が変わる | **当たっていた。1.16.0 で直した**（2026-12-29）。`mac/MacLibrary/MacLibrary/Dialog/Presentation/PanelPresenter.swift` は `canChoose…` を先に、型を後に設定していたので、利用者の指定が上書きされえた。今は `canChoose…` を最後に設定する | 直しの確かめは下の「結果」。macOS 27 での動きは順 5 |
 | macOS 27 では、`NSSavePanel` が拡張子を余分に足す不具合（`.htm` と `.html`）が直った | こちらの直しは要らない | 順 5 |
 | 古いリンカー（`-ld_classic`）が無くなった | 順 2 で分かる | 順 2 |
 
@@ -64,3 +64,19 @@ Xcode の入れ方で分かったこと:
 
 - `.aea` は `archiveutil extractXcodeAEA <file>` で展開できた（約 1 分半）。`.xip` は 27.3 が最後
 - ブラウザーで落とした Xcode を、隔離の印（`com.apple.quarantine`）が付いたまま Finder から開くと、macOS が一時的な場所から動かし、Xcode が `xcode-select` の既定をその場所に書き換えた。初回の設定はターミナルの `sudo xcodebuild -license` と `-runFirstLaunch` で行い、終わったら `xcode-select -p` を見る
+
+### 2026-12-29: `NSOpenPanel` の設定の順番を直した
+
+macOS 27 の SDK の `NSOpenPanel.h` は、`allowedContentTypes` か `treatsFilePackagesAsDirectories` を設定すると `canChooseFiles` と `canChooseDirectories` が変わり、迷うなら型の後に設定するよう書いている。変わるのは、リリースノートによれば macOS 27 の SDK で組んだ**アプリ**。配布物を Xcode 26.6 で組んでも、利用者が Xcode 27 でアプリを組めば起きうるので、1.16.0 で直した。
+
+- 響きうるのは、フォルダーだけを選ぶ要求に型を付けたとき（ファイルも選べる）、ファイルだけを選ぶ要求に `app` のようなパッケージの型を付けたときなど。Swift の `showOpenDialog`・`show(.openPanel(…))` と、C の `ntk_dialog_show_open_panel_async` の両方が通る
+- 直し: 2 つの設定を、型と `treatsFilePackagesAsDirectories` の後に移した。公開の API は変わらない
+- テスト: `OpenPanelPresenterTests`。ヘッダーの説明のとおりに 2 つの値を変える代役のパネルを使うので、macOS 27 でなくても順番の戻りを見つける。順番を戻した版で失敗することも確かめた
+
+| 確かめたこと | macOS 26.7.5 | macOS 15.8.3 |
+|---|---|---|
+| ライブラリの単体テストの全件と、サンプルの Dialog の UI テスト | 621 件すべて合格 | 619 件すべて合格 |
+| C ABI の UI テストの全件 | 29 件すべて合格 | 28 件すべて合格 |
+| 開くパネルの絞り込みを目で見る（`agent-rules/manual-checks.md` の macOS の HC7） | 合格 | - |
+
+`MacLibrary` とそのテストは、Xcode 26.3 と 27.3 の両方で組める。**本物の macOS 27 ではまだ動かしていない**（順 5）。
