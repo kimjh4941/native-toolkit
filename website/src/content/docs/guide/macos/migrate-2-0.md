@@ -64,3 +64,4 @@ New in 2.0.0: a presenter argument (`PresenterSelection`) for dialogs, Share and
 
 - `MacClipboardManager.readData` (and `ntk_clipboard_read_data_async`) returns the bytes of the first item that has the type, as documented. Before, when the pasteboard held several items with a text type, it returned all of them joined with newlines. Use `read` when you need every item.
 - A color of an `IconConfiguration` that starts with `#` and is not six hex digits, such as `"#GG0000"`, is ignored like an unknown name. Before, some of them became another color, mostly black.
+- An open panel keeps the `canChooseFiles` and `canChooseDirectories` of the request (the `choose` of the C ABI) in an app built with the macOS 27 SDK. In such an app AppKit changes the two when the allowed types are set, so before, a folder panel with `allowedContentTypes` could let the user choose files.

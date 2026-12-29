@@ -61,8 +61,9 @@ translation:
 | `MacClipboardManager`: `(isSuccess, ...)` を報告する `completion` を受け取るすべてのメソッド | `async` 形式、または `onResult` を受け取るコールバック形式。`ClipboardError` を持つ `Result` を報告します。`onResult` に `nil` は渡せません。結果を無視するときは `{ _ in }` を渡します。検出のコールバック形式は `RequestBox` を受け取ります。キャンセルしないときは新しい `RequestBox()` を渡します |
 | `MacShareManager.share(content:completion:)` | `share(content:presenter:anchor:completion:)`、またはその `async` 形式 |
 
-<!-- id: fixed-in-2-1-0 src: 71b8198d -->
+<!-- id: fixed-in-2-1-0 src: 0e803611 -->
 ## 2.1.0 で直したもの
 
 - `MacClipboardManager.readData`（と `ntk_clipboard_read_data_async`）は、説明のとおり、その型を持つ最初の項目のバイト列を返します。以前は、テキストの型を持つ項目がペーストボードに複数あると、すべてを改行でつないで返していました。すべての項目が必要なときは `read` を使ってください。
 - `IconConfiguration` の色のうち、`#` で始まり、その後が 6 桁の 16 進数でないもの（`"#GG0000"` など）は、知らない名前と同じく無視されます。以前は、別の色（多くは黒）になるものがありました。
+- 開くパネルは、macOS 27 の SDK でビルドしたアプリでも、要求の `canChooseFiles` と `canChooseDirectories`（C ABI の `choose`）を保ちます。そのようなアプリでは、許可する型を設定すると AppKit がこの 2 つを変えるため、以前は、`allowedContentTypes` を付けたフォルダーのパネルでファイルも選べてしまうおそれがありました。

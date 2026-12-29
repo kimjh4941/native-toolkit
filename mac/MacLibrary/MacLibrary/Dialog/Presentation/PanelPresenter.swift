@@ -15,15 +15,13 @@ private let saveLogger = Logger(subsystem: "com.jonghyunkim.nativetoolkit.MacLib
 final class OpenPanelPresenter: DialogModalSession {
     private let panel: NSOpenPanel
 
-    init(title: String, message: String?, options: OpenDialogOptions) {
+    /// - Parameter panel: The panel to set up. Only the tests pass one.
+    init(title: String, message: String?, options: OpenDialogOptions, panel: NSOpenPanel = NSOpenPanel()) {
         openLogger.debug("[init] hasMessage: \(message != nil, privacy: .public), files: \(options.canChooseFiles, privacy: .public), directories: \(options.canChooseDirectories, privacy: .public), multiple: \(options.allowsMultipleSelection, privacy: .public), types: \(options.allowedContentTypes?.count ?? 0, privacy: .public), hasDirectory: \(options.directoryURL != nil, privacy: .public)")
-        let panel = NSOpenPanel()
         panel.title = title
         if let message {
             panel.message = message
         }
-        panel.canChooseFiles = options.canChooseFiles
-        panel.canChooseDirectories = options.canChooseDirectories
         panel.allowsMultipleSelection = options.allowsMultipleSelection
         panel.showsHiddenFiles = options.showsHiddenFiles
         panel.canCreateDirectories = options.canCreateDirectories
@@ -39,6 +37,10 @@ final class OpenPanelPresenter: DialogModalSession {
         if let types = contentTypes(options.allowedContentTypes) {
             panel.allowedContentTypes = types
         }
+        // After `allowedContentTypes` and `treatsFilePackagesAsDirectories`: in an app built with the macOS 27 SDK,
+        // AppKit changes these two when one of those is set.
+        panel.canChooseFiles = options.canChooseFiles
+        panel.canChooseDirectories = options.canChooseDirectories
         if let directoryURL = options.directoryURL {
             panel.directoryURL = directoryURL
         }
