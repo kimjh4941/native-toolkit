@@ -55,39 +55,48 @@ namespace
         vswprintf_s(buffer.get(), size, format, args);
         Write(tag, buffer.get());
     }
+
+    // A line is written from noexcept functions and from catch blocks too, where an
+    // exception would end the application. A line there is no memory for is dropped.
+    template <class F>
+    void WriteOrDrop(F&& write) noexcept
+    {
+        try { write(); }
+        catch (...) {}
+    }
 }
 
 namespace NativeToolkit::Logging
 {
 
-void DLog(const wchar_t* tag, const wchar_t* message)
+void DLog(const wchar_t* tag, const wchar_t* message) noexcept
 {
     const KeepLastError keep;
-    if (DebugLogIsOn()) Write(tag, message);
+    if (DebugLogIsOn()) WriteOrDrop([&] { Write(tag, message); });
 }
 
-void DFLog(const wchar_t* tag, const wchar_t* format, ...)
+void DFLog(const wchar_t* tag, const wchar_t* format, ...) noexcept
 {
     const KeepLastError keep;
     if (!DebugLogIsOn()) return;
     va_list args;
     va_start(args, format);
-    WriteFormatted(tag, format, args);
+    WriteOrDrop([&] { WriteFormatted(tag, format, args); });
     va_end(args);
 }
 
-void ELog(const wchar_t* tag, const wchar_t* message)
+void ELog(const wchar_t* tag, const wchar_t* message) noexcept
 {
     const KeepLastError keep;
-    Write(tag, message);
+    WriteOrDrop([&] { Write(tag, message); });
 }
 
-void EFLog(const wchar_t* tag, const wchar_t* format, ...)
+void EFLog(const wchar_t* tag, const wchar_t* format, ...) noexcept
 {
     const KeepLastError keep;
     va_list args;
     va_start(args, format);
-    WriteFormatted(tag, format, args);
+    WriteOrDrop([&] { WriteFormatted(tag, format, args); });
     va_end(args);
 }
 

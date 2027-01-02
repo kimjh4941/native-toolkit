@@ -109,6 +109,7 @@ UseCase / Repository を**最初から作らない**。後述のトリガーが�
 - エラーと警告のログ: `ELog`、フォーマットするときは `EFLog`。いつも出る。失敗を `DLog` / `DFLog` に書かない（ふだんは誰にも見えない）
 - 行き先はデバッガーの出力（`OutputDebugStringW`）。`OutputDebugStringW` や `printf` を直に書かない
 - 4 つとも `GetLastError` の値を変えない。失敗した呼び出しと `GetLastError` の間に置いてよい
+- 4 つとも例外を投げない（`noexcept`）。メモリが足りずに書けない行は捨てる。`noexcept` の関数や `catch` の中で呼んでよい
 
 ### VC++ フォーマット
 

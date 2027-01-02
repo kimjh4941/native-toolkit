@@ -14,14 +14,16 @@
 
 namespace NativeToolkit::Logging {
 
+// None of the four throws: a line that cannot be written is dropped.
+
 // An ordinary line. Written only when the environment variable
 // NATIVE_TOOLKIT_LOG is "debug"; otherwise no text is built.
-void DLog(const wchar_t* tag, const wchar_t* message);
-void DFLog(const wchar_t* tag, const wchar_t* format, ...);
+void DLog(const wchar_t* tag, const wchar_t* message) noexcept;
+void DFLog(const wchar_t* tag, const wchar_t* format, ...) noexcept;
 
 // An error or a warning. Always written.
-void ELog(const wchar_t* tag, const wchar_t* message);
-void EFLog(const wchar_t* tag, const wchar_t* format, ...);
+void ELog(const wchar_t* tag, const wchar_t* message) noexcept;
+void EFLog(const wchar_t* tag, const wchar_t* format, ...) noexcept;
 
 // Sends every line to sink instead of the debugger output; nullptr puts it back.
 void SetLogSinkForTest(void (*sink)(const wchar_t* line)) noexcept;

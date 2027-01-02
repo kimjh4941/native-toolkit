@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <functional>
 #include <mutex>
+#include <new>
 #include <stdexcept>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -207,6 +208,23 @@ public:
             EFLog(L"Tag", L"%d", 1);
             Assert::AreEqual<DWORD>(ERROR_ACCESS_DENIED, ::GetLastError());
         }
+    }
+
+    TEST_METHOD(Test_ALineThatCannotBeWritten_IsDropped)
+    {
+        // They are called from noexcept functions, where an exception ends the application.
+        static_assert(noexcept(DLog(L"", L"")) && noexcept(DFLog(L"", L"")) &&
+                      noexcept(ELog(L"", L"")) && noexcept(EFLog(L"", L"")));
+        static int calls = 0;
+        calls = 0;
+        NativeToolkit::Logging::SetLogSinkForTest([](const wchar_t*) { ++calls; throw std::bad_alloc(); });
+        ::SetLastError(ERROR_ACCESS_DENIED);
+        DLog(L"Tag", L"a");
+        DFLog(L"Tag", L"%d", 1);
+        ELog(L"Tag", L"a");
+        EFLog(L"Tag", L"%d", 1);
+        Assert::AreEqual(4, calls);
+        Assert::AreEqual<DWORD>(ERROR_ACCESS_DENIED, ::GetLastError());
     }
 
     TEST_METHOD(Test_TheLibraryIsSilentUntilItIsAskedFor)
