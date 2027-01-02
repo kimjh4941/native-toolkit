@@ -97,6 +97,7 @@
     <ClInclude Include="src\Common\Handles.h" />
     <ClInclude Include="src\Common\LastError.h" />
     <ClInclude Include="src\Common\ReleaseGuard.h" />
+    <ClInclude Include="src\Common\StructFirstSize.h" />
     <ClInclude Include="src\Common\StructInput.h" />
     <ClInclude Include="src\Common\Utf8.h" />
     <ClInclude Include="src\Dialog\DialogConvert.h" />

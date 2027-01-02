@@ -4,7 +4,7 @@
 #include "Clipboard/ClipboardConvert.h"
 
 #include "Common/Guard.h"
-#include "Common/StructInput.h"
+#include "Common/StructFirstSize.h"
 #include "Common/Utf8.h"
 
 namespace NativeToolkitC::Detail::Clipboard {

@@ -412,7 +412,7 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
 - 製品の版は、ライブラリに破壊的変更があっても minor を上げる。どの OS の何が破壊的かを、リリースノート（`**breaking:**`）と移行の手引き（`guide/<os>/migrate-<x>-<y>.md`）に書く
 - 名前が同じでも、約束した動きを変えたら破壊的変更（例: 成功を返していた呼び出しがエラーを返す）。迷ったら利用者に尋ねる
 - C の構造体に欄を足してよいのは、`struct_size` で始まるものの末尾だけ。前からの欄の位置を変えず、古い大きさも受け、足した欄が 0 なら前と同じ動きにする。`struct_size` の無い構造体（固定と書いたもの）は、major を上げずに変えない
-  - 受ける最小の大きさは、その構造体が初めて出た版の大きさ。数字で表に書いてある（Android は `StructFirstSize.h`、iOS・macOS は `StructFirstSizeTable.swift`）。欄を足しても、この数字は変えない。新しい構造体は表に足す（足さないと組めない）。Windows は `sdk-maintenance` の段階 W でそろえる
+  - 受ける最小の大きさは、その構造体が初めて出た版の大きさ。数字で表に書いてある（Android と Windows は `StructFirstSize.h`、iOS・macOS は `StructFirstSizeTable.swift`）。欄を足しても、この数字は変えない。新しい構造体は表に足す（足さないと組めない）
 - 非推奨の印には代わりに使うものを書く: Kotlin は `@Deprecated`、Swift は `@available(*, deprecated, message:)`、C++ は `[[deprecated("...")]]`、C はヘッダーの `@deprecated`
 - 印を付けた API は、印を付けたリリースから 6 か月以上たち、間に 1 回以上リリースがあり、major を上げるときにだけ消す
 - 宣言の変更は `python3 scripts/common/check_api.py [os]` が前のリリース（`api/<版>/`）と比べ、版の上げ方が足りるか、消した API に印があったかを見る。公開の API を変えたら流す。動きだけの変更、Swift の enum の生の値と定数の値は見えないので、人が見る
