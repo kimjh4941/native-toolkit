@@ -459,10 +459,10 @@ if (accepted.has_value())
 }
 ```
 
-<!-- id: error-handling src: a8a4aba6 -->
+<!-- id: error-handling src: 440be1cc -->
 ## エラー処理
 
-同期の操作は戻り値の `Result` で、非同期のリクエストはハンドラーが受け取る `Result` で報告します。`Clipboard::Error` は区分と OS の生の値 `systemCode` を持ちます。
+同期の操作は戻り値の `Result` で、非同期のリクエストはハンドラーが受け取る `Result` で報告します。`Clipboard::Error` は区分と OS の生の値 `systemCode` を持ちます。ライブラリに OS の値がないとき、`systemCode` は 0 です。
 
 ```cpp
 const auto result = g_session->CopyText(text, Clipboard::WriteOptions{});

@@ -33,3 +33,15 @@ A minor version of the library can add errors and enum values: write a `default`
 6. Change **Package source** to **LocalPackages**.
 7. Search for **NativeToolkit** or **NativeToolkit.CApi** and click **Install**.
 8. If a license prompt appears, accept it to complete installation.
+
+<!-- id: debug-log -->
+### Debug log
+
+The library writes warnings and errors to the debugger output, where Visual Studio (**Output** window) or [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) shows them. To also see each call it receives, start your app with the environment variable `NATIVE_TOOLKIT_LOG` set to `debug`; nothing has to be rebuilt:
+
+```powershell
+$env:NATIVE_TOOLKIT_LOG = "debug"
+.\MyApp.exe
+```
+
+Clipboard content, the messages of alerts, and the texts, arguments and replies of notifications are never logged: at most their length or count. The titles of dialogs are logged, as are the tags and groups of notifications and the names of clipboard formats.

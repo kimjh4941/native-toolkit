@@ -460,7 +460,7 @@ if (accepted.has_value())
 <!-- id: error-handling -->
 ## Error Handling
 
-Synchronous operations report through the returned `Result`; asynchronous requests report through the `Result` their handler receives. `Clipboard::Error` carries the case and the raw `systemCode`.
+Synchronous operations report through the returned `Result`; asynchronous requests report through the `Result` their handler receives. `Clipboard::Error` carries the case and the raw `systemCode`, which is 0 when the library has no value from Windows.
 
 ```cpp
 const auto result = g_session->CopyText(text, Clipboard::WriteOptions{});

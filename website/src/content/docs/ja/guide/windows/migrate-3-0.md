@@ -107,11 +107,15 @@ ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, 
 
 `BUFFER_TOO_SMALL`（Dialog と Clipboard）と `INVALID_PAYLOAD`（Notification）は、C でも C++ でも非推奨になりました。ライブラリはこれらを返さないので、比較しているコードを削除してください。名前は今後のメジャーバージョンで削除されます。
 
-<!-- id: changed-behavior src: cdd15bb9 -->
+<!-- id: changed-behavior src: 6b5e43ab -->
 ## 動作が変わったもの
 
 | | 2.x | 3.0.0 |
 |---|---|---|
 | C ABI の Dialog の関数でメモリが不足したとき | `NTK_DIALOG_ERROR_UNKNOWN` | `NTK_DIALOG_ERROR_OUT_OF_MEMORY` |
 | C ABI の Notification の関数でメモリが不足したとき | `NTK_NOTIFICATION_ERROR_HRESULT_FAILURE` | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` |
-| ライブラリのデバッグ用の行 | 常にデバッガーの出力に書き込みます | 環境変数 `NATIVE_TOOLKIT_LOG` が `debug` のときだけ書き込みます。エラーは以前と同じように書き込みます |
+| Clipboard と Notification の失敗で、ライブラリに Windows の値がないときの `systemCode` と `ntk_last_system_code()` | エラーの番号そのもの | 0。システムコードではなくエラーを見てください |
+| C ABI の Clipboard の関数でメモリが不足したときの `ntk_last_system_code()` | 8 | `NTK_SYSTEM_CODE_E_OUTOFMEMORY`（`0x8007000E`） |
+| ライブラリのデバッグ用の行 | 常にデバッガーの出力に書き込みます | 環境変数 `NATIVE_TOOLKIT_LOG` が `debug` のときだけ書き込みます（[デバッグログ](index.md#debug-log) を参照）。エラーは以前と同じように書き込みます |
+| デバッグ用の行に含まれる、アラートの本文と通知の文言 | 書き込みます | 書き込みません |
+| 静的ライブラリを使うアプリにある、`DLog` や `DFLog` という名前のグローバル関数 | ライブラリの関数と衝突することがあります | 衝突しません |

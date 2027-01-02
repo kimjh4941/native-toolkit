@@ -216,16 +216,11 @@ The numbers of `NTK_NOTIFICATION_ERROR_*` in the C header of each OS. **The same
 | Name | Android | iOS | macOS | Windows |
 |---|---|---|---|---|
 | `NONE` | 0 | 0 | 0 | 0 |
-| `INVALID_PARAMETER` | 1 | 1 | 1 | 7 |
-| `DISABLED` | — | — | — | 2 |
-| `NOT_INITIALIZED` | 2 | 2 | 2 | 1 |
-| `INVALID_PAYLOAD` | — | — | — | 3 |
-| `NOT_SUPPORTED` | 3 | 3 | 3 | 8 |
-| `PROGRESS_NOT_FOUND` | — | — | — | 4 |
-| `UNKNOWN` | 4 | 4 | 4 | — |
-| `HRESULT_FAILURE` | — | — | — | 5 |
-| `OUT_OF_MEMORY` | 5 | 5 | 5 | — |
-| `BADGE_FAILED` | — | — | — | 6 |
+| `INVALID_PARAMETER` | 1 | 1 | 1 | 1 |
+| `NOT_INITIALIZED` | 2 | 2 | 2 | 2 |
+| `NOT_SUPPORTED` | 3 | 3 | 3 | 3 |
+| `UNKNOWN` | 4 | 4 | 4 | 4 |
+| `OUT_OF_MEMORY` | 5 | 5 | 5 | 5 |
 | `CANCELED` | 6 | — | 6 | — |
 | `CANCELED_BY_SYSTEM` | 7 | — | 7 | — |
 | `NOT_FOREGROUND` | 8 | 8 | 8 | — |
@@ -241,3 +236,8 @@ The numbers of `NTK_NOTIFICATION_ERROR_*` in the C header of each OS. **The same
 | `ADD_REQUEST_FAILED` | — | 18 | 18 | — |
 | `SET_BADGE_COUNT_FAILED` | — | 19 | 19 | — |
 | `AUTHORIZATION_FAILED` | — | 20 | 20 | — |
+| `DISABLED` | — | — | — | 21 |
+| `INVALID_PAYLOAD` | — | — | — | 22 |
+| `PROGRESS_NOT_FOUND` | — | — | — | 23 |
+| `HRESULT_FAILURE` | — | — | — | 24 |
+| `BADGE_FAILED` | — | — | — | 25 |

@@ -35,3 +35,15 @@ Windows ライブラリは、1 つの実装を 2 つの NuGet パッケージと
 6. 右上の **パッケージ ソース** を **LocalPackages** に切り替えます。
 7. 検索欄で **NativeToolkit** または **NativeToolkit.CApi** を検索し、**インストール** をクリックします。
 8. ライセンス確認が表示された場合は承諾し、インストール完了です。
+
+<!-- id: debug-log src: e9d5fc9d -->
+### デバッグログ
+
+ライブラリは、警告とエラーをデバッガーの出力に書き込みます。Visual Studio の **出力** ウィンドウか [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) で見られます。受け取った呼び出しも見るには、環境変数 `NATIVE_TOOLKIT_LOG` を `debug` にしてアプリを起動します。ビルドし直す必要はありません。
+
+```powershell
+$env:NATIVE_TOOLKIT_LOG = "debug"
+.\MyApp.exe
+```
+
+クリップボードの内容、アラートの本文、通知の文言と引数と返信は記録されません。出るのは、多くても長さや件数だけです。ダイアログのタイトル、通知のタグとグループ、クリップボードの形式の名前は記録されます。

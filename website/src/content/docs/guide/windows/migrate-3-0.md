@@ -112,4 +112,8 @@ ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, 
 |---|---|---|
 | A Dialog function of the C ABI runs out of memory | `NTK_DIALOG_ERROR_UNKNOWN` | `NTK_DIALOG_ERROR_OUT_OF_MEMORY` |
 | A Notification function of the C ABI runs out of memory | `NTK_NOTIFICATION_ERROR_HRESULT_FAILURE` | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` |
-| Debug lines of the library | Always written to the debugger output | Written only when the environment variable `NATIVE_TOOLKIT_LOG` is `debug`. Errors are written as before |
+| `systemCode` and `ntk_last_system_code()` of a Clipboard or Notification failure for which the library has no value from Windows | The number of the error itself | 0. Read the error, not the system code |
+| `ntk_last_system_code()` after a Clipboard function of the C ABI runs out of memory | 8 | `NTK_SYSTEM_CODE_E_OUTOFMEMORY` (`0x8007000E`) |
+| Debug lines of the library | Always written to the debugger output | Written only when the environment variable `NATIVE_TOOLKIT_LOG` is `debug` (see [Debug log](index.md#debug-log)). Errors are written as before |
+| The message of an alert and the texts of a notification in the debug lines | Written | Never written |
+| A global function named `DLog` or `DFLog` in an app that uses the static library | Can clash with the one of the library | Does not clash |

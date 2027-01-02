@@ -35,3 +35,15 @@ Windows 라이브러리는 하나의 구현을 두 개의 NuGet 패키지로 배
 6. **Package source**를 **LocalPackages**로 변경합니다.
 7. **NativeToolkit** 또는 **NativeToolkit.CApi**를 검색해 **Install**을 클릭합니다.
 8. 라이선스 확인 창이 나오면 동의하여 설치를 완료합니다.
+
+<!-- id: debug-log src: e9d5fc9d -->
+### 디버그 로그
+
+라이브러리는 경고와 에러를 디버거 출력에 기록합니다. Visual Studio의 **Output** 창이나 [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview)에서 볼 수 있습니다. 받은 호출까지 보려면 환경 변수 `NATIVE_TOOLKIT_LOG`를 `debug`로 설정하고 앱을 시작합니다. 다시 빌드할 필요는 없습니다.
+
+```powershell
+$env:NATIVE_TOOLKIT_LOG = "debug"
+.\MyApp.exe
+```
+
+클립보드 내용, 알림 대화 상자의 본문, 알림의 문구와 인수와 답장은 기록하지 않습니다. 나오는 것은 많아야 길이나 개수뿐입니다. 대화 상자의 제목, 알림의 태그와 그룹, 클립보드 형식의 이름은 기록됩니다.

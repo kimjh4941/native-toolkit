@@ -459,10 +459,10 @@ if (accepted.has_value())
 }
 ```
 
-<!-- id: error-handling src: a8a4aba6 -->
+<!-- id: error-handling src: 440be1cc -->
 ## 에러 처리
 
-동기 작업은 반환된 `Result`로, 비동기 요청은 핸들러가 받는 `Result`로 보고합니다. `Clipboard::Error`는 구분과 OS의 원래 값인 `systemCode`를 가집니다.
+동기 작업은 반환된 `Result`로, 비동기 요청은 핸들러가 받는 `Result`로 보고합니다. `Clipboard::Error`는 구분과 OS의 원래 값인 `systemCode`를 가집니다. 라이브러리에 OS의 값이 없으면 `systemCode`는 0입니다.
 
 ```cpp
 const auto result = g_session->CopyText(text, Clipboard::WriteOptions{});

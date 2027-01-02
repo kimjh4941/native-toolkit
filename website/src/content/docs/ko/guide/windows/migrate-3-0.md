@@ -107,11 +107,15 @@ ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, 
 
 `BUFFER_TOO_SMALL`(Dialog와 Clipboard)과 `INVALID_PAYLOAD`(Notification)는 C와 C++ 모두에서 사용 중단되었습니다. 라이브러리는 이 값을 반환하지 않으므로 비교하는 코드를 제거해 주세요. 이름은 이후의 메이저 버전에서 제거됩니다.
 
-<!-- id: changed-behavior src: cdd15bb9 -->
+<!-- id: changed-behavior src: 6b5e43ab -->
 ## 동작이 바뀐 항목
 
 | | 2.x | 3.0.0 |
 |---|---|---|
 | C ABI의 Dialog 함수에서 메모리가 부족할 때 | `NTK_DIALOG_ERROR_UNKNOWN` | `NTK_DIALOG_ERROR_OUT_OF_MEMORY` |
 | C ABI의 Notification 함수에서 메모리가 부족할 때 | `NTK_NOTIFICATION_ERROR_HRESULT_FAILURE` | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` |
-| 라이브러리의 디버그용 줄 | 항상 디버거 출력에 기록합니다 | 환경 변수 `NATIVE_TOOLKIT_LOG`가 `debug`일 때만 기록합니다. 에러는 이전과 같이 기록합니다 |
+| Clipboard와 Notification의 실패에서 라이브러리에 Windows의 값이 없을 때의 `systemCode`와 `ntk_last_system_code()` | 에러 번호 자체 | 0. 시스템 코드가 아니라 에러를 확인해 주세요 |
+| C ABI의 Clipboard 함수에서 메모리가 부족할 때의 `ntk_last_system_code()` | 8 | `NTK_SYSTEM_CODE_E_OUTOFMEMORY`(`0x8007000E`) |
+| 라이브러리의 디버그용 줄 | 항상 디버거 출력에 기록합니다 | 환경 변수 `NATIVE_TOOLKIT_LOG`가 `debug`일 때만 기록합니다([디버그 로그](index.md#debug-log) 참조). 에러는 이전과 같이 기록합니다 |
+| 디버그용 줄에 포함되는 알림 대화 상자의 본문과 알림의 문구 | 기록합니다 | 기록하지 않습니다 |
+| 정적 라이브러리를 사용하는 앱에 있는 `DLog`나 `DFLog`라는 이름의 전역 함수 | 라이브러리의 함수와 충돌할 수 있습니다 | 충돌하지 않습니다 |

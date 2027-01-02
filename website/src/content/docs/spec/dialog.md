@@ -134,14 +134,14 @@ The numbers of `NTK_DIALOG_ERROR_*` in the C header of each OS. **The same name 
 |---|---|---|---|---|
 | `NONE` | 0 | 0 | 0 | 0 |
 | `INVALID_PARAMETER` | 1 | 1 | 1 | 1 |
-| `NOT_INITIALIZED` | 2 | 2 | 2 | — |
-| `BUFFER_TOO_SMALL` | — | — | — | 3 |
-| `NOT_SUPPORTED` | 3 | 3 | 3 | — |
-| `SYSTEM_ERROR` | — | — | — | 4 |
-| `UNKNOWN` | 4 | 4 | 4 | 5 |
-| `OUT_OF_MEMORY` | 5 | 5 | 5 | — |
-| `CANCELED` | 6 | 6 | 6 | 2 |
+| `NOT_INITIALIZED` | 2 | 2 | 2 | 2 |
+| `NOT_SUPPORTED` | 3 | 3 | 3 | 3 |
+| `UNKNOWN` | 4 | 4 | 4 | 4 |
+| `OUT_OF_MEMORY` | 5 | 5 | 5 | 5 |
+| `CANCELED` | 6 | 6 | 6 | 6 |
 | `CANCELED_BY_SYSTEM` | 7 | 7 | 7 | — |
 | `NOT_FOREGROUND` | 8 | 8 | 8 | — |
 | `HOST_START_FAILED` | 9 | — | 9 | — |
 | `SHOW_FAILED` | 10 | 10 | 10 | — |
+| `BUFFER_TOO_SMALL` | — | — | — | 11 |
+| `SYSTEM_ERROR` | — | — | — | 12 |
