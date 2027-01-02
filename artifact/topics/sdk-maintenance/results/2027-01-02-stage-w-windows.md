@@ -2,13 +2,14 @@
 
 - 依頼: [Windows 端末の agent への依頼（段階 W）](../plans/2026-12-29-windows-agent-tasks-w.md)
 - ブランチ: `feature/NTKIT-20-windows`
-- 段ごとに節を足す。今あるのは W1 と W2
+- 段ごとに節を足す。今あるのは W1〜W3
 
 | 段 | 状態 |
 |---|---|
 | W1 | 済み（2027-01-02）。すべて合格。今の失敗は無い |
 | W2 | 済み（2027-01-02）。Windows App SDK 2.7.2 で、全件と ASan が合格した |
-| W3〜W5 | まだ。Mac の側が W2 を受け取ってから W3 に進む |
+| W3 | 済み（2027-01-02）。6 項目を入れ、全件と ASan が合格した。公開面の比較は Mac の側で流す |
+| W4・W5 | まだ。Mac の側が W3 を受け取ってから W4 に進む |
 
 ## 1. W1: 今の状態を確かめる（2027-01-02）
 
@@ -238,3 +239,99 @@ ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, 
 - `migrate-3-0.md` に 2.3 を足す
 - `test_maintaining.py` を Mac で流す
 - W5 の `check_windows_dist.py` に、静的ライブラリの中身（`.obj` の一覧）の検査を足すことを勧める。2.4 の混ざりは、今のテストと照合のどれも見つけない
+
+## 3. W3: 製品のコードと検査（2027-01-02）
+
+依頼の 6 項目を、1 項目 1 コミットで入れた。作業中に見つけた 2 つを、別のコミットで足した（3.3）。Windows App SDK は 2.7.2 のまま。
+
+### 3.1 流したもの
+
+| コマンド | 結果 | 時間 |
+|---|---|---|
+| `test_windows.ps1`（全件。オプションなし） | 合格。終わりの値 0。単体テスト 426 件、smoke 2 件、UI 89 件中 88 件が合格し、1 件が `NotExecuted`（合わせて 516 件合格） | 7 分 5 秒 |
+| `test_windows.ps1 -Asan` | 合格。428 件、報告 0 件 | 約 2 分 |
+| 照合器 3 本（`check_c_abi_contract_windows.py`、`check_cpp_api_contract.py`、`check_c_names.py`） | 合格。どれも FAIL 0 | 各 2 秒以内 |
+| `check_manual_c_examples_windows.py --require-compile` | 合格 | 5 秒 |
+| `scripts/windows/tests` の自己テスト | 合格。95 件、うち 2 件は skip | 61 秒（同時に流した） |
+| `scripts/common/tests` の `test_warning_settings.py`・`test_no_artifact.py` | 合格。14 件 | 8 秒 |
+| Android・iOS・macOS の照合器 | 合格。FAIL 0 | - |
+| 公開面の比較（`check_api.py windows`） | 流していない。Mac でしか流せない | - |
+
+- 基準（2026-09-23）との違いは、W1・W2 と同じ `ClearUnpinned_RemovesTheUnpinnedItems` の `NotExecuted` と、足した単体テスト 22 件だけ。基準は取り直していない
+- **全件は 1 回目に、UI テスト 6 件が失敗した。** 製品の不具合ではなく、UI テストとサンプルの表示文に N1 の前の番号が残っていた（3.3 の 2）。直して流し直し、合格した
+- ASan はその直しの前に流した。後から変わったのはサンプル、UI テスト、行末だけで、製品のコードは同じ。記録は無効なので、リリース用は W5 で取る
+- 環境は W2 と同じ（Windows 11 Home 26H2 ビルド 26300.10251、Visual Studio 17.14.16、MSVC 14.44.35207）
+
+この PC だけで失敗する自己テスト。W3 の変更が原因のものは無い。Mac で流して確かめてほしい。
+
+| テスト | 失敗 | 理由 |
+|---|---|---|
+| `test_check_c_abi_contract_ios` / `_mac` / `_android` | 5 / 7 / 2 件 | 偽の `nm` が Windows で動かない。道の区切りが `\` になる |
+| `test_check_c_names` | 1 件 | 道の区切りが `\` になる |
+| `test_feature_names`、`test_test_feature` | 2 / 15 件 | `fcntl` が無い。Python 3.9 に `enterContext` が無い |
+| `test_maintaining` | 1 件 | `android/local.properties` が無い（W2 と同じ） |
+
+### 3.2 直したもの
+
+| 項目 | コミット | 直したこと |
+|---|---|---|
+| N1 | `3fa9caa0` | 番号を共通の表に合わせた。版を 3.0.0、`NATIVETOOLKIT_ABI_VERSION` を `"2"` にした。返さない番号に非推奨の印を付けた。Windows の番号も `c_abi_error_numbers.json` と照らす |
+| N20 | `0e1a34ca` | `DFLLog`・`ToWString`・`ConcatWStrings` を消した |
+| N4 | `9f7fdbca` | 普段のログは `NATIVE_TOOLKIT_LOG=debug` のときだけ、エラーはいつも出す。Alert の本文、通知の中身、クリップボードの中身、例外の文は、どちらでも出さない。番兵の値のテスト（`LogTest`、11 件）と、ソースの検査（`test_debug_log.py`）を足した |
+| N11 | `75a15a73` | `/W4` と `/WX` を `windows/Warnings.props` の 1 か所に置き、7 つの `.vcxproj` が読む。C# の UI テストも警告をエラーにした。ただし NuGet の脆弱性の警告（NU1901〜NU1904）は止めない。新しい情報が出た日に、コードを変えなくても組めなくなるため |
+| N17 | `817ba8e9` | 本物の Win32 と COM のダイアログを、見えないデスクトップで動かすテスト（`DialogWin32Test`、6 件、約 5 秒）を足した。UI テストの固定の待ちを、印を待つ形に替えた |
+| 構造体の大きさ | `58534d26` | 初めて出た大きさを `StructFirstSize.h` に数字で書いた。表に無い構造体は組めない。今ある構造体は 1.15.0 から大きさが変わっていない |
+
+- N17 で残した固定の待ち: サンプルの「Delayed Worker Check」の 5 秒（画面の機能そのもの）。条件を見ながら繰り返す短い待ちもそのまま
+
+### 3.3 作業中に足した 2 つ
+
+1. **`systemCode` を、OS の値が無いときは 0 にした**（利用者が決定、2027-01-02。`bb878120`）。`Error.h` と `Common.h` は「無いときは 0」と言うが、クリップボードと通知はライブラリ自身の番号を入れていた。N1 で番号が変わるとこの値も変わるので、3.0.0 で説明に合わせた。クリップボードの C ABI のメモリ不足は、Dialog・Notification と同じ `NTK_SYSTEM_CODE_E_OUTOFMEMORY` にした
+2. **サンプルと UI テストに残っていた古い番号を直した**（`a59e9e39`）。N1 の直し漏れ。`scripts/windows/tests/test_written_error_numbers.py` を足し、書いてある「名前(番号)」を共通の表と照らす
+
+### 3.4 動きが変わったもの（移行の手引きとガイドへ）
+
+| 対象 | 変更前 | 変更後 |
+|---|---|---|
+| エラーの番号（C と C++） | Windows だけの番号 | 4 つの OS で共通の番号（下の表） |
+| C ABI のメモリ不足（Dialog） | `NTK_DIALOG_ERROR_UNKNOWN` | `NTK_DIALOG_ERROR_OUT_OF_MEMORY` |
+| C ABI のメモリ不足（Notification） | `NTK_NOTIFICATION_ERROR_HRESULT_FAILURE` | `NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY` |
+| `systemCode`・`ntk_last_system_code()`（Clipboard・Notification）で、OS の値が無い失敗 | ライブラリ自身のエラーの番号 | 0 |
+| 同じ値で、クリップボードの C ABI がメモリ不足のとき | `8`（古い `OUT_OF_MEMORY` の番号） | `0x8007000E`（`NTK_SYSTEM_CODE_E_OUTOFMEMORY`） |
+| 普段のログ | いつも出る | 環境変数 `NATIVE_TOOLKIT_LOG=debug` のときだけ出る |
+| エラーのログ | いつも出る | いつも出る（変わらない） |
+| ログの中の、Alert の本文と通知の文 | 出る | 出ない |
+| 予約した通知の警告 | 5 分より先の予約で出る | 時刻が過ぎた予約でだけ出る |
+| アプリが自分の `DLog` を持つとき（静的ライブラリ） | ライブラリのログがアプリの `DLog` に流れる、またはリンクに失敗する | 互いに関係しない |
+| 構造体の `struct_size` | 今の大きさより小さいと断る | 初めて出た大きさから受け取る（今は同じ大きさなので、見える違いは無い） |
+
+番号が変わった名前。`INVALID_PARAMETER`（Dialog・Clipboard）と `NOT_INITIALIZED`（Clipboard）は変わらない。
+
+| 機能 | 名前: 前 → 後 |
+|---|---|
+| Dialog | `CANCELED` 2 → 6、`BUFFER_TOO_SMALL` 3 → 11、`SYSTEM_ERROR` 4 → 12、`UNKNOWN` 5 → 4 |
+| Notification | `NOT_INITIALIZED` 1 → 2、`DISABLED` 2 → 21、`INVALID_PAYLOAD` 3 → 22、`PROGRESS_NOT_FOUND` 4 → 23、`HRESULT_FAILURE` 5 → 24、`BADGE_FAILED` 6 → 25、`INVALID_PARAMETER` 7 → 1、`NOT_SUPPORTED` 8 → 3 |
+| Clipboard | `BUSY` 3 → 32、`EMPTY` 4 → 33、`FORMAT_UNAVAILABLE` 5 → 34、`INVALID_DATA` 6 → 35、`BUFFER_TOO_SMALL` 7 → 36、`OUT_OF_MEMORY` 8 → 5、`ACCESS_DENIED` 9 → 37、`HISTORY_DISABLED` 10 → 38、`ITEM_DELETED` 11 → 39、`MONITOR_REGISTER_FAILED` 12 → 40、`PARTIAL_STATE` 13 → 41、`WRONG_THREAD` 14 → 42、`CANCELED` 15 → 27、`NOT_SUPPORTED` 16 → 3、`NOT_FOREGROUND` 17 → 43、`WRONG_APARTMENT` 18 → 44、`UNKNOWN` 19 → 4 |
+
+古い番号の多くは別の意味で使い直されている（Dialog の 5 は、前が `UNKNOWN`、今が `OUT_OF_MEMORY`）。数字を直に書いたアプリは、組み直しても黙って誤るので、手引きでは名前を使うように書くのがよい。
+
+### 3.5 見つけて、直していないもの
+
+| もの | 影響 | 推奨 |
+|---|---|---|
+| `ShowMultiFolderDialog` は、成功したときとバッファーが足りないときに `pFileOpen` を解放しない | 呼ぶたびに COM のオブジェクトが 1 つ残る | 直す。小さく、公開の動きも変わらない |
+| MSIX のアプリで、通知のハンドラーが `winrt::hresult_error` 以外の例外を投げると、ログを残さず C++/WinRT の層に渡る | 原因が分からない。MSIX でないアプリでは、受け止めてログに残す | MSIX でない側に合わせる |
+| `agent-rules/workflows/design-sample-app/workflow.md` の 78 行が、`DLog`/`DFLog` の例に `common.h` を挙げている | 手順を読む人が、無いヘッダーを探す | Mac の側で直す |
+
+### 3.6 Mac の側に渡すもの
+
+- 公開面の比較と、4 つの OS の照合器・自己テストを流す
+- macOS のヘッダー 4 つ（`Clipboard.h`・`Dialog.h`・`Notification.h`・`Share.h`）の**コメントだけ**を直した。番号の説明を Windows も含む形にした。文書を組み直すときに出る
+- 3.4 を `migrate-3-0.md` とガイドに入れる。ガイドにログの出し方（`NATIVE_TOOLKIT_LOG=debug`）を足す
+- 項目の表の N1・N4・N11・N17・N20 と構造体の大きさを済みにし、3.5 の 3 つを足すかを決める
+
+尋ねたいこと:
+
+| 問い | 推奨 | 理由 |
+|---|---|---|
+| 3.5 の初めの 2 つを、いつ直すか | W4 の最初に、1 つ 1 コミットで直す | W4 は通知のテストを足すので、同じ所を見る。1.16.0 に間に合い、全件も W4 で 1 回流せば済む |
