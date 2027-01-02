@@ -49,7 +49,7 @@ enum {
     NTK_NOTIFICATION_ERROR_INVALID_PAYLOAD = 22,
     NTK_NOTIFICATION_ERROR_PROGRESS_NOT_FOUND = 23,  /**< No notification to update, or a stale sequence number. */
     NTK_NOTIFICATION_ERROR_HRESULT_FAILURE = 24,     /**< The OS failed; see ntk_last_system_code(). */
-    NTK_NOTIFICATION_ERROR_BADGE_FAILED = 25
+    NTK_NOTIFICATION_ERROR_BADGE_FAILED = 25         /**< The OS refused the badge; see ntk_last_system_code(). */
 };
 
 /** Whether the OS lets this app show notifications, and if not, why. */

@@ -5,6 +5,10 @@
 #include "Notification/Data/WindowsNotificationActivation.h"
 #include "Support/AppSdkRuntimeForTest.h"
 
+#include <functional>
+#include <utility>
+#include <vector>
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 // ============================================================================
@@ -63,18 +67,25 @@ namespace
 
         int   settingReturn = 0;
         DWORD nextError     = NOTIFICATION_SUCCESS;
+        /// What every call throws, as the WinRT calls of the real backends do. S_OK for nothing.
+        HRESULT nextThrow   = S_OK;
+        bool settingThrows  = false;
+
+        void ThrowIfAsked() const { if (FAILED(nextThrow)) throw winrt::hresult_error(nextThrow); }
 
         void RegisterActivation(DWORD* pError) override { if (pError) *pError = NOTIFICATION_SUCCESS; }
         void UnregisterActivation() override            { ++g_unregisterCalls; }
 
         void Deliver(const DeliverPayload& payload, DWORD* pError) override
         {
+            ThrowIfAsked();
             delivered = true;
             lastPayload = payload;
             if (pError) *pError = nextError;
         }
         void Schedule(const DeliverPayload& payload, int64_t whenMs, DWORD* pError) override
         {
+            ThrowIfAsked();
             scheduled = true;
             lastPayload = payload;
             lastScheduledMs = whenMs;
@@ -82,6 +93,7 @@ namespace
         }
         void CancelSchedule(const wchar_t* tag, const wchar_t* group, DWORD* pError) override
         {
+            ThrowIfAsked();
             canceled = true;
             lastTag = tag ? tag : L"";
             lastGroup = group ? group : L"";
@@ -89,6 +101,7 @@ namespace
         }
         void SetBadge(int value, DWORD* pError) override
         {
+            ThrowIfAsked();
             badgeSet = true;
             lastBadge = value;
             if (pError) *pError = nextError;
@@ -97,6 +110,7 @@ namespace
                             const wchar_t* valueStr, const wchar_t* status,
                             uint32_t seq, DWORD* pError) override
         {
+            ThrowIfAsked();
             progressed = true;
             lastTag = tag ? tag : L"";
             lastGroup = group ? group : L"";
@@ -108,6 +122,7 @@ namespace
         }
         void RemoveByTag(const wchar_t* tag, const wchar_t* group, DWORD* pError) override
         {
+            ThrowIfAsked();
             removedByTag = true;
             lastTag = tag ? tag : L"";
             lastGroup = group ? group : L"";
@@ -115,24 +130,27 @@ namespace
         }
         void RemoveAll(DWORD* pError) override
         {
+            ThrowIfAsked();
             removedAll = true;
             if (pError) *pError = nextError;
         }
         void RemoveById(uint32_t id, DWORD* pError) override
         {
+            ThrowIfAsked();
             removedById = true;
             lastId = id;
             if (pError) *pError = nextError;
         }
         void GetAll(wchar_t* outJson, uint32_t bufferSize, DWORD* pError) override
         {
+            ThrowIfAsked();
             listed = true;
             if (nextError == NOTIFICATION_SUCCESS) {
                 wcsncpy_s(outJson, bufferSize, allJson.c_str(), _TRUNCATE);
             }
             if (pError) *pError = nextError;
         }
-        int Setting() override { return settingReturn; }
+        int Setting() override { if (settingThrows) ThrowIfAsked(); return settingReturn; }
     };
 }
 
@@ -487,6 +505,87 @@ public:
         Assert::IsFalse(result.has_value());
         Assert::IsTrue(ErrorCode::NotInitialized == result.error().code);
         Assert::AreEqual(0u, result.error().systemCode);
+    }
+
+    // --- The HRESULT behind a failure ---------------------------------------
+
+    /// Every operation, by name, with the failure it reports: {error, system code}, or {0, 0} for none.
+    using Reported = std::pair<ErrorCode, uint32_t>;
+    static std::vector<std::pair<std::wstring, std::function<Reported()>>> Operations(Api::Manager& manager)
+    {
+        const auto of = [](const auto& result) {
+            return result.has_value() ? Reported{ErrorCode::None, 0u}
+                                      : Reported{result.error().code, result.error().systemCode};
+        };
+        return {
+            {L"Show", [&manager, of] { return of(manager.Show(Simple())); }},
+            {L"Schedule", [&manager, of] { return of(manager.Schedule(Simple(), std::chrono::system_clock::now() + std::chrono::hours{1})); }},
+            {L"CancelScheduled", [&manager, of] { return of(manager.CancelScheduled(L"tag", L"")); }},
+            {L"UpdateProgress", [&manager, of] { return of(manager.UpdateProgress({})); }},
+            {L"SetBadge", [&manager, of] { return of(manager.SetBadge(1)); }},
+            {L"RemoveById", [&manager, of] { return of(manager.RemoveById(1)); }},
+            {L"RemoveByTag", [&manager, of] { return of(manager.RemoveByTag(L"tag", L"")); }},
+            {L"RemoveAll", [&manager, of] { return of(manager.RemoveAll()); }},
+            {L"GetAll", [&manager, of] { return of(manager.GetAll()); }},
+            {L"GetSetting", [&manager, of] { return of(manager.GetSetting()); }},
+        };
+    }
+
+    TEST_METHOD(Test_AFailureOfTheOs_ComesWithItsHResultAndLeavesNothingBehind)
+    {
+        auto* backend = InstallBackend();
+        auto manager = Open();
+        for (const auto& [name, call] : Operations(manager)) {
+            const bool setting = name == L"GetSetting";
+            const ErrorCode code = name == L"SetBadge" ? ErrorCode::BadgeFailed : ErrorCode::HResultFailure;
+
+            backend->nextThrow = E_ACCESSDENIED;
+            backend->settingThrows = setting;
+            Assert::IsTrue(Reported{code, static_cast<uint32_t>(E_ACCESSDENIED)} == call(), name.c_str());
+
+            // The same failure without an HRESULT, and a failure that is not the OS's.
+            backend->nextThrow = S_OK;
+            backend->nextError = static_cast<DWORD>(code);
+            backend->settingReturn = setting ? -1 : 0;
+            Assert::IsTrue(Reported{code, 0u} == call(), (name + L": an HRESULT was left over").c_str());
+            if (!setting) {
+                backend->nextError = NOTIFICATION_ERROR_NOT_SUPPORTED;
+                Assert::IsTrue(Reported{ErrorCode::NotSupported, 0u} == call(), name.c_str());
+            }
+            backend->nextError = NOTIFICATION_SUCCESS;
+            backend->settingReturn = 0;
+        }
+    }
+
+    // A setting that cannot be read stops a notification as DISABLED: that is not the OS's refusal, so
+    // the HRESULT of the question is not handed out as the reason.
+    TEST_METHOD(Test_ADisabledNotification_HasNoSystemCode)
+    {
+        auto* backend = InstallBackend();
+        backend->settingReturn = -1;
+        auto manager = Open();
+        Assert::IsTrue(Reported{ErrorCode::Disabled, 0u} == Operations(manager).front().second());
+    }
+
+    // The backend of an application without a package catches the exceptions itself. A tag of more than
+    // 64 characters is one that Windows refuses before it shows or looks for anything.
+    TEST_METHOD(Test_TheUnpackagedBackend_HandsOnTheHResult)
+    {
+        auto& backing = WindowsNotificationManager::GetInstance();
+        backing.SetBackendForTest(std::make_unique<UnpackagedBackend>(L"NativeToolkit.ApiTest", L""));
+        backing.m_initialized = true;
+        auto manager = Api::Detail::TestAccess::MakeManager();
+
+        Api::NotificationContent content = Simple();
+        content.tag = std::wstring(65, L't');
+        const auto shown = manager.Show(content);
+        Assert::IsFalse(shown.has_value());
+        Assert::IsTrue(ErrorCode::HResultFailure == shown.error().code);
+        Assert::IsTrue(FAILED(static_cast<HRESULT>(shown.error().systemCode)), std::to_wstring(shown.error().systemCode).c_str());
+
+        const auto scheduled = manager.Schedule(content, std::chrono::system_clock::now() + std::chrono::hours{1});
+        Assert::IsFalse(scheduled.has_value());
+        Assert::IsTrue(FAILED(static_cast<HRESULT>(scheduled.error().systemCode)));
     }
 
     // --- Activation ---------------------------------------------------------

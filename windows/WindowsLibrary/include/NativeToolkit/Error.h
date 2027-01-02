@@ -241,8 +241,8 @@ enum class NotificationError : uint32_t {
     /// Reserved: never returned. The 1.x C ABI's JSON payload did not parse.
     InvalidPayload [[deprecated("Never returned, and nothing replaces it: remove the comparison.")]] = 22,
     ProgressNotFound = 23, ///< No notification to update, or a stale sequence number.
-    HResultFailure   = 24, ///< Registration, the shortcut, or the runtime bootstrap failed.
-    BadgeFailed      = 25,
+    HResultFailure   = 24, ///< Windows refused, or the registration, the shortcut or the runtime bootstrap failed; see systemCode.
+    BadgeFailed      = 25, ///< Windows refused the badge; see systemCode.
 };
 
 /// Errors of the Clipboard feature. The values match CLIPBOARD_ERROR_* of ClipboardCodes.h

@@ -246,6 +246,7 @@
     <ClInclude Include="src\Dialog\Domain\WindowsDialogMapping.h" />
     <ClInclude Include="src\Notification\NotificationCodes.h" />
     <ClInclude Include="src\Notification\Application\WindowsNotificationBackend.h" />
+    <ClInclude Include="src\Notification\Application\WindowsNotificationFailure.h" />
     <ClInclude Include="src\Notification\Domain\WindowsNotificationValidation.h" />
     <ClInclude Include="src\Notification\WindowsNotificationManagerInternal.h" />
     <ClInclude Include="src\Notification\WindowsNotificationApiInternal.h" />

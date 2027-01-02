@@ -166,6 +166,9 @@
     <ClInclude Include="src\Notification\Application\WindowsNotificationBackend.h">
       <Filter>src\Notification\Application</Filter>
     </ClInclude>
+    <ClInclude Include="src\Notification\Application\WindowsNotificationFailure.h">
+      <Filter>src\Notification\Application</Filter>
+    </ClInclude>
     <ClInclude Include="src\Notification\Data\WindowsClassicActivator.h">
       <Filter>src\Notification\Data</Filter>
     </ClInclude>

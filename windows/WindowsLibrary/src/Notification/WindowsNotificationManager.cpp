@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Notification/Application/WindowsNotificationFailure.h"
 #include "Notification/WindowsNotificationManagerInternal.h"
 #include "Notification/Data/WindowsClassicActivator.h"
 #include "Notification/Data/WindowsNotificationBuilder.h"
@@ -21,6 +22,8 @@ using namespace winrt::Windows::Data::Json;
 using winrt::Windows::Foundation::Uri;
 using winrt::Windows::Foundation::IAsyncOperation;
 using namespace winrt::Windows::Foundation::Collections;
+
+using NativeToolkit::Notification::Detail::ReportFailure;
 
 static const wchar_t* TAG = L"WindowsNotificationManager";
 
@@ -387,7 +390,7 @@ void WindowsNotificationManager::Init(
     if (FAILED(hrCom) && hrCom != RPC_E_CHANGED_MODE)
     {
         EFLog(TAG, L"[Init] CoInitializeEx failed. hr=0x%08lx", hrCom);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, hrCom);
         return;
     }
 
@@ -447,7 +450,7 @@ void WindowsNotificationManager::Init(
     {
         EFLog(TAG, L"[Init] WinRT exception. hr=0x%08lx", ex.code().value);
         m_backend.reset();
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -589,7 +592,7 @@ void WindowsNotificationManager::Show(
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[Show] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -626,7 +629,7 @@ void WindowsNotificationManager::Schedule(
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[Schedule] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -649,7 +652,7 @@ void WindowsNotificationManager::CancelScheduled(
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[CancelScheduled] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -679,7 +682,7 @@ void WindowsNotificationManager::UpdateProgress(
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[UpdateProgress] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -709,7 +712,7 @@ void WindowsNotificationManager::SetBadge(int value, DWORD* pError)
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[SetBadge] WinRT exception. value=%d, hr=0x%08lx", value, ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_BADGE_FAILED;
+        ReportFailure(pError, NOTIFICATION_ERROR_BADGE_FAILED, ex.code());
     }
 }
 
@@ -731,7 +734,7 @@ void WindowsNotificationManager::RemoveById(uint32_t id, DWORD* pError)
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[RemoveById] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -752,7 +755,7 @@ void WindowsNotificationManager::RemoveByTag(
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[RemoveByTag] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -770,7 +773,7 @@ void WindowsNotificationManager::RemoveAll(DWORD* pError)
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[RemoveAll] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -789,7 +792,7 @@ void WindowsNotificationManager::GetAll(
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[GetAll] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -805,6 +808,12 @@ int WindowsNotificationManager::GetSetting()
     try
     {
         return m_backend->Setting();
+    }
+    catch (winrt::hresult_error const& ex)
+    {
+        EFLog(TAG, L"[GetSetting] WinRT exception. hr=0x%08lx", ex.code().value);
+        ReportFailure(nullptr, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
+        return -1;
     }
     catch (...)
     {
@@ -833,12 +842,12 @@ void WindowsNotificationManager::OpenSettings(DWORD* pError)
         if (!launched)
         {
             ELog(TAG, L"[OpenSettings] LaunchUriAsync returned false");
-            if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+            ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, S_OK);
         }
     }
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[OpenSettings] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }

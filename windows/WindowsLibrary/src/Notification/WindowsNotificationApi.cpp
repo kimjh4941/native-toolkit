@@ -34,6 +34,7 @@
 
 #include "Common/CommonInternal.h"
 #include "NativeToolkit/Notification.h"
+#include "Notification/Application/WindowsNotificationFailure.h"
 #include "Notification/Data/WindowsNotificationActivation.h"
 #include "Notification/WindowsNotificationApiInternal.h"
 #include "Notification/WindowsNotificationManagerInternal.h"
@@ -80,14 +81,13 @@ Error Closed() noexcept
     return Error{ErrorCode::NotInitialized, 0};
 }
 
-/// Nothing on success, or the case the manager reported. The manager hands out no
-/// value of the OS, so the system code is 0; its own number is the case itself.
+/// Nothing on success, or the case the manager reported, with the HRESULT behind it when there is one.
 Result<void> ToResult(DWORD error)
 {
     if (error == NOTIFICATION_SUCCESS) {
         return {};
     }
-    return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
+    return Unexpected{Error{static_cast<ErrorCode>(error), Detail::SystemCodeOf(error)}};
 }
 
 /// A null pointer and an empty string mean the same thing to the C ABI.
@@ -122,13 +122,13 @@ Result<Manager> Manager::Create(const ManagerOptions& options)
         g_handler = options.onInvoked;
     }
 
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().Init(&ForwardActivation, options.isPackaged ? TRUE : FALSE,
                    OrNull(options.displayName), OrNull(options.iconUri), &error);
     if (error != NOTIFICATION_SUCCESS) {
         std::lock_guard<std::mutex> lock(g_handlerMutex);
         g_handler = nullptr;
-        return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
+        return Unexpected{Error{static_cast<ErrorCode>(error), Detail::SystemCodeOf(error)}};
     }
 
     Manager manager;
@@ -191,7 +191,7 @@ void Manager::SetInvokedHandler(std::function<void(const ActivationArgs&)> handl
 Result<void> Manager::Show(const NotificationContent& content)
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().Show(content, &error);
     return ToResult(error);
 }
@@ -203,7 +203,7 @@ Result<void> Manager::Schedule(const NotificationContent& content,
     const auto milliseconds =
         std::chrono::duration_cast<std::chrono::milliseconds>(when.time_since_epoch()).count();
 
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().Schedule(content, milliseconds, &error);
     return ToResult(error);
 }
@@ -211,7 +211,7 @@ Result<void> Manager::Schedule(const NotificationContent& content,
 Result<void> Manager::CancelScheduled(const std::wstring& tag, const std::wstring& group)
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().CancelScheduled(tag.c_str(), group.c_str(), &error);
     return ToResult(error);
 }
@@ -219,7 +219,7 @@ Result<void> Manager::CancelScheduled(const std::wstring& tag, const std::wstrin
 Result<void> Manager::UpdateProgress(const ProgressUpdate& update)
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().UpdateProgress(update.tag.c_str(), update.group.c_str(), update.value,
                              update.valueString.c_str(), update.status.c_str(),
                              update.sequenceNumber, &error);
@@ -233,7 +233,7 @@ Result<void> Manager::UpdateProgress(const ProgressUpdate& update)
 Result<void> Manager::SetBadge(int value)
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().SetBadge(value, &error);
     return ToResult(error);
 }
@@ -241,7 +241,7 @@ Result<void> Manager::SetBadge(int value)
 Result<void> Manager::RemoveById(uint32_t id)
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().RemoveById(id, &error);
     return ToResult(error);
 }
@@ -249,7 +249,7 @@ Result<void> Manager::RemoveById(uint32_t id)
 Result<void> Manager::RemoveByTag(const std::wstring& tag, const std::wstring& group)
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().RemoveByTag(tag.c_str(), group.c_str(), &error);
     return ToResult(error);
 }
@@ -257,7 +257,7 @@ Result<void> Manager::RemoveByTag(const std::wstring& tag, const std::wstring& g
 Result<void> Manager::RemoveAll()
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().RemoveAll(&error);
     return ToResult(error);
 }
@@ -277,10 +277,10 @@ Result<std::vector<NotificationRef>> Manager::GetAll()
 
     for (size_t size = kFirstBuffer; ; size *= 4) {
         std::wstring buffer(size, L'\0');
-        DWORD error = NOTIFICATION_SUCCESS;
+        DWORD error = Detail::StartOperation();
         Backing().GetAll(buffer.data(), static_cast<uint32_t>(buffer.size()), &error);
         if (error != NOTIFICATION_SUCCESS) {
-            return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
+            return Unexpected{Error{static_cast<ErrorCode>(error), Detail::SystemCodeOf(error)}};
         }
 
         JsonArray array{nullptr};
@@ -315,9 +315,10 @@ Result<NotificationSetting> Manager::GetSetting()
     if (!held_) return Unexpected{Closed()};
     // The C ABI packs "could not ask" into the same int as the answer, by
     // returning -1. Here the two are told apart.
+    Detail::StartOperation();
     const int setting = Backing().GetSetting();
     if (setting < 0) {
-        return Unexpected{Error{ErrorCode::HResultFailure, 0}};
+        return Unexpected{Error{ErrorCode::HResultFailure, Detail::SystemCodeOf(NOTIFICATION_ERROR_HRESULT_FAILURE)}};
     }
     return static_cast<NotificationSetting>(setting);
 }
@@ -325,7 +326,7 @@ Result<NotificationSetting> Manager::GetSetting()
 Result<void> Manager::OpenSettings()
 {
     if (!held_) return Unexpected{Closed()};
-    DWORD error = NOTIFICATION_SUCCESS;
+    DWORD error = Detail::StartOperation();
     Backing().OpenSettings(&error);
     return ToResult(error);
 }

@@ -21,7 +21,7 @@
 // The SDK header only forward-declares NOTIFICATION_USER_INPUT_DATA in newer SDKs (10.0.26100),
 // which causes C2027 when combined with WinRT headers via pch.h.
 #include <ShObjIdl.h>      // IShellLinkW, CLSID_ShellLink
-#include <shlobj.h>        // SHGetSpecialFolderPathW
+#include <shlobj.h>        // SHGetFolderPathW
 // Named here because the static core cannot count on the app linking the
 // classic Win32 libraries (a WinUI app links windowsapp.lib only).
 #pragma comment(lib, "shell32.lib")
@@ -29,6 +29,7 @@
 #include <propkey.h>       // PKEY_AppUserModel_ID, PKEY_AppUserModel_ToastActivatorCLSID
 #include <propvarutil.h>   // InitPropVariantFromString, InitPropVariantFromCLSID
 
+#include "Notification/Application/WindowsNotificationFailure.h"
 #include "Notification/Data/WindowsClassicActivator.h"
 #include "Notification/WindowsNotificationManagerInternal.h"
 #include "Common/CommonInternal.h"
@@ -49,6 +50,8 @@ using winrt::Windows::UI::Notifications::BadgeNotification;
 using winrt::Windows::UI::Notifications::NotificationSetting;
 using winrt::Windows::UI::Notifications::NotificationData;
 using winrt::Windows::UI::Notifications::NotificationUpdateResult;
+
+using NativeToolkit::Notification::Detail::ReportFailure;
 
 static const wchar_t* TAG = L"ClassicActivator";
 
@@ -182,21 +185,21 @@ public:
 // Registry helpers
 // ============================================================================
 
-static bool WriteRegistryString(HKEY root, const std::wstring& keyPath,
-                                const std::wstring& valueName, const std::wstring& value)
+static HRESULT WriteRegistryString(HKEY root, const std::wstring& keyPath,
+                                   const std::wstring& valueName, const std::wstring& value)
 {
     HKEY hKey = nullptr;
-    if (RegCreateKeyExW(root, keyPath.c_str(), 0, nullptr, REG_OPTION_NON_VOLATILE,
-                        KEY_SET_VALUE, nullptr, &hKey, nullptr) != ERROR_SUCCESS)
-        return false;
+    LSTATUS status = RegCreateKeyExW(root, keyPath.c_str(), 0, nullptr, REG_OPTION_NON_VOLATILE,
+                                     KEY_SET_VALUE, nullptr, &hKey, nullptr);
+    if (status != ERROR_SUCCESS) return HRESULT_FROM_WIN32(status);
 
     const DWORD bytes = static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t));
-    bool ok = RegSetValueExW(hKey, valueName.empty() ? nullptr : valueName.c_str(),
-                             0, REG_SZ,
-                             reinterpret_cast<const BYTE*>(value.c_str()),
-                             bytes) == ERROR_SUCCESS;
+    status = RegSetValueExW(hKey, valueName.empty() ? nullptr : valueName.c_str(),
+                            0, REG_SZ,
+                            reinterpret_cast<const BYTE*>(value.c_str()),
+                            bytes);
     RegCloseKey(hKey);
-    return ok;
+    return HRESULT_FROM_WIN32(status);
 }
 
 static std::wstring GuidToString(const GUID& guid)
@@ -214,14 +217,14 @@ static std::wstring GuidToString(const GUID& guid)
 // Shortcut helper — creates/updates the Start Menu .lnk for ClassicRegister
 // ============================================================================
 
-static bool EnsureShortcut(const std::wstring& aumid,
-                            const std::wstring& iconPath,
-                            const GUID& activatorClsid)
+static HRESULT EnsureShortcut(const std::wstring& aumid,
+                              const std::wstring& iconPath,
+                              const GUID& activatorClsid)
 {
     // Destination: %APPDATA%\Microsoft\Windows\Start Menu\Programs\<displayName>.lnk
     wchar_t startMenu[MAX_PATH]{};
-    if (!SHGetSpecialFolderPathW(nullptr, startMenu, CSIDL_PROGRAMS, TRUE))
-        return false;
+    HRESULT hr = SHGetFolderPathW(nullptr, CSIDL_PROGRAMS | CSIDL_FLAG_CREATE, nullptr, SHGFP_TYPE_CURRENT, startMenu);
+    if (FAILED(hr)) return hr;
 
     std::wstring lnkPath = std::wstring(startMenu) + L"\\" + aumid + L".lnk";
 
@@ -243,7 +246,7 @@ static bool EnsureShortcut(const std::wstring& aumid,
                 {
                     PropVariantClear(&pv);
                     DLog(TAG, L"[EnsureShortcut] shortcut already up-to-date; skipping");
-                    return true;  // Already has correct AUMID; assume CLSID is also correct
+                    return S_OK;  // Already has correct AUMID; assume CLSID is also correct
                 }
                 PropVariantClear(&pv);
             }
@@ -255,9 +258,9 @@ static bool EnsureShortcut(const std::wstring& aumid,
     GetModuleFileNameW(nullptr, exePath, MAX_PATH);
 
     Microsoft::WRL::ComPtr<IShellLinkW> link;
-    HRESULT hr = CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
+    hr = CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
                                   IID_PPV_ARGS(&link));
-    if (FAILED(hr)) return false;
+    if (FAILED(hr)) return hr;
 
     link->SetPath(exePath);
     link->SetArguments(L"");
@@ -266,13 +269,13 @@ static bool EnsureShortcut(const std::wstring& aumid,
 
     Microsoft::WRL::ComPtr<IPropertyStore> ps;
     hr = link.As(&ps);
-    if (FAILED(hr)) return false;
+    if (FAILED(hr)) return hr;
 
     // PKEY_AppUserModel_ID = AUMID
     {
         PROPVARIANT pv{};
         hr = InitPropVariantFromString(aumid.c_str(), &pv);
-        if (FAILED(hr)) return false;
+        if (FAILED(hr)) return hr;
         ps->SetValue(PKEY_AppUserModel_ID, pv);
         PropVariantClear(&pv);
     }
@@ -281,27 +284,27 @@ static bool EnsureShortcut(const std::wstring& aumid,
     {
         PROPVARIANT pv{};
         hr = InitPropVariantFromCLSID(activatorClsid, &pv);
-        if (FAILED(hr)) return false;
+        if (FAILED(hr)) return hr;
         ps->SetValue(PKEY_AppUserModel_ToastActivatorCLSID, pv);
         PropVariantClear(&pv);
     }
 
     hr = ps->Commit();
-    if (FAILED(hr)) return false;
+    if (FAILED(hr)) return hr;
 
     Microsoft::WRL::ComPtr<IPersistFile> pf;
     hr = link.As(&pf);
-    if (FAILED(hr)) return false;
+    if (FAILED(hr)) return hr;
 
     hr = pf->Save(lnkPath.c_str(), TRUE);
     if (FAILED(hr))
     {
         EFLog(TAG, L"[EnsureShortcut] IPersistFile::Save failed. hr=0x%08lx", hr);
-        return false;
+        return hr;
     }
 
     DFLog(TAG, L"[EnsureShortcut] shortcut created at %ls", lnkPath.c_str());
-    return true;
+    return S_OK;
 }
 
 // ============================================================================
@@ -338,7 +341,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
         if (!factory)
         {
             ELog(TAG, L"[RegisterActivation] Make<Factory> failed (OOM)");
-            if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+            ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, S_OK);
             return;
         }
         HRESULT hr = CoRegisterClassObject(m_activatorClsid, factory.Get(),
@@ -348,7 +351,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
         if (FAILED(hr))
         {
             EFLog(TAG, L"[RegisterActivation] CoRegisterClassObject failed. hr=0x%08lx", hr);
-            if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+            ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, hr);
             return;
         }
         DFLog(TAG, L"[RegisterActivation] CoRegisterClassObject ok. token=%lu", m_comRegToken);
@@ -364,26 +367,26 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
         const std::wstring ls32Key  = L"Software\\Classes\\CLSID\\" + clsidStr + L"\\LocalServer32";
         const std::wstring aumidKey = L"Software\\Classes\\AppUserModelId\\" + m_aumid;
 
-        if (!WriteRegistryString(HKEY_CURRENT_USER, ls32Key, L"", localServer32Val))
+        if (const HRESULT hr = WriteRegistryString(HKEY_CURRENT_USER, ls32Key, L"", localServer32Val); FAILED(hr))
         {
-            ELog(TAG, L"[RegisterActivation] LocalServer32 registry write failed");
-            if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+            EFLog(TAG, L"[RegisterActivation] LocalServer32 registry write failed. hr=0x%08lx", hr);
+            ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, hr);
             return;
         }
 
-        if (!WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"DisplayName", m_aumid))
+        if (const HRESULT hr = WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"DisplayName", m_aumid); FAILED(hr))
         {
-            ELog(TAG, L"[RegisterActivation] AppUserModelId DisplayName registry write failed");
-            if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+            EFLog(TAG, L"[RegisterActivation] AppUserModelId DisplayName registry write failed. hr=0x%08lx", hr);
+            ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, hr);
             return;
         }
 
         if (!m_iconPath.empty())
         {
-            if (!WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"IconUri", m_iconPath))
+            if (const HRESULT hr = WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"IconUri", m_iconPath); FAILED(hr))
             {
-                ELog(TAG, L"[RegisterActivation] AppUserModelId IconUri registry write failed");
-                if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+                EFLog(TAG, L"[RegisterActivation] AppUserModelId IconUri registry write failed. hr=0x%08lx", hr);
+                ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, hr);
                 return;
             }
         }
@@ -395,10 +398,10 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
         // 2026-09-27-windows-unpackaged-activation-finding.md). The write
         // overwrites, so a machine carrying a value from an earlier Windows App
         // SDK registration of this AUMID is repaired by it.
-        if (!WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"CustomActivator", clsidStr))
+        if (const HRESULT hr = WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"CustomActivator", clsidStr); FAILED(hr))
         {
-            ELog(TAG, L"[RegisterActivation] AppUserModelId CustomActivator registry write failed");
-            if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+            EFLog(TAG, L"[RegisterActivation] AppUserModelId CustomActivator registry write failed. hr=0x%08lx", hr);
+            ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, hr);
             return;
         }
 
@@ -407,10 +410,10 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
     }
 
     // 3. Start Menu shortcut (required for toast display and scheduled delivery)
-    if (!EnsureShortcut(m_aumid, m_iconPath, m_activatorClsid))
+    if (const HRESULT hr = EnsureShortcut(m_aumid, m_iconPath, m_activatorClsid); FAILED(hr))
     {
-        ELog(TAG, L"[RegisterActivation] shortcut creation failed");
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        EFLog(TAG, L"[RegisterActivation] shortcut creation failed. hr=0x%08lx", hr);
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, hr);
         return;
     }
 
@@ -480,7 +483,7 @@ void UnpackagedBackend::Deliver(const DeliverPayload& payload, DWORD* pError)
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[Deliver] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -511,7 +514,7 @@ void UnpackagedBackend::Schedule(const DeliverPayload& payload, int64_t schedule
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[Schedule] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -538,7 +541,7 @@ void UnpackagedBackend::CancelSchedule(const wchar_t* tag, const wchar_t* group,
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[CancelSchedule] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -588,7 +591,7 @@ void UnpackagedBackend::UpdateProgress(const wchar_t* tag, const wchar_t* group,
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[UpdateProgress] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -615,7 +618,7 @@ void UnpackagedBackend::RemoveByTag(const wchar_t* tag, const wchar_t* group, DW
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[RemoveByTag] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -629,7 +632,7 @@ void UnpackagedBackend::RemoveAll(DWORD* pError)
     catch (winrt::hresult_error const& ex)
     {
         EFLog(TAG, L"[RemoveAll] WinRT exception. hr=0x%08lx", ex.code().value);
-        if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
+        ReportFailure(pError, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
     }
 }
 
@@ -675,6 +678,7 @@ int UnpackagedBackend::Setting()
         // means the user has never disabled this app — treat as Enabled.
         if (static_cast<uint32_t>(ex.code()) == 0x80070490u) return 0;
         EFLog(TAG, L"[Setting] WinRT exception. hr=0x%08lx", ex.code().value);
+        ReportFailure(nullptr, NOTIFICATION_ERROR_HRESULT_FAILURE, ex.code());
         return -1;
     }
     catch (...) { return -1; }
