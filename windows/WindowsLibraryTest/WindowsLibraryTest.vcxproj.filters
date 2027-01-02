@@ -108,6 +108,9 @@
     <ClCompile Include="Dialog\DialogWin32Test.cpp">
       <Filter>Dialog</Filter>
     </ClCompile>
+    <ClCompile Include="Dialog\FolderDialogLifetimeTest.cpp">
+      <Filter>Dialog</Filter>
+    </ClCompile>
     <ClCompile Include="Notification\NotificationApiTest.cpp">
       <Filter>Notification</Filter>
     </ClCompile>

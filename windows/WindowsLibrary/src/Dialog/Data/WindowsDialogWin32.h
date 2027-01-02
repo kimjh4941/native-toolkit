@@ -17,6 +17,7 @@
 #include <string>
 #include <memory>
 #include <shobjidl.h> // IFileDialog, IFileOpenDialog
+#include <wrl/client.h> // ComPtr
 #include "Common/CommonInternal.h"
 #include "Dialog/Domain/WindowsDialogError.h"
 
@@ -350,9 +351,9 @@ public:
 
         ZeroMemory(buffer, buffer_size * sizeof(wchar_t));
 
-        // COM initialization (not needed if already initialized by caller)
-        HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        bool needUninit = SUCCEEDED(hr);
+        // Declared before every COM pointer below, so it leaves the apartment after the last Release.
+        const ComApartment apartment;
+        HRESULT hr = apartment.Result();
         if (FAILED(hr) && hr != RPC_E_CHANGED_MODE)
         {
             buffer[0] = L'\0';
@@ -363,10 +364,9 @@ public:
             return -1;
         }
 
-        IFileOpenDialog* pFileOpen = nullptr;
+        Microsoft::WRL::ComPtr<IFileOpenDialog> pFileOpen;
         hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pFileOpen));
         if (FAILED(hr)) {
-            if (needUninit) CoUninitialize();
             buffer[0] = L'\0';
             if (pError) {
                 *pError = hr;
@@ -385,75 +385,57 @@ public:
 
         // Show dialog
         hr = pFileOpen->Show(owner);
-        if (SUCCEEDED(hr)) {
-            IShellItemArray* pItems = nullptr;
-            hr = pFileOpen->GetResults(&pItems);
-            if (SUCCEEDED(hr)) {
-                DWORD count = 0;
-                pItems->GetCount(&count);
-                wchar_t* p = buffer;
-                DWORD remain = buffer_size;
-                bool bufferOverflow = false;
-                for (DWORD i = 0; i < count; ++i) {
-                    IShellItem* pItem = nullptr;
-                    if (SUCCEEDED(pItems->GetItemAt(i, &pItem))) {
-                        PWSTR pszPath = nullptr;
-                        if (SUCCEEDED(pItem->GetDisplayName(SIGDN_FILESYSPATH, &pszPath))) {
-                            size_t len = wcslen(pszPath);
-                            if (len + 1 < remain) {
-                                wmemcpy(p, pszPath, len + 1); // +1 for null terminator
-                                p += len + 1;
-                                remain -= (DWORD)(len + 1);
-                            }
-                            else {
-                                // Buffer too small
-                                bufferOverflow = true;
-                                if (pError) {
-                                    *pError = ERROR_INSUFFICIENT_BUFFER;
-                                }
-                                EFLog(TAG, L"ShowMultiFolderDialog: buffer too small for folder %lu. required=%zu, remain=%lu", i + 1, len + 1, remain);
-                                CoTaskMemFree(pszPath);
-                                pItem->Release();
-                                break;
-                            }
-                            CoTaskMemFree(pszPath);
-                        }
-                        pItem->Release();
-                    }
-                }
-                pItems->Release();
-                if (needUninit) CoUninitialize();
-                // For multi-selection, items are separated by \0, ending with \0\0
-                if (!bufferOverflow && count > 0 && remain > 0) *p = L'\0';
-                if (bufferOverflow) {
-                    buffer[0] = L'\0';
-                    return -1;
-                }
-                // On success
+        Microsoft::WRL::ComPtr<IShellItemArray> pItems;
+        if (SUCCEEDED(hr)) hr = pFileOpen->GetResults(&pItems);
+        if (FAILED(hr)) {
+            buffer[0] = L'\0';
+            // Return 0 on cancel, -1 on error
+            if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
                 if (pError) {
-                    *pError = 0;
+                    *pError = NativeToolkit::Dialog::Domain::kCanceledSentinel;
                 }
-                return (int)count;
+                DLog(TAG, L"Multi-folder selection was canceled.");
+                return 0;
             }
-        }
-        pFileOpen->Release();
-        buffer[0] = L'\0';
-        if (needUninit) CoUninitialize();
-        // Return 0 on cancel, -1 on error
-        if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
-            if (pError) {
-                *pError = NativeToolkit::Dialog::Domain::kCanceledSentinel;
-            }
-            DLog(TAG, L"Multi-folder selection was canceled.");
-            return 0;
-        }
-        else {
             if (pError) {
                 *pError = hr;
             }
             EFLog(TAG, L"ShowMultiFolderDialog: failed. hr=0x%08lx", hr);
             return -1;
         }
+
+        DWORD count = 0;
+        pItems->GetCount(&count);
+        wchar_t* p = buffer;
+        DWORD remain = buffer_size;
+        for (DWORD i = 0; i < count; ++i) {
+            Microsoft::WRL::ComPtr<IShellItem> pItem;
+            if (FAILED(pItems->GetItemAt(i, &pItem))) continue;
+            PWSTR pszPath = nullptr;
+            if (FAILED(pItem->GetDisplayName(SIGDN_FILESYSPATH, &pszPath))) continue;
+            const size_t len = wcslen(pszPath);
+            const bool fits = len + 1 < remain;
+            if (fits) {
+                wmemcpy(p, pszPath, len + 1); // +1 for null terminator
+                p += len + 1;
+                remain -= (DWORD)(len + 1);
+            }
+            CoTaskMemFree(pszPath);
+            if (!fits) {
+                buffer[0] = L'\0';
+                if (pError) {
+                    *pError = ERROR_INSUFFICIENT_BUFFER;
+                }
+                EFLog(TAG, L"ShowMultiFolderDialog: buffer too small for folder %lu. required=%zu, remain=%lu", i + 1, len + 1, remain);
+                return -1;
+            }
+        }
+        // For multi-selection, items are separated by \0, ending with \0\0
+        if (count > 0 && remain > 0) *p = L'\0';
+        if (pError) {
+            *pError = 0;
+        }
+        return (int)count;
     }
 
     /**
@@ -524,6 +506,20 @@ public:
     }
 
 private:
+    /// Enters an STA for the length of a call, unless the caller's thread is in an apartment of another kind.
+    class ComApartment
+    {
+    public:
+        ComApartment() noexcept : m_result(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)) {}
+        ~ComApartment() { if (SUCCEEDED(m_result)) CoUninitialize(); }
+        ComApartment(const ComApartment&) = delete;
+        ComApartment& operator=(const ComApartment&) = delete;
+        HRESULT Result() const noexcept { return m_result; }
+
+    private:
+        HRESULT m_result;
+    };
+
     // Constructor is private
     WindowsDialogManager() = default;
 };
