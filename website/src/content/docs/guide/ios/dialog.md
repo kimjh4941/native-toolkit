@@ -438,7 +438,7 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
 
 These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
 
-- The login dialog on a device, and whether iOS offers there to save or fill in the password. It was checked on simulators only, because on a device it could change the passwords saved there.
+- Whether iOS offers to save or fill in the password in an app that has associated domains. In the sample app, which has none, iOS 18.7.12 on an iPhone offered neither.
 
 <!-- id: c-abi -->
 ## C ABI

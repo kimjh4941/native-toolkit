@@ -499,13 +499,6 @@ for number in 1...2 {
     <img src="/images/ios/share/Example_IosShareManager_ShareTwiceInOneTurn.webp" alt="Example_IosShareManager_ShareTwiceInOneTurn" width="400" />
 </p>
 
-<!-- id: not-verified src: 977e400c -->
-## 確かめていないこと
-
-次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
-
-- 実機での「ファイル」への保存。実機にファイルが残るため、シミュレーターだけで確かめました。
-
 <!-- id: c-abi src: 53b656f1 -->
 ## C ABI
 

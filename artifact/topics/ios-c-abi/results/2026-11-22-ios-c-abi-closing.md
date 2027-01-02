@@ -40,7 +40,7 @@
 |---|---|---|---|
 | 1 | 配布用の署名（Distribution のアーカイブ）と Validate App | 決定: Apple Developer Program に登録していないため、行わないと利用者が決めた（開発用の証明書での署名し直しは確かめた） | README 9 章、17.15・17.18 |
 | 2 | Xcode 26 の推奨設定（`LastUpgradeCheck`）の反映。`IosLibrary` とサンプルの pbxproj は 1620 のまま（`IosLibraryCApi` は 2660） | 未決。推奨: 次にビルドの Xcode を上げる課題で、変わる build setting の差分を記録して行う | README 8.3（536 行目あたり）、0e の作業の記録 2.3 |
-| 3 | 実機で流していない 9 件: `reinstall` の NP1・NP2、`files` の S8・S9、`credentials` の D11〜D13・D15・D16（D16 は 1b で足した）。`credentials` の前の手での確かめ（パスワードの保存の確認が出るか）も未 | 未決。推奨: 実機の区切りを次に設けるときに、許可を得て流す。どれもシミュレーターでは通る | 0c の結果の 7 章、UI テストの設計書 |
+| 3 | 実機で流していない 9 件: `reinstall` の NP1・NP2、`files` の S8・S9、`credentials` の D11〜D13・D15・D16（D16 は 1b で足した）。`credentials` の前の手での確かめ（パスワードの保存の確認が出るか）も未 | **済み（2027-01-02）**: 9 件とも実機（iOS 18.7.12）で合格し、手での確かめでは保存の確認も候補も出なかった（[作業の記録](../../sdk-maintenance/results/2026-12-06-sdk-maintenance-log.md)） | 0c の結果の 7 章、UI テストの設計書 |
 | 4 | 人の確認の手順書 HC1・HC4・HC7・HC8 が無い。HC3・HC5・HC6・HC9 を実機で行うかも決めていない | 未決 | 0c の結果の 7 章 |
 | 5 | `ClipboardRedaction`（ブリッジのために公開した `@objc public` の型）を残すか | 未決のまま、残す形で 2.0.0 に入る（推奨どおり）。消すなら次の major で | 段階 3 の結果の 5 章 |
 | 6 | 実機の ASan と smoke は 11-07 に `92a51809` で組んだもので流したきり（SH-13 の直しと段階 4 の作り直しの前。17.8） | DoD の注で受け入れた。作り直しはコメントと SH-13 の直しで、シミュレーターの `--capi` と smoke（26.6・26.3）は作り直した dist で通る | DoD、17.16 |

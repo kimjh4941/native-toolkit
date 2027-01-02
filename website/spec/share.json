@@ -302,7 +302,7 @@
       "group": "Errors, C ABI and what is open",
       "name": "Not verified",
       "android": null,
-      "ios": {"text": "Saving to Files on a device", "sections": ["not-verified"]},
+      "ios": null,
       "macos": {"text": "What Mail shows; a service title with U+0000", "sections": ["not-verified", "share-excluding-services"]},
       "windows": null
     }
@@ -379,7 +379,6 @@
       "c-abi": "53b656f1",
       "sharing-content": "ded2a2b2",
       "one-share-sheet-at-a-time": "a2ec21e6",
-      "not-verified": "977e400c",
       "share-text": "9c3979e1",
       "share-url": "ed954497",
       "share-multiple-images": "9984ac51",

@@ -582,7 +582,7 @@
       "group": "Errors, C ABI and what is open",
       "name": "Not verified",
       "android": null,
-      "ios": {"text": "The first permission request after reinstalling, on a device", "sections": ["not-verified"]},
+      "ios": null,
       "macos": {"text": "A reply from the banner on macOS 26; identifiers with U+0000", "sections": ["not-verified", "c-abi"]},
       "windows": null
     }
@@ -802,7 +802,6 @@
       "the-content-builder-showing-and-scheduling": "f76a4418",
       "removing-and-listing": "459d202e",
       "the-badge-and-categories": "133e82b7",
-      "not-verified": "6fc4d4f4",
       "request-notification-permission": "e617609c",
       "check-permission": "fda4dd1e",
       "get-authorization-status": "ec6b9399",

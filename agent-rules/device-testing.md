@@ -2,7 +2,7 @@
 
 iOS の実機のテストは、利用者の私物の iPhone で流す。試験用の端末ではなく、個人のデータ（クリップボード、通知、写真、ほかのアプリ、設定）が入っている。この決まりは、このリポジトリで作業するすべての agent と、そこから頼まれた agent（サブエージェント、`unity-native-plugin` など別のリポジトリの agent を含む）に当てはまる。
 
-- 端末: iPhone XS、iOS 18.7.2（最小 iOS の基準の環境。`artifact/topics/ios-c-abi/README.md` の D-21）
+- 端末: iPhone XS、iOS 18.7.12（2027-01-02 に見た版。実機の基準は 18.7.2 で取った。最小 iOS の基準の環境。`artifact/topics/ios-c-abi/README.md` の D-21）
 - ランナー: `scripts/ios/test_ios.sh`（守り方は `artifact/topics/ios-c-abi/designs/2026-10-18-ios-c-abi-ui-test-design.md` の U-9 と 6.3）
 
 ## 流す前に、毎回許可を得る

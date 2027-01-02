@@ -262,7 +262,7 @@
       "group": "Errors, C ABI and what is open",
       "name": "Not verified",
       "android": null,
-      "ios": {"text": "The login dialog on a device", "sections": ["not-verified"]},
+      "ios": {"text": "Password saving with associated domains", "sections": ["not-verified"]},
       "macos": {"text": "Several screens and Spaces", "sections": ["not-verified"]},
       "windows": null
     }
@@ -335,7 +335,7 @@
       "c-abi": "0f4cb201",
       "alert-confirmation-and-destructive-dialogs": "7d3d0def",
       "text-input-and-login-dialogs": "6df3c774",
-      "not-verified": "96e0a92d",
+      "not-verified": "b852fff3",
       "basic-dialog": "39c7df44",
       "confirmation-dialog": "aea55388",
       "destructive-dialog": "f8079a94",

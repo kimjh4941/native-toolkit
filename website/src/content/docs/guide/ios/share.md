@@ -497,13 +497,6 @@ for number in 1...2 {
     <img src="/images/ios/share/Example_IosShareManager_ShareTwiceInOneTurn.webp" alt="Example_IosShareManager_ShareTwiceInOneTurn" width="400" />
 </p>
 
-<!-- id: not-verified -->
-## Not verified
-
-These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
-
-- Saving to Files on a device. It was checked on simulators only, because it leaves files on the device.
-
 <!-- id: c-abi -->
 ## C ABI
 

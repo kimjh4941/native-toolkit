@@ -2,7 +2,7 @@
 
 - 記録日: 2026-12-06
 - 分類: 横断課題（整備。機能追加ではない）
-- 状態: 進行中。Mac の側の段階 1〜6 は済んだ（2026-12-29）。残りは [残りの計画](plans/2026-12-27-remaining-maintenance-plan.md)の段階 W（Windows。PC が手元に来てから）、iOS の実機の 9 件、段階 R（1.16.0 のリリースとサイトの公開）で、どれも利用者の合図を待つ
+- 状態: 進行中。Mac の側の段階 1〜6 は済んだ（2026-12-29）。残りは [残りの計画](plans/2026-12-27-remaining-maintenance-plan.md)の段階 W（Windows。PC が手元に来てから）と、段階 R（1.16.0 のリリースとサイトの公開）で、どちらも利用者の合図を待つ
 - 関連: 下の表の各トピック、[iOS の終わりの記録](../ios-c-abi/results/2026-11-22-ios-c-abi-closing.md) と [macOS の終わりの記録](../macos-c-abi/results/2026-12-06-macos-c-abi-closing.md) の 3 章、[android-c-abi](../android-c-abi/README.md) の 5 章の「小さな残り」
 
 ## なぜ今やるか

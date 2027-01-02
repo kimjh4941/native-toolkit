@@ -682,13 +682,6 @@ IosNotificationManager.shared.openNotificationSettings(presenter: .foreground) {
 
 `FailureDetail` carries the `NSError` domain and code that the system reported. The library is built for library evolution and cases can be added: write `@unknown default` in a `switch` over `NotificationError`.
 
-<!-- id: not-verified -->
-## Not verified
-
-These have not been checked in 2.0.0. Do not rely on them without trying them in your app.
-
-- The first permission request right after the app was deleted and installed again, on a device. It was checked on simulators only, because it deletes the app.
-
 <!-- id: c-abi -->
 ## C ABI
 

@@ -684,13 +684,6 @@ IosNotificationManager.shared.openNotificationSettings(presenter: .foreground) {
 
 `FailureDetail` は、システムが報告した `NSError` のドメインとコードを持ちます。ライブラリはライブラリエボリューションを有効にしてビルドされており、ケースが追加されることがあります。`NotificationError` を `switch` で分岐するときは `@unknown default` を書いてください。
 
-<!-- id: not-verified src: 6fc4d4f4 -->
-## 確かめていないこと
-
-次のことは、2.0.0 では確かめていません。アプリで試さずに当てにしないでください。
-
-- 実機で、アプリを削除して入れ直した直後の最初の権限の要求。アプリを削除することになるため、シミュレーターだけで確かめました。
-
 <!-- id: c-abi src: dfafe543 -->
 ## C ABI
 

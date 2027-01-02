@@ -435,12 +435,12 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
     <img src="/images/ios/dialog/Example_IosDialogManager_ShowThenCancel.webp" alt="Example_IosDialogManager_ShowThenCancel" width="400" />
 </p>
 
-<!-- id: not-verified src: 96e0a92d -->
+<!-- id: not-verified src: b852fff3 -->
 ## 확인하지 않은 것
 
 다음은 2.0.0에서 확인하지 않았습니다. 앱에서 시험해 보지 않고 의존하지 마세요.
 
-- 실제 기기에서의 로그인 다이얼로그와, 그때 iOS가 비밀번호 저장이나 입력을 제안하는지 여부. 실제 기기에서는 저장된 비밀번호를 바꿀 우려가 있어 시뮬레이터에서만 확인했습니다.
+- Associated Domains를 설정한 앱에서 iOS가 비밀번호 저장이나 입력을 제안하는지 여부. 설정하지 않은 샘플 앱에서는 iPhone의 iOS 18.7.12가 둘 다 제안하지 않았습니다.
 
 <!-- id: c-abi src: 0f4cb201 -->
 ## C ABI
