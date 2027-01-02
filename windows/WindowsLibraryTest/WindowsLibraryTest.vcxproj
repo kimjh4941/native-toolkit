@@ -94,6 +94,7 @@
     <ClCompile Include="Common\LogTest.cpp" />
     <ClCompile Include="Dialog\DialogErrorDomainTest.cpp" />
     <ClCompile Include="Dialog\DialogMappingTest.cpp" />
+    <ClCompile Include="Dialog\DialogWin32Test.cpp" />
     <ClCompile Include="Notification\NotificationBuilderTest.cpp" />
     <ClCompile Include="Notification\NotificationPayloadTest.cpp" />
     <ClCompile Include="Support\AppSdkRuntimeForTest.cpp" />

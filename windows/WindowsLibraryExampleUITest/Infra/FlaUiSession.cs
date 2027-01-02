@@ -168,32 +168,6 @@ public sealed class FlaUiSession : IUiSession
         return new FlaUiDialog(_automation.FromHandle(found.Result), found.Result);
     }
 
-    /// <summary>
-    /// Watches the element for <paramref name="window"/> and reports whether the
-    /// predicate stayed false the whole time.
-    /// </summary>
-    /// <remarks>
-    /// Reading once straight after an action would pass simply because the
-    /// unwanted value had not arrived yet, so this keeps polling for the window.
-    /// </remarks>
-    public bool StaysFalse(string automationId, Func<string, bool> predicate, TimeSpan window)
-    {
-        var target = WaitForElement(automationId);
-        var deadline = DateTime.UtcNow + window;
-
-        do
-        {
-            if (predicate(target.Text))
-            {
-                return false;
-            }
-            Thread.Sleep(PollInterval);
-        }
-        while (DateTime.UtcNow < deadline);
-
-        return true;
-    }
-
     /// <summary>Closes the app and waits for the process to actually exit.</summary>
     /// <remarks>
     /// For a packaged app Close() asks the main window to close and returns

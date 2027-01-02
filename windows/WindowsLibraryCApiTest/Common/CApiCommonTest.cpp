@@ -300,13 +300,15 @@ public:
         });
         entered.get_future().wait();
 
-        auto shut = std::async(std::launch::async, [&] { gate.Shut(); });
-        Assert::IsTrue(shut.wait_for(std::chrono::milliseconds(200)) == std::future_status::timeout,
+        // What had happened by the time Shut returned, not when this thread looks.
+        auto shut = std::async(std::launch::async, [&] { gate.Shut(); return finished.load(); });
+        // The gate closes as Shut starts to wait, and Shut keeps its lock until then.
+        while (gate.IsOpen()) std::this_thread::yield();
+        Assert::IsTrue(shut.wait_for(std::chrono::seconds(0)) == std::future_status::timeout,
                        L"Shut returned while a callback was still running elsewhere");
 
         letGo.set_value();
-        shut.get();
-        Assert::IsTrue(finished.load(), L"Shut returned before the callback finished");
+        Assert::IsTrue(shut.get(), L"Shut returned before the callback finished");
         worker.join();
     }
 };
