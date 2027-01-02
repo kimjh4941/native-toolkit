@@ -41,6 +41,16 @@ jobs:
         run: nuget restore windows\WindowsLibrary\packages.config -PackagesDirectory windows\WindowsLibrary\packages
       - name: Restore the NuGet packages of the sample
         run: nuget restore windows\WindowsLibraryExample\packages.config -PackagesDirectory windows\WindowsLibraryExample\packages
+      - name: Give the Windows SDK the C++/WinRT of the sample
+        # The library takes C++/WinRT from the Windows SDK and the sample from its NuGet package. On the PC both are the same
+        # version; here the SDK is newer, and the two do not link.
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          $sdk = (Get-ChildItem "$kit\Include" -Directory | Sort-Object { [version]$_.Name } | Select-Object -Last 1).Name
+          $tool = (Resolve-Path windows\WindowsLibraryExample\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\bin\cppwinrt.exe).Path
+          Copy-Item $tool "$kit\bin\$sdk\x64\cppwinrt.exe" -Force
+          & $tool -in $sdk -out "$kit\Include\$sdk\cppwinrt" -overwrite
+          Select-String 'define CPPWINRT_VERSION' "$kit\Include\$sdk\cppwinrt\winrt\base.h" | Select-Object -ExpandProperty Line
       - name: Build the sample app and the app without a package
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
