@@ -20,7 +20,7 @@ WINDOWS = {
 WINDOWS_CSHARP = {"WindowsLibraryExampleUITest/WindowsLibraryExampleUITest.csproj"}
 WARNINGS_PROPS = "windows/Warnings.props"
 WARNINGS = {"WarningLevel": "Level4", "TreatWarningAsError": "true", "TreatAngleIncludeAsExternal": "true",
-            "ExternalWarningLevel": "TurnOffAllWarnings"}
+            "ExternalWarningLevel": "TurnOffAllWarnings", "AdditionalOptions": "/utf-8 %(AdditionalOptions)"}
 # What changes the warnings of a C++ project: MSBuild's names (not its task Warning, which prints one), and compiler options.
 OVERRIDE = re.compile(r"(?i)warning(?!$)|TreatAngleInclude|ExternalIncludePath|ExternalTemplates")
 OVERRIDE_OPTION = re.compile(r"(?i)(?:^|\s)[/-](?:w(?:\s|$|[0-4de]|o\d|x|all|v:)|external:)")
@@ -78,6 +78,15 @@ def windows_problems(text):
     return problems + ([] if len(imports) == 1 else [f"takes in Warnings.props {len(imports)} times"])
 
 
+def shared_problems(text):
+    """Why the shared file does not hold: it sets what WARNINGS names, once each, for every configuration, and nothing else."""
+    found = [("/".join(name_of(each) for each in [*parents, element]), (element.text or "").strip(), element.get("Condition"))
+             for parents, element in elements(text) if isinstance(element.tag, str)]
+    expected = [("ItemDefinitionGroup", "", None), ("ItemDefinitionGroup/ClCompile", "", None)]
+    expected += [(f"ItemDefinitionGroup/ClCompile/{name}", value, None) for name, value in WARNINGS.items()]
+    return sorted(set(map(str, found)) ^ set(map(str, expected))) + (["a setting is there twice"] if len(found) != len(expected) else [])
+
+
 class WarningSettings(unittest.TestCase):
 
     def test_the_xcode_targets(self):
@@ -104,11 +113,7 @@ class WarningSettings(unittest.TestCase):
         self.assertEqual(windows_files(".csproj"), WINDOWS_CSHARP)
 
     def test_the_shared_settings_of_windows(self):
-        found = {name_of(element): element.text for parents, element in elements(read(WARNINGS_PROPS))
-                 if [name_of(each) for each in parents] == ["ItemDefinitionGroup", "ClCompile"]}
-        self.assertEqual({name: found.get(name) for name in WARNINGS}, WARNINGS)
-        conditions = [name_of(element) for _, element in elements(read(WARNINGS_PROPS)) if element.get("Condition")]
-        self.assertEqual(conditions, [])
+        self.assertEqual(shared_problems(read(WARNINGS_PROPS)), [])
 
     def test_the_cpp_projects_of_windows(self):
         for path in sorted(WINDOWS):
@@ -148,6 +153,23 @@ class WarningSettings(unittest.TestCase):
         ):
             self.assertEqual(text.count(old), 1, old)
             self.assertNotEqual(windows_problems(text.replace(old, new)), [], new)
+
+    def test_a_shared_windows_setting_that_goes_back_is_seen(self):
+        text = read(WARNINGS_PROPS)
+        level, options, end = "<WarningLevel>Level4</WarningLevel>", "/utf-8 %(AdditionalOptions)", "</ClCompile>"
+        for old, new in (
+            (level, ""),
+            (level, "<WarningLevel>Level3</WarningLevel>"),
+            (level, level.replace(">Level4", " Condition=\"'$(Configuration)'=='Debug'\">Level4")),
+            (options, "/utf-8 /W0 /WX- %(AdditionalOptions)"),
+            (options, options + " /wd4100"),
+            (end, "<DisableSpecificWarnings>4100</DisableSpecificWarnings>" + end),
+            (end, level + end),
+            (end, "<WarningLevel>Level1</WarningLevel>" + end),
+            ("</ItemDefinitionGroup>", "</ItemDefinitionGroup><PropertyGroup><EnableAllWarnings>false</EnableAllWarnings></PropertyGroup>"),
+        ):
+            self.assertEqual(text.count(old), 1, old)
+            self.assertNotEqual(shared_problems(text.replace(old, new)), [], new)
 
 
 if __name__ == "__main__":
