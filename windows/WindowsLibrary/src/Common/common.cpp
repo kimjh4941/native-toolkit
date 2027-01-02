@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Common/CommonInternal.h"
 #include <memory>
+#include <string>
 
 void DLog(const wchar_t* tag, const wchar_t* message)
 {
@@ -30,39 +31,4 @@ void DFLog(const wchar_t* tag, const wchar_t* format, ...)
     vswprintf_s(buf.get(), needed + 1, format, args);
     va_end(args);
     DLog(tag, buf.get());
-}
-
-// Formatted debug log output (caller-specified buffer size).
-void DFLLog(const wchar_t* tag, size_t bufferSize, const wchar_t* format, ...)
-{
-    std::unique_ptr<wchar_t[]> buf(new wchar_t[bufferSize]);
-    va_list args;
-    va_start(args, format);
-    vswprintf_s(buf.get(), bufferSize, format, args);
-    va_end(args);
-    DLog(tag, buf.get());
-}
-
-// Convert a multi-byte string (const char*) to a wide string (std::wstring).
-std::wstring ToWString(const char* mbstr)
-{
-    if (!mbstr) return L"";
-    int len = MultiByteToWideChar(CP_ACP, 0, mbstr, -1, nullptr, 0);
-    if (len <= 1) return L"";
-    std::wstring wstr(len - 1, L'\0'); // -1 excludes the null terminator
-    MultiByteToWideChar(CP_ACP, 0, mbstr, -1, &wstr[0], len);
-    return wstr;
-}
-
-// Concatenate two wchar_t* into a heap-allocated wchar_t* (caller must delete[]).
-wchar_t* ConcatWStrings(const wchar_t* s1, const wchar_t* s2)
-{
-    if (!s1) s1 = L"";
-    if (!s2) s2 = L"";
-    std::wstring ws1(s1);
-    std::wstring ws2(s2);
-    std::wstring result = ws1 + ws2;
-    wchar_t* buf = new wchar_t[result.size() + 1];
-    wcscpy_s(buf, result.size() + 1, result.c_str());
-    return buf;
 }

@@ -101,13 +101,12 @@ UseCase / Repository を**最初から作らない**。後述のトリガーが�
 
 ---
 
-## ログ（DLog / DFLog / DFLLog）
+## ログ（DLog / DFLog）
 
 全メソッドの先頭1行目に、全パラメータを含むログを必ず入れる。
 
 - 通常ログ: `DLog`
-- フォーマットログ: `DFLog`
-- 大きいバッファ指定ログ: `DFLLog`
+- フォーマットログ: `DFLog`（長さに合わせてバッファを取る）
 
 ### VC++ フォーマット
 
@@ -198,8 +197,7 @@ DFLog(TAG, L"[ShowDialog] failed. hr=0x%08lx", hr);
 
 ### 参考実装
 
-- ログ関数: `DLog`, `DFLog`, `DFLLog`（内部。公開しない）
-- 文字列変換: `ToWString`、文字列連結: `ConcatWStrings`（内部。公開しない）
+- ログ関数: `DLog`, `DFLog`（内部。公開しない）
 - C ABI の UTF-8 変換: `NativeToolkitC::Detail::Utf8ToWide` / `WideToUtf8`
 
 ---
@@ -405,5 +403,5 @@ dotnet --list-sdks
 - **パッケージ済み通知のアクティベーション登録**: `AppNotificationManager::Register()` を使うパッケージ済み（MSIX）アプリは、`Package.appxmanifest` に `windows.comServer`（ExeServer + Class Id）と `windows.toastNotificationActivation`（`ToastActivatorCLSID`）の登録が必須。無いと初期化が `No COM servers are registered for this app`（0x80004005）で失敗する。
 - **プロセス単位登録の冪等性**: `Register()` はプロセスで一度だけ。Manager の `Init` は既初期化時に再購読・再 `Register()` しないようガードする（二重 `Register()` は `0x80070490`「Must register event handlers before calling Register()」になる）。`Uninit` で状態を戻して再 `Init` できる形にする。
 - **進捗バーの更新**: `UpdateAsync` で進捗を更新するには、表示時の進捗バーを**データバインド**（`BindValue`/`BindStatus` 等）にし、初期値を `AppNotification.Progress(AppNotificationProgressData)` で与える。リテラル値で組んだ進捗バーは更新できない（API は成功を返すが見た目が変わらない）。更新の sequence number は表示時より大きくする。
-- **フォーマットログのバッファ**: `DFLog` 等は出力長に足りるバッファを確保する（`vswprintf_s` は溢れで `"Buffer too small"` assert）。長い文字列を含む行は `_vscwprintf` で必要長を算出して動的確保するか `DFLLog` を使う。
+- **フォーマットログのバッファ**: `DFLog` は `_vscwprintf` で長さを出してからバッファを取る（`vswprintf_s` は溢れで `"Buffer too small"` assert）。長さを決め打ちにした整形を足さない。
 - **ビルド ≠ 表示確認**: トースト表示・コールバック・スケジュール・バッジは MSIX 実機実行（Visual Studio から配置→F5）でのみ確認できる。CLI ビルド成功だけで機能完了と判断しない。`Package.appxmanifest` を変更したらクリーン配置する。アプリ実行中は成果物がロックされ再リンクが `LNK1201` 等で失敗するため、再ビルド前に停止する。
