@@ -2,7 +2,7 @@
 
 - 記録日: 2026-12-29
 - 分類: 配布（横断課題）
-- 状態: 未着手。1.16.0 では出さない（[sdk-maintenance の段階 5](../sdk-maintenance/designs/2026-12-29-stage5-distribution-design-v2.md)の H8）
+- 状態: 未着手。間に合えば 1.17.0 から出す（2027-01-02、[release-1-17](../release-1-17/README.md)）。1.16.0 では出さない（[sdk-maintenance の段階 5](../sdk-maintenance/designs/2026-12-29-stage5-distribution-design-v2.md)の H8）
 - 元の決定: Android の C ABI の D-17（`../android-c-abi/plans/2026-10-03-android-c-abi-decisions.md`）と iOS の同じ決定が「別のトピック」とした
 
 ## 何が問題か
