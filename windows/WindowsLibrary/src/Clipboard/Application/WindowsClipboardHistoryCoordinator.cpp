@@ -83,7 +83,7 @@ uint32_t ClipboardHistoryCoordinator::Accept(ClipboardRequestCallback cb, DWORD*
 
     if (!::PostMessageW(dispatchHwnd_, WM_APP_CLIPBOARD_REQUEST, static_cast<WPARAM>(id), 0))
     {
-        DFLog(TAG, L"[Accept] PostMessage failed. err=%lu", ::GetLastError());
+        EFLog(TAG, L"[Accept] PostMessage failed. err=%lu", ::GetLastError());
         table_.erase(id); // drops the Queued input + lease right here
         SetErr(pError, CLIPBOARD_ERROR_UNKNOWN);
         return 0;
@@ -105,7 +105,7 @@ void ClipboardHistoryCoordinator::Complete(uint32_t id, DWORD error, const std::
     }
     if (!cb) return;
     try { cb(id, error, json ? json->c_str() : nullptr); }
-    catch (...) { DLog(TAG, L"[Complete] callback threw"); }
+    catch (...) { ELog(TAG, L"[Complete] callback threw"); }
 }
 
 void ClipboardHistoryCoordinator::CompleteItems(uint32_t id, DWORD error, const std::vector<ClipboardHistoryEntry>& items)
@@ -122,7 +122,7 @@ void ClipboardHistoryCoordinator::CompleteItems(uint32_t id, DWORD error, const 
     catch (const std::bad_alloc&) { Complete(id, CLIPBOARD_ERROR_OUT_OF_MEMORY, nullptr); }
     catch (...)
     {
-        DLog(TAG, L"[CompleteItems] JSON encode threw");
+        ELog(TAG, L"[CompleteItems] JSON encode threw");
         Complete(id, CLIPBOARD_ERROR_UNKNOWN, nullptr);
     }
 }
@@ -143,7 +143,7 @@ void ClipboardHistoryCoordinator::CompleteAvailability(uint32_t id, DWORD error,
     catch (const std::bad_alloc&) { Complete(id, CLIPBOARD_ERROR_OUT_OF_MEMORY, nullptr); }
     catch (...)
     {
-        DLog(TAG, L"[CompleteAvailability] JSON encode threw");
+        ELog(TAG, L"[CompleteAvailability] JSON encode threw");
         Complete(id, CLIPBOARD_ERROR_UNKNOWN, nullptr);
     }
 }
@@ -268,7 +268,7 @@ void ClipboardHistoryCoordinator::OnStartQueuedRequest(uint32_t id)
     }
     catch (...)
     {
-        DFLog(TAG, L"[OnStartQueuedRequest] start threw during launch. id=%u", id);
+        EFLog(TAG, L"[OnStartQueuedRequest] start threw during launch. id=%u", id);
         Complete(id, CLIPBOARD_ERROR_OUT_OF_MEMORY, nullptr);
     }
 }
@@ -291,7 +291,7 @@ void ClipboardHistoryCoordinator::OnDrainMessage()
         if (cb)
         {
             try { cb(id, CLIPBOARD_ERROR_CANCELED, nullptr); }
-            catch (...) { DLog(TAG, L"[OnDrainMessage] callback threw"); }
+            catch (...) { ELog(TAG, L"[OnDrainMessage] callback threw"); }
         }
         lifecycle_.ReleaseDrainWork();
     }
@@ -358,7 +358,7 @@ void ClipboardHistoryCoordinator::PostHistoryEvent(
                         static_cast<WPARAM>(eventId),
                         static_cast<LPARAM>(callbacks->watchGeneration)))
     {
-        DFLog(TAG, L"[PostHistoryEvent] PostMessage failed. err=%lu", ::GetLastError());
+        EFLog(TAG, L"[PostHistoryEvent] PostMessage failed. err=%lu", ::GetLastError());
         std::lock_guard<std::mutex> lock(mutex_);
         pendingHistoryEvents_.erase(eventId);
     }
@@ -391,7 +391,7 @@ void ClipboardHistoryCoordinator::OnHistoryEventMessage(WPARAM eventId, LPARAM g
         if (event.callbacks->historyChanged)
         {
             try { event.callbacks->historyChanged(); }
-            catch (...) { DLog(TAG, L"[OnHistoryEventMessage] onHistoryChanged threw"); }
+            catch (...) { ELog(TAG, L"[OnHistoryEventMessage] onHistoryChanged threw"); }
         }
         break;
     case kHistoryEnabledChanged:
@@ -401,11 +401,11 @@ void ClipboardHistoryCoordinator::OnHistoryEventMessage(WPARAM eventId, LPARAM g
             const DWORD err = backend_->QueryHistoryEnabled(enabled);
             if (err != CLIPBOARD_ERROR_NONE)
             {
-                DFLog(TAG, L"[OnHistoryEventMessage] QueryHistoryEnabled failed. err=%lu", err);
+                EFLog(TAG, L"[OnHistoryEventMessage] QueryHistoryEnabled failed. err=%lu", err);
                 break;
             }
             try { event.callbacks->historyEnabled(enabled ? TRUE : FALSE); }
-            catch (...) { DLog(TAG, L"[OnHistoryEventMessage] onHistoryEnabledChanged threw"); }
+            catch (...) { ELog(TAG, L"[OnHistoryEventMessage] onHistoryEnabledChanged threw"); }
         }
         break;
     case kRoamingEnabledChanged:
@@ -415,11 +415,11 @@ void ClipboardHistoryCoordinator::OnHistoryEventMessage(WPARAM eventId, LPARAM g
             const DWORD err = backend_->QueryRoamingEnabled(enabled);
             if (err != CLIPBOARD_ERROR_NONE)
             {
-                DFLog(TAG, L"[OnHistoryEventMessage] QueryRoamingEnabled failed. err=%lu", err);
+                EFLog(TAG, L"[OnHistoryEventMessage] QueryRoamingEnabled failed. err=%lu", err);
                 break;
             }
             try { event.callbacks->roamingEnabled(enabled ? TRUE : FALSE); }
-            catch (...) { DLog(TAG, L"[OnHistoryEventMessage] onRoamingEnabledChanged threw"); }
+            catch (...) { ELog(TAG, L"[OnHistoryEventMessage] onRoamingEnabledChanged threw"); }
         }
         break;
     default:
@@ -462,7 +462,7 @@ bool ClipboardHistoryCoordinator::CloseAndDrain()
         }
         else
         {
-            DFLog(TAG, L"[CloseAndDrain] drain PostMessage failed. err=%lu", ::GetLastError());
+            EFLog(TAG, L"[CloseAndDrain] drain PostMessage failed. err=%lu", ::GetLastError());
         }
     }
     return pendingDrain_.empty();

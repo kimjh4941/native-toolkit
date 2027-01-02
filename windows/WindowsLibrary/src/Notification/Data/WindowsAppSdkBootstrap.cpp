@@ -28,7 +28,7 @@ void WindowsNotificationManager::InitWinAppSdk(uint32_t majorMinorVersion, DWORD
     const HRESULT hrBootstrap = MddBootstrapInitialize(majorMinorVersion, nullptr, minVersion);
     if (FAILED(hrBootstrap))
     {
-        DFLog(TAG, L"[InitWinAppSdk] MddBootstrapInitialize failed. hr=0x%08lx", hrBootstrap);
+        EFLog(TAG, L"[InitWinAppSdk] MddBootstrapInitialize failed. hr=0x%08lx", hrBootstrap);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
         return;
     }
@@ -68,7 +68,7 @@ Result<Runtime> Runtime::Initialize(RuntimeVersion version)
     const HRESULT hr = MddBootstrapInitialize(version.majorMinor, nullptr, minVersion);
     if (FAILED(hr))
     {
-        DFLog(API_TAG, L"[Runtime::Initialize] MddBootstrapInitialize failed. hr=0x%08lx", hr);
+        EFLog(API_TAG, L"[Runtime::Initialize] MddBootstrapInitialize failed. hr=0x%08lx", hr);
         return Unexpected{Error{ErrorCode::HResultFailure, static_cast<uint32_t>(hr)}};
     }
 

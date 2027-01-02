@@ -101,12 +101,14 @@ UseCase / Repository を**最初から作らない**。後述のトリガーが�
 
 ---
 
-## ログ（DLog / DFLog）
+## ログ（DLog / DFLog / ELog / EFLog）
 
 全メソッドの先頭1行目に、全パラメータを含むログを必ず入れる。
 
-- 通常ログ: `DLog`
-- フォーマットログ: `DFLog`（長さに合わせてバッファを取る）
+- 通常ログ: `DLog`、フォーマットするときは `DFLog`（長さに合わせてバッファを取る）。環境変数 `NATIVE_TOOLKIT_LOG` が `debug` のときだけ出る。リリース版の DLL でも、アプリを組み直さずに出せる
+- エラーと警告のログ: `ELog`、フォーマットするときは `EFLog`。いつも出る。失敗を `DLog` / `DFLog` に書かない（ふだんは誰にも見えない）
+- 行き先はデバッガーの出力（`OutputDebugStringW`）。`OutputDebugStringW` や `printf` を直に書かない
+- 4 つとも `GetLastError` の値を変えない。失敗した呼び出しと `GetLastError` の間に置いてよい
 
 ### VC++ フォーマット
 
@@ -123,7 +125,7 @@ void Sample(const wchar_t* param1, int param2)
 ### エラーログ例
 
 ```cpp
-DFLog(TAG, L"[ShowDialog] failed. hr=0x%08lx", hr);
+EFLog(TAG, L"[ShowDialog] failed. hr=0x%08lx", hr);
 ```
 
 ### 対象
@@ -138,6 +140,21 @@ DFLog(TAG, L"[ShowDialog] failed. hr=0x%08lx", hr);
 - ヘッダの前方宣言
 - 純粋 UI ユーティリティ
 - 既にログがある箇所（重複追加しない）
+
+### 秘密の値を伏せる（例外）
+
+伏せる値と考え方は `common.md` の「ログに出さない値」に従う。`NATIVE_TOOLKIT_LOG=debug` でも、エラーのログでも、出さない。Windows での書き方:
+
+| 項目 | 規則 |
+|---|---|
+| 書き方 | 長さ・件数・種類だけを出す（`messageLength: %zu`、`titleLength=%zu`） |
+| Windows だけの値 | アラートの本文も伏せる（ダイアログのタイトルは出してよい）。通知の XML と、起動の引数の JSON は、文言や返信を含むので丸ごと伏せる |
+| 例外 | `e.what()` と `hresult_error::message()` を出さない。`HRESULT` の数字か、型の名前（`typeid(e).name()`）だけを出す |
+| 確かめ | `LogTest`（番兵の値で読み返す。ログが出ていることも確かめる）と `scripts/windows/tests/test_debug_log.py` |
+
+```cpp
+DFLog(TAG, L"[Show] titleLength=%zu, tag=%ls", content.title ? content.title->size() : 0, content.tag.c_str());
+```
 
 ---
 
@@ -197,7 +214,7 @@ DFLog(TAG, L"[ShowDialog] failed. hr=0x%08lx", hr);
 
 ### 参考実装
 
-- ログ関数: `DLog`, `DFLog`（内部。公開しない）
+- ログ関数: `DLog`, `DFLog`, `ELog`, `EFLog`（内部。公開しない）
 - C ABI の UTF-8 変換: `NativeToolkitC::Detail::Utf8ToWide` / `WideToUtf8`
 
 ---
@@ -403,5 +420,5 @@ dotnet --list-sdks
 - **パッケージ済み通知のアクティベーション登録**: `AppNotificationManager::Register()` を使うパッケージ済み（MSIX）アプリは、`Package.appxmanifest` に `windows.comServer`（ExeServer + Class Id）と `windows.toastNotificationActivation`（`ToastActivatorCLSID`）の登録が必須。無いと初期化が `No COM servers are registered for this app`（0x80004005）で失敗する。
 - **プロセス単位登録の冪等性**: `Register()` はプロセスで一度だけ。Manager の `Init` は既初期化時に再購読・再 `Register()` しないようガードする（二重 `Register()` は `0x80070490`「Must register event handlers before calling Register()」になる）。`Uninit` で状態を戻して再 `Init` できる形にする。
 - **進捗バーの更新**: `UpdateAsync` で進捗を更新するには、表示時の進捗バーを**データバインド**（`BindValue`/`BindStatus` 等）にし、初期値を `AppNotification.Progress(AppNotificationProgressData)` で与える。リテラル値で組んだ進捗バーは更新できない（API は成功を返すが見た目が変わらない）。更新の sequence number は表示時より大きくする。
-- **フォーマットログのバッファ**: `DFLog` は `_vscwprintf` で長さを出してからバッファを取る（`vswprintf_s` は溢れで `"Buffer too small"` assert）。長さを決め打ちにした整形を足さない。
+- **フォーマットログのバッファ**: `DFLog` と `EFLog` は `_vscwprintf` で長さを出してからバッファを取る（`vswprintf_s` は溢れで `"Buffer too small"` assert）。長さを決め打ちにした整形を足さない。
 - **ビルド ≠ 表示確認**: トースト表示・コールバック・スケジュール・バッジは MSIX 実機実行（Visual Studio から配置→F5）でのみ確認できる。CLI ビルド成功だけで機能完了と判断しない。`Package.appxmanifest` を変更したらクリーン配置する。アプリ実行中は成果物がロックされ再リンクが `LNK1201` 等で失敗するため、再ビルド前に停止する。

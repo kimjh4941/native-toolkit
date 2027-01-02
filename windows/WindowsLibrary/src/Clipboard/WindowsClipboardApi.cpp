@@ -155,7 +155,7 @@ Error Fail(DWORD error)
 std::optional<Error> Borrow(std::wstring_view view, std::wstring& out)
 {
     if (view.find(L'\0') != std::wstring_view::npos) {
-        DLog(TAG, L"[Borrow] the argument contains an embedded NUL");
+        ELog(TAG, L"[Borrow] the argument contains an embedded NUL");
         return Error{ErrorCode::InvalidParameter, CLIPBOARD_ERROR_INVALID_PARAMETER};
     }
     out.assign(view.data(), view.size());
@@ -203,7 +203,7 @@ Result<Session> Session::Create(const SessionOptions& options)
             // earlier session is still usable: from another thread the answer
             // is the same one every owner-only call gives.
             const bool sameThread = ::GetCurrentThreadId() == g_ownerThread;
-            DFLog(TAG, L"[Session::Create] refused. abandoned=%d, sameThread=%d",
+            EFLog(TAG, L"[Session::Create] refused. abandoned=%d, sameThread=%d",
                   g_state == ProcessState::Abandoned, sameThread);
             return Unexpected{Error{sameThread ? ErrorCode::NotSupported : ErrorCode::WrongThread, 0}};
         }
@@ -623,7 +623,7 @@ std::vector<HistoryItem> ParseItems(const wchar_t* json)
         items.push_back(std::move(item));
     }
     } catch (...) {
-        DLog(TAG, L"[ParseItems] the history payload could not be read");
+        ELog(TAG, L"[ParseItems] the history payload could not be read");
     }
     return items;
 }
@@ -652,7 +652,7 @@ void ForwardRequestCompletion(uint32_t rawId, DWORD error, const wchar_t* json)
         std::lock_guard<std::mutex> lock(g_requestMutex);
         const auto found = g_requests.find(rawId);
         if (found == g_requests.end()) {
-            DFLog(TAG, L"[ForwardRequestCompletion] no handler for request %u", rawId);
+            EFLog(TAG, L"[ForwardRequestCompletion] no handler for request %u", rawId);
             return;
         }
         pending = std::move(found->second);
@@ -688,7 +688,7 @@ void ForwardRequestCompletion(uint32_t rawId, DWORD error, const wchar_t* json)
             break;
     }
     } catch (...) {
-        DFLog(TAG, L"[ForwardRequestCompletion] the handler for request %u threw", rawId);
+        EFLog(TAG, L"[ForwardRequestCompletion] the handler for request %u threw", rawId);
     }
 }
 
@@ -804,7 +804,7 @@ void Session::Abandon() noexcept
     if (!held_) {
         return;
     }
-    DLog(TAG, L"[Session] destroyed without a successful Close; its window, listeners "
+    ELog(TAG, L"[Session] destroyed without a successful Close; its window, listeners "
               L"and pending requests are left in place until the process exits, and "
               L"no further session can be created");
     // _ASSERTE rather than assert, so that the test covering this path can

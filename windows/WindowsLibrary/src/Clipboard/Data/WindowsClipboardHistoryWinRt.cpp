@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atomic>
 #include <mutex>
+#include <typeinfo>
 
 using namespace winrt::Windows::ApplicationModel::DataTransfer;
 using namespace winrt::Windows::Foundation;
@@ -53,7 +54,7 @@ namespace
         catch (const winrt::hresult_error& e)
         {
             const HRESULT hr = e.code();
-            DFLog(TAG, L"[ClassifyWinRtException] hr=0x%08lx msg=%ls", hr, e.message().c_str());
+            EFLog(TAG, L"[ClassifyWinRtException] hr=0x%08lx", hr);
             switch (hr)
             {
             case E_ACCESSDENIED: return CLIPBOARD_ERROR_ACCESS_DENIED;
@@ -64,17 +65,17 @@ namespace
         }
         catch (const std::bad_alloc&)
         {
-            DLog(TAG, L"[ClassifyWinRtException] std::bad_alloc (E_OUTOFMEMORY)");
+            ELog(TAG, L"[ClassifyWinRtException] std::bad_alloc (E_OUTOFMEMORY)");
             return CLIPBOARD_ERROR_OUT_OF_MEMORY;
         }
         catch (const std::exception& e)
         {
-            DFLog(TAG, L"[ClassifyWinRtException] std::exception: %hs", e.what());
+            EFLog(TAG, L"[ClassifyWinRtException] %hs", typeid(e).name());
             return CLIPBOARD_ERROR_UNKNOWN;
         }
         catch (...)
         {
-            DLog(TAG, L"[ClassifyWinRtException] unknown exception");
+            ELog(TAG, L"[ClassifyWinRtException] unknown exception");
             return CLIPBOARD_ERROR_UNKNOWN;
         }
     }
@@ -109,7 +110,7 @@ namespace
         // function pointer supplied via setClipboardHistoryCallbacks) crosses the
         // C ABI boundary and must never let an exception escape this handler.
         try { fn(*events); }
-        catch (...) { DLog(TAG, L"[RaiseEvent] handler threw"); }
+        catch (...) { ELog(TAG, L"[RaiseEvent] handler threw"); }
     }
 }
 
@@ -183,7 +184,7 @@ void ClipboardHistoryWinRt::GetAvailabilityAsync(HistoryAvailabilityCallback don
     catch (...) { error = ClassifyWinRtException(); }
 
     try { done(error, avail); }
-    catch (...) { DLog(TAG, L"[GetAvailabilityAsync] completion callback threw"); }
+    catch (...) { ELog(TAG, L"[GetAvailabilityAsync] completion callback threw"); }
 }
 
 DWORD ClipboardHistoryWinRt::QueryHistoryEnabled(bool& enabled)
@@ -259,7 +260,7 @@ winrt::fire_and_forget ClipboardHistoryWinRt::RunGetItemsAsync(HistoryItemsCallb
                         catch (...)
                         {
                             // Per-item failure does not fail the whole request; leave text unset.
-                            DLog(TAG, L"[RunGetItemsAsync] per-item GetTextAsync failed");
+                            ELog(TAG, L"[RunGetItemsAsync] per-item GetTextAsync failed");
                         }
                     }
                     items.push_back(std::move(entry));
@@ -274,7 +275,7 @@ winrt::fire_and_forget ClipboardHistoryWinRt::RunGetItemsAsync(HistoryItemsCallb
     }
 
     try { done(error, std::move(items)); }
-    catch (...) { DLog(TAG, L"[RunGetItemsAsync] completion callback threw"); }
+    catch (...) { ELog(TAG, L"[RunGetItemsAsync] completion callback threw"); }
 }
 
 void ClipboardHistoryWinRt::SetItemAsContentAsync(const std::wstring& id, HistoryStatusCallback done)
@@ -319,7 +320,7 @@ winrt::fire_and_forget ClipboardHistoryWinRt::RunSetItemAsContentAsync(std::wstr
     catch (...) { error = ClassifyWinRtException(); }
 
     try { done(error); }
-    catch (...) { DLog(TAG, L"[RunSetItemAsContentAsync] completion callback threw"); }
+    catch (...) { ELog(TAG, L"[RunSetItemAsContentAsync] completion callback threw"); }
 }
 
 void ClipboardHistoryWinRt::DeleteItemAsync(const std::wstring& id, HistoryStatusCallback done)
@@ -366,7 +367,7 @@ winrt::fire_and_forget ClipboardHistoryWinRt::RunDeleteItemAsync(std::wstring id
     catch (...) { error = ClassifyWinRtException(); }
 
     try { done(error); }
-    catch (...) { DLog(TAG, L"[RunDeleteItemAsync] completion callback threw"); }
+    catch (...) { ELog(TAG, L"[RunDeleteItemAsync] completion callback threw"); }
 }
 
 void ClipboardHistoryWinRt::ClearUnpinnedAsync(HistoryStatusCallback done)
@@ -392,7 +393,7 @@ void ClipboardHistoryWinRt::ClearUnpinnedAsync(HistoryStatusCallback done)
     catch (...) { error = ClassifyWinRtException(); }
 
     try { done(error); }
-    catch (...) { DLog(TAG, L"[ClearUnpinnedAsync] completion callback threw"); }
+    catch (...) { ELog(TAG, L"[ClearUnpinnedAsync] completion callback threw"); }
 }
 
 DWORD ClipboardHistoryWinRt::StartWatch(std::shared_ptr<const ClipboardHistoryEvents> events)
@@ -437,7 +438,7 @@ DWORD ClipboardHistoryWinRt::StartWatch(std::shared_ptr<const ClipboardHistoryEv
     }
     catch (...)
     {
-        DFLog(TAG, L"[StartWatch] registration failed. err=%lu", ClassifyWinRtException());
+        EFLog(TAG, L"[StartWatch] registration failed. err=%lu", ClassifyWinRtException());
         // Roll back whatever was registered before the failure. Only clear a
         // token flag when the unregister call itself succeeds; a failed
         // unregister leaves the flag set (and revokePending_ true) so
@@ -446,17 +447,17 @@ DWORD ClipboardHistoryWinRt::StartWatch(std::shared_ptr<const ClipboardHistoryEv
         if (hasHistoryToken_)
         {
             try { Clipboard::HistoryChanged(historyToken_); hasHistoryToken_ = false; }
-            catch (...) { DLog(TAG, L"[StartWatch] rollback revoke failed: HistoryChanged"); rollbackOk = false; }
+            catch (...) { ELog(TAG, L"[StartWatch] rollback revoke failed: HistoryChanged"); rollbackOk = false; }
         }
         if (hasHistoryEnabledToken_)
         {
             try { Clipboard::HistoryEnabledChanged(historyEnabledToken_); hasHistoryEnabledToken_ = false; }
-            catch (...) { DLog(TAG, L"[StartWatch] rollback revoke failed: HistoryEnabledChanged"); rollbackOk = false; }
+            catch (...) { ELog(TAG, L"[StartWatch] rollback revoke failed: HistoryEnabledChanged"); rollbackOk = false; }
         }
         if (hasRoamingToken_)
         {
             try { Clipboard::RoamingEnabledChanged(roamingToken_); hasRoamingToken_ = false; }
-            catch (...) { DLog(TAG, L"[StartWatch] rollback revoke failed: RoamingEnabledChanged"); rollbackOk = false; }
+            catch (...) { ELog(TAG, L"[StartWatch] rollback revoke failed: RoamingEnabledChanged"); rollbackOk = false; }
         }
         // `state->alive` was never set true, so any handler invocation that
         // slipped in between registration and here already observed
@@ -509,17 +510,17 @@ bool ClipboardHistoryWinRt::StopWatch()
     if (hasHistoryToken_)
     {
         try { Clipboard::HistoryChanged(historyToken_); hasHistoryToken_ = false; }
-        catch (...) { DLog(TAG, L"[StopWatch] revoke failed: HistoryChanged"); allRevoked = false; }
+        catch (...) { ELog(TAG, L"[StopWatch] revoke failed: HistoryChanged"); allRevoked = false; }
     }
     if (hasHistoryEnabledToken_)
     {
         try { Clipboard::HistoryEnabledChanged(historyEnabledToken_); hasHistoryEnabledToken_ = false; }
-        catch (...) { DLog(TAG, L"[StopWatch] revoke failed: HistoryEnabledChanged"); allRevoked = false; }
+        catch (...) { ELog(TAG, L"[StopWatch] revoke failed: HistoryEnabledChanged"); allRevoked = false; }
     }
     if (hasRoamingToken_)
     {
         try { Clipboard::RoamingEnabledChanged(roamingToken_); hasRoamingToken_ = false; }
-        catch (...) { DLog(TAG, L"[StopWatch] revoke failed: RoamingEnabledChanged"); allRevoked = false; }
+        catch (...) { ELog(TAG, L"[StopWatch] revoke failed: RoamingEnabledChanged"); allRevoked = false; }
     }
 
     std::lock_guard<std::mutex> lock(stateMutex_);

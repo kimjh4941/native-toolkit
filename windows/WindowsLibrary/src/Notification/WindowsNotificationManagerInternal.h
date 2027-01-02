@@ -19,6 +19,7 @@ namespace WindowsNotificationValidationDomainTest { class NotificationValidation
 namespace WindowsNotificationBuilderTest { class NotificationBuilderTest; }
 namespace WindowsNotificationApiTest { class NotificationApiTest; }
 namespace WindowsNotificationPayloadTest { class NotificationPayloadTest; }
+namespace WindowsLogTest { class LogTest; }
 
 class WindowsNotificationManager
 {
@@ -74,6 +75,8 @@ private:
     /// Pins what the content does in each case of the input inventory's 1.10;
     /// see NotificationPayloadTest.
     friend class WindowsNotificationPayloadTest::NotificationPayloadTest;
+    /// Reads back what the library logs while it handles secret values; see LogTest.
+    friend class WindowsLogTest::LogTest;
 
     WindowsNotificationManager() = default;
     WindowsNotificationManager(const WindowsNotificationManager&) = delete;

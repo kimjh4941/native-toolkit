@@ -89,6 +89,7 @@
     <ClCompile Include="Notification\NotificationManagerTest.cpp" />
     <ClCompile Include="Clipboard\ClipboardFormatsTest.cpp" />
     <ClCompile Include="Clipboard\ClipboardHistoryCoordinatorTest.cpp" />
+    <ClCompile Include="Common\LogTest.cpp" />
     <ClCompile Include="Dialog\DialogErrorDomainTest.cpp" />
     <ClCompile Include="Dialog\DialogMappingTest.cpp" />
     <ClCompile Include="Notification\NotificationBuilderTest.cpp" />
@@ -110,6 +111,9 @@
     <!-- Production code under test, compiled directly into the test (internal class methods
          are not exported from the DLL). These include the WindowsLibrary pch.h directly. -->
     <ClCompile Include="..\WindowsLibrary\src\Common\common.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\WindowsLibrary\src\Dialog\WindowsDialogApi.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\WindowsLibrary\src\Notification\WindowsNotificationManager.cpp">

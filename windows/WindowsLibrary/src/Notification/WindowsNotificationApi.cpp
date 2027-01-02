@@ -66,7 +66,7 @@ void ForwardActivation(const wchar_t* argsJson)
         hook();
     }
     if (!handler) {
-        DLog(TAG, L"[ForwardActivation] no handler installed; activation dropped");
+        ELog(TAG, L"[ForwardActivation] no handler installed; activation dropped");
         return;
     }
     handler(Data::ParseActivationJson(argsJson ? argsJson : L""));
@@ -112,7 +112,7 @@ Result<Manager> Manager::Create(const ManagerOptions& options)
           options.isPackaged, options.displayName.c_str());
 
     if (g_managerLive) {
-        DLog(TAG, L"[Manager::Create] a manager already exists in this process");
+        ELog(TAG, L"[Manager::Create] a manager already exists in this process");
         return Unexpected{Error{ErrorCode::NotSupported, 0}};
     }
 
@@ -285,7 +285,7 @@ Result<std::vector<NotificationRef>> Manager::GetAll()
         JsonArray array{nullptr};
         if (!JsonArray::TryParse(winrt::hstring{buffer.c_str()}, array)) {
             if (size >= kLargestBuffer) {
-                DFLog(TAG, L"[Manager::GetAll] the list did not parse at %zu characters", size);
+                EFLog(TAG, L"[Manager::GetAll] the list did not parse at %zu characters", size);
                 return Unexpected{Error{ErrorCode::HResultFailure, 0}};
             }
             continue;

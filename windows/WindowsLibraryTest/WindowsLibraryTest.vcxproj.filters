@@ -4,6 +4,9 @@
     <Filter Include="Clipboard">
       <UniqueIdentifier>{56231E64-FAA4-538A-8E51-8C075185F9DA}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Common">
+      <UniqueIdentifier>{BBFD9B41-727B-54A2-9266-122BC1CCB0B4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Dialog">
       <UniqueIdentifier>{0DE88150-C019-5DA9-838E-4CFDFCF32D3E}</UniqueIdentifier>
     </Filter>
@@ -57,6 +60,9 @@
     <ClCompile Include="..\WindowsLibrary\src\Common\common.cpp">
       <Filter>Library Sources</Filter>
     </ClCompile>
+    <ClCompile Include="..\WindowsLibrary\src\Dialog\WindowsDialogApi.cpp">
+      <Filter>Library Sources</Filter>
+    </ClCompile>
     <ClCompile Include="..\WindowsLibrary\src\Notification\Data\WindowsClassicActivator.cpp">
       <Filter>Library Sources</Filter>
     </ClCompile>
@@ -89,6 +95,9 @@
     </ClCompile>
     <ClCompile Include="Clipboard\ClipboardHistoryCoordinatorTest.cpp">
       <Filter>Clipboard</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\LogTest.cpp">
+      <Filter>Common</Filter>
     </ClCompile>
     <ClCompile Include="Dialog\DialogErrorDomainTest.cpp">
       <Filter>Dialog</Filter>

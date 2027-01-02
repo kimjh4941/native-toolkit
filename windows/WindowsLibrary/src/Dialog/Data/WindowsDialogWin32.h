@@ -67,7 +67,7 @@ public:
         HWND owner = nullptr
     )
     {
-        DFLog(TAG, L"ShowAlertDialog title: %ls, message: %ls, buttons: %d, icon: %d, defbutton: %d, options: %d, pError: %p, owner: %p", title, message, buttons, icon, defbutton, options, pError, owner);
+        DFLog(TAG, L"ShowAlertDialog title: %ls, messageLength: %zu, buttons: %u, icon: %u, defbutton: %u, options: %u, pError: %p, owner: %p", title ? title : L"null", message ? wcslen(message) : 0, buttons, icon, defbutton, options, pError, owner);
 
         UINT type = buttons | icon | defbutton | options;
         int result = MessageBoxW(owner, message, title, type);
@@ -78,7 +78,7 @@ public:
                 *pError = lastError;
             }
             // Always log on error
-            DFLog(TAG, L"ShowAlertDialog: MessageBoxW failed. GetLastError: %lu", lastError);
+            EFLog(TAG, L"ShowAlertDialog: MessageBoxW failed. GetLastError: %lu", lastError);
         }
         else if (pError) {
             *pError = 0;
@@ -129,7 +129,7 @@ public:
                 if (pError) {
                     *pError = err;
                 }
-                DFLog(TAG, L"ShowFileDialog: GetOpenFileNameW failed. CommDlgExtendedError: 0x%08lx", err);
+                EFLog(TAG, L"ShowFileDialog: GetOpenFileNameW failed. CommDlgExtendedError: 0x%08lx", err);
             }
             else
             {
@@ -188,7 +188,7 @@ public:
                 if (pError) {
                     *pError = err;
                 }
-                DFLog(TAG, L"ShowMultiFileDialog: GetOpenFileNameW failed. CommDlgExtendedError: 0x%08lx", err);
+                EFLog(TAG, L"ShowMultiFileDialog: GetOpenFileNameW failed. CommDlgExtendedError: 0x%08lx", err);
                 return -1; // Return -1 on error
             }
             else
@@ -247,7 +247,7 @@ public:
             if (pError) {
                 *pError = hr;
             }
-            DFLog(TAG, L"ShowFolderDialog: CoInitializeEx failed. hr=0x%08lx", hr);
+            EFLog(TAG, L"ShowFolderDialog: CoInitializeEx failed. hr=0x%08lx", hr);
             return FALSE;
         }
 
@@ -259,7 +259,7 @@ public:
             if (pError) {
                 *pError = hr;
             }
-            DFLog(TAG, L"ShowFolderDialog: CoCreateInstance failed. hr=0x%08lx", hr);
+            EFLog(TAG, L"ShowFolderDialog: CoCreateInstance failed. hr=0x%08lx", hr);
             return FALSE;
         }
 
@@ -287,7 +287,7 @@ public:
                         if (pError) {
                             *pError = ERROR_INSUFFICIENT_BUFFER;
                         }
-                        DFLog(TAG, L"ShowFolderDialog: buffer too small. required=%zu, buffer_size=%lu", pathLen + 1, buffer_size);
+                        EFLog(TAG, L"ShowFolderDialog: buffer too small. required=%zu, buffer_size=%lu", pathLen + 1, buffer_size);
                         CoTaskMemFree(pszFolderPath);
                         pItem->Release();
                         pFileOpen->Release();
@@ -323,7 +323,7 @@ public:
             if (pError) {
                 *pError = hr;
             }
-            DFLog(TAG, L"ShowFolderDialog: failed. hr=0x%08lx", hr);
+            EFLog(TAG, L"ShowFolderDialog: failed. hr=0x%08lx", hr);
             return FALSE;
         }
     }
@@ -358,7 +358,7 @@ public:
             if (pError) {
                 *pError = hr;
             }
-            DFLog(TAG, L"ShowMultiFolderDialog: CoInitializeEx failed. hr=0x%08lx", hr);
+            EFLog(TAG, L"ShowMultiFolderDialog: CoInitializeEx failed. hr=0x%08lx", hr);
             return -1;
         }
 
@@ -370,7 +370,7 @@ public:
             if (pError) {
                 *pError = hr;
             }
-            DFLog(TAG, L"ShowMultiFolderDialog: CoCreateInstance failed. hr=0x%08lx", hr);
+            EFLog(TAG, L"ShowMultiFolderDialog: CoCreateInstance failed. hr=0x%08lx", hr);
             return -1;
         }
 
@@ -410,7 +410,7 @@ public:
                                 if (pError) {
                                     *pError = ERROR_INSUFFICIENT_BUFFER;
                                 }
-                                DFLog(TAG, L"ShowMultiFolderDialog: buffer too small for folder %lu. required=%zu, remain=%lu", i + 1, len + 1, remain);
+                                EFLog(TAG, L"ShowMultiFolderDialog: buffer too small for folder %lu. required=%zu, remain=%lu", i + 1, len + 1, remain);
                                 CoTaskMemFree(pszPath);
                                 pItem->Release();
                                 break;
@@ -450,7 +450,7 @@ public:
             if (pError) {
                 *pError = hr;
             }
-            DFLog(TAG, L"ShowMultiFolderDialog: failed. hr=0x%08lx", hr);
+            EFLog(TAG, L"ShowMultiFolderDialog: failed. hr=0x%08lx", hr);
             return -1;
         }
     }
@@ -500,7 +500,7 @@ public:
                 if (pError) {
                     *pError = err;
                 }
-                DFLog(TAG, L"ShowSaveFileDialog: GetSaveFileNameW failed. CommDlgExtendedError: 0x%08lx", err);
+                EFLog(TAG, L"ShowSaveFileDialog: GetSaveFileNameW failed. CommDlgExtendedError: 0x%08lx", err);
             }
             else
             {

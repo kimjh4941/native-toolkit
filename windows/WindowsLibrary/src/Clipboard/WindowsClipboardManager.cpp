@@ -192,7 +192,7 @@ void ClipboardManager::InitClipboardManager(ClipboardChangedCallback onChanged, 
     const HRESULT hr = ::CoGetApartmentType(&aptType, &aptQualifier);
     if (FAILED(hr) || (aptType != APTTYPE_STA && aptType != APTTYPE_MAINSTA))
     {
-        DFLog(TAG, L"[InitClipboardManager] calling thread is not an initialized STA. hr=0x%08lx aptType=%d",
+        EFLog(TAG, L"[InitClipboardManager] calling thread is not an initialized STA. hr=0x%08lx aptType=%d",
               hr, static_cast<int>(aptType));
         SetErr(pError, CLIPBOARD_ERROR_WRONG_APARTMENT);
         return;
@@ -228,7 +228,7 @@ void ClipboardManager::InitClipboardManager(ClipboardChangedCallback onChanged, 
     catch (...)
     {
         coordinator_.reset();
-        DLog(TAG, L"[InitClipboardManager] backend/coordinator construction threw");
+        ELog(TAG, L"[InitClipboardManager] backend/coordinator construction threw");
         SetErr(pError, CLIPBOARD_ERROR_UNKNOWN);
         return;
     }
@@ -238,7 +238,7 @@ void ClipboardManager::InitClipboardManager(ClipboardChangedCallback onChanged, 
         if (onChanged_)
         {
             try { onChanged_(); }
-            catch (...) { DLog(TAG, L"[OnClipboardUpdate] callback threw"); }
+            catch (...) { ELog(TAG, L"[OnClipboardUpdate] callback threw"); }
         }
     };
     if (!watcher_.Start(hwnd))
@@ -247,7 +247,7 @@ void ClipboardManager::InitClipboardManager(ClipboardChangedCallback onChanged, 
         {
             // The caller explicitly asked to be notified of changes; silently
             // continuing without that capability would hide a real failure (M5).
-            DLog(TAG, L"[InitClipboardManager] ClipboardWatcher::Start failed with onChanged set; aborting init");
+            ELog(TAG, L"[InitClipboardManager] ClipboardWatcher::Start failed with onChanged set; aborting init");
             coordinator_->DetachDispatchWindow();
             coordinator_.reset();
             SetErr(pError, CLIPBOARD_ERROR_MONITOR_REGISTER_FAILED);
@@ -255,7 +255,7 @@ void ClipboardManager::InitClipboardManager(ClipboardChangedCallback onChanged, 
         }
         // No caller is listening for change notifications, so continuing
         // without that capability is a reasonable degrade.
-        DLog(TAG, L"[InitClipboardManager] ClipboardWatcher::Start failed; continuing without change notifications");
+        ELog(TAG, L"[InitClipboardManager] ClipboardWatcher::Start failed; continuing without change notifications");
     }
 
     // Commit only after every fallible setup step has succeeded. In
