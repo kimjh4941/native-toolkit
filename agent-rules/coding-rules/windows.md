@@ -150,6 +150,7 @@ EFLog(TAG, L"[ShowDialog] failed. hr=0x%08lx", hr);
 |---|---|
 | 書き方 | 長さ・件数・種類だけを出す（`messageLength: %zu`、`titleLength=%zu`） |
 | Windows だけの値 | アラートの本文も伏せる（ダイアログのタイトルは出してよい）。通知の XML と、起動の引数の JSON は、文言や返信を含むので丸ごと伏せる |
+| パス | アイコン、ショートカット、自分の exe のパスを出さない。Windows のユーザー名を含むことが多い。有無だけを出す（`iconUri=%ls` に `set` か `null`） |
 | 例外 | `e.what()` と `hresult_error::message()` を出さない。`HRESULT` の数字か、型の名前（`typeid(e).name()`）だけを出す |
 | 確かめ | `LogTest`（番兵の値で読み返す。ログが出ていることも確かめる）と `scripts/windows/tests/test_debug_log.py` |
 

@@ -370,7 +370,7 @@ void WindowsNotificationManager::Init(
     DFLog(TAG, L"[Init] isPackaged=%d, displayName=%ls, iconUri=%ls",
           isPackaged,
           displayName ? displayName : L"null",
-          iconUri     ? iconUri     : L"null");
+          iconUri     ? L"set"      : L"null");
 
     if (pError) *pError = NOTIFICATION_SUCCESS;
 

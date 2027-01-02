@@ -19,6 +19,8 @@ SECRET = re.compile(
     r"\bwhat\s*\(\)|\bmessage\s*\(\)|\b(?:request\.)?message(?:\.c_str\(\))?\s*(?=[,):])|"
     r"\bcontent\.\w+(?:->|\.)c_str|\bcontent\.\w+->data|\*content\.\w+|"
     r"\b(?:text|html|fragment|plainText|xml\w*|json|argsJson|body|valueStr\w*|valueString|status)(?:\.c_str\(\))?\s*(?=[,):])")
+# A path of this PC: it often holds the name of the Windows user. Whether there is one is allowed.
+PATH = re.compile(r"\b\w*(?:[pP]ath|[uU]ri|[dD]ir|[fF]older|LocalServer32\w*|localServer32\w*)(?:\.(?:c_str|data)\(\))?\s*(?=[,):])")
 
 
 def calls(text):
@@ -72,6 +74,20 @@ class DebugLog(unittest.TestCase):
 
     def test_no_line_logs_a_secret(self):
         self.assertEqual([place for place, _, call in self.calls if SECRET.search(arguments(call))], [])
+
+    def test_no_line_logs_a_path(self):
+        self.assertEqual([place for place, _, call in self.calls if PATH.search(arguments(call))], [])
+
+    def test_the_path_pattern_sees_what_it_is_for(self):
+        for line in ('DFLog(TAG, L"%ls", lnkPath.c_str());', 'DFLog(TAG, L"%ls", iconUri ? iconUri : L"null");',
+                     'DFLog(TAG, L"%ls %ls", localServer32Val.c_str(), clsid);', 'EFLog(TAG, L"%ls", exePath);',
+                     'DFLog(TAG, L"%ls", request.initialFolder.c_str());', 'DFLog(TAG, L"%ls", m_iconPath.data());'):
+            (_, _, call), = calls(line)
+            self.assertTrue(PATH.search(arguments(call)), line)
+        for line in ('DFLog(TAG, L"%ls", iconUri ? L"set" : L"null");', 'DFLog(TAG, L"%zu", paths.size());',
+                     'EFLog(TAG, L"%zu", pathLen + 1);', 'DLog(TAG, L"the path (C:) is set");'):
+            (_, _, call), = calls(line)
+            self.assertFalse(PATH.search(arguments(call)), line)
 
     def test_the_patterns_see_what_they_are_for(self):
         for line in ('DFLog(TAG, L"%hs", e.what());', 'EFLog(TAG, L"%ls", ex.message().c_str());',

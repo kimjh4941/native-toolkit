@@ -326,6 +326,17 @@ public:
         Assert::AreEqual(3, calls);
     }
 
+    TEST_METHOD(Test_Notification_TheIconPathIsNotRepeated)
+    {
+        // Without a name the registration is refused before it writes anything on this PC.
+        NotificationApi::ManagerOptions options;
+        options.isPackaged = false;
+        options.iconUri = L"C:\\Users\\" + kSentinel + L"\\icon.png";
+        const auto created = NotificationApi::Manager::Create(options);
+        Assert::IsFalse(created.has_value());
+        CheckLoggedWithoutSentinel(L"[Init] isPackaged=0, displayName=null, iconUri=set");
+    }
+
     TEST_METHOD(Test_Notification_ABadContentIsNotRepeated)
     {
         auto manager = OpenManager();

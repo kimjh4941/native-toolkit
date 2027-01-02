@@ -303,7 +303,7 @@ static HRESULT EnsureShortcut(const std::wstring& aumid,
         return hr;
     }
 
-    DFLog(TAG, L"[EnsureShortcut] shortcut created at %ls", lnkPath.c_str());
+    DLog(TAG, L"[EnsureShortcut] shortcut created");
     return S_OK;
 }
 
@@ -405,8 +405,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
             return;
         }
 
-        DFLog(TAG, L"[RegisterActivation] registry written. LocalServer32=%ls CustomActivator=%ls",
-              localServer32Val.c_str(), clsidStr.c_str());
+        DFLog(TAG, L"[RegisterActivation] registry written. CustomActivator=%ls", clsidStr.c_str());
     }
 
     // 3. Start Menu shortcut (required for toast display and scheduled delivery)
