@@ -106,7 +106,8 @@ foreach ($file in Get-ChildItem -LiteralPath $Packages -Filter '*.nupkg' -File) 
     Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $feed "$($nuspec.id).$($nuspec.version).nupkg")
 }
 
-$arguments = if ($OverwriteClipboard) { @('--overwrite-clipboard') } else { @() }
+# In @(): an if gives back one string, and splatting a string passes its letters.
+$arguments = @(if ($OverwriteClipboard) { '--overwrite-clipboard' })
 $failed = 0
 foreach ($id in $Apps.Keys) {
     $app = $Apps[$id]
