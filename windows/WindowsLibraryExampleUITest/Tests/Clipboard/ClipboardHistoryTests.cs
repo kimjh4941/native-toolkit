@@ -22,7 +22,7 @@ public sealed class ClipboardHistoryTests
 {
     private const string SampleText = "Hello from native-toolkit";
     private const string Added = "[History] a new item was added to the history";
-    private const int HistoryDisabled = 10;
+    private const int HistoryDisabled = 38;
 
     private IUiSession? _session;
     private ClipboardPage? _page;

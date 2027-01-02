@@ -18,7 +18,7 @@ public sealed class ClipboardErrorCaseTests
 {
     private const int InvalidParameter = 1;
     private const int NotInitialized = 2;
-    private const int FormatUnavailable = 5;
+    private const int FormatUnavailable = 34;
 
     private IUiSession? _session;
     private ClipboardPage? _page;
@@ -48,8 +48,8 @@ public sealed class ClipboardErrorCaseTests
 
     [TestMethod]
     public void PastePlainText_AfterClear_ReportsFormatUnavailable()
-        // Not EMPTY(4): the toolkit checks format availability before it asks for
-        // the data, so an empty clipboard surfaces as FORMAT_UNAVAILABLE(5).
+        // Not EMPTY(33): the toolkit checks format availability before it asks for
+        // the data, so an empty clipboard surfaces as FORMAT_UNAVAILABLE(34).
         => Page.PressAndExpect("ErrPasteAfterClear", "PastePlainText (after Clear)", FormatUnavailable);
 
     [TestMethod]

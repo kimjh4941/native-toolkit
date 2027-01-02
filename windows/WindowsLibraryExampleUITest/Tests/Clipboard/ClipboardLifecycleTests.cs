@@ -18,8 +18,8 @@ namespace WindowsLibraryExampleUITest.Tests.Clipboard;
 [TestCategory("Clipboard")]
 public sealed class ClipboardLifecycleTests
 {
-    private const int Canceled = 15;
-    private const int WrongThread = 14;
+    private const int Canceled = 27;
+    private const int WrongThread = 42;
 
     private const string StateReady = "manager state: Ready";
     private const string StateUninitialized = "manager state: Uninitialized";

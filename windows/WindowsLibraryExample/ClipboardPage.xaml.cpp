@@ -1634,7 +1634,7 @@ namespace winrt::WindowsLibraryExample::implementation
         // Both calls happen in one handler on purpose: the request is only posted
         // to the dispatch window, so it is still queued when Close runs. Close
         // cancels it and delivers the cancellation itself, so it succeeds at the
-        // first attempt and the request is answered once with CANCELED(15).
+        // first attempt and the request is answered once with CANCELED(27).
         // Splitting this across two clicks would let the pump start the request
         // first, and the cancellation path would never be shown.
         const auto accepted = WithSession([](Clipboard::Session& session)
@@ -1681,7 +1681,7 @@ namespace winrt::WindowsLibraryExample::implementation
                 {
                     return session.ReserveDeferred(formats, &RenderDeferredFormat);
                 });
-                return MakeApiResult(CodeOf(result), L"expected WRONG_THREAD(14)");
+                return MakeApiResult(CodeOf(result), L"expected WRONG_THREAD(42)");
             });
     }
 
@@ -1697,7 +1697,7 @@ namespace winrt::WindowsLibraryExample::implementation
                 const auto closed = WithSession([](Clipboard::Session& session) { return session.Close(); });
                 return MakeApiResult(CodeOf(closed),
                                      std::wstring(L"returned ") + (closed.has_value() ? L"TRUE" : L"FALSE") +
-                                         L", expected WRONG_THREAD(14)");
+                                         L", expected WRONG_THREAD(42)");
             });
     }
 
@@ -1758,7 +1758,7 @@ namespace winrt::WindowsLibraryExample::implementation
                 // FORMAT_UNAVAILABLE, not EMPTY: the toolkit checks format availability
                 // before it ever asks for the data.
                 const auto text = WithSession([](Clipboard::Session& session) { return session.PasteText(); });
-                return MakeApiResult(CodeOf(text), L"expected FORMAT_UNAVAILABLE(5)");
+                return MakeApiResult(CodeOf(text), L"expected FORMAT_UNAVAILABLE(34)");
             });
     }
 
@@ -1778,7 +1778,7 @@ namespace winrt::WindowsLibraryExample::implementation
                 }
 
                 const auto html = WithSession([](Clipboard::Session& session) { return session.PasteHtml(); });
-                return MakeApiResult(CodeOf(html), L"expected FORMAT_UNAVAILABLE(5)");
+                return MakeApiResult(CodeOf(html), L"expected FORMAT_UNAVAILABLE(34)");
             });
     }
 
@@ -1877,7 +1877,7 @@ namespace winrt::WindowsLibraryExample::implementation
             created.value().Close();
         }
         ShowResult(L"Force Initialize while shutting down", CodeOf(created),
-                   L"expected NOT_SUPPORTED(16): a session already exists and its gate stays closed. "
+                   L"expected NOT_SUPPORTED(3): a session already exists and its gate stays closed. "
                    L"Press \"CopyPlainText (after Uninitialize)\" to see NOT_INITIALIZED(2).");
     }
 
