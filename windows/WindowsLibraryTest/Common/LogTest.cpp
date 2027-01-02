@@ -8,6 +8,7 @@
 #include "Support/ClipboardSessionForTest.h"
 
 #include <algorithm>
+#include <functional>
 #include <mutex>
 #include <stdexcept>
 
@@ -85,6 +86,20 @@ namespace
         void RemoveById(uint32_t, DWORD* pError) override { Ok(pError); }
         void GetAll(wchar_t*, uint32_t, DWORD* pError) override { Ok(pError); }
         int  Setting() override { return 0; }
+    };
+
+    /// What Windows hands to an MSIX application when its notification is pressed.
+    struct PressedEventArgs : winrt::implements<PressedEventArgs,
+        winrt::Microsoft::Windows::AppNotifications::IAppNotificationActivatedEventArgs,
+        winrt::Microsoft::Windows::AppNotifications::IAppNotificationActivatedEventArgs2>
+    {
+        using Map = winrt::Windows::Foundation::Collections::IMap<winrt::hstring, winrt::hstring>;
+        Map arguments = winrt::single_threaded_map<winrt::hstring, winrt::hstring>();
+        Map input = winrt::single_threaded_map<winrt::hstring, winrt::hstring>();
+
+        winrt::hstring Argument() const { return {}; }
+        Map UserInput() const { return input; }
+        Map Arguments() const { return arguments; }
     };
 
     /// Every text a notification can carry, each with the sentinel in it.
@@ -267,6 +282,30 @@ public:
         CheckLoggedWithoutSentinel(L"[Show] content. titleLength=23");
         CheckLoggedWithoutSentinel(L"[Schedule]");
         CheckLoggedWithoutSentinel(L"[UpdateProgress] tag=log-test");
+    }
+
+    // The handler is called from the event of the Windows App SDK in an MSIX application, which has
+    // nowhere to send an exception. Whatever it is, it ends here, and the log says so.
+    TEST_METHOD(Test_Notification_AHandlerThatThrowsASecretIsLoggedWithoutIt)
+    {
+        auto manager = OpenManager();
+        const auto pressed = winrt::make_self<PressedEventArgs>();
+        pressed->input.Insert(L"reply", winrt::hstring{kSentinel});
+        const auto args = pressed.as<winrt::Microsoft::Windows::AppNotifications::AppNotificationActivatedEventArgs>();
+        ::SetEnvironmentVariableW(kSwitch, nullptr);  // the error line has to come without the switch
+
+        int calls = 0;
+        const std::vector<std::function<void()>> throws{
+            [] { throw std::runtime_error(winrt::to_string(L"handler-" + kSentinel)); },
+            [] { throw winrt::hresult_error(E_FAIL, winrt::hstring{L"handler-" + kSentinel}); },
+            [] { throw 1; }};
+        for (const auto& raise : throws) {
+            { std::lock_guard<std::mutex> lock(g_linesMutex); g_lines.clear(); }
+            manager.SetInvokedHandler([&](const NotificationApi::ActivationArgs&) { ++calls; raise(); });
+            WindowsNotificationManager::GetInstance().OnNotificationInvoked(nullptr, args);
+            CheckLoggedWithoutSentinel(L"[OnNotificationInvoked]");
+        }
+        Assert::AreEqual(3, calls);
     }
 
     TEST_METHOD(Test_Notification_ABadContentIsNotRepeated)

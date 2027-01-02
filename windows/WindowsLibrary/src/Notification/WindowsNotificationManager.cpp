@@ -491,6 +491,11 @@ void WindowsNotificationManager::OnNotificationInvoked(
     {
         EFLog(TAG, L"[OnNotificationInvoked] WinRT exception. hr=0x%08lx", ex.code().value);
     }
+    catch (...)
+    {
+        // The application's own handler, most likely. The Windows App SDK has nowhere to send it.
+        ELog(TAG, L"[OnNotificationInvoked] exception in callback relay");
+    }
 }
 
 std::wstring WindowsNotificationManager::ArgsToJson(
