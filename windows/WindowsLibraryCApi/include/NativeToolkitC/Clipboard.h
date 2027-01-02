@@ -37,29 +37,31 @@ extern "C" {
 
 #pragma pack(push, 8)
 
-/** The result of every clipboard function that can fail. */
+/** The result of every clipboard function that can fail.
+    A name has the same number on Android, iOS, macOS and Windows. */
 typedef int32_t ntk_clipboard_error;
 enum {
     NTK_CLIPBOARD_ERROR_NONE = 0,
-    NTK_CLIPBOARD_ERROR_INVALID_PARAMETER = 1,      /**< A NULL handle, output or required argument; malformed input. */
-    NTK_CLIPBOARD_ERROR_NOT_INITIALIZED = 2,        /**< The session is closed. */
-    NTK_CLIPBOARD_ERROR_BUSY = 3,                   /**< Another program holds the clipboard; from close, work still in flight (a history request's WinRT work, or another thread's read or write). */
-    NTK_CLIPBOARD_ERROR_EMPTY = 4,                  /**< A read: the format is listed, but Windows gave no data for it. */
-    NTK_CLIPBOARD_ERROR_FORMAT_UNAVAILABLE = 5,     /**< A read: the clipboard does not hold the format, also when it holds nothing. */
-    NTK_CLIPBOARD_ERROR_INVALID_DATA = 6,
-    NTK_CLIPBOARD_ERROR_BUFFER_TOO_SMALL = 7,       /* reserved, never returned */
-    NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY = 8,
-    NTK_CLIPBOARD_ERROR_ACCESS_DENIED = 9,
-    NTK_CLIPBOARD_ERROR_HISTORY_DISABLED = 10,
-    NTK_CLIPBOARD_ERROR_ITEM_DELETED = 11,
-    NTK_CLIPBOARD_ERROR_MONITOR_REGISTER_FAILED = 12,
-    NTK_CLIPBOARD_ERROR_PARTIAL_STATE = 13,         /**< A deferred reservation failed and could not be rolled back. */
-    NTK_CLIPBOARD_ERROR_WRONG_THREAD = 14,          /**< An owner-thread function called from another thread. */
-    NTK_CLIPBOARD_ERROR_CANCELED = 15,
-    NTK_CLIPBOARD_ERROR_NOT_SUPPORTED = 16,         /**< A second session, or an input struct from a newer version. */
-    NTK_CLIPBOARD_ERROR_NOT_FOREGROUND = 17,        /**< History needs this process in the foreground. */
-    NTK_CLIPBOARD_ERROR_WRONG_APARTMENT = 18,       /**< The owner thread is not an STA. */
-    NTK_CLIPBOARD_ERROR_UNKNOWN = 19
+    NTK_CLIPBOARD_ERROR_INVALID_PARAMETER = 1,         /**< A NULL handle, output or required argument; malformed input. */
+    NTK_CLIPBOARD_ERROR_NOT_INITIALIZED = 2,           /**< The session is closed. */
+    NTK_CLIPBOARD_ERROR_NOT_SUPPORTED = 3,             /**< A second session, or an input struct from a newer version. */
+    NTK_CLIPBOARD_ERROR_UNKNOWN = 4,
+    NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY = 5,
+    NTK_CLIPBOARD_ERROR_CANCELED = 27,
+    NTK_CLIPBOARD_ERROR_BUSY = 32,                     /**< Another program holds the clipboard; from close, work still in flight (a history request's WinRT work, or another thread's read or write). */
+    NTK_CLIPBOARD_ERROR_EMPTY = 33,                    /**< A read: the format is listed, but Windows gave no data for it. */
+    NTK_CLIPBOARD_ERROR_FORMAT_UNAVAILABLE = 34,       /**< A read: the clipboard does not hold the format, also when it holds nothing. */
+    NTK_CLIPBOARD_ERROR_INVALID_DATA = 35,
+    /** @deprecated Never returned, and nothing replaces it: remove the comparison. */
+    NTK_CLIPBOARD_ERROR_BUFFER_TOO_SMALL = 36,
+    NTK_CLIPBOARD_ERROR_ACCESS_DENIED = 37,
+    NTK_CLIPBOARD_ERROR_HISTORY_DISABLED = 38,
+    NTK_CLIPBOARD_ERROR_ITEM_DELETED = 39,
+    NTK_CLIPBOARD_ERROR_MONITOR_REGISTER_FAILED = 40,
+    NTK_CLIPBOARD_ERROR_PARTIAL_STATE = 41,            /**< A deferred reservation failed and could not be rolled back. */
+    NTK_CLIPBOARD_ERROR_WRONG_THREAD = 42,             /**< An owner-thread function called from another thread. */
+    NTK_CLIPBOARD_ERROR_NOT_FOREGROUND = 43,           /**< History needs this process in the foreground. */
+    NTK_CLIPBOARD_ERROR_WRONG_APARTMENT = 44           /**< The owner thread is not an STA. */
 };
 
 /** The flags of every copy function. Any other bit is NTK_CLIPBOARD_ERROR_INVALID_PARAMETER. */

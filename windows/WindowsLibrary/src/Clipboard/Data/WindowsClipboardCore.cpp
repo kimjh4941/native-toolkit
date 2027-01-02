@@ -57,7 +57,7 @@ ClipboardScope::ClipboardScope(HWND owner)
     }
     if (!opened_)
     {
-        DFLog(TAG, L"[ClipboardScope] OpenClipboard failed after retries. err=%lu", ::GetLastError());
+        EFLog(TAG, L"[ClipboardScope] OpenClipboard failed after retries. err=%lu", ::GetLastError());
     }
 }
 
@@ -125,7 +125,7 @@ bool ApplyWriteOptions(DWORD options)
         static const UINT fmt = ::RegisterClipboardFormatW(L"CanIncludeInClipboardHistory");
         if (!PlaceExclusionDword(fmt))
         {
-            DLog(TAG, L"[ApplyWriteOptions] failed to place CanIncludeInClipboardHistory");
+            ELog(TAG, L"[ApplyWriteOptions] failed to place CanIncludeInClipboardHistory");
             ok = false;
         }
     }
@@ -134,7 +134,7 @@ bool ApplyWriteOptions(DWORD options)
         static const UINT fmt = ::RegisterClipboardFormatW(L"CanUploadToCloudClipboard");
         if (!PlaceExclusionDword(fmt))
         {
-            DLog(TAG, L"[ApplyWriteOptions] failed to place CanUploadToCloudClipboard");
+            ELog(TAG, L"[ApplyWriteOptions] failed to place CanUploadToCloudClipboard");
             ok = false;
         }
     }
@@ -156,10 +156,10 @@ namespace
     DWORD FinalizeWriteOptions(DWORD options)
     {
         if (ApplyWriteOptions(options)) return CLIPBOARD_ERROR_NONE;
-        DLog(TAG, L"[FinalizeWriteOptions] marker placement failed; rolling back the write");
+        ELog(TAG, L"[FinalizeWriteOptions] marker placement failed; rolling back the write");
         if (!ActiveWin32Api().EmptyClipboard())
         {
-            DFLog(TAG, L"[FinalizeWriteOptions] rollback failed. err=%lu", ::GetLastError());
+            EFLog(TAG, L"[FinalizeWriteOptions] rollback failed. err=%lu", ::GetLastError());
             return CLIPBOARD_ERROR_PARTIAL_STATE;
         }
         return CLIPBOARD_ERROR_UNKNOWN;
@@ -501,7 +501,7 @@ DWORD CopyMultipleFormats(HWND owner, const std::vector<FormatPayload>& items, D
         // Best-effort rollback: EmptyClipboard can itself fail, leaving partial content.
         if (!ActiveWin32Api().EmptyClipboard())
         {
-            DFLog(TAG, L"[CopyMultipleFormats] rollback failed. err=%lu", ::GetLastError());
+            EFLog(TAG, L"[CopyMultipleFormats] rollback failed. err=%lu", ::GetLastError());
             return CLIPBOARD_ERROR_PARTIAL_STATE;
         }
         return CLIPBOARD_ERROR_UNKNOWN;
@@ -632,7 +632,7 @@ DWORD DeferredClipboard::Reserve(HWND owner, std::map<UINT, Renderer> renderers,
         {
             if (!ActiveWin32Api().EmptyClipboard())
             {
-                DFLog(TAG, L"[DeferredClipboard::Reserve] rollback failed. err=%lu", ::GetLastError());
+                EFLog(TAG, L"[DeferredClipboard::Reserve] rollback failed. err=%lu", ::GetLastError());
                 partial_ = true;
                 return CLIPBOARD_ERROR_PARTIAL_STATE;
             }
@@ -672,12 +672,12 @@ void DeferredClipboard::OnRenderFormat(UINT format)
     GlobalMem mem = it->second();
     if (!mem.IsValid())
     {
-        DFLog(TAG, L"[DeferredClipboard::OnRenderFormat] renderer failed. fmt=%u", format);
+        EFLog(TAG, L"[DeferredClipboard::OnRenderFormat] renderer failed. fmt=%u", format);
         return;
     }
     if (!ActiveWin32Api().SetClipboardData(format, mem.Get()))
     {
-        DFLog(TAG, L"[DeferredClipboard::OnRenderFormat] SetClipboardData failed. fmt=%u err=%lu", format, ::GetLastError());
+        EFLog(TAG, L"[DeferredClipboard::OnRenderFormat] SetClipboardData failed. fmt=%u err=%lu", format, ::GetLastError());
         return;
     }
     mem.Release();
@@ -689,7 +689,7 @@ void DeferredClipboard::OnRenderAllFormats(HWND hwnd)
     DFLog(TAG, L"[DeferredClipboard::OnRenderAllFormats] hwnd: %p", hwnd);
     if (!ActiveWin32Api().OpenClipboard(hwnd))
     {
-        DFLog(TAG, L"[DeferredClipboard::OnRenderAllFormats] open failed. err=%lu", ::GetLastError());
+        EFLog(TAG, L"[DeferredClipboard::OnRenderAllFormats] open failed. err=%lu", ::GetLastError());
         return;
     }
     if (ActiveWin32Api().GetClipboardOwner() != hwnd)
@@ -704,12 +704,12 @@ void DeferredClipboard::OnRenderAllFormats(HWND hwnd)
             GlobalMem mem = fn();
             if (!mem.IsValid())
             {
-                DFLog(TAG, L"[DeferredClipboard::OnRenderAllFormats] renderer failed. fmt=%u", fmt);
+                EFLog(TAG, L"[DeferredClipboard::OnRenderAllFormats] renderer failed. fmt=%u", fmt);
                 continue;
             }
             if (!ActiveWin32Api().SetClipboardData(fmt, mem.Get()))
             {
-                DFLog(TAG, L"[DeferredClipboard::OnRenderAllFormats] set failed. fmt=%u err=%lu", fmt, ::GetLastError());
+                EFLog(TAG, L"[DeferredClipboard::OnRenderAllFormats] set failed. fmt=%u err=%lu", fmt, ::GetLastError());
                 continue;
             }
             mem.Release();
@@ -744,7 +744,7 @@ bool ClipboardWatcher::Start(HWND hwnd)
     if (registered_) return true;
     if (!ActiveWin32Api().AddClipboardFormatListener(hwnd))
     {
-        DFLog(TAG, L"[ClipboardWatcher::Start] failed. err=%lu", ::GetLastError());
+        EFLog(TAG, L"[ClipboardWatcher::Start] failed. err=%lu", ::GetLastError());
         return false;
     }
     hwnd_ = hwnd;
@@ -759,7 +759,7 @@ bool ClipboardWatcher::Stop()
     if (!registered_) return true;
     if (!ActiveWin32Api().RemoveClipboardFormatListener(hwnd_))
     {
-        DFLog(TAG, L"[ClipboardWatcher::Stop] failed. err=%lu", ::GetLastError());
+        EFLog(TAG, L"[ClipboardWatcher::Stop] failed. err=%lu", ::GetLastError());
         return false; // stay registered: retryable
     }
     registered_ = false;

@@ -247,6 +247,7 @@ public:
                 const auto session = Api::Session::Create(Api::SessionOptions{});
                 Check(!session.has_value(), L"Create succeeded on an MTA thread");
                 Check(ErrorCode::WrongApartment == session.error().code, L"not WrongApartment");
+                Check(session.error().systemCode == 0, L"a system code the OS did not give");
             } catch (const StaFailure& f) { failure = f.message; }
             ::CoUninitialize();
         });
@@ -295,6 +296,7 @@ public:
             const auto second = Api::Session::Create(Api::SessionOptions{});
             Check(!second.has_value(), L"a second session was handed out");
             Check(ErrorCode::NotSupported == second.error().code, L"not NotSupported");
+            Check(second.error().systemCode == 0, L"a system code the OS did not give");
 
             Check(CloseWithRetries(first.value()).has_value(), L"Close failed");
         });
@@ -312,6 +314,7 @@ public:
                 const auto second = Api::Session::Create(Api::SessionOptions{});
                 Check(!second.has_value(), L"a second session was handed out to another thread");
                 Check(ErrorCode::WrongThread == second.error().code, L"not WrongThread");
+                Check(second.error().systemCode == 0, L"a system code the OS did not give");
             });
             Check(inner.empty(), inner.empty() ? L"" : inner.c_str());
 
@@ -331,6 +334,7 @@ public:
                 const auto result = session.value().Close();
                 Check(!result.has_value(), L"a non-owner closed the session");
                 Check(ErrorCode::WrongThread == result.error().code, L"not WrongThread");
+                Check(result.error().systemCode == 0, L"a system code the OS did not give");
             });
             Check(inner.empty(), inner.empty() ? L"" : inner.c_str());
 
@@ -356,6 +360,7 @@ public:
                 const auto result = session.value().Close();
                 Check(!result.has_value(), L"Close succeeded with work in flight");
                 Check(ErrorCode::Busy == result.error().code, L"not Busy");
+                Check(result.error().systemCode == 0, L"a system code the OS did not give");
             }
             Check(CloseWithRetries(session.value()).has_value(), L"Close failed once the lease was gone");
         });
@@ -408,6 +413,7 @@ public:
             const auto result = session.value().Close();
             Check(!result.has_value(), L"Close succeeded with an operation running");
             Check(ErrorCode::Busy == result.error().code, L"not Busy");
+            Check(result.error().systemCode == 0, L"a system code the OS did not give");
             Check(s_completions == 1, L"the request was not answered by the drain");
 
             g_script.running = false;
@@ -513,7 +519,7 @@ public:
                 // Abandonment asserts in a debug build, which is the behaviour
                 // under test; turn the report off so the test can see what
                 // happens next.
-                const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);
+                [[maybe_unused]] const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);  // a macro that is empty in Release
                 { Api::Session doomed = std::move(session.value()); }
                 _CrtSetReportMode(_CRT_ASSERT, previous);
             }
@@ -523,6 +529,7 @@ public:
             const auto again = Api::Session::Create(Api::SessionOptions{});
             Check(!again.has_value(), L"a session was handed out over an abandoned one");
             Check(ErrorCode::NotSupported == again.error().code, L"not NotSupported");
+            Check(again.error().systemCode == 0, L"a system code the OS did not give");
 
             // Abandonment is meant to be final, so there is no API that undoes
             // it. A test suite has to carry on, so it reaches under the API and
@@ -540,7 +547,7 @@ public:
             {
                 auto session = Api::Session::Create(Api::SessionOptions{});
                 Check(session.has_value(), L"Create failed");
-                const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);
+                [[maybe_unused]] const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);  // a macro that is empty in Release
                 { Api::Session doomed = std::move(session.value()); }
                 _CrtSetReportMode(_CRT_ASSERT, previous);
             }
@@ -549,6 +556,7 @@ public:
                 const auto again = Api::Session::Create(Api::SessionOptions{});
                 Check(!again.has_value(), L"a session was handed out over an abandoned one");
                 Check(ErrorCode::WrongThread == again.error().code, L"not WrongThread");
+                Check(again.error().systemCode == 0, L"a system code the OS did not give");
             });
             Check(inner.empty(), inner.empty() ? L"" : inner.c_str());
 
@@ -570,6 +578,7 @@ public:
 
             Check(!result.has_value(), L"a closed session accepted handlers");
             Check(ErrorCode::NotInitialized == result.error().code, L"not NotInitialized");
+            Check(result.error().systemCode == 0, L"a system code the OS did not give");
         });
     }
 
@@ -617,6 +626,7 @@ public:
             elsewhere.join();
             Check(!fromElsewhere.has_value(), L"another thread replaced the handlers");
             Check(ErrorCode::WrongThread == fromElsewhere.error().code, L"not WrongThread");
+            Check(fromElsewhere.error().systemCode == 0, L"a system code the OS did not give");
 
             RaiseHistoryChanged();
             Check(g_changedByFirst == 1, L"the handlers in place were not called");
@@ -643,6 +653,7 @@ public:
             const auto removed = session.value().SetHistoryHandlers(Api::HistoryHandlers{});
             Check(!removed.has_value(), L"a failed removal reported success");
             Check(ErrorCode::MonitorRegisterFailed == removed.error().code, L"not MonitorRegisterFailed");
+            Check(removed.error().systemCode == 0, L"a system code the OS did not give");
 
             RaiseHistoryChanged();
             Check(g_changedByFirst == 1, L"the old handlers were dropped with the registration still in place");

@@ -116,7 +116,7 @@ Result<void> ToResult(DWORD error)
     if (error == CLIPBOARD_ERROR_NONE) {
         return {};
     }
-    return Unexpected{Error{static_cast<ErrorCode>(error), error}};
+    return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
 }
 
 ClipboardManager& Backing() noexcept
@@ -131,13 +131,14 @@ void ForgetPendingRequests();
 /// The failure a closed or moved-from session gives every data operation.
 Error NotOpen()
 {
-    return Error{ErrorCode::NotInitialized, CLIPBOARD_ERROR_NOT_INITIALIZED};
+    return Error{ErrorCode::NotInitialized, 0};
 }
 
-/// The typed failure for a raw code the manager reported.
+/// The typed failure for the case the manager reported. The manager hands out no
+/// value of the OS, so the system code is 0; its own number is the case itself.
 Error Fail(DWORD error)
 {
-    return Error{static_cast<ErrorCode>(error), error};
+    return Error{static_cast<ErrorCode>(error), 0};
 }
 
 /**
@@ -155,8 +156,8 @@ Error Fail(DWORD error)
 std::optional<Error> Borrow(std::wstring_view view, std::wstring& out)
 {
     if (view.find(L'\0') != std::wstring_view::npos) {
-        DLog(TAG, L"[Borrow] the argument contains an embedded NUL");
-        return Error{ErrorCode::InvalidParameter, CLIPBOARD_ERROR_INVALID_PARAMETER};
+        ELog(TAG, L"[Borrow] the argument contains an embedded NUL");
+        return Error{ErrorCode::InvalidParameter, 0};
     }
     out.assign(view.data(), view.size());
     return std::nullopt;
@@ -203,7 +204,7 @@ Result<Session> Session::Create(const SessionOptions& options)
             // earlier session is still usable: from another thread the answer
             // is the same one every owner-only call gives.
             const bool sameThread = ::GetCurrentThreadId() == g_ownerThread;
-            DFLog(TAG, L"[Session::Create] refused. abandoned=%d, sameThread=%d",
+            EFLog(TAG, L"[Session::Create] refused. abandoned=%d, sameThread=%d",
                   g_state == ProcessState::Abandoned, sameThread);
             return Unexpected{Error{sameThread ? ErrorCode::NotSupported : ErrorCode::WrongThread, 0}};
         }
@@ -222,7 +223,7 @@ Result<Session> Session::Create(const SessionOptions& options)
         options.onClipboardChanged ? &ForwardClipboardChanged : nullptr, &error);
     if (error != CLIPBOARD_ERROR_NONE) {
         ClearHandlers();
-        return Unexpected{Error{static_cast<ErrorCode>(error), error}};
+        return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
     }
 
     {
@@ -282,7 +283,7 @@ Result<void> Session::Close()
             Backing().DispatchPendingDrain() == 0) {
             // The session stays open and stays this object's to close; the
             // caller is expected to act on the reason and try again.
-            return Unexpected{Error{static_cast<ErrorCode>(error), error}};
+            return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
         }
     }
 
@@ -313,7 +314,7 @@ bool Session::CanClose() const noexcept
 Result<void> Session::SetHistoryHandlers(HistoryHandlers handlers)
 {
     if (!held_) {
-        return Unexpected{Error{ErrorCode::NotInitialized, CLIPBOARD_ERROR_NOT_INITIALIZED}};
+        return Unexpected{Error{ErrorCode::NotInitialized, 0}};
     }
     DLog(TAG, L"[Session::SetHistoryHandlers]");
 
@@ -322,7 +323,7 @@ Result<void> Session::SetHistoryHandlers(HistoryHandlers handlers)
     {
         std::lock_guard<std::mutex> lock(g_stateMutex);
         if (g_ownerThread != ::GetCurrentThreadId()) {
-            return Unexpected{Error{ErrorCode::WrongThread, CLIPBOARD_ERROR_WRONG_THREAD}};
+            return Unexpected{Error{ErrorCode::WrongThread, 0}};
         }
     }
 
@@ -532,7 +533,7 @@ Result<void> Session::Clear()
 Result<void> Session::ReserveDeferred(std::span<const std::wstring> formats, RenderProvider provider)
 {
     if (!held_) return Unexpected{NotOpen()};
-    if (!provider) return Unexpected{Error{ErrorCode::InvalidParameter, CLIPBOARD_ERROR_INVALID_PARAMETER}};
+    if (!provider) return Unexpected{Error{ErrorCode::InvalidParameter, 0}};
 
     DWORD error = CLIPBOARD_ERROR_NONE;
     Backing().ReserveDeferredProviders(std::vector<std::wstring>(formats.begin(), formats.end()),
@@ -623,7 +624,7 @@ std::vector<HistoryItem> ParseItems(const wchar_t* json)
         items.push_back(std::move(item));
     }
     } catch (...) {
-        DLog(TAG, L"[ParseItems] the history payload could not be read");
+        ELog(TAG, L"[ParseItems] the history payload could not be read");
     }
     return items;
 }
@@ -652,7 +653,7 @@ void ForwardRequestCompletion(uint32_t rawId, DWORD error, const wchar_t* json)
         std::lock_guard<std::mutex> lock(g_requestMutex);
         const auto found = g_requests.find(rawId);
         if (found == g_requests.end()) {
-            DFLog(TAG, L"[ForwardRequestCompletion] no handler for request %u", rawId);
+            EFLog(TAG, L"[ForwardRequestCompletion] no handler for request %u", rawId);
             return;
         }
         pending = std::move(found->second);
@@ -688,7 +689,7 @@ void ForwardRequestCompletion(uint32_t rawId, DWORD error, const wchar_t* json)
             break;
     }
     } catch (...) {
-        DFLog(TAG, L"[ForwardRequestCompletion] the handler for request %u threw", rawId);
+        EFLog(TAG, L"[ForwardRequestCompletion] the handler for request %u threw", rawId);
     }
 }
 
@@ -804,7 +805,7 @@ void Session::Abandon() noexcept
     if (!held_) {
         return;
     }
-    DLog(TAG, L"[Session] destroyed without a successful Close; its window, listeners "
+    ELog(TAG, L"[Session] destroyed without a successful Close; its window, listeners "
               L"and pending requests are left in place until the process exits, and "
               L"no further session can be created");
     // _ASSERTE rather than assert, so that the test covering this path can

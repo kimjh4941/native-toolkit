@@ -19,8 +19,8 @@ release is for check_api.py; no design document is read (2026-12-28, N31).
               of the C ABI, which holds each to its number: the compiler does
               not stop a case the receiver has not mapped. An error enumeration
               of the headers has its Swift one in ERRORS.
-  numbers     the errors of the iOS and the Android headers against the table
-              of numbers the OSes share, and no name in it that neither
+  numbers     the errors of the headers of the four OSes against the table
+              of numbers they share, and no name in it that none of them
               declares. 0 to 5 are the same names in every feature, and a
               feature is asked for on an OS that has its header.
   names       every function, type and constant follows the naming rules, and
@@ -142,9 +142,10 @@ NUMBER_OSES = {
     "iOS": "ios/IosLibraryCApi/include/NativeToolkitC",
     "Android": "android/android_library_capi/src/main/cpp/include/NativeToolkitC",
     "macOS": "mac/MacLibraryCApi/include/NativeToolkitC",
+    "Windows": "windows/WindowsLibraryCApi/include/NativeToolkitC",
 }
-WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
-WINDOWS_INCLUDE = "windows/WindowsLibraryCApi/include/NativeToolkitC"
+WINDOWS_INCLUDE = NUMBER_OSES["Windows"]
+WINDOWS_COMMON = f"{WINDOWS_INCLUDE}/Common.h"
 ANDROID_INCLUDE = NUMBER_OSES["Android"]
 
 # ---------------------------------------------------------------------------

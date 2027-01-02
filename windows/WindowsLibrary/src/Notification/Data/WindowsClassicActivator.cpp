@@ -156,7 +156,7 @@ public:
         }
         catch (...)
         {
-            DLog(TAG, L"[Activate] exception in callback relay");
+            ELog(TAG, L"[Activate] exception in callback relay");
         }
         return S_OK;
     }
@@ -296,7 +296,7 @@ static bool EnsureShortcut(const std::wstring& aumid,
     hr = pf->Save(lnkPath.c_str(), TRUE);
     if (FAILED(hr))
     {
-        DFLog(TAG, L"[EnsureShortcut] IPersistFile::Save failed. hr=0x%08lx", hr);
+        EFLog(TAG, L"[EnsureShortcut] IPersistFile::Save failed. hr=0x%08lx", hr);
         return false;
     }
 
@@ -337,7 +337,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
         auto factory = Microsoft::WRL::Make<NotificationActivationCallbackFactory>();
         if (!factory)
         {
-            DLog(TAG, L"[RegisterActivation] Make<Factory> failed (OOM)");
+            ELog(TAG, L"[RegisterActivation] Make<Factory> failed (OOM)");
             if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
             return;
         }
@@ -347,7 +347,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
                                            &m_comRegToken);
         if (FAILED(hr))
         {
-            DFLog(TAG, L"[RegisterActivation] CoRegisterClassObject failed. hr=0x%08lx", hr);
+            EFLog(TAG, L"[RegisterActivation] CoRegisterClassObject failed. hr=0x%08lx", hr);
             if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
             return;
         }
@@ -366,14 +366,14 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
 
         if (!WriteRegistryString(HKEY_CURRENT_USER, ls32Key, L"", localServer32Val))
         {
-            DLog(TAG, L"[RegisterActivation] LocalServer32 registry write failed");
+            ELog(TAG, L"[RegisterActivation] LocalServer32 registry write failed");
             if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
             return;
         }
 
         if (!WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"DisplayName", m_aumid))
         {
-            DLog(TAG, L"[RegisterActivation] AppUserModelId DisplayName registry write failed");
+            ELog(TAG, L"[RegisterActivation] AppUserModelId DisplayName registry write failed");
             if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
             return;
         }
@@ -382,7 +382,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
         {
             if (!WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"IconUri", m_iconPath))
             {
-                DLog(TAG, L"[RegisterActivation] AppUserModelId IconUri registry write failed");
+                ELog(TAG, L"[RegisterActivation] AppUserModelId IconUri registry write failed");
                 if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
                 return;
             }
@@ -397,7 +397,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
         // SDK registration of this AUMID is repaired by it.
         if (!WriteRegistryString(HKEY_CURRENT_USER, aumidKey, L"CustomActivator", clsidStr))
         {
-            DLog(TAG, L"[RegisterActivation] AppUserModelId CustomActivator registry write failed");
+            ELog(TAG, L"[RegisterActivation] AppUserModelId CustomActivator registry write failed");
             if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
             return;
         }
@@ -409,7 +409,7 @@ void UnpackagedBackend::RegisterActivation(DWORD* pError)
     // 3. Start Menu shortcut (required for toast display and scheduled delivery)
     if (!EnsureShortcut(m_aumid, m_iconPath, m_activatorClsid))
     {
-        DLog(TAG, L"[RegisterActivation] shortcut creation failed");
+        ELog(TAG, L"[RegisterActivation] shortcut creation failed");
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
         return;
     }
@@ -479,7 +479,7 @@ void UnpackagedBackend::Deliver(const DeliverPayload& payload, DWORD* pError)
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[Deliver] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[Deliver] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -510,7 +510,7 @@ void UnpackagedBackend::Schedule(const DeliverPayload& payload, int64_t schedule
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[Schedule] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[Schedule] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -537,7 +537,7 @@ void UnpackagedBackend::CancelSchedule(const wchar_t* tag, const wchar_t* group,
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[CancelSchedule] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[CancelSchedule] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -550,7 +550,7 @@ void UnpackagedBackend::SetBadge(int value, DWORD* pError)
 {
     // BadgeUpdateManager requires a live-tile (package tile) registration which
     // unpackaged apps cannot create without MSIX identity. Return NOT_SUPPORTED.
-    DFLog(TAG, L"[SetBadge] value=%d — NOT_SUPPORTED for unpackaged", value);
+    EFLog(TAG, L"[SetBadge] value=%d: NOT_SUPPORTED for unpackaged", value);
     if (pError) *pError = NOTIFICATION_ERROR_NOT_SUPPORTED;
 }
 
@@ -581,13 +581,13 @@ void UnpackagedBackend::UpdateProgress(const wchar_t* tag, const wchar_t* group,
 
         if (result != NotificationUpdateResult::Succeeded)
         {
-            DFLog(TAG, L"[UpdateProgress] notification not found. tag=%ls", tag ? tag : L"null");
+            EFLog(TAG, L"[UpdateProgress] notification not found. tag=%ls", tag ? tag : L"null");
             if (pError) *pError = NOTIFICATION_ERROR_PROGRESS_NOT_FOUND;
         }
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[UpdateProgress] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[UpdateProgress] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -614,7 +614,7 @@ void UnpackagedBackend::RemoveByTag(const wchar_t* tag, const wchar_t* group, DW
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[RemoveByTag] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[RemoveByTag] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -628,7 +628,7 @@ void UnpackagedBackend::RemoveAll(DWORD* pError)
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[RemoveAll] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[RemoveAll] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -639,13 +639,13 @@ void UnpackagedBackend::RemoveAll(DWORD* pError)
 
 void UnpackagedBackend::RemoveById(uint32_t id, DWORD* pError)
 {
-    DFLog(TAG, L"[RemoveById] id=%u — NOT_SUPPORTED for unpackaged", id);
+    EFLog(TAG, L"[RemoveById] id=%u: NOT_SUPPORTED for unpackaged", id);
     if (pError) *pError = NOTIFICATION_ERROR_NOT_SUPPORTED;
 }
 
 void UnpackagedBackend::GetAll(wchar_t* /*outJson*/, uint32_t /*bufferSize*/, DWORD* pError)
 {
-    DLog(TAG, L"[GetAll] — NOT_SUPPORTED for unpackaged");
+    ELog(TAG, L"[GetAll] NOT_SUPPORTED for unpackaged");
     if (pError) *pError = NOTIFICATION_ERROR_NOT_SUPPORTED;
 }
 
@@ -674,7 +674,7 @@ int UnpackagedBackend::Setting()
         // The notification system creates the entry on first delivery, so absence
         // means the user has never disabled this app — treat as Enabled.
         if (static_cast<uint32_t>(ex.code()) == 0x80070490u) return 0;
-        DFLog(TAG, L"[Setting] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[Setting] WinRT exception. hr=0x%08lx", ex.code().value);
         return -1;
     }
     catch (...) { return -1; }

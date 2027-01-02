@@ -66,7 +66,7 @@ void ForwardActivation(const wchar_t* argsJson)
         hook();
     }
     if (!handler) {
-        DLog(TAG, L"[ForwardActivation] no handler installed; activation dropped");
+        ELog(TAG, L"[ForwardActivation] no handler installed; activation dropped");
         return;
     }
     handler(Data::ParseActivationJson(argsJson ? argsJson : L""));
@@ -77,16 +77,17 @@ void ForwardActivation(const wchar_t* argsJson)
 /// moved-from handle act on whatever the live one owns.
 Error Closed() noexcept
 {
-    return Error{ErrorCode::NotInitialized, NOTIFICATION_ERROR_NOT_INITIALIZED};
+    return Error{ErrorCode::NotInitialized, 0};
 }
 
-/// Nothing on success, or the case the manager reported.
+/// Nothing on success, or the case the manager reported. The manager hands out no
+/// value of the OS, so the system code is 0; its own number is the case itself.
 Result<void> ToResult(DWORD error)
 {
     if (error == NOTIFICATION_SUCCESS) {
         return {};
     }
-    return Unexpected{Error{static_cast<ErrorCode>(error), error}};
+    return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
 }
 
 /// A null pointer and an empty string mean the same thing to the C ABI.
@@ -112,7 +113,7 @@ Result<Manager> Manager::Create(const ManagerOptions& options)
           options.isPackaged, options.displayName.c_str());
 
     if (g_managerLive) {
-        DLog(TAG, L"[Manager::Create] a manager already exists in this process");
+        ELog(TAG, L"[Manager::Create] a manager already exists in this process");
         return Unexpected{Error{ErrorCode::NotSupported, 0}};
     }
 
@@ -127,7 +128,7 @@ Result<Manager> Manager::Create(const ManagerOptions& options)
     if (error != NOTIFICATION_SUCCESS) {
         std::lock_guard<std::mutex> lock(g_handlerMutex);
         g_handler = nullptr;
-        return Unexpected{Error{static_cast<ErrorCode>(error), error}};
+        return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
     }
 
     Manager manager;
@@ -279,13 +280,13 @@ Result<std::vector<NotificationRef>> Manager::GetAll()
         DWORD error = NOTIFICATION_SUCCESS;
         Backing().GetAll(buffer.data(), static_cast<uint32_t>(buffer.size()), &error);
         if (error != NOTIFICATION_SUCCESS) {
-            return Unexpected{Error{static_cast<ErrorCode>(error), error}};
+            return Unexpected{Error{static_cast<ErrorCode>(error), 0}};
         }
 
         JsonArray array{nullptr};
         if (!JsonArray::TryParse(winrt::hstring{buffer.c_str()}, array)) {
             if (size >= kLargestBuffer) {
-                DFLog(TAG, L"[Manager::GetAll] the list did not parse at %zu characters", size);
+                EFLog(TAG, L"[Manager::GetAll] the list did not parse at %zu characters", size);
                 return Unexpected{Error{ErrorCode::HResultFailure, 0}};
             }
             continue;

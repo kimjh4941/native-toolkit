@@ -4,7 +4,7 @@
 
 #include <string>
 
-#include "Common/StructInput.h"
+#include "Common/StructFirstSize.h"
 #include "Common/Utf8.h"
 
 namespace NativeToolkitC::Detail::Dialog {

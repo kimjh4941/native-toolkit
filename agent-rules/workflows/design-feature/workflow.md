@@ -59,7 +59,7 @@
        - exactly-once、キャンセル、タイムアウト、リソース所有権（該当時）
      - エラーハンドリング
        - ドメインエラーの全ケース一覧（対象機能に対応する Error 型）
-       - ネイティブ API の型付きエラーと C ABI のエラー番号（`NTK_<機能>_ERROR_*`）の対応表（Android・iOS・macOS の番号は `scripts/common/c_abi_error_numbers.json` に従い、新しい番号は表に足すものとして書く。Windows は表の外。`common.md`「エラー処理」）
+       - ネイティブ API の型付きエラーと C ABI のエラー番号（`NTK_<機能>_ERROR_*`）の対応表（番号は 4 つの OS とも `scripts/common/c_abi_error_numbers.json` に従い、新しい番号は表に足すものとして書く。`common.md`「エラー処理」）
      - C ABI 設計（`common.md`「機能を足すときに C ABI で要るもの」の全項目）
        - 公開ヘッダーの宣言（関数・構造体・列挙）と、completion が届くスレッド、`user_data` と release、`struct_size`
        - OS ごとの公開の仕組み（`common.md`「機能を足すときに C ABI で要るもの」の OS ごとの一覧）

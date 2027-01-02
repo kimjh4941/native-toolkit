@@ -39,6 +39,10 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="Smoke.props" />
   </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <!-- A warning stops the build. -->
+    <Import Project="..\Warnings.props" />
+  </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>

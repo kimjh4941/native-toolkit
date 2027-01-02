@@ -93,25 +93,25 @@ class ContractChecker(unittest.TestCase):
 
     def test_an_enumerator_whose_value_moved(self):
         self.assert_catches("ClipboardError matches the C ABI",
-                            (ERROR_H, "    Busy                  = 3,",
+                            (ERROR_H, "    Busy                  = 32,",
                              "    Busy                  = 33,"))
 
     def test_an_internal_code_whose_value_moved(self):
         self.assert_catches("ClipboardError matches its internal codes",
                             ("windows/WindowsLibrary/src/Clipboard/ClipboardCodes.h",
-                             "#define CLIPBOARD_ERROR_BUSY                     3",
+                             "#define CLIPBOARD_ERROR_BUSY                     32",
                              "#define CLIPBOARD_ERROR_BUSY                     33"))
 
     def test_an_internal_success_value_that_moved(self):
         self.assert_catches("NotificationError matches its internal codes",
                             ("windows/WindowsLibrary/src/Notification/NotificationCodes.h",
-                             "#define NOTIFICATION_SUCCESS                    0",
-                             "#define NOTIFICATION_SUCCESS                    9"))
+                             "#define NOTIFICATION_SUCCESS                   0",
+                             "#define NOTIFICATION_SUCCESS                   9"))
 
     def test_an_enumerator_that_was_renamed(self):
         self.assert_catches("NotificationError matches the C ABI",
-                            (ERROR_H, "    Disabled         = 2,",
-                             "    DisabledRenamed  = 2,"))
+                            (ERROR_H, "    Disabled         = 21,",
+                             "    DisabledRenamed  = 21,"))
 
     def test_an_error_enumeration_nobody_registered(self):
         self.assert_catches("every error enumeration is compared",

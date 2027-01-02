@@ -1,68 +1,99 @@
 #include "pch.h"
 #include "Common/CommonInternal.h"
+#include <atomic>
+#include <cstdarg>
 #include <memory>
+#include <string>
+
+namespace
+{
+    std::atomic<void (*)(const wchar_t*)> g_sink{nullptr};
+
+    // A line between a failed call and its GetLastError must not change what
+    // that reads, and asking for the environment variable would.
+    class KeepLastError
+    {
+    public:
+        KeepLastError() noexcept : m_error(::GetLastError()) {}
+        ~KeepLastError() { ::SetLastError(m_error); }
+        KeepLastError(const KeepLastError&) = delete;
+        KeepLastError& operator=(const KeepLastError&) = delete;
+
+    private:
+        DWORD m_error;
+    };
+
+    bool DebugLogIsOn() noexcept
+    {
+        wchar_t value[8]{};
+        const DWORD length = ::GetEnvironmentVariableW(L"NATIVE_TOOLKIT_LOG", value, ARRAYSIZE(value));
+        return length > 0 && length < ARRAYSIZE(value) && ::_wcsicmp(value, L"debug") == 0;
+    }
+
+    void Write(const wchar_t* tag, const wchar_t* message)
+    {
+        const std::wstring line = std::wstring(tag) + L" " + message + L"\n";
+        if (const auto sink = g_sink.load()) sink(line.c_str());
+        else ::OutputDebugStringW(line.c_str());
+    }
+
+    void WriteFormatted(const wchar_t* tag, const wchar_t* format, va_list args)
+    {
+        // Measured first: vswprintf_s asserts ("Buffer too small") rather than cut a long line.
+        va_list measured;
+        va_copy(measured, args);
+        const int needed = _vscwprintf(format, measured);
+        va_end(measured);
+        if (needed < 0)
+        {
+            Write(tag, format);
+            return;
+        }
+
+        const size_t size = static_cast<size_t>(needed) + 1;
+        std::unique_ptr<wchar_t[]> buffer(new wchar_t[size]);
+        vswprintf_s(buffer.get(), size, format, args);
+        Write(tag, buffer.get());
+    }
+}
+
+namespace NativeToolkit::Logging
+{
 
 void DLog(const wchar_t* tag, const wchar_t* message)
 {
-    std::wstring wtag(tag);
-    std::wstring out = wtag + L" " + message + L"\n";
-    OutputDebugStringW(out.c_str());
+    const KeepLastError keep;
+    if (DebugLogIsOn()) Write(tag, message);
 }
 
-// Formatted debug log output (default, auto-sized buffer).
 void DFLog(const wchar_t* tag, const wchar_t* format, ...)
 {
-    va_list args;
-    // Compute the required length so long messages (e.g. full JSON payloads)
-    // are not truncated. vswprintf_s asserts ("Buffer too small") on overflow,
-    // so the buffer must be sized to fit the formatted output.
-    va_start(args, format);
-    int needed = _vscwprintf(format, args);
-    va_end(args);
-    if (needed < 0)
-    {
-        DLog(tag, format);
-        return;
-    }
-
-    std::unique_ptr<wchar_t[]> buf(new wchar_t[needed + 1]);
-    va_start(args, format);
-    vswprintf_s(buf.get(), needed + 1, format, args);
-    va_end(args);
-    DLog(tag, buf.get());
-}
-
-// Formatted debug log output (caller-specified buffer size).
-void DFLLog(const wchar_t* tag, size_t bufferSize, const wchar_t* format, ...)
-{
-    std::unique_ptr<wchar_t[]> buf(new wchar_t[bufferSize]);
+    const KeepLastError keep;
+    if (!DebugLogIsOn()) return;
     va_list args;
     va_start(args, format);
-    vswprintf_s(buf.get(), bufferSize, format, args);
+    WriteFormatted(tag, format, args);
     va_end(args);
-    DLog(tag, buf.get());
 }
 
-// Convert a multi-byte string (const char*) to a wide string (std::wstring).
-std::wstring ToWString(const char* mbstr)
+void ELog(const wchar_t* tag, const wchar_t* message)
 {
-    if (!mbstr) return L"";
-    int len = MultiByteToWideChar(CP_ACP, 0, mbstr, -1, nullptr, 0);
-    if (len <= 1) return L"";
-    std::wstring wstr(len - 1, L'\0'); // -1 excludes the null terminator
-    MultiByteToWideChar(CP_ACP, 0, mbstr, -1, &wstr[0], len);
-    return wstr;
+    const KeepLastError keep;
+    Write(tag, message);
 }
 
-// Concatenate two wchar_t* into a heap-allocated wchar_t* (caller must delete[]).
-wchar_t* ConcatWStrings(const wchar_t* s1, const wchar_t* s2)
+void EFLog(const wchar_t* tag, const wchar_t* format, ...)
 {
-    if (!s1) s1 = L"";
-    if (!s2) s2 = L"";
-    std::wstring ws1(s1);
-    std::wstring ws2(s2);
-    std::wstring result = ws1 + ws2;
-    wchar_t* buf = new wchar_t[result.size() + 1];
-    wcscpy_s(buf, result.size() + 1, result.c_str());
-    return buf;
+    const KeepLastError keep;
+    va_list args;
+    va_start(args, format);
+    WriteFormatted(tag, format, args);
+    va_end(args);
+}
+
+void SetLogSinkForTest(void (*sink)(const wchar_t* line)) noexcept
+{
+    g_sink.store(sink);
+}
+
 }

@@ -68,7 +68,7 @@ struct MockBackend final : public INotificationBackend
         removeByIdCalled = true;
         if (pError) *pError = NOTIFICATION_ERROR_NOT_SUPPORTED;
     }
-    void GetAll(wchar_t* outJson, uint32_t bufferSize, DWORD* pError) override
+    void GetAll(wchar_t*, uint32_t, DWORD* pError) override
     {
         getAllCalled = true;
         if (pError) *pError = NOTIFICATION_ERROR_NOT_SUPPORTED;

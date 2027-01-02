@@ -64,7 +64,7 @@ namespace
         }
         catch (...)
         {
-            DFLog(TAG, L"[WndProc] handler threw. msg=0x%04x", msg);
+            EFLog(TAG, L"[WndProc] handler threw. msg=0x%04x", msg);
             return 0;
         }
     }
@@ -90,7 +90,7 @@ namespace WindowsClipboardWindow
         DLog(TAG, L"[Create]");
         if (RegisterWindowClassOnce() == 0)
         {
-            DFLog(TAG, L"[Create] RegisterClassExW failed. err=%lu", ::GetLastError());
+            EFLog(TAG, L"[Create] RegisterClassExW failed. err=%lu", ::GetLastError());
             return nullptr;
         }
         // Hidden top-level window (not HWND_MESSAGE): message-only windows are not used
@@ -99,7 +99,7 @@ namespace WindowsClipboardWindow
                                       nullptr, nullptr, ThisModule(), nullptr);
         if (!hwnd)
         {
-            DFLog(TAG, L"[Create] CreateWindowExW failed. err=%lu", ::GetLastError());
+            EFLog(TAG, L"[Create] CreateWindowExW failed. err=%lu", ::GetLastError());
             return nullptr;
         }
         return hwnd;

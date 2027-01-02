@@ -4,7 +4,7 @@
 #include "Clipboard/ClipboardConvert.h"
 
 #include "Common/Guard.h"
-#include "Common/StructInput.h"
+#include "Common/StructFirstSize.h"
 #include "Common/Utf8.h"
 
 namespace NativeToolkitC::Detail::Clipboard {
@@ -160,10 +160,10 @@ Api::RenderProvider MakeRenderProvider(ntk_clipboard_render_fn fn, std::shared_p
             // Nothing to render: the provider failed, or returned NONE without
             // handing anything over (7.5.3).
             if (code == NTK_CLIPBOARD_ERROR_NONE) code = NTK_CLIPBOARD_ERROR_FORMAT_UNAVAILABLE;
-            return NativeToolkit::Unexpected{Api::Error{static_cast<Api::ErrorCode>(code), static_cast<uint32_t>(code)}};
+            return NativeToolkit::Unexpected{Api::Error{static_cast<Api::ErrorCode>(code), 0}};
         } catch (...) {
             return NativeToolkit::Unexpected{
-                Api::Error{Api::ErrorCode::Unknown, static_cast<uint32_t>(NTK_CLIPBOARD_ERROR_UNKNOWN)}};
+                Api::Error{Api::ErrorCode::Unknown, 0}};
         }
     };
 }

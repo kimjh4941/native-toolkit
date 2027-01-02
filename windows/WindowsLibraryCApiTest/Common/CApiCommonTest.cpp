@@ -6,7 +6,7 @@
 #include "Common/Handles.h"
 #include "Common/LastError.h"
 #include "Common/ReleaseGuard.h"
-#include "Common/StructInput.h"
+#include "Common/StructFirstSize.h"
 #include "Common/Utf8.h"
 
 #include <atomic>
@@ -41,7 +41,8 @@ namespace
         uint32_t struct_size;
         uint32_t reserved0;
         int32_t  a;
-        int32_t  b;
+        int32_t  reserved1;
+        int64_t  b;
     };
     constexpr uint32_t kFirstSize = offsetof(Grown, b);
 
@@ -60,6 +61,13 @@ namespace
         if (userData) *static_cast<int*>(userData) += 1;
     }
 }
+
+}  // namespace CApiCommonTest
+
+template <> struct NativeToolkitC::Detail::FirstSize<CApiCommonTest::Grown> { static constexpr uint32_t value = CApiCommonTest::kFirstSize; };
+
+namespace CApiCommonTest
+{
 
 TEST_CLASS(CApiCommonTest)
 {
@@ -182,9 +190,9 @@ public:
         in.a = 1;
         in.b = 2;
         Grown out{};
-        Assert::IsTrue(StructCheck::Ok == ReadInputStruct(&in, out, kFirstSize));
+        Assert::IsTrue(StructCheck::Ok == ReadInputStruct(&in, out));
         Assert::AreEqual(1, out.a);
-        Assert::AreEqual(2, out.b);
+        Assert::AreEqual<int64_t>(2, out.b);
     }
 
     TEST_METHOD(Test_AnOlderShorterStruct_IsReadWithTheMissingFieldsAtTheirDefault)
@@ -194,9 +202,34 @@ public:
         in.a = 1;
         in.b = 77;  // past the caller's struct_size: must not be read
         Grown out{};
-        Assert::IsTrue(StructCheck::Ok == ReadInputStruct(&in, out, kFirstSize));
+        Assert::IsTrue(StructCheck::Ok == ReadInputStruct(&in, out));
         Assert::AreEqual(1, out.a);
-        Assert::AreEqual(0, out.b, L"a field beyond struct_size was read");
+        Assert::AreEqual<int64_t>(0, out.b, L"a field beyond struct_size was read");
+    }
+
+    TEST_METHOD(Test_AFieldThatTheStructReachesOnlyInPart_IsAtItsDefault)
+    {
+        Grown in{};
+        in.struct_size = kFirstSize + 4;
+        in.a = 1;
+        in.b = 77;
+        Grown out{};
+        Assert::IsTrue(StructCheck::Ok == ReadInputStruct(&in, out));
+        Assert::AreEqual(1, out.a);
+        Assert::AreEqual<int64_t>(0, out.b, L"half a field was read");
+    }
+
+    TEST_METHOD(Test_TheFirstSizes_AreTheSizesOfTheStructsThatDidNotGrow)
+    {
+        // No struct has gained a field yet. One that does leaves this list; its FirstSize stays.
+        Assert::AreEqual<size_t>(sizeof(ntk_clipboard_session_options), FirstSize<ntk_clipboard_session_options>::value);
+        Assert::AreEqual<size_t>(sizeof(ntk_clipboard_history_handlers), FirstSize<ntk_clipboard_history_handlers>::value);
+        Assert::AreEqual<size_t>(sizeof(ntk_dialog_alert_request), FirstSize<ntk_dialog_alert_request>::value);
+        Assert::AreEqual<size_t>(sizeof(ntk_dialog_file_request), FirstSize<ntk_dialog_file_request>::value);
+        Assert::AreEqual<size_t>(sizeof(ntk_dialog_save_file_request), FirstSize<ntk_dialog_save_file_request>::value);
+        Assert::AreEqual<size_t>(sizeof(ntk_dialog_folder_request), FirstSize<ntk_dialog_folder_request>::value);
+        Assert::AreEqual<size_t>(sizeof(ntk_notification_manager_options), FirstSize<ntk_notification_manager_options>::value);
+        Assert::AreEqual<size_t>(sizeof(ntk_notification_progress_update), FirstSize<ntk_notification_progress_update>::value);
     }
 
     TEST_METHOD(Test_TooSmallOrTooLargeOrNull_IsInvalid)
@@ -204,10 +237,10 @@ public:
         Grown in{};
         Grown out{};
         in.struct_size = kFirstSize - 1;
-        Assert::IsTrue(StructCheck::InvalidParameter == ReadInputStruct(&in, out, kFirstSize));
+        Assert::IsTrue(StructCheck::InvalidParameter == ReadInputStruct(&in, out));
         in.struct_size = kMaxStructSize + 1;
-        Assert::IsTrue(StructCheck::InvalidParameter == ReadInputStruct(&in, out, kFirstSize));
-        Assert::IsTrue(StructCheck::InvalidParameter == ReadInputStruct<Grown>(nullptr, out, kFirstSize));
+        Assert::IsTrue(StructCheck::InvalidParameter == ReadInputStruct(&in, out));
+        Assert::IsTrue(StructCheck::InvalidParameter == ReadInputStruct<Grown>(nullptr, out));
     }
 
     TEST_METHOD(Test_ANewerLongerStruct_IsAcceptedOnlyWhenTheUnknownPartIsZero)
@@ -216,10 +249,10 @@ public:
         in.known.struct_size = sizeof(Newer);
         in.known.a = 1;
         Grown out{};
-        Assert::IsTrue(StructCheck::Ok == ReadInputStruct(&in.known, out, kFirstSize));
+        Assert::IsTrue(StructCheck::Ok == ReadInputStruct(&in.known, out));
 
         in.added = 3;
-        Assert::IsTrue(StructCheck::NotSupported == ReadInputStruct(&in.known, out, kFirstSize),
+        Assert::IsTrue(StructCheck::NotSupported == ReadInputStruct(&in.known, out),
                        L"a field this version does not know was silently dropped");
     }
 
@@ -300,13 +333,15 @@ public:
         });
         entered.get_future().wait();
 
-        auto shut = std::async(std::launch::async, [&] { gate.Shut(); });
-        Assert::IsTrue(shut.wait_for(std::chrono::milliseconds(200)) == std::future_status::timeout,
+        // What had happened by the time Shut returned, not when this thread looks.
+        auto shut = std::async(std::launch::async, [&] { gate.Shut(); return finished.load(); });
+        // The gate closes as Shut starts to wait, and Shut keeps its lock until then.
+        while (gate.IsOpen()) std::this_thread::yield();
+        Assert::IsTrue(shut.wait_for(std::chrono::seconds(0)) == std::future_status::timeout,
                        L"Shut returned while a callback was still running elsewhere");
 
         letGo.set_value();
-        shut.get();
-        Assert::IsTrue(finished.load(), L"Shut returned before the callback finished");
+        Assert::IsTrue(shut.get(), L"Shut returned before the callback finished");
         worker.join();
     }
 };

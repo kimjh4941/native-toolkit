@@ -202,9 +202,12 @@ public sealed class NotificationTests
         Ready().PressAndExpect("ScheduleSoon", "ScheduleSoon", 0);
         Page.PressAndExpect("CancelScheduled", "CancelScheduled", 0);
 
-        // Well past the scheduled time.
-        Thread.Sleep(TimeSpan.FromSeconds(8));
-        StringAssert.Contains(Page.GetAll(), NotificationPage.NoActiveNotifications);
+        // Another notification that Windows removes ten seconds from now is the mark:
+        // when it is gone, the five seconds of the cancelled one have passed. Had that
+        // one come, something would still be active.
+        Page.PressAndExpect("ShowWithExpiration", "ShowWithExpiration", 0);
+        StringAssert.Contains(Page.GetAll(), "count=1");
+        Page.WaitForGetAll(NotificationPage.NoActiveNotifications, ExpiryWait);
     }
 
     /// <summary>N-13</summary>

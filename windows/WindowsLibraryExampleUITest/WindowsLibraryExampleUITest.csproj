@@ -10,6 +10,10 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <PlatformTarget>x64</PlatformTarget>
+    <!-- A warning stops the build, as in the C++ projects (Warnings.props). A package found to be vulnerable (NU190x)
+         does not: that can start on any day, and check_vulnerabilities.py watches it. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

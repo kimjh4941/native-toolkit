@@ -26,15 +26,17 @@ static const wchar_t* TAG = L"WindowsNotificationManager";
 
 namespace
 {
-    // The OS drops a notification scheduled too far ahead, so say so rather
-    // than let it disappear. Shared by both Schedule overloads.
-    void WarnIfOutsideDeliveryWindow(int64_t scheduledTimeMs)
+    // The OS refuses a time that has passed, with an error that does not say
+    // so. How far ahead it is does not matter: a notification is dropped when
+    // the PC is off at that time and for 5 minutes more, which nobody can tell
+    // when it is scheduled.
+    void WarnIfTimeHasPassed(int64_t scheduledTimeMs)
     {
         const auto tp = std::chrono::system_clock::time_point{
             std::chrono::milliseconds(scheduledTimeMs)
         };
-        if ((winrt::clock::from_sys(tp) - winrt::clock::now()) > std::chrono::minutes(5))
-            DLog(TAG, L"[Schedule] WARNING: scheduled time exceeds 5-minute delivery window. OS may drop the notification.");
+        if (tp <= std::chrono::system_clock::now())
+            ELog(TAG, L"[Schedule] WARNING: the scheduled time has passed; the OS refuses it.");
     }
 
     // Run a WinRT async operation to completion without blocking on the calling
@@ -115,13 +117,13 @@ public:
         }
         catch (winrt::hresult_error const& ex)
         {
-            DFLog(TAG, L"[PackagedBackend::UnregisterActivation] exception. hr=0x%08lx",
+            EFLog(TAG, L"[PackagedBackend::UnregisterActivation] exception. hr=0x%08lx",
                   ex.code().value);
         }
         m_invokedToken = {};
     }
 
-    void Deliver(const DeliverPayload& payload, DWORD* pError) override
+    void Deliver(const DeliverPayload& payload, DWORD* /*pError*/) override
     {
         DLog(TAG, L"[PackagedBackend::Deliver]");
         AppNotification notification{ hstring{ payload.xmlPayload } };
@@ -148,7 +150,7 @@ public:
         AppNotificationManager::Default().Show(notification);
     }
 
-    void Schedule(const DeliverPayload& payload, int64_t scheduledTimeMs, DWORD* pError) override
+    void Schedule(const DeliverPayload& payload, int64_t scheduledTimeMs, DWORD* /*pError*/) override
     {
         DFLog(TAG, L"[PackagedBackend::Schedule] scheduledTimeMs=%lld", scheduledTimeMs);
         auto tp = std::chrono::system_clock::time_point{
@@ -168,7 +170,7 @@ public:
         ToastNotificationManager::CreateToastNotifier().AddToSchedule(scheduled);
     }
 
-    void CancelSchedule(const wchar_t* tag, const wchar_t* group, DWORD* pError) override
+    void CancelSchedule(const wchar_t* tag, const wchar_t* group, DWORD* /*pError*/) override
     {
         auto notifier  = ToastNotificationManager::CreateToastNotifier();
         auto scheduled = notifier.GetScheduledToastNotifications();
@@ -185,7 +187,7 @@ public:
         }
     }
 
-    void SetBadge(int value, DWORD* pError) override
+    void SetBadge(int value, DWORD* /*pError*/) override
     {
         DFLog(TAG, L"[PackagedBackend::SetBadge] value=%d", value);
         auto updater = BadgeUpdateManager::CreateBadgeUpdaterForApplication();
@@ -231,7 +233,7 @@ public:
         }
     }
 
-    void RemoveByTag(const wchar_t* tag, const wchar_t* group, DWORD* pError) override
+    void RemoveByTag(const wchar_t* tag, const wchar_t* group, DWORD* /*pError*/) override
     {
         hstring tagStr  { tag   ? tag   : L"" };
         hstring groupStr{ group ? group : L"" };
@@ -244,17 +246,17 @@ public:
         });
     }
 
-    void RemoveAll(DWORD* pError) override
+    void RemoveAll(DWORD* /*pError*/) override
     {
         RunSyncOffSta([&] { AppNotificationManager::Default().RemoveAllAsync().get(); });
     }
 
-    void RemoveById(uint32_t id, DWORD* pError) override
+    void RemoveById(uint32_t id, DWORD* /*pError*/) override
     {
         RunSyncOffSta([&] { AppNotificationManager::Default().RemoveByIdAsync(id).get(); });
     }
 
-    void GetAll(wchar_t* outJson, uint32_t bufferSize, DWORD* pError) override
+    void GetAll(wchar_t* outJson, uint32_t bufferSize, DWORD* /*pError*/) override
     {
         auto notifications = RunSyncOffSta([&]
         {
@@ -311,7 +313,7 @@ bool WindowsNotificationManager::CheckInitialized(const wchar_t* caller, DWORD* 
 {
     if (!m_initialized)
     {
-        DFLog(TAG, L"[%ls] not initialized", caller);
+        EFLog(TAG, L"[%ls] not initialized", caller);
         if (pError) *pError = NOTIFICATION_ERROR_NOT_INITIALIZED;
         return false;
     }
@@ -323,7 +325,7 @@ bool WindowsNotificationManager::CheckEnabled(const wchar_t* caller, DWORD* pErr
     const int setting = m_backend->Setting();
     if (setting != 0)
     {
-        DFLog(TAG, L"[%ls] notification disabled. setting=%d", caller, setting);
+        EFLog(TAG, L"[%ls] notification disabled. setting=%d", caller, setting);
         if (pError) *pError = NOTIFICATION_ERROR_DISABLED;
         return false;
     }
@@ -384,7 +386,7 @@ void WindowsNotificationManager::Init(
     const HRESULT hrCom = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(hrCom) && hrCom != RPC_E_CHANGED_MODE)
     {
-        DFLog(TAG, L"[Init] CoInitializeEx failed. hr=0x%08lx", hrCom);
+        EFLog(TAG, L"[Init] CoInitializeEx failed. hr=0x%08lx", hrCom);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
         return;
     }
@@ -400,7 +402,7 @@ void WindowsNotificationManager::Init(
         {
             if (!displayName || !*displayName || !iconUri || !*iconUri)
             {
-                DLog(TAG, L"[Init] displayName and iconUri are required for unpackaged app");
+                ELog(TAG, L"[Init] displayName and iconUri are required for unpackaged app");
                 if (pError) *pError = NOTIFICATION_ERROR_INVALID_PARAMETER;
                 return;
             }
@@ -434,7 +436,7 @@ void WindowsNotificationManager::Init(
             if (GetTokenInformation(token, TokenElevation, &elevation, size, &size))
             {
                 if (elevation.TokenIsElevated)
-                    DLog(TAG, L"[Init] WARNING: running as administrator. Show() may silently fail.");
+                    ELog(TAG, L"[Init] WARNING: running as administrator. Show() may silently fail.");
             }
             CloseHandle(token);
         }
@@ -443,7 +445,7 @@ void WindowsNotificationManager::Init(
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[Init] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[Init] WinRT exception. hr=0x%08lx", ex.code().value);
         m_backend.reset();
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
@@ -487,7 +489,7 @@ void WindowsNotificationManager::OnNotificationInvoked(
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[OnNotificationInvoked] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[OnNotificationInvoked] WinRT exception. hr=0x%08lx", ex.code().value);
     }
 }
 
@@ -526,7 +528,7 @@ DeliverPayload WindowsNotificationManager::BuildPayload(
     const auto validated = Api::Domain::Validate(content);
     if (!validated.has_value())
     {
-        DLog(TAG, L"[BuildPayload] validation failed");
+        ELog(TAG, L"[BuildPayload] validation failed");
         if (pError) *pError = static_cast<DWORD>(validated.error().code);
         return payload;
     }
@@ -560,7 +562,7 @@ DeliverPayload WindowsNotificationManager::BuildPayload(
 void WindowsNotificationManager::Show(
     const NativeToolkit::Notification::NotificationContent& content, DWORD* pError)
 {
-    DFLog(TAG, L"[Show] content. title=%ls", content.title.value_or(L"(none)").c_str());
+    DFLog(TAG, L"[Show] content. titleLength=%zu", content.title ? content.title->size() : 0);
 
     if (pError) *pError = NOTIFICATION_SUCCESS;
     if (!CheckInitialized(L"Show", pError)) return;
@@ -581,7 +583,7 @@ void WindowsNotificationManager::Show(
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[Show] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[Show] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -612,13 +614,13 @@ void WindowsNotificationManager::Schedule(
             return;
         }
 
-        WarnIfOutsideDeliveryWindow(scheduledTimeMs);
+        WarnIfTimeHasPassed(scheduledTimeMs);
 
         m_backend->Schedule(payload, scheduledTimeMs, pError);
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[Schedule] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[Schedule] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -641,7 +643,7 @@ void WindowsNotificationManager::CancelScheduled(
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[CancelScheduled] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[CancelScheduled] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -671,7 +673,7 @@ void WindowsNotificationManager::UpdateProgress(
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[UpdateProgress] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[UpdateProgress] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -688,7 +690,7 @@ void WindowsNotificationManager::SetBadge(int value, DWORD* pError)
 
     if (value < -6)
     {
-        DFLog(TAG, L"[SetBadge] validation failed. value=%d is out of range", value);
+        EFLog(TAG, L"[SetBadge] validation failed. value=%d is out of range", value);
         if (pError) *pError = NOTIFICATION_ERROR_INVALID_PARAMETER;
         return;
     }
@@ -701,7 +703,7 @@ void WindowsNotificationManager::SetBadge(int value, DWORD* pError)
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[SetBadge] WinRT exception. value=%d, hr=0x%08lx", value, ex.code().value);
+        EFLog(TAG, L"[SetBadge] WinRT exception. value=%d, hr=0x%08lx", value, ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_BADGE_FAILED;
     }
 }
@@ -723,7 +725,7 @@ void WindowsNotificationManager::RemoveById(uint32_t id, DWORD* pError)
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[RemoveById] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[RemoveById] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -744,7 +746,7 @@ void WindowsNotificationManager::RemoveByTag(
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[RemoveByTag] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[RemoveByTag] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -762,7 +764,7 @@ void WindowsNotificationManager::RemoveAll(DWORD* pError)
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[RemoveAll] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[RemoveAll] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -781,7 +783,7 @@ void WindowsNotificationManager::GetAll(
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[GetAll] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[GetAll] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }
@@ -825,13 +827,13 @@ void WindowsNotificationManager::OpenSettings(DWORD* pError)
         });
         if (!launched)
         {
-            DLog(TAG, L"[OpenSettings] LaunchUriAsync returned false");
+            ELog(TAG, L"[OpenSettings] LaunchUriAsync returned false");
             if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
         }
     }
     catch (winrt::hresult_error const& ex)
     {
-        DFLog(TAG, L"[OpenSettings] WinRT exception. hr=0x%08lx", ex.code().value);
+        EFLog(TAG, L"[OpenSettings] WinRT exception. hr=0x%08lx", ex.code().value);
         if (pError) *pError = NOTIFICATION_ERROR_HRESULT_FAILURE;
     }
 }

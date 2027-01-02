@@ -16,7 +16,6 @@ public sealed class ClipboardPage
     private const string ResultId = "ResultTextBlock";
     private const string LogId = "LogTextBlock";
     private static readonly TimeSpan ResultTimeout = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan NegativeObservationWindow = TimeSpan.FromSeconds(3);
 
     private readonly IUiSession _session;
 
@@ -87,17 +86,20 @@ public sealed class ClipboardPage
         => _session.WaitForText(LogId, text => text.Contains(fragment, StringComparison.Ordinal), ResultTimeout);
 
     /// <summary>
-    /// True when the fragment never appears in the log during the window.
+    /// Waits until the app has handled everything that was sent to it before this call.
     /// </summary>
     /// <remarks>
     /// Used for the contracts expressed as an absence, where reading the log once
-    /// would pass simply because the unwanted entry had not arrived yet.
+    /// would pass simply because the unwanted entry had not arrived yet. The app's
+    /// UI thread takes its messages in their order, so once it has answered this
+    /// button, an entry of an earlier message is in the log or never comes.
+    /// The button only reads the clipboard. Call it once in a test.
     /// </remarks>
-    public bool LogStaysWithout(string fragment, TimeSpan? window = null)
-        => _session.StaysFalse(
-            LogId,
-            text => text.Contains(fragment, StringComparison.Ordinal),
-            window ?? NegativeObservationWindow);
+    public ClipboardPage Settle()
+    {
+        PressAndExpect("GetClipboardFormats", "GetClipboardFormats", 0);
+        return this;
+    }
 
     /// <summary>How many times the fragment appears in the log.</summary>
     /// <remarks>

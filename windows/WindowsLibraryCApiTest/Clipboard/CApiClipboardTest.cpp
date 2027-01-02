@@ -4,8 +4,11 @@
 
 #include "Clipboard/CApiClipboardHarness.h"
 #include "Clipboard/ClipboardConvert.h"
+#include "Clipboard/ClipboardResult.h"
 
 #include <cstring>
+#include <new>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -41,6 +44,8 @@ namespace
             throw Failure{std::wstring(what) + L": expected " + std::to_wstring(expected) + L", got " +
                           std::to_wstring(actual)};
         }
+        // The number of the library is the result; only a value of the OS is a system code.
+        Check(ntk_last_system_code() == 0, what);
     }
 
     ntk_clipboard_session* Open(const ntk_clipboard_session_options* options = nullptr)
@@ -137,6 +142,19 @@ public:
             Check(ntk_clipboard_session_can_close(session) != 0, L"a closed session has nothing left to wait for");
             ntk_clipboard_session_free(session);
         }));
+    }
+
+    // As in the other features, and as NTK_SYSTEM_CODE_E_OUTOFMEMORY is documented.
+    TEST_METHOD(Test_Run_OutOfMemoryIsNotAnyOtherException)
+    {
+        using NativeToolkitC::Detail::Clipboard::Run;
+        Assert::AreEqual<int32_t>(NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY,
+                                  Run([]() -> ntk_clipboard_error { throw std::bad_alloc(); }));
+        Assert::AreEqual(static_cast<uint32_t>(NTK_SYSTEM_CODE_E_OUTOFMEMORY), ntk_last_system_code());
+
+        Assert::AreEqual<int32_t>(NTK_CLIPBOARD_ERROR_UNKNOWN,
+                                  Run([]() -> ntk_clipboard_error { throw std::runtime_error("x"); }));
+        Assert::AreEqual(0u, ntk_last_system_code());
     }
 
     TEST_METHOD(Test_Session_NullOutput_IsInvalid)

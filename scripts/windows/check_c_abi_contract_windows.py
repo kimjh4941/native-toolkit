@@ -16,6 +16,8 @@ release is for check_api.py; no design document is read (2026-12-28, N31).
               How well they test it is for a review.
   values      every enumeration of the C ABI against the C++ enum class it
               mirrors (MIRRORS).
+  numbers     the errors of the headers against the table of numbers the OSes
+              share. 0 to 5 are the same names in every feature.
   names       every function, type and constant follows the naming rules.
   ascii       the public headers are ASCII only.
   design numbers  no design number (OP-13, N-7) in the public headers' comments
@@ -95,7 +97,7 @@ def cpp_enum(text, name):
     if not body:
         return None
     members, next_value = {}, 0
-    for item in common.strip_comments(body.group(1)).split(","):
+    for item in re.sub(r"\[\[.*?\]\]", "", common.strip_comments(body.group(1)), flags=re.S).split(","):
         match = re.match(r"\s*(\w+)\s*(?:=\s*(\d+))?\s*$", item)
         if not match:
             continue
@@ -184,6 +186,7 @@ def main(argv):
     check_functions(declared["function"], rep)
     common.check_tested(ROOT, declared["function"], TESTS, rep)
     check_values(declared["value"], rep)
+    common.check_error_numbers(ROOT, {"Windows": texts}, rep)
     common.check_names(headers, common.features(texts), COMMON_FUNCTIONS, rep, "names: every function, type and constant follows the naming rules")
     common.check_ascii(texts, rep, "the public headers")
     common.check_design_numbers(texts, rep, "the public headers")

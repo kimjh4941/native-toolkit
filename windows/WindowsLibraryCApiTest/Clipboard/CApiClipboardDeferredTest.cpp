@@ -81,6 +81,8 @@ namespace
             throw Failure{std::wstring(what) + L": expected " + std::to_wstring(expected) + L", got " +
                           std::to_wstring(actual)};
         }
+        // The number of the library is the result; only a value of the OS is a system code.
+        Check(ntk_last_system_code() == 0, what);
     }
 
     void Released(const Provider& p, int times, const wchar_t* what)

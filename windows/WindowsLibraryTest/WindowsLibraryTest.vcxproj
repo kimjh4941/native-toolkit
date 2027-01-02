@@ -38,6 +38,10 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <!-- A warning stops the build. -->
+    <Import Project="..\Warnings.props" />
+  </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <!-- Defined by the CppWinRT package in the main project; define it here since this
@@ -48,7 +52,6 @@
     <ClCompile>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_WINDOWS;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp20</LanguageStandard>
@@ -67,7 +70,6 @@
     <ClCompile>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_WINDOWS;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp20</LanguageStandard>
@@ -89,8 +91,10 @@
     <ClCompile Include="Notification\NotificationManagerTest.cpp" />
     <ClCompile Include="Clipboard\ClipboardFormatsTest.cpp" />
     <ClCompile Include="Clipboard\ClipboardHistoryCoordinatorTest.cpp" />
+    <ClCompile Include="Common\LogTest.cpp" />
     <ClCompile Include="Dialog\DialogErrorDomainTest.cpp" />
     <ClCompile Include="Dialog\DialogMappingTest.cpp" />
+    <ClCompile Include="Dialog\DialogWin32Test.cpp" />
     <ClCompile Include="Notification\NotificationBuilderTest.cpp" />
     <ClCompile Include="Notification\NotificationPayloadTest.cpp" />
     <ClCompile Include="Support\AppSdkRuntimeForTest.cpp" />
@@ -110,6 +114,9 @@
     <!-- Production code under test, compiled directly into the test (internal class methods
          are not exported from the DLL). These include the WindowsLibrary pch.h directly. -->
     <ClCompile Include="..\WindowsLibrary\src\Common\common.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\WindowsLibrary\src\Dialog\WindowsDialogApi.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\WindowsLibrary\src\Notification\WindowsNotificationManager.cpp">

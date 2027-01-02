@@ -111,8 +111,8 @@ public sealed class ClipboardBusyAndNavigationTests
         // Assert on the token written before leaving, not on the log being empty.
         // The reservation stays active for the lifetime of the process, so render
         // requests keep arriving and are legitimately logged by the new page.
-        Assert.IsTrue(
-            Page.LogStaysWithout(ReserveToken),
+        Assert.AreEqual(
+            0, Page.Settle().LogCount(ReserveToken),
             "The previous page log survived re-entry.");
 
         // Still usable without initializing again.
@@ -138,11 +138,13 @@ public sealed class ClipboardBusyAndNavigationTests
         // moment the completion is delivered is not observable from outside the
         // app, so this asserts the contract that survives either timing: nothing
         // from the previous page instance is restored.
-        // Watched over a window rather than read once: the completion for the
-        // previous page is in flight, and the point of the contract is that it
-        // never reaches this page no matter when it lands.
-        Assert.IsTrue(
-            Page.LogStaysWithout("[Request] "),
+        // The completion for the previous page is in flight. The same request of
+        // this page is the mark: Windows got the earlier one first, so when this one
+        // has completed, the log holds its two lines and nothing else.
+        Page.Press("GetClipboardHistory");
+        Page.WaitForLogCount("[Request] completed id=", 1);
+        Assert.AreEqual(
+            2, Page.Settle().LogCount("[Request] "),
             "A log entry from the previous page request reached the new page.");
     }
 

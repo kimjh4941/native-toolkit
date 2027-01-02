@@ -38,14 +38,13 @@ public sealed class ClipboardMonitoringTests
     public void SelfCopy_DoesNotRaiseAChangeNotification()
     {
         // The watcher records its own writes so a copy made by this app does not
-        // come back as an external change. Verified as an absence: the copy has
-        // completed, so a notification for it would already have been logged.
+        // come back as an external change.
         Page.PressAndExpect("CopyPlainText", "CopyPlainText", 0);
 
-        // Observed over a window: the notification would arrive shortly after the
-        // write, so a single read straight after the copy could pass by luck.
-        Assert.IsTrue(
-            Page.LogStaysWithout(MonitorLine),
+        // Windows posts the change when the copy closes the clipboard, so it is
+        // ahead of the button that Settle presses.
+        Assert.AreEqual(
+            0, Page.Settle().LogCount(MonitorLine),
             "A self-write raised a change notification, which would loop back into the app.");
     }
 

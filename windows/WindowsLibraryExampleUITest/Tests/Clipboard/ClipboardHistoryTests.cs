@@ -22,7 +22,7 @@ public sealed class ClipboardHistoryTests
 {
     private const string SampleText = "Hello from native-toolkit";
     private const string Added = "[History] a new item was added to the history";
-    private const int HistoryDisabled = 10;
+    private const int HistoryDisabled = 38;
 
     private IUiSession? _session;
     private ClipboardPage? _page;
@@ -170,8 +170,14 @@ public sealed class ClipboardHistoryTests
 
         Page.PressAndExpect("CopySensitive", "CopyPlainText (SENSITIVE)", 0);
 
-        Thread.Sleep(TimeSpan.FromSeconds(3));
-        Assert.AreEqual(before, Page.LogCount(Added), "A history item was added for a SENSITIVE copy.");
+        // The next copy is the mark: Windows adds to the history in the order of the
+        // copies, so an item for the SENSITIVE one would be right below this one.
+        // The result line shows the first entry only, so this one is removed to see it.
+        var next = CopyIntoHistory();
+        Assert.IsTrue(FirstItemIs(GetHistory(), next), "The newest history entry is not the last copy.");
+        Assert.AreEqual(before + 1, Page.LogCount(Added), "A history item was added for a SENSITIVE copy.");
+        Page.Press("DeleteHistoryItem");
+        Page.WaitForRedacted(ClipboardPage.ResultMarker("DeleteHistoryItem", 0));
         var history = GetHistory();
         Assert.IsTrue(FirstItemIs(history, last), "The newest history entry is not the one before the SENSITIVE copy.");
         Assert.IsFalse(history.Contains("Sensitive sample value", StringComparison.Ordinal), "The SENSITIVE value is in the history.");
@@ -186,12 +192,16 @@ public sealed class ClipboardHistoryTests
 
         const string completed = "[Request] completed id=";
         Page.WaitForLogCount(completed, 1);
-        Thread.Sleep(TimeSpan.FromSeconds(2));
-        Assert.AreEqual(1, Page.LogCount(completed), "The request completed more than once.");
-
         var log = Page.LogText;
+
+        // The same request once more is the mark: Windows got the first one before
+        // it, so when this one has completed, nothing more can come for the first.
+        Page.Press("GetClipboardHistory");
+        Page.WaitForLogCount(completed, 2);
+        Assert.AreEqual(2, Page.Settle().LogCount(completed), "The request completed more than once.");
+
         Assert.IsTrue(
-            log.Contains("GetClipboardHistory error=15", StringComparison.Ordinal) ||
+            log.Contains("GetClipboardHistory error=27", StringComparison.Ordinal) ||
             log.Contains("GetClipboardHistory error=0", StringComparison.Ordinal),
             "The request ended with neither CANCELED nor success.");
     }

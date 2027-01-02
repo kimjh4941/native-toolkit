@@ -66,8 +66,13 @@ public sealed class ClipboardExternalChangeTests
 
         Session.ExternalClipboard.WriteText(Marker());
 
-        Thread.Sleep(TimeSpan.FromSeconds(3));
+        // Open again and copy once more: the report of this copy is the mark that an
+        // earlier one would have come before.
+        Page.Initialize();
         Assert.AreEqual(before, Page.LogCount(Changed), "A change was reported after Uninitialize.");
+        Session.ExternalClipboard.WriteText(Marker());
+        Page.WaitForLogCount(Changed, before + 1);
+        Assert.AreEqual(before + 1, Page.Settle().LogCount(Changed), "A change was reported after Uninitialize.");
     }
 
     /// <summary>Reserve -> external paste: provider query / fill log</summary>
@@ -77,7 +82,7 @@ public sealed class ClipboardExternalChangeTests
         using (Session.OsSettings.SetClipboardHistory(false))
         {
             Page.PressAndExpect("ReserveDeferredFormats", "ReserveDeferredFormats", 0);
-            Assert.IsTrue(Page.LogStaysWithout(ProviderCalled), "The provider ran before anything was pasted.");
+            Assert.AreEqual(0, Page.Settle().LogCount(ProviderCalled), "The provider ran before anything was pasted.");
 
             Assert.AreEqual(SampleText, Session.ExternalClipboard.ReadText());
 

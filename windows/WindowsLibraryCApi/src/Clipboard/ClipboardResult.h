@@ -35,14 +35,13 @@ inline ntk_clipboard_error Done(const Api::Result<void>& result) noexcept
     return result.has_value() ? Succeed() : Fail(result.error());
 }
 
-/// Everything runs inside this: no exception leaves the C ABI (7.7). The C++
-/// API reports its own out-of-memory with the error value as the system code,
-/// and so does this.
+/// Everything runs inside this: no exception leaves the C ABI (7.7). Out of
+/// memory comes with E_OUTOFMEMORY, as in the other features.
 template <class F>
 ntk_clipboard_error Run(F&& body) noexcept
 {
     return Guarded<ntk_clipboard_error>(NTK_CLIPBOARD_ERROR_UNKNOWN, NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY,
-                                        NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY, body);
+                                        NTK_SYSTEM_CODE_E_OUTOFMEMORY, body);
 }
 
 /// An operation on the session: a NULL handle is refused, anything else is

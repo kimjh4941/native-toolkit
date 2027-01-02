@@ -77,7 +77,7 @@ extern "C" ntk_clipboard_error NTK_CALL ntk_clipboard_get_history(
                 try {
                     history = ToHistory(result.value());
                 } catch (...) {
-                    delivered = {NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY, static_cast<uint32_t>(NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY)};
+                    delivered = {NTK_CLIPBOARD_ERROR_OUT_OF_MEMORY, NTK_SYSTEM_CODE_E_OUTOFMEMORY};
                 }
             }
             const ntk_clipboard_history* lent = delivered.error == NTK_CLIPBOARD_ERROR_NONE ? &history : nullptr;

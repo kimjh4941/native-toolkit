@@ -4,43 +4,12 @@
 
 #include "NativeToolkitC/Dialog.h"
 
-#include "Common/Guard.h"
 #include "Common/Handles.h"
-#include "Common/LastError.h"
 #include "Dialog/DialogConvert.h"
+#include "Dialog/DialogResult.h"
 
 using namespace NativeToolkitC::Detail;
 using namespace NativeToolkitC::Detail::Dialog;
-
-namespace {
-
-ntk_dialog_error Succeed() noexcept
-{
-    SetLastSystemCode(0);
-    return NTK_DIALOG_ERROR_NONE;
-}
-
-ntk_dialog_error Fail(ntk_dialog_error code, uint32_t systemCode = 0) noexcept
-{
-    SetLastSystemCode(systemCode);
-    return code;
-}
-
-ntk_dialog_error Fail(const Api::Error& error) noexcept
-{
-    // The C values are the C++ enumeration's (checked by T-11).
-    return Fail(static_cast<ntk_dialog_error>(error.code), error.systemCode);
-}
-
-/// Everything below runs inside this: no exception leaves the C ABI.
-template <class F>
-ntk_dialog_error Run(F&& body) noexcept
-{
-    return Guarded<ntk_dialog_error>(NTK_DIALOG_ERROR_UNKNOWN, NTK_DIALOG_ERROR_UNKNOWN,
-                                     NTK_SYSTEM_CODE_E_OUTOFMEMORY, body);
-}
-
-}  // namespace
 
 extern "C" ntk_dialog_error NTK_CALL ntk_dialog_show_alert(
     const ntk_dialog_alert_request* request, ntk_dialog_alert_result* out_result)

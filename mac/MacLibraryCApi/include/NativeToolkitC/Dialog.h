@@ -44,7 +44,7 @@ extern "C" {
    - Enumerations can grow: write a default branch. */
 
 /** The error of a dialog function or callback: one of NTK_DIALOG_ERROR_*. A name has the same number on
-    Android, iOS and macOS; the Windows C ABI numbers its errors on its own. */
+    Android, iOS, macOS and Windows. */
 typedef int32_t ntk_dialog_error;
 /** The values of ntk_dialog_error. */
 enum {

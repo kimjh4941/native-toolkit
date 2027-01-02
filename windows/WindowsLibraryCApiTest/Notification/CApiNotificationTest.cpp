@@ -4,6 +4,7 @@
 
 #include "Notification/NotificationCApiInternal.h"
 #include "Notification/NotificationConvert.h"
+#include "Notification/NotificationResult.h"
 #include "Notification/NotificationRuntime.h"
 #include "Notification/WindowsNotificationApiInternal.h"
 
@@ -11,6 +12,7 @@
 #include <cstring>
 #include <mutex>
 #include <new>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -337,7 +339,7 @@ public:
         auto options = Options(recorder);
         ntk_notification_manager* manager = nullptr;
 
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE, ntk_notification_manager_create(&options, &manager));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY, ntk_notification_manager_create(&options, &manager));
         Assert::AreEqual(static_cast<uint32_t>(NTK_SYSTEM_CODE_E_OUTOFMEMORY), ntk_last_system_code());
         Assert::IsNull(manager);
         Assert::AreEqual(1, recorder.releases.load());
@@ -656,17 +658,39 @@ public:
         Assert::AreEqual(7u, converted.sequenceNumber);
     }
 
+    // The content builder runs in the same Run as the manager.
+    TEST_METHOD(Test_Run_OutOfMemoryIsNotAnyOtherException)
+    {
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY,
+                                  Run([]() -> ntk_notification_error { throw std::bad_alloc(); }));
+        Assert::AreEqual(static_cast<uint32_t>(NTK_SYSTEM_CODE_E_OUTOFMEMORY), ntk_last_system_code());
+
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE,
+                                  Run([]() -> ntk_notification_error { throw std::runtime_error("x"); }));
+        Assert::AreEqual(0u, ntk_last_system_code());
+    }
+
     TEST_METHOD(Test_SystemCode_FollowsTheLastCall)
     {
+        g_initializeFailure = 0x80070002u;
+        ntk_notification_runtime* runtime = nullptr;
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE, ntk_notification_runtime_initialize(0x00020000, &runtime));
+        Assert::AreEqual(0x80070002u, ntk_last_system_code());
+
+        // A failure the OS gave no value for clears it: the library's own
+        // number is the result, never the system code.
         Recorder recorder;
         auto* manager = Create(recorder);
         ntk_notification_manager_close(manager);
+        ntk_notification_runtime_initialize(0x00020000, &runtime);
+        Assert::AreEqual(0x80070002u, ntk_last_system_code());
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NOT_INITIALIZED, ntk_notification_remove_all(manager));
+        Assert::AreEqual(0u, ntk_last_system_code());
 
-        ntk_notification_remove_all(manager);
-        const uint32_t closedCode = ntk_last_system_code();
-        Assert::AreNotEqual(0u, closedCode);   // the C++ API reports NOT_INITIALIZED's value
-
-        ntk_notification_runtime* runtime = nullptr;
+        // And so does a success.
+        ntk_notification_runtime_initialize(0x00020000, &runtime);
+        Assert::AreEqual(0x80070002u, ntk_last_system_code());
+        g_initializeFailure = 0;
         Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &runtime));
         Assert::AreEqual(0u, ntk_last_system_code());
         ntk_notification_runtime_free(runtime);

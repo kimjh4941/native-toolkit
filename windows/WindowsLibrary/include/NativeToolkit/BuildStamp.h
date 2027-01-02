@@ -20,14 +20,14 @@
 // works for the C ABI. It is a label, not a link-time guard: what the linker
 // compares is NATIVETOOLKIT_ABI_VERSION below.
 /** The major version of these headers and the static library. */
-#define NATIVETOOLKIT_VERSION_MAJOR 2
+#define NATIVETOOLKIT_VERSION_MAJOR 3
 /** The minor version of these headers and the static library. */
 #define NATIVETOOLKIT_VERSION_MINOR 0
 /** The patch version of these headers and the static library. */
-#define NATIVETOOLKIT_VERSION_PATCH 1
+#define NATIVETOOLKIT_VERSION_PATCH 0
 
 /** What the linker compares: a consumer and a library built with different values do not link. */
-#define NATIVETOOLKIT_ABI_VERSION "1"
+#define NATIVETOOLKIT_ABI_VERSION "2"
 
 #pragma detect_mismatch("nativetoolkit_abi_version", NATIVETOOLKIT_ABI_VERSION)
 
