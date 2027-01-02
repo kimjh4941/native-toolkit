@@ -66,17 +66,20 @@ android {
 // Compile with JDK 21, the JDK that runs Gradle; the output stays Java 17 (compileOptions).
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
-// The newest distributable whose library is older than this one, as a user's app has it before the update.
-val current = providers.gradleProperty("libraryVersion").get().split(".").map(String::toInt)
-val released = rootDir.resolve("../dist").listFiles().orEmpty()
-    .flatMap { it.resolve("android").listFiles().orEmpty().toList() }
-    .mapNotNull { file ->
-        Regex("""android-native-toolkit-(\d+)\.(\d+)\.(\d+)\.aar""").matchEntire(file.name)
-            ?.let { match -> match.groupValues.drop(1).map(String::toInt) to file }
-    }
-    .filter { (version, _) -> compareVersions(version, current) < 0 }
-    .maxWithOrNull { a, b -> compareVersions(a.first, b.first) }?.second
-    ?: error("no released android-native-toolkit AAR in dist/")
+// The newest distributable whose library is older than this one, as a user's app has it before the update. Looked for only
+// when the released flavor is built: every other build, as the one of the API reference, works without dist/.
+val released = provider {
+    val current = providers.gradleProperty("libraryVersion").get().split(".").map(String::toInt)
+    rootDir.resolve("../dist").listFiles().orEmpty()
+        .flatMap { it.resolve("android").listFiles().orEmpty().toList() }
+        .mapNotNull { file ->
+            Regex("""android-native-toolkit-(\d+)\.(\d+)\.(\d+)\.aar""").matchEntire(file.name)
+                ?.let { match -> match.groupValues.drop(1).map(String::toInt) to file }
+        }
+        .filter { (version, _) -> compareVersions(version, current) < 0 }
+        .maxWithOrNull { a, b -> compareVersions(a.first, b.first) }?.second
+        ?: error("no released android-native-toolkit AAR in dist/")
+}
 
 fun compareVersions(a: List<Int>, b: List<Int>): Int =
     a.zip(b).map { (x, y) -> x.compareTo(y) }.firstOrNull { it != 0 } ?: 0
