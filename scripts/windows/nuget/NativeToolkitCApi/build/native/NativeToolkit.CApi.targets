@@ -4,7 +4,7 @@
     Copy NativeToolkitC.dll next to the consumer's binary after every build.
 
     The DLL imports Microsoft.WindowsAppRuntime.Bootstrap.dll, which the
-    Microsoft.WindowsAppSDK package brings along; an unpackaged app has to have
+    Microsoft.WindowsAppSDK.Foundation package brings along; an unpackaged app has to have
     that DLL in the same folder as well.
   -->
   <PropertyGroup>

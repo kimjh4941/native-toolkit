@@ -189,7 +189,7 @@
     C ABI find it, as WindowsLibraryTest does.
   -->
   <Target Name="CopyAppSdkBootstrap" AfterTargets="Build">
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.1.7.250513003\runtimes\win-x64\native\Microsoft.WindowsAppRuntime.Bootstrap.dll"
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.Foundation.2.7.2\runtimes\win-x64\native\Microsoft.WindowsAppRuntime.Bootstrap.dll"
           DestinationFolder="$(OutDir)"
           SkipUnchangedFiles="true" />
   </Target>

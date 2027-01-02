@@ -73,7 +73,7 @@ enum class NotificationSetting {
 
 /// The version of the Windows App Runtime to bootstrap, as 0xMMMMmmmm.
 struct RuntimeVersion {
-    uint32_t majorMinor = 0;  ///< The major version in the high 16 bits and the minor in the low, e.g. 0x00010007 for 1.7.
+    uint32_t majorMinor = 0;  ///< The major version in the high 16 bits and the minor in the low, e.g. 0x00020000 for 2. The minor version is ignored from 2 on.
 };
 
 /// Arbitrary key/value pairs, kept in order. Used for button arguments and activation values.

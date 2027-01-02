@@ -36,8 +36,8 @@
         stage 3 link spike: windowsapp.lib resolves the C++/WinRT runtime
         (WINRT_IMPL_RoGetActivationFactory and friends) and propsys.lib
         InitPropVariantFromCLSID. Microsoft.WindowsAppRuntime.Bootstrap.lib
-        comes from the Microsoft.WindowsAppSDK package, which this one depends
-        on and which adds it itself.
+        comes from the Microsoft.WindowsAppSDK.Foundation package, which this one
+        depends on and which adds it itself.
       -->
       <AdditionalDependencies>$(NativeToolkitLibName);user32.lib;advapi32.lib;shell32.lib;shlwapi.lib;ole32.lib;oleaut32.lib;propsys.lib;windowsapp.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories);$(NativeToolkitLibDir)</AdditionalLibraryDirectories>

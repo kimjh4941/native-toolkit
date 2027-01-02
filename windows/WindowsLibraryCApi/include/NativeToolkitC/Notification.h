@@ -152,7 +152,7 @@ typedef struct ntk_notification_progress_update {
 /**
  * @brief Loads the Windows App SDK runtime for an app without package
  *        identity. Call it before ntk_notification_manager_create.
- * @param major_minor The runtime version, e.g. 0x00010007 for 1.7.
+ * @param major_minor The runtime version, e.g. 0x00020000 for 2. The minor version is ignored from 2 on.
  * @param out_runtime Receives the runtime, or NULL on failure. Free it with
  *        ntk_notification_runtime_free.
  * @details One runtime per process: a second call while the first handle is

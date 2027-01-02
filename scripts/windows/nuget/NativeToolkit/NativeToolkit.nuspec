@@ -9,8 +9,13 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <dependencies>
       <!-- Notification uses the Windows App SDK, and a consumer of a static
-           library links its libraries itself. -->
-      <dependency id="Microsoft.WindowsAppSDK" version="1.7.250513003" />
+           library links its libraries itself.
+           Only the two component packages the library uses: the whole
+           Microsoft.WindowsAppSDK also compiles a Windows ML source into the
+           consumer, which fails below C++17. Runtime keeps the consumer
+           framework-dependent; without it, Base makes the app self-contained. -->
+      <dependency id="Microsoft.WindowsAppSDK.Foundation" version="2.7.2" />
+      <dependency id="Microsoft.WindowsAppSDK.Runtime" version="2.7.2" />
     </dependencies>
   </metadata>
 

@@ -194,7 +194,7 @@ vm 'ioreg -rd1 -c IOPlatformExpertDevice' | awk -F'"' '/IOPlatformUUID/{printf "
 | 4 | Visual Studio Community 2022 | 17.14.16（2025-10-03 に入れた） | <https://visualstudio.microsoft.com/> のインストーラー。選ぶものは下 | 組み立て、`vstest.console`、`dumpbin` |
 | 5 | .NET 10 SDK（x64） | 10.0.400（2026-08-20 に入れた） | <https://dotnet.microsoft.com/download/dotnet/10.0> | UI テスト（`net10.0-windows`）。プロジェクトを作る前に入れる。Visual Studio に付いてくるのは 9.0.305 で、足りない |
 | 6 | GitHub CLI | 2.100.0（2026-09-13 に入れた） | <https://cli.github.com/>、`gh auth login` | PR の状態を見る。テストには要らない |
-| 7 | Windows App Runtime 1.7（x64） | 7000.498.2246.0 以上（NuGet の `1.7.250513003` が求める版） | <https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads> の 1.7 の x64 のインストーラー | 通知のテスト。framework・Main・Singleton・DDLM の 4 つが要る。1.16.0 の作業で 2 系に上げる |
+| 7 | Windows App Runtime 2.7（x64） | 2.7.2.0 以上（NuGet の `2.7.2` が求める版） | <https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads> の 2.7.2 の x64 のインストーラー。この PC には前から入っていて、入れ直していない | 通知のテストとサンプルアプリ。framework・Main・Singleton が要る。DDLM は、Windows 11 のこの PC では無くても通る |
 
 `python3` は、Microsoft Store を開くだけの別名（版 0.0.0.0）のままになっている。手で流すときは `python` と打つ。
 

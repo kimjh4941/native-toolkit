@@ -14,7 +14,7 @@ namespace {
 // is avoiding.
 using MddBootstrapInitialize2Fn = HRESULT(__stdcall*)(uint32_t, PCWSTR, PACKAGE_VERSION, int32_t);
 
-constexpr uint32_t kAppSdkMajorMinor = 0x00010007;  ///< Windows App SDK 1.7.
+constexpr uint32_t kAppSdkMajorMinor = 0x00020000;  ///< Windows App SDK 2. Its minor version is ignored.
 
 /// The folder this test DLL was loaded from.
 std::wstring ThisModuleFolder()
@@ -60,7 +60,7 @@ std::wstring Start()
     PACKAGE_VERSION anyVersion{};
     const HRESULT hr = initialize(kAppSdkMajorMinor, L"", anyVersion, 0);
     if (FAILED(hr)) {
-        return L"the Windows App Runtime 1.7 could not be made available (hr="
+        return L"the Windows App Runtime 2 could not be made available (hr="
                + std::to_wstring(static_cast<unsigned long>(hr)) + L")";
     }
     return {};

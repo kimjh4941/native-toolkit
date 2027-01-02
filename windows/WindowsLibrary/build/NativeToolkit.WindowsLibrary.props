@@ -24,8 +24,8 @@
     <NativeToolkitRoot Condition="'$(NativeToolkitRoot)'==''">$(MSBuildThisFileDirectory)..\</NativeToolkitRoot>
     <!-- Public headers of the C++ API (stage 3 onwards). -->
     <NativeToolkitIncludeDir Condition="'$(NativeToolkitIncludeDir)'==''">$(NativeToolkitRoot)include\</NativeToolkitIncludeDir>
-    <!-- The Windows App SDK package the core was built against. -->
-    <NativeToolkitWindowsAppSdkDir Condition="'$(NativeToolkitWindowsAppSdkDir)'==''">$(NativeToolkitRoot)packages\Microsoft.WindowsAppSDK.1.7.250513003\</NativeToolkitWindowsAppSdkDir>
+    <!-- The Windows App SDK package with the bootstrap, as the core was built against. -->
+    <NativeToolkitWindowsAppSdkDir Condition="'$(NativeToolkitWindowsAppSdkDir)'==''">$(NativeToolkitRoot)packages\Microsoft.WindowsAppSDK.Foundation.2.7.2\</NativeToolkitWindowsAppSdkDir>
     <!-- Which flavour of the core to link: the consumer's configuration and CRT decide. -->
     <NativeToolkitCrt Condition="'$(NativeToolkitCrt)'=='' and ('$(RuntimeLibrary)'=='MultiThreaded' or '$(RuntimeLibrary)'=='MultiThreadedDebug')">MT</NativeToolkitCrt>
     <NativeToolkitCrt Condition="'$(NativeToolkitCrt)'==''">MD</NativeToolkitCrt>
@@ -41,10 +41,10 @@
       <!--
         Measured in the spike. windowsapp.lib resolves the C++/WinRT runtime
         (WINRT_IMPL_RoGetActivationFactory and friends); Bootstrap.lib resolves
-        MddBootstrapInitialize, and lives only inside the Windows App SDK
-        package, under lib\win10-<arch>\.
+        MddBootstrapInitialize, and lives only inside the Windows App SDK's
+        Foundation package, under lib\native\<arch>\.
       -->
-      <AdditionalDependencies>user32.lib;advapi32.lib;shell32.lib;shlwapi.lib;ole32.lib;oleaut32.lib;propsys.lib;windowsapp.lib;$(NativeToolkitWindowsAppSdkDir)lib\win10-x64\Microsoft.WindowsAppRuntime.Bootstrap.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>user32.lib;advapi32.lib;shell32.lib;shlwapi.lib;ole32.lib;oleaut32.lib;propsys.lib;windowsapp.lib;$(NativeToolkitWindowsAppSdkDir)lib\native\x64\Microsoft.WindowsAppRuntime.Bootstrap.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
 
