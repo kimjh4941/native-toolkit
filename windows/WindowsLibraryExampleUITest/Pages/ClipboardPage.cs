@@ -26,9 +26,10 @@ public sealed class ClipboardPage
     public string LogText => _session.WaitForElement(LogId).Text;
 
     /// <summary>Returns to the main menu. The page is recreated on re-entry.</summary>
-    public MainMenuPage GoBack()
+    /// <param name="button">The button that leaves the page.</param>
+    public MainMenuPage GoBack(string button = "BackButton")
     {
-        Press("BackButton");
+        Press(button);
 
         var menu = new MainMenuPage(_session);
         menu.WaitUntilShown();
@@ -99,6 +100,50 @@ public sealed class ClipboardPage
     {
         PressAndExpect("GetClipboardFormats", "GetClipboardFormats", 0);
         return this;
+    }
+
+    /// <summary>
+    /// Closes the session and opens a new one, so that every request made before has
+    /// completed for the last time and the log says so.
+    /// </summary>
+    /// <remarks>
+    /// The mark for "nothing more comes": requests run independently, so a later one
+    /// completing says nothing about an earlier one. The session refuses to close while
+    /// a request is running, and a closed one delivers nothing.
+    /// </remarks>
+    public ClipboardPage FinishRequests()
+    {
+        const string closed = "[Lifecycle] uninit returned TRUE";
+        const string cleaned = "[Cleanup] temp cleanup";
+        var closes = LogCount(closed);
+        var cleanups = LogCount(cleaned);
+        var deadline = DateTime.UtcNow + ResultTimeout;
+        do
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new InvalidOperationException(
+                    $"The session did not close within {ResultTimeout.TotalSeconds:0} seconds.");
+            }
+            var attempts = LogCount("[Lifecycle] uninit returned ");
+            Press("Uninitialize");
+            WaitForLogCount("[Lifecycle] uninit returned ", attempts + 1);
+        }
+        while (LogCount(closed) == closes);
+
+        // The cleanup holds the busy flag, which would refuse the next button.
+        WaitForLogCount(cleaned, cleanups + 1);
+        return Initialize().Settle();
+    }
+
+    /// <summary>The id of the newest log line that starts with the given words, such as "[Request] accepted".</summary>
+    public string LastRequestId(string words)
+    {
+        var ids = System.Text.RegularExpressions.Regex.Matches(
+            LogText, System.Text.RegularExpressions.Regex.Escape(words) + " id=([0-9]+) ");
+        return ids.Count > 0
+            ? ids[^1].Groups[1].Value
+            : throw new InvalidOperationException($"No '{words}' line in the log.");
     }
 
     /// <summary>How many times the fragment appears in the log.</summary>

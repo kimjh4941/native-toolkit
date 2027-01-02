@@ -190,15 +190,14 @@ public sealed class ClipboardHistoryTests
         Page.Press("GetClipboardHistory");
         Page.Press("CancelLastRequest");
 
-        const string completed = "[Request] completed id=";
-        Page.WaitForLogCount(completed, 1);
+        var completed = $"[Request] completed id={Page.LastRequestId("[Request] accepted")} ";
+        Page.WaitForLog(completed);
         var log = Page.LogText;
 
-        // The same request once more is the mark: Windows got the first one before
-        // it, so when this one has completed, nothing more can come for the first.
-        Page.Press("GetClipboardHistory");
-        Page.WaitForLogCount(completed, 2);
-        Assert.AreEqual(2, Page.Settle().LogCount(completed), "The request completed more than once.");
+        // The sample hands a completion to the page once, and logs any other as dropped.
+        Page.FinishRequests();
+        Assert.AreEqual(1, Page.LogCount(completed), "The request completed more than once.");
+        Assert.AreEqual(0, Page.LogCount("[Request] dropped "), "The request completed more than once.");
 
         Assert.IsTrue(
             log.Contains("GetClipboardHistory error=27", StringComparison.Ordinal) ||

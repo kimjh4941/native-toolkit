@@ -122,30 +122,21 @@ public sealed class ClipboardBusyAndNavigationTests
     [TestMethod]
     public void PageReentry_DoesNotRestoreStateOwnedByThePreviousPage()
     {
-        Page.Initialize().Press("GetClipboardHistory");
+        // One button asks for the history and leaves the page, so the completion is
+        // always still to come when the page is gone.
+        _page = Page.Initialize().GoBack("RequestAndGoBack").OpenClipboardSample();
 
-        // Confirm the request was accepted before leaving, so there really is a
-        // completion in flight.
-        Page.WaitForLog("[Request] accepted id=");
-
-        _page = Page.GoBack().OpenClipboardSample();
+        // The completion of that very request: the new page only logs that it was dropped.
+        Page.WaitForLog("[Request] dropped id=");
+        StringAssert.Contains(Page.LogText, "(its page was left)");
 
         // The captured history id belonged to the previous page instance and is
         // deliberately not restored, so the follow-up action has to be re-run.
         Page.PressAndWaitFor("RestoreHistoryItem", "No captured id. Press GetClipboardHistory first.");
 
-        // The previous page's request bookkeeping is gone too. Note that the exact
-        // moment the completion is delivered is not observable from outside the
-        // app, so this asserts the contract that survives either timing: nothing
-        // from the previous page instance is restored.
-        // The completion for the previous page is in flight. The same request of
-        // this page is the mark: Windows got the earlier one first, so when this one
-        // has completed, the log holds its two lines and nothing else.
-        Page.Press("GetClipboardHistory");
-        Page.WaitForLogCount("[Request] completed id=", 1);
         Assert.AreEqual(
-            2, Page.Settle().LogCount("[Request] "),
-            "A log entry from the previous page request reached the new page.");
+            1, Page.FinishRequests().LogCount("[Request] "),
+            "More than the one dropped completion of the previous page reached the new page.");
     }
 
     [TestMethod]

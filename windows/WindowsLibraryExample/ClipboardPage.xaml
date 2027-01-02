@@ -77,6 +77,7 @@
                 <Button AutomationProperties.AutomationId="ClearUnpinnedHistory" Content="ClearUnpinnedHistory" Style="{StaticResource NotificationButtonStyle}" Click="ClearUnpinnedHistory_Click"/>
                 <Button AutomationProperties.AutomationId="CancelLastRequest" Content="CancelLastRequest" Style="{StaticResource NotificationButtonStyle}" Click="CancelLastRequest_Click"/>
                 <Button AutomationProperties.AutomationId="RequestAndImmediateUninitialize" Content="Request + Immediate Uninitialize" Style="{StaticResource NotificationButtonStyle}" Click="RequestAndImmediateUninitialize_Click"/>
+                <Button AutomationProperties.AutomationId="RequestAndGoBack" Content="Request + Back" Style="{StaticResource NotificationButtonStyle}" Click="RequestAndGoBack_Click"/>
 
                 <TextBlock Text="Threading" FontSize="18" FontWeight="SemiBold"/>
                 <Button AutomationProperties.AutomationId="ReserveDeferredOnWorker" Content="ReserveDeferred (worker thread)" Style="{StaticResource NotificationButtonStyle}" Click="ReserveDeferredOnWorker_Click"/>

@@ -15,6 +15,7 @@
 #include <ctime>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 using namespace winrt;
@@ -81,13 +82,23 @@ namespace
     // Tagging at post time is not enough on its own: a request completing after
     // the page was left would pick up whatever id is current, which is the id the
     // re-entered page runs under. Request completions therefore carry the id of
-    // the page that issued them (see g_requestOwners).
+    // the page that issued them (see g_requests).
     std::atomic<uint64_t> g_nextPageId{ 1 };
     std::atomic<uint64_t> g_activePageId{ 0 };
 
-    // requestId -> id of the page that issued it. Only touched on the owner UI
-    // thread (accept and completion both run there), so it needs no lock.
-    std::map<uint32_t, uint64_t> g_requestOwners;
+    // requestId -> the page that issued it, and how often it completed. Only
+    // touched on the owner UI thread (accept and completion both run there), so it
+    // needs no lock.
+    struct IssuedRequest
+    {
+        uint64_t owner = 0;
+        int completions = 0;
+    };
+    std::map<uint32_t, IssuedRequest> g_requests;
+
+    // Completions that were dropped while no page was showing. The next page logs
+    // them, so that a completion nobody handled can always be seen and counted.
+    std::vector<std::wstring> g_droppedWhileAway;
 
     // Deferred payloads are finalized at reservation time, so the provider
     // hands back exactly what was decided when the formats were offered.
@@ -277,22 +288,34 @@ namespace
         // here, rather than tagging with whatever page is current, is what keeps a
         // completion that arrives after the page was left out of the next page.
         uint64_t owner = 0;
-        const auto entry = g_requestOwners.find(requestId);
-        if (entry != g_requestOwners.end())
+        bool again = false;
+        const auto entry = g_requests.find(requestId);
+        if (entry != g_requests.end())
         {
-            owner = entry->second;
-            g_requestOwners.erase(entry);
+            owner = entry->second.owner;
+            again = ++entry->second.completions > 1;
         }
 
-        dispatcher.TryEnqueue([requestId, error, payload, owner]()
+        dispatcher.TryEnqueue([requestId, error, payload, owner, again]()
         {
-            if (owner == 0 || owner != g_activePageId.load())
-            {
-                return;
-            }
-            if (g_requestSink)
+            if (!again && owner != 0 && owner == g_activePageId.load() && g_requestSink)
             {
                 g_requestSink(requestId, error, payload);
+                return;
+            }
+            // Only the log hears of it: the result belongs to nobody any more.
+            std::wstring line = L"[Request] dropped id=" + std::to_wstring(requestId) +
+                                L" error=" + std::to_wstring(error) +
+                                (owner == 0 ? L" (unknown request)"
+                                 : again    ? L" (it had completed before)"
+                                            : L" (its page was left)");
+            if (g_logSink)
+            {
+                g_logSink(std::move(line));
+            }
+            else
+            {
+                g_droppedWhileAway.push_back(std::move(line));
             }
         });
     }
@@ -564,6 +587,10 @@ namespace winrt::WindowsLibraryExample::implementation
         };
 
         RefreshStateText(L"Ready to test. Press InitializeManager first.");
+        for (const auto& line : std::exchange(g_droppedWhileAway, {}))
+        {
+            AppendLog(line);
+        }
     }
 
     void ClipboardPage::OnNavigatedFrom(winrt::Microsoft::UI::Xaml::Navigation::NavigationEventArgs const&)
@@ -572,7 +599,8 @@ namespace winrt::WindowsLibraryExample::implementation
         // No page is showing: anything still queued is dropped when it runs.
         g_activePageId.store(0);
         // Callbacks delivered while the page is away are dropped and are not
-        // replayed on re-entry. The session itself stays open.
+        // replayed on re-entry; the next page only logs that a completion was
+        // dropped. The session itself stays open.
         g_logSink = nullptr;
         g_requestSink = nullptr;
     }
@@ -878,7 +906,7 @@ namespace winrt::WindowsLibraryExample::implementation
 
         m_pendingRequests[requestId] = method;
         m_lastRequestId = requestId;
-        g_requestOwners[requestId] = m_pageId;
+        g_requests[requestId] = { m_pageId };
         RefreshStateText(L"✅ [" + method + L"] accepted requestId=" +
                          std::to_wstring(requestId) + L" (waiting for the callback)");
         AppendLog(L"[Request] accepted id=" + std::to_wstring(requestId) + L" " + method);
@@ -1646,7 +1674,7 @@ namespace winrt::WindowsLibraryExample::implementation
         {
             m_pendingRequests[id] = L"GetClipboardHistory (immediate uninit)";
             m_lastRequestId = id;
-            g_requestOwners[id] = m_pageId;
+            g_requests[id] = { m_pageId };
         }
 
         DWORD uninitError = kNoError;
@@ -1662,6 +1690,28 @@ namespace winrt::WindowsLibraryExample::implementation
                          L", uninit returned " + (done ? L"TRUE" : L"FALSE") +
                          L", errorCode=" + std::to_wstring(uninitError) +
                          (done ? L"" : L"\nWait for the pending callback, press CanDestroy, then Uninitialize again."));
+    }
+
+    void ClipboardPage::RequestAndGoBack_Click(IInspectable const&, RoutedEventArgs const&)
+    {
+        DLog(TAG, L"[RequestAndGoBack_Click]");
+        if (!CheckNotBusy() || !CheckPrecondition(WorkerPrecondition::ReadyRequired))
+        {
+            return;
+        }
+
+        // Both happen in one handler on purpose: the completion needs the UI thread,
+        // so it always comes after this page was left. Across two clicks the request
+        // is usually done before the second one.
+        const auto accepted = WithSession([](Clipboard::Session& session)
+        {
+            return session.GetHistory(&OnHistoryItems);
+        });
+        RegisterHistoryRequest(IdOf(accepted), L"GetClipboardHistory (then back)", CodeOf(accepted));
+        if (accepted.has_value() && Frame() && Frame().CanGoBack())
+        {
+            Frame().GoBack();
+        }
     }
 
     // -----------------------------------------------------------------------
