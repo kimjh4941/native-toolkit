@@ -98,8 +98,8 @@ An app without package identity loads the Windows App SDK runtime first and keep
 
 namespace Notification = NativeToolkit::Notification;
 
-// Step 1: bootstrap the Windows App SDK runtime. 0x00010007 is 1.7.
-auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00010007 });
+// Step 1: bootstrap the Windows App SDK runtime. 0x00020000 is 2.x.
+auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00020000 });
 if (!runtime.has_value())
 {
     // HResultFailure: systemCode holds the bootstrapper's HRESULT.
@@ -514,10 +514,10 @@ static void NTK_CALL release_user_data(void* user_data)
 }
 
 /* An app without package identity loads the Windows App SDK runtime first and
-   keeps the handle for as long as notifications are used. 0x00010007 is 1.7.
+   keeps the handle for as long as notifications are used. 0x00020000 is 2.x.
    A packaged app skips this. */
 ntk_notification_runtime* runtime = NULL;
-ntk_notification_error error = ntk_notification_runtime_initialize(0x00010007u, &runtime);
+ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, &runtime);
 if (error != NTK_NOTIFICATION_ERROR_NONE) {
     return;
 }

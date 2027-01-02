@@ -90,7 +90,7 @@ else
 }
 ```
 
-<!-- id: create-the-manager-unpackaged-app src: 06c542b0 -->
+<!-- id: create-the-manager-unpackaged-app src: e3b94dd3 -->
 ### Manager 생성 비패키지 앱
 
 패키지 식별자가 없는 앱은 먼저 Windows App SDK 런타임을 로드하고, 알림을 사용하는 동안 그 토큰을 유지합니다.
@@ -100,8 +100,8 @@ else
 
 namespace Notification = NativeToolkit::Notification;
 
-// 1단계: Windows App SDK 런타임을 로드합니다. 0x00010007은 1.7입니다.
-auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00010007 });
+// 1단계: Windows App SDK 런타임을 로드합니다. 0x00020000은 2.x입니다.
+auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00020000 });
 if (!runtime.has_value())
 {
     // HResultFailure: systemCode에 부트스트래퍼의 HRESULT가 들어갑니다.
@@ -484,7 +484,7 @@ g_notificationHandler = nullptr;
 - 핸들은 `ntk_notification_manager_free`, `ntk_notification_runtime_free`, `ntk_notification_list_free`로 해제합니다.
 - 모든 함수는 어느 스레드에서든 호출할 수 있습니다. 활성화는 OS가 고른 스레드로 전달되며, 거기서 받는 것은 그 호출 동안만 유효합니다.
 
-<!-- id: the-runtime-the-manager-and-activations src: cf7d4880 -->
+<!-- id: the-runtime-the-manager-and-activations src: b4e13960 -->
 ### 런타임, 매니저, 활성화
 
 ```c
@@ -516,10 +516,10 @@ static void NTK_CALL release_user_data(void* user_data)
 }
 
 /* 패키지 식별자가 없는 앱은 먼저 Windows App SDK 런타임을 로드하고, 알림을
-   사용하는 동안 핸들을 유지합니다. 0x00010007은 1.7입니다.
+   사용하는 동안 핸들을 유지합니다. 0x00020000은 2.x입니다.
    패키지 앱에서는 필요하지 않습니다. */
 ntk_notification_runtime* runtime = NULL;
-ntk_notification_error error = ntk_notification_runtime_initialize(0x00010007u, &runtime);
+ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, &runtime);
 if (error != NTK_NOTIFICATION_ERROR_NONE) {
     return;
 }

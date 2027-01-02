@@ -3,10 +3,10 @@ title: "Windows ライブラリを 3.0.0 へ移行する"
 sidebar:
   order: 3
 translation:
-  intro: "8db8a373"
+  intro: "91fcec6c"
 ---
 
-3.0.0 ではエラーの番号を変え、`NTK_<FEATURE>_ERROR_<NAME>` が Windows、Android、iOS、macOS で同じ番号になるようにしました。名前は変わりません。3.0.0 のヘッダーとライブラリをそろえて、アプリをビルドし直してください。2.x のヘッダーでビルドしたアプリに新しい DLL だけを組み合わせたり、異なるバージョンのヘッダーと静的ライブラリを混ぜたりしないでください。`ntk_version()` はメジャーバージョン 3 を返します。
+3.0.0 ではエラーの番号を変え、`NTK_<FEATURE>_ERROR_<NAME>` が Windows、Android、iOS、macOS で同じ番号になるようにしました。名前は変わりません。また、Windows App SDK 2 を使うようになり、すべてのアプリで対応が必要です（[Windows App SDK 2](#windows-app-sdk-2) を参照）。3.0.0 のヘッダーとライブラリをそろえて、アプリをビルドし直してください。2.x のヘッダーでビルドしたアプリに新しい DLL だけを組み合わせたり、異なるバージョンのヘッダーと静的ライブラリを混ぜたりしないでください。`ntk_version()` はメジャーバージョン 3 を返します。
 
 <!-- id: error-numbers src: 1295dd72 -->
 ## エラーの番号
@@ -72,6 +72,35 @@ C ABI と C++ の列挙型は同じ番号を使います。`NONE` はどの機�
 | `WRONG_THREAD` | `WrongThread` | 14 | 42 |
 | `NOT_FOREGROUND` | `NotForeground` | 17 | 43 |
 | `WRONG_APARTMENT` | `WrongApartment` | 18 | 44 |
+
+<!-- id: windows-app-sdk-2 src: e6cb8165 -->
+## Windows App SDK 2
+
+ライブラリは Windows App SDK 2.7.2 を使うようになりました。以前の 1.7 は、2026 年 3 月 18 日に Microsoft のサポートが終了しています。すべてのアプリで、次の変更が必要です。
+
+1. プロジェクトから `Microsoft.WindowsAppSDK` 1.7 を削除します。ライブラリの 2 つのパッケージは `Microsoft.WindowsAppSDK.Foundation` と `Microsoft.WindowsAppSDK.Runtime` に依存するようになり、NuGet が一緒に復元します。WinUI 3 など、Windows App SDK のほかの部分も使うアプリでは、`Microsoft.WindowsAppSDK` 2.7.2 を自分で追加してください。
+2. 通知を使うアプリでは、アプリを動かす PC に Windows App Runtime 2.7.2 またはそれより新しい 2.x が入っているようにします。インストーラーは Microsoft の [Latest Windows App SDK downloads](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) にあります。
+
+パッケージ識別子を持たないアプリでは、次の変更も必要です。
+
+1. 実行ファイルの隣にある `Microsoft.WindowsAppRuntime.Bootstrap.dll` を、2.7.2 のものに置き換えます。1.7 の DLL のままでは、ランタイム 2 の読み込みに失敗します。エラーは `HResultFailure`（`NTK_NOTIFICATION_ERROR_HRESULT_FAILURE`）、システムコードは `0x80670016` です。
+2. ランタイムのバージョンとして `0x00020000` を渡します。
+
+```cpp
+// 2.x
+auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00010007 });
+// 3.0.0
+auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00020000 });
+```
+
+```c
+/* 2.x */
+ntk_notification_error error = ntk_notification_runtime_initialize(0x00010007u, &runtime);
+/* 3.0.0 */
+ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, &runtime);
+```
+
+**ランタイム 1.7 が入っている PC では、以前のバージョンを渡してもエラーになりません。** その場合、アプリはセキュリティの修正が提供されない 1.7 で動きます。失敗するのは 1.7 が入っていない PC だけなので、コードを `0x00010007` で検索して確認してください。
 
 <!-- id: deprecated-in-3-0-0 src: 019f69fc -->
 ## 非推奨になったもの

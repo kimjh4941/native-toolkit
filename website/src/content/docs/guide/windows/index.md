@@ -16,7 +16,9 @@ The Windows library ships as two NuGet packages over one implementation. Install
 
 `NativeToolkit` is a static library built with MSVC v143, `/std:c++20` and the DLL runtime (`/MD`, `/MDd`), x64 only; a project that differs in those settings fails the link with LNK2038. `NativeToolkit.CApi` carries no such requirement, because its headers are plain C99.
 
-Both declare `Microsoft.WindowsAppSDK` as a dependency, which NuGet restores with them. An app without package identity also needs `Microsoft.WindowsAppRuntime.Bootstrap.dll` next to its executable.
+Both depend on `Microsoft.WindowsAppSDK.Foundation` and `Microsoft.WindowsAppSDK.Runtime` 2.7.2, which NuGet restores with them. If your app uses other parts of the Windows App SDK, such as WinUI 3, add `Microsoft.WindowsAppSDK` 2.7.2 yourself.
+
+Notifications need the Windows App Runtime 2.7.2, or a later 2.x, on the PC that runs your app ([installer](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads)). An app without package identity also needs `Microsoft.WindowsAppRuntime.Bootstrap.dll` next to its executable.
 
 A minor version of the library can add errors and enum values: write a `default` branch when you switch over them. See [Versions and support](../../spec/versions.md).
 

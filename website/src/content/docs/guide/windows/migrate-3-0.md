@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-3.0.0 changes the numbers of the errors, so that `NTK_<FEATURE>_ERROR_<NAME>` has the same number on Windows, Android, iOS and macOS. The names do not change. Rebuild your app with the headers and the library of 3.0.0 together: do not put the new DLL next to an app built with the 2.x headers, and do not mix the headers and the static library of two versions. `ntk_version()` reports major version 3.
+3.0.0 changes the numbers of the errors, so that `NTK_<FEATURE>_ERROR_<NAME>` has the same number on Windows, Android, iOS and macOS. The names do not change. It also moves to Windows App SDK 2, which every app has to follow (see [Windows App SDK 2](#windows-app-sdk-2)). Rebuild your app with the headers and the library of 3.0.0 together: do not put the new DLL next to an app built with the 2.x headers, and do not mix the headers and the static library of two versions. `ntk_version()` reports major version 3.
 
 <!-- id: error-numbers -->
 ## Error numbers
@@ -70,6 +70,35 @@ The C ABI and the C++ enumerations use the same numbers. `NONE` stays 0 in every
 | `WRONG_THREAD` | `WrongThread` | 14 | 42 |
 | `NOT_FOREGROUND` | `NotForeground` | 17 | 43 |
 | `WRONG_APARTMENT` | `WrongApartment` | 18 | 44 |
+
+<!-- id: windows-app-sdk-2 -->
+## Windows App SDK 2
+
+The library now uses Windows App SDK 2.7.2. It used 1.7, which Microsoft stopped supporting on March 18, 2026. Every app has to do this:
+
+1. Remove `Microsoft.WindowsAppSDK` 1.7 from your project. The two packages of the library now depend on `Microsoft.WindowsAppSDK.Foundation` and `Microsoft.WindowsAppSDK.Runtime`, which NuGet restores. If your app uses other parts of the Windows App SDK, such as WinUI 3, add `Microsoft.WindowsAppSDK` 2.7.2 yourself.
+2. If your app uses notifications, make sure that the PCs that run it have the Windows App Runtime 2.7.2 or a later 2.x. Microsoft has the installer on [Latest Windows App SDK downloads](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads).
+
+An app without package identity also has to do this:
+
+1. Replace the `Microsoft.WindowsAppRuntime.Bootstrap.dll` next to your executable with the one of 2.7.2. With the DLL of 1.7, loading the runtime 2 fails: the error is `HResultFailure` (`NTK_NOTIFICATION_ERROR_HRESULT_FAILURE`) and the system code is `0x80670016`.
+2. Pass `0x00020000` as the version of the runtime:
+
+```cpp
+// 2.x
+auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00010007 });
+// 3.0.0
+auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00020000 });
+```
+
+```c
+/* 2.x */
+ntk_notification_error error = ntk_notification_runtime_initialize(0x00010007u, &runtime);
+/* 3.0.0 */
+ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, &runtime);
+```
+
+**Passing the old version is not an error on a PC that has the runtime 1.7.** The app then runs on 1.7, which no longer gets security fixes. It fails only where 1.7 is not installed, so search your code for `0x00010007`.
 
 <!-- id: deprecated-in-3-0-0 -->
 ## Deprecated

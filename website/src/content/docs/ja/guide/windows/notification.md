@@ -90,7 +90,7 @@ else
 }
 ```
 
-<!-- id: create-the-manager-unpackaged-app src: 06c542b0 -->
+<!-- id: create-the-manager-unpackaged-app src: e3b94dd3 -->
 ### Manager の作成 パッケージ無しアプリ
 
 パッケージ識別子を持たないアプリでは、先に Windows App SDK のランタイムを読み込み、通知を使う間そのトークンを保持し続けます。
@@ -100,8 +100,8 @@ else
 
 namespace Notification = NativeToolkit::Notification;
 
-// 手順 1: Windows App SDK のランタイムを読み込みます。0x00010007 は 1.7 です。
-auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00010007 });
+// 手順 1: Windows App SDK のランタイムを読み込みます。0x00020000 は 2.x です。
+auto runtime = Notification::Runtime::Initialize(Notification::RuntimeVersion{ 0x00020000 });
 if (!runtime.has_value())
 {
     // HResultFailure: systemCode にブートストラッパーの HRESULT が入ります。
@@ -484,7 +484,7 @@ g_notificationHandler = nullptr;
 - ハンドルは `ntk_notification_manager_free`、`ntk_notification_runtime_free`、`ntk_notification_list_free` で解放します。
 - すべての関数はどのスレッドからでも呼べます。活性化は OS が選んだスレッドで届き、そこで受け取るものはその呼び出しの間だけ有効です。
 
-<!-- id: the-runtime-the-manager-and-activations src: cf7d4880 -->
+<!-- id: the-runtime-the-manager-and-activations src: b4e13960 -->
 ### ランタイム・マネージャー・活性化
 
 ```c
@@ -516,10 +516,10 @@ static void NTK_CALL release_user_data(void* user_data)
 }
 
 /* パッケージ識別子を持たないアプリは、先に Windows App SDK のランタイムを
-   読み込み、通知を使う間ハンドルを保持します。0x00010007 は 1.7 です。
+   読み込み、通知を使う間ハンドルを保持します。0x00020000 は 2.x です。
    パッケージ済みアプリでは不要です。 */
 ntk_notification_runtime* runtime = NULL;
-ntk_notification_error error = ntk_notification_runtime_initialize(0x00010007u, &runtime);
+ntk_notification_error error = ntk_notification_runtime_initialize(0x00020000u, &runtime);
 if (error != NTK_NOTIFICATION_ERROR_NONE) {
     return;
 }

@@ -6,7 +6,7 @@ translation:
   intro: "d598026a"
 ---
 
-<!-- id: supported-platform-windows-x64-win-x64 src: 23b213e6 -->
+<!-- id: supported-platform-windows-x64-win-x64 src: 498177aa -->
 ## 対応プラットフォーム: Windows x64（win-x64）
 
 Windows ライブラリは、1 つの実装を 2 つの NuGet パッケージとして配布します。呼び出し方に合う方を入れてください。両方入れても構いません。
@@ -18,7 +18,9 @@ Windows ライブラリは、1 つの実装を 2 つの NuGet パッケージと
 
 `NativeToolkit` は MSVC v143、`/std:c++20`、DLL ランタイム（`/MD`、`/MDd`）、x64 で作った静的ライブラリです。これらの設定が異なるプロジェクトは LNK2038 でリンクに失敗します。`NativeToolkit.CApi` にはこの制約はありません。ヘッダーが C99 だけで書かれているためです。
 
-どちらも `Microsoft.WindowsAppSDK` を依存として宣言しており、NuGet が一緒に復元します。パッケージ識別子を持たないアプリでは、`Microsoft.WindowsAppRuntime.Bootstrap.dll` を実行ファイルの隣に置く必要もあります。
+どちらも `Microsoft.WindowsAppSDK.Foundation` と `Microsoft.WindowsAppSDK.Runtime` の 2.7.2 に依存しており、NuGet が一緒に復元します。WinUI 3 など、Windows App SDK のほかの部分も使うアプリでは、`Microsoft.WindowsAppSDK` 2.7.2 を自分で追加してください。
+
+通知を使うには、アプリを動かす PC に Windows App Runtime 2.7.2 またはそれより新しい 2.x が必要です（[インストーラー](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads)）。パッケージ識別子を持たないアプリでは、`Microsoft.WindowsAppRuntime.Bootstrap.dll` を実行ファイルの隣に置く必要もあります。
 
 ライブラリのマイナーバージョンで、エラーと enum の値が増えることがあります。それらに対する `switch` には `default` の分岐を書いてください。[Versions and support](../../spec/versions.md)（英語）を参照してください。
 
