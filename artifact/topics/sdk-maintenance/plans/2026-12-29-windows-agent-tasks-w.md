@@ -25,6 +25,7 @@ W2 を先に行うのは、版を上げると全件を流し直すことにな�
 1. `feature/NTKIT-20` から `feature/NTKIT-20-windows` を切り直す
 2. 照合 2 本と、C の例（前の依頼と同じコマンド）、`test_windows.ps1` の全件
 3. `build/test-records/windows.json` が書かれること。テストのランナーが最後に記録を書く仕組み（`scripts/common/test_record.py`、2026-12-27）は、Windows ではまだ動かしていない。書かれなければ直す
+4. PC に入れたものを、版・入れ方・選んだ項目（Visual Studio のワークロードなど）・変えた設定とともに、入れた順に結果に書く（N49）。次に PC を作り直すときの手順になる。PC の名前、ユーザー名、`C:\Users\...` の道は書かない。Mac の側が [`test-environment.md`](../../../../agent-rules/test-environment.md) の 5 章に移す
 
 ## 3. W2: Windows App SDK 2.0 と道具の版
 
