@@ -72,7 +72,8 @@ class Maintaining(unittest.TestCase):
         for script, options in found:
             with self.subTest(script=script):
                 self.assertTrue((ROOT / script).is_file(), f"{script} is not there")
-                self.assertEqual(unknown_options((ROOT / script).read_text(encoding="utf-8"), options, False), [], script)
+                source = (ROOT / script).read_text(encoding="utf-8-sig")
+                self.assertEqual(unknown_options(source, options, script.endswith(".ps1")), [], script)
         for name in re.findall(r"\]\((?!https?:)([^)#]+)\)", text) + re.findall(
                 r"`((?:scripts|android|website|agent-rules)/[\w./-]+)`", text):
             with self.subTest(name=name):
@@ -102,11 +103,28 @@ class Maintaining(unittest.TestCase):
             ("名前（`--where`）", f"`{vms['vm']['name']}`（`vm`） | `{vms['vm26']['name']}`（`vm26`）"),
             ("上げた先", "{}（{}） | {}（{}）".format(*vms["vm"]["os"], *vms["vm26"]["os"])),
         ]
-        for start, version in rows:
+        for start, held in [(start, f" {version} |") for start, version in rows] + self.windows_rows(one):
             with self.subTest(row=start):
                 line = next((line for line in text.splitlines() if line.startswith(f"| {start}")), None)
                 self.assertIsNotNone(line, "no such row")
-                self.assertIn(f" {version} |", line)
+                self.assertIn(held, line)
+
+    def windows_rows(self, one):
+        """(start of a row, what it must hold) of the tables of chapter 5."""
+        sdk = {one(r'Microsoft\.WindowsAppSDK" version="([\d.]+)"', path) for path in (
+            "windows/WindowsLibrary/packages.config", "windows/WindowsLibraryExample/packages.config")}
+        self.assertEqual(len(sdk), 1, sdk)
+        version = sdk.pop()
+        dotnet = one(r"<TargetFramework>(net(\d+)\.0-windows)<",
+                     "windows/WindowsLibraryExampleUITest/WindowsLibraryExampleUITest.csproj")
+        toolsets = {t for path in (ROOT / "windows").rglob("*.vcxproj")
+                    for t in re.findall(r"<PlatformToolset>(\w+)<", path.read_text(encoding="utf-8-sig"))}
+        self.assertEqual(len(toolsets), 1, toolsets)
+        return [
+            (f"7 | Windows App Runtime {'.'.join(version.split('.')[:2])}（x64）", f"`{version}`"),
+            (f"5 | .NET {re.search('[0-9]+', dotnet).group()} SDK（x64）", f"`{dotnet}`"),
+            (f"MSVC {toolsets.pop()} x64/x86", "`Microsoft.VisualStudio.Component.VC.Tools.x86.x64`"),
+        ]
 
     def test_a_stale_command_is_found(self):
         self.assertEqual(commands("```bash\nscripts/a/b.sh --old x   # --new\n```"), [("scripts/a/b.sh", ["--old"])])
