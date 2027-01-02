@@ -68,12 +68,24 @@ W2 を先に行うのは、版を上げると全件を流し直すことにな�
 
 ## 5. W4: 通知の自動テスト、CI、UI テストの場所
 
+**初めに、W3 で見つかった不具合を直す**（2027-01-02 に追加。1 つ 1 コミット。5 までは通知とダイアログの同じ所なので、下の自動テストより先に直す。根拠は[W3 のレビュー](../reviews/2027-01-02-stage-w3-implementation-review.md)と結果の 3.5）:
+
+| # | 直すもの | 決まり |
+|---|---|---|
+| 1 | `ShowMultiFolderDialog` が、成功したときとバッファーが足りないときに `pFileOpen` を解放しない | どの道でも、`CoUninitialize` より前に解放する。早い `return` で漏れない形（`ComPtr` など）にする |
+| 2 | MSIX のアプリで、通知のハンドラーが `winrt::hresult_error` 以外の例外を投げると、ログ無しで抜ける | パッケージ化しないアプリに合わせ、受け止めてログに残す。例外の文は出さない |
+| 3 | 通知の失敗で、OS が返した `HRESULT` を捨て、`systemCode` と `ntk_last_system_code()` が 0 になる | `HResultFailure` を返すとき、`HRESULT` があればその値を入れる。無いときは 0 のまま。ヘッダーの説明（「see ntk_last_system_code()」）のとおりにする。クリップボードは、ヘッダーが値を約束していないので変えない |
+| 4 | ログの関数が、メモリが取れないと例外を投げる。`noexcept` の関数の中ではアプリが終わる | 4 つの関数（`DLog`・`DFLog`・`ELog`・`EFLog`）から例外を出さない。書けなかった行は捨てる |
+| 5 | debug のログに、アイコンのパス（`[Init]` の `iconUri`）とショートカットのパス（`[EnsureShortcut]`）が出る。後の方は必ず Windows のユーザー名を含む | 有無だけを出す。`LocalServer32` に書く道など、ほかにパスを出す行も無いかを見て、`windows.md` の表と `test_debug_log.py` に足す |
+| 6 | 履歴の要求の UI テスト 2 件（`GetHistoryThenCancel_CompletesExactlyOnce`、`PageReentry_...`）が、2 回目の完了と、遅れて届く完了を見つけられない | サンプルが捨てた完了も、ログか表示で数えられるようにし、前の要求そのものの完了を待つ。2 回目を届ける変異で落ちることを見る |
+
+その後に、次を行う。
+
 1. パッケージ化しないアプリの通知を押したとき、アプリが起きて中身が届くこと（活性化）を自動テストにする（[windows-architecture](../../windows-architecture/README.md) の「次にすること」の 1）。物理のクリックが避けられなければ、作る前に案を返す
 2. CI: ライブラリの組み立て、単体テスト、C ABI のテストを、GitHub の Windows の runner で流すワークフローを書く。`.github/workflows/` のほかのワークフローと同じく、action はコミットの SHA で固定し、権限は読むだけにする。**push すると公開のリポジトリで動くので、push の前にワークフローを利用者に見せて許可を得る**
    - 始まる条件: `pull_request` と、`feature/NTKIT-20-windows` への push。どちらも Windows に関わるパスだけ
    - `workflow_dispatch` は、ワークフローが `main` に入るまで使えない。1.16.0 のリリースまでは `main` に入れないので、それを当てにしない
 3. P5（UI テストを流す場所）の下調べ: 試すためのジョブを足して push し、UI テストを 1 回流す。結果を取ったら、そのジョブは消す。クリップボード・ダイアログ・通知ごとに、合格・失敗・流せない件数を表にする
-
 4. 新しい Toolset での確かめ（W2 から移した。2027-01-02、利用者が決定）: v143 で組んだ `NativeToolkit` の nupkg を、Visual Studio 2022 より新しい Toolset の C++ のアプリに入れ、組めて動くことを見る。手元の PC には Visual Studio 2022 しか無いので、GitHub の runner で行う
    - どの runner の image に新しい Toolset があるかを GitHub の公式の一覧で調べ、image の名前と MSVC の版を結果に書く
    - `NativeToolkit.CApi` を C のアプリに入れて組む確かめも、同じジョブで行う。W2 で、依存のパッケージのせいで C のアプリだけが組めなくなることがあった

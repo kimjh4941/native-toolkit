@@ -75,7 +75,7 @@
      - `sectionView` 相当の機能カテゴリ別グルーピングと `updateResult`（✅/❌）の共通化
    - Windows 固有で確認するポイント（macOS の主参照）:
      - WinUI 3 / C++/WinRT。`Frame` + `Page` でのメインメニュー（メニューカード）-> サンプル画面遷移と Back 導線
-     - `ResultTextBlock` + `SetResultText`（✅/❌）の踏襲、`DLog`/`DFLog`（`common.h`）でのログ統一
+     - `ResultTextBlock` + `SetResultText`（✅/❌）の踏襲、`DLog`/`DFLog`（`windows/WindowsLibraryExample/SampleLog.h`）でのログ統一
      - C++ API（`NativeToolkit/<機能>.h`）の呼び出しと、コールバックの `DispatcherQueue` による UI スレッド反映（サンプルは C ABI を使わない。`common.md`「サンプルアプリの依存方向」）
 
 6. 実装制約を固定する（必須）
