@@ -74,6 +74,11 @@ W2 を先に行うのは、版を上げると全件を流し直すことにな�
    - `workflow_dispatch` は、ワークフローが `main` に入るまで使えない。1.16.0 のリリースまでは `main` に入れないので、それを当てにしない
 3. P5（UI テストを流す場所）の下調べ: 試すためのジョブを足して push し、UI テストを 1 回流す。結果を取ったら、そのジョブは消す。クリップボード・ダイアログ・通知ごとに、合格・失敗・流せない件数を表にする
 
+4. 新しい Toolset での確かめ（W2 から移した。2027-01-02、利用者が決定）: v143 で組んだ `NativeToolkit` の nupkg を、Visual Studio 2022 より新しい Toolset の C++ のアプリに入れ、組めて動くことを見る。手元の PC には Visual Studio 2022 しか無いので、GitHub の runner で行う
+   - どの runner の image に新しい Toolset があるかを GitHub の公式の一覧で調べ、image の名前と MSVC の版を結果に書く
+   - `NativeToolkit.CApi` を C のアプリに入れて組む確かめも、同じジョブで行う。W2 で、依存のパッケージのせいで C のアプリだけが組めなくなることがあった
+   - Mac の側の推奨は、1 回で終わらせず、2 の CI に残すこと。理由: 新しい Toolset も依存のパッケージの版も、これから何度も変わる。ほかの確かめと同じく、push の前にワークフローを利用者に見せる
+
 P5 の Mac の側の推奨は、**まず GitHub の runner で試し、流せた機能だけを runner に移し、残りは今のまま手元の PC で流す**。Windows 11 Pro と Hyper-V の VM は、手元に残った分が負担になったときに考える。理由: 試すのに費用が要らず、流せる機能が分かれば、VM に費用を払うかを事実で決められる。決めるのは利用者。
 
 ## 6. W5: 配布の形と、配布物
@@ -83,6 +88,7 @@ P5 の Mac の側の推奨は、**まず GitHub の runner で試し、流せた
 | N10 | 2 つの nupkg と `dist/<版>/windows/` に `LICENSE` と `THIRD-PARTY-NOTICES.txt` を入れる。nuspec に `<license type="expression">Apache-2.0</license>`。`THIRD-PARTY-NOTICES.txt` に Windows の章を足す: **バイナリの中に入るもの**だけを書く（C++/WinRT、Windows App SDK の部品など）。何が入るかはリンカーの出力で確かめ、推測で書かない |
 | N12 | PDB を残す。DLL と、静的ライブラリの Release・Debug の 3 つについて、`/Zi` と `/Z7` のどちらにするかを決める。PDB と DLL の中に、組んだ PC のホームのフォルダーの道を残さない（DLL は `/PDBALTPATH:%_PDB%`）。`scripts/common/release_assets.py` に Windows のシンボルの zip を足し、DLL と PDB の GUID と Age が合うことを見る |
 | 照合 | `check_windows_dist.py` に、ライセンスと、道が残っていないことの検査を足す。iOS・macOS・Android の照合器の `licence`・`paths` が手本。`SOURCES`（配布物が今のソースから作られたかを見る入力の一覧）に、今抜けている `windows/WindowsLibrary/build` と、`LICENSE`・`THIRD-PARTY-NOTICES.txt` を足し、どれを変えても不一致になることを自己テストで見る |
+| 静的ライブラリの中身 | `check_windows_dist.py` に、静的ライブラリ（Release・Debug）の中の `.obj` の一覧の検査を足す（2027-01-02、W2 で見つかったこと）。Windows App SDK の全部入りのパッケージが `WindowsMLAutoInitializer.obj` を足しても、テストと照合のどれも見つけなかった。許す名前は、手で書いた一覧ではなく `WindowsLibrary.vcxproj` のソースから作る（ソースを足すたびに直さずに済む）。`.lib` は Python で読み、`lib.exe` を呼ばない（Mac でも流せるように）。知らない `.obj` を 1 つ足した写しと、1 つ抜いた写しの両方で落ちることを自己テストで見る |
 
 設計は [段階 5 の設計](../designs/2026-12-29-stage5-distribution-design-v2.md)の H4〜H6 と 4 章。
 

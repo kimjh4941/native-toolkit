@@ -14,7 +14,7 @@
 |---|---|---|
 | App Store に出すアプリの SDK の下限 | [Upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) | 2027 年 4 月から、iOS 27 の SDK 以上（2026-12-29）。macOS は書かれていない |
 | Google Play の `targetSdk` の下限 | [Target API level](https://developer.android.com/google/play/requirements/target-sdk) | 出たばかりの版の 1 年遅れが目安。API 36 は 2026-08-31 から（2026-12-29。検索の結果で見ただけなので、次に始めるときに開いて確かめる） |
-| Windows App SDK のサポート | [Release channels](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels) | 今のライブラリが使う 1.7 は 2026-03-18 で切れた。2.0 は 2027-04-29 まで（2026-12-29） |
+| Windows App SDK のサポート | [Release channels](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels) | 今のライブラリが使う 2.7.2 を含め、2 系はどの版も 2027-04-29 まで。サポートには最新のパッチが要る（2027-01-02） |
 | Windows 11 のサポート | [Windows 11 release information](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) | 次に始めるときに書く |
 
 利用者のアプリの側の期限でも、こちらに響く。利用者は新しい Xcode・Android Studio・Visual Studio で組むので、**その道具でライブラリを読めること**を、期限より前に確かめておく。
