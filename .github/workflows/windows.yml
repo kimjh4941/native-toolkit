@@ -1,0 +1,122 @@
+# The Windows library on a machine that is not the one it is released from (artifact/topics/sdk-maintenance, stage W4).
+#
+# - tests: build everything in Debug, and run the unit tests, the tests of the C ABI and the smoke test on the real DLL.
+# - package: build the two NuGet packages with the toolset they are released with (v143).
+# - consumer: take those packages into a C++ app and a C app, and build and run both with the toolset of a newer Visual
+#   Studio. Nothing on the release PC can check this.
+#
+# Not here: the UI tests, ASan and the comparison with the baseline (scripts/windows/test_windows.ps1, on a PC).
+#
+# Not every pull request starts it: GitHub compares only the first 3,000 changed files with `paths`, and the pull request
+# of a release changes more. The runs of the pull requests before it cover those changes.
+name: windows
+
+on:
+  pull_request:
+    paths: &windows
+      - windows/**
+      - scripts/windows/**
+      - .github/workflows/windows.yml
+  push:
+    branches: [feature/NTKIT-20-windows]
+    paths: *windows
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: powershell # Windows PowerShell, as on a PC; Add-AppxPackage does not load in pwsh
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: windows-2022 # Visual Studio 2022, as on the release PC
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            windows
+      - name: Find MSBuild and vstest
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $found = @(
+            "MSBUILD=$(& $vswhere -latest -products * -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1)"
+            "VSTEST=$(& $vswhere -latest -products * -find '**\TestPlatform\vstest.console.exe' | Select-Object -First 1)"
+          )
+          $found | Out-File $env:GITHUB_ENV -Encoding utf8 -Append # not >>, which writes UTF-16
+          & $vswhere -latest -products * -property catalog_productDisplayVersion
+      - name: Restore the NuGet packages
+        run: nuget restore windows\WindowsLibrary\packages.config -PackagesDirectory windows\WindowsLibrary\packages
+      - name: Build
+        run: '& $env:MSBUILD windows\WindowsLibrary\WindowsLibrary.sln /m /nologo /v:minimal /p:Configuration=Debug /p:Platform=x64'
+      - name: Install the Windows App Runtime of the restored packages
+        run: >-
+          Get-ChildItem windows\WindowsLibrary\packages\Microsoft.WindowsAppSDK.Runtime.*\tools\MSIX\win10-x64\*.msix |
+          Sort-Object Name | ForEach-Object { Add-AppxPackage $_.FullName }
+      - name: Unit tests and the tests of the C ABI
+        run: >-
+          & $env:VSTEST windows\WindowsLibrary\x64\Debug\WindowsLibraryTest.dll
+          windows\WindowsLibrary\x64\Debug\WindowsLibraryCApiTest.dll /Platform:x64
+      - name: The C ABI from C
+        run: windows\WindowsLibrary\x64\Debug\WindowsLibraryCApiSmoke.exe --overwrite-clipboard
+      - name: The C ABI from C++
+        run: windows\WindowsLibrary\x64\Debug\WindowsLibraryCApiSmokeCpp.exe --overwrite-clipboard
+
+  package:
+    runs-on: windows-2022 # Visual Studio 2022: the packages are released with its toolset
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            windows
+      - name: Restore the NuGet packages
+        run: nuget restore windows\WindowsLibrary\packages.config -PackagesDirectory windows\WindowsLibrary\packages
+      - name: Build the packages
+        # -LibraryVersion has to be the version the headers declare; the script refuses any other.
+        run: |
+          $header = Get-Content -Raw windows\WindowsLibrary\include\NativeToolkit\BuildStamp.h
+          $version = ('MAJOR', 'MINOR', 'PATCH' | ForEach-Object { [regex]::Match($header, "NATIVETOOLKIT_VERSION_$_\s+(\d+)").Groups[1].Value }) -join '.'
+          foreach ($each in @('WindowsLibrary', 'windows-native-toolkit', 'lib'), @('WindowsLibraryCApi', 'windows-native-toolkit-capi', 'dll')) {
+            .\scripts\windows\build_windows_library_dll.ps1 -Module $each[0] -LibraryVersion $version -Package -Output "$env:RUNNER_TEMP\packages\$($each[1])-$version.$($each[2])"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages/*.nupkg
+          if-no-files-found: error
+          retention-days: 1 # only for the next job; not for use
+
+  consumer:
+    needs: package
+    runs-on: windows-2025-vs2026 # Visual Studio 2026
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+      - name: Restore the NuGet packages
+        run: nuget restore windows\WindowsLibrary\packages.config -PackagesDirectory windows\WindowsLibrary\packages
+      - name: Install the Windows App Runtime of the restored packages
+        run: >-
+          Get-ChildItem windows\WindowsLibrary\packages\Microsoft.WindowsAppSDK.Runtime.*\tools\MSIX\win10-x64\*.msix |
+          Sort-Object Name | ForEach-Object { Add-AppxPackage $_.FullName }
+      - name: Take the packages into a C++ app and a C app
+        run: .\scripts\windows\check_windows_packages.ps1 -Packages "$env:RUNNER_TEMP\packages" -Toolset v145 -OverwriteClipboard

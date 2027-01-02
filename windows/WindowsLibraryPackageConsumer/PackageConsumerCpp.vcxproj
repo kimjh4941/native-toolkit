@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A C++ app that takes in the NuGet package NativeToolkit. See Consumer.props. -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ConsumedPackage>NativeToolkit</ConsumedPackage>
+    <ProjectGuid>{4824447D-6F66-47D4-9797-48A22A1DFFBA}</ProjectGuid>
+    <RootNamespace>PackageConsumerCpp</RootNamespace>
+  </PropertyGroup>
+  <Import Project="Consumer.props" />
+  <ImportGroup Label="PropertySheets">
+    <!-- A warning stops the build. -->
+    <Import Project="..\Warnings.props" />
+  </ImportGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="packages\$(ConsumedPackage)\imports.targets" />
+</Project>

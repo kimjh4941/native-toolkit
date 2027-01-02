@@ -93,6 +93,7 @@
       ".github/copilot-instructions.md": "a pointer to agent-rules",
       ".gitignore": "read by git only",
       ".ignore": "read by search tools only",
+      ".github/workflows/windows*.yml": "builds and tests the Windows library on GitHub; the change itself runs only there",
       "AGENTS.md": "a pointer to agent-rules",
       "CLAUDE.md": "a pointer to agent-rules",
       "MAINTAINING.md": "commands for a person; tests/test_maintaining.py checks them in every run of the self-tests",
@@ -140,7 +141,7 @@
       ],
       "windows": [
         "windows/WindowsLibrary/*", "windows/WindowsLibrary/build/**", "windows/WindowsLibrary/include/**",
-        "windows/WindowsLibraryCApi/*", "windows/WindowsLibraryCApi/include/**", "windows/WindowsLibraryCApiSmoke/**"
+        "windows/WindowsLibraryCApi/*", "windows/WindowsLibraryCApi/include/**", "windows/WindowsLibraryCApiSmoke/**", "windows/WindowsLibraryPackageConsumer/**"
       ]
     },
     "export_lists": {
@@ -166,7 +167,7 @@
       "android": ["scripts/android/build_android_library_aar.sh", "scripts/android/check_android_dist.py", "scripts/android/run_android_capi_smoke.sh"],
       "ios": ["scripts/ios/build_ios_library_xcframework.sh", "scripts/ios/check_ios_dist.py", "scripts/ios/run_ios_capi_smoke.sh"],
       "mac": ["scripts/mac/build_mac_library_xcframework.sh", "scripts/mac/check_mac_dist.py", "scripts/mac/run_mac_capi_smoke.sh"],
-      "windows": ["scripts/windows/build_windows_library_dll.ps1", "scripts/windows/check_windows_dist.py", "scripts/windows/nuget/**"]
+      "windows": ["scripts/windows/build_windows_library_dll.ps1", "scripts/windows/check_windows_dist.py", "scripts/windows/check_windows_packages.ps1", "scripts/windows/nuget/**"]
     }
   }
 }

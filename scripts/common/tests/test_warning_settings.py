@@ -16,6 +16,7 @@ WINDOWS = {
     "WindowsLibraryCApi/WindowsLibraryCApi.vcxproj", "WindowsLibraryCApiTest/WindowsLibraryCApiTest.vcxproj",
     "WindowsLibraryCApiSmoke/WindowsLibraryCApiSmoke.vcxproj", "WindowsLibraryCApiSmoke/WindowsLibraryCApiSmokeCpp.vcxproj",
     "WindowsLibraryExample/WindowsLibraryExample.vcxproj", "WindowsLibraryNotificationProbe/WindowsLibraryNotificationProbe.vcxproj",
+    "WindowsLibraryPackageConsumer/PackageConsumerCpp.vcxproj", "WindowsLibraryPackageConsumer/PackageConsumerC.vcxproj",
 }
 WINDOWS_CSHARP = {"WindowsLibraryExampleUITest/WindowsLibraryExampleUITest.csproj"}
 WARNINGS_PROPS = "windows/Warnings.props"

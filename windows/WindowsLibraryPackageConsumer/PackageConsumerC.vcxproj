@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A C app that takes in the NuGet package NativeToolkit.CApi: the smoke test, against the packed DLL. See Consumer.props. -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ConsumedPackage>NativeToolkit.CApi</ConsumedPackage>
+    <ProjectGuid>{4052654E-D45A-4CE5-8C69-A30341DEDC3C}</ProjectGuid>
+    <RootNamespace>PackageConsumerC</RootNamespace>
+  </PropertyGroup>
+  <Import Project="Consumer.props" />
+  <ImportGroup Label="PropertySheets">
+    <!-- A warning stops the build. -->
+    <Import Project="..\Warnings.props" />
+  </ImportGroup>
+  <ItemGroup>
+    <ClCompile Include="..\WindowsLibraryCApiSmoke\smoke.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="packages\$(ConsumedPackage)\imports.targets" />
+</Project>
