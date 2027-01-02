@@ -174,6 +174,7 @@ public:
 
         Assert::IsFalse(second.has_value());
         Assert::IsTrue(ErrorCode::NotSupported == second.error().code);
+        Assert::AreEqual(0u, second.error().systemCode);
     }
 
     TEST_METHOD(Test_AfterClose_AnotherManagerCanBeCreated)
@@ -273,6 +274,7 @@ public:
 
         Assert::IsFalse(result.has_value());
         Assert::IsTrue(ErrorCode::Disabled == result.error().code);
+        Assert::AreEqual(0u, result.error().systemCode);
         Assert::IsFalse(backend->delivered);
     }
 
@@ -292,6 +294,7 @@ public:
 
         Assert::IsFalse(result.has_value());
         Assert::IsTrue(ErrorCode::InvalidParameter == result.error().code);
+        Assert::AreEqual(0u, result.error().systemCode);
         Assert::IsFalse(backend->delivered);
     }
 
@@ -374,6 +377,7 @@ public:
 
         Assert::IsFalse(result.has_value());
         Assert::IsTrue(ErrorCode::InvalidParameter == result.error().code);
+        Assert::AreEqual(0u, result.error().systemCode);
         Assert::IsFalse(backend->badgeSet);
     }
 
@@ -438,6 +442,7 @@ public:
 
         Assert::IsFalse(result.has_value());
         Assert::IsTrue(ErrorCode::NotSupported == result.error().code);
+        Assert::AreEqual(0u, result.error().systemCode);
     }
 
     // --- Settings -----------------------------------------------------------
@@ -466,6 +471,7 @@ public:
 
         Assert::IsFalse(result.has_value());
         Assert::IsTrue(ErrorCode::HResultFailure == result.error().code);
+        Assert::AreEqual(0u, result.error().systemCode);
     }
 
     // --- Not initialised ----------------------------------------------------
@@ -480,6 +486,7 @@ public:
 
         Assert::IsFalse(result.has_value());
         Assert::IsTrue(ErrorCode::NotInitialized == result.error().code);
+        Assert::AreEqual(0u, result.error().systemCode);
     }
 
     // --- Activation ---------------------------------------------------------

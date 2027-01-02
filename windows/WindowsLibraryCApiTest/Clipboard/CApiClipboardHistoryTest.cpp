@@ -197,7 +197,7 @@ public:
             PumpMessages();
             Is(1, c.calls, L"completions");
             Is(NTK_CLIPBOARD_ERROR_HISTORY_DISABLED, c.error, L"error");
-            Is(CLIPBOARD_ERROR_HISTORY_DISABLED, c.systemCode, L"system code");
+            Is(0, c.systemCode, L"the OS gave no value, so there is no system code");
             Check(!c.hadHistory, L"a failure came with a history");
             CloseAndFree(session);
         }));
