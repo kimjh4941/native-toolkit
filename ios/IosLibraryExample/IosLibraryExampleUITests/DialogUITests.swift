@@ -194,6 +194,19 @@ final class DialogUITests: SampleUITestCase {
 
     // MARK: - Login (credentials)
 
+    /// Fills in both fields and presses Login. Login is enabled only when both fields have text, and
+    /// the press closes the dialog: each failure says which step was lost (D16 failed once on a device
+    /// without telling, 2027-01-02).
+    @MainActor
+    private func logIn(_ alert: SampleAlert) throws {
+        try alert.typeText("taro", intoTextFieldAt: 0)
+        XCTAssertFalse(try alert.isButtonEnabled("Login"), "the username went into both fields, or the password was filled in")
+        try alert.typeText("secret1", intoSecureTextFieldAt: 0)
+        XCTAssertTrue(try alert.isButtonEnabled("Login"), "a field is still empty after typing into both")
+        try alert.tapButton("Login")
+        try alert.waitGone()
+    }
+
     @MainActor
     func testD11_loginButtonFollowsBothFields() throws {
         try sample.tap(.showLoginDialog, try credentialsToken())
@@ -223,9 +236,7 @@ final class DialogUITests: SampleUITestCase {
         try sample.tap(.showLoginDialog, try credentialsToken())
         let alert = sample.alert("Login Required")
         try alert.waitShown()
-        try alert.typeText("taro", intoTextFieldAt: 0)
-        try alert.typeText("secret1", intoSecureTextFieldAt: 0)
-        try alert.tapButton("Login")
+        try logIn(alert)
         try sample.waitForDialogCounts(DialogCounts(completion: 0, callback: 1))
         XCTAssertEqual(try sample.resultText(.dialog), success("[show.login] success button=primary title=Login input=login(username: length 4, password: length 7)"))
         try alert.waitGone()
@@ -293,9 +304,7 @@ final class DialogUITests: SampleUITestCase {
             try sample.tap(.showLoginDialog, token)
             let alert = sample.alert("Login Required")
             try alert.waitShown()
-            try alert.typeText("taro", intoTextFieldAt: 0)
-            try alert.typeText("secret1", intoSecureTextFieldAt: 0)
-            try alert.tapButton("Login")
+            try logIn(alert)
             try alert.waitGone()
         }
     }
@@ -355,9 +364,7 @@ final class DialogUITests: SampleUITestCase {
         try sample.tap(.showRequestLogin, try credentialsToken())
         alert = sample.alert("Request Login")
         try alert.waitShown()
-        try alert.typeText("taro", intoTextFieldAt: 0)
-        try alert.typeText("secret1", intoSecureTextFieldAt: 0)
-        try alert.tapButton("Login")
+        try logIn(alert)
         try expectResult("[show.login] success button=primary title=Login input=login(username: length 4, password: length 7)")
         try alert.waitGone()
     }
