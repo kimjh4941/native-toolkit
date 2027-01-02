@@ -37,7 +37,14 @@ jobs:
     runs-on: windows-2022 # Visual Studio 2022, as on the release PC
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          # docs/ of the released versions has names Windows cannot hold (a colon). They are not checked out, but git refuses
+          # a tree with such a name unless this check is off; it is off for this step only.
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: core.protectNTFS
+          GIT_CONFIG_VALUE_0: "false"
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -73,12 +80,7 @@ jobs:
     runs-on: windows-2022 # Visual Studio 2022: the packages are released with its toolset
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts
-            windows
+      - *checkout
       - name: Restore the NuGet packages
         run: nuget restore windows\WindowsLibrary\packages.config -PackagesDirectory windows\WindowsLibrary\packages
       - name: Build the packages
@@ -102,12 +104,7 @@ jobs:
     runs-on: windows-2025-vs2026 # Visual Studio 2026
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts
-            windows
+      - *checkout
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packages

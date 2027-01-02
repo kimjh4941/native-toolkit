@@ -26,6 +26,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          # docs/ of the released versions has names Windows cannot hold (a colon). They are not checked out, but git refuses
+          # a tree with such a name unless this check is off; it is off for this step only.
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: core.protectNTFS
+          GIT_CONFIG_VALUE_0: "false"
         with:
           persist-credentials: false
           sparse-checkout: |
