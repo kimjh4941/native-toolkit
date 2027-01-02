@@ -513,7 +513,7 @@ public:
                 // Abandonment asserts in a debug build, which is the behaviour
                 // under test; turn the report off so the test can see what
                 // happens next.
-                const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);
+                [[maybe_unused]] const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);  // a macro that is empty in Release
                 { Api::Session doomed = std::move(session.value()); }
                 _CrtSetReportMode(_CRT_ASSERT, previous);
             }
@@ -540,7 +540,7 @@ public:
             {
                 auto session = Api::Session::Create(Api::SessionOptions{});
                 Check(session.has_value(), L"Create failed");
-                const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);
+                [[maybe_unused]] const int previous = _CrtSetReportMode(_CRT_ASSERT, 0);  // a macro that is empty in Release
                 { Api::Session doomed = std::move(session.value()); }
                 _CrtSetReportMode(_CRT_ASSERT, previous);
             }

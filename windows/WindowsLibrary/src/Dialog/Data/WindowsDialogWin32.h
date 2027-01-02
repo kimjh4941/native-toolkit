@@ -18,6 +18,7 @@
 #include <memory>
 #include <shobjidl.h> // IFileDialog, IFileOpenDialog
 #include "Common/CommonInternal.h"
+#include "Dialog/Domain/WindowsDialogError.h"
 
 namespace {
 const wchar_t* TAG = L"WindowsDialogManager";
@@ -135,7 +136,7 @@ public:
             {
                 // If the user canceled
                 if (pError) {
-                    *pError = -1;
+                    *pError = NativeToolkit::Dialog::Domain::kCanceledSentinel;
                 }
                 DLog(TAG, L"File selection was canceled.");
                 result = TRUE; // Return TRUE on cancel
@@ -195,7 +196,7 @@ public:
             {
                 // If the user canceled
                 if (pError) {
-                    *pError = -1;
+                    *pError = NativeToolkit::Dialog::Domain::kCanceledSentinel;
                 }
                 DLog(TAG, L"Multi-file selection was canceled.");
                 return 0; // Return 0 on cancel
@@ -314,7 +315,7 @@ public:
         // Return TRUE on cancel, FALSE on error
         if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
             if (pError) {
-                *pError = -1;
+                *pError = NativeToolkit::Dialog::Domain::kCanceledSentinel;
             }
             DLog(TAG, L"Folder selection was canceled.");
             return TRUE;
@@ -441,7 +442,7 @@ public:
         // Return 0 on cancel, -1 on error
         if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
             if (pError) {
-                *pError = -1;
+                *pError = NativeToolkit::Dialog::Domain::kCanceledSentinel;
             }
             DLog(TAG, L"Multi-folder selection was canceled.");
             return 0;
@@ -506,7 +507,7 @@ public:
             {
                 // If the user canceled
                 if (pError) {
-                    *pError = -1;
+                    *pError = NativeToolkit::Dialog::Domain::kCanceledSentinel;
                 }
                 DLog(TAG, L"Save file selection was canceled.");
                 result = TRUE; // Return TRUE on cancel

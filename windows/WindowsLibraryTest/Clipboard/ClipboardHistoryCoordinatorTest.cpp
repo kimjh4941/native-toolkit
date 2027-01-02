@@ -334,6 +334,7 @@ public:
         ClipboardLifecycle lifecycle;
         auto backend = std::make_unique<MockHistoryBackend>();
         auto* mock = backend.get();
+        mock->deferCompletion = true;  // a start would leave its callback in pendingItems
         auto coordinator = std::make_shared<ClipboardHistoryCoordinator>(std::move(backend), lifecycle);
         TestWindowGuard window;
         coordinator->AttachDispatchWindow(window.hwnd);
@@ -347,7 +348,8 @@ public:
 
         // The (now-orphaned) start message arrives afterward - must be a no-op.
         coordinator->OnStartQueuedRequest(id);
-        Assert::AreEqual(1, g_cb.callCount); // unchanged: no double delivery, backend never invoked
+        Assert::AreEqual(1, g_cb.callCount); // unchanged: no double delivery
+        Assert::IsFalse(static_cast<bool>(mock->pendingItems), L"the backend was invoked");
     }
 
     TEST_METHOD(Test_CancelAfterStart_WhileRunning_DeliversCanceledOnce_LateBackendCompletionIgnored)

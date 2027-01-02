@@ -123,7 +123,7 @@ public:
         m_invokedToken = {};
     }
 
-    void Deliver(const DeliverPayload& payload, DWORD* pError) override
+    void Deliver(const DeliverPayload& payload, DWORD* /*pError*/) override
     {
         DLog(TAG, L"[PackagedBackend::Deliver]");
         AppNotification notification{ hstring{ payload.xmlPayload } };
@@ -150,7 +150,7 @@ public:
         AppNotificationManager::Default().Show(notification);
     }
 
-    void Schedule(const DeliverPayload& payload, int64_t scheduledTimeMs, DWORD* pError) override
+    void Schedule(const DeliverPayload& payload, int64_t scheduledTimeMs, DWORD* /*pError*/) override
     {
         DFLog(TAG, L"[PackagedBackend::Schedule] scheduledTimeMs=%lld", scheduledTimeMs);
         auto tp = std::chrono::system_clock::time_point{
@@ -170,7 +170,7 @@ public:
         ToastNotificationManager::CreateToastNotifier().AddToSchedule(scheduled);
     }
 
-    void CancelSchedule(const wchar_t* tag, const wchar_t* group, DWORD* pError) override
+    void CancelSchedule(const wchar_t* tag, const wchar_t* group, DWORD* /*pError*/) override
     {
         auto notifier  = ToastNotificationManager::CreateToastNotifier();
         auto scheduled = notifier.GetScheduledToastNotifications();
@@ -187,7 +187,7 @@ public:
         }
     }
 
-    void SetBadge(int value, DWORD* pError) override
+    void SetBadge(int value, DWORD* /*pError*/) override
     {
         DFLog(TAG, L"[PackagedBackend::SetBadge] value=%d", value);
         auto updater = BadgeUpdateManager::CreateBadgeUpdaterForApplication();
@@ -233,7 +233,7 @@ public:
         }
     }
 
-    void RemoveByTag(const wchar_t* tag, const wchar_t* group, DWORD* pError) override
+    void RemoveByTag(const wchar_t* tag, const wchar_t* group, DWORD* /*pError*/) override
     {
         hstring tagStr  { tag   ? tag   : L"" };
         hstring groupStr{ group ? group : L"" };
@@ -246,17 +246,17 @@ public:
         });
     }
 
-    void RemoveAll(DWORD* pError) override
+    void RemoveAll(DWORD* /*pError*/) override
     {
         RunSyncOffSta([&] { AppNotificationManager::Default().RemoveAllAsync().get(); });
     }
 
-    void RemoveById(uint32_t id, DWORD* pError) override
+    void RemoveById(uint32_t id, DWORD* /*pError*/) override
     {
         RunSyncOffSta([&] { AppNotificationManager::Default().RemoveByIdAsync(id).get(); });
     }
 
-    void GetAll(wchar_t* outJson, uint32_t bufferSize, DWORD* pError) override
+    void GetAll(wchar_t* outJson, uint32_t bufferSize, DWORD* /*pError*/) override
     {
         auto notifications = RunSyncOffSta([&]
         {

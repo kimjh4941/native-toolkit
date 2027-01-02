@@ -293,7 +293,7 @@ mutant を作れない」は、変異検査を省く理由にならない。
 - 警告は直す。直せないときは、その場所だけを、理由のコメントと一緒に許す（Kotlin は `@Suppress`・`@SuppressLint`）。ファイル全体や設定で種類ごと許さない
   - 例外は、lint の「新しい版がある」の 3 種類（`AndroidGradlePluginVersion`・`GradleDependency`・`NewerVersionAvailable`）。コードを変えなくても日がたつと出るため、設定で外している。版の更新は年に 1 回まとめて見る
 - 新しい Xcode・Kotlin・AGP に上げて警告が増えたら、上げる作業の中で直す
-- Windows は、まだ警告があっても組める（`sdk-maintenance` の N11 の Windows の分で `/W4` と `/WX` にする）
+- Windows は、テストとサンプルアプリも含めたすべてのプロジェクトが、警告が 1 つでもあると組めない。C++ のプロジェクトは `windows/Warnings.props`（`/W4`・`/WX`）を取り込み、プロジェクトの側で上書きしない。外のヘッダーは `<>` で取り込むと外部の扱い（`/external:W0`）になるので、自分のヘッダーは `""` で取り込む。許すときは `#pragma warning(suppress : 番号)` を、理由と一緒にその行に書く。C# は `TreatWarningsAsErrors`
 - detekt・SwiftLint・clang-tidy などは入れない（2026-12-28 に決めた。道具と規則の更新が OS ごとに増え、主な誤りはコンパイラと lint で見つかるため）
 
 ### 待ちと、でたらめな入力
