@@ -7,6 +7,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WindowsLibraryExample", "Wi
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WindowsLibrary", "..\WindowsLibrary\WindowsLibrary.vcxproj", "{6B1D8E42-2A77-4C35-9F0E-3C8E5A17B904}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WindowsLibraryNotificationProbe", "..\WindowsLibraryNotificationProbe\WindowsLibraryNotificationProbe.vcxproj", "{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -47,6 +49,14 @@ Global
 		{6B1D8E42-2A77-4C35-9F0E-3C8E5A17B904}.Release|x64.Build.0 = Release|x64
 		{6B1D8E42-2A77-4C35-9F0E-3C8E5A17B904}.Release|x86.ActiveCfg = Release|Win32
 		{6B1D8E42-2A77-4C35-9F0E-3C8E5A17B904}.Release|x86.Build.0 = Release|Win32
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Debug|ARM64.ActiveCfg = Debug|x64
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Debug|x64.ActiveCfg = Debug|x64
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Debug|x64.Build.0 = Debug|x64
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Debug|x86.ActiveCfg = Debug|x64
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Release|ARM64.ActiveCfg = Release|x64
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Release|x64.ActiveCfg = Release|x64
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Release|x64.Build.0 = Release|x64
+		{A8FC9BD8-CC8C-4A6A-9AB7-B0E7BCDAF833}.Release|x86.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

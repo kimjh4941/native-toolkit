@@ -512,10 +512,9 @@ try {
 
     # -Asan stops here: no sample and no UI test.
     if (-not $Asan) {
-        # 2. Sample app. Only the sample and what it references, not the whole
-        # solution: the sample links the core alone, and building the rest adds
-        # nothing the UI tests use.
-        Invoke-MSBuild $ExampleSln $ExampleConfiguration 'WindowsLibraryExample'
+        # 2. Sample app, and the app without a package that the activation
+        # tests start: all of the solution, and nothing the UI tests do not use.
+        Invoke-MSBuild $ExampleSln $ExampleConfiguration
         Deploy-Example
 
         # 3. UI tests

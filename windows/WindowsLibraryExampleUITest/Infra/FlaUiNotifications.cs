@@ -16,8 +16,15 @@ internal sealed class FlaUiNotificationCenter : INotificationCenter
     private static readonly TimeSpan DefaultFindTimeout = TimeSpan.FromSeconds(10);
 
     private readonly AutomationElement _desktop;
+    private readonly string _appName;
 
-    public FlaUiNotificationCenter(AutomationElement desktop) => _desktop = desktop;
+    /// <param name="desktop">The desktop's automation element.</param>
+    /// <param name="appName">The name the shell shows for the app whose notifications are read.</param>
+    public FlaUiNotificationCenter(AutomationElement desktop, string appName = AppIdentity.DisplayName)
+    {
+        _desktop = desktop;
+        _appName = appName;
+    }
 
     public INotificationItem? Find(string title, TimeSpan? timeout = null)
     {
@@ -64,14 +71,14 @@ internal sealed class FlaUiNotificationCenter : INotificationCenter
                                  FlaUiHelpers.Safe(() => w.FindFirstDescendant(cf => cf.ByAutomationId("DoNotDisturbButton")), null) is not null);
 
     /// <summary>
-    /// The sample app's group in the open centre: the group whose own title is
-    /// the app's display name. The group's own label ("notifications from
+    /// The app's group in the open centre: the group whose own title is the
+    /// app's display name. The group's own label ("notifications from
     /// ...") follows the display language, the title does not.
     /// </summary>
     internal AutomationElement? AppGroup() =>
         Window()?.FindAllDescendants(cf => cf.ByControlType(ControlType.Group))
             .FirstOrDefault(g => g.FindFirstChild(cf =>
-                cf.ByAutomationId("Title").And(cf.ByName(AppIdentity.DisplayName))) is not null);
+                cf.ByAutomationId("Title").And(cf.ByName(_appName))) is not null);
 
     private AutomationElement? FindItem(string title) =>
         AppGroup()?.FindAllChildren(cf => cf.ByControlType(ControlType.ListItem))

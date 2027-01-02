@@ -1,15 +1,14 @@
 namespace WindowsLibraryExampleUITest.Infra;
 
 /// <summary>
-/// The Windows notification centre (Win+N), limited to the sample app's own
-/// notifications.
+/// The Windows notification centre (Win+N), limited to the own notifications of
+/// one app: the sample app, or <see cref="NotificationProbe"/>.
 /// </summary>
 /// <remarks>
 /// Notifications are checked here rather than on the banner: the banner is
 /// gone after about seven seconds and never shows while Do Not Disturb is on,
 /// but the centre keeps the notification either way. The centre also lists
-/// other apps' notifications; nothing outside the sample app's group is ever
-/// read.
+/// other apps' notifications; nothing outside that app's group is ever read.
 /// </remarks>
 public interface INotificationCenter
 {
