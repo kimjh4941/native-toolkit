@@ -667,7 +667,7 @@ public:
         Assert::AreNotEqual(0u, closedCode);   // the C++ API reports NOT_INITIALIZED's value
 
         ntk_notification_runtime* runtime = nullptr;
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00010007, &runtime));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &runtime));
         Assert::AreEqual(0u, ntk_last_system_code());
         ntk_notification_runtime_free(runtime);
         ntk_notification_manager_free(manager);
@@ -751,16 +751,16 @@ public:
     TEST_METHOD(Test_Runtime_SecondInitializeIsNotSupported)
     {
         ntk_notification_runtime* first = nullptr;
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00010007, &first));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &first));
         ntk_notification_runtime* second = reinterpret_cast<ntk_notification_runtime*>(1);
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NOT_SUPPORTED, ntk_notification_runtime_initialize(0x00010007, &second));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NOT_SUPPORTED, ntk_notification_runtime_initialize(0x00020000, &second));
         Assert::IsNull(second);
         Assert::AreEqual(1, g_initializeCalls);
 
         ntk_notification_runtime_free(first);
         Assert::AreEqual(1, g_shutdownCalls);
 
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00010007, &first));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &first));
         ntk_notification_runtime_free(first);
         Assert::AreEqual(2, g_shutdownCalls);
     }
@@ -768,7 +768,7 @@ public:
     TEST_METHOD(Test_Runtime_FreedWhileAManagerLives_ShutsDownAtTheLastClose)
     {
         ntk_notification_runtime* runtime = nullptr;
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00010007, &runtime));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &runtime));
         Recorder recorder;
         auto* manager = Create(recorder);
 
@@ -777,14 +777,14 @@ public:
 
         // Still loaded, so a new runtime is refused until the shutdown happens.
         ntk_notification_runtime* again = nullptr;
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NOT_SUPPORTED, ntk_notification_runtime_initialize(0x00010007, &again));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NOT_SUPPORTED, ntk_notification_runtime_initialize(0x00020000, &again));
 
         ntk_notification_manager_close(manager);
         Assert::AreEqual(1, g_shutdownCalls);
         ntk_notification_manager_free(manager);
         Assert::AreEqual(1, g_shutdownCalls);
 
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00010007, &again));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &again));
         ntk_notification_runtime_free(again);
         Assert::AreEqual(2, g_shutdownCalls);
     }
@@ -794,7 +794,7 @@ public:
         Recorder recorder;
         auto* manager = Create(recorder);
         ntk_notification_runtime* runtime = nullptr;
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00010007, &runtime));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &runtime));
 
         ntk_notification_manager_free(manager);
         Assert::AreEqual(0, g_shutdownCalls);
@@ -806,19 +806,19 @@ public:
     {
         g_initializeFailure = 0x80070002;
         ntk_notification_runtime* runtime = reinterpret_cast<ntk_notification_runtime*>(1);
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE, ntk_notification_runtime_initialize(0x00010007, &runtime));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE, ntk_notification_runtime_initialize(0x00020000, &runtime));
         Assert::AreEqual(0x80070002u, ntk_last_system_code());
         Assert::IsNull(runtime);
 
         g_initializeFailure = 0;
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00010007, &runtime));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_NONE, ntk_notification_runtime_initialize(0x00020000, &runtime));
         ntk_notification_runtime_free(runtime);
         Assert::AreEqual(1, g_shutdownCalls);
     }
 
     TEST_METHOD(Test_Runtime_NullOutput_IsInvalid)
     {
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_INVALID_PARAMETER, ntk_notification_runtime_initialize(0x00010007, nullptr));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_INVALID_PARAMETER, ntk_notification_runtime_initialize(0x00020000, nullptr));
         Assert::AreEqual(0, g_initializeCalls);
     }
 };

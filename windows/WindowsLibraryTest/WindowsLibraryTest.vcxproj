@@ -176,16 +176,16 @@
     The AppSDK NuGet build integration is intentionally NOT imported here: this test only
     consumes the generated headers and the OS/SDK winrt headers, and pulling the aggregate
     AppSDK package injects auto-initializer sources that the test does not need.
-    Windows App SDK 1.7 ships all winmds in a single lib\uap10.0 folder.
+    Windows App SDK 2 ships the Microsoft.Windows.* winmds in the metadata folder of its Foundation package.
   -->
   <Target Name="GenerateWindowsAppSDKProjection"
           BeforeTargets="ClCompile"
           Condition="'$(Platform)'=='x64'"
-          Inputs="$(MSBuildProjectFullPath);..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.1.7.250513003\lib\uap10.0\Microsoft.Windows.AppNotifications.winmd"
+          Inputs="$(MSBuildProjectFullPath);..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.Foundation.2.7.2\metadata\Microsoft.Windows.AppNotifications.winmd"
           Outputs="$(GeneratedFilesDir)winrt\Microsoft.Windows.AppNotifications.h">
     <PropertyGroup>
       <_SdkCppWinRT>$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\cppwinrt.exe</_SdkCppWinRT>
-      <_AppSdkLib>$(MSBuildProjectDirectory)\..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.1.7.250513003\lib\uap10.0</_AppSdkLib>
+      <_AppSdkLib>$(MSBuildProjectDirectory)\..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.Foundation.2.7.2\metadata</_AppSdkLib>
     </PropertyGroup>
     <MakeDir Directories="$(GeneratedFilesDir)" />
     <Message Importance="high" Text="Generating Windows App SDK C++/WinRT projection into $(GeneratedFilesDir)" />
@@ -201,7 +201,7 @@
   <Target Name="CopyAppSdkBootstrap"
           AfterTargets="Build"
           Condition="'$(Platform)'=='x64'">
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.1.7.250513003\runtimes\win-x64\native\Microsoft.WindowsAppRuntime.Bootstrap.dll"
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\WindowsLibrary\packages\Microsoft.WindowsAppSDK.Foundation.2.7.2\runtimes\win-x64\native\Microsoft.WindowsAppRuntime.Bootstrap.dll"
           DestinationFolder="$(OutDir)"
           SkipUnchangedFiles="true" />
   </Target>

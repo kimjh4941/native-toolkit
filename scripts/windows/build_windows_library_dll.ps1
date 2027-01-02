@@ -26,8 +26,8 @@
 
   Both need the Windows App SDK. The DLL imports
   Microsoft.WindowsAppRuntime.Bootstrap.dll, which has to sit next to it; a
-  consumer of the static library restores Microsoft.WindowsAppSDK itself, and
-  both NuGet packages declare it as a dependency.
+  consumer of the static library restores the Windows App SDK itself, and both
+  NuGet packages declare its Foundation and Runtime packages as dependencies.
 
   The NuGet package of the static library carries the Release and the Debug
   library, so -Package builds both configurations for that module whatever

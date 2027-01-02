@@ -9,8 +9,13 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <dependencies>
       <!-- The DLL imports Microsoft.WindowsAppRuntime.Bootstrap.dll, which has
-           to sit next to it at run time. -->
-      <dependency id="Microsoft.WindowsAppSDK" version="1.7.250513003" />
+           to sit next to it at run time.
+           Only the two component packages the library uses: the whole
+           Microsoft.WindowsAppSDK also compiles a Windows ML source into the
+           consumer, which fails below C++17. Runtime keeps the consumer
+           framework-dependent; without it, Base makes the app self-contained. -->
+      <dependency id="Microsoft.WindowsAppSDK.Foundation" version="2.7.2" />
+      <dependency id="Microsoft.WindowsAppSDK.Runtime" version="2.7.2" />
     </dependencies>
   </metadata>
 

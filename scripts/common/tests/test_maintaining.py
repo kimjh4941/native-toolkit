@@ -111,7 +111,7 @@ class Maintaining(unittest.TestCase):
 
     def windows_rows(self, one):
         """(start of a row, what it must hold) of the tables of chapter 5."""
-        sdk = {one(r'Microsoft\.WindowsAppSDK" version="([\d.]+)"', path) for path in (
+        sdk = {one(r'Microsoft\.WindowsAppSDK\.Runtime" version="([\d.]+)"', path) for path in (
             "windows/WindowsLibrary/packages.config", "windows/WindowsLibraryExample/packages.config")}
         self.assertEqual(len(sdk), 1, sdk)
         version = sdk.pop()
