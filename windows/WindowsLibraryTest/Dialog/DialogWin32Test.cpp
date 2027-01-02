@@ -146,6 +146,8 @@ namespace
         {
             fs::create_directories(folder / L"one");
             fs::create_directories(folder / L"two");
+            // The dialogs give back long names; the temporary folder may have a short one (RUNNER~1).
+            folder = fs::canonical(folder);
             std::ofstream(folder / L"a.txt") << "a";
             std::ofstream(folder / L"b.txt") << "b";
         }
