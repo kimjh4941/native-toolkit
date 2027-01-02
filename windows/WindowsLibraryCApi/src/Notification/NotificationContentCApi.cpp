@@ -14,10 +14,9 @@
 #include <optional>
 #include <string>
 
-#include "Common/Guard.h"
-#include "Common/LastError.h"
 #include "Common/Utf8.h"
 #include "Notification/NotificationConvert.h"
+#include "Notification/NotificationResult.h"
 
 using namespace NativeToolkitC::Detail;
 using namespace NativeToolkitC::Detail::Notification;
@@ -30,28 +29,14 @@ constexpr ntk_notification_error kInvalid = NTK_NOTIFICATION_ERROR_INVALID_PARAM
 /// The widest time system_clock can hold, in milliseconds: its tick is 100 ns.
 constexpr int64_t kMaxUnixMs = INT64_MAX / 10000;
 
-ntk_notification_error Finish(ntk_notification_error code, uint32_t systemCode = 0) noexcept
-{
-    SetLastSystemCode(systemCode);
-    return code;
-}
-
-/// Everything below runs inside this: no exception leaves the C ABI (7.7).
-template <class F>
-ntk_notification_error Run(F&& body) noexcept
-{
-    return Guarded<ntk_notification_error>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE,
-                                           NTK_NOTIFICATION_ERROR_HRESULT_FAILURE,
-                                           NTK_SYSTEM_CODE_E_OUTOFMEMORY, body);
-}
-
 /// A setter: a NULL content is refused, and body's answer is the result.
 template <class F>
 ntk_notification_error Edit(ntk_notification_content* content, F&& body) noexcept
 {
     return Run([&]() -> ntk_notification_error {
-        if (!content) return Finish(kInvalid);
-        return Finish(body(content->content));
+        if (!content) return Fail(kInvalid);
+        const auto code = body(content->content);
+        return code == kOk ? Succeed() : Fail(code);
     });
 }
 
@@ -123,10 +108,10 @@ ntk_notification_error SetPlain(std::wstring& field, const char* value)
 extern "C" ntk_notification_error NTK_CALL ntk_notification_content_create(ntk_notification_content** out_content)
 {
     return Run([&]() -> ntk_notification_error {
-        if (!out_content) return Finish(kInvalid);
+        if (!out_content) return Fail(kInvalid);
         *out_content = nullptr;
         *out_content = new ntk_notification_content();
-        return Finish(kOk);
+        return Succeed();
     });
 }
 
@@ -356,12 +341,12 @@ extern "C" ntk_notification_error NTK_CALL ntk_notification_show(
     ntk_notification_manager* manager, const ntk_notification_content* content)
 {
     return Run([&]() -> ntk_notification_error {
-        if (!manager || !content) return Finish(kInvalid);
+        if (!manager || !content) return Fail(kInvalid);
         const auto result = manager->manager.Show(content->content);
         if (!result.has_value()) {
-            return Finish(static_cast<ntk_notification_error>(result.error().code), result.error().systemCode);
+            return Fail(result.error());
         }
-        return Finish(kOk);
+        return Succeed();
     });
 }
 
@@ -369,13 +354,13 @@ extern "C" ntk_notification_error NTK_CALL ntk_notification_schedule(
     ntk_notification_manager* manager, const ntk_notification_content* content, int64_t unix_ms)
 {
     return Run([&]() -> ntk_notification_error {
-        if (!manager || !content) return Finish(kInvalid);
+        if (!manager || !content) return Fail(kInvalid);
         std::chrono::system_clock::time_point when;
-        if (!ToTime(unix_ms, when)) return Finish(kInvalid);
+        if (!ToTime(unix_ms, when)) return Fail(kInvalid);
         const auto result = manager->manager.Schedule(content->content, when);
         if (!result.has_value()) {
-            return Finish(static_cast<ntk_notification_error>(result.error().code), result.error().systemCode);
+            return Fail(result.error());
         }
-        return Finish(kOk);
+        return Succeed();
     });
 }

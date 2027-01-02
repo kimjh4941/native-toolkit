@@ -45,7 +45,7 @@
      - 同期・非同期レイヤー対応表が企画書の分類表および `common.md` / 対象OSルールと整合しているか
      - System API → Repository → UseCase → Manager → C ABI の受け口のシグネチャ、actor isolation、完了・キャンセル契約に欠落や不必要な非同期化がないか
      - ドメインエラーの全ケース一覧が定義されているか（対象機能に対応する Error 型）
-     - ネイティブ API の型付きエラーと C ABI のエラー番号（`NTK_<機能>_ERROR_*`）の対応表があるか、Android・iOS・macOS の番号が `scripts/common/c_abi_error_numbers.json` と整合しているか（Windows は表の外）
+     - ネイティブ API の型付きエラーと C ABI のエラー番号（`NTK_<機能>_ERROR_*`）の対応表があるか、番号が `scripts/common/c_abi_error_numbers.json` と整合しているか（4 つの OS とも）
      - C ABI 設計（`common.md`「機能を足すときに C ABI で要るもの」）に抜けがないか、版の記述がどちらの番号（OS ごとのライブラリ・製品）かを明記しているか
    - **サンプルアプリ計画書（`*-sample-app-design*.md`）の場合:**
      - 設計書・実装結果との整合性（公開API・エラー契約の反映）

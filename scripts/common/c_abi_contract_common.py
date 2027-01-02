@@ -809,8 +809,8 @@ def shared_name_problems(own, others):
     not compared: each OS declares those itself (part 2, chapter 16), and the types they name are
     compared here by their own names.
 
-    Where the other OSes already differ among themselves (Windows numbers its errors its own way, iOS
-    and Android name a notification differently), own follows the first of them that declares the
+    Where the other OSes already differ among themselves (iOS and Android name a notification
+    differently), own follows the first of them that declares the
     name. There is no table of names allowed to differ.
 
     Returns (problems, the number of comparisons)."""

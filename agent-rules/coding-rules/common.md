@@ -321,8 +321,8 @@ mutant を作れない」は、変異検査を省く理由にならない。
 - Repository 実装がシステムエラーをドメインエラーに変換する
 - Manager はドメインエラーを型付きのまま公開する（Swift の `throws`・`Result<T, DomainError>`、Kotlin の例外・sealed の結果型・`Result<T>`、C++ の `Result<T>`）。文字列に変えない
 - C ABI の受け口が、ドメインエラーを機能ごとのエラー番号（`NTK_<機能>_ERROR_*`）に変える。OS に無いエラーは返さないだけで、番号は変えない
-  - Android・iOS・macOS の番号は共通の表 `scripts/common/c_abi_error_numbers.json` に従い、照合器（`check_c_abi_contract_<os>.py`。macOS は `scripts/mac/` で iOS の照合器の仕組みを使う）が照らす。`Android.h` にだけある値は表に入れない
-  - Windows の C ABI はこの表の外で、番号の数え方が違う（例: Dialog の `CANCELED` が Windows は 2、表は 6）。Windows の機能の番号は表に足さない（直すかどうかは `artifact/topics/sdk-maintenance/plans/2026-12-06-sdk-maintenance-items.md` の N1）
+  - 番号は 4 つの OS とも共通の表 `scripts/common/c_abi_error_numbers.json` に従い、照合器（`check_c_abi_contract_<os>.py`。macOS は `scripts/mac/` で iOS の照合器の仕組みを使う）が照らす。`Android.h` にだけある値は表に入れない
+  - Windows では、C ABI、C++ の enum（`NativeToolkit/Error.h`）、内部の定数（`ClipboardCodes.h`・`NotificationCodes.h`）を同じ番号にする。受け口が `static_cast` で渡すので、1 つだけ変えると番号を取り違える
 
 ```
 システムエラー → RepositoryImpl → DomainError → Manager（型付き）→ C ABI の受け口 → NTK_<機能>_ERROR_*
@@ -372,7 +372,7 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
 
 | ほかの OS に | 付ける名前 |
 |---|---|
-| 同じ意味の関数がある | 同じ名前にする。戻り値の型、定数の値、引数もそろえる（Windows のエラー番号だけは別。上の「エラー処理」）。その OS に要るもの（Windows の `session` など）が違うときだけ、引数を変えてよい。違いと理由を設計書に書く |
+| 同じ意味の関数がある | 同じ名前にする。戻り値の型、定数の値、引数もそろえる。その OS に要るもの（Windows の `session` など）が違うときだけ、引数を変えてよい。違いと理由を設計書に書く |
 | 同じ名前で、意味の違う関数がある | 別の名前にする（例: macOS の検出の取り消しは、iOS の `ntk_clipboard_cancel_load` と意味が違うので `ntk_clipboard_cancel_detection`） |
 
 **機械の検査:** `python3 scripts/common/check_c_names.py` が、名前の頭、`_async`、引数の順、`_fn` と `_error`、ほかの OS にある同じ名前の戻り値・引数・定数の値を見る。公開の C ヘッダーを変えたら流す。引数を OS で変えたときは、理由をこのスクリプトの `OTHER_PARAMETERS` にも書く。callback が完了の知らせでない関数（1 件ごとに呼ぶなど）は `NOT_ASYNC` に書く。ほかの表は、決まりより前の名前だけで、足さない。同じ名前が同じ意味か、`get_`・`has_`・`is_` の付け方は見えないので、人が見る。
@@ -385,7 +385,7 @@ Unity などの枠組みと、ほかの言語は、OS ごとの汎用の C ABI �
 
 - 公開ヘッダー（`include/NativeToolkitC/<機能>.h`）の宣言と、宣言ごとの Doxygen のコメント（ASCII だけ。書き方は OS ごとのルール）
 - 関数の約束はヘッダーの冒頭の規則に従う。completion を取る関数は、`NONE` が「受け付けた」の意味で（成功ではない）、受け付けたら callback はちょうど 1 回来る。`NONE` 以外は拒否で、callback は来ず、release（NULL でなければ）は呼び出しの中で済んでいる。結果の値は error が `NONE` のときだけ NULL でない
-- エラー番号: Android・iOS・macOS で同じ機能を持つエラーは、先に共通の表 `scripts/common/c_abi_error_numbers.json` に足す（Windows と `Android.h` の値は足さない。上の「エラー処理」）
+- エラー番号: 先に共通の表 `scripts/common/c_abi_error_numbers.json` に足す（その機能の最後の番号の次。`Android.h` の値は足さない。上の「エラー処理」）
 - OS ごとの公開の仕組み:
   - Windows: `.def` に足す（`windows.md` の「C ABI の配置」）
   - Android: `capi.jni` の受け口、C の関数（`android_library_capi/src/main/cpp/src/<機能>/`）、`Common/Classes.cpp` の `ClassSpec` への登録、`CMakeLists.txt` の sources。Gradle のプロジェクト名は `:ntk`（`android/settings.gradle.kts`）

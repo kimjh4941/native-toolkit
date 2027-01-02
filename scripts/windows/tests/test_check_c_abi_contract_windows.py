@@ -26,7 +26,8 @@ CPP_ERROR = "windows/WindowsLibrary/include/NativeToolkit/Error.h"
 CPP_NOTIFICATION = "windows/WindowsLibrary/include/NativeToolkit/Notification.h"
 
 TESTS = "windows/WindowsLibraryCApiTest"
-COPIED = [DEF, "windows/WindowsLibraryCApi/include", "windows/WindowsLibrary/include", TESTS]
+NUMBERS = "scripts/common/c_abi_error_numbers.json"
+COPIED = [DEF, NUMBERS, "windows/WindowsLibraryCApi/include", "windows/WindowsLibrary/include", TESTS]
 
 
 def failures(output):
@@ -64,6 +65,7 @@ class CAbiContractChecker(unittest.TestCase):
         self.assertTrue(any(name in line for line in reported),
                         f"breaking {name!r} was not reported; failures were {reported}")
         self.assertEqual(code, 1, "a failure must make the exit status 1")
+        return output
 
     # --- the unbroken tree --------------------------------------------------
 
@@ -106,10 +108,10 @@ class CAbiContractChecker(unittest.TestCase):
     # --- declarations -------------------------------------------------------
 
     def test_an_initializer_outside_the_grammar(self):
-        self.assert_catches("declarations", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 3,", "NTK_CLIPBOARD_ERROR_BUSY = 1u << 1 | 1,"))
+        self.assert_catches("declarations", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 32,", "NTK_CLIPBOARD_ERROR_BUSY = 1u << 1 | 1,"))
 
     def test_a_declaration_of_no_kind(self):
-        self.assert_catches("declarations", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 3,", "NTK_CLIPBOARD_ERROR_BUSY = 3,\n    OTHER_THING = 4,"))
+        self.assert_catches("declarations", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_BUSY = 32,", "NTK_CLIPBOARD_ERROR_BUSY = 32,\n    OTHER_THING = 4,"))
 
     def test_a_declaration_inside_an_if(self):
         self.assert_catches("declarations", (C_NOTIFICATION, "ntk_notification_manager* manager, int32_t value);",
@@ -119,7 +121,7 @@ class CAbiContractChecker(unittest.TestCase):
 
     def test_a_c_value_the_cpp_enum_disagrees_with(self):
         self.assert_catches("every C enumeration matches",
-                            (CPP_ERROR, "    Busy                  = 3,", "    Busy                  = 30,"))
+                            (CPP_ERROR, "    Busy                  = 32,", "    Busy                  = 30,"))
 
     def test_a_cpp_enumerator_the_c_abi_lacks(self):
         self.assert_catches("every C enumeration matches",
@@ -132,13 +134,33 @@ class CAbiContractChecker(unittest.TestCase):
     def test_copy_flags_that_are_not_the_two_bits(self):
         self.assert_catches("copy flags", (C_CLIPBOARD, "NTK_CLIPBOARD_WRITE_SENSITIVE = 3", "NTK_CLIPBOARD_WRITE_SENSITIVE = 4"))
 
+    def test_a_deprecated_cpp_value_is_read(self):
+        self.assert_catches("every C enumeration matches", (CPP_ERROR, "remove the comparison.\")]] = 11,", "remove the comparison.\")]] = 13,"))
+
+    # --- the table of numbers -------------------------------------------------
+
+    def test_a_number_the_table_does_not_give(self):
+        """The C and the C++ value move together, so only the table can tell."""
+        output = self.assert_catches("numbers", (C_CLIPBOARD, "NTK_CLIPBOARD_ERROR_WRONG_APARTMENT = 44", "NTK_CLIPBOARD_ERROR_WRONG_APARTMENT = 45"),
+                                     (CPP_ERROR, "    WrongApartment        = 44,", "    WrongApartment        = 45,"))
+        self.assertEqual(len(failures(output)), 1, output)
+
+    def test_a_windows_name_the_table_lacks(self):
+        self.assert_catches("numbers", (NUMBERS, ',\n    "WRONG_APARTMENT": 44', ""))
+
+    def test_a_shared_error_a_feature_lacks(self):
+        self.assert_catches("numbers", (C_DIALOG, "    NTK_DIALOG_ERROR_NOT_INITIALIZED = 2,", ""))
+
+    def test_a_missing_table_fails(self):
+        self.assert_catches("numbers", removed=(NUMBERS,))
+
     # --- names and ASCII ----------------------------------------------------
 
     def test_a_function_named_against_the_rules(self):
         self.assert_catches("names", (C_DIALOG, "ntk_dialog_show_pick_folders(", "ntk_dialog_showPickFolders("))
 
     def test_a_constant_in_the_wrong_header(self):
-        self.assert_catches("names", (C_DIALOG, "NTK_DIALOG_ERROR_UNKNOWN = 5", "NTK_DIALOG_ERROR_UNKNOWN = 5,\n    NTK_CLIPBOARD_STRAY = 6"))
+        self.assert_catches("names", (C_DIALOG, "NTK_DIALOG_ERROR_SYSTEM_ERROR = 12", "NTK_DIALOG_ERROR_SYSTEM_ERROR = 12,\n    NTK_CLIPBOARD_STRAY = 6"))
 
     def test_a_header_that_is_not_ascii(self):
         self.assert_catches("ascii", (C_CLIPBOARD, "/** The one clipboard session of the process. */",

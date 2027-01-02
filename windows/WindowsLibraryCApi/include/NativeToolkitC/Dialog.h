@@ -20,15 +20,20 @@ extern "C" {
 
 #pragma pack(push, 8)
 
-/** The result of every dialog function. The raw OS value of a failure is ntk_last_system_code(). */
+/** The result of every dialog function. The raw OS value of a failure is ntk_last_system_code().
+    A name has the same number on Android, iOS, macOS and Windows. */
 typedef int32_t ntk_dialog_error;
 enum {
     NTK_DIALOG_ERROR_NONE = 0,
     NTK_DIALOG_ERROR_INVALID_PARAMETER = 1,
-    NTK_DIALOG_ERROR_CANCELED = 2,
-    NTK_DIALOG_ERROR_BUFFER_TOO_SMALL = 3,   /* reserved, never returned */
-    NTK_DIALOG_ERROR_SYSTEM_ERROR = 4,
-    NTK_DIALOG_ERROR_UNKNOWN = 5
+    NTK_DIALOG_ERROR_NOT_INITIALIZED = 2,    /**< Not returned today. */
+    NTK_DIALOG_ERROR_NOT_SUPPORTED = 3,      /**< Not returned today. */
+    NTK_DIALOG_ERROR_UNKNOWN = 4,
+    NTK_DIALOG_ERROR_OUT_OF_MEMORY = 5,      /**< The C ABI ran out of memory; ntk_last_system_code() is NTK_SYSTEM_CODE_E_OUTOFMEMORY. */
+    NTK_DIALOG_ERROR_CANCELED = 6,
+    /** @deprecated Never returned, and nothing replaces it: remove the comparison. */
+    NTK_DIALOG_ERROR_BUFFER_TOO_SMALL = 11,
+    NTK_DIALOG_ERROR_SYSTEM_ERROR = 12
 };
 
 /** Which buttons a message box shows: MB_OK, MB_OKCANCEL, and so on, in this order. */
@@ -137,6 +142,7 @@ typedef struct ntk_dialog_folder_request {
  *          NTK_DIALOG_ALERT_RESULT_CANCEL with NTK_DIALOG_ERROR_NONE.
  * @retval NTK_DIALOG_ERROR_INVALID_PARAMETER out_result is NULL, or the request is malformed.
  * @retval NTK_DIALOG_ERROR_SYSTEM_ERROR      MessageBoxW failed; see ntk_last_system_code().
+ * @retval NTK_DIALOG_ERROR_OUT_OF_MEMORY     The C ABI ran out of memory.
  * @retval NTK_DIALOG_ERROR_UNKNOWN           Anything else.
  */
 ntk_dialog_error NTK_CALL ntk_dialog_show_alert(
@@ -151,6 +157,7 @@ ntk_dialog_error NTK_CALL ntk_dialog_show_alert(
  * @retval NTK_DIALOG_ERROR_INVALID_PARAMETER A NULL out_path, a malformed request or filter.
  * @retval NTK_DIALOG_ERROR_CANCELED          The user dismissed the dialog.
  * @retval NTK_DIALOG_ERROR_SYSTEM_ERROR      The OS reported a failure; see ntk_last_system_code().
+ * @retval NTK_DIALOG_ERROR_OUT_OF_MEMORY     The C ABI ran out of memory.
  * @retval NTK_DIALOG_ERROR_UNKNOWN           Anything else.
  */
 ntk_dialog_error NTK_CALL ntk_dialog_show_open_file(

@@ -97,8 +97,10 @@
     <ClInclude Include="src\Common\StructInput.h" />
     <ClInclude Include="src\Common\Utf8.h" />
     <ClInclude Include="src\Dialog\DialogConvert.h" />
+    <ClInclude Include="src\Dialog\DialogResult.h" />
     <ClInclude Include="src\Notification\NotificationCApiInternal.h" />
     <ClInclude Include="src\Notification\NotificationConvert.h" />
+    <ClInclude Include="src\Notification\NotificationResult.h" />
     <ClInclude Include="src\Notification\NotificationRuntime.h" />
   </ItemGroup>
   <ItemGroup>

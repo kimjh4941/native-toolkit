@@ -43,7 +43,7 @@ extern "C" {
    - Enumerations can grow: write a default branch. */
 
 /** The error of a clipboard function or callback: one of NTK_CLIPBOARD_ERROR_*. A name has the same number on
-    Android, iOS and macOS; the Windows C ABI numbers its errors on its own. macOS never returns some of them. */
+    Android, iOS, macOS and Windows. macOS never returns some of them. */
 typedef int32_t ntk_clipboard_error;
 /** The values of ntk_clipboard_error. */
 enum {

@@ -132,9 +132,11 @@ enum {{ NTK_SHARE_BOX_SMALL = 0, NTK_SHARE_BOX_LARGE = 1 }};""")
         self.add("ios", "Share", "int32_t NTK_CALL ntk_share_send(const char* what, int32_t how_many);")  # the names of the parameters do not matter
         self.assertEqual(self.run_check(), (0, []))
 
-    def test_windows_numbers_its_errors_and_nothing_else(self):
+    def test_windows_has_the_numbers_of_the_others(self):
         self.add("windows", "Dialog", "enum { NTK_DIALOG_KIND_X = 1, NTK_DIALOG_ERROR_X = 90 };")
-        self.added("shared: the same kind", "enum { NTK_DIALOG_KIND_X = 2, NTK_DIALOG_ERROR_X = 91 };", "NTK_DIALOG_KIND_X", system="ios", feature="Dialog")
+        for name, value in (("NTK_DIALOG_KIND_X", 2), ("NTK_DIALOG_ERROR_X", 91)):
+            with self.subTest(name):
+                self.added("shared: the same kind", f"enum {{ {name} = {value} }};", name, system="ios", feature="Dialog")
 
     def test_an_entry_nothing_needs(self):
         for table, which, key in (("NOT_ASYNC", "async", ("ios", "ntk_share_cancel")), ("OTHER_ORDER", "order", ("ios", "ntk_share_gone")),

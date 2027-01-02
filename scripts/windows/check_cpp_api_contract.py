@@ -240,7 +240,7 @@ def enum_values(name):
 
 def defined_values(path, prefix):
     """The C ABI's constants of one family, from its anonymous enums, as
-    name -> value (NTK_CLIPBOARD_ERROR_BUSY = 3 reads as BUSY -> 3)."""
+    name -> value (NTK_CLIPBOARD_ERROR_BUSY = 32 reads as BUSY -> 32)."""
     if not path.exists():
         return {}
     text = path.read_text(encoding="utf-8")

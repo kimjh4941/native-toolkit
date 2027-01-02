@@ -38,7 +38,8 @@ MAC_INCLUDE = check_c_abi_contract_ios.NUMBER_OSES["macOS"]
 TESTS = "ios/IosLibraryCApiTests"
 MAC_CLIPBOARD = f"{MAC_INCLUDE}/Clipboard.h"
 ANDROID_INCLUDE = "android/android_library_capi/src/main/cpp/include/NativeToolkitC"
-WINDOWS_COMMON = "windows/WindowsLibraryCApi/include/NativeToolkitC/Common.h"
+WINDOWS_INCLUDE = check_c_abi_contract_ios.WINDOWS_INCLUDE
+WINDOWS_COMMON = f"{WINDOWS_INCLUDE}/Common.h"
 COMMON = f"{INCLUDE}/Common.h"
 CLIPBOARD = f"{INCLUDE}/Clipboard.h"
 DIALOG = f"{INCLUDE}/Dialog.h"
@@ -119,11 +120,11 @@ class IosCAbiContractChecker(unittest.TestCase):
     def run_tree(edits=(), removed=(), arguments=(), before=None, env=None, checker=None):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            for fragment in (NUMBERS, WINDOWS_COMMON, INSTALL_RESULT, *SOURCES.values()):
+            for fragment in (NUMBERS, INSTALL_RESULT, *SOURCES.values()):
                 destination = root / fragment
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / fragment, destination)
-            for fragment in (INCLUDE, ANDROID_INCLUDE, MAC_INCLUDE, CAPI_SOURCES, TESTS):
+            for fragment in (INCLUDE, ANDROID_INCLUDE, MAC_INCLUDE, WINDOWS_INCLUDE, CAPI_SOURCES, TESTS):
                 shutil.copytree(ROOT / fragment, root / fragment)
             shutil.copytree(ROOT / PROJECT, root / PROJECT, ignore=shutil.ignore_patterns("xcuserdata"))
             for fragment in removed:
@@ -381,8 +382,8 @@ class IosCAbiContractChecker(unittest.TestCase):
     def test_an_android_value_with_no_initializer(self):
         self.assert_catches("numbers", (ANDROID_SHARE, "NTK_SHARE_ERROR_NO_SHARE_TARGET = 8", "NTK_SHARE_ERROR_NO_SHARE_TARGET = 8,\n    NTK_SHARE_ERROR_IMPLICIT"))
 
-    def test_a_name_neither_os_declares(self):
-        self.assert_catches("numbers", (NUMBERS, '"SHOW_FAILED": 10', '"SHOW_FAILED": 10,\n    "NEVER_DECLARED": 11'))
+    def test_a_name_no_os_declares(self):
+        self.assert_catches("numbers", (NUMBERS, '"SYSTEM_ERROR": 12', '"SYSTEM_ERROR": 12,\n    "NEVER_DECLARED": 13'))
 
     def test_a_name_only_macos_declares_needs_the_macos_errors(self):
         """WRITE_REJECTED is macOS's alone: without macOS's headers it would be stale, and one that cannot be
@@ -390,6 +391,13 @@ class IosCAbiContractChecker(unittest.TestCase):
         self.assert_catches("numbers", removed=(MAC_CLIPBOARD,))
         self.assert_catches("numbers", (MAC_CLIPBOARD, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED", "NTK_CLIPBOARD_ERROR_WRITE_REFUSED"))
         self.assert_catches("numbers", (MAC_CLIPBOARD, "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30", "NTK_CLIPBOARD_ERROR_WRITE_REJECTED = 30 + 0"))
+
+    def test_a_windows_number_the_table_disagrees_with(self):
+        self.assert_catches("numbers", (f"{WINDOWS_INCLUDE}/Dialog.h", "NTK_DIALOG_ERROR_CANCELED = 6", "NTK_DIALOG_ERROR_CANCELED = 2"))
+
+    def test_a_name_only_windows_declares_needs_the_windows_errors(self):
+        self.assert_catches("numbers", (NUMBERS, ',\n    "SYSTEM_ERROR": 12', ""))
+        self.assert_catches("numbers", removed=(f"{WINDOWS_INCLUDE}/Dialog.h",))
 
     def test_a_shared_error_a_feature_moved(self):
         for header, feature in ((DIALOG, "DIALOG"), (NOTIFICATION, "NOTIFICATION"), (CLIPBOARD, "CLIPBOARD"), (SHARE, "SHARE")):

@@ -11,7 +11,7 @@
               names begin with out_
   types       a callback ends in _fn and has one name, and what a feature's functions return for an error is ntk_<feature>_error
   shared      a name that more than one OS has is the same kind of thing, returns the same and takes the same types; a
-              constant has the same value (Windows numbers its errors its own way, so not ..._ERROR_... there)
+              constant has the same value
 
 Names that are older than the rules stay as they are: a new name would break every caller and give them nothing. They
 are in the tables below, each with what it is. A new name goes there in two cases only: another OS needs other parameters
@@ -204,8 +204,6 @@ def shared(found):
                     names.setdefault(name, {})[system] = (kind, text)
     other, returned, taken, compared = [], [], [], 0
     for name, given in sorted(names.items()):
-        if "_ERROR_" in name:
-            given = {system: item for system, item in given.items() if system != "windows"}
         if len(given) < 2:
             continue
         compared += 1

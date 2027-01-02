@@ -4,6 +4,7 @@
 
 #include "Notification/NotificationCApiInternal.h"
 #include "Notification/NotificationConvert.h"
+#include "Notification/NotificationResult.h"
 #include "Notification/NotificationRuntime.h"
 #include "Notification/WindowsNotificationApiInternal.h"
 
@@ -11,6 +12,7 @@
 #include <cstring>
 #include <mutex>
 #include <new>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -337,7 +339,7 @@ public:
         auto options = Options(recorder);
         ntk_notification_manager* manager = nullptr;
 
-        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE, ntk_notification_manager_create(&options, &manager));
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY, ntk_notification_manager_create(&options, &manager));
         Assert::AreEqual(static_cast<uint32_t>(NTK_SYSTEM_CODE_E_OUTOFMEMORY), ntk_last_system_code());
         Assert::IsNull(manager);
         Assert::AreEqual(1, recorder.releases.load());
@@ -654,6 +656,18 @@ public:
         Assert::AreEqual(std::wstring(L"1/4"), converted.valueString);
         Assert::AreEqual(std::wstring(L"caf") + wchar_t(0x00E9), converted.status);
         Assert::AreEqual(7u, converted.sequenceNumber);
+    }
+
+    // The content builder runs in the same Run as the manager.
+    TEST_METHOD(Test_Run_OutOfMemoryIsNotAnyOtherException)
+    {
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY,
+                                  Run([]() -> ntk_notification_error { throw std::bad_alloc(); }));
+        Assert::AreEqual(static_cast<uint32_t>(NTK_SYSTEM_CODE_E_OUTOFMEMORY), ntk_last_system_code());
+
+        Assert::AreEqual<int32_t>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE,
+                                  Run([]() -> ntk_notification_error { throw std::runtime_error("x"); }));
+        Assert::AreEqual(0u, ntk_last_system_code());
     }
 
     TEST_METHOD(Test_SystemCode_FollowsTheLastCall)

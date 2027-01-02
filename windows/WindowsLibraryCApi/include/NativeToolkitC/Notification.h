@@ -34,18 +34,22 @@ extern "C" {
 
 #pragma pack(push, 8)
 
-/** The result of every notification function that can fail. */
+/** The result of every notification function that can fail.
+    A name has the same number on Android, iOS, macOS and Windows. */
 typedef int32_t ntk_notification_error;
 enum {
     NTK_NOTIFICATION_ERROR_NONE = 0,
-    NTK_NOTIFICATION_ERROR_NOT_INITIALIZED = 1,     /**< The manager is closed. */
-    NTK_NOTIFICATION_ERROR_DISABLED = 2,            /**< Notifications are off for this app or user. */
-    NTK_NOTIFICATION_ERROR_INVALID_PAYLOAD = 3,     /* reserved, never returned */
-    NTK_NOTIFICATION_ERROR_PROGRESS_NOT_FOUND = 4,  /**< No notification to update, or a stale sequence number. */
-    NTK_NOTIFICATION_ERROR_HRESULT_FAILURE = 5,     /**< The OS failed; see ntk_last_system_code(). */
-    NTK_NOTIFICATION_ERROR_BADGE_FAILED = 6,
-    NTK_NOTIFICATION_ERROR_INVALID_PARAMETER = 7,   /**< A NULL handle or output, malformed input, or content the OS would refuse. */
-    NTK_NOTIFICATION_ERROR_NOT_SUPPORTED = 8        /**< Not available for this app type, a second manager or runtime, or an input struct from a newer version. */
+    NTK_NOTIFICATION_ERROR_INVALID_PARAMETER = 1,    /**< A NULL handle or output, malformed input, or content the OS would refuse. */
+    NTK_NOTIFICATION_ERROR_NOT_INITIALIZED = 2,      /**< The manager is closed. */
+    NTK_NOTIFICATION_ERROR_NOT_SUPPORTED = 3,        /**< Not available for this app type, a second manager or runtime, or an input struct from a newer version. */
+    NTK_NOTIFICATION_ERROR_UNKNOWN = 4,              /**< Not returned today. */
+    NTK_NOTIFICATION_ERROR_OUT_OF_MEMORY = 5,        /**< The C ABI ran out of memory; ntk_last_system_code() is NTK_SYSTEM_CODE_E_OUTOFMEMORY. */
+    NTK_NOTIFICATION_ERROR_DISABLED = 21,            /**< Notifications are off for this app or user. */
+    /** @deprecated Never returned, and nothing replaces it: remove the comparison. */
+    NTK_NOTIFICATION_ERROR_INVALID_PAYLOAD = 22,
+    NTK_NOTIFICATION_ERROR_PROGRESS_NOT_FOUND = 23,  /**< No notification to update, or a stale sequence number. */
+    NTK_NOTIFICATION_ERROR_HRESULT_FAILURE = 24,     /**< The OS failed; see ntk_last_system_code(). */
+    NTK_NOTIFICATION_ERROR_BADGE_FAILED = 25
 };
 
 /** Whether the OS lets this app show notifications, and if not, why. */

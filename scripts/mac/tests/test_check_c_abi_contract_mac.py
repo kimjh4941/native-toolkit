@@ -122,7 +122,7 @@ class MacCAbiContractChecker(unittest.TestCase):
 
     def test_nothing_fails_when_nothing_is_wrong(self):
         output = self.assert_passes()
-        for line in ("OK   tests:", "OK   cases:", "OK   logs:", "OK   objc:", "numbers: the macOS, iOS and Android errors match",
+        for line in ("OK   tests:", "OK   cases:", "OK   logs:", "OK   objc:", "numbers: the macOS, iOS, Android and Windows errors match",
                      "common: the Common.h of macOS, iOS, Android and Windows",
                      "OK   cross: what macOS declares under a name iOS, Android and Windows also declare means the same there",
                      "(11 files, 1 marked blocks)", "SKIP symbols"):
@@ -151,7 +151,7 @@ class MacCAbiContractChecker(unittest.TestCase):
         self.assert_catches("numbers", (NUMBERS, ',\n    "OWNERSHIP_LOST": 31', ""))
 
     def test_a_name_no_os_declares(self):
-        self.assert_catches("numbers", (NUMBERS, '"OWNERSHIP_LOST": 31', '"OWNERSHIP_LOST": 31,\n    "NEVER_DECLARED": 32'))
+        self.assert_catches("numbers", (NUMBERS, '"WRONG_APARTMENT": 44', '"WRONG_APARTMENT": 44,\n    "NEVER_DECLARED": 45'))
 
     def test_another_os_whose_headers_cannot_be_read(self):
         self.assert_catches("numbers", (f"{IOS_INCLUDE}/Share.h", "NTK_SHARE_ERROR_NONE = 0", "NTK_SHARE_ERROR_NONE = 0 + 0"))
@@ -215,7 +215,7 @@ class MacCAbiContractChecker(unittest.TestCase):
                                       "int32_t     NTK_CALL ntk_dialog_result_button("))
 
     def test_where_the_others_differ_macos_follows_ios(self):
-        """Windows numbers its errors its own way: macOS agreeing with Windows against iOS fails."""
+        """macOS with another number than the other OSes fails."""
         self.assert_catches("cross", (DIALOG, "NTK_DIALOG_ERROR_CANCELED = 6,", "NTK_DIALOG_ERROR_CANCELED = 2,"))
 
     def test_another_os_whose_headers_cannot_be_read_for_cross(self):

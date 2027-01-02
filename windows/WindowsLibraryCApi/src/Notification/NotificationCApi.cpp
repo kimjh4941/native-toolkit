@@ -9,12 +9,11 @@
 #include <memory>
 #include <utility>
 
-#include "Common/Guard.h"
 #include "Common/Handles.h"
-#include "Common/LastError.h"
 #include "Common/Utf8.h"
 #include "Notification/NotificationCApiInternal.h"
 #include "Notification/NotificationConvert.h"
+#include "Notification/NotificationResult.h"
 #include "Notification/NotificationRuntime.h"
 
 using namespace NativeToolkitC::Detail;
@@ -23,38 +22,6 @@ using namespace NativeToolkitC::Detail::Notification;
 namespace {
 
 std::atomic<ManagerFactory> g_factory{nullptr};
-
-ntk_notification_error Succeed() noexcept
-{
-    SetLastSystemCode(0);
-    return NTK_NOTIFICATION_ERROR_NONE;
-}
-
-ntk_notification_error Fail(ntk_notification_error code, uint32_t systemCode = 0) noexcept
-{
-    SetLastSystemCode(systemCode);
-    return code;
-}
-
-ntk_notification_error Fail(const Api::Error& error) noexcept
-{
-    // The C values are the C++ enumeration's (checked by T-11).
-    return Fail(static_cast<ntk_notification_error>(error.code), error.systemCode);
-}
-
-ntk_notification_error Done(const Api::Result<void>& result) noexcept
-{
-    return result.has_value() ? Succeed() : Fail(result.error());
-}
-
-/// Everything below runs inside this: no exception leaves the C ABI (7.7).
-template <class F>
-ntk_notification_error Run(F&& body) noexcept
-{
-    return Guarded<ntk_notification_error>(NTK_NOTIFICATION_ERROR_HRESULT_FAILURE,
-                                           NTK_NOTIFICATION_ERROR_HRESULT_FAILURE,
-                                           NTK_SYSTEM_CODE_E_OUTOFMEMORY, body);
-}
 
 /// An operation on the manager: a NULL handle is refused, anything else is
 /// the C++ API's to answer, closed or not.

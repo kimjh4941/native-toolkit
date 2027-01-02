@@ -191,7 +191,7 @@ public sealed class ClipboardHistoryTests
 
         var log = Page.LogText;
         Assert.IsTrue(
-            log.Contains("GetClipboardHistory error=15", StringComparison.Ordinal) ||
+            log.Contains("GetClipboardHistory error=27", StringComparison.Ordinal) ||
             log.Contains("GetClipboardHistory error=0", StringComparison.Ordinal),
             "The request ended with neither CANCELED nor success.");
     }

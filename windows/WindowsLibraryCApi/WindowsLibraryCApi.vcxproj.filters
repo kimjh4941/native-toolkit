@@ -66,10 +66,16 @@
     <ClInclude Include="src\Dialog\DialogConvert.h">
       <Filter>src\Dialog</Filter>
     </ClInclude>
+    <ClInclude Include="src\Dialog\DialogResult.h">
+      <Filter>src\Dialog</Filter>
+    </ClInclude>
     <ClInclude Include="src\Notification\NotificationCApiInternal.h">
       <Filter>src\Notification</Filter>
     </ClInclude>
     <ClInclude Include="src\Notification\NotificationConvert.h">
+      <Filter>src\Notification</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Notification\NotificationResult.h">
       <Filter>src\Notification</Filter>
     </ClInclude>
     <ClInclude Include="src\Notification\NotificationRuntime.h">

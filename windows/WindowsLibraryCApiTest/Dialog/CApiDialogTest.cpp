@@ -3,8 +3,11 @@
 #include "NativeToolkitC/Dialog.h"
 
 #include "Dialog/DialogConvert.h"
+#include "Dialog/DialogResult.h"
 
 #include <cstring>
+#include <new>
+#include <stdexcept>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace NativeToolkitC::Detail::Dialog;
@@ -35,6 +38,17 @@ namespace
 TEST_CLASS(CApiDialogTest)
 {
 public:
+
+    TEST_METHOD(Test_Run_OutOfMemoryIsNotAnyOtherException)
+    {
+        Assert::AreEqual<int32_t>(NTK_DIALOG_ERROR_OUT_OF_MEMORY,
+                                  Run([]() -> ntk_dialog_error { throw std::bad_alloc(); }));
+        Assert::AreEqual(static_cast<uint32_t>(NTK_SYSTEM_CODE_E_OUTOFMEMORY), ntk_last_system_code());
+
+        Assert::AreEqual<int32_t>(NTK_DIALOG_ERROR_UNKNOWN,
+                                  Run([]() -> ntk_dialog_error { throw std::runtime_error("x"); }));
+        Assert::AreEqual(0u, ntk_last_system_code());
+    }
 
     // --- CT-15: conversion, and zero meaning the C++ default (E-9) -----------
 
