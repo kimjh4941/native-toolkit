@@ -1,4 +1,4 @@
-# A trial, run once and then removed: which UI tests of Windows can run on a runner of GitHub (stage W4, P5).
+# A trial, run and then removed: which UI tests of Windows can run on a runner of GitHub (stage W4, P5).
 #
 # build makes the sample app, the app without a package and the UI tests; each ui job installs them on another Windows and
 # runs all tests but the destructive one, which skips itself. A failing test does not fail the job: the result is the table.
@@ -108,6 +108,32 @@ jobs:
           }
           Add-AppxPackage -Register windows\WindowsLibraryExample\x64\Release\WindowsLibraryExample\AppX\AppxManifest.xml
           Get-AppxPackage -Name 52870e33-d98c-4b7c-be95-bf290f9eff7b | Select-Object Version, Architecture, Status
+      - name: Clear and enlarge the screen
+        # The first run: a screen of 1024 x 768 hid buttons of the sample on the server, and the privacy page of the first
+        # sign-in covered everything on Windows 11.
+        run: |
+          reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE /t REG_DWORD /f /v DisablePrivacyExperience /d 1
+          Get-Process WWAHost, CloudExperienceHost*, UserOOBEBroker, FirstLogonAnim -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+          Add-Type @'
+          using System.Runtime.InteropServices;
+          public static class Display {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Mode {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device; public short Spec, Driver, Size, Extra; public int Fields;
+              public int X, Y, Orientation, Fixed; public short Color, Duplex, YRes, TT, Collate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form; public short Log; public int Bits, Width, Height, Flags, Hz;
+              public int a, b, c, d, e, f, g, h; }
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(ref Mode mode, int flags);
+            public static int Set(int width, int height) { var m = new Mode { Fields = 0x180000, Width = width, Height = height };
+              m.Size = (short)Marshal.SizeOf(m); return ChangeDisplaySettingsW(ref m, 0); } }
+          '@
+          "display: $([Display]::Set(1920, 1080)) (0 is done)"
+          Start-Sleep 5
+          Add-Type -AssemblyName System.Windows.Forms
+          "screen: $([Windows.Forms.Screen]::PrimaryScreen.Bounds.Size)"
+          "elevated: $(([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')), EnableLUA $((Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA)"
+          Get-AppxPackage *WinAppRuntime* | Select-Object Name, Version, Architecture
+          Get-AppxPackage *WindowsAppRuntime* | Select-Object Name, Version, Architecture
       - name: Run the UI tests
         continue-on-error: true
         timeout-minutes: 45
